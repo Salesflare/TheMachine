@@ -5,7 +5,7 @@ summary: OneDrive에 있는 Word 파일의 댓글, 멘션, 변경 내용 추적�
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 05cce4ed8faa4c7f
+translated: 44c0c3681a22c649
 ---
 ## 읽는 항목
 
@@ -175,4 +175,4 @@ Google 로그인에 Drive, Sheets 또는 Slides 액세스 권한이 이미 있�
 
 ## 연결 해제하기
 
-**연결**을 열고 Microsoft OneDrive 또는 Google Docs를 선택한 다음 **세부 정보**와 **연결 해제**를 차례로 선택해요. 문서 읽기가 중단돼요. 이미 가져온 항목은 그대로 남아요. 호스팅된 Machine에서는 **삭제 ↗**를 누르면 설정 페이지의 해당 항목이 열려요. 여기에서 **삭제**를 눌러요.
+**연결**을 열고 Microsoft OneDrive 또는 Google Docs를 선택한 다음, **세부 정보**와 **연결 해제**를 차례로 선택해요. 읽기가 중단돼요. 이미 가져온 항목은 그대로 남아요. 호스팅된 Machine에서는 연결 해제까지 1~2분 정도 걸려요.

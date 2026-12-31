@@ -5,7 +5,7 @@ summary: Comentários, menções e alterações controladas nos seus arquivos do
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 05cce4ed8faa4c7f
+translated: 44c0c3681a22c649
 ---
 ## O que ela lê
 
@@ -175,4 +175,4 @@ A classificação segue a conexão, como acontece com o e-mail: Trabalho ou Pess
 
 ## Remover
 
-Abra **Conexões**, depois Microsoft OneDrive ou Google Docs, **Detalhes** e **Desconectar**. A leitura será interrompida. O que já foi trazido permanece. Em uma Machine hospedada, **Remover ↗** abre a conexão na página de configuração: pressione **Remover** lá.
+Abra **Conexões**, selecione Microsoft OneDrive ou Google Docs, toque em **Detalhes** e depois em **Desconectar**. Ela para de ler. O conteúdo que já foi importado permanece. Em uma Machine hospedada, isso leva um ou dois minutos.

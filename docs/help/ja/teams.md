@@ -5,7 +5,7 @@ summary: 職場または学校のアカウントのTeamsチャット、会議チ
 covers: connector:teams
 code: connectors/teams.py, machine/sending/teams_send.py, machine/sources/ms_graph.py, onboarding.py
 site: Connect Microsoft Teams
-translated: b60338585f792a6a
+translated: 39d7ef00595ca4c3
 ---
 ## 読み取る内容
 
@@ -53,7 +53,7 @@ Microsoftから、The Machineによるチャットとプロフィールの読み
 
 ## 接続を解除する
 
-ダッシュボードで**接続**を開き、Microsoft Teamsの**詳細**から**接続を解除**を選びます。ホスティング版Machineでは、**削除 ↗**を押すと設定ページが開きます。そこで**削除**を押してください。すでに取り込まれた内容は残ります。
+ダッシュボードで**接続**を開き、Microsoft Teamsの**詳細**を選んでから、**接続を解除**を押します。ホスティング版Machineでは、接続解除に1〜2分かかります。すでに取り込まれた内容はそのまま残ります。
 
 ## Microsoftで許可を取り消す
 

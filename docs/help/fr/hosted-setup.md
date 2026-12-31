@@ -5,7 +5,7 @@ summary: Connectez-vous, démarrez votre période d’essai gratuite, connectez 
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 276e2d93f4d3301e
+translated: 7d0c54ccf1e5fa9d
 ---
 Une Machine hébergée fonctionne dans le cloud, dans l’UE, rien que pour vous. Nous la maintenons en service et à jour.
 
@@ -36,7 +36,7 @@ Quand votre Machine est prête, **Ouvrir votre tableau de bord** s’affiche en 
 
 ## Demander une source
 
-Il vous manque une source ? En bas de **Plus de sources**, sur la page de configuration, cliquez sur **Demander une nouvelle source**. Indiquez le nom du service et ce que vous souhaitez lire, puis cliquez sur **Créer**. Votre propre IA la crée et la teste sur votre Machine.
+Une source manque ? En bas de chaque catégorie dans **Connexions**, cliquez sur **Une source manque ? Demandez-la.** Indiquez le service et ce qu’il faut lire, puis cliquez sur **Créer la source**. Votre IA la crée et la teste sur votre Machine. La même fenêtre affiche vos demandes : cliquez sur **Connecter** quand une source est prête, ou sur **Répondre** quand votre IA a une question. Vous pouvez aussi y accéder depuis votre page de configuration : **Plus de sources**, puis **Demander une nouvelle source**.
 
 La case **Partager avec tout le monde** est cochée : The Machine propose alors la nouvelle source à tout le monde sur GitHub, sans rien de ce qui vous appartient. Décochez-la pour la garder pour vous. Aucun compte GitHub n’est nécessaire. [Connectez GitHub](github.md) pour que votre contribution vous soit attribuée.
 

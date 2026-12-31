@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 543427df881685d3
+translated: 252931679112428e
 ---
 ## O que outra IA pode fazer
 
@@ -185,6 +185,18 @@ Os registros do Graph da equipe de colegas nunca são enviados para uma IA exter
 Faça à sua IA qualquer pergunta aberta, como “que horas meu irmão chega?” ou “o que combinamos com Marta?”. Ela pode encaminhar sua pergunta à The Machine, que consulta suas mensagens, pessoas, promessas, tarefas e calendário em conjunto e responde com as fontes.
 
 Ela usa apenas o que essa conexão pode ver. Com **Mensagens** desativado, a resposta se baseia nas suas tarefas, promessas, calendário, pessoas e notas do Obsidian, e isso fica claro. A resposta é gerada pelo modelo escolhido na The Machine e conta para o limite do seu plano ou da IA incluída: até 100 perguntas por dia por conexão e 20 por hora no total.
+
+## O que você comprou e paga
+
+Com **Mensagens** ativado e [Papelada](admin.md) no menu, pergunte à sua IA sobre suas compras e contas:
+
+- “Quanto custou meu celular e onde comprei?”
+- “Quando minha encomenda chega?”
+- “O que ainda posso devolver?”
+- “Quanto custam minhas assinaturas por ano?”
+- “Encontre a nota fiscal da minha cadeira de escritório.”
+
+Ela informa os mesmos valores e datas que aparecem em Papelada, indica quais valores sua Machine calculou e pode abrir os e-mails relacionados. Uma conexão com acesso apenas a Trabalho ou Pessoal vê somente o que aquela área paga. Ela nunca recebe códigos de retirada, números de conta bancária ou de cartão, nem o que você informou manualmente. Ela não pode cancelar, pagar nem alterar nada: isso continua sendo feito em Papelada.
 
 ## Mensagens
 

@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: c7d1546a0af4a304
+translated: 473390dd6407e16a
 ---
 ## 読み取る内容
 
@@ -71,7 +71,7 @@ Google Workspaceの管理者が、管理コンソールでアプリを許可す�
 
 ## 接続を解除する
 
-- ホスティング版Machineの場合：セットアップページで、アドレスの横にある**接続を解除**を押します。そのアドレスのGmailとCalendarが解除され、Machineからログイン情報が削除されます。他のMachineの接続はそのままです。ダッシュボードの「接続」にある**接続を解除 ↗**からセットアップページに移動できます。そこで**再接続**を押すと、ダッシュボードを離れずに再ログインできます。
+- ホスティング版Machineの場合：**接続**でGmailを開き、**詳細**、**接続を解除**の順に選びます。そのアドレスのGmailとGoogle カレンダーの接続が解除され、Machineからログイン情報が削除されます。他のMachineの接続はそのままです。そこで**再接続**すると、もう一度ログインできます。セットアップページにも両方の操作があります。
 - 自分のパソコンの場合：**接続**を開き、Gmail、**詳細**、**接続を解除**の順に選びます。メールの読み取りが停止します。すでに取り込まれたデータは残ります。そのGoogleログインを使う接続がほかになければ、ログイン情報は削除されます。他のMachineの接続はそのままです。
 
 ## Googleで接続を削除する

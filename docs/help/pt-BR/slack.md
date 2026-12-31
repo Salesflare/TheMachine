@@ -5,7 +5,7 @@ summary: Leia as conversas do Slack das quais você participa e envie mensagens 
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 40ed036c004c3546
+translated: 88656af2260e69cb
 ---
 ## O que ela lê
 
@@ -37,7 +37,7 @@ As reações do Slack aparecem na mensagem. Com **Entrar com Slack**, você pode
 
 ## The Machine no Slack
 
-Quando estiver disponível para sua equipe, mencione The Machine ou escreva para ela no Slack, e sua Machine responderá. **Conexões**, **Chat**, **The Machine no Slack** mostra os espaços de trabalho em que ela está. A pessoa responsável ou um admin de um Fleet de Trabalho pode selecionar **Adicionar ao Slack** nessa tela. A página da sua conta será aberta no navegador. Depois, autorize o acesso no Slack. O recurso está disponível para algumas equipes enquanto está em fase de testes.
+Onde ela estiver disponível para sua equipe, mencione The Machine ou mande uma mensagem para ela no Slack, e sua Machine responde. Em **Conexões** > **Chat** > **The Machine no Slack**, você vê os espaços de trabalho em que ela está. O dono ou um admin de um Fleet de Trabalho pode selecionar **Adicionar ao Slack** ali e, depois, **Permitir** na página do Slack. Se aparecer uma mensagem dizendo que ela ainda não pode ler arquivos, selecione **Permitir acesso a arquivos**. Ela está disponível para algumas equipes durante o período de testes.
 
 Pergunte o que você perguntaria ao Claude ou ao ChatGPT com a The Machine conectada: o que está na sua lista de tarefas, o que tem para hoje, o que alguém escreveu ou peça para adiar, renomear ou concluir uma tarefa. Ela usa as mesmas ferramentas que eles, na sua Machine. Qualquer trabalho que escreva ou envie algo vira uma tarefa, e nada é enviado sem sua aprovação. Uma saudação, um agradecimento ou **help** recebe resposta na hora.
 

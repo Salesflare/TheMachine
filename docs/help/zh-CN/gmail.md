@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: c7d1546a0af4a304
+translated: 473390dd6407e16a
 ---
 ## 会读取哪些内容
 
@@ -71,7 +71,7 @@ Google Workspace管理员可能需要先在管理控制台中允许此应用。
 
 ## 移除连接
 
-- 在托管版Machine上：点击设置页面中地址旁的**断开连接**。这会移除该地址的Gmail和日历连接，你的Machine也会忘记登录信息。其他Machine上的连接不受影响。在控制面板中，点击“连接”旁的**断开连接 ↗**即可前往该页面。在那里点击**重新连接**，无需离开控制面板即可重新登录。
+- 在托管版Machine上：在**连接**中打开Gmail，然后依次点击**详情**和**断开连接**。这会移除该地址对应的Gmail和Google日历连接，并让你的Machine忘记该登录信息。其他Machine上的连接不受影响。在其他Machine上点击**重新连接**即可重新登录。设置页面中也有这两个选项。
 - 在自己的电脑上：打开**连接**，选择Gmail，点击**详情**，再点击**断开连接**。之后不会再读取邮件。已读取的内容会保留。如果没有其他连接使用该Google登录信息，系统就会忘记它。其他Machine上的连接不受影响。
 
 ## 在Google中卸载

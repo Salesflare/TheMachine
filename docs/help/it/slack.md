@@ -5,7 +5,7 @@ summary: Leggi le conversazioni Slack a cui partecipi e invia messaggi a tuo nom
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 40ed036c004c3546
+translated: 88656af2260e69cb
 ---
 ## Cosa legge
 
@@ -37,7 +37,7 @@ Le reazioni di Slack vengono mostrate sul messaggio. Con **Accedi con Slack**, p
 
 ## The Machine in Slack
 
-Se il tuo team la usa, menziona The Machine o scrivile su Slack e la tua Machine ti risponderà. In **Connessioni**, **Chat**, **The Machine in Slack** puoi vedere gli spazi di lavoro in cui è presente. Chi possiede una Fleet di lavoro o ne è amministratore può premere **Aggiungi a Slack**: nel browser si apre la pagina del tuo account, poi puoi autorizzarla in Slack. Per ora è disponibile per alcuni team, durante la fase di test.
+Dove è disponibile per il tuo team, menziona The Machine o scrivile su Slack: risponde la tua Machine. **Connessioni**, **Chat**, **The Machine in Slack** mostra gli spazi di lavoro in cui è presente. La persona proprietaria o amministratrice di una Fleet di lavoro può premere **Aggiungi a Slack**, poi **Consenti** nella pagina di Slack. Se compare un messaggio che dice che non può ancora leggere i file, premi **Consentire l’accesso ai file**. È in fase di test ed è disponibile per alcuni team.
 
 Puoi chiederle quello che chiederesti a Claude o ChatGPT con The Machine collegata: quali attività hai da fare, cosa c’è in programma oggi, cosa ha scritto una persona oppure di posticipare, rinominare o completare un’attività. Usa gli stessi strumenti di Claude e ChatGPT, sulla tua Machine. Le attività che scrivono o inviano qualcosa diventano attività da fare e nulla viene inviato senza la tua conferma. A un saluto, un grazie o **aiuto** risponde subito.
 

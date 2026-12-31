@@ -6,11 +6,11 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 34b4569db1345623
+translated: 8573ffeab3a0353c
 ---
 ## O que ele lê
 
-Seus eventos dos últimos 7 dias até os próximos 30 dias, incluindo as ocorrências de eventos recorrentes. Eles aparecem na aba [Calendário](calendar.md) e ajudam com tarefas relacionadas a reuniões. Arquivos anexados a um convite são mantidos apenas com o título e o link.
+Seus eventos dos últimos 7 dias até os próximos 30 dias, incluindo eventos recorrentes. Os dias seguintes só são lidos quando você os abre ou pergunta sobre eles. Um evento adicionado pela The Machine aparece na hora. Eles aparecem na guia [Calendário](calendar.md) e ajudam nas tarefas sobre uma reunião. Arquivos anexados a um convite são mantidos apenas como título e link.
 
 ## O que ele pode fazer
 
@@ -46,7 +46,7 @@ Com seu próprio app: execute `assistant connect calendar` ou abra **Usar seu pr
 
 ## Remover
 
-- Em uma Machine hospedada: toque em **Desconectar** ao lado do endereço na página de configuração. Isso remove o Gmail e a Agenda desse endereço.
+- Em uma Machine hospedada: abra essa conexão em **Conexões**, toque em **Detalhes** e depois em **Desconectar**. Isso também remove o Gmail e o Calendário associados a esse endereço.
 - No seu computador: abra **Conexões**, escolha o calendário, toque em **Detalhes** e depois em **Desconectar**.
 
 ## Desinstalar no Google

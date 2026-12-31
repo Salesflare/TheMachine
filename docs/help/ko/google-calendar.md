@@ -6,11 +6,11 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 34b4569db1345623
+translated: 8573ffeab3a0353c
 ---
 ## 읽는 정보
 
-지난 7일간과 앞으로 30일간의 일정이 표시되고, 반복 일정도 포함돼요. 일정은 [캘린더](calendar.md) 탭에 표시되며 회의와 관련된 할 일을 도와줘요. 초대에 첨부된 파일은 제목과 링크만 보관해요.
+지난 7일간부터 앞으로 30일간의 일정이 표시되고, 반복 일정도 모두 반영돼요. 더 먼 날짜의 일정은 해당 날짜를 열거나 물어보면 불러와요. The Machine이 추가한 일정은 바로 표시돼요. 일정은 [캘린더](calendar.md) 탭과 회의 관련 할 일에 표시돼요. 초대에 첨부된 파일은 제목과 링크만 보관돼요.
 
 ## 할 수 있는 작업
 
@@ -46,7 +46,7 @@ translated: 34b4569db1345623
 
 ## 연결 해제하기
 
-- 호스팅된 Machine: 설정 페이지에서 주소 옆의 **연결 해제**를 누르세요. 해당 주소의 Gmail과 캘린더 연결이 해제돼요.
+- 호스팅된 Machine에서는 **연결**에서 해당 계정을 연 다음 **세부 정보**와 **연결 해제**를 차례로 선택하세요. 그러면 해당 주소의 Gmail과 캘린더 연결이 해제돼요.
 - 개인 컴퓨터: **연결**을 열고 캘린더를 선택한 다음 **세부 정보**를 열고 **연결 해제**를 누르세요.
 
 ## Google에서 앱 삭제하기

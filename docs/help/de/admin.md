@@ -3,11 +3,11 @@ title: Papierkram
 area: graph
 summary: Was du bestellt hast, was du noch zurückgeben kannst, deine Abos und Verträge und alle Käufe aus deinen E-Mails.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/whose.py, machine/admin/pace.py, machine/admin/cost.py, machine/admin/currencies.py, machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9b1b38337df4d929
+translated: df2dc22d5b7c25f7
 ---
-**Papierkram** ist ein Experiment. Wenn er auf deiner Machine aktiviert ist, erscheint er in der Seitenleiste. Alles bleibt privat: Nichts davon wird mit einem Team oder einer Fleet geteilt.
+**Papierkram** erscheint in der Seitenleiste, sobald ein Postfach verbunden ist. Der Bereich bleibt privat: Nichts darin wird mit einem Team oder einer Fleet geteilt.
 
 Deine Machine findet Bestellungen, Rechnungen, Belege, Pakete und Garantien in deinen E-Mails und fasst in einer Zeile zusammen, was zusammengehört. Du musst nichts eintragen.
 
@@ -30,7 +30,13 @@ Tippe auf eine Zeile, um zu sehen, was über den Kauf bekannt ist und in welcher
 
 Wenn ein Update deiner Machine etwas Neues beibringt, zum Beispiel zu Gutscheinen und Inspektionen, durchsucht sie die bereits gelesenen E-Mails noch einmal, aber nur danach und nur, wenn du sie gerade nicht verwendest.
 
-Deine Machine liest zuerst nach und nach das letzte Jahr deiner E-Mails, beginnend mit den letzten zwei Monaten. Bei deinem eigenen ChatGPT-Abo dauert das ein bis zwei Tage, bei Included AI ein paar Wochen. Auf der Seite siehst du, wie weit sie ist und wann der Rest verfügbar ist.
+Deine Machine liest anfangs nach und nach das vergangene Jahr, zuerst die letzten zwei Monate. Sie beginnt nach deinen ersten Aufgaben. Mit Enthaltener KI oder deinem eigenen ChatGPT-Abo dauert es ein bis zwei Tage, mit einem Claude-Abo oder API-Schlüssel bis zu zwei Wochen. Auf der Seite siehst du, wie weit sie ist und wann der Rest verfügbar ist.
+
+Sie liest nur, solange du höchstens die Hälfte deines monatlichen Kontingents für Enthaltene KI verbraucht hast. Danach liest sie nur neue E-Mails. Den Rest liest sie, sobald der nächste Monat beginnt.
+
+Mit deinem eigenen API-Schlüssel liest sie mit einem kleinen, günstigen Modell. Insgesamt kostet das etwa einen Dollar. Wenn dein Anbieter kein ausreichend gutes Modell hat, wird nichts gelesen, bis du auf **Lesen starten** tippst. Auf der Seite siehst du zuerst, was das Lesen des vergangenen Jahres und anschließend neuer E-Mails kostet. Mit einem anderen Hauptmodell fragt sie noch einmal nach.
+
+Bestellungen deiner eigenen Kunden werden hier nicht angezeigt. Auch Rechnungen von Kunden, für die du die Buchhaltung machst, fehlen. Eine Rechnung an ein Unternehmen, das du nicht kennst, zählt nur dann als deine, wenn es nur wenige solcher Unternehmen gibt.
 
 ## Wenn ein Paket angekommen ist
 
@@ -99,6 +105,8 @@ Ein Abo, das beendet wurde, verschwindet automatisch aus der Liste. Das gilt auc
 
 Hier stehen Rechnungen von Unternehmen, die dir etwas in Rechnung stellen, ohne dass es ein Abo ist: zum Beispiel eine Buchhaltung, Steuern, Sozialversicherung, eine freiberufliche Person oder eine Schule. Pro Unternehmen gibt es einen Eintrag, sortiert danach, wer bezahlt. Angezeigt werden die Summe der Rechnungen des letzten Jahres, ihre Anzahl und das Datum der letzten Rechnung. Tippe auf einen Eintrag, um die Rechnungen zu sehen. Rechnungen eines Unternehmens, das unter **Abos und Testphasen** steht, findest du dort im geöffneten Eintrag.
 
+Wenn du ein eigenes Unternehmen hast, wählst du in einer geöffneten Zeile unter **Bezahlt von** ein anderes aus, um das Unternehmen samt allen Rechnungen dorthin zu verschieben. Künftige Rechnungen werden ebenfalls dort eingeordnet.
+
 Die Summe einer Gruppe enthält nur Beträge, die deine Machine kennt, in deiner Währung. Außerdem wird angezeigt, wie viele Rechnungen nicht mitgerechnet werden. Einmalige Käufe, zum Beispiel eine Hotelübernachtung, eine Taxifahrt oder etwas aus einem Laden, stehen unter **Alle**. Eine Auszahlung an dich, eine fehlgeschlagene Zahlung oder ein Kontoauszug ist keine Rechnung. Hier musst du nichts aktuell halten: Deine Machine kann dein Bankkonto nicht einsehen und zeigt deshalb nicht an, was noch bezahlt werden muss.
 
 ## Wenn etwas nicht stimmt
@@ -113,7 +121,9 @@ Tippe in einer Zeile auf ✕ oder öffne sie und tippe auf **…** und dann auf 
 - Nur eine Rechnung von einem Absender, von dem du sonst nie etwas erhalten hast: Tippe auf **Das gehört mir** oder auf **…** und dann auf **Entfernen**.
 - Eine Zahlung, die für dieses Unternehmen deutlich höher ist als üblich: Geh genauso vor.
 
-Bei einem Betrag ohne eindeutige Währung bleibt das Währungszeichen aus der E-Mail stehen, zum Beispiel $24.00, sofern sich nicht anhand anderer Bestellungen im Shop oder des Landes erkennen lässt, um welchen Dollar es sich handelt. Fehlt das Währungszeichen ganz, wird der Betrag als Zahl angezeigt und nicht in Summen eingerechnet, sofern sich die Währung nicht anhand der Shop-Adresse, des Bankkontos für die Zahlung oder anderer E-Mails erkennen lässt.
+Bei einem Betrag ohne eindeutige Währung wird das Währungszeichen aus der E-Mail übernommen, zum Beispiel $24.00. Der Betrag zählt als US-Dollar, außer andere Bestellungen beim Shop zeigen, um welchen Dollar es sich handelt, oder der Shop ist in deinem Land.
+
+Beträge in einer anderen Währung zählen nur, wenn die E-Mail diese Währung beim Betrag nennt. Ein Betrag ohne Währungsangabe wird als Zahl angezeigt und nicht in die Summen eingerechnet, außer die Adresse des Shops, das Konto für die Zahlung oder andere E-Mails des Shops geben die Währung an.
 
 ## Verspätete Pakete
 
@@ -121,4 +131,4 @@ Wenn ein Paket mindestens drei Tage nach dem vom Shop genannten Tag noch nicht a
 
 Eine Rechnung wird nur dann als bezahlt angezeigt, wenn es einen Beleg oder einen anderen Nachweis gibt. Wenn du eine E-Mail löschst, werden auch die daraus stammenden Informationen gelöscht.
 
-Auch Ask beantwortet Fragen dazu, zum Beispiel: „Wo habe ich mein Handy gekauft und was hat es gekostet?“
+Auch Fragen beantwortet die Funktion anhand dieser Informationen, zum Beispiel: „Wo habe ich mein Handy gekauft und was hat es gekostet?“ Das gilt auch für Claude, ChatGPT und andere KI-Assistentinnen, die du unter **Nachrichten** verbunden hast. Mehr dazu: [Andere KIs verbinden](ai-connections.md).

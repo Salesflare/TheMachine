@@ -6,7 +6,7 @@ covers: connector:outlook, connector:outlook_calendar
 code: machine/sources/ms_graph.py, machine/people/ms_photos.py, onboarding.py, machine/fleet/mail_wake.py
 site: Connect Microsoft, Copy link, I'm the admin: approve now, Disconnect, Sign in with Microsoft, Use your own app
 order: 12
-translated: 05bc995e7eb32531
+translated: b300978d022b8565
 ---
 ## 읽는 항목
 
@@ -65,7 +65,7 @@ The Machine은 회사 컴퓨터가 아니라 자체 컴퓨터나 서버에서 �
 
 ## 연결 해제
 
-- 호스팅 Machine에서는 설정 페이지에서 계정 옆의 **연결 해제**를 누르세요. 연결 페이지의 **연결 해제 ↗**를 누르면 해당 페이지로 이동해요.
+- 호스팅된 Machine에서는 **연결**에서 해당 계정을 열고, **세부 정보**, **연결 해제**를 누르세요. 그러면 해당 계정의 Outlook 메일과 캘린더 연결이 해제돼요.
 - 개인 컴퓨터에서는 **연결**을 열고 계정을 선택한 다음 **세부 정보**, **연결 해제**를 누르세요.
 
 ## Microsoft에서 제거하기

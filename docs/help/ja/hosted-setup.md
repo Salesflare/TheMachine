@@ -5,7 +5,7 @@ summary: ログインして無料期間を開始し、メールを接続してAI
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 276e2d93f4d3301e
+translated: 7d0c54ccf1e5fa9d
 ---
 ホスティング版Machineは、EUのクラウドで自分専用に動作します。稼働と更新はThe Machineが行います。
 
@@ -36,7 +36,7 @@ Machineの準備ができると、画面上部に**ダッシュボードを開�
 
 ## ソースをリクエストする
 
-必要なソースがありませんか？設定ページの**その他のソース**の一番下にある**新しいソースをリクエスト**を押します。サービス名と読み取る内容を入力し、**作成する**を押します。自分のAIがMachine上でソースを作成し、テストします。
+**接続**の各カテゴリの下部にある**ソースがありませんか？リクエストする**を押します。サービス名と読み取る内容を入力し、**作成する**を押します。自分のAIがMachine上でソースを作成してテストします。同じウィンドウにリクエストも表示されます。準備ができたら**接続**を押します。AIから質問がある場合は**回答する**を押します。設定ページからも利用できます。**その他のソース**、続いて**新しいソースをリクエスト**を選びます。
 
 **全員と共有**にチェックが入っています。The Machineは新しいソースをGitHubで全員に公開します。自分に関する情報は含まれません。チェックを外すと、自分だけで使えます。GitHubアカウントは不要です。作成者として表示するには、[GitHubを接続する](github.md)を押してください。
 

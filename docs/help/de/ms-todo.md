@@ -5,7 +5,7 @@ summary: Übernimm deine offenen Aufgaben aus Microsoft To Do in The Machine und
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: d4f6315d9006ca5e
+translated: 461eb42b09c33236
 ---
 ## Aufgaben übertragen
 
@@ -52,4 +52,4 @@ Um das zu beenden, deaktiviere unter **Details** die Option **Aufgaben hinzufüg
 
 ## Entfernen
 
-Öffne unter **Verbindungen** Microsoft To Do und tippe auf **Details** und dann auf **Trennen**. Bei einer gehosteten Machine öffnet **Entfernen ↗** Microsoft To Do auf deiner Einrichtungsseite. Tippe dort auf **Entfernen**. Die bereits übernommenen Aufgaben bleiben hier und deine Microsoft To Do-Listen bleiben unverändert.
+Öffne unter **Verbindungen** Microsoft To Do und wähle **Details** > **Trennen**. Auf einer gehosteten Machine dauert das ein bis zwei Minuten. Die bereits übernommenen Aufgaben bleiben hier und deine Microsoft To Do-Listen bleiben unverändert.

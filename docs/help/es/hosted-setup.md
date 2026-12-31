@@ -5,7 +5,7 @@ summary: Inicia sesión, empieza tus días gratis, conecta tu correo y elige tu 
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 276e2d93f4d3301e
+translated: 7d0c54ccf1e5fa9d
 ---
 Una Machine alojada funciona en la nube, en la UE y solo para ti. Nos encargamos de que siga funcionando y esté actualizada.
 
@@ -36,9 +36,9 @@ Cuando tu Machine esté lista, verás **Abrir tu panel** en la parte superior. P
 
 ## Pide una fuente
 
-¿Te falta una fuente? Al final de **Más fuentes**, en tu página de configuración, pulsa **Pedir una fuente nueva**. Indica el servicio y qué debe leer, y pulsa **Crear**. Tu propia IA la crea y la prueba en tu Machine.
+¿Te falta una fuente? Al final de cualquier sección de **Conexiones**, pulsa **¿Te falta una fuente? Pídela.** Indica el servicio y qué quieres leer, y pulsa **Crear**. La IA de tu Machine la crea y la prueba en tu Machine. En la misma ventana verás tus solicitudes: pulsa **Conectar** cuando una esté lista o **Responder** si tu IA tiene alguna pregunta. También la encontrarás en la página de configuración: **Más fuentes** y, después, **Pedir una fuente nueva**.
 
-**Compartir con todo el mundo** está marcado: The Machine ofrecerá la nueva fuente a todo el mundo en GitHub, sin incluir nada tuyo. Desmárcalo para que sea solo para ti. No necesitas una cuenta de GitHub; [conecta GitHub](github.md) para que se te reconozca como autor.
+**Compártelo con todo el mundo** está marcado: The Machine ofrecerá la nueva fuente a todo el mundo en GitHub, sin incluir nada tuyo. Desmárcalo para que sea solo para ti. No necesitas una cuenta de GitHub; [conecta GitHub](github.md) para que se te reconozca como autor.
 
 Si tu Machine no puede crear una ahora, te lo indicará en esa página.
 

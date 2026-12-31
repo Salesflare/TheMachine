@@ -5,7 +5,7 @@ summary: La semana que tienes por delante, en un solo lugar: reuniones, tareas q
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 64a52cf0bea957f6
+translated: 25ac7d66e8c11cd5
 ---
 ## Qué muestra
 
@@ -25,7 +25,7 @@ Un plan acordado con otra persona es una sola promesa, marcada con «Con» y su 
 
 ## Agenda, semana o mes
 
-- **Agenda** muestra cada día. Desplázate hacia abajo para ver los días siguientes o hacia arriba (o pulsa **Mostrar días anteriores**) para ver los anteriores. Llega hasta una semana antes de que conectaras el calendario y muestra arriba una línea con la fecha desde la que empieza. Cuando se carga su [historial](history.md), llega hasta aproximadamente un año atrás. El calendario se lee con 30 días de antelación, así que los días posteriores aparecen como **Aún sin leer**.
+- **Agenda** muestra cada día. Desplázate hacia abajo para ver los días siguientes y hacia arriba (o pulsa **Mostrar días anteriores**) para ver los anteriores. Retrocede hasta una semana antes de que conectaras tu calendario; una línea en la parte superior indica desde qué día. Cuando se haya cargado su [historial](history.md), llega hasta aproximadamente un año atrás. Tu calendario se lee con 30 días de antelación. Los días posteriores se leen al abrirlos, en cualquier vista. Si entonces no se puede leer un calendario, su nombre aparece junto a **Reintentar**.
 - **Semana** muestra una cuadrícula de lunes a domingo. En el móvil, muestra tres días.
 - **Mes** muestra el mes entero. En un ordenador se muestran hasta tres elementos al día; en el móvil, puntos. Toca un día para ver su lista.
 

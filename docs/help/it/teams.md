@@ -5,7 +5,7 @@ summary: Chat di Teams, chat delle riunioni e note delle riunioni con un account
 covers: connector:teams
 code: connectors/teams.py, machine/sending/teams_send.py, machine/sources/ms_graph.py, onboarding.py
 site: Connect Microsoft Teams
-translated: b60338585f792a6a
+translated: 39d7ef00595ca4c3
 ---
 ## Cosa legge
 
@@ -53,7 +53,7 @@ Sul tuo computer, dopo averla [abbinata al tuo account](friends.md#a-machine-on-
 
 ## Rimuovi
 
-Nella dashboard: apri **Connessioni**, seleziona Microsoft Teams e apri **Dettagli**, poi **Disconnetti**. Su una Machine ospitata, **Rimuovi ↗** apre la pagina di configurazione: lì premi **Rimuovi**. I contenuti già importati restano disponibili.
+Nella dashboard, apri **Connessioni**, seleziona Microsoft Teams, poi **Dettagli** e **Disconnetti**. Su una Machine ospitata, l’operazione richiede uno o due minuti. I dati già importati restano.
 
 ## Revoca l’accesso da Microsoft
 

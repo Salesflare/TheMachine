@@ -5,7 +5,7 @@ summary: Tus fuentes en un mismo sitio: cómo funciona cada una, cómo añadir o
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f100e11c54c5b6e7
+translated: 03f100d35e9b078b
 ---
 ## Cómo funcionan
 
@@ -95,7 +95,7 @@ Las copias de seguridad anteriores aún contienen esos datos: si restauras una, 
 
 Si hay muchos mensajes, puede tardar una hora. Tu Machine sigue trabajando y continúa después de reiniciarse.
 
-En una Machine alojada, desconectar Google Meet, Google Tasks, Slack, Zoom, Stripe o Salesforce tarda uno o dos minutos. Para una cuenta de Google o Microsoft, que pueden compartir varias conexiones, aparece **Desconectar ↗**, que abre la página de configuración. Google Docs, Microsoft OneDrive, Teams y Microsoft To Do muestran **Quitar ↗**, que abre su propia fila en esa página.
+En una Machine alojada, desconectar una fuente con inicio de sesión propio tarda uno o dos minutos. **Correo** y **Calendario** comparten un mismo inicio de sesión de Google o Microsoft, así que se desconectan a la vez. La ventana menciona primero la otra conexión. Google Docs, Microsoft OneDrive, Teams y To Do se desconectan por separado.
 
 **Desconectado hace poco** muestra las conexiones cuyos datos siguen aquí y las cuentas de Google, Microsoft, Zoom, Slack, Stripe y Salesforce que eliminaste en los últimos 30 días.
 

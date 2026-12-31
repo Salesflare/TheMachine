@@ -6,7 +6,7 @@ covers: connector:outlook, connector:outlook_calendar
 code: machine/sources/ms_graph.py, machine/people/ms_photos.py, onboarding.py, machine/fleet/mail_wake.py
 site: Connect Microsoft, Copy link, I'm the admin: approve now, Disconnect, Sign in with Microsoft, Use your own app
 order: 12
-translated: 05bc995e7eb32531
+translated: b300978d022b8565
 ---
 ## 読み取る内容
 
@@ -65,7 +65,7 @@ The Machineは、職場のコンピューターではなく、専用のコンピ
 
 ## 接続を解除する
 
-- ホスティング版Machineの場合：セットアップページでアカウントの横にある**接続を解除**を押します。「接続」にある**接続を解除 ↗**からも移動できます。
+- ホスティング版Machineの場合：**接続**でアカウントを開き、**詳細**を選んでから**接続を解除**を押します。そのアカウントのOutlookメールとカレンダーの接続が解除されます。
 - 自分のコンピューターの場合：**接続**を開き、アカウントを選んで**詳細**を開き、**接続を解除**を押します。
 
 ## Microsoftでアプリを削除する

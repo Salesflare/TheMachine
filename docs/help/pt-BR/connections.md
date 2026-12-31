@@ -5,7 +5,7 @@ summary: Veja todas as suas fontes em um só lugar: como estão, como adicionar 
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f100e11c54c5b6e7
+translated: 03f100d35e9b078b
 ---
 ## Como estão
 
@@ -95,7 +95,7 @@ Os backups anteriores ainda contêm esses dados. Restaurar um deles os traz de v
 
 Se houver muitas mensagens, pode levar uma hora. Sua Machine continua trabalhando e retoma depois de reiniciar.
 
-Em uma Machine hospedada, desconectar Google Meet, Google Tasks, Slack, Zoom, Stripe e Salesforce leva um ou dois minutos. Uma conta Google ou Microsoft, que pode ser compartilhada por várias conexões, mostra **Desconectar ↗**, que abre a página de configuração. Google Docs, Microsoft OneDrive, Teams e To Do mostram **Remover ↗**, que abre a linha correspondente nessa página.
+Em uma Machine hospedada, pode levar um ou dois minutos para desconectar uma fonte na qual você fez login. E-mail e calendário usam o mesmo login do Google ou da Microsoft, então param juntos. A janela informa primeiro qual é a outra fonte. Google Docs, Microsoft OneDrive, Teams e Microsoft To Do param separadamente.
 
 **Desconectado recentemente** lista as conexões cujos dados ainda estão aqui e as contas Google, Microsoft, Zoom, Slack, Stripe e Salesforce removidas nos últimos 30 dias.
 

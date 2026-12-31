@@ -5,7 +5,7 @@ summary: Teams-chats, meetingchats en meetingnotities voor een werk- of schoolac
 covers: connector:teams
 code: connectors/teams.py, machine/sending/teams_send.py, machine/sources/ms_graph.py, onboarding.py
 site: Connect Microsoft Teams
-translated: b60338585f792a6a
+translated: 39d7ef00595ca4c3
 ---
 ## Wat The Machine leest
 
@@ -53,7 +53,7 @@ Op je eigen computer, zodra die is [gekoppeld aan je account](friends.md#a-machi
 
 ## Verwijderen
 
-Open in het dashboard **Koppelingen**, open Microsoft Teams en kies **Details** en daarna **Ontkoppelen**. Op een gehoste Machine opent **Verwijderen ↗** de koppeling op je installatiepagina. Druk daar op **Verwijderen**. Wat The Machine al heeft opgehaald, blijft staan.
+Open in het dashboard **Koppelingen** en daarna Microsoft Teams. Kies **Details** en vervolgens **Ontkoppelen**. Op een gehoste Machine duurt dit een minuut of twee. Alles wat The Machine al heeft opgehaald, blijft staan.
 
 ## Toestemming intrekken bij Microsoft
 

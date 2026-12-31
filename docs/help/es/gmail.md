@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: c7d1546a0af4a304
+translated: 473390dd6407e16a
 ---
 ## Qué lee
 
@@ -71,7 +71,7 @@ Puede que el administrador de Google Workspace tenga que permitir primero la app
 
 ## Desconectarla
 
-- En una Machine alojada: pulsa **Desconectar** junto a la dirección en tu página de configuración. Se desconectan Gmail y Calendar para esa dirección y tu Machine olvida el inicio de sesión. Tus otras Machines lo conservan. En el panel, **Desconectar ↗** en Conexiones te lleva a esa página. **Reconectar**, también en Conexiones, inicia sesión de nuevo sin salir del panel.
+- En una Machine alojada: abre Gmail en **Conexiones**, luego **Detalles** y **Desconectar**. Se desconectan Gmail y Calendar de esa dirección, y tu Machine olvida el inicio de sesión. Tus otras Machines lo conservan. Allí, **Reconectar** vuelve a iniciar sesión. En tu página de configuración también tienes ambas opciones.
 - En tu propio ordenador: abre Gmail desde **Conexiones**, pulsa **Detalles** y luego **Desconectar**. Dejará de leer el correo. Lo que ya haya importado se conserva. Cuando ningún otro servicio de esa Machine use ese inicio de sesión de Google, la Machine lo olvida. Tus otras Machines lo conservan.
 
 ## Desinstalarla en Google

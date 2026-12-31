@@ -5,7 +5,7 @@ summary: Kommentare, Erwähnungen und nachverfolgte Änderungen in deinen Word-D
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 05cce4ed8faa4c7f
+translated: 44c0c3681a22c649
 ---
 ## Was gelesen wird
 
@@ -175,4 +175,4 @@ Die Dokumente übernehmen wie E-Mails die Kennzeichnung Arbeit oder Privat ihrer
 
 ## Verbindung trennen
 
-Öffne **Verbindungen**, dann Microsoft OneDrive oder Google Docs, **Details** und **Trennen**. Deine Machine hört dann auf zu lesen. Bereits übernommene Inhalte bleiben erhalten. Auf einer gehosteten Machine öffnet **Entfernen ↗** den entsprechenden Eintrag auf deiner Einrichtungsseite. Wähle dort **Entfernen**.
+Öffne **Verbindungen**, dann **Microsoft OneDrive** oder **Google Docs**, **Details** und **Trennen**. Danach liest deine Machine nichts mehr. Bereits übernommene Inhalte bleiben erhalten. Auf einer gehosteten Machine dauert das ein bis zwei Minuten.

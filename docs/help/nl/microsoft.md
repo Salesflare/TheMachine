@@ -6,7 +6,7 @@ covers: connector:outlook, connector:outlook_calendar
 code: machine/sources/ms_graph.py, machine/people/ms_photos.py, onboarding.py, machine/fleet/mail_wake.py
 site: Connect Microsoft, Copy link, I'm the admin: approve now, Disconnect, Sign in with Microsoft, Use your own app
 order: 12
-translated: 05bc995e7eb32531
+translated: b300978d022b8565
 ---
 ## Wat er wordt gelezen
 
@@ -65,7 +65,7 @@ The Machine leest je e-mail vanaf zijn eigen computer of server, niet vanaf je w
 
 ## De koppeling verwijderen
 
-- Op een gehoste Machine: druk op **Ontkoppelen** naast het account op je installatiepagina. Met **Ontkoppelen ↗** bij Koppelingen ga je naar die pagina.
+- Op een gehoste Machine: open het account in **Koppelingen**, ga naar **Details** en kies **Ontkoppelen**. Daarmee verwijder je de Outlook-e-mail en -agenda voor dat account.
 - Op je eigen computer: open **Koppelingen**, open het account en kies **Details**. Druk daarna op **Ontkoppelen**.
 
 ## De app verwijderen bij Microsoft

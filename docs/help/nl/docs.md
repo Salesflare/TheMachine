@@ -5,7 +5,7 @@ summary: Opmerkingen, vermeldingen en bijgehouden wijzigingen in je Word-bestand
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 05cce4ed8faa4c7f
+translated: 44c0c3681a22c649
 ---
 ## Wat het leest
 
@@ -175,4 +175,4 @@ Net als bij e-mail volgt een document het label Werk of Persoonlijk van de koppe
 
 ## Ontkoppelen
 
-Open **Koppelingen**, kies Microsoft OneDrive of Google Docs, daarna **Details** en **Ontkoppelen**. Je Machine stopt met lezen. Wat hij al heeft opgehaald, blijft bewaard. Open op een gehoste Machine **Verwijderen ↗** om de bijbehorende rij op je installatiepagina te openen. Druk daar op **Verwijderen**.
+Open **Koppelingen**, kies Microsoft OneDrive of Google Docs en daarna **Details** en **Ontkoppelen**. Daarna stopt het lezen. Wat al is opgehaald, blijft bewaard. Op een gehoste Machine duurt dit een minuut of twee.

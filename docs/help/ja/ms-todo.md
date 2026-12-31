@@ -5,7 +5,7 @@ summary: Microsoft To Doの未完了タスクをThe Machineに取り込み、ToD
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: d4f6315d9006ca5e
+translated: 461eb42b09c33236
 ---
 ## タスクを移行する
 
@@ -52,4 +52,4 @@ ToDoをスヌーズすると、コピーは未完了のまま、再開する日�
 
 ## 接続を解除する
 
-**接続**でMicrosoft To Doを開き、**詳細**から**接続を解除**します。ホスティング版 Machineでは、セットアップページで**削除 ↗**を押し、そこで**削除**を押します。すでに取り込まれたToDoはここに残り、Microsoft To Doのリストもそのままです。
+**接続**でMicrosoft To Doを開き、**詳細**から**接続を解除**を選びます。ホスティング版Machineでは、解除に1〜2分かかります。すでに取り込んだToDoはここに残り、Microsoft To Doのリストもそのままです。

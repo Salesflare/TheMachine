@@ -5,7 +5,7 @@ summary: Faça login, inicie seu período grátis, conecte seu e-mail e escolha 
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 276e2d93f4d3301e
+translated: 7d0c54ccf1e5fa9d
 ---
 Uma Machine hospedada funciona na nuvem, na UE, só para você. Nós a mantemos funcionando e atualizada.
 
@@ -36,9 +36,9 @@ Quando sua Machine estiver pronta, **Abrir seu painel** aparecerá no topo. Para
 
 ## Pedir uma fonte
 
-Não encontrou uma fonte? Na parte de baixo de **Mais fontes**, na página de configuração, selecione **Pedir uma nova fonte**. Diga o nome do serviço e o que você quer ler, depois selecione **Criar**. Sua própria IA cria e testa a fonte na sua Machine.
+Falta uma fonte? No fim de qualquer categoria em **Conexões**, selecione **Falta uma fonte? Peça para adicioná-la.** Diga o nome do serviço e o que quer ler, depois selecione **Criar fonte**. Sua própria IA cria e testa a fonte na sua Machine. Na mesma janela, você vê suas solicitações: selecione **Conectar** quando uma fonte estiver pronta ou **Responder** quando sua IA tiver uma pergunta. Você também encontra essa opção na página de configuração: **Mais fontes** e, depois, **Pedir uma nova fonte**.
 
-A opção **Compartilhar com todo mundo** vem marcada. Assim, The Machine disponibiliza a nova fonte para todo mundo no GitHub, sem incluir nada seu. Desmarque para manter a fonte só para você. Não precisa ter uma conta no GitHub. [Conecte o GitHub](github.md) para receber os créditos.
+A opção **Compartilhar com todos** vem marcada. Assim, The Machine disponibiliza a nova fonte para todo mundo no GitHub, sem incluir nada seu. Desmarque para manter a fonte só para você. Não precisa ter uma conta no GitHub. [Conecte o GitHub](github.md) para receber os créditos.
 
 Se sua Machine não conseguir criar uma fonte agora, essa página vai avisar.
 

@@ -3,11 +3,11 @@ title: Papelada
 area: graph
 summary: O que você comprou, o que ainda pode devolver, suas assinaturas e contratos e todas as compras do seu e-mail.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/whose.py, machine/admin/pace.py, machine/admin/cost.py, machine/admin/currencies.py, machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9b1b38337df4d929
+translated: df2dc22d5b7c25f7
 ---
-**Papelada** é um experimento. Quando está ativada na sua Machine, aparece na barra lateral. Ela é privada: nada nela é compartilhado com uma equipe ou com um Fleet.
+**Papelada** aparece na barra lateral depois que uma caixa de e-mail é conectada. Ela é privada: nada é compartilhado com uma equipe ou um Fleet.
 
 Sua Machine encontra pedidos, faturas, recibos, encomendas e garantias no seu e-mail e reúne o que está relacionado em uma única linha. Você não precisa preencher nada.
 
@@ -30,7 +30,13 @@ Toque em uma linha para ver o que se sabe sobre ela e qual e-mail traz essas inf
 
 Quando uma atualização ensina algo novo, como identificar comprovantes e inspeções, sua Machine analisa mais uma vez os e-mails que já leu, apenas para isso e enquanto você não estiver usando o app.
 
-No começo, sua Machine lê o último ano aos poucos, começando pelos últimos dois meses. No seu próprio plano do ChatGPT, isso leva um ou dois dias; no Included AI, algumas semanas. A página mostra até onde chegou e quando o restante estará disponível.
+No início, sua Machine lê o último ano aos poucos, começando pelos últimos dois meses. A leitura começa depois das primeiras tarefas. Com a IA incluída ou seu próprio plano do ChatGPT, leva um ou dois dias. Com um plano do Claude ou uma chave de API, pode levar até duas semanas. A página mostra até onde a leitura chegou e quando o restante estará disponível.
+
+A leitura só continua enquanto você não tiver usado mais da metade da sua cota mensal de IA incluída. Depois disso, apenas os novos e-mails são lidos. O restante fica para quando o próximo mês começar.
+
+Com uma chave de API própria, a leitura usa um modelo pequeno e barato e custa cerca de um dólar no total. Se o provedor não tiver um modelo bom o suficiente, nada será lido até você tocar em **Começar a ler**. Primeiro, a página informa o custo da leitura do último ano e dos novos e-mails a partir de então. Se você escolher outro modelo principal, ela perguntará novamente.
+
+Os pedidos dos seus próprios clientes não aparecem. As faturas dos clientes cuja contabilidade você faz também não aparecem. Uma fatura para uma empresa que você não conhece só é considerada sua quando há poucas empresas desse tipo.
 
 ## Quando uma encomenda chega
 
@@ -99,6 +105,8 @@ Uma assinatura encerrada sai da lista automaticamente. O mesmo acontece com uma 
 
 Cobranças de empresas que não são assinaturas: um contador, impostos, previdência social, um profissional autônomo ou uma escola. Há uma linha por empresa, separada por quem paga, com o total das faturas do último ano, a quantidade de faturas e a data da mais recente. Toque em uma linha para ver as faturas. As faturas de uma empresa que aparece em Assinaturas ficam na linha dela, ao abri-la nessa seção.
 
+Se você tem uma empresa, abra uma linha e escolha outra opção em **Pago por** para mover essa empresa com todas as faturas. As próximas faturas também serão incluídas nela.
+
 O total de cada grupo inclui apenas os valores que sua Machine conhece, na sua moeda, e informa quantas faturas ficaram de fora. Uma compra pontual, como uma diária de hotel, uma corrida de táxi ou algo comprado em uma loja, aparece em **Todos**. Um pagamento feito a você, uma cobrança recusada ou um extrato não são faturas. Não há nada para atualizar aqui: sua Machine não acessa sua conta bancária, então não informa o que ainda falta pagar.
 
 ## Quando algo não está certo
@@ -113,7 +121,9 @@ Toque em ✕ na linha ou abra a linha e toque em **…** e depois em **Remover**
 - Só há uma fatura, de um remetente que nunca enviou mais nada: toque em **Isso é meu** ou em **…** e depois em **Remover**.
 - Um pagamento muito acima do normal para essa empresa: faça o mesmo.
 
-Um valor sem uma moeda clara mantém o símbolo usado no e-mail, como $24.00, a menos que os outros pedidos da loja ou o país dela indiquem de qual dólar se trata. Um valor sem moeda é mostrado como número e fica de fora dos totais, a menos que o endereço da loja, a conta bancária para pagamento ou outros e-mails dela indiquem a moeda.
+Quando o valor não deixa clara a moeda, o sinal que aparece no e-mail é mantido, como em $24.00, e o valor é considerado em dólares americanos. A exceção é quando outros pedidos feitos na loja indicam qual dólar é usado ou quando a loja fica no seu país.
+
+Valores em outra moeda só são considerados quando o e-mail informa isso junto com o valor. Um valor sem moeda aparece como número e fica fora dos totais, a menos que o endereço da loja, a conta bancária para pagamento ou outros e-mails dela indiquem a moeda.
 
 ## Encomendas atrasadas
 
@@ -121,4 +131,4 @@ Quando uma encomenda está três dias ou mais atrasada em relação à data info
 
 Uma fatura nunca aparece como paga sem um recibo ou outra comprovação. Quando você exclui um e-mail, as informações que vieram dele também são excluídas.
 
-A assistente também responde a perguntas com essas informações, como "onde comprei meu celular e quanto ele custou?"
+O recurso Perguntar também responde com base nessas informações, por exemplo: “onde comprei meu celular e quanto custou?”. Claude, ChatGPT e outras IAs conectadas com **Mensagens** também podem usá-las. Veja [Conectar outras IAs](ai-connections.md).

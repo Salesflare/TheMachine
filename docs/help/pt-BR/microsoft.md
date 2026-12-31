@@ -6,7 +6,7 @@ covers: connector:outlook, connector:outlook_calendar
 code: machine/sources/ms_graph.py, machine/people/ms_photos.py, onboarding.py, machine/fleet/mail_wake.py
 site: Connect Microsoft, Copy link, I'm the admin: approve now, Disconnect, Sign in with Microsoft, Use your own app
 order: 12
-translated: 05bc995e7eb32531
+translated: b300978d022b8565
 ---
 ## O que ela lê
 
@@ -65,7 +65,7 @@ A The Machine lê seus e-mails pelo próprio computador ou servidor, não pelo c
 
 ## Remover a conexão
 
-- Em uma Machine hospedada: pressione **Desconectar** ao lado da conta na página de configuração. **Desconectar ↗** em Conexões leva você até lá.
+- Em uma Machine hospedada: abra **Conexões**, depois **Detalhes** e **Desconectar**. Isso remove o e-mail e o calendário do Outlook dessa conta.
 - No seu próprio computador: abra **Conexões**, selecione a conta, pressione **Detalhes** e depois **Desconectar**.
 
 ## Remover o acesso na Microsoft

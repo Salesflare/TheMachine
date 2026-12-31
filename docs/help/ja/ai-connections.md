@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 543427df881685d3
+translated: 252931679112428e
 ---
 ## 他のAIでできること
 
@@ -185,6 +185,18 @@ ClaudeやChatGPTのチャットは、それぞれのアプリに残ります。�
 「兄は何時に到着する？」「Martaとは何を約束した？」など、気になることをAIに尋ねてください。AIが質問をThe Machineに伝えると、メッセージ、人物、約束、ToDo、カレンダーをまとめて検索し、情報源と一緒に回答します。
 
 回答に使われるのは、その接続に許可された情報だけです。**メッセージ**がオフの場合は、ToDo、約束、カレンダー、人物、Obsidianのメモをもとに回答し、そのことも伝えます。回答はThe Machineで選択したモデルが作成するため、プランまたはIncluded AIの利用枠にカウントされます。上限は、接続ごとに1日100件、すべての接続を合わせて1時間20件です。
+
+## 購入したものと支払い
+
+**メッセージ**をオンにして、メニューに[購入管理](admin.md)がある場合は、購入したものや請求についてAIに尋ねられます。
+
+- 「スマートフォンはいくらで、どこで買った？」
+- 「荷物はいつ届く？」
+- 「まだ返品できるものはある？」
+- 「サブスクリプションの年間料金はいくら？」
+- 「デスクチェアの請求書を探して」
+
+購入管理と同じ金額や日付を確認でき、Machineが計算したものもわかります。元のメールを開くこともできます。Workだけ、またはPersonalだけに接続した場合は、そのエリアで支払っているものだけが表示されます。受け取りコード、銀行口座番号やカード番号、自分で入力した内容は取得されません。キャンセル、支払い、変更はできません。これらの操作は購入管理で行ってください。
 
 ## メッセージ
 

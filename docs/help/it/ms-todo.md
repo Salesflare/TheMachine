@@ -5,7 +5,7 @@ summary: Importa in The Machine le attività aperte di Microsoft To Do e visuali
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: d4f6315d9006ca5e
+translated: 461eb42b09c33236
 ---
 ## Sposta le tue attività
 
@@ -52,4 +52,4 @@ In **Connessioni**, apri **Progetti e attività**, seleziona Microsoft To Do, po
 
 ## Rimuovi Microsoft To Do
 
-In **Connessioni**, apri Microsoft To Do, poi **Dettagli** e **Disconnetti**. Se usi una Machine ospitata, **Rimuovi ↗** apre la pagina di configurazione: premi **Rimuovi** lì. Le attività da fare già importate restano qui e le tue liste Microsoft To Do non cambiano.
+In **Connessioni**, apri Microsoft To Do, poi **Dettagli** e **Disconnetti**. Su una Machine ospitata, l’operazione richiede uno o due minuti. Le attività già importate restano qui e le tue liste di Microsoft To Do restano invariate.

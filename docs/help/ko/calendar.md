@@ -5,7 +5,7 @@ summary: 앞으로 일주일의 회의, 마감된 할 일, 미룬 할 일과 약
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 64a52cf0bea957f6
+translated: 25ac7d66e8c11cd5
 ---
 ## 표시되는 항목
 
@@ -25,7 +25,7 @@ translated: 64a52cf0bea957f6
 
 ## 일정, 주간 또는 월간 보기
 
-- **일정**에는 날짜별 항목이 표시돼요. 아래로 스크롤하면 이후 날짜를, 위로 스크롤하거나 **이전 날짜 보기**를 누르면 이전 날짜를 볼 수 있어요. 캘린더를 연결하기 일주일 전까지 표시되고, 맨 위에 시작 날짜가 나와요. [기록](history.md)이 들어오면 약 1년 전까지 표시돼요. 캘린더는 30일 앞까지 읽으므로 그 이후 날짜에는 **아직 읽지 않음**이라고 표시돼요.
+- **일정** 보기에는 날짜별로 표시돼요. 아래로 스크롤하면 이후 날짜를, 위로 스크롤하거나 **이전 날짜 보기**를 누르면 이전 날짜를 볼 수 있어요. 캘린더를 연결한 날보다 일주일 전까지 표시되고, 맨 위에 어느 날짜부터 표시되는지 나와요. [기록](history.md)이 들어오면 약 1년 전까지 표시돼요. 캘린더는 30일 앞까지 읽어요. 그 이후 날짜는 어느 보기에서든 열 때 읽어요. 캘린더를 읽지 못하면 캘린더 이름과 함께 **다시 시도**가 표시돼요.
 - **주간** 보기에는 월요일부터 일요일까지 격자로 표시돼요. 휴대폰에서는 3일씩 표시돼요.
 - **월간** 보기에는 한 달 전체가 표시돼요. 컴퓨터에서는 하루에 최대 3개 항목이 표시되고, 휴대폰에서는 점으로 표시돼요. 날짜를 누르면 그날의 항목을 볼 수 있어요.
 

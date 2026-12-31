@@ -5,7 +5,7 @@ summary: Melde dich an, starte deine kostenlose Testphase, verbinde deine Mail u
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 276e2d93f4d3301e
+translated: 7d0c54ccf1e5fa9d
 ---
 Eine gehostete Machine läuft nur für dich in der Cloud in der EU. Wir sorgen dafür, dass sie läuft und auf dem neuesten Stand bleibt.
 
@@ -36,7 +36,7 @@ Sobald deine Machine bereit ist, wird oben **Dein Dashboard öffnen** angezeigt.
 
 ## Eine Quelle anfragen
 
-Fehlt eine Quelle? Klicke unten unter **Weitere Quellen** auf **Neue Quelle anfragen**. Nenne den Dienst und gib an, was gelesen werden soll. Klicke dann auf **Erstellen**. Deine KI erstellt und testet die Quelle auf deiner Machine.
+Fehlt eine Quelle? Tippe unten in einer beliebigen Kategorie unter **Verbindungen** auf **Fehlt eine Quelle? Frag danach.** Nenne den Dienst und die Inhalte, die gelesen werden sollen, und tippe auf **Erstellen**. Deine KI erstellt und testet die Quelle auf deiner Machine. Im selben Fenster siehst du deine Anfragen: Tippe auf **Verbinden**, sobald eine Quelle bereit ist, oder auf **Antworten**, wenn deine KI eine Frage hat. Du findest die Option auch auf deiner Einrichtungsseite unter **Weitere Quellen** und dann **Neue Quelle anfragen**.
 
 **Mit allen teilen** ist angekreuzt: The Machine stellt die neue Quelle dann allen auf GitHub zur Verfügung, ohne etwas von dir darin. Deaktiviere die Option, wenn du die Quelle nur für dich behalten möchtest. Du brauchst kein GitHub-Konto. [Verbinde GitHub](github.md), damit du als Urheber genannt wirst.
 

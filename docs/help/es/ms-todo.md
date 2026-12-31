@@ -5,7 +5,7 @@ summary: Importa tus tareas abiertas de Microsoft To Do a The Machine y consulta
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: d4f6315d9006ca5e
+translated: 461eb42b09c33236
 ---
 ## Mueve tus tareas
 
@@ -52,4 +52,4 @@ En **Conexiones**, abre **Proyectos y tareas**, elige Microsoft To Do y pulsa **
 
 ## Desconéctalo
 
-En **Conexiones**, abre Microsoft To Do y pulsa **Detalles** y **Desconectar**. Si usas una Machine alojada, **Quitar ↗** abre la página de configuración: pulsa **Quitar** allí. Las tareas pendientes ya importadas se quedan aquí y tus listas de Microsoft To Do no cambian.
+En **Conexiones**, abre Microsoft To Do y, después, **Detalles** y **Desconectar**. En una Machine alojada, esto tarda uno o dos minutos. Las tareas pendientes que ya se hayan importado se quedan aquí y tus listas de Microsoft To Do no cambian.

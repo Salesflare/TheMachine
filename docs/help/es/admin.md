@@ -3,11 +3,11 @@ title: Papeleo
 area: graph
 summary: Lo que has pedido, lo que aún puedes devolver, tus suscripciones y contratos, y todas tus compras, a partir de tu correo.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/whose.py, machine/admin/pace.py, machine/admin/cost.py, machine/admin/currencies.py, machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9b1b38337df4d929
+translated: df2dc22d5b7c25f7
 ---
-**Papeleo** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Es privada: no se comparte nada con un equipo ni con un Fleet.
+**Papeleo** aparece en la barra lateral cuando conectas un buzón. Es privado: no se comparte nada con un equipo ni con un Fleet.
 
 Tu Machine encuentra los pedidos, las facturas, los recibos, los paquetes y las garantías en tu correo, y agrupa en una misma línea lo que corresponde a cada compra. No tienes que rellenar nada.
 
@@ -30,7 +30,13 @@ Pulsa una línea para ver qué se sabe de esa compra y qué correo lo indica. De
 
 Cuando una actualización le enseña algo nuevo, como justificantes o revisiones, vuelve a revisar una vez los correos que ya había leído, solo para eso y mientras no la estés usando.
 
-Al principio, tu Machine lee poco a poco el último año de correo, empezando por los dos últimos meses. Con tu propio plan de ChatGPT tarda uno o dos días; con Included AI, unas semanas. En la página se indica hasta dónde ha llegado y cuándo estará listo el resto.
+Al principio, tu Machine lee poco a poco el correo del último año, empezando por los dos últimos meses. Empieza después de que tengas tus primeras tareas. Con IA incluida o con tu propio plan de ChatGPT, tarda uno o dos días. Con un plan de Claude o una clave de API, hasta dos semanas. La página indica hasta dónde ha llegado y cuándo estará todo listo.
+
+Solo lee mientras no hayas usado más de la mitad de la IA incluida del mes. Después, solo lee el correo nuevo. El resto lo lee cuando empieza el mes siguiente.
+
+Con tu propia clave de API, lee el correo con un modelo pequeño y económico, por un coste total de aproximadamente un dólar. Si tu proveedor no tiene un modelo suficientemente bueno, no lee nada hasta que pulses **Empezar a leer**. La página indica primero cuánto cuesta leer el último año y, después, el correo nuevo. Si cambias a otro modelo principal, vuelve a preguntarte.
+
+Aquí no aparecen los pedidos que tus clientes hacen a tu empresa. Tampoco las facturas de clientes a quienes llevas la contabilidad: una factura de una empresa que no conoces solo cuenta como tuya si hay pocas empresas de ese tipo.
 
 ## Cuando llega un paquete
 
@@ -99,6 +105,8 @@ Una suscripción que ha terminado desaparece de la lista automáticamente, igual
 
 Facturas de empresas que no son suscripciones, como las de una gestoría, impuestos, la Seguridad Social, un profesional autónomo o un colegio. Aparece una línea por empresa, según quién pague, con el total de sus facturas del último año, cuántas hay y la fecha de la última. Pulsa una línea para ver las facturas. Las facturas de una empresa que aparece en Suscripciones están en la línea correspondiente, al abrirla.
 
+Si tienes una empresa, selecciona otra en **Pagado por** en una línea abierta para trasladarla junto con todas sus facturas. Las facturas futuras también aparecerán allí.
+
 El total de un grupo solo incluye los importes que conoce tu Machine, en tu moneda, e indica cuántas facturas no se han contado. Lo que compras una sola vez, como una estancia en un hotel, un trayecto en taxi o algo en una tienda, aparece en **Todo**. Un pago que recibes, un pago rechazado o un extracto no son facturas. No tienes que mantener esta lista al día: tu Machine no puede consultar tu banco, así que no indica qué queda por pagar.
 
 ## Si algo no está bien
@@ -113,7 +121,9 @@ Pulsa ✕ en una línea o ábrela y pulsa **…** y luego **Quitar**. En las dem
 - Si solo hay una factura y el remitente nunca te ha enviado nada más, pulsa **Esto es mío** o **…** y luego **Quitar**.
 - Si un pago es muy superior a lo habitual de esa empresa: haz lo mismo.
 
-Si un importe no indica claramente la moneda, se conserva el símbolo del correo, como $24.00, salvo que otros pedidos de la tienda o su país permitan saber de qué dólar se trata. Si el importe no indica ninguna moneda, se muestra como una cifra y no se incluye en los totales, salvo que la dirección de la tienda, la cuenta bancaria a la que hay que pagar o sus otros correos permitan identificarla.
+Si no queda clara la moneda de un importe, se conserva el símbolo del correo, como $24.00, y se cuenta en dólares estadounidenses. La excepción es que los otros pedidos de la tienda indiquen de qué dólar se trata o que la tienda esté en tu país.
+
+Solo se cuentan importes en monedas de otros países cuando el correo indica la moneda junto al importe. Si no se indica ninguna moneda, el importe se muestra como un número y no se incluye en los totales, a menos que lo aclaren la dirección de la tienda, la cuenta bancaria para pagar o sus otros correos.
 
 ## Paquetes con retraso
 
@@ -121,4 +131,4 @@ Si un paquete lleva tres días o más de retraso respecto a la fecha indicada po
 
 Una factura nunca aparece como pagada sin un recibo u otra prueba. Si eliminas un correo, también desaparece lo que procedía de él.
 
-Ask también puede responder preguntas sobre tus compras, como «¿dónde compré el móvil y cuánto me costó?».
+También puedes preguntarle a **Preguntar** cosas como «¿Dónde compré el móvil y cuánto me costó?». Lo mismo ocurre con Claude, ChatGPT y otras IA que hayas conectado con **Mensajes** activado. Consulta [Conecta otras IA](ai-connections.md).
