@@ -11,7 +11,7 @@ import time
 from connectors import shop as shop_connector
 import i18n
 from machine import chat_files, feature_flags, kinds, locale_prefs, openclaw_cli
-from machine.admin import by_hand, find, late, late_files, lines, manuals, names, own, pace, page, papers, rates, rows, same, second, shop, sieve, subs, why
+from machine.admin import by_hand, currencies, find, late, late_files, lines, manuals, names, own, pace, page, papers, rates, rows, same, second, shop, sieve, subs, why
 from machine.app import sent_files
 from machine.config import LOG
 from machine.learning import memory_use
@@ -19,7 +19,7 @@ from machine.owner_error import OwnerError
 from machine.store import outcomes
 from models import background_model, small_model
 import portable
-from timeutil import local_day_text, now
+from timeutil import local_day_text, local_tz, now
 
 FLAG = 'admin'
 EVERY = 600              # seconds between two looks for mail to read
@@ -202,6 +202,7 @@ class AdminApp:
                 left, listed = pace.look(db, self.admin_since(stamp)), subs.before(db)  # before the write lock
                 moved = papers.aside(db) if papers.state(db, 'day') != today else ()
                 files = late_files.ready(db)
+                coins = currencies.look(db, currencies.lives(self.config, getattr(local_tz(), 'key', '')))
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 late_files.begin(db)
@@ -209,6 +210,8 @@ class AdminApp:
                 if feature_flags.on(self.config, papers.attachment_passages.AGAIN):
                     late_files.pdfs(db)
                 late_files.put_back(db, files, stamp)
+                if coins:
+                    currencies.keep(db, *coins)
                 sieve.stop(db, stamp)
                 same.left(db)
                 for ids, off in zip(moved, ('mail', None)):

@@ -200,6 +200,16 @@ class Purchases(Base):
             payers.pin(db, 'Ledgerly', payers.PERSONAL)
         self.assertEqual(self.listed('work', kind='bill')['found'], 0)
 
+    def test_a_company_moved_to_personal_under_one_name_is_gone_from_work_under_all(self):
+        load(self.app, [invoice('w', d, name, total, 'ledgerly') for d, name, total in ((8, 'Ledgerly', '350.00'), (40, 'Ledgerly', '150.00'), (12, 'Ledgerly Books', '75.00'), (50, 'Ledgerly Books', '70.00'))])
+        self.assertGreater(self.listed('work', kind='bill')['found'], 0)
+        with self.db() as db:
+            payers.pin(db, 'Ledgerly', payers.PERSONAL)
+        out = self.listed('work', kind='bill')
+        self.assertEqual((out['found'], out['totals']), (0, {}))
+        out = self.listed(kind='bill', paid_by='personal')
+        self.assertEqual(out['totals']['bills']['past_year'], ['EUR 645.00'])
+
     def test_an_item_with_a_message_kept_from_it_is_not_there(self):
         ids = self.household()
         self.assertEqual(self.listed(query='running shoes')['found'], 1)

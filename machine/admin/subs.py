@@ -370,7 +370,8 @@ def known(db):
 
 def currencies(db, today):
     """The currencies a total has to bring together."""
-    return {code for r in running(db, today) for c in r['row'].get('charges', ())[-1:] if (code := c['currency']) and code not in SHARED} | ({payers.home(db)} - {''})
+    own = payers.home(db)
+    return {code for r in running(db, today) for c in r['row'].get('charges', ())[-1:] if (code := rates.counts_as(c['currency'], own)) and code not in SHARED} | ({own} - {''})
 
 
 def _rose(view, today):
@@ -435,15 +436,20 @@ def section(db, today, limit, accounts=(), owner='', seen=None):
     return {'rows': out[:limit], 'n': len(out), 'more': len(out) > limit, 'groups': groups}
 
 
-def move(db, row_id, area, accounts, stamp):
-    """One line to another group, in a write transaction: its supplier stays there from now on. Returns (what undo needs,
-    the refs to work out again)."""
-    r = _one(db, row_id)
-    if not r or area not in [i for i, _ in payers.of(accounts)] or not papers.supplier_key(r['row'].get('supplier') or ''):
+def _supplier(db, row_id):
+    """Who sent a line under Subscriptions or Other bills, as its choice is kept (payers.pin); '' when it isn't there."""
+    r = db.execute('SELECT said FROM admin_buys WHERE id=?', (row_id,)).fetchone() if row_id[:2] == 'b:' else _one(db, row_id)
+    return papers.supplier_key(((json.loads(r['said']) if row_id[:2] == 'b:' else r['row']).get('supplier') if r else '') or '')
+
+
+def move(db, row_id, area, accounts, stamp, of=()):
+    """One line to another group, in a write transaction: its supplier stays there from now on, and so do its bills. of: a bill of each other name its company
+    has (bills.section). Returns (what undo needs, the refs to work out again)."""
+    if area not in [i for i, _ in payers.of(accounts)] or not _supplier(db, row_id):
         raise ValueError(area)
-    suppliers = {papers.supplier_key(x['row'].get('supplier') or ''): x['id'] for x in reversed(halves(db, row_id))}
+    suppliers = {_supplier(db, i): i for i in ([*of, row_id] if row_id[:2] == 'b:' else [x['id'] for x in reversed(halves(db, row_id))])}
     suppliers.pop('', None)
-    was, refs, kept = {i: payers.pin(db, supplier) for supplier, i in suppliers.items()}, [], []
+    was, refs, kept = {i: payers.pin(db, supplier) for supplier, i in suppliers.items()}, _refs(db, suppliers), []
     for supplier in suppliers:
         payers.pin(db, supplier, area)
     for same in _held(db):
@@ -455,13 +461,20 @@ def move(db, row_id, area, accounts, stamp):
     return f"payer:{json.dumps([back, kept], ensure_ascii=False)}", refs
 
 
+def _refs(db, suppliers):
+    """What works the bills of these out again (rows._buy says whose they are)."""
+    refs = [papers.hashed(db, 's', x) for x in suppliers if x]
+    papers.mark(db, 'again', refs)
+    return refs
+
+
 def move_back(db, said):
     """Undo of a move, in a write transaction. Returns the refs to work out again."""
     back, kept = json.loads(said)
-    for row_id, area in back.items():
-        if r := _one(db, str(row_id)):
-            payers.pin(db, papers.supplier_key(r['row'].get('supplier') or ''), str(area))
-    return [ref for n in kept for ref in rows.take_back(db, int(n)) or ()]
+    suppliers = {_supplier(db, str(row_id)): str(area) for row_id, area in back.items()}
+    for supplier, area in suppliers.items():
+        payers.pin(db, supplier, area)
+    return [*_refs(db, suppliers), *(ref for n in kept for ref in rows.take_back(db, int(n)) or ())]
 
 
 # ------------------------------------------------------------------------------------------------- what the routine brings
