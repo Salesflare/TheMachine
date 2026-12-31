@@ -53,7 +53,7 @@ from machine import locale_prefs
 from machine.owner_error import OwnerError
 from machine import feature_flags, openclaw_cli, openclaw_off, openclaw_use
 from machine.credentials import openclaw_side
-from machine.voice import left_out
+from machine.voice import left_out, own_voice
 from machine.voice_prefs import calls_on, initialize, keep, LIVE_ALL, LIVE_MORE, LIVE_VOICES, TALK_VOICES, tally  # noqa: F401 (handed out as voice_input.<name> too)
 
 LOG = logging.getLogger('personal-assistant')
@@ -177,10 +177,18 @@ def idle(load=None, cpus=None):
     return load < max(1, cpus or os.cpu_count() or 1) / 2
 
 
+def _openai_ok(config, prefs, openai_ok):
+    """openai_ok, and with `voice_own` never what OpenClaw has: only a key of the owner's own, and on Automatic after their Azure resource."""
+    if not own_voice.on(config):
+        return openai_ok
+    return openai_ok is not False and not (prefs['engine'] == 'auto' and own_voice.azure(config)) and bool(direct(config))
+
+
 def in_use(config, prefs, openai_ok):
     """engine_for, and for whoever picked OpenAI while OpenClaw had a sign-in for it, once OpenClaw isn't used, what Automatic does. Instead of
-    this Machine Azure, through the control plane, where that is offered and the owner agreed (cloud_voice.py)."""
-    engine = 'local' if openai_ok is False and openclaw_off.on(config) else engine_for(prefs, openai_ok)
+    this Machine Azure, where that is offered and the owner agreed (cloud_voice.py)."""
+    openai_ok = _openai_ok(config, prefs, openai_ok)
+    engine = 'local' if openai_ok is False and (openclaw_off.on(config) or own_voice.on(config)) else engine_for(prefs, openai_ok)
     if engine == 'local' and prefs['engine'] != 'local' and openai_ok is False:  # known: OpenAI isn't there, or refused a clip
         from machine.voice import cloud_voice
         return 'azure' if cloud_voice.ready(config) else engine
@@ -189,11 +197,12 @@ def in_use(config, prefs, openai_ok):
 
 def asks(config, prefs, openai_ok):
     """Whether to ask the owner about Azure (cloud_voice.CONSENT): this Machine would do it, they didn't choose that, and Azure can."""
+    openai_ok = _openai_ok(config, prefs, openai_ok)
     if prefs['engine'] == 'local' or openai_ok is not False or in_use(config, prefs, openai_ok) != 'local':
         return False
     from machine.voice import cloud_voice
     found = cloud_voice.state(config)
-    return bool(found and not found['agreed'] and found['left'] > 0)
+    return cloud_voice.room(found) and not found['agreed']
 
 
 def warm_due(engine, status, room):
@@ -569,18 +578,21 @@ def direct(config, picked=True):
     or None: then OpenClaw does it, as it does for a ChatGPT sign-in and for whoever set up sound there. picked: the owner
     chose OpenAI for this. Else only while their main model is OpenAI's: the one case where OpenClaw surely sends a clip to
     OpenAI too. The same for Azure's, where the owner listed a model for it (OpenClaw has no sound there). Without OpenClaw
-    whatever hearing.by finds writes down everything, whatever the main model is."""
-    if not feature_flags.on(config, 'own_loop'):
+    whatever hearing.by finds writes down everything, whatever the main model is; so it does with `voice_own`, after Talk's own OpenAI key."""
+    if way := own_voice.openai(config):
+        return way
+    alone = openclaw_off.on(config) or own_voice.on(config)
+    if not feature_flags.on(config, 'own_loop') and not own_voice.on(config):
         return None
     from machine.engine import hearing, route  # here: only with the flag
     found = route.settings(config)
     media = (route.theirs(config).get('tools') or {}).get('media') or {}
     main = ((found.get('agents') or {}).get('defaults') or {}).get('model') or ''
     main = str(main.get('primary') or '' if isinstance(main, dict) else main)
-    if (media.get('audio') or {}).get('enabled') is False or (media.get('audio') or media.get('models')) and not openclaw_off.on(config):
+    if (media.get('audio') or {}).get('enabled') is False or (media.get('audio') or media.get('models')) and not alone:
         return None
     way = hearing.by(config)
-    return way if way and (openclaw_off.on(config) or way.kind() in ('openai', 'azure') and (picked or main.startswith(way.provider + '/'))) else None
+    return way if way and (alone or way.kind() in ('openai', 'azure') and (picked or main.startswith(way.provider + '/'))) else None
 
 
 PROVIDERS_KEPT = 24 * 3600  # seconds
@@ -597,6 +609,8 @@ def openai_ready(config, run=openclaw_cli.try_run):
         return bool(direct(config))
     if direct(config):
         return True
+    if own_voice.on(config):
+        return False
     return any(p.get('id') == 'openai' and p.get('configured') for p in providers(config, run))
 
 
