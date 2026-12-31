@@ -5,7 +5,7 @@ summary: Accédez à toutes les fonctions du tableau de bord au clavier : palett
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 5231b9c2131c00c7
+translated: 69c8083e71e8778f
 ---
 ## La palette
 
@@ -47,15 +47,15 @@ Posez une question sur une période, avec vos mots. « Qu’est-ce que Sam voula
 
 Dans un chat, la réponse se trouve souvent une ligne sous la question. The Machine consulte donc aussi les quelques messages autour de celui qu’elle trouve.
 
-The Machine consulte aussi ce qu’elle conserve déjà à propos du sujet : les promesses ouvertes ou clôturées au cours des 30 derniers jours, les informations apprises, le résumé de la personne, du projet ou de l’organisation concernés, les notes de réunion, les documents et les réponses précédentes de l’IA.
+The Machine consulte aussi ce qu’elle a déjà enregistré à ce sujet : les promesses en cours ou clôturées au cours des 30 derniers jours, les informations apprises, le résumé de la personne, du projet ou de l’organisation concernés, les notes de réunion, les documents, les anciens résultats de l’IA et les tâches en cours à ce sujet.
 
-Chaque élément utilisé pour répondre apparaît sous la réponse, avec son type (par exemple Promesse, Information apprise, Résumé ou Résultat de l’IA) et un lien vers son emplacement. The Machine ne consulte que les éléments correspondants dans l’espace affiché.
+Chaque élément utilisé pour répondre s’affiche en dessous, avec son type (par exemple Promesse, Tâche, Information apprise, Résumé ou Résultat de l’IA), et s’ouvre à l’endroit où il se trouve. The Machine ne consulte que les éléments pertinents de l’espace affiché : Travail n’affiche jamais une tâche Perso.
 
 Demandez comment était une situation, par exemple « Combien avons-nous payé à Initech en juin ? » ou « avant le renouvellement ». The Machine consulte aussi les informations apprises qui ne sont plus d’actualité, avec la date à laquelle elle les a apprises et celle où elles ont changé. Si elles ont changé plusieurs fois, les versions connues pendant la période demandée apparaissent en premier. Ces dates correspondent au moment où The Machine a remarqué le changement, pas nécessairement à celui où l’information est devenue vraie ou a cessé de l’être. Les informations que vous avez supprimées ne réapparaissent jamais.
 
 Posez une question sur vous-même, par exemple « Qui suis-je ? », « Qu’est-ce que j’aime faire pendant mon temps libre ? » ou « Où est-ce que j’habite ? ». The Machine répond à partir de ce qu’elle a appris à votre sujet. Dans Travail, elle laisse de côté votre vie privée.
 
-Pendant qu’elle consulte les informations disponibles ici, The Machine lance aussi une seule recherche dans les boîtes mail de l’espace affiché, y compris dans les anciens e-mails. Elle ne le fait pas pour les questions sur le fonctionnement de l’application, un décompte, vos tâches en cours ou votre agenda. Si les informations disponibles suffisent à répondre, The Machine n’attend pas les résultats de la recherche et ne les conserve pas.
+Pendant qu’elle consulte les informations disponibles ici, The Machine lance aussi une seule recherche dans vos propres boîtes mail de l’espace affiché, y compris dans les anciens e-mails. Elle ne le fait pas pour les questions sur le fonctionnement de l’application, un décompte ou une liste de vos tâches et de votre agenda. Si les informations disponibles ici suffisent à répondre, elle n’attend pas les résultats des boîtes mail et ne conserve rien de ces recherches.
 
 Si les informations disponibles ne répondent qu’en partie à la question, cette réponse partielle apparaît d’abord. Elle est remplacée par une réponse plus complète si les boîtes mail apportent de nouveaux éléments. Si rien n’est disponible ici, The Machine affiche **Recherche dans vos boîtes mail…**, puis répond à partir des résultats trouvés, avec un lien vers chacun d’eux. Seuls Gmail et Outlook sont consultés, jamais ceux d’une Fleet. Les anciens e-mails trouvés servent de contexte, sans créer de nouvelle tâche ou promesse. The Machine vous indique si elle n’a pas pu consulter une boîte mail.
 

@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: acfb4f8c81aacf61
+translated: f7c8309c19f10b44
 ---
 La app abre tu propio panel con la misma sesión que usas en la web. Descárgala en el [App Store](https://apps.apple.com/app/id6829875215) para iPhone y iPad, o en [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) para Android.
 
@@ -65,6 +65,24 @@ Siri solo funciona con el móvil desbloqueado. Necesitas una Machine con la últ
 ## Notificaciones del móvil (Android)
 
 La app de Android también puede enviar a tu Machine las notificaciones del móvil, para que los mensajes de cualquier app lleguen a tus tareas. Primero te explica cómo funciona y, después, abre los ajustes de Android para que permitas el acceso a las notificaciones. Consulta [Notificaciones de Android](android.md).
+
+## Habla desde cualquier app (Android)
+
+En Android 10 y versiones posteriores, The Machine puede ser la app de asistente digital de tu móvil. El gesto de asistente abre [Hablar](talk-live.md) desde cualquier app.
+
+1. En la app, ve a **Ajustes**, **General**, **Este dispositivo** y toca **Elegir**, junto a **Habla desde cualquier app**. Se abrirán los ajustes de Android.
+2. Toca «App de asistente digital» o «App de asistente digital predeterminada» y elige The Machine. Android te avisa de que un asistente puede leer lo que aparece en la pantalla. Lo indica para todas las apps de asistente, pero The Machine no lo hace.
+
+Después, desliza el dedo hacia dentro desde una esquina inferior de la pantalla o mantén pulsado el botón de encendido. Depende del móvil cuál de las dos opciones funciona. Es posible que tengas que elegir «Asistente digital» en los ajustes del botón de encendido. Si tienes tres botones en la parte inferior, mantén pulsado el del centro.
+
+- Si el móvil está bloqueado, desbloquéalo primero y se iniciará Hablar.
+- Pulsa Atrás para terminar Hablar y volver a la app que estabas usando.
+- Si Hablar aún no está listo en tu Machine, se abre **Nueva tarea** y empieza a escuchar.
+- Si has cerrado sesión, la app abre la pantalla de inicio de sesión.
+
+Para ese gesto, sustituye al asistente que tenías, como Gemini. Para volver a usarlo, selecciónalo de nuevo en la misma lista.
+
+Sin usar el gesto, mantén pulsado el icono de The Machine y toca **Hablar**.
 
 ## Graba notas de reuniones (Android)
 

@@ -5,7 +5,7 @@ summary: Greif über die Tastatur auf alles im Dashboard zu: die Palette, Tasten
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 5231b9c2131c00c7
+translated: 69c8083e71e8778f
 ---
 ## Die Palette
 
@@ -47,15 +47,15 @@ Frag nach einem Zeitraum, wie du es auch sonst tun würdest. „Was wollte Sam z
 
 In einem Chat steht die Antwort oft eine Zeile unter der Frage. Deshalb liest die KI auch die wenigen Nachrichten direkt vor und nach einer passenden Nachricht.
 
-Die KI liest auch, was die Machine zu deiner Frage bereits gespeichert hat: Versprechen (offene oder in den letzten 30 Tagen abgeschlossene), Erkenntnisse, die Zusammenfassung der Person, des Projekts oder der Organisation, nach der du fragst, Besprechungsnotizen, Dokumente und frühere KI-Ergebnisse.
+Die KI liest auch, was die Machine zu deiner Frage bereits gespeichert hat: Versprechen (offene oder in den letzten 30 Tagen abgeschlossene), Erkenntnisse, die Zusammenfassung der Person, des Projekts oder der Organisation, nach der du fragst, Meeting-Notizen, Dokumente, frühere KI-Ergebnisse und offene Aufgaben dazu.
 
-Jeder Inhalt, den die Antwort verwendet, wird darunter mit seiner Art angezeigt, zum Beispiel Versprechen, Erkenntnis, Zusammenfassung oder KI-Ergebnis. Über den Eintrag öffnest du den Ort, an dem er gespeichert ist. Gelesen wird nur, was zur Frage passt und aus dem Bereich stammt, den du gerade ansiehst.
+Jeder verwendete Eintrag erscheint unter der Antwort, benannt nach seiner Art (z. B. Versprechen, Aufgabe, Erkenntnis, Zusammenfassung oder KI-Ergebnis), und lässt sich dort öffnen, wo er gespeichert ist. Gelesen werden nur passende Einträge aus dem Bereich, den du gerade ansiehst: Im Bereich Arbeit werden keine privaten Aufgaben angezeigt.
 
 Frag, wie etwas früher war, zum Beispiel „Wie viel haben wir im Juni an Initech gezahlt?“ oder „vor der Verlängerung“. Dann liest die KI auch Erkenntnisse, die nicht mehr gelten, und nennt den Tag, an dem sie sie gewonnen hat, sowie den Tag, an dem sich etwas geändert hat. Hat sich etwas mehrmals geändert, zeigt die KI zuerst die Versionen, die sie in diesem Zeitraum kannte. Das sind die Tage, an denen es der Machine aufgefallen ist, nicht unbedingt die Tage, an denen es wahr oder nicht mehr wahr wurde. Was du gelöscht hast, kommt nicht wieder.
 
 Frag nach dir selbst, zum Beispiel „Wer bin ich?“, „Was mache ich gern in meiner Freizeit?“ oder „Wo wohne ich?“. Die KI antwortet anhand dessen, was sie über dich gelernt hat. In Arbeit lässt sie dein Privatleben außen vor.
 
-Während die KI die vorhandenen Inhalte liest, durchsucht sie auch einmal deine eigenen Postfächer im gerade angezeigten Bereich, einschließlich älterer Mails. Das gilt nicht für Fragen zur Funktionsweise der App, zu einer Anzahl oder zu deinen offenen Aufgaben und deinem Kalender. Wenn die vorhandenen Inhalte die Frage vollständig beantworten, wartet die KI nicht auf die Mails und übernimmt nichts daraus.
+Während die KI die hier vorhandenen Inhalte liest, durchsucht sie außerdem einmal deine eigenen Postfächer im Bereich, den du gerade ansiehst, auch ältere Mails. Nicht bei Fragen zur Funktionsweise der App, zu einer Anzahl oder zu einer Liste deiner Aufgaben und Kalendereinträge. Wenn die vorhandenen Inhalte die Frage vollständig beantworten, wartet sie nicht auf die Postfachsuche und übernimmt nichts daraus.
 
 Wenn nur ein Teil der Antwort bereits vorhanden ist, wird dieser zuerst angezeigt. Eine ausführlichere Antwort ersetzt ihn, falls die Postfächer weitere Informationen enthalten. Wenn noch nichts vorhanden ist, erscheint **Ich suche in deinen Postfächern …**. Danach antwortet die KI anhand der gefundenen Inhalte und verlinkt auf jeden davon. Unterstützt werden nur Gmail und Outlook, keine Fleet. Ältere gefundene Mails dienen als Kontext, erzeugen aber keine neue Aufgabe und kein neues Versprechen. Wenn ein Postfach nicht durchsucht werden konnte, sagt die KI das.
 

@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 2a3942c05450ab05
+translated: 4f2b592d9dac13f6
 ---
 想减少通知，或者换一种通知方式？点击“设置”>“通知”，选择每类通知的接收方式：
 
@@ -30,6 +30,8 @@ translated: 2a3942c05450ab05
 - 有人在等的回复已拟好，可以发送；
 - 任务需要你登录；
 - 稍后处理的待办到达了你选定的返回时间。
+
+如果你的Machine首次检查时没有发现需要你处理的内容，之后出现的第一个待办也会收到一次无提示音的通知。
 
 其他内容会静静显示在控制面板上（在Telegram中也不会发出提示音），等到早间摘要再提醒。休息日只会提醒紧急或今天截止的事项。每天最多发送8条推送。如果你连续3天没有打开控制面板，只会收到早间摘要，直到你回来。
 

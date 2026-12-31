@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: acfb4f8c81aacf61
+translated: f7c8309c19f10b44
 ---
 Die mobile App öffnet dein persönliches Dashboard. Du bist wie im Web angemeldet. Lade sie im [App Store](https://apps.apple.com/app/id6829875215) für iPhone und iPad oder bei [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) für Android herunter.
 
@@ -65,6 +65,24 @@ Siri funktioniert nur, wenn dein Handy entsperrt ist. Deine Machine muss auf dem
 ## Benachrichtigungen deines Handys (Android)
 
 Die Android-App kann auch die Benachrichtigungen deines Handys an deine Machine weiterleiten, damit Nachrichten aus beliebigen Apps in deinen Aufgaben ankommen. Zuerst erklärt sie dir die Funktion und öffnet dann die Android-Einstellungen, in denen du den Zugriff auf Benachrichtigungen erlauben kannst. Weitere Informationen: [Android-Benachrichtigungen](android.md).
+
+## In jeder App sprechen (Android)
+
+Ab Android 10 kann The Machine die digitale Assistentin deines Handys sein: Mit der Assistenten-Geste öffnest du dann in jeder App [Sprechen](talk-live.md).
+
+1. Öffne in der App **Einstellungen** und **Allgemein**. Tippe unter **Dieses Gerät** neben **In jeder App sprechen** auf **Auswählen**. Die Android-Einstellungen werden geöffnet.
+2. Tippe auf „App für digitalen Assistenten“ oder „Standard-App für digitalen Assistenten“ und wähle The Machine aus. Android warnt dich, dass eine Assistentin lesen kann, was auf deinem Bildschirm zu sehen ist. Diese Warnung gilt für alle Assistentinnen-Apps, The Machine tut das nicht.
+
+Wische dann von einer unteren Bildschirmecke nach innen oder halte die Ein-/Aus-Taste gedrückt. Welche Geste funktioniert, hängt von deinem Handy ab. Für die Ein-/Aus-Taste musst du in den Handy-Einstellungen möglicherweise „Digitaler Assistent“ für diese Taste auswählen. Bei drei Tasten am unteren Bildschirmrand hältst du die mittlere gedrückt.
+
+- Entsperre ein gesperrtes Handy zuerst. Danach startet Sprechen.
+- Mit „Zurück“ beendest du Sprechen und kehrst zur vorherigen App zurück.
+- Wenn Sprechen auf deiner Machine noch nicht bereit ist, öffnet sich „Neue Aufgabe“ und hört zu.
+- Wenn du abgemeldet bist, öffnet sich die App auf dem Anmeldebildschirm.
+
+Für diese Geste ersetzt The Machine deine bisherige Assistentin, zum Beispiel Gemini. Wähle in derselben Liste wieder die bisherige Assistentin aus, um zurückzuwechseln.
+
+Ohne die Geste hältst du das Symbol von The Machine gedrückt und tippst auf **Sprechen**.
 
 ## Besprechungsnotizen aufnehmen (Android)
 

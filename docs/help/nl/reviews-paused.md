@@ -5,7 +5,7 @@ summary: Checks staan uit, wachten of zijn gestopt vanwege de gebruikslimiet van
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 738650342d89de5b
+translated: 78af21901ab565d0
 ---
 To-do's komen van checks: je Machine bekijkt wat er in ongeveer 15 minuten is binnengekomen.
 
@@ -13,11 +13,11 @@ To-do's komen van checks: je Machine bekijkt wat er in ongeveer 15 minuten is bi
 
 Op een nieuwe gehoste Machine starten checks vanzelf zodra je AI en mail zijn gekoppeld. To-do's toont een voortgangsbalk voor de eerste controle, zonder aantal totdat het lezen begint. Zodra bekend is hoe lang het duurt, zie je ongeveer hoelang: „De eerste to-do's over ongeveer 2 min.” Als er een stap ontbreekt, geeft **Wacht op jou** aan welke stap dat is, bijvoorbeeld **Mail koppelen**, met een link naar die stap.
 
-Terwijl je Machine leest, zie je in To-do's hoever hij is („20 van de 132 berichten gelezen. De volgende 40 worden gelezen…”), een paar mensen en organisaties die hij is tegengekomen, en de eerste to-do zodra die klaar is. Het aantal telt de berichten die hij helemaal heeft gelezen. De balk loopt door terwijl hij de volgende berichten leest. De namen komen uit je eigen mail en zijn alleen voor jou zichtbaar.
+Terwijl je Machine leest, toont To-do's hoever hij is, bijvoorbeeld: „20 van 132 berichten gelezen…”. Elke to-do verschijnt zodra die klaar is. Het aantal telt de berichten die hij heeft gelezen. De voortgangsbalk blijft bewegen terwijl hij de volgende berichten leest.
 
 Als de eerste controle niets voor je oplevert, zie je wat er is gelezen en krijg je vervolgstappen, zoals een dienst koppelen die je vaak mailt of vragen wat er deze week is veranderd. Dit blijft staan tot je eerste to-do verschijnt, maximaal een week, met het aantal berichten dat tot dan toe is gelezen.
 
-Als er in de afgelopen week minder dan drie to-do's zijn bijgekomen, gaat de eerste controle meteen verder met je mail van de afgelopen maand. Dat gebeurt één keer. Er worden maximaal 40 van die e-mails gelezen: vragen die je nooit hebt beantwoord en rekeningen en reserveringen met een datum die nog moet komen. To-do's laat tijdens de controle weten dat dit gebeurt. Een to-do daaruit vermeldt hoe lang geleden de e-mail is geschreven. Als je [Geschiedenis](history.md) voor een mailbox hebt uitgeschakeld, wordt die mailbox overgeslagen.
+Levert de afgelopen week minder dan drie to-do's op, dan wordt de eerste controle eenmalig meteen uitgebreid met je mail van de afgelopen maand. Je Machine leest maximaal 40 van die berichten: vragen die je nooit hebt beantwoord en facturen en boekingen met een datum in de toekomst. Een to-do op basis van zo'n bericht vermeldt hoe lang geleden het is geschreven. Mail waarvoor [Geschiedenis](history.md) is uitgezet, wordt overgeslagen.
 
 ## Checks staan uit
 

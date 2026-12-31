@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: acfb4f8c81aacf61
+translated: f7c8309c19f10b44
 ---
 L’app mobile apre la tua dashboard, con lo stesso account che usi sul web. Scaricala dall’[App Store](https://apps.apple.com/app/id6829875215) per iPhone e iPad oppure da [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) per Android.
 
@@ -65,6 +65,24 @@ Siri funziona solo con il telefono sbloccato. Serve una Machine aggiornata all�
 ## Notifiche del telefono (Android)
 
 L’app Android può anche inoltrare alla tua Machine le notifiche del telefono, così i messaggi di qualsiasi app arrivano tra le tue attività. Prima te lo spiega, poi apre le impostazioni di Android per consentire l’accesso alle notifiche. Vedi [Notifiche Android](android.md).
+
+## Parla da qualsiasi app (Android)
+
+Su Android 10 e versioni successive, The Machine può essere l’app assistente digitale del telefono. Il gesto che usi per richiamare l’assistente apre [Parla](talk-live.md), da qualsiasi app.
+
+1. Nell’app, apri **Impostazioni**, **Generale**, **Questo dispositivo** e tocca **Scegli** accanto a **Parla da qualsiasi app**. Si aprono le impostazioni di Android.
+2. Tocca «App assistente digitale» o «App assistente digitale predefinita» e scegli The Machine. Android ti avvisa che un’assistente può leggere ciò che appare sullo schermo. Lo dice per tutte le app assistente, ma The Machine non può farlo.
+
+Poi scorri verso l’interno da uno degli angoli inferiori dello schermo oppure tieni premuto il tasto di accensione. Il gesto che funziona dipende dal telefono: per usare il tasto di accensione, potrebbe essere necessario selezionare «Assistente digitale» nelle impostazioni del telefono. Se in basso ci sono tre pulsanti, tieni premuto quello centrale.
+
+- Se il telefono è bloccato, sbloccalo prima. Poi si avvia Parla.
+- Il comando «Indietro» chiude Parla e ti riporta all’app che stavi usando.
+- Se la tua Machine non è pronta per Parla, si apre **Nuova attività** e l’app resta in ascolto.
+- Se non hai effettuato l’accesso, si apre la schermata di accesso dell’app.
+
+Per quel gesto, sostituisce l’assistente che usavi prima, per esempio Gemini. Per tornare a quello precedente, selezionalo di nuovo nello stesso elenco.
+
+Senza usare il gesto, tieni premuta l’icona di The Machine e tocca **Parla**.
 
 ## Registra note delle riunioni (Android)
 

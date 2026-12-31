@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 84f54672fe2676f6
+translated: f80f203309265b6e
 ---
 ## Lancer une conversation
 
@@ -14,11 +14,13 @@ Dans le chat d’une tâche, touchez l’onde à côté du micro et autorisez l�
 
 Elle connaît cette tâche : ses messages, son brouillon et son chat. Elle peut aussi consulter vos autres tâches. Dites « marque ça comme fait », « mets-la en attente jusqu’à demain à 9 h » ou « pas nécessaire » et elle s’en charge. Dites « non, pas ça » juste après pour annuler. « Demain », c’est bien le lendemain, même si c’est un week-end, et elle vous indique le jour où la tâche réapparaît. Les heures suivent le fuseau horaire de vos [Heures de travail](work-hours.md).
 
-Elle comprend la langue de l’application et les langues répertoriées par votre navigateur. Sur une Machine hébergée chez nous avec la nouvelle voix, elle parle une seule langue, celle définie dans **Saisie vocale** ou, à défaut, celle de l’application. Demandez-lui d’en utiliser une autre et elle change de langue. Les toux, le bruit et les paroles dans d’autres langues ne reçoivent pas de réponse et ne figurent pas dans la transcription.
+Elle écoute dans la langue de l’application, celles répertoriées par votre navigateur et celles dans lesquelles vous écrivez vos messages, trois au maximum. Sur une Machine hébergée chez nous avec la nouvelle voix, elle parle une seule langue : celle définie dans **Saisie vocale** ou, à défaut, celle de l’application. Demandez-lui de passer à une autre langue et elle change. Les toux, le bruit et les autres langues n’obtiennent aucune réponse et ne figurent pas dans la transcription.
 
 La barre contient les options **Couper le micro** et **Terminer**. Dites au revoir pour mettre fin à la conversation. Une conversation dure jusqu’à 10 minutes, avec un compte à rebours pendant la dernière minute. Recommencez pour continuer.
 
 ## Parcourir toutes vos tâches à l’oral
+
+Si votre menu affiche **Chat** plutôt que **Parler**, touchez l’onde à cet endroit. Cela fonctionne de la même façon, et vos échanges sont conservés dans [Chat](main-chat.md#talk-with-it).
 
 Touchez **Parler** dans la barre latérale, ou dans le menu sur un téléphone. The Machine vous indique le nombre de tâches en attente, puis parcourt les tâches de **Pour vous** une par une, dans l’ordre affiché dans votre liste. Elle vous prévient quand une tâche marquée **En préparation…** est prête.
 

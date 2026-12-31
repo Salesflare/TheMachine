@@ -5,7 +5,7 @@ summary: Acesse tudo no painel pelo teclado: a paleta, os atalhos de navegação
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 5231b9c2131c00c7
+translated: 69c8083e71e8778f
 ---
 ## A paleta
 
@@ -47,15 +47,15 @@ Pergunte sobre uma época do jeito que você falaria. “O que Sam queria de Nat
 
 Em um chat, a resposta costuma aparecer algumas linhas abaixo da pergunta. Por isso, a assistente também lê algumas mensagens próximas daquela que encontrou.
 
-A assistente também lê o que a The Machine já guarda sobre o assunto: promessas (em aberto ou encerradas nos últimos 30 dias), o que aprendeu, o resumo da pessoa, do projeto ou da organização sobre a qual você perguntou, notas de reunião, documentos e resultados anteriores da IA.
+A assistente também consulta o que a The Machine já guarda sobre o assunto: promessas em aberto ou encerradas nos últimos 30 dias, o que aprendeu, o resumo da pessoa, do projeto ou da organização, notas de reunião, documentos, resultados anteriores da IA e tarefas em aberto sobre isso.
 
-Cada item usado na resposta aparece abaixo dela, com o nome do tipo de conteúdo, como Promessa, Aprendizado, Resumo ou Resultado da IA, e abre no local onde está salvo. A assistente lê apenas o que corresponde à sua pergunta, na área que você está vendo.
+Cada item usado na resposta aparece abaixo dela, identificado pelo tipo (como Promessa, Tarefa, Aprendizado, Resumo ou Resultado da IA), e abre no local onde está. Só são consultados os itens relacionados, na área que você está vendo: Trabalho nunca mostra uma tarefa pessoal.
 
 Pergunte como algo era antes, como “quanto pagamos à Initech em junho?” ou “antes da renovação”, e a assistente também lê o que aprendeu e que já não é válido, com o dia em que aprendeu a informação e o dia em que ela mudou. Se mudou várias vezes, as versões conhecidas naquele período aparecem primeiro. Essas são as datas em que a The Machine percebeu as mudanças, não necessariamente as datas em que algo passou ou deixou de ser verdade. O que você removeu não volta.
 
 Pergunte sobre você, como “quem sou eu?”, “o que gosto de fazer no meu tempo livre?” ou “onde moro?”, e a assistente responde com base no que aprendeu sobre você. Em Trabalho, ela não inclui sua vida pessoal.
 
-Enquanto lê o que está disponível, a assistente também faz uma busca única nas suas caixas de e-mail da área que você está vendo, incluindo e-mails antigos. Ela não faz isso para responder sobre o funcionamento do app, uma contagem ou suas tarefas e seu calendário em aberto. Quando o conteúdo disponível já responde a tudo, ela não espera pelas caixas de e-mail nem guarda informações delas.
+Enquanto consulta o que está aqui, ela também faz uma busca única nas suas próprias caixas de e-mail da área que você está vendo, inclusive em e-mails mais antigos. Ela não faz isso para perguntas sobre como o app funciona, contagens ou listas de tarefas e do calendário. Se o que está aqui já responde à pergunta, ela não espera a busca nas caixas de e-mail nem guarda nada do que encontrar nelas.
 
 Quando só parte da resposta está disponível, essa parte aparece primeiro, e uma resposta mais completa substitui a anterior se as caixas de e-mail tiverem mais informações. Quando não há nada disponível, aparece **Buscando nas suas caixas de entrada…**. Depois, a assistente responde com o que encontrar e inclui um link para cada mensagem. Ela só pesquisa no Gmail e no Outlook, nunca nas caixas de e-mail de um Fleet. E-mails antigos encontrados servem como contexto, nunca criam uma nova tarefa ou promessa. Se não conseguir pesquisar uma caixa de e-mail, a assistente avisa.
 

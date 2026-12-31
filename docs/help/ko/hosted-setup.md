@@ -3,9 +3,9 @@ title: 호스팅된 Machine 설정하기
 area: getting-started
 summary: 로그인하고 무료 이용 기간을 시작한 다음, 메일을 연결하고 AI를 선택하세요. 몇 분이면 끝나요.
 code: onboarding.py, dashboard.html
-site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: edc33e08571b5d12
+translated: 276e2d93f4d3301e
 ---
 호스팅된 Machine은 EU의 클라우드에서 내 전용으로 실행돼요. 저희가 계속 실행하고 업데이트해요.
 
@@ -13,7 +13,7 @@ translated: edc33e08571b5d12
 
 1. app.themachine.computer에서 **Google로 계속하기** 또는 **Microsoft로 계속하기**를 누르세요. 계정이 만들어져요. Google을 선택하면 같은 화면에서 Gmail과 캘린더 연결도 요청해요. 허용하면 다른 Google 화면을 거치지 않고 메일이 연결돼요. Gmail을 선택하지 않았나요? 다음 화면에서 한 번 더 요청해요. **나중에 하기**를 누르면 나중에 연결할 수 있어요.
 2. 내 Machine의 주소를 정하고, 설정 중 표시되면 크기도 선택하세요. 처음 {trial_days}일은 무료이며, 체험 기간이 끝나기 전에는 요금이 청구되지 않아요. 설정 중 결제 카드를 요청하지 않았다면, 그 전에 계정 페이지에서 카드를 추가하세요.
-3. **패스키 추가하기**를 누르고 지문, 얼굴 또는 기기 PIN을 사용하세요. 컴퓨터에 사용할 수 있는 인증 방법이 없나요? **휴대폰 사용하기**를 누르고 브라우저에 표시된 코드를 스캔하세요. 인증 앱을 사용하려면 **대신 인증 앱 사용하기**를 열고 코드를 스캔한 다음, 6자리 숫자를 입력하고 **켜기**를 누르세요. 패스키 설정을 취소하면 다른 방법이 표시돼요.
+3. **패스키 추가하기**를 누르고 지문, 얼굴 인식 또는 기기 PIN을 사용해요. 컴퓨터에 이 기능이 없나요? **휴대폰 사용하기**를 누르고 브라우저에 표시된 코드를 스캔해요. 인증 앱을 사용하고 싶나요? **대신 인증 앱 사용하기**를 열고 코드를 스캔한 다음 6자리 숫자를 입력하고 **켜기**를 눌러요. 패스키 창을 닫았나요? **다시 시도** 또는 **인증 앱 사용하기**를 눌러요. LinkedIn 같은 앱에서 가입하고 있나요? 이 단계는 인증 앱으로 시작해요.
 
 LinkedIn, Instagram 또는 다른 앱 안에서 링크를 열었나요? Google은 해당 앱에서 로그인을 허용하지 않아요. **링크 복사**를 누르고 브라우저에서 여세요.
 

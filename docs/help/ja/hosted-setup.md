@@ -3,9 +3,9 @@ title: ホスティング版Machineを設定する
 area: getting-started
 summary: ログインして無料期間を開始し、メールを接続してAIを選びます。数分で完了します。
 code: onboarding.py, dashboard.html
-site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: edc33e08571b5d12
+translated: 276e2d93f4d3301e
 ---
 ホスティング版Machineは、EUのクラウドで自分専用に動作します。稼働と更新はThe Machineが行います。
 
@@ -13,7 +13,7 @@ translated: edc33e08571b5d12
 
 1. app.themachine.computerで、**Googleで続行**または**Microsoftで続行**を押します。アカウントが作成されます。Googleを選ぶと、同じ画面でGmailとカレンダーへのアクセスも求められます。許可すると、別のGoogle画面を開かずにメールが接続されます。Gmailのチェックを外した場合は、次の画面でもう一度確認されます。**後で行う**を選ぶと、後で設定できます。
 2. Machineのアドレスと、設定中に求められた場合はサイズを選びます。最初の{trial_days}日間は無料で、その期間が終わるまでは請求されません。設定中に支払いカードを求められなかった場合は、その前にアカウントページで追加してください。
-3. **パスキーを追加**を押し、指紋、顔認証、またはデバイスのPINを使います。パスキーを使えないコンピューターの場合は、**スマートフォンを使う**を押し、ブラウザーに表示されたコードをスキャンします。認証アプリを使う場合は、**代わりに認証アプリを使う**を開いてコードをスキャンし、6桁の数字を入力して**オンにする**を押します。パスキーの設定をキャンセルすると、ほかの方法が表示されます。
+3. **パスキーを追加**を押し、指紋、顔認証、またはデバイスのPINを使います。コンピューターに使える認証方法がない場合は、**スマートフォンを使う**を押し、ブラウザーに表示されるコードをスキャンします。認証アプリを使う場合は、**代わりに認証アプリを使う**を開き、コードをスキャンして6桁の数字を入力し、**オンにする**を押します。パスキーのウィンドウを閉じてしまった場合は、**再試行**または**認証アプリを使う**を押します。LinkedInなどのアプリ内で登録していますか？その場合、この手順は認証アプリから始まります。
 
 LinkedIn、Instagramなどのアプリ内でリンクを開きましたか？Googleでは、そこでログインできません。**リンクをコピー**を押して、ブラウザーで開いてください。
 

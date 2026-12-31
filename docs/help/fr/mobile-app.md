@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: acfb4f8c81aacf61
+translated: f7c8309c19f10b44
 ---
 L’app mobile ouvre votre tableau de bord, avec la même session que sur le Web. Téléchargez-la sur l’[App Store](https://apps.apple.com/app/id6829875215) pour iPhone et iPad, ou sur [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) pour Android.
 
@@ -65,6 +65,24 @@ Siri fonctionne uniquement lorsque le téléphone est déverrouillé. Une Machin
 ## Notifications de votre téléphone (Android)
 
 L’app Android peut aussi transmettre à votre Machine les notifications de votre téléphone, pour que les messages de n’importe quelle app arrivent dans vos tâches. Elle vous explique d’abord comment cela fonctionne, puis ouvre les paramètres Android pour autoriser l’accès aux notifications. Consultez [Notifications Android](android.md).
+
+## Parler depuis n’importe quelle appli (Android)
+
+À partir d’Android 10, The Machine peut être l’appli d’assistance numérique de votre téléphone. Le geste d’assistance ouvre alors [Parler](talk-live.md), depuis n’importe quelle appli.
+
+1. Dans l’app, ouvrez **Paramètres**, **Général**, **Cet appareil**, puis touchez **Choisir** à côté de **Parler depuis n’importe quelle appli**. Les paramètres Android s’ouvrent.
+2. Touchez « Appli d’assistance numérique » ou « Appli d’assistance numérique par défaut », puis choisissez The Machine. Android vous avertit qu’une assistante peut lire ce qui s’affiche à l’écran. Cet avertissement concerne toutes les applis d’assistance. The Machine ne le fait pas.
+
+Faites ensuite glisser votre doigt depuis un coin inférieur de l’écran, ou maintenez le bouton d’alimentation enfoncé. La méthode qui fonctionne dépend de votre téléphone. Pour utiliser le bouton d’alimentation, vous devrez peut-être sélectionner « Assistant numérique » dans les paramètres du téléphone. Si votre téléphone a trois boutons en bas de l’écran, maintenez celui du milieu enfoncé.
+
+- Si votre téléphone est verrouillé, déverrouillez-le d’abord. La conversation vocale démarre ensuite.
+- Revenez en arrière pour mettre fin à la conversation vocale et revenir à l’appli utilisée.
+- Si la conversation vocale n’est pas prête sur votre Machine, **Nouvelle tâche** s’ouvre et se met à écouter.
+- Si vous êtes déconnecté, l’app ouvre l’écran de connexion.
+
+Pour ce geste, cette fonction remplace l’assistante que vous utilisiez, comme Gemini. Pour revenir à votre ancienne assistante, choisissez-la à nouveau dans la même liste.
+
+Sans utiliser le geste, maintenez l’icône de The Machine enfoncée, puis touchez **Parler**.
 
 ## Enregistrer des notes de réunion (Android)
 

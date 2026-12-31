@@ -4,7 +4,7 @@ area: graph
 summary: Todas las personas con las que estás en contacto: su página, resumen y cronología, y cómo añadir, editar, fusionar o eliminar a alguien.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: d0ae2411e7c6c03c
+translated: 20670566004d8c30
 ---
 Todas las personas con las que estás en contacto, empezando por las más cercanas, a partir de tus mensajes y reuniones. Los boletines, recibos y otros envíos no añaden a nadie hasta que respondes. Aparecen en Remitentes ocultos, debajo de la lista: **Mostrar como persona** añade a alguien a la lista. Los campos, las etiquetas y la importación funcionan igual en las tres listas, y cada una tiene sus propios filtros: consulta [Graph](graph.md).
 
@@ -204,13 +204,13 @@ Tus contactos incluyen más datos que ya han consultado: un cargo, teléfono y z
 
 ## ¿Cómo lo sabes?
 
-Estamos probando esta función, así que puede que aún no la veas. Pulsa un dato en la página de alguien: su nombre, cargo, ubicación, cumpleaños o dirección. Para un teléfono, correo o enlace, pulsa la palabra que aparece delante. En el ordenador, una línea debajo indica que puedes pulsarlo. Una línea indica de dónde viene, quién más lo ha confirmado y cuál era el dato anterior.
+Pulsa un dato en la página de alguien: su nombre, cargo, ubicación, cumpleaños o dirección. Para un teléfono, correo o enlace, pulsa la palabra que aparece delante. En un ordenador, una línea debajo indica que se puede pulsar. Una línea indica de dónde procede, quién más lo confirma y cuál era su valor anterior.
 
 **Todas las fuentes** muestra cada valor una sola vez e indica quién lo ha proporcionado. **Leer** abre el mensaje del que se obtuvo. Si dos fuentes no coinciden y no hay forma de determinar cuál es correcta, aparecen las dos con su origen. Pulsa la que sea correcta.
 
 **No es correcto** elimina definitivamente un valor, aunque otra fuente lo repita. Puede aparecer un valor nuevo, pero no un cargo, una organización o una ubicación anteriores. Pulsa **Editar** y, después, **Todas las fuentes** para verlos. **Deshacer** o volver a escribir el dato en **Editar** lo recupera. También funciona en la página de una organización.
 
-La firma de los correos que alguien envía completa su cargo, teléfonos, sitio web, LinkedIn y dirección. Esta función también está en fase de prueba. Se tiene en cuenta la firma más reciente, y lo que hayas escrito tú tiene prioridad. Los datos que comparten tus compañeros, como la dirección y el teléfono principal de la oficina, aparecen en la página de su organización.
+La firma de los propios correos de alguien completa su cargo, teléfonos, sitio web, LinkedIn y dirección. The Machine lee hasta 250 firmas al mes, empezando por las personas más cercanas a ti. Cuenta la más reciente, y lo que hayas escrito tú siempre tiene prioridad. Lo que tus compañeros tienen en común, como la dirección de la oficina y el número principal, aparece en la página de su organización.
 
 Outlook añade fotos de los compañeros de tu organización y de tus contactos de Outlook, además de los cargos y las empresas de tus contactos ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 

@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 84f54672fe2676f6
+translated: f80f203309265b6e
 ---
 ## Gespräch starten
 
@@ -14,11 +14,13 @@ Tippe im Chat einer Aufgabe auf die Welle neben dem Mikrofon und erlaube den Mik
 
 The Machine kennt diese Aufgabe: ihre Nachrichten, ihren Entwurf und ihren Chat. Außerdem kann sie deine anderen Aufgaben nachschlagen. Sag „markiere das als erledigt“, „stelle es bis morgen um 9 Uhr zurück“ oder „nicht nötig“, und sie führt es aus. Sag direkt danach „nein, doch nicht“, um es rückgängig zu machen. „Morgen“ meint den nächsten Tag, auch am Wochenende. The Machine sagt dir, an welchem Tag die Aufgabe wiederkommt. Die Uhrzeiten richten sich nach der Zeitzone deiner [Arbeitszeiten](work-hours.md).
 
-The Machine hört in der Sprache der App und in den Sprachen, die dein Browser aufführt. Auf einer gehosteten Machine mit der neueren Stimme spricht sie eine Sprache: die unter Spracheingabe eingestellte oder, falls keine festgelegt ist, die Sprache der App. Bitte um eine andere Sprache, und sie wechselt. Husten, Geräusche und andere Sprachen bleiben unbeantwortet und tauchen nicht im Transkript auf.
+Sie hört auf die Sprache der App, die Sprachen, die dein Browser aufführt, und die Sprachen, in denen du Nachrichten schreibst, höchstens drei. Auf einer gehosteten Machine mit der neueren Stimme spricht sie eine Sprache: die unter Spracheingabe festgelegte oder, falls keine festgelegt ist, die der App. Bitte sie um eine andere Sprache, und sie wechselt. Auf Husten, Geräusche und andere Sprachen antwortet sie nicht. Sie erscheinen auch nicht im Transkript.
 
 Die Leiste enthält **Stummschalten** und **Beenden**. Verabschiede dich, und das Gespräch endet von selbst. Ein Gespräch dauert höchstens 10 Minuten. In der letzten Minute läuft ein Countdown. Starte erneut, um weiterzumachen.
 
 ## Alle deine Aufgaben durchgehen
+
+Wenn in deinem Menü statt **Sprechen** **Chat** steht, tippe dort auf die Welle. Es funktioniert genauso, und alles, was ihr beide sagt, bleibt im [Chat](main-chat.md#talk-with-it).
 
 Tippe in der Seitenleiste auf **Sprechen** (auf dem Handy im Menü). The Machine sagt dir, wie viele Aufgaben warten, und geht die Aufgaben unter **Für dich** einzeln durch, in der Reihenfolge deiner Liste. Sie sagt dir Bescheid, wenn eine mit **Wird vorbereitet…** markierte Aufgabe bereit ist.
 

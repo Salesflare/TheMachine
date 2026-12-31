@@ -3,7 +3,7 @@ title: Pregúntale a The Machine en Slack y Telegram
 area: connections
 summary: Pregunta por tus mensajes, reuniones y contactos, o encarga tareas desde un chat de Slack o Telegram.
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: ffa607aee4fb55a5
+translated: 0478c5f8f9055e20
 ---
 ## Qué puedes preguntar
 
@@ -26,7 +26,7 @@ En Telegram, escribe al [bot de The Machine o al tuyo](telegram.md#ask-it-anythi
 
 En un canal de Slack, la respuesta aparece donde preguntaste, se basa en todo lo que puedes consultar y cualquiera del canal puede leerla. Añade «dímelo en privado» para recibirla en un mensaje directo.
 
-Cada persona recibe respuestas solo de su propia Machine.
+Cada persona recibe respuestas solo de su propia Machine. Es posible que los administradores de Slack de tu empresa puedan exportar los mensajes directos.
 
 ## Qué hace sin preguntarte
 

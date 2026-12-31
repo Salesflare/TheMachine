@@ -3,9 +3,9 @@ title: Configura una Machine ospitata
 area: getting-started
 summary: Accedi, attiva il periodo di prova gratuito, collega la posta e scegli l’IA. Bastano pochi minuti.
 code: onboarding.py, dashboard.html
-site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: edc33e08571b5d12
+translated: 276e2d93f4d3301e
 ---
 Una Machine ospitata gira nel cloud, nell’UE, solo per te. La teniamo in funzione e aggiornata.
 
@@ -13,7 +13,7 @@ Una Machine ospitata gira nel cloud, nell’UE, solo per te. La teniamo in funzi
 
 1. Vai su app.themachine.computer e premi **Continua con Google** o **Continua con Microsoft**. In questo modo crei il tuo account. Con Google, la stessa schermata ti chiede di collegare Gmail e Calendar. Autorizza l’accesso e la posta sarà collegata, senza un’altra schermata di Google. Hai lasciato Gmail deselezionato? Nella schermata successiva ti verrà chiesto di nuovo. **Salta per ora** per collegarlo più tardi.
 2. Scegli l’indirizzo della tua Machine e, se richiesto durante la configurazione, le sue dimensioni. I primi {trial_days} giorni sono gratis e non ti verrà addebitato nulla prima della fine. Se durante la configurazione non ti viene chiesto di inserire una carta di pagamento, aggiungila dalla pagina del tuo account prima che finisca il periodo.
-3. Premi **Aggiungi una passkey** e usa l’impronta digitale, il riconoscimento del volto o il PIN del dispositivo. Il tuo computer non ha nulla di tutto questo? Premi **Usa il telefono** e scansiona il codice mostrato dal browser. Preferisci un’app di autenticazione? Apri **Usa invece un’app di autenticazione**, scansiona il codice, inserisci le sei cifre e premi **Attiva**. Se hai annullato la configurazione della passkey, vedrai gli altri metodi.
+3. Premi **Aggiungi una passkey** e usa l’impronta digitale, il volto o il PIN del dispositivo. Il computer non ne ha una? Premi **Usa il telefono** e scansiona il codice mostrato dal browser. Preferisci un’app di autenticazione? Apri **Usa un’app di autenticazione**, scansiona il codice, inserisci le sei cifre e premi **Attiva**. Hai chiuso la finestra della passkey? Premi **Riprova** oppure **Usa un’app di autenticazione**. Ti stai registrando da un’app come LinkedIn? Questo passaggio inizia con l’app di autenticazione.
 
 Hai aperto il link da LinkedIn, Instagram o un’altra app? Google non consente di accedere da lì. Premi **Copia link** e aprilo nel browser.
 

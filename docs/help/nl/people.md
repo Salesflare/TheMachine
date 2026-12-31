@@ -4,7 +4,7 @@ area: graph
 summary: Iedereen met wie je contact hebt: hun pagina, samenvatting en tijdlijn, en hoe je iemand toevoegt, bewerkt, samenvoegt of verwijdert.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: d0ae2411e7c6c03c
+translated: 20670566004d8c30
 ---
 Iedereen met wie je contact hebt, met wie je het meest contact hebt bovenaan. Ze komen uit je berichten en meetings. Nieuwsbrieven, ontvangstbewijzen en andere mailings voegen niemand toe totdat je antwoordt. Ze staan onder Verborgen afzenders, onderaan de lijst. Met Weergeven als persoon voeg je iemand toe. Velden, tags en importeren werken voor alle drie de lijsten hetzelfde. Elke lijst heeft eigen filters: zie [De Graph](graph.md).
 
@@ -204,13 +204,13 @@ Je contacten worden verder aangevuld met informatie die ze al hebben gelezen: ee
 
 ## Hoe weet je dit?
 
-Deze functie wordt getest, dus misschien zie je die nog niet. Druk op een gegeven op iemands pagina: de naam, functietitel, locatie, verjaardag of adres. Druk bij een telefoonnummer, e-mailadres of link op het woord ervoor. Op een computer geeft een lijn eronder aan dat je erop kunt drukken. Je ziet waar het gegeven vandaan komt, wie het nog meer heeft en wat het eerder was.
+Klik of tik op een gegeven op iemands pagina: de naam, functietitel, locatie, verjaardag of het adres. Bij een telefoonnummer, e-mailadres of link klik of tik je op het woord ervoor. Op een computer zie je aan een streepje onder de tekst dat je erop kunt klikken. Op één regel staat waar het gegeven vandaan komt, wie het nog meer noemt en wat er eerder stond.
 
 Met **Alle bronnen** zie je elke waarde één keer, met de bron erbij. Met **Lezen** open je het bericht waarin de waarde is gevonden. Als twee bronnen elkaar tegenspreken en er niets is om de kwestie op te lossen, worden beide waarden met hun bron getoond. Druk op de juiste waarde.
 
 Met **Niet juist** verwijder je een waarde definitief, ook als een andere bron die opnieuw vermeldt. Er kan nog wel een nieuwe waarde worden gevonden, maar een oudere functietitel, organisatie of locatie wordt niet teruggezet. Druk op **Bewerken** en daarna op **Alle bronnen** om die te bekijken. Met **Ongedaan maken** of door de waarde zelf in **Bewerken** in te voeren, zet je die terug. Dit werkt ook op de pagina van een organisatie.
 
-De handtekening onder iemands eigen e-mails vult diens functietitel, telefoonnummers, website, LinkedIn-profiel en adres aan. Ook dit wordt getest. De nieuwste gegevens tellen, en wat je zelf hebt ingevuld gaat altijd voor. Gegevens die collega’s gemeen hebben, zoals het kantooradres en hoofdnummer, staan op de pagina van hun organisatie.
+De handtekening onder iemands eigen e-mails vult de functietitel, telefoonnummers, website, LinkedIn en het adres aan. The Machine leest maximaal 250 handtekeningen per maand, te beginnen bij de mensen die je het best kent. De nieuwste handtekening telt. Wat je zelf hebt ingevuld, gaat altijd voor. Wat collega's gemeen hebben, zoals het kantooradres en het hoofdnummer, staat op de pagina van hun organisatie.
 
 Outlook voegt foto's toe van collega's bij je organisatie en van je Outlook-contacten, plus de functietitels en bedrijven van je contacten ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 

@@ -3,9 +3,9 @@ title: 设置托管版Machine
 area: getting-started
 summary: 登录，开启免费试用期，连接邮箱并选择AI。几分钟就能完成。
 code: onboarding.py, dashboard.html
-site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: edc33e08571b5d12
+translated: 276e2d93f4d3301e
 ---
 托管版Machine在欧盟的云端运行，仅供你使用。我们会负责运行和更新。
 
@@ -13,7 +13,7 @@ translated: edc33e08571b5d12
 
 1. 前往app.themachine.computer，点击**使用Google继续**或**使用Microsoft继续**来创建账号。使用Google时，同一页面会请求访问Gmail和日历。允许访问后，邮箱就连接好了，无需再次进入Google页面。如果没有勾选Gmail，下一页会再次询问。点击**暂时跳过**，之后再连接。
 2. 选择你的Machine的网址；如果设置过程中询问，还要选择规格。前{trial_days}天免费，试用期结束前不会收费。如果设置过程中没有要求填写银行卡，请在试用期结束前前往账号页面添加银行卡。
-3. 点击**添加通行密钥**，然后使用指纹、面容或设备PIN。如果电脑没有这些验证方式，点击**使用手机**，然后扫描浏览器显示的二维码。想用身份验证器应用？打开**改用身份验证器应用**，扫描二维码，输入六位数字，然后点击**开启**。如果取消了通行密钥设置，当前步骤会显示其他设置方式。
+3. 点击**添加通行密钥**，然后使用指纹、面容或设备PIN码。电脑不支持这些方式？点击**使用手机**，扫描浏览器显示的二维码。想用身份验证器应用？打开**改用身份验证器应用**，扫描二维码，输入六位数字，然后点击**开启**。关闭了通行密钥窗口？点击**重试**，或选择**使用身份验证器应用**。如果是在LinkedIn等应用内注册，请先使用身份验证器应用。
 
 如果你是在LinkedIn、Instagram或其他应用内打开链接，Google不允许在这些应用中登录。点击**复制链接**，然后在浏览器中打开。
 

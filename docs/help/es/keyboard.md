@@ -5,7 +5,7 @@ summary: Accede a todo lo del panel desde el teclado: la paleta, las teclas de a
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 5231b9c2131c00c7
+translated: 69c8083e71e8778f
 ---
 ## La paleta
 
@@ -47,15 +47,15 @@ Pregunta por una fecha como lo harías normalmente. «¿Qué quería Sam para Na
 
 En un chat, la respuesta suele aparecer una línea debajo de la pregunta. Por eso también lee los pocos mensajes que hay justo antes y después de uno que encuentra.
 
-También lee lo que la Machine ya conserva sobre el tema: promesas (abiertas o cerradas en los últimos 30 días), lo que ha aprendido, el resumen de la persona, el proyecto o la organización por los que preguntas, notas de reuniones, documentos y resultados anteriores de la IA.
+También lee lo que la Machine ya guarda sobre el tema: promesas (pendientes o cerradas en los últimos 30 días), lo que ha aprendido, el resumen de la persona, el proyecto o la organización por los que preguntas, notas de reuniones, documentos, resultados anteriores de IA y tareas pendientes relacionadas.
 
-Debajo de la respuesta aparecerá cada elemento utilizado, con el nombre de lo que es (como Promesa, Aprendizaje, Resumen o Resultado de IA), y podrás abrirlo donde esté guardado. Solo se lee lo que coincide en el área que estés viendo.
+Cada elemento que use la respuesta aparece debajo, con el nombre de su tipo (como Promesa, Tarea, Aprendizaje, Resumen o Resultado de IA), y se abre en el lugar donde está. Solo lee lo que coincide, dentro del área que estás viendo: Trabajo nunca muestra una tarea de Personal.
 
 Pregunta cómo era algo, como «¿Cuánto pagamos a Initech en junio?» o «antes de la renovación», y también leerá lo que aprendió aunque ya no sea cierto, con la fecha en que lo aprendió y la fecha en que cambió. ¿Cambió varias veces? Primero aparecerán las versiones que conocía en ese periodo. Esas son las fechas en que la Machine se dio cuenta, no necesariamente las fechas en que algo empezó o dejó de ser cierto. Lo que hayas eliminado no volverá a aparecer.
 
 Pregunta sobre ti, como «¿quién soy?», «¿qué me gusta hacer en mi tiempo libre?» o «¿dónde vivo?», y te responderá basándose en lo que haya aprendido sobre ti. En Trabajo, no tiene en cuenta tu vida privada.
 
-Mientras lee lo que ya hay, también busca una vez en tus propios buzones del área que estés viendo, incluso en los correos antiguos. No lo hace para responder sobre cómo funciona la app, sobre un recuento ni sobre tus tareas pendientes o tu calendario. Si lo que ya hay responde a todo, no espera a que termine esa búsqueda ni guarda nada de ella.
+Mientras lee lo que hay aquí, también busca una vez en tus propios buzones del área que estás viendo, incluidos los correos antiguos. No lo hace si preguntas cómo funciona la app, por una cantidad o por una lista de tus tareas y eventos del calendario. Si lo que hay aquí responde a todo, no espera a que terminen esas búsquedas ni guarda nada de ellas.
 
 Si lo que ya hay responde solo a una parte, primero aparecerá esa parte. Si los buzones aportan algo más, la respuesta se actualizará. Si no encuentra nada, aparecerá **Buscando en tus bandejas de correo…** y luego responderá con lo que encuentre y un enlace a cada mensaje. Solo busca en Gmail y Outlook, nunca en un Fleet. Los correos antiguos que encuentre sirven de contexto, pero nunca crean una tarea ni una promesa. Te dirá si no ha podido buscar en un buzón.
 

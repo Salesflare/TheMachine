@@ -5,7 +5,7 @@ summary: Accedi a tutto ciò che c’è nella dashboard con la tastiera: la tavo
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 5231b9c2131c00c7
+translated: 69c8083e71e8778f
 ---
 ## La tavolozza
 
@@ -47,15 +47,15 @@ Fai domande su un periodo come faresti normalmente. «Cosa voleva Sam per Natale
 
 In una chat, la risposta spesso compare sotto la domanda. Per questo vengono letti anche i pochi messaggi immediatamente precedenti e successivi a quello trovato.
 
-Vengono letti anche i contenuti che la Machine conserva già sull’argomento: promesse (aperte o chiuse negli ultimi 30 giorni), informazioni apprese, riepiloghi della persona, del progetto o dell’organizzazione di cui chiedi, note delle riunioni, documenti e risultati precedenti dell’IA.
+Legge anche ciò che la Machine conserva già sull’argomento: promesse aperte o chiuse negli ultimi 30 giorni, ciò che ha appreso, il riepilogo della persona, del progetto o dell’organizzazione di cui chiedi informazioni, note delle riunioni, documenti, risultati precedenti dell’IA e attività ancora aperte che lo riguardano.
 
-Ogni contenuto usato per la risposta compare sotto, con il relativo nome (per esempio Promessa, Informazione appresa, Riepilogo o Risultato dell’IA) e un link per aprirlo. Vengono letti solo i contenuti pertinenti, nell’area che stai visualizzando.
+Ogni elemento usato nella risposta compare sotto, con il nome del relativo tipo (per esempio Promessa, Attività, Appreso, Riepilogo o Risultato IA), e si apre nel punto in cui si trova. Vengono letti solo gli elementi pertinenti nell’area che stai visualizzando: in Lavoro non compaiono mai attività personali.
 
 Chiedi com’era una situazione in passato, per esempio «quanto abbiamo pagato Initech a giugno?» o «prima del rinnovo», e verranno lette anche le informazioni apprese che non sono più valide, con la data in cui sono state apprese e quella in cui sono cambiate. Se sono cambiate più volte, vengono mostrate prima le versioni note nel periodo indicato. Le date indicano quando la Machine se n’è accorta, non necessariamente quando l’informazione è diventata vera o ha smesso di esserlo. I contenuti che hai eliminato non vengono mai ripristinati.
 
 Puoi chiedere informazioni su di te, per esempio «chi sono?», «cosa mi piace fare nel tempo libero?» o «dove vivo?». La Machine risponde in base a ciò che ha imparato su di te. In Lavoro, non considera la tua vita privata.
 
-Mentre legge i contenuti già disponibili, la Machine cerca una sola volta anche nelle tue caselle email dell’area che stai visualizzando, comprese le email meno recenti. Non cerca informazioni sul funzionamento dell’app, conteggi, attività aperte o calendari. Se i contenuti disponibili bastano per rispondere, non aspetta i risultati delle caselle email e non ne salva nulla.
+Mentre legge i contenuti disponibili, cerca anche una volta nelle tue caselle email dell’area che stai visualizzando, incluse quelle più datate. Non lo fa per domande su come funziona l’app, su un conteggio o su un elenco delle tue attività e del calendario. Se i contenuti disponibili bastano a rispondere del tutto, non aspetta i risultati delle email e non conserva nulla di ciò che trova.
 
 Se i contenuti disponibili rispondono solo a una parte della domanda, quella parte compare per prima e viene sostituita da una risposta più completa se le caselle email aggiungono informazioni. Se non ci sono contenuti disponibili, compare **Sto cercando nelle tue caselle di posta…** e poi viene data una risposta basata sui risultati, con un link a ciascuno. Sono supportate solo Gmail e Outlook, mai le caselle di una Fleet. Le email meno recenti vengono usate come contesto, mai per creare nuove attività o promesse. Se non è stato possibile cercare in una casella email, te lo verrà detto.
 

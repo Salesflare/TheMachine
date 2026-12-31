@@ -5,7 +5,7 @@ summary: Les vérifications sont désactivées, en attente ou arrêtées parce q
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 738650342d89de5b
+translated: 78af21901ab565d0
 ---
 Les tâches viennent des vérifications : votre Machine examine ce qui arrive dans un délai d’environ 15 minutes.
 
@@ -13,11 +13,11 @@ Les tâches viennent des vérifications : votre Machine examine ce qui arrive da
 
 Sur une nouvelle Machine hébergée, les vérifications démarrent automatiquement dès que votre IA et vos e-mails sont connectés. La page Tâches affiche une barre de progression pendant le premier passage, sans indiquer de nombre avant le début de la lecture. Une fois la durée estimée connue, elle indique environ combien de temps cela prendra : « Premières tâches dans environ 2 min. » S’il manque une étape, **Vous attend** indique laquelle, par exemple **Connecter vos e-mails**, avec un lien vers cette étape.
 
-Pendant la lecture, la page Tâches indique la progression (« 20 messages lus sur 132. Lecture des 40 suivants… »), quelques personnes et organisations trouvées, et affiche votre première tâche dès qu’elle est prête. Le nombre correspond aux messages dont la lecture est terminée ; la barre continue d’avancer pendant la lecture des suivants. Les noms viennent de vos e-mails, et vous seul pouvez les voir.
+Pendant la lecture, **Tâches** affiche l’avancement (« Lecture de 20 messages sur 132… ») et ajoute chaque tâche dès qu’elle est prête. Le nombre correspond aux messages dont la lecture est terminée ; la barre continue d’avancer pendant qu’elle lit les suivants.
 
 Si la première vérification ne trouve rien pour vous, elle indique ce qu’elle a lu et propose des pistes, comme connecter un service qui vous envoie souvent des e-mails ou demander ce qui a changé cette semaine. En attendant votre première tâche, ce message reste affiché pendant une semaine au maximum et indique le nombre de messages déjà lus.
 
-Si moins de trois tâches ressortent de la semaine écoulée, la première vérification se poursuit directement avec vos e-mails du mois précédent, une seule fois. Elle en lit jusqu’à 40 : des questions auxquelles vous n’avez jamais répondu, ainsi que des factures et des réservations dont la date est encore à venir. La page Tâches l’indique pendant la vérification. Une tâche issue de ces e-mails indique depuis combien de temps elle a été rédigée. Si [Historique](history.md) est désactivé pour une boîte mail, celle-ci n’est pas prise en compte.
+Si la semaine écoulée a généré moins de trois tâches, le premier passage examine directement, une seule fois, vos e-mails du mois dernier. Il en lit jusqu’à 40 : les questions restées sans réponse, ainsi que les factures et les réservations dont la date est encore à venir. Une tâche issue de l’un de ces e-mails indique depuis combien de temps il a été rédigé. Si [Historique](history.md) est désactivé pour une boîte mail, les e-mails de cette boîte sont ignorés.
 
 ## Les vérifications sont désactivées
 

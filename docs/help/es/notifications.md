@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 2a3942c05450ab05
+translated: 4f2b592d9dac13f6
 ---
 ¿Quieres recibir menos notificaciones o cambiar cuáles recibes? En **Ajustes**, **Notificaciones**, elige dónde recibes cada tipo:
 
@@ -30,6 +30,8 @@ Solo recibirás una notificación push, un aviso de Telegram o un correo por est
 - una respuesta que alguien está esperando, lista para enviar;
 - una tarea que necesita que inicies sesión;
 - una tarea pospuesta que vuelve a la hora que elegiste.
+
+La primera tarea también genera una notificación, una sola vez y sin sonido, si la primera revisión de tu Machine no encuentra nada para ti.
 
 Todo lo demás aparece en el panel sin avisarte (y en Telegram sin sonido) y espera al resumen matutino. En un día libre, solo te avisa lo que es urgente o vence hoy. Recibirás un máximo de 8 notificaciones push al día. Si pasan 3 días sin que abras el panel, solo recibirás el resumen matutino hasta que vuelvas.
 

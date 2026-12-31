@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: acfb4f8c81aacf61
+translated: f7c8309c19f10b44
 ---
 モバイルアプリを開くと、ウェブと同じアカウントでログインした状態で、自分のダッシュボードが表示されます。iPhoneとiPadでは[App Store](https://apps.apple.com/app/id6829875215)、Androidでは[Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app)からダウンロードできます。
 
@@ -65,6 +65,24 @@ Siriを使うには、スマートフォンのロックを解除する必要が�
 ## スマートフォンの通知（Android）
 
 Androidアプリでは、スマートフォンの通知をMachineに取り込み、どのアプリからのメッセージもToDoに届けられます。最初にアプリが説明を表示し、その後、通知へのアクセスを許可するAndroidの設定が開きます。[Androidの通知](android.md)をご覧ください。
+
+## **どのアプリからでも会話**（Android）
+
+Android 10以降では、The Machineをスマートフォンのデジタルアシスタントアプリに設定できます。アシスタントを起動するジェスチャーをすると、どのアプリからでも[会話](talk-live.md)を始められます。
+
+1. アプリで**設定**の**一般**を開き、**このデバイス**にある**どのアプリからでも会話**の横の**選択**をタップします。Androidの設定が開きます。
+2. 「デジタルアシスタントアプリ」または「デフォルトのデジタルアシスタントアプリ」をタップし、The Machineを選びます。Androidは、アシスタントが画面の内容を読み取れると警告します。これはすべてのアシスタントアプリについて表示される警告で、The Machineには当てはまりません。
+
+画面の下隅から内側にスワイプするか、電源ボタンを長押しします。どちらが使えるかはスマートフォンによって異なります。電源ボタンを使う場合は、スマートフォンの設定でそのボタンに「デジタルアシスタント」を割り当てる必要がある場合があります。画面下部にボタンが3つある場合は、中央のボタンを長押しします。
+
+- ロック中のスマートフォンでは、ロックを解除すると会話が始まります。
+- 戻る操作をすると会話が終了し、元のアプリに戻ります。
+- Machineで会話を始める準備ができていない場合は、新しいToDoが開き、音声を聞き取ります。
+- ログアウト中は、アプリのログイン画面が開きます。
+
+このジェスチャーでは、Geminiなど、これまで使っていたアシスタントの代わりに起動します。同じ一覧から元のアシスタントを選ぶと、元に戻せます。
+
+ジェスチャーを使わずに会話するには、The Machineのアイコンを長押しして、**会話**をタップします。
 
 ## 会議メモを録音する（Android）
 

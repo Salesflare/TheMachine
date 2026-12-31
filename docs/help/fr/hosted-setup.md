@@ -3,9 +3,9 @@ title: Configurer une Machine hébergée
 area: getting-started
 summary: Connectez-vous, démarrez votre période d’essai gratuite, connectez votre messagerie et choisissez votre IA. Cela ne prend que quelques minutes.
 code: onboarding.py, dashboard.html
-site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: edc33e08571b5d12
+translated: 276e2d93f4d3301e
 ---
 Une Machine hébergée fonctionne dans le cloud, dans l’UE, rien que pour vous. Nous la maintenons en service et à jour.
 
@@ -13,7 +13,7 @@ Une Machine hébergée fonctionne dans le cloud, dans l’UE, rien que pour vous
 
 1. Sur app.themachine.computer, cliquez sur **Continuer avec Google** ou **Continuer avec Microsoft**. Votre compte est alors créé. Avec Google, le même écran vous demande l’accès à Gmail et à Agenda. Autorisez l’accès pour connecter votre messagerie sans passer par un deuxième écran Google. Vous avez décoché Gmail ? L’écran suivant vous le redemandera. **Ignorer pour l’instant** vous permet de le faire plus tard.
 2. Choisissez l’adresse de votre Machine et sa taille si la configuration vous le demande. Les {trial_days} premiers jours sont gratuits. Rien ne vous sera facturé avant la fin de cette période. Si la configuration ne vous demande pas de carte bancaire, ajoutez-en une depuis la page de votre compte avant la fin de cette période.
-3. Cliquez sur **Ajouter une clé d’accès** et utilisez votre empreinte, votre visage ou le code PIN de votre appareil. Votre ordinateur n’en a pas ? Cliquez sur **Utiliser votre téléphone** et scannez le code affiché par votre navigateur. Vous préférez une application d’authentification ? Ouvrez **Utiliser plutôt une application d’authentification**, scannez le code, saisissez les six chiffres et cliquez sur **Activer**. Si vous avez annulé la création de la clé d’accès, l’étape affiche les autres options.
+3. Cliquez sur **Ajouter une clé d’accès** et utilisez votre empreinte, votre visage ou le code PIN de votre appareil. Votre ordinateur n’en a pas ? Cliquez sur **Utiliser votre téléphone** et scannez le code affiché par votre navigateur. Vous préférez une application d’authentification ? Ouvrez **Utiliser plutôt une application d’authentification**, scannez le code, saisissez les six chiffres, puis cliquez sur **Activer**. Vous avez fermé la fenêtre de la clé d’accès ? Cliquez sur **Réessayer** ou sur **Utiliser une application d’authentification**. Vous vous inscrivez depuis une application comme LinkedIn ? Cette étape commence avec l’application d’authentification.
 
 Vous avez ouvert le lien dans LinkedIn, Instagram ou une autre application ? Google n’autorise pas la connexion depuis ces applications. Cliquez sur **Copier le lien** et ouvrez-le dans votre navigateur.
 

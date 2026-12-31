@@ -5,7 +5,7 @@ summary: Una tarea por cada cosa que necesita tu atención, lista para que des t
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 5257f62d739ef4e6
+translated: f8e5c956d1ab2e26
 ---
 Tu Machine lee todo lo nuevo y crea una tarea solo cuando algo necesita tu atención. Una tarea por asunto, aunque haya varios mensajes.
 
@@ -71,7 +71,7 @@ Una tarea que nadie ha tocado en una semana pregunta una vez: **¿Aún hace falt
 
 Una vez a la semana, un proyecto que se haya quedado parado y no tenga tareas abiertas puede recibir una tarea con un siguiente paso concreto, como máximo tres a la semana. Consulta [Proyectos](projects.md).
 
-Cuando nada necesita tu atención, tu Machine descansa con la lista vacía. Mientras comprueba, se activa y te lo indica. Si una comprobación ha fallado o se ha retrasado, la línea lo indica y aparece **Revisar ahora** debajo.
+¿La primera comprobación de tu Machine no encontró nada para ti? La lista indica qué ha leído y te propone una pregunta, como **Preguntar qué dijo Lena la semana pasada**. Si más adelante nada requiere tu atención, tu Machine descansa y la lista queda vacía. Mientras comprueba, se activa y te lo indica. Si una comprobación falla o se retrasa, la lista lo indica y muestra debajo **Revisar ahora**.
 
 Los filtros **Todo**, **Trabajo** y **Personal** de la parte superior de la barra lateral muestran todas las tareas o solo un tipo. El móvil y el ordenador muestran la misma selección. Si está activado Trabajo o Personal, **Mostrar todo** vuelve a mostrar todas. Un aviso sobre tu Machine, como que una parte se reinicia continuamente, no es ni Trabajo ni Personal y solo aparece en Todo.
 
