@@ -5502,6 +5502,7 @@
  "Nothing goes until an admin confirms your Machine.": "Rien ne part tant qu’un admin n’a pas confirmé votre Machine.",
  "Nothing goes until then.": "Rien ne part d’ici là.",
  "Nothing happens until you start it.": "Rien ne se passe tant que vous ne la lancez pas.",
+ "Nothing has been sent yet.": "Rien n’a encore été envoyé.",
  "Nothing has come in from its apps since {}. Open {} on your phone and check that notification access is on.": "Rien n’est arrivé depuis ses applications depuis {0}. Ouvrez {1} sur votre téléphone et vérifiez que l’accès aux notifications est activé.",
  "Nothing has moved on {} for {} days.": {
   "one": "Rien n’a bougé sur {0} depuis {1} jour.",

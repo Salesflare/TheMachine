@@ -228,6 +228,7 @@ try{
    verdict=v;await said('i'+n,text);
    assert.equal((await call('call'+n,'send_answer')).status,v);
    assert.equal(sends.length,0)}
+  assert.equal(actions.filter(a=>a.action==='talk_undo').length,1,'the send undone by a tap in the chat is not canceled again by a later no');
   verdict='queued';
 
   // Mute: the microphone track is off

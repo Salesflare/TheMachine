@@ -44,7 +44,7 @@ function talkClose(v,err){clearInterval(v.tick);v.closed=true;if(!err)v.wear?.cl
 // the limit's toast is about that session only: cleared when another starts or ends
 let talkLimitToast='';
 function talkToastClear(){const t=$('#toast');if(talkLimitToast&&t?.textContent===talkLimitToast)t.classList.remove('show');talkLimitToast=''}
-function talkEnd(){const v=talk;if(!v)return;talk=null;talkToastClear();talkClose(v);document.querySelectorAll('.chat-compose>.talk,.talk-foot>.talk').forEach(x=>x.remove());$('#talk-dock')?.remove();document.body.style.removeProperty('--talk-dock-h');talkSide();talkViewPaint()}
+function talkEnd(){const v=talk;if(!v)return;talk=null;if(v.setup)codexLeave(v);talkToastClear();talkClose(v);document.querySelectorAll('.chat-compose>.talk,.talk-foot>.talk').forEach(x=>x.remove());$('#talk-dock')?.remove();document.body.style.removeProperty('--talk-dock-h');talkSide();talkViewPaint()}
 function talkTurnDone(items){const v=talk;if(!v||talk.state!=='live')return;if(!items){if(chatOpen()?.id!==v.sid)return;items=chat?.items||[]}
  if(v.relay){const relay=v.relay,said=talkReplies(items).slice(relay.replies).map(i=>String(i.text||'').trim()).filter(Boolean).join(' ').slice(0,3000);v.relay=null;
   talkChatSaid(v,relay.sid,said,relay.request)}
@@ -80,7 +80,7 @@ function draftSeenTick(){if(document.hidden||!state.suggestions||window.MachineW
   if(scrolls){if(el.scrollTop<4)k.from=true;if(el.scrollTop+el.clientHeight>=el.scrollHeight-4)k.to=true}
   if(k.top&&k.end&&k.from&&k.to&&k.ms>=1500){draftSeen.done.add(key);micPost('draft_seen',{suggestion_id:id,revision:rev,to:a.to.map(String),subject:String(a.subject||''),body,cc:copies('cc'),bcc:copies('bcc'),files}).catch(()=>{})}}}
 setInterval(draftSeenTick,500);
-async function undoSend(id,approval){await micPost('talk_undo',{suggestion_id:id,approval_id:approval});toast(t('Canceled. It won’t be sent.'))}
+async function undoSend(id,approval){await micPost('talk_undo',{suggestion_id:id,approval_id:approval});if(talk?.sent)talkUndone(talk,approval);toast(t('Canceled. It won’t be sent.'))}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-voice-undo]');if(!b)return;e.preventDefault();b.disabled=true;
  try{await undoSend(b.dataset.sid,b.dataset.voiceUndo)}catch(err){errCaught(err);toast(err.message,true)}
  await refresh();if(chatOpen())chatPoll()});

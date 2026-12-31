@@ -5395,6 +5395,7 @@
  "Nothing goes until an admin confirms your Machine.": "管理员确认你的Machine前，不会发送任何内容。",
  "Nothing goes until then.": "在那之前不会发送任何内容。",
  "Nothing happens until you start it.": "你开始后才会有动静。",
+ "Nothing has been sent yet.": "尚未发送任何内容。",
  "Nothing has come in from its apps since {}. Open {} on your phone and check that notification access is on.": "自{0}以来，这些应用都没有新内容传入。请在手机上打开{1}，并确认已开启通知访问权限。",
  "Nothing has moved on {} for {} days.": {
   "other": "{0}已经{1}天没有进展了。"

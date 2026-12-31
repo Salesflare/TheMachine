@@ -14,7 +14,9 @@ from machine.store import main_chat as lines
 from machine.voice import codex_voice
 
 SAY_MAX = 6000
+LIST_CHARS = 8000   # of the to-dos that go along with each question
 SAY = 'Tell them now, in these words: {}'   # how the page gives the voice Chat's answer
+NOTHING = 'Nothing has been sent yet. Say exactly that, in a few words.'   # after the voice claimed a send by itself
 ON_PLAN = 'Talking uses your ChatGPT plan.'
 PLAN = 'Talking uses your ChatGPT plan. When it’s used up, typing keeps working.'   # Settings, Voice input
 WHOSE = {'type': 'string', 'description': 'The id of the to-do they mean now. When they name someone or something else than the to-do you last spoke of, it is another one: find it first.'}
@@ -28,6 +30,8 @@ RULES = [
 ]
 JUDGED = 'You had just asked for their yes to a send or another step, and what they say now was no clear yes: nothing was sent, and nothing will be. If they still want it, ask_to_send asks again.'
 UNDO = 'undo_send'
+STOPPED = 'At these words the app itself canceled the send that waited, or found it too late, and tells them which: say nothing about that. Do what else they ask; if that is nothing, answer only that it’s fine.'
+STOP_WORDS = 5   # that many words said no more than stop
 
 
 WHO = {'type': 'string', 'description': 'The person or company they say it goes to, as in their last words; empty when those name none.'}
@@ -51,10 +55,12 @@ class TalkCodex:
         return codex_voice.first(self.config)
 
     def talk_codex(self, args):
-        """What is missing before the first call. do: 'get' (the one press) or 'sign_in'; here: the browser is on this computer."""
+        """What is missing before the first call. do: 'get' (the one press), 'sign_in' or 'stop' (the panel closed); here: the browser is on this computer."""
         if not codex_voice.on(self.config):
             raise OwnerError('Talk doesn’t work on this Machine right now.')
-        if args.get('do') == 'get':
+        if args.get('do') == 'stop':
+            self.codex_setup.leave()
+        elif args.get('do') == 'get':
             self.codex_setup.fetch(args.get('here') is True)
         elif args.get('do') == 'sign_in':
             self.codex_setup.sign_in(args.get('here') is True)
@@ -95,11 +101,12 @@ class TalkCodex:
                 row, text = main_chat_voice.said_since(db, found, talk_id)
             if not row:
                 return {}
-            if args.get('waits') is True and talk_live.stops(text):
-                return {'call': UNDO}
+            stopped = args.get('stopped') is True   # the page canceled a send at these words (todos-chat-talk-stop.js)
+            if stopped and len(talk_live.answer_words(text)) <= STOP_WORDS:
+                return {}
             began = time.monotonic()
             try:
-                out = self.talk_chat(found, talk_id, row, text, args.get('judged') is True)
+                out = self.talk_chat(found, talk_id, row, text, [*([JUDGED] if args.get('judged') is True else []), *([STOPPED] if stopped else [])])
             except OwnerError as error:
                 out = {'say': str(error)}
             except (Exception, SystemExit) as error:  # noqa: BLE001 - they are on the line: never silence
@@ -121,7 +128,12 @@ class TalkCodex:
             return None
         return {'error': 'This one goes to %s, and they said %s. Find the to-do for %s. Only if it is the same one, call this again with who as "%s".' % (', '.join(goes), who, who, goes[0])}
 
-    def talk_chat(self, found, talk_id, row, text, judged):
+    def talk_list(self):
+        """Their open to-dos, along with the question: most of what is said on a call is about one of them, and asking for the list first took two seconds."""
+        found = owner_tools.call(self, 'voice', 'list_todos', {}, {'list_todos'})
+        return 'Their open to-dos now, as list_todos gives them, so don’t call it for these: ' + owner_tools.fit(found, LIST_CHARS)
+
+    def talk_chat(self, found, talk_id, row, text, now):
         def about(name):
             def run(given):
                 sid = str(given.get('id') or '')   # never the one they were on by itself: "send it to Mila" may be about another
@@ -155,7 +167,7 @@ class TalkCodex:
         own = {**{name: (tool(name), about(name)) for name in ABOUT_IT}, 'end_talk': plain('end_talk', {'end': True}), UNDO: plain(UNDO, {'call': UNDO})}
         try:
             with turn_steps.showing(lambda words, look: None):
-                came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *([JUDGED] if judged else [])])
+                came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *now, self.talk_list()])
         except owner_tools.HandedOver as handed:
             return handed.out
         if came.get('problem'):

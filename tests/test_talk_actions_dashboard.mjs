@@ -231,6 +231,10 @@ try{
    await call('open_todo',{id:A});const q1=await call('ask_to_send');const a1=await call('send_answer');assert.equal(a1.status,'queued',JSON.stringify([q1,a1]));
    const u=await call('undo_send');assert.equal(u.canceled,1);assert.equal(actions.filter(x=>x.action==='talk_undo').length,3);
    assert.match((await call('undo_send')).error,/Nothing is waiting/);
+   // Said in the middle of a sentence, in a language it doesn't expect: canceled from the words, and never "say that again"
+   await call('ask_to_send');assert.equal((await call('send_answer')).status,'queued');await heard('u7','Thanks, that is all.');await heard('u8','Hmm, nee, toch maar niet versturen.');
+   await until(()=>actions.filter(x=>x.action==='talk_undo').length===4);assert.equal((await call('undo_send')).canceled,1);assert.equal(actions.filter(x=>x.action==='talk_undo').length,4);
+   await page.waitForFunction(()=>window.__dc.sent.some(x=>x.item?.type==='message'&&/^Canceled\. Nothing was sent/.test(x.item.content[0].text)));await page.evaluate(()=>__say({type:'response.done',response:{id:'ru',status:'completed'}}));
    await call('ask_to_send');assert.equal((await call('send_answer')).status,'queued');
    await page.waitForFunction(sel=>/^Sending to Dana in\u00a0\d+\u00a0s$/.test(document.querySelector(sel+' .talk-sending')?.textContent||''),viewBar);
    await shot('a4-talk-undo-one');

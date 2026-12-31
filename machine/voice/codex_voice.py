@@ -5,8 +5,9 @@ publishes it, holds the call, and The Machine answers in it. Behind `voice_codex
 - Its sign-in is its own. Nothing here opens, copies or passes on what it keeps: it says itself whether it is signed in (`account/read`), and
   signs in itself (`account/login/start`). The sign-in of a Codex that is here already is used where it is; else it gets a folder of ours.
 - Only its voice is used. The agent in it starts a turn at each question, which is stopped at once (`turn/started`), and has nowhere to send one
-  (NOWHERE): so neither the question nor the person's own Codex instructions go to it. It has no tools, no shell, no files, no web and none of the
-  person's tool servers. What the voice asks goes to Chat (machine/app/talk_codex.py), whose answer is given back to be said.
+  (NOWHERE): so neither the question nor the person's own Codex instructions go to it. It has no tools, no shell, no files and no web. The person's
+  own tool servers never start, and their settings, which can hold keys, are never asked for or opened here (CLEARED). What the voice asks
+  goes to Chat (machine/app/talk_codex.py), whose answer is given back to be said.
 - It runs only while somebody talks or signs in."""
 from __future__ import annotations
 
@@ -30,14 +31,20 @@ LOG = logging.getLogger('personal-assistant')
 FLAG = 'voice_codex'
 VERSION = '0.180.0'
 URL = 'https://github.com/openai/codex/releases/download/rust-v{version}/{name}.tar.gz'
-# {(system, processor): (its file, the size and SHA-256 OpenAI published with the release)}
+# {(system, processor): (its file, the size and SHA-256 OpenAI published with the release, the SHA-256 of the program in it)}
 FILES = {
-    ('linux', 'x86_64'): ('codex-app-server-x86_64-unknown-linux-musl', 96185472, 'b753c409f23441075a02d01a30903f6f81297e85af0a2e53c6caed366800ce2b'),
-    ('linux', 'arm64'): ('codex-app-server-aarch64-unknown-linux-musl', 97511478, '4656fb9d58c4d1c575bca6562511eb20dbe752424a740b11a524fd2de6f90f38'),
-    ('darwin', 'x86_64'): ('codex-app-server-x86_64-apple-darwin', 99750090, '3feef37932dac756babee8fd44d63cbf497d3d79de472a18e2c4d6b722c74f99'),
-    ('darwin', 'arm64'): ('codex-app-server-aarch64-apple-darwin', 92134505, 'a3e24bf28f46ec8f3db82a2a3aa64d1325da4134091a47f7b1c09fe12be28e5e'),
-    ('windows', 'x86_64'): ('codex-app-server-x86_64-pc-windows-msvc.exe', 105433151, 'f184b8212ab60f6e9c392e1c4f821cf1303cc5de807bfa46b6aaddad9f78e9ba'),
-    ('windows', 'arm64'): ('codex-app-server-aarch64-pc-windows-msvc.exe', 96651037, '0e9406bd44ed43609ee84dc5e277dd5721125738bdec18323ba66ea690f1999a'),
+    ('linux', 'x86_64'): ('codex-app-server-x86_64-unknown-linux-musl', 96185472, 'b753c409f23441075a02d01a30903f6f81297e85af0a2e53c6caed366800ce2b',
+        '05cae16f659b69f0e5f2c485c332f7b10e93bb4bc055cb7bf82d7f2dc1f0c313'),
+    ('linux', 'arm64'): ('codex-app-server-aarch64-unknown-linux-musl', 97511478, '4656fb9d58c4d1c575bca6562511eb20dbe752424a740b11a524fd2de6f90f38',
+        'ef31084558533299f56ba6e24ad9cc512e73da10850d5872a155c38c8b8213e2'),
+    ('darwin', 'x86_64'): ('codex-app-server-x86_64-apple-darwin', 99750090, '3feef37932dac756babee8fd44d63cbf497d3d79de472a18e2c4d6b722c74f99',
+        '67249598fc74328daf84ebfb9a9565a483f0ae2a608f87691900ec059e458eec'),
+    ('darwin', 'arm64'): ('codex-app-server-aarch64-apple-darwin', 92134505, 'a3e24bf28f46ec8f3db82a2a3aa64d1325da4134091a47f7b1c09fe12be28e5e',
+        '8144612c4c284301bc974923af803078b97d13a98a84ae0c326e2bd34752ed89'),
+    ('windows', 'x86_64'): ('codex-app-server-x86_64-pc-windows-msvc.exe', 105433151, 'f184b8212ab60f6e9c392e1c4f821cf1303cc5de807bfa46b6aaddad9f78e9ba',
+        '18a9ac0a102050885511ed79ddf52617c18343a04a10887230f542ab410a4ccc'),
+    ('windows', 'arm64'): ('codex-app-server-aarch64-pc-windows-msvc.exe', 96651037, '0e9406bd44ed43609ee84dc5e277dd5721125738bdec18323ba66ea690f1999a',
+        'c8ebca18b32f83a8afb0ab0de73c2eee78387127c84059291bc8e134557f2a22'),
 }
 VOICES = voice_prefs.LIVE_VOICES   # Cedar and Marin, which speak every language. It has more; those have no sample here to choose by
 ROOM = 800_000_000       # bytes free before it is downloaded: the file and what is in it
@@ -47,6 +54,9 @@ OFF = ('shell_tool', 'unified_exec', 'view_image', 'apps', 'plugins', 'multi_age
        'tool_suggest', 'browser_use', 'browser_use_external', 'browser_use_full_cdp_access', 'computer_use', 'in_app_browser', 'hooks', 'code_mode_host', 'shell_snapshot',
        'auth_elicitation', 'tool_call_mcp_elicitation', 'guardian_approval', 'daemon_auto_start')
 NOWHERE = 'http://127.0.0.1:0/v1'   # where the program's agent would send its turns: nothing can listen on port 0. It fails at once, so no call waits on it
+# The program joins its settings in layers: theirs, those of the folder it works in, then what it is started with. A list in the middle one replaces
+# their table of tool servers, and the empty table after it is what stays. Were one to start all the same, the call ends (Call.event)
+CLEARED = 'mcp_servers = []\n'
 CALLS, LISTENS = 'https://chatgpt.com/backend-api/codex', 'https://api.openai.com/v1'   # the program's own addresses for the voice, which stay as they are
 # The model of its agent, which never gets a turn: one that doesn't exist. With this list the program doesn't ask OpenAI for the real one first, which took 5 seconds
 MODEL = {'slug': 'none', 'display_name': 'none', 'supported_reasoning_levels': [], 'shell_type': 'disabled', 'visibility': 'none', 'supported_in_api': False, 'priority': 0,
@@ -57,6 +67,7 @@ KEEPS = ('PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR', 'TEMP', 'TMP', 'USERPROFILE
 ANSWER = 20          # seconds for one answer of the program
 CONNECT = 25         # until the voice is there
 SIGN_IN = 900        # a code stays good this long
+LEASE = 180          # seconds a sign-in waits on after the page last looked: a phone stops the page while they sign in on another one
 PIECE = 1200         # bytes given to the voice at once
 USED_UP = 'Your ChatGPT plan has nothing left for talking right now. Try again later. Typing keeps working.'
 REFUSED = 'OpenAI didn’t start the call. Try again later. Typing keeps working.'
@@ -109,7 +120,7 @@ def homes(config):
 
 def download(config, progress=lambda done, total: None, opener=urllib.request.urlopen):
     """The program, from OpenAI's release and checked before anything opens it. Raises RuntimeError with words for the owner."""
-    name, size, digest = FILES[made_for()]
+    name, size, digest, _ = FILES[made_for()]
     place = program(config)
     if place.exists():
         return
@@ -146,6 +157,19 @@ def download(config, progress=lambda done, total: None, opener=urllib.request.ur
             shutil.rmtree(old, ignore_errors=True)
 
 
+def whole(config):
+    """Whether the program here is still the one OpenAI published: looked at before every start."""
+    try:
+        with open(program(config), 'rb') as file:
+            if hashlib.file_digest(file, 'sha256').hexdigest() == FILES[made_for()][3]:
+                return True
+    except OSError:
+        return False
+    LOG.warning('codex voice program is not the published one: removed')
+    program(config).unlink(missing_ok=True)
+    return False
+
+
 class Gone(Exception):
     """The program didn't answer, or ended. reason: a word of LOST."""
 
@@ -166,7 +190,12 @@ class Program:
         models.write_text(json.dumps({'models': [MODEL]}), encoding='utf-8')
         told = {'model_provider': 'openai', 'model_catalog_json': str(models), 'openai_base_url': NOWHERE, 'experimental_realtime_webrtc_call_base_url': CALLS, 'experimental_realtime_ws_base_url': LISTENS,
                 'web_search': 'disabled', 'sqlite_home': str(state)}   # sqlite_home: this version writes its lists here, never into those of the Codex that is here
+        (work / '.codex').mkdir(exist_ok=True, mode=0o700)
+        (work / '.codex' / 'config.toml').write_text(CLEARED, encoding='utf-8')
         flags = [x for key, value in told.items() for x in ('-c', f'{key}={json.dumps(value)}')] + [x for name in OFF for x in ('-c', f'features.{name}=false')]
+        flags += ['-c', 'mcp_servers={}', '-c', 'projects={%s={trust_level="trusted"}}' % json.dumps(str(work), ensure_ascii=False)]   # its own folder: only then are the settings there read
+        if not whole(config):
+            raise Gone()
         more = {'start_new_session': True} if os.name == 'posix' else {'creationflags': getattr(subprocess, 'CREATE_NO_WINDOW', 0)}
         self.process = popen([str(program(config)), '--listen', 'stdio://', *flags], cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              text=True, encoding='utf-8', bufsize=1, env={**{k: os.environ[k] for k in KEEPS if k in os.environ}, 'CODEX_HOME': str(home)}, **more)
@@ -322,12 +351,11 @@ class Call:
 
     def _open(self):
         try:
-            servers = ((self.found.ask('config/read', {'includeLayers': False}).get('config') or {}).get('mcp_servers')) or {}   # their own: only the names
             if used_up(self.found.ask('account/rateLimits/read')):
                 self.ended = 'used_up'
                 return
             made = self.found.ask('thread/start', {'model': MODEL['slug'], 'cwd': str(self.found.work), 'ephemeral': True, 'environments': [], 'sandbox': 'read-only', 'approvalPolicy': 'never', 'dynamicTools': [],
-                                                   'baseInstructions': 'Reply with nothing.', 'developerInstructions': '', 'config': {'mcp_servers': {name: {'enabled': False} for name in servers}}})
+                                                   'baseInstructions': 'Reply with nothing.', 'developerInstructions': ''})
             self.thread = made['thread']['id']
         except Gone as gone:
             self.ended = self.ended or gone.reason
@@ -342,6 +370,9 @@ class Call:
                 self.found.send('turn/interrupt', {'threadId': params.get('threadId'), 'turnId': (params.get('turn') or {}).get('id')})
             except Gone:
                 pass
+        elif method == 'mcpServer/startupStatus/updated':   # one of their tool servers, which CLEARED keeps out
+            self.ended = self.ended or 'broken'
+            self.answer.set()
         elif method == 'thread/realtime/sdp':
             self.sdp = str(params.get('sdp') or '')
             self.answer.set()
@@ -401,11 +432,11 @@ class Setup:
 
     def __init__(self, config, get=download, start=Program):
         self.config, self.get, self.start = config, get, start
-        self.lock, self.state, self.signing = threading.Lock(), {}, None
+        self.lock, self.state, self.signing, self.looked = threading.Lock(), {}, None, time.monotonic()
 
     def view(self):
         with self.lock:
-            state = dict(self.state)
+            state, self.looked = dict(self.state), time.monotonic()
         if state.get('step') in ('getting', 'sign_in', 'ready', 'failed'):
             return state
         return {'step': 'sign_in'} if program(self.config).exists() else {'step': 'get', 'mb': megabytes()}
@@ -419,6 +450,15 @@ class Setup:
         self._end()
         self._set()
 
+    def leave(self):
+        """The panel closed. A download goes on, and then no sign-in starts."""
+        self.looked = float('-inf')
+        if self.state.get('step') != 'getting':
+            self.forget()
+
+    def watched(self):
+        return time.monotonic() - self.looked < LEASE
+
     def _end(self):
         with self.lock:
             signing, self.signing = self.signing, None
@@ -430,7 +470,7 @@ class Setup:
         with self.lock:
             if self.state.get('step') == 'getting':
                 return
-            self.state = {'step': 'getting', 'percent': 0}
+            self.state, self.looked = {'step': 'getting', 'percent': 0}, time.monotonic()
 
         def work():
             try:
@@ -438,8 +478,10 @@ class Setup:
                 if found := signed_in(self.config, start=self.start):
                     found.close()
                     self._set(step='ready')
-                else:
+                elif self.watched():
                     self.sign_in(here)
+                else:
+                    self._set()
             except RuntimeError as error:
                 self._set(step='failed', why=str(error))
             except (Gone, OSError) as error:
@@ -450,6 +492,7 @@ class Setup:
     def sign_in(self, here):
         """here: their browser is on this computer, so the sign-in comes back by itself; else with a code they enter at its page."""
         self._end()
+        self.looked = time.monotonic()
 
         def event(method, params):
             if method == 'account/login/completed':
@@ -475,6 +518,11 @@ class Setup:
             if self.signing is not signing:   # it finished meanwhile
                 return
             self.state = {'step': 'sign_in', 'url': url, **({'code': str(made.get('userCode') or '')[:20]} if not here else {})}
-        timer = threading.Timer(SIGN_IN, lambda: self.signing is signing and self.forget())
-        timer.daemon = True
-        timer.start()
+        until = time.monotonic() + SIGN_IN
+
+        def wait():
+            while self.signing is signing and self.watched() and time.monotonic() < until:
+                time.sleep(1)
+            if self.signing is signing:
+                self.forget()
+        threading.Thread(target=wait, name='codex-voice-sign-in', daemon=True).start()

@@ -5,9 +5,9 @@
 const CODEX_EVENTS={'input_transcript.added':'session.input_transcript.delta','output_transcript.added':'session.output_transcript.delta','delegation.created':'session.delegation.created'};
 function codexEvent(v,e){const type=CODEX_EVENTS[e.type];if(e.type==='input_transcript.added'&&String(e.item?.text||'').trim())v.heardTo=e.end_ms;
  if(type)gptEvent(v,{type,delta:e.item?.text,start_ms:e.start_ms,end_ms:e.end_ms});else if(e.type==='session.started'||e.type==='session.closed'||e.type==='error')gptEvent(v,e);
- if(e.type==='delegation.created')codexTurn(v)}
+ if(e.type==='delegation.created')codexTurn(v);else if(e.type==='output_transcript.added')codexClaims(v)}
 // In order, as each is asked for: a draft's parts, then its question
-function codexSend(v,m){if(m.content)v.saying=(v.saying||Promise.resolve()).then(()=>micPost('talk_say',{id:v.id,text:m.content})).then(r=>{if(r.gone)gptClosed(v)}).catch(()=>{})}
+function codexSend(v,m){if(m.content)v.gaveAt=Date.now();if(m.content)v.saying=(v.saying||Promise.resolve()).then(()=>micPost('talk_say',{id:v.id,text:m.content})).then(r=>{if(r.gone)gptClosed(v)}).catch(()=>{})}
 // It couldn't start: why, and typing goes on. Never another voice by itself
 function codexFail(v){if(v.words)talkLost(v);else talkFail(v,t(v.why||'Talking through Codex doesn’t work right now. Typing keeps working.'))}
 function codexTurn(v,typed){v.turnsLeft=(v.turnsLeft||0)+1;v.running=(v.running||Promise.resolve()).then(()=>talk===v&&!v.ending?codexAnswer(v,typed):0).catch(()=>gptSay(v,v.notes.failed,'failed')).then(()=>{if(!--v.turnsLeft)v.work=0;if(talk===v)talkDoing(v,'')})}
@@ -15,13 +15,13 @@ function codexTurn(v,typed){v.turnsLeft=(v.turnsLeft||0)+1;v.running=(v.running|
 const CODEX_AGAIN=['not_read','changed','expired','picks_changed'],CODEX_ON=['no','unclear','ask_again','some','no_answer','not_asked'];
 async function codexAnswer(v,typed){await gptSettle(v);let judged=false;
  if(!typed&&v.heardTo&&v.heardTo===v.turned)return;v.turned=v.heardTo;  // the same words handed over twice: they were answered, and what is read or asked since goes on
- if(v.asked||v.judging){if(v.reading)v.reading=null;v.out=null;await talkTool(v,{name:'send_answer',arguments:'{}'});const out=v.out;if(talk!==v||!out||out.readout||out.note)return;
+ if(v.asked||v.judging){if(v.reading)v.reading=null;v.out=null;await talkTool(v,{name:'send_answer',arguments:'{}'});const out=v.out;if(talk!==v||!out)return;if(v.claimed&&v.claimed===v.heardAt&&out.status!=='queued')codexNothing(v);if(out.readout||out.note)return;
   if(CODEX_AGAIN.includes(out.status)&&v.askArgs){const args=v.askArgs;codexSays(v,{...await talkAskSend(v,{...args,...(out.status==='not_read'?{read:true}:{})}),args});return}
   if(!CODEX_ON.includes(out.status)){gptSay(v,out.tell||out.say||v.notes.failed,'tell');return}
   judged=true}
- const spoke=v.spoke,x=v.sent,r=await micPost('talk_turn',{id:v.id,judged,waits:!!x&&!x.undone&&Date.now()<x.until});if(talk!==v)return;
+ const spoke=v.spoke,stopped=!!v.halted;v.halted=false;const r=await micPost('talk_turn',{id:v.id,judged,stopped});if(talk!==v)return;
  if(r.sid)v.known.add(r.sid);if(r.sid&&r.sid!==v.sid)await talkFocus(v,r.sid);  // one they just added or brought back isn't announced as new
- if(r.call==='undo_send'){const u=await talkUndoSend(v);gptSay(v,u.note||u.error,'tell')}
+ if(r.call==='undo_send'){const u=await(v.sent?.halt?talkHalted(v):talkUndoSend(v));gptSay(v,u.note||u.error,'tell')}
  else if(r.end)v.ending=Date.now();
  else if(r.readout){if(v.spoke===spoke)codexSays(v,r)}  // talked over meanwhile: nothing is read or asked, their new words are the next turn
  else if(r.say)gptSay(v,v.notes.say.replace('{}',()=>r.say),'tell');
@@ -35,7 +35,19 @@ async function codexFollow(v,id){const at=Date.now(),before=talkReplies((await t
  for(let n=0;n<400&&talk===v;n++){await new Promise(ok=>setTimeout(ok,1500));const r=await talkChatRead(id);if(talk!==v)return;if(!r||r.unavailable)continue;if(r.active){busy=true;continue}
   const said=talkReplies(r.items||[]).slice(before).map(i=>String(i.text||'').trim()).filter(Boolean).join(' ').slice(0,3000);
   if(busy||said||Date.now()-at>20000){await refresh().catch(()=>{});talkChatSaid(v,id,said,'');return}}}
+// Until Chat's answer is there the voice says a few words of its own, and those sometimes claim a send ("Sending it now"). When nothing went out, the app
+// says so at once, on screen and aloud. What it was given to say is Chat's, and stands
+const CODEX_CLAIM=/ (?:sending (?:it|that|this|them|your|the)|(?:ive|i have|its|is|just|all|been|already) sent|sent (?:it|that)|i ?ll send|i will send|on its way|(?:ik|hem|het|m) (?:verstuur|stuur|verzend|mail)|(?:verstuur|stuur|verzend) ik|verstuurd|verzonden|onderweg|ich (?:sende|schicke|verschicke)|(?:sende|schicke) ich|gesendet|geschickt|verschickt|abgeschickt|je (?:l|les |vous l)?envoie|jenvoie|je vais (?:l|les )?envoyer|envoyee?s?|cest parti|(?:lo|la|los|las) (?:envio|mando|enviare|mandare)|enviando|enviad[oa]s?|mandado|(?:lo|la|li) (?:invio|mando)|linvio|inviando|inviat[oaie]|mandat[oaie]|enviei|mandei|(?:vou|estou) (?:enviar|mandar|enviando|mandando)|отправляю|отправлю|отправил[аи]?|отправлено|отсылаю) /,
+ CODEX_OWN=/送ります|送りました|送っています|送信します|送信しました|送信しています|보낼게|보냈|보내고\s*있|보내겠|전송했|전송할|(?:正在|已经?|马上|现在|我)(?:就|来|帮你|给你)?发|发送了|发出去了/;
+const codexClaimed=text=>{const flat=talkFlat(text);return !/[?？]\s*$/.test(text)&&!flat.trim().split(' ').some(w=>TALK_STOP.no.has(w)||w==='havent'||w==='hasnt')&&(CODEX_CLAIM.test(flat)||CODEX_OWN.test(String(text).normalize('NFKC')))};
+function codexClaims(v){const text=v.open?.assistant?.text;if(!text||v.reading||v.ending||(v.gaveAt||0)>(v.heardAt||0)||v.claimed===v.heardAt||!codexClaimed(text))return;
+ v.claimed=v.heardAt;if(v.asked||v.sending)return;  // their answer is being judged: said once it turned out to be no yes (codexAnswer)
+ codexNothing(v)}
+function codexNothing(v){const x=v.sent;if(x&&!x.undone&&Date.now()<x.until+60000)return;  // one did go out, or is about to
+ v.claimed=0;toast(t('Nothing has been sent yet.'));gptSay(v,v.notes.nothing,'nothing')}
 // ---- before the first call: one step at a time, each with its one button (codex_voice.Setup)
+// The program that waits for a sign-in ends with the panel: at once when it is closed, and by itself soon after the page is gone
+function codexLeave(v){if(v.setup&&['getting','sign_in'].includes(v.setup.step)){clearTimeout(v.looks);micPost('talk_codex',{do:'stop'}).catch(()=>{})}}
 const codexHere=()=>['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 function codexSetup(v,view){v.setup=view;talkFail(v,codexText(view));clearTimeout(v.looks);if(view.step==='getting'||view.step==='sign_in')v.looks=setTimeout(()=>codexLook(v),view.step==='getting'?700:1500)}
 const codexText=s=>({get:t('Talking uses your ChatGPT plan, through OpenAI’s Codex. It’s a {} MB download.',s.mb),getting:t('Downloading Codex… {}%',s.percent||0),sign_in:s.code?t('Sign in to ChatGPT with this code:')+' '+s.code:t('Sign in to ChatGPT to talk. It uses your plan.'),ready:t('You’re signed in. Talking uses your ChatGPT plan.')})[s.step]||t(s.why||'Talking through Codex doesn’t work right now. Typing keeps working.');

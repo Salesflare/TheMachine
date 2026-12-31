@@ -5502,6 +5502,7 @@
  "Nothing goes until an admin confirms your Machine.": "Nada vai até um admin confirmar sua Machine.",
  "Nothing goes until then.": "Até lá, nada vai.",
  "Nothing happens until you start it.": "Nada acontece até você iniciar.",
+ "Nothing has been sent yet.": "Nada foi enviado ainda.",
  "Nothing has come in from its apps since {}. Open {} on your phone and check that notification access is on.": "Não chega nada dos apps dela desde {0}. Abra {1} no celular e confira se o acesso às notificações está ativado.",
  "Nothing has moved on {} for {} days.": {
   "one": "Nada mudou em {0} há {1} dia.",

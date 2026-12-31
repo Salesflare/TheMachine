@@ -5502,6 +5502,7 @@
  "Nothing goes until an admin confirms your Machine.": "Er gaat niets weg tot een beheerder je Machine bevestigt.",
  "Nothing goes until then.": "Tot dan gaat er niets weg.",
  "Nothing happens until you start it.": "Er gebeurt niets totdat je ermee begint.",
+ "Nothing has been sent yet.": "Er is nog niets verstuurd.",
  "Nothing has come in from its apps since {}. Open {} on your phone and check that notification access is on.": "Er is sinds {0} niets binnengekomen via de apps. Open {1} op je telefoon en controleer of meldingen zijn toegestaan.",
  "Nothing has moved on {} for {} days.": {
   "one": "Er is {1} dag niets gebeurd rond {0}.",

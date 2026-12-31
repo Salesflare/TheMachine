@@ -535,15 +535,6 @@ NO_BEGINS = ('いいえ', 'いや', 'まって', '待って', 'ちょっと待',
 NO_BEGINS = tuple(unicodedata.normalize('NFKD', word) for word in NO_BEGINS)   # as answer_words() reads them: Hangul in its letters
 
 
-UNDO_WORDS = NO_START - {'no', 'nope', 'nah', 'nee', 'neen', 'niet', 'nein', 'non', 'nao', 'not', 'never', 'dont', 'hold', 'нет', 'не'}
-
-
-def stops(text):
-    """Whether these words stop a send that still waits. In doubt it stops: it can be asked again."""
-    words = answer_words(text)
-    return bool(words) and (words[0] in NO_START or words[0].startswith(NO_BEGINS) or any(w in UNDO_WORDS for w in words[:5]))
-
-
 def answer_words(text):
     """An answer as plain lowercase words: accents and apostrophes gone ("Oké" is "oke", "it's" is "its")."""
     plain = unicodedata.normalize('NFKD', str(text or '').lower().replace('’', "'"))

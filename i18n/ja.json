@@ -5395,6 +5395,7 @@
  "Nothing goes until an admin confirms your Machine.": "管理者がMachineを確認するまで、何も送信されません。",
  "Nothing goes until then.": "その時まで何も送信されません。",
  "Nothing happens until you start it.": "開始するまで何も起こりません。",
+ "Nothing has been sent yet.": "まだ何も送信されていません。",
  "Nothing has come in from its apps since {}. Open {} on your phone and check that notification access is on.": "そのアプリからは{0}以降、何も届いていません。スマートフォンで{1}を開き、通知へのアクセスがオンになっているか確認してください。",
  "Nothing has moved on {} for {} days.": {
   "other": "{0}は{1}日間、動きがありません。"

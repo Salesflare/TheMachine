@@ -399,7 +399,7 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
             raise
         main_chat_voice.begins(self, started['id'])
         LOG.info('talk live start via=codex surface=%s', surface or 'page')
-        return {**started, 'gpt': True, 'codex': True, 'voice': voice, 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.NOTES, 'say': talk_codex.SAY}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
+        return {**started, 'gpt': True, 'codex': True, 'voice': voice, 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.NOTES, 'say': talk_codex.SAY, 'nothing': talk_codex.NOTHING}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
                 'warn': talk_live.MAIN_WARN_SECONDS, 'time_zone': zone, 'main': True, 'ready': True}
 
     def talk_said(self, talk_id, out):

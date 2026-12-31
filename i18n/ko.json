@@ -5395,6 +5395,7 @@
  "Nothing goes until an admin confirms your Machine.": "관리자가 Machine을 확인할 때까지 아무것도 전송되지 않아요.",
  "Nothing goes until then.": "그때까지 아무것도 전송되지 않아요.",
  "Nothing happens until you start it.": "시작하기 전에는 아무 일도 일어나지 않아요.",
+ "Nothing has been sent yet.": "아직 아무것도 보내지 않았어요.",
  "Nothing has come in from its apps since {}. Open {} on your phone and check that notification access is on.": "앱에서 {0} 이후 아무것도 들어오지 않았어요. 휴대폰에서 {1} 앱을 열고 알림 접근 권한이 켜져 있는지 확인해요.",
  "Nothing has moved on {} for {} days.": {
   "other": "{0}에서 {1}일 동안 변동이 없어요."

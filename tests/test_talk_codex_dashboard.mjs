@@ -13,7 +13,7 @@ const card={id:ID,title:'Reply to Dana about the offsite',body:'She asks for a d
 const QUESTION='Send this reply to Dana by email?',READOUT=['Read its text exactly: <say>Hi Dana, Thursday works.</say>',`Ask this: <say>${QUESTION}</say>`],UP='Your ChatGPT plan has nothing left for talking right now. Try again later. Typing keeps working.';
 let calls,setup,turns,answers,refuse,ended,talks;
 const did={main_chat_view:()=>({lines:[],older:false,todos:{},thinking:false,working:null,mark:'m'}),talk_status:()=>({ready:true,plan:true,in_chat:true}),
- talk_start:()=>({id:'feedfeedfeed000'+(++talks),gpt:true,codex:true,voice:'cedar',per_use:false,limit:1800,warn:1740,main:true,languages:['en'],notes:{say:'Tell them: {}',failed:'Say it went wrong.',done:'About "{title}": {answer}'}}),
+ talk_start:()=>({id:'feedfeedfeed000'+(++talks),gpt:true,codex:true,voice:'cedar',per_use:false,limit:1800,warn:1740,main:true,languages:['en'],notes:{say:'Tell them: {}',nothing:'NOTHING WENT OUT',failed:'Say it went wrong.',done:'About "{title}": {answer}'}}),
  talk_offer:()=>refuse?{fallback:true,why:UP}:{sdp:'v=0\r\nanswer\r\n'},
  talk_codex:a=>{if(a.do==='get')setup=[{step:'getting',percent:40},{step:'sign_in',url:'https://auth.example/device',code:'ABCD-EFGH'},{step:'ready'}];return setup.length>1?setup.shift():setup[0]},
  talk_turn:()=>turns.shift()||{},talk_send:()=>answers.shift()||{status:'not_asked'},talk_heard:()=>({ok:true}),talk_say:()=>({ok:true}),talk_focus:()=>({ok:true}),talk_alive:()=>({}),
@@ -52,8 +52,9 @@ try{for(const [width,scheme] of [[1440,'light'],[390,'dark'],...(SHOTS?[[1440,'d
  // What is missing, one step at a time and one main button each
  await press(TALK);await says('It’s a 96 MB download.');assert.equal(await page.locator(bar+' .primary').count(),1);await shot('codex-1-get');
  await press('[data-codex="get"]');await says('Downloading Codex… 40%');assert.equal(await page.locator(bar+' .primary').count(),0);
- await says('ABCD-EFGH');assert.deepEqual([await page.locator(bar+' .primary').count(),await page.getAttribute(bar+' a.primary','href')],[1,'https://auth.example/device']);await shot('codex-2-sign-in');
- await says('You’re signed in.');await shot('codex-3-ready');assert.equal(of('talk_codex').every(a=>a.here===true),true);
+ await says('ABCD-EFGH');await press('[data-talk-close]');await until(()=>of('talk_codex').at(-1).do==='stop');  // the panel closed: so does the program that waits
+ setup=[{step:'get',mb:96}];await press(TALK);await says('96 MB');await press('[data-codex="get"]');await says('ABCD-EFGH');assert.deepEqual([await page.locator(bar+' .primary').count(),await page.getAttribute(bar+' a.primary','href')],[1,'https://auth.example/device']);await shot('codex-2-sign-in');
+ await says('You’re signed in.');await shot('codex-3-ready');assert.equal(of('talk_codex').every(a=>a.do==='stop'||a.here===true),true);
  await press('[data-codex="talk"]');await live();assert.equal(of('talk_start').every(a=>!a.old),true);
 
  // Chat answers what was said, through the Machine
@@ -71,8 +72,31 @@ try{for(const [width,scheme] of [[1440,'light'],[390,'dark'],...(SHOTS?[[1440,'d
  await until(()=>told().filter(x=>x===READOUT[0]).length===2);await hand('Yes, send it.');await speak('assistant','Hi Dana, Thursday works.');await until(()=>told().filter(x=>x===READOUT[1]).length===2);await speak('assistant',QUESTION);
  answers=[{status:'queued',approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'}];await speak('user','Yes.');await hand('Yes.');await until(()=>told().includes('Say it goes out.'));
  await hand('Yes.');await page.waitForFunction(()=>!talk.turnsLeft);assert.equal(of('talk_send').length,2);assert.equal(of('talk_turn').length,2,'a yes is no message to Chat');
- // Stop in time
- turns=[{call:'undo_send'}];await speak('user','Wait, stop.');await hand('Wait, stop.');await until(()=>of('talk_undo').length===1);assert.equal(of('talk_turn').at(-1).waits,true);assert.equal(of('talk_undo')[0].approval_id,'voice:1');
+ // Stop in time: from the words, before the voice hands anything over
+ const asked=of('talk_turn').length;await speak('user','Oh no, please don’t send it.');await until(()=>of('talk_undo').length===1);assert.equal(of('talk_turn').length,asked);assert.equal(of('talk_undo')[0].approval_id,'voice:1');
+ await until(()=>told().some(x=>x.startsWith('Canceled.')));await hand('Oh no, please don’t send it.');await until(()=>of('talk_turn').length===asked+1);assert.equal(of('talk_turn').at(-1).stopped,true);
+ await speak('user','What is next?');await hand('What is next?');await until(()=>of('talk_turn').length===asked+2);assert.equal(of('talk_turn').at(-1).stopped,false);assert.equal(of('talk_undo').length,1);
+
+ // The voice claims a send by itself, and nothing went out: said at once, on screen and aloud, once
+ await page.evaluate(()=>{talk.sent=null});await speak('user','Send it to Kim.');await speak('assistant','Okay, sending it now. ');await until(()=>told().filter(x=>x==='NOTHING WENT OUT').length===1);
+ assert.equal(await page.textContent('#toast'),'Nothing has been sent yet.');await shot('codex-5-nothing-sent');await speak('assistant','It’s sent.');await page.waitForTimeout(100);assert.equal(told().filter(x=>x==='NOTHING WENT OUT').length,1);
+ // Chat's own words about a send stand
+ turns=[{say:'Dana’s reply was already sent yesterday.'}];await hand('Send it to Kim.');await until(()=>told().some(x=>x.includes('already sent yesterday')));await speak('assistant','Dana’s reply was already sent yesterday.');await page.waitForTimeout(100);assert.equal(told().filter(x=>x==='NOTHING WENT OUT').length,1);
+
+ // Said while a send waits: a no anywhere in an ordinary sentence cancels, in every language; what only sounds like one doesn't
+ const wrong=await page.evaluate(([yes,no,other,early])=>[...yes.filter(x=>!talkStops(x)),...no.filter(x=>talkStops(x)),...other.filter(x=>talkStops(x,true,true)),...early.filter(x=>!talkStops(x,false)),
+  ...['Please don’t','No','Nee, dat','Oh, wait'].filter(x=>talkStops(x,false))],[
+  ['Please don’t send it.','No wait, stop.','Oh actually, please do not send that one yet','Can you not send it?','I changed my mind, cancel it.','Never mind.','Hold on a second','No.','I’d rather not.','Don’t send it, I can’t wait for his answer',
+   'Nee niet versturen','Toch niet.','Wacht even','Doe maar niet','Verstuur hem toch maar niet','Laat maar','Nee, stuur hem nog niet','Bitte nicht senden','Schick das doch nicht ab','Moment, warte','Lieber nicht','Ne l’envoie pas','Attends, pas encore','Annule ça','Finalement non',
+   'No lo envíes','Espera un momento','Mejor no','Non inviarlo','Aspetta','Anzi no','Não envie','Melhor não','Espere aí','Не отправляй','Подожди','Лучше не надо','送らないで','ちょっと待って','やっぱりやめて','보내지 마세요','잠깐만요','취소해 줘','不要发','先别发','等一下','取消'],
+  ['Thanks.','Great, what’s next?','No problem.','Okay, no worries, thank you.','Don’t forget to remind me about Kim','No, that’s all.','No thanks.','Did Sam not answer yet?','Yes, send it.','What did Dana say about the offsite?','Geen probleem, dank je','Nee, dat is alles.','Nee bedankt',
+   'Heeft Sam nog niet geantwoord?','Wat is de volgende?','Kein Problem','Nein danke','Pas de problème','Non merci, c’est bon','No pasa nada','No, gracias','Nessun problema','Não tem problema','Нет проблем','Спасибо, что дальше?','ありがとう、次は？','問題ない','네, 고마워요','문제없어요','没问题','不客气','好的，下一个'],
+  ['No, not that one.','Nee, nog niet.','Nein.'],['Please don’t send it','Nee niet versturen','Stop it','不要发','보내지 마']]);
+ assert.deepEqual(wrong,[]);
+ const claims=await page.evaluate(([yes,no])=>[yes.filter(x=>!codexClaimed(x)),no.filter(codexClaimed)],[
+  ['Okay, sending it now.','I’ve sent it.','Sure, I’ll send it','Oké, ik verstuur hem nu.','Hij is verstuurd.','Gut, ich sende es','Je l’envoie.','Lo envío ahora','Lo invio subito','Estou enviando','Отправляю.','今送ります','지금 보낼게요','我现在发'],
+  ['Okay, one second.','Right.','Should I send it?','I haven’t sent it.','Hm, let me see.','Goed, een momentje.','Einen Moment.','D’accord, un instant.','Un momento.','Секунду.','少々お待ちください','잠시만요','好的，稍等']]);
+ assert.deepEqual(claims,[[],[]]);
 
  // Typed goes to Chat too, and is said
  turns=[{say:'Nothing from Lee.'}];await page.fill('#mc-input','and Lee?');await press('[data-mc-send]');await until(()=>told().some(x=>x.includes('Nothing from Lee.')));

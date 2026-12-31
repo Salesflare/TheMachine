@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 import test_main_chat_voice
 from test_gpt_live import OFFER, QUESTION, SID
-from machine import talk_live
+from machine.app import talk_codex
 from machine.voice import codex_voice
 
 # Speaks as the program does, writes down all it was asked, and plays out what `told` says
@@ -32,7 +32,6 @@ for line in sys.stdin:
     if 'id' not in m or not how: continue
     if how in told.get('fail', {}): say({'id': m['id'], 'error': {'message': told['fail'][how]}}); continue
     if how == 'account/read': reply = {'account': told.get('account')}
-    if how == 'config/read': reply = {'config': {'mcp_servers': {'mine': {'command': 'x'}}}}
     if how == 'account/rateLimits/read': reply = {'rateLimits': told.get('limits', {'primary': {'usedPercent': 11}})}
     if how == 'thread/start': reply = {'thread': {'id': 'thread-1'}}
     if how == 'account/login/start':
@@ -74,6 +73,7 @@ class Stand:
         start = codex_voice.Program.__init__
         for one in (patch.dict('os.environ', {'CODEX_HOME': str(self.theirs), 'OPENAI_API_KEY': 'not-for-it'}),
                     patch.object(codex_voice, 'made_for', lambda: ('linux', 'x86_64')),
+                    patch.dict(codex_voice.FILES, {('linux', 'x86_64'): (*codex_voice.FILES['linux', 'x86_64'][:3], hashlib.sha256(b'stand-in').hexdigest())}),
                     patch.object(codex_voice.Program, '__init__', lambda self_, config, home, on_event=lambda m, p: None: start(self_, config, home, on_event, popen))):
             one.start()
             self.addCleanup(one.stop)
@@ -127,7 +127,7 @@ class TheProgram(Stand, unittest.TestCase):
 
     def get(self, packed, digest=None):
         name = codex_voice.FILES[codex_voice.made_for()][0]
-        with patch.dict(codex_voice.FILES, {codex_voice.made_for(): (name, len(packed), digest or hashlib.sha256(packed).hexdigest())}):
+        with patch.dict(codex_voice.FILES, {codex_voice.made_for(): (name, len(packed), digest or hashlib.sha256(packed).hexdigest(), '')}):
             codex_voice.download(self.config, opener=lambda call, timeout: self.assertTrue(call.full_url.startswith('https://github.com/openai/codex/releases/download/rust-v')) or io.BytesIO(packed))
 
     def test_the_download_is_checked_before_it_gets_its_name(self):
@@ -150,11 +150,15 @@ class TheProgram(Stand, unittest.TestCase):
         self.assertEqual(wait(lambda: self.last('turn/interrupt')), {'threadId': 'thread-1', 'turnId': 'turn-1'})
         wait(lambda: any(m.get('id') == 'theirs-1' and m.get('error') for m in self.asked()))   # a tool it wants: never from here
         thread, realtime = self.last('thread/start'), self.last('thread/realtime/start')
-        self.assertEqual((thread['environments'], thread['dynamicTools'], thread['ephemeral'], thread['config']), ([], [], True, {'mcp_servers': {'mine': {'enabled': False}}}))
+        self.assertEqual((thread['environments'], thread['dynamicTools'], thread['ephemeral']), ([], [], True))
+        self.assertIsNone(self.last('config/read'))   # their settings can hold keys: never asked for
         self.assertEqual((realtime['includeStartupContext'], realtime['clientManagedHandoffs'], realtime['voice'], realtime['prompt']), (False, True, 'cedar', 'Be kind.'))
         first = self.asked()[0]
         flags = ' '.join(first['argv'])
         self.assertIn('openai_base_url="http://127.0.0.1:0/v1"', flags)
+        self.assertIn('mcp_servers={} ', flags)
+        self.assertIn('={trust_level="trusted"}}', flags)
+        self.assertEqual((codex_voice.folder(self.config) / 'work' / '.codex' / 'config.toml').read_text(), 'mcp_servers = []\n')
         for name in codex_voice.OFF:
             self.assertIn(f'features.{name}=false', flags)
         self.assertNotIn('OPENAI_API_KEY', first['env'])
@@ -186,9 +190,57 @@ class TheProgram(Stand, unittest.TestCase):
         self.assertTrue(found.signed_in())
         found.close(wait=True)
 
-    def test_nothing_here_opens_the_sign_in(self):
+    def test_nothing_here_opens_the_sign_in_or_their_settings(self):
         source = Path(codex_voice.__file__).read_text(encoding='utf-8')
         self.assertNotIn('auth.json', source)
+        self.assertNotIn('config/read', source)
+        (self.theirs / 'config.toml').write_text('[mcp_servers.mine]\nhttp_headers = { Authorization = "made up" }\n')
+        self.tells(PLAN)
+        self.installed()
+        opened, real = [], open
+        with patch('builtins.open', lambda file, *args, **more: opened.append(str(file)) or real(file, *args, **more)):
+            codex_voice.signed_in(self.config).close(wait=True)
+        self.assertEqual([x for x in opened if str(self.theirs) in x], [])
+
+    def test_one_of_their_tool_servers_that_starts_ends_the_call(self):
+        self.tells(PLAN)
+        self.installed()
+        call = codex_voice.Call(self.config, {'instructions': '', 'audio': {'output': {'voice': 'cedar'}}})
+        self.assertTrue(call.ready())
+        call.event('mcpServer/startupStatus/updated', {'name': 'mine', 'status': 'starting'})
+        self.assertEqual(call.create(OFFER)['why'], codex_voice.BROKEN)
+        call.close()
+
+    def test_a_program_that_is_not_the_published_one_never_runs(self):
+        self.tells(PLAN)
+        self.installed()
+        codex_voice.signed_in(self.config).close(wait=True)
+        runs = len(self.asked())
+        codex_voice.program(self.config).write_text('something else')
+        self.assertFalse(codex_voice.Call(self.config, {}).ready())
+        self.assertEqual((len(self.asked()), codex_voice.program(self.config).exists()), (runs, False))
+        self.assertEqual(codex_voice.Setup(self.config).view()['step'], 'get')   # and it can be downloaded again
+
+    def test_a_sign_in_ends_with_the_panel_or_the_page(self):
+        self.installed()
+        setup = codex_voice.Setup(self.config, get=lambda config, progress: None)
+        for name, leaves in (('closed', lambda: setup.leave()), ('gone', lambda: setattr(setup, 'looked', float('-inf'))), ('closed again', lambda: setup.leave())):
+            with self.subTest(name):
+                setup.sign_in(False)
+                self.assertEqual(setup.view()['code'], 'ABCD-EFGH')
+                process = setup.signing.process
+                self.assertIsNone(process.poll())
+                leaves()
+                self.assertEqual(process.wait(5), 0)
+                wait(lambda: setup.signing is None)
+        going = threading.Event()   # closed during the download: it goes on, and no sign-in starts after it
+        setup = codex_voice.Setup(self.config, get=lambda config, progress: going.wait(5))
+        asked = len([m for m in self.asked(codex_voice.folder(self.config) / 'home') if m.get('method') == 'account/login/start'])
+        setup.fetch(False)
+        setup.leave()
+        going.set()
+        wait(lambda: not setup.state)
+        self.assertEqual(len([m for m in self.asked(codex_voice.folder(self.config) / 'home') if m.get('method') == 'account/login/start']), asked)
 
     def test_why_there_is_no_call(self):
         self.installed()
@@ -273,6 +325,7 @@ class InACall(Stand, test_main_chat_voice.InChat):
         self.assertEqual(self.turn({'is': 'none', 'answer': 'She asks for a day.', 'about': [SID]}), {'say': 'She asks for a day.', 'sid': SID})
         self.assertIn('What does Dana want?', self.prompts[0])
         self.assertIn('you are on a call', self.prompts[0].lower())
+        self.assertIn(SID, self.prompts[0].split('Their open to-dos now')[1])   # no round of its own to ask for the list
         self.assertEqual(self.turn(), {})   # nothing new was said
         self.assertEqual([r for r in self.said() if r[2]], [('owner', 'voice', 'What does Dana want?')])   # the answer is a line once the voice says it
         self.line('user', 'And when?', 1000, 1900, 0)
@@ -328,15 +381,16 @@ class InACall(Stand, test_main_chat_voice.InChat):
         self.assertIn('No, make it Friday.', self.prompts[-1])
         self.assertEqual(self.jobs(), [])
 
-    def test_stop_stops_a_send_that_waits_without_asking_a_model(self):
+    def test_words_that_stopped_a_send_on_the_page_ask_no_model(self):
         self.read_and_asked()
         self.yes()
         self.line('user', 'Oh wait, stop.', 14000, 15000, 14000)
         asked = len(self.prompts)
-        self.assertEqual(self.turn(waits=True), {'call': 'undo_send'})
+        self.assertEqual(self.turn(stopped=True), {})
         self.assertEqual(len(self.prompts), asked)
-        for text, stops in (('Thanks, and tell Kim not to forget it', False), ('annuleer dat', True), ('Nee', True), ('やめて', True), ('What is next?', False)):
-            self.assertEqual(talk_live.stops(text), stops, text)
+        self.line('user', 'No, wait, make it Friday and ask how the kids are.', 16000, 18000, 16000)   # more than stop: Chat hears that it is canceled
+        self.turn({'is': 'none', 'answer': 'What should it say about Friday?'}, stopped=True)
+        self.assertIn(talk_codex.STOPPED, self.prompts[-1])
 
     def test_goodbye_ends_and_a_failure_is_said(self):
         self.begin()

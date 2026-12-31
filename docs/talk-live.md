@@ -332,28 +332,32 @@ is the page's part. A to-do's own Talk, the watch and meeting practice stay on t
 `config.json` goes before a key too, for a trial: without it everything is as it was (`codex_voice.first`).
 
 **The program** is one version (`VERSION`), downloaded from OpenAI's release at the owner's press and checked against the size and
-SHA-256 in `FILES` before anything opens it. It is never changed, and it hears our own name (`the_machine`). It runs while somebody talks or
+SHA-256 in `FILES` before anything opens it, and the program itself is checked again before every start. It is never changed, and it hears our own name (`the_machine`). It runs while somebody talks or
 signs in, and ends after. To move to another version: change `VERSION` and `FILES`, then have real conversations, because the voice
 calls it uses (`thread/realtime/*`) are marked experimental and OpenAI doesn't document them.
 
 **The sign-in is the program's.** Nothing of ours opens, copies or passes on what it keeps. A Codex on this computer that is signed in with
 ChatGPT is used where it is (`CODEX_HOME`); else the program signs in itself, in a folder next to the database. With the browser on the
 same computer the sign-in comes back by itself. Anywhere else it is OpenAI's page and a code, which ChatGPT has to allow.
+The program that waits for it ends when the panel is closed, or three minutes after the page last looked (`LEASE`).
 
 **Only its voice is used.**
 
 - Its own agent is stopped at each question, and its address leads nowhere (`NOWHERE`), so no question and none of the owner's own Codex
   instructions reach a model that way. The program does read those instructions from the disk when it starts.
-- It has no tools, shell, files, web or tool servers (`OFF`). Whatever it still asks for is refused.
+- It has no tools, shell, files or web (`OFF`). Whatever it still asks for is refused.
+- The owner's own tool servers don't start, and their settings, which can hold keys, are never asked for or opened. The program joins settings in layers: a file
+  in its work folder clears theirs (`CLEARED`). Should one start all the same, the call ends.
 - It keeps its own lists apart (`lists`), made on an empty folder first: else it would list every conversation of the Codex that is here.
 - It gets none of the Machine's keys (`KEEPS`), and nothing it says about an error is kept or shown, only our own sentence.
 
 **The answers are Chat's.** What the owner said goes to `talk_turn`, a message in the same conversation with the same tools and rules
-(`main_chat.respond`, surface `voice`). The page gives the answer to the voice to say (`talk_say`). The voice can hand over the same words twice; the page
+(`main_chat.respond`, surface `voice`). Their open to-dos go along, which saves a round of about two seconds. The page gives the answer to the voice to say (`talk_say`). The voice can hand over the same words twice; the page
 takes them once.
 
 **Sending** is as in [Sending by voice](#sending-by-voice). The app gives the draft to be read word for word and checks what was said against it: read in other words,
-its yes doesn't count and it is read again. The voice sometimes asks for a yes of its own; that one is no question of the app's, so it sends
+its yes doesn't count and it is read again. While Chat works, the voice can claim a send by itself ("Sending it now"): when nothing went out, the app says so at once, on
+screen and aloud (`codexClaims`). The voice sometimes asks for a yes of its own; that one is no question of the app's, so it sends
 nothing. `read_draft` and `ask_to_send` have to name the to-do and whom the owner said it is for, and a draft to somebody else is refused.
 
 **When it can't talk**, the bar says why in one sentence and typing goes on: the plan is used up, OpenAI refuses, the sign-in ended, or the program
@@ -712,7 +716,8 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    for a tap. `talk_send` returns the seconds really left (`undo_ms`), so the voice ("Sending in 10 seconds. Say undo to
    stop it.") and the bar's countdown agree.
 5. **Undo.** The bar shows **Sending to Sam in 10 s** (a batch: **Sending 3 emails in 10 s**) with **Undo**; the chat
-   shows **Approved by voice** with **Undo**. Saying "undo", "stop", "wait" or "don't send" calls `undo_send`. Both use
+   shows **Approved by voice** with **Undo**. Saying "stop", "wait" or "please don't send it", wherever it stands in the sentence and in every Talk language, cancels at once from the
+   transcript, on every voice and without a model (`talkStop`, `dashboard/todos-chat-talk-stop.js`). In doubt it cancels and says so. The voice has `undo_send` for other words. Both use
    `talk_undo` (`Store.undo_voice_send`) and cancel every send of that yes: **Canceled. It won’t be sent.**
 6. **Is it sent?** After the window the bar shows **Sending…** and follows the outbox (`talkSentWatch`) until the job
    settles: **Sent to Sam · 11:42** (the voice says only "Sent.", `SENT_NOTE`), or **Didn’t go out.** with why

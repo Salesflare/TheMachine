@@ -66,7 +66,7 @@ function gptWords(v,role,e){const text=String(e.delta||''),from=e.start_ms|0,to=
  const other=role==='user'?'assistant':'user';if(!open[role]&&open[other]&&from>=open[other].to)gptLine(v,other);  // the other side is done
  if(role==='assistant'&&v.next&&/^\s*\p{Lu}/u.test(text)){const l=open[role];v.next=false;  // it goes on after a tool with a new sentence: the one before ends
   if(l){if(from-l.to>150&&/[\p{L}\p{N}]\s*$/u.test(l.text))l.text+='.'}else if(from-(v.turns?.assistant?.to||0)<GPT_TURN)v.stop=true}
- const l=open[role]||={text:'',began:from,from:role==='user'&&gptOver(v)?Math.min(from,(v.saidTo||from)-1):from,below};l.text+=text;l.to=Math.max(l.to||0,to);l.at=Date.now();
+ const l=open[role]||={text:'',began:from,from:role==='user'&&gptOver(v)?Math.min(from,(v.saidTo||from)-1):from,below};l.text+=text;l.to=Math.max(l.to||0,to);l.at=Date.now();if(role==='user')l.stop||=talkStop(v,l.text,false);
  if(v.wear?.say){if(role==='assistant')talkDoing(v,'');if(role==='assistant'&&(l.hid||v.reading?.text))l.hid=true;else l.seen=(l.seen||'')+text}
  gptShow(v,role,l);
  if(role==='assistant'){v.saidTo=to;v.readOut+=text;if(text.trim()&&v.askClock!=null&&from>=v.askClock)v.askText+=to-from;return}
@@ -113,7 +113,7 @@ function gptShow(v,role,l,state){const text=gptSaid(role,l.text,state==='keep');
 // A line is whole: kept like the Realtime voice's (talkLine), with when it was said. A noise or another language isn't
 // kept, and nothing is changed on it (talkUnclear).
 function gptLine(v,role){const l=v.open?.[role];if(!l)return;delete v.open[role];const text=gptSaid(role,l.text,true);
- if(role==='user'){const short=talkShort(text);if(!short&&(talkNoise(text,null,'',v.languages)||talkForeign(text,v.languages))){v.odd=true;gptShow(v,role,l,'drop');return}
+ if(role==='user'){l.stop||=talkStop(v,text);const short=talkShort(text);if(!short&&!l.stop&&(talkNoise(text,null,'',v.languages)||talkForeign(text,v.languages))){v.odd=true;gptShow(v,role,l,'drop');return}
   v.odd=false;v.lastUser=text}
  // The question's mark can come after an early yes: without it, nothing was asked, and the owner's yes stayed unanswered
  gptShow(v,role,l,'keep');l.turn||=v.turns?.[role]||{from:l.from,text:''};talkLine(v,role,role==='assistant'&&/^\s*[?？]/.test(l.text)?('? '+text).trim():text,'at'+l.from,l,role==='user'&&talkMarked(l.text))}

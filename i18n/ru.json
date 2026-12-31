@@ -5716,6 +5716,7 @@
  "Nothing goes until an admin confirms your Machine.": "Ничего не отправится, пока администратор не подтвердит вашу Machine.",
  "Nothing goes until then.": "До этого ничего не отправится.",
  "Nothing happens until you start it.": "Ничего не произойдёт, пока вы не запустите.",
+ "Nothing has been sent yet.": "Пока ничего не отправлено.",
  "Nothing has come in from its apps since {}. Open {} on your phone and check that notification access is on.": "С {0} из приложений ничего не поступало. Откройте {1} на телефоне и проверьте, включён ли доступ к уведомлениям.",
  "Nothing has moved on {} for {} days.": {
   "few": "По проекту {0} ничего не менялось уже {1} дн.",
