@@ -1543,7 +1543,7 @@ company, phone numbers, website, LinkedIn link and address (`machine/people/sign
   It shows on the organization's page, two offices as two addresses with whose they are, and no longer on each person's. A mail
   provider's addresses make no colleagues.
 - **Cost:** each different signature is read once, up to 12 in a turn, 48 in a run and 250 in a calendar month, about 300 tokens each: at most some
-  75,000 tokens a month, also with thousands of contacts or years of mail coming in. Who wrote last goes first, and the rest wait for a later month. A new mail
+  75,000 tokens a month, also with thousands of contacts or years of mail coming in. The people you write to or meet go first, the closest first, then who wrote last. The rest wait for a later month. A new mail
   compares fingerprints, by code. Not during a backup or in the fleet's busy hours. An answer that isn't as asked is tried three times.
 - **`signature_reads`** says who is next and holds the fingerprint read last, no text. Switched off, what signatures gave goes within some minutes to hours.
 

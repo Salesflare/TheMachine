@@ -209,7 +209,7 @@ Press a detail on someone's page: their name, title, place, birthday or address.
 
 **Not right** takes a value away for good, also when another source repeats it. A new value can still come, but an older title, organization or place doesn't: press **Edit**, then **All sources**, to see those. **Undo** or typing it yourself in **Edit** brings it back. It works on an organization's page too.
 
-The signature under someone's own emails fills in their title, phone numbers, website, LinkedIn and address. The Machine reads up to 250 signatures a month, of who wrote you last first. The newest one counts, and what you typed yourself always wins. What colleagues have in common, such as the office address and main number, shows on their organization's page.
+The signature under someone's own emails fills in their title, phone numbers, website, LinkedIn and address. The Machine reads up to 250 signatures a month, starting with the people you know best. The newest one counts, and what you typed yourself always wins. What colleagues have in common, such as the office address and main number, shows on their organization's page.
 
 Outlook adds the photos of colleagues at your organization and of your Outlook contacts, plus your contacts' job titles and companies ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 

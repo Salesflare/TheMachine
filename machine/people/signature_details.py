@@ -3,14 +3,15 @@ with `detail_sources` on). signature_block.py finds and reads a signature, this 
 what was read.
 
 - One row per address someone writes from (signature_reads): waiting, or done with the fingerprint of the signature read last. Everyone
-  who wrote is queued once, the latest first; after that a new mail queues its sender. The newest mails are looked at again then, and only
+  who wrote is queued once; after that a new mail queues its sender. The newest mails are looked at again then, and only
   a signature that is not the one read before goes to the model.
 - What is kept goes through detail_sources, as their own words, with the message it stands in: what the owner wrote wins, "Not right" stays,
   a deleted message takes its details along, and the newest signature takes the place of the one before it.
 - A detail two people at one domain have in common is their organization's (signature_shared.py): each one's word for it is a row of
   the organization's, `ref` saying whose, and their own page no longer carries it.
 - Small turns on the background model, BATCH signatures each, at most MOST in a run and MONTH in a calendar month (about 300 tokens each), so
-  neither many contacts nor years of imported mail cost much at once: who wrote last goes first, the rest wait. Never during a backup or in the fleet's busy hours."""
+  neither many contacts nor years of imported mail cost much at once. The people the owner writes to or meets go first, the closest first, then
+  who wrote last (NEXT); a sender the Graph has as no person, or not yet, never. The rest wait. Never during a backup or in the fleet's busy hours."""
 from __future__ import annotations
 
 import datetime as dt
@@ -37,6 +38,12 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS signature_reads(identifier TEXT PRIMARY KE
           "state TEXT NOT NULL DEFAULT 'wait',print TEXT,tries INTEGER NOT NULL DEFAULT 0)",
           "CREATE INDEX IF NOT EXISTS signature_reads_wait ON signature_reads(at) WHERE state='wait'",
           'CREATE INDEX IF NOT EXISTS signature_reads_event ON signature_reads(event_id) WHERE event_id IS NOT NULL')
+
+# Who is next. `engaged`: the owner ever wrote to them or met them, imported history too (machine/graph/people.py)
+WAITING = ("FROM signature_reads s JOIN graph_identifiers i ON i.identifier=s.identifier JOIN graph_nodes n ON n.id=i.node_id AND n.kind='person' "
+           "WHERE s.state='wait'")
+NEXT = (f"SELECT s.identifier,s.event_id,s.print {WAITING} ORDER BY coalesce(json_extract(n.info,'$.engaged'),0) DESC,"
+        "CASE WHEN json_extract(n.info,'$.engaged') THEN n.strength END DESC,s.at DESC,s.identifier LIMIT ?")
 
 
 def ensure(db):
@@ -70,7 +77,7 @@ def due(db, current=None):
     if BUSY[0] <= at < BUSY[1] or _spent(db, current)[1] >= MONTH:
         return False
     seen = _made(db) and _seen(db)
-    return not seen or bool(db.execute("SELECT 1 FROM signature_reads WHERE state='wait' LIMIT 1").fetchone()) \
+    return not seen or bool(db.execute(f'SELECT 1 {WAITING} LIMIT 1').fetchone()) \
         or db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0] > int(seen)
 
 
@@ -87,7 +94,7 @@ def _wait(db, found):
 
 
 def queue(db, owner=None):
-    """Who has something to read: everyone in the Graph the first time, the latest first, then who wrote since."""
+    """Who has something to read: everyone in the Graph the first time, then who wrote since."""
     ensure(db)
     seen, top = _seen(db), db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
     if not seen:
@@ -126,12 +133,12 @@ def mails(db, identifier, event=None):
 
 
 def prepare(db, config=None):
-    """{'batches': [{'prompt', 'items': {number: what was found}}], 'asked': signatures sent}: who is next, the latest first."""
+    """{'batches': [{'prompt', 'items': {number: what was found}}], 'asked': signatures sent}: who is next (NEXT)."""
     queue(db, owner_identity.Owner(config or {}, db))
     db.commit()  # nobody waits for the reading below
     gone, items, same, home = forgotten_people.check(db), [], [], phone_numbers.region_of(config)
     most = min(MOST, MONTH - _spent(db)[1])
-    for identifier, event, had in db.execute("SELECT identifier,event_id,print FROM signature_reads WHERE state='wait' ORDER BY at DESC LIMIT ?", (LOOK,)).fetchall():
+    for identifier, event, had in db.execute(NEXT, (LOOK,)).fetchall():
         if len(items) >= most:
             break
         found = None
