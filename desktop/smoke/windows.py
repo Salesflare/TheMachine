@@ -253,10 +253,11 @@ def _():
 
 def follows(text, before):
     """Asked, and what went with it."""
+    had = len(machine.actions)  # the same question may have been asked before
     press(app, '#text')
     write(text)
     key(ENTER)
-    need(until(lambda: machine.actions and machine.actions[-1][0] == 'search_ask' and machine.actions[-1][1]['query'] == text), str(machine.actions[-2:]))
+    need(until(lambda: len(machine.actions) > had and machine.actions[-1][0] == 'search_ask' and machine.actions[-1][1]['query'] == text), f'asked: {machine.actions[-2:]}, in front: {in_front()}')
     need(machine.actions[-1][1].get('before', []) == before, str(machine.actions[-1]))
     need(until(lambda: says('#answer-to') == text and '12:30' in says('#answer-text')), says('#answer'))
 

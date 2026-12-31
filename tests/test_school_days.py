@@ -261,6 +261,25 @@ class SchoolDays(unittest.TestCase):
         self.assertIn('That is a work day for you.', todo['body'])
         self.assertIsNone(todo['next_action'])
 
+    def test_a_run_on_it_takes_a_personal_calendar_and_never_a_work_one_by_itself(self):
+        self.read(self.mail('No school', 'No school on January 15.'), CLOSED)
+        made, = self.app.school_todos()
+        with self.store.connect() as db:
+            self.assertEqual(self.app.school_rule({'suggestion_id': 'none'}), '')
+            db.execute("UPDATE suggestions SET dedupe_key='mail:1' WHERE id=?", (made,))
+            db.commit()
+            self.assertEqual(self.app.school_rule({'suggestion_id': made}), '')
+            db.execute('UPDATE suggestions SET dedupe_key=? WHERE id=?', (app_days.KEY + '1-0:2027-01-15', made))
+            db.commit()
+        self.app.config['accounts'] = [HOME, WORK, {'id': 'cal-w', 'service': 'calendar', 'boundary': 'work:acme'}, {'id': 'cal-p', 'service': 'calendar', 'boundary': 'personal'}]
+        both = [{'id': 'cal-w', 'name': 'Acme', 'own': True}, {'id': 'cal-p', 'name': 'Home', 'own': True}]
+        with patch.object(app_days, 'writable_calendars', return_value=both):
+            told = self.app.school_rule({'suggestion_id': made})
+        self.assertIn('on a personal calendar: cal-p (Home).', told)
+        self.assertNotIn('cal-w', told)
+        with patch.object(app_days, 'writable_calendars', return_value=both[:1]):
+            self.assertIn('they have none here you can change', self.app.school_rule({'suggestion_id': made}))
+
     def test_no_to_do_on_a_day_off_a_weekend_or_without_work(self):
         with self.store.connect() as db:
             self.assertEqual(app_days.clash(self.app, db, CLOSED, NOW.date()), dt.date(2027, 1, 15))
