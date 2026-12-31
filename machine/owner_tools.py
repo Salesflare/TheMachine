@@ -106,7 +106,7 @@ ABOUT = ('With an answer about one to-do, or two, that they can act on now, also
          'so never repeat the draft or name a button. Not with a longer list, nor for one that is done.')
 RESTED = 'it rested on: '
 NOW = 'Reply with one JSON object now: {"answer": string, "about": [the id of the to-do it is about]}, or {"calls": [...]} only for what is still missing.'
-STRAY = re.compile(r'"?\s*,?\s*(?:"?about"?\s*:\s*\[?([\s,"a-f0-9]*)\]?\s*\}?|"\s*\})\s*\Z')  # the end of the JSON after an answer that lost its beginning
+STRAY = re.compile(r'"?\s{0,9},?\s{0,9}(?:"?about"?\s{0,9}:\s{0,9}\[?([\s,"a-f0-9]{0,400})\]?\s{0,9}\}?|"\s{0,9}\})\s{0,9}\Z')  # the end of the JSON after an answer that lost its beginning
 TODO, LINKED = re.compile(r'[a-f0-9]{16}'), re.compile(r'#(?:card|chat)=([a-f0-9]{16})\b')
 LABEL = re.compile(r'\A\s*(?:is\s*:\s*\w+\s+)?answer\s*:\s*', re.I)  # of a small model that writes the JSON's keys as plain lines
 RESTS, REST_CHARS = 6, 180  # of one answer
