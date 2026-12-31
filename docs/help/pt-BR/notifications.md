@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 4f2b592d9dac13f6
+translated: d6c3a77bb45ebede
 ---
 Quer receber menos notificações ou de outro jeito? Em **Configurações**, **Notificações**, escolha por onde cada tipo chega até você:
 
@@ -96,7 +96,7 @@ Por padrão, ele é enviado por notificação push e e-mail, em um formato breve
 
 **Abrir** mostra a tarefa destacada na sua lista, mesmo que ela esteja concluída ou adiada. Uma promessa abre a tarefa correspondente ou, se ainda não houver uma, a página da promessa.
 
-A notificação push tem o mesmo conteúdo, sem links. Toque nela ou no link no fim do e-mail para ler o resumo de novo em **Tarefas**.
+A notificação push traz o mesmo conteúdo, sem links. Toque nela ou no link no fim do e-mail para ler esse resumo novamente em **Tarefas**. No Telegram, ele vem com uma saudação e uma despedida, e **Abrir**, logo abaixo, faz o mesmo.
 
 ### Em formato de história
 

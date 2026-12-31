@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 4f2b592d9dac13f6
+translated: d6c3a77bb45ebede
 ---
 Wil je minder meldingen of andere meldingen ontvangen? Kies in **Instellingen** bij **Meldingen** waar je elke soort wilt ontvangen:
 
@@ -96,7 +96,7 @@ Standaard ontvang je een pushmelding en een e-mail. Het overzicht is kort genoeg
 
 Met **Openen** zie je de to-do gemarkeerd in je lijst, ook als die is afgerond of gesnoozed. Een belofte opent de bijbehorende to-do, of de eigen pagina als er nog geen to-do is.
 
-De pushmelding bevat hetzelfde, maar zonder links. Tik erop of gebruik de link onderaan de e-mail om het overzicht opnieuw te bekijken bij **To-do's**.
+De pushmelding bevat hetzelfde, maar zonder links. Tik erop of op de link onderaan de e-mail om dit overzicht opnieuw te bekijken bij **To-do's**. In Telegram staan er een begroeting en een afsluiting bij. Met **Openen** eronder bekijk je het overzicht ook opnieuw.
 
 ### Als verhaal
 
