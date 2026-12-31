@@ -96,7 +96,7 @@
     }
     if (document.body.dataset.page === 'offline') return;
     if (state.machine && MachineUrl.valid(state.machine) && state.signin !== 'stopped') {
-      await pushToken();
+      if (!state.assist) await pushToken();  // the assistant gesture: Talk first, the token at the next opening
       location.replace(state.machine);
       return;
     }

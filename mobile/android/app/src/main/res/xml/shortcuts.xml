@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Long-press the app's icon: Record meeting opens its screen (RecordActivity), where Start recording starts it -->
+<!-- Long-press the app's icon: Talk opens it at Talk (AssistActivity); Record meeting opens its screen (RecordActivity), where Start recording starts it -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="talk"
+        android:enabled="true"
+        android:icon="@drawable/ic_talk_shortcut"
+        android:shortcutShortLabel="@string/talk"
+        android:shortcutLongLabel="@string/talk">
+        <intent
+            android:action="android.intent.action.ASSIST"
+            android:targetPackage="computer.themachine.app"
+            android:targetClass="computer.themachine.app.AssistActivity" />
+    </shortcut>
     <shortcut
         android:shortcutId="record_meeting"
         android:enabled="true"

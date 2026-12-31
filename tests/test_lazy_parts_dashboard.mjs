@@ -123,6 +123,15 @@ try{
   for(const until=Date.now()+20000;!asked.some(n=>n.startsWith('lazy-calendar-'));){assert.ok(Date.now()<until,'the calendar part is asked for');await new Promise(r=>setTimeout(r,50))}
   release();hold=null;holdOnly=null;await p.waitForFunction(()=>!document.querySelector('#calendar').hidden&&document.querySelector('#calendar-view').children.length>0);
   await context.close()}
+ // Talk pressed while its part is on its way, and the phone's assistant gesture (assist.js): its view opens and stays once it's in
+ for(const go of [()=>talkMain(),()=>{csrfLive='x';machineAssist(false)}]){let release;hold=new Promise(r=>release=r);holdOnly='lazy-talk-';asked.length=0;state.talk_ready=true;const context=await browser.newContext({viewport:{width:390,height:900}});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const p=await context.newPage();p.on('pageerror',e=>errors.push('talk: '+e.message+' '+e.stack));
+  await p.addInitScript(()=>{navigator.mediaDevices.getUserMedia=()=>new Promise(()=>{})});  // the phone still asks about the microphone
+  await p.goto(base,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof talkOk==='function'&&talkOk());await p.evaluate(go);
+  for(const until=Date.now()+20000;!asked.some(n=>n.startsWith('lazy-talk-'));){assert.ok(Date.now()<until,'the talk part is asked for');await new Promise(r=>setTimeout(r,50))}
+  await p.waitForTimeout(200);release();hold=null;holdOnly=null;await p.waitForFunction(()=>!!talk?.main&&talkViewOn());await p.waitForTimeout(200);
+  assert.ok(await p.evaluate(()=>talkViewOn()&&location.hash==='#talk'),'the view stays');await context.close();delete state.talk_ready}
  // Settings opened while its panels are on their way: it opens on Writing once they're in
  {let release;hold=new Promise(r=>release=r);holdOnly='lazy-settings-';asked.length=0;const context=await browser.newContext({viewport:{width:390,height:900}});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());

@@ -126,7 +126,7 @@ function deviceSettings(){const {app}=deviceRows,small=app.querySelector('small'
  $('#push-test').hidden=!on;
  const text=!pushOK?(iosTab?'On iPhone and iPad, add it to your Home Screen first: Share, then Add to Home Screen.':'This browser can’t show notifications.'):blocked?t('Blocked in this browser.')+' '+blockedHint():on?'On for this device. One per to-do, even without Telegram.':'One per to-do, even without Telegram.';
  set(note,html`${text}${DEVICE_HELP}`);note.classList.toggle('device-blocked',blocked)}
-function deviceRender(){pushAskMaybe();const k=nudgeKind()||'',el=nudgeBox,h=k&&k+phonePush;if(el.dataset.h!==h){el.dataset.h=h;el.dataset.kind=k;setHTML(el,k?nudgeHTML():html``);el.hidden=!k}deviceSettings();if(lazyIn('settings'))renderNotify();phoneAppRender();setupRender();if(lazyIn('settings'))appsRender()}
+function deviceRender(){pushAskMaybe();const k=nudgeKind()||'',el=nudgeBox,h=k&&k+phonePush;if(el.dataset.h!==h){el.dataset.h=h;el.dataset.kind=k;setHTML(el,k?nudgeHTML():html``);el.hidden=!k}deviceSettings();if(lazyIn('settings'))renderNotify();if(state?.android_assistant&&window.machinePhone?.assistant)lazyRun('assist',()=>assistRow());phoneAppRender();setupRender();if(lazyIn('settings'))appsRender()}
 // The mobile app's push on this phone: {id} once the app handed the Machine its token (www/inject.js), {id:null}
 // before that, null outside the app
 // In the app: whether the phone will still ask about notifications (machinePhone, mobile/www/inject.js); checked again

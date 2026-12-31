@@ -1,0 +1,77 @@
+// The Android app's assistant gesture (dashboard/assist.js): Talk at once, New to-do with the microphone where Talk
+// isn't ready, Back out of the app from there, and Settings' row. The app's side is a stand-in. SHOT_DIR=<folder> saves
+// the row and both openings at 390.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {chromium} from './browser.mjs';
+import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
+
+const dashboard=(await dashboardPage()).replace('__BASE__','/'),en=await readCatalog('en'),SHOTS=process.env.SHOT_DIR;
+const card={id:'a'.repeat(16),title:'Book the meeting room',body:'Reserve a room for the planning meeting.',status:'pending',
+ scope:'work',origin:'owner',created_at:new Date().toISOString(),event_ids:[]};
+let ready=true,flag=true,actions=[];
+const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const path=new URL(req.url,'http://fixture.invalid').pathname;
+ if(path==='/'){res.setHeader('Content-Type','text/html');return res.end(dashboard)}
+ if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(path)){try{return res.end(await readFile(brandFile(path==='/brand/avatar.png'?'/brand/app-icon-192.png':path)))}catch{res.statusCode=404;return res.end()}}
+ if(path==='/sw.js'){res.statusCode=404;return res.end()}
+ res.setHeader('Content-Type','application/json');
+ if(path==='/api/action'){const r=JSON.parse(body);actions.push(r);
+  if(r.action==='talk_status')return res.end(JSON.stringify({ready}));
+  if(r.action==='talk_start')return;  // still connecting for as long as the test looks
+  if(r.action==='voice_status')return res.end(JSON.stringify({engine:'local',use:'local',local:{state:'ready'}}))}
+ res.end(JSON.stringify(path==='/api/status'?{suggestions:[card],promises:[],connectors:[],decisions:[],analyses:[],deliveries:[],suggestion_counts:{},talk_ready:ready,...(flag?{android_assistant:true}:{})}
+  :path==='/api/session'?{csrf:'x'}:{}))});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base='http://127.0.0.1:'+server.address().port+'/',errors=[];let browser;
+const began=async page=>{for(let i=0;i<100&&!actions.some(a=>a.action==='talk_start');i++)await page.waitForTimeout(50);return actions.filter(a=>a.action==='talk_start')};
+const back=page=>page.evaluate(()=>window.machineAssistBack());
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+ const open=async(colorScheme='light',held='off')=>{actions=[];
+  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,locale:'en-US',colorScheme,permissions:['microphone'],
+   userAgent:'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36 TheMachineApp/1'});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  await context.addInitScript(held=>{window.__held=held;window.__shown=0;document.documentElement?.classList.add('in-app');window.machinePhone={state:async()=>'granted',
+   assistant:async show=>{if(show)window.__shown++;return {state:window.__held}}}},held);
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base);return {context,page}};
+ // Before the to-dos are in, from another app: Talk starts by itself once they are, and Back ends it and leaves the app
+ {const {context,page}=await open();await page.evaluate(()=>{machineAssist(false)});
+  await page.locator('#talk-view').waitFor();const started=await began(page);assert.equal(started.length,1);assert.equal(started[0].args.main,true);
+  if(SHOTS)await screenshot(page,SHOTS+'/assist-talk.png');
+  await page.evaluate(()=>{machineAssist(false)});await page.waitForTimeout(300);  // the gesture again: the same Talk
+  assert.equal(await page.evaluate(()=>!!talk?.main),true);assert.equal(actions.filter(a=>a.action==='talk_start').length,1);
+  assert.equal(await back(page),true);await page.locator('#talk-view').waitFor({state:'hidden'});await page.locator('#task-'+card.id).waitFor();
+  assert.equal(await page.evaluate(()=>talk),null);assert.equal(await back(page),false);  // the next Back is the app's own
+  await context.close()}
+ // Inside the app: Back stays there. Someone who went on in the app keeps its own Back too
+ {const {context,page}=await open();await page.locator('#task-'+card.id).waitFor();await page.evaluate(()=>{newTodo()});await page.locator('#new-card[open]').waitFor();
+  await page.evaluate(()=>machineAssist(true));await page.locator('#talk-view').waitFor();assert.equal(await page.locator('#new-card[open]').count(),0);
+  assert.equal(await back(page),false);
+  await page.evaluate(()=>{talkEnd();return machineAssist(false)});await page.evaluate(id=>{location.hash='chat='+id},card.id);
+  await page.waitForFunction(()=>!talkViewOn());assert.equal(await back(page),false);await context.close()}
+ // Without Talk: New to-do, listening; Back stops the microphone and leaves
+ ready=false;
+ {const {context,page}=await open();await page.evaluate(()=>machineAssist(false));await page.locator('#new-card[open] .mic-bar').waitFor();
+  await page.waitForFunction(()=>mic?.state==='rec');if(SHOTS)await screenshot(page,SHOTS+'/assist-todo.png');
+  assert.equal(await back(page),true);await page.waitForFunction(()=>!mic&&!document.querySelector('#new-card').open);await context.close()}
+ // A page nobody looks at any more never starts the microphone
+ {const {context,page}=await open();await page.evaluate(()=>{Object.defineProperty(document,'hidden',{get:()=>true});return machineAssist(false)});
+  assert.equal(await page.evaluate(()=>!!(mic||talk||document.querySelector('#new-card[open]'))),false);await context.close()}
+ // Settings' row: off, then picked in Android's list; not there without the flag or on a phone without the setting
+ ready=true;
+ for(const colorScheme of ['light','dark']){const {context,page}=await open(colorScheme);await page.locator('#task-'+card.id).waitFor();
+  await page.evaluate(()=>showSettings('general'));const row=page.locator('#device-assist');await row.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>talkOk());await page.evaluate(()=>deviceRender());
+  assert.equal(await row.locator('strong').textContent(),catalogText(en,'Talk from any app'));
+  const box=await row.locator('button').boundingBox(),edge=await row.boundingBox();assert.ok(box.x+box.width<=edge.x+edge.width-12,'the button fits');
+  if(SHOTS)await screenshot(page,`${SHOTS}/assist-row-${colorScheme}.png`);
+  await row.getByRole('button',{name:catalogText(en,'Choose')}).tap();assert.equal(await page.evaluate(()=>window.__shown),1);
+  await page.evaluate(()=>{window.__held='on';document.dispatchEvent(new Event('visibilitychange'))});await row.getByRole('button',{name:catalogText(en,'Change')}).waitFor();
+  if(SHOTS)await screenshot(page,`${SHOTS}/assist-row-on-${colorScheme}.png`);await context.close()}
+ for(const [on,held] of [[false,'off'],[true,'none']]){flag=on;const {context,page}=await open('light',held);await page.locator('#task-'+card.id).waitFor();
+  await page.evaluate(()=>showSettings('general'));await page.locator('#device-push').waitFor();await page.waitForTimeout(200);assert.equal(await page.locator('#device-assist').count(),0);await context.close()}
+ assert.deepEqual(errors,[]);
+}finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r))}

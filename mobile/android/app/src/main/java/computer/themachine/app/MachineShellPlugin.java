@@ -2,6 +2,7 @@ package computer.themachine.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.role.RoleManager;
 import android.content.ContentResolver;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -108,6 +109,9 @@ public class MachineShellPlugin extends Plugin {
     private String pendingTag;
     private boolean pendingCard;
     private String pendingPlace; // a link's #card= or #chat= (AppLink), or #connect= (connected), for when the saved Machine's page is in
+    private long assistAt; // the assistant gesture (AssistActivity) that still waits for the Machine's page
+    private boolean assistHere;
+    private static final long ASSIST_TTL = 60 * 1000L; // later, after a sign-in say, nobody expects the microphone any more
     private String injectSource;
     private boolean signingOut;
     final MicGate micGate = new MicGate();
@@ -351,6 +355,9 @@ public class MachineShellPlugin extends Plugin {
                 // a hosted one only with its slug: "off" and the page takes the token back on the Machine
                 answer(reply, id, PhoneUpload.keep(getContext(), token, device, saved, host) ? "on" : "off", null);
                 break;
+            case "assistant": // whether The Machine is the phone's digital assistant app; with show, Android's own page to pick it
+                answer(reply, id, m.optBoolean("show", false) && !openAssistantSettings() ? "none" : assistantState(), null);
+                break;
             case "tailscale": // the offline bar's Open Tailscale: the Tailscale app (queried in AndroidManifest.xml); "off" when it isn't on the phone
                 Intent ts = getContext().getPackageManager().getLaunchIntentForPackage("com.tailscale.ipn");
                 if (ts == null) {
@@ -378,6 +385,26 @@ public class MachineShellPlugin extends Plugin {
             default:
                 break;
         }
+    }
+
+    private String assistantState() {
+        if (Build.VERSION.SDK_INT < 29) return "none";
+        RoleManager roles = getContext().getSystemService(RoleManager.class);
+        if (roles == null || !roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT)) return "none";
+        return roles.isRoleHeld(RoleManager.ROLE_ASSISTANT) ? "on" : "off";
+    }
+
+    /** Android has no question for this role: its own page, or where a maker left that out, the default apps. */
+    private boolean openAssistantSettings() {
+        for (String page : new String[] { Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS }) {
+            try {
+                getActivity().startActivity(new Intent(page));
+                return true;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                // the next one
+            }
+        }
+        return false;
     }
 
     private PhoneVoice phoneVoice;
@@ -1085,6 +1112,7 @@ public class MachineShellPlugin extends Plugin {
         out.put("machine", machine());
         String connect = prefs().getString("connect", null);
         if (connect != null) out.put("connect", connect);
+        if (assistAt != 0) out.put("assist", true); // the start page then goes straight on
         if (prefs().getBoolean("signinStopped", false)) {
             out.put("signin", "stopped");
             prefs().edit().remove("signinStopped").apply();
@@ -1358,6 +1386,14 @@ public class MachineShellPlugin extends Plugin {
             }).start();
             return;
         }
+        if (AssistActivity.TALK.equals(action)) {
+            assistAt = System.currentTimeMillis();
+            assistHere = intent.getBooleanExtra(AssistActivity.HERE, false);
+            intent.setAction(null);
+            String url = bridge.getWebView().getUrl();
+            if (url != null && machine() != null && url.startsWith(machine()) && !url.contains("/_machine/") && bridge.getWebView().getProgress() == 100) assist();
+            return;
+        }
         String tag = intent.getStringExtra("tag"); // a tapped notification (FCM data: kind, tag)
         if (tag != null && TAG.matcher(tag).matches()) {
             pendingTag = tag;
@@ -1367,6 +1403,13 @@ public class MachineShellPlugin extends Plugin {
             String url = bridge.getWebView().getUrl();
             if (url != null && machine() != null && url.startsWith(machine())) onMachinePage(url);
         }
+    }
+
+    /** The assistant gesture, to the dashboard once it's in (machineAssist); one from before that only opens. */
+    private void assist() {
+        boolean now = assistAt != 0 && System.currentTimeMillis() - assistAt < ASSIST_TTL;
+        assistAt = 0;
+        if (now) bridge.getWebView().evaluateJavascript("window.machineAssist&&void machineAssist(" + assistHere + ")", null);
     }
 
     /** The saved Machine's dashboard, already open, at a checked #part (connectedPart, AppLink.place). */
@@ -1588,6 +1631,7 @@ public class MachineShellPlugin extends Plugin {
                 pendingCard = false;
             }
             bridge.getWebView().evaluateJavascript("(" + inject() + ")(" + payload + ")", null);
+            assist(); // after inject.js, which lets the page ask for the microphone
             handing = false; // a question to the page before this one may never be answered
             handShares(SHARE_TRIES);
         } catch (JSONException e) {
@@ -1626,7 +1670,7 @@ public class MachineShellPlugin extends Plugin {
 
     /** Whether nothing the app was opened with still waits for the dashboard (MainActivity.onSaveInstanceState). */
     boolean settled() {
-        return shares.isEmpty() && sharesReading == 0 && pendingTag == null && pendingPlace == null;
+        return shares.isEmpty() && sharesReading == 0 && pendingTag == null && pendingPlace == null && assistAt == 0;
     }
 
     private String inject() {

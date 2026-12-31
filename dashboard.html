@@ -11,7 +11,6 @@ function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v
 vvVars();
 var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'1'}}).catch(()=>null);
 /*@include dashboard/shell-older.js*/
-// Theme:
 (()=>{const root=document.documentElement,sys=matchMedia('(prefers-color-scheme: light)');
 const saved=()=>{const c=document.cookie.match(/(?:^|;\s*)theme=(light|dark)(?:;|$)/);if(c)return c[1];const l=localStorage.getItem('theme');return l==='light'||l==='dark'?l:'auto'};
 const omarchy=()=>{try{const p=['1','auto'].includes(localStorage.getItem('omarchy-theme'))&&JSON.parse(localStorage.getItem('omarchy-palette'));return p&&p.colors?p:null}catch{return null}};
@@ -453,6 +452,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/new-todo-dialog.js*/
 /*@include dashboard/shell-speed.js*/
 /*@include dashboard/new-todo.js*/
+/*@include dashboard/assist.js*/
 /*@include dashboard/todos-rows.js*/
 /*@include dashboard/shell-keys.js*/
 /*@include dashboard/shell-palette.js*/

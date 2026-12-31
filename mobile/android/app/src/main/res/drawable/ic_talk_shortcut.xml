@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher shortcut's Talk: the dashboard's Talk wave on the app's green -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#4E6B34"
+        android:pathData="M24,0a24,24 0,1 0,0.001 0z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M14,22v4M19,18.5v11M24,14v20M29,18.5v11M34,22v4" />
+</vector>
