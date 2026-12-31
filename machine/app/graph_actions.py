@@ -1355,14 +1355,15 @@ class GraphActionsApp:
     def related_found(self, suggestion_id, limit=8):
         """A short "Possibly related" list for a preparation: the task's own accounts, not its evidence."""
         with self.store.connect() as db:
-            row=db.execute('SELECT title,account_ids,event_ids FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
+            row=db.execute('SELECT title,account_ids,event_ids,area FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
         if not row:return ''
         accounts,ids=json.loads(row['account_ids'] or '[]'),json.loads(row['event_ids'] or '[]')
         if not accounts or not ids:return ''
-        side,gate,visible=None,None,None
+        side=gate=visible=None
         if feature_flags.on(self.config,'related_area'):  # never past the to-do's own area, and one gate for both ways of finding (start_check)
             side=self.lookup_side(suggestion_id)
-            if not side:return ''
+            if not side and row['area']:return ''  # the owner put it in an area without accounts: never the other one's
+        if side:  # else no one area (two companies' mail, or a source of no company): its own accounts, as without the setting
             accounts=[a for a in accounts if a in side[1]] or side[1]
             gate=lambda db:event_store.start_check(db,self.config,side[2],suggestion_id)
             def visible(db):
@@ -1378,7 +1379,7 @@ class GraphActionsApp:
         part=embeddings.starts(found)  # a long one that matched further on: where to read it
         lines=[f"- {i} ({rows[i]['account_id']}) {where(rows[i])} · {clamp(' '.join(rows[i]['title'].split()),100)}"+(f' · matches at body_offset {part[i]}' if i in part else '') for i,_ in found if i in rows]
         for (i,score),line in zip([f for f in found if f[0] in rows],lines):memory_use.note('signal',i,line,'closeness',source='signal',at=rows[i]['occurred_at'],score=score)
-        said=bool(lines and feature_flags.on(self.config,'related_area'))
+        said=bool(lines and side)
         if said:
             with self.store.connect() as db:
                 asked=db.execute('SELECT title,body FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 ORDER BY occurred_at DESC LIMIT 1',(json.dumps(list(ids)),)).fetchone()

@@ -372,8 +372,9 @@ class Readers_of_parts(Base):
         self.email('h1', 'Attached', ('Copy.pdf', 'application/pdf', PDF), account='home')
         self.run_steps()
         card = self.todo('Answer Sam', asks)
+        self.app.config['related_area'] = False
         self.assertEqual(ap.prep_lines(self.app, card['id']), '')
-        self.app.config['related_area'] = True
+        del self.app.config['related_area']
         text = ap.prep_lines(self.app, card['id'])
         self.assertIn(f'- email {bill} (second)', text)
         self.assertNotIn('Copy.pdf', text)

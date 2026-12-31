@@ -48,7 +48,7 @@ class Base(unittest.TestCase):
 
     def setUp(self):
         tg.Graph.setUp(self)
-        self.config = {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}, 'entity_ids': True}
+        self.config = {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}, 'entity_ids': True, 'careful_names': False}
         self.app.config = self.config
         self.app.graph_later = lambda: None
 
