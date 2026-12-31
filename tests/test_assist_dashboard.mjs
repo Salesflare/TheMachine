@@ -68,11 +68,15 @@ try{
  {const {context,page}=await open();await page.evaluate(()=>machineAssist(false));await page.locator('#new-card[open] .mic-bar').waitFor();
   await page.waitForFunction(()=>mic?.state==='rec');if(SHOTS)await screenshot(page,SHOTS+'/assist-todo.png');
   assert.equal(await back(page),true);await page.waitForFunction(()=>!mic&&!document.querySelector('#new-card').open);await context.close()}
+ // On a warm start the gesture comes just before the page counts as visible: Talk still starts, once it does
+ ready=true;{const {context,page}=await open();await page.locator('#task-'+card.id).waitFor();
+  await page.evaluate(()=>{window.__hidden=true;Object.defineProperty(document,'hidden',{get:()=>window.__hidden});machineAssist(false)});await frames(page);
+  assert.equal(actions.filter(a=>a.action==='talk_start').length,0);await page.evaluate(()=>{window.__hidden=false});
+  assert.equal((await began()).length,1);await context.close()}
  // A page nobody looks at any more never starts the microphone
  {const {context,page}=await open();await page.evaluate(()=>{Object.defineProperty(document,'hidden',{get:()=>true});return machineAssist(false)});
   assert.equal(await page.evaluate(()=>!!(mic||talk||document.querySelector('#new-card[open]'))),false);await context.close()}
  // Settings' row: off, then picked in Android's list; not there without the flag or on a phone without the setting
- ready=true;
  for(const colorScheme of ['light','dark']){const {context,page}=await open(colorScheme);await page.locator('#task-'+card.id).waitFor();
   await page.evaluate(()=>showSettings('general'));const row=page.locator('#device-assist');await row.scrollIntoViewIfNeeded();
   await page.waitForFunction(()=>talkOk());await page.evaluate(()=>deviceRender());
