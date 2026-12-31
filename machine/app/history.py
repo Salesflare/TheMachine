@@ -24,7 +24,8 @@ import sqlite3
 import threading
 import time
 
-from machine import abilities
+from machine import abilities, hosted_load
+from machine.app.admin_reading import GIVE_WAY
 from machine.search import embed_pace
 from machine.child_oom import lowest_priority
 from machine.search import attachment_passages
@@ -627,7 +628,14 @@ class HistoryApp:
         return dict(held)
 
     def history_attachments(self):
-        """One step of reading email files (machine/search/attachment_passages.py). True when it did one. A 429 rests all history work."""
+        """One step of reading email files (machine/search/attachment_passages.py). True when it did one. A 429 rests all history work. While PDFs
+        from before are read again it rests at night on a hosted Machine, and gives way to a person's work and to a review, for GIVE_WAY at most."""
+        with self.store.connect() as db:
+            again = attachment_passages.rereads(db)
+        if again:
+            self.pdf_waits = since = self.admin_gives_way(self.__dict__.get('pdf_waits'))
+            if hosted_load.night(self.config, now()) or since and time.monotonic() - since < GIVE_WAY:
+                return False
         try:
             return attachment_passages.step(self)
         except SourceError as error:

@@ -1,6 +1,14 @@
 {
  "turned_on": [
   {
+   "date": "2027-01-01",
+   "flag": "admin",
+   "who": "everyone",
+   "line": "Admin keeps your orders, parcels, returns, subscriptions and bills in one place, read from your own email",
+   "refs": [],
+   "help": "admin"
+  },
+  {
    "date": "2026-12-31",
    "flag": "pdf_again",
    "who": "everyone",
@@ -355,6 +363,15 @@
   }
  ],
  "waiting": [
+  {
+   "week": "2026-12-28",
+   "flag": "admin",
+   "who": "everyone",
+   "after": "The version that turns it on is out for everyone.",
+   "title": "I keep your purchases in order",
+   "help": "admin",
+   "text": "Orders, parcels, returns, subscriptions and bills from your email are now together under Admin. I start with the past year, and there is nothing to fill in."
+  },
   {
    "flag": "own_loop",
    "who": "everyone",

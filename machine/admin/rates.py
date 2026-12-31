@@ -7,6 +7,7 @@ import urllib.request
 from decimal import Decimal
 
 from machine.admin import papers
+from machine.admin.checks import SHARED
 
 URL = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml'
 SIZE = 100_000
@@ -39,10 +40,15 @@ def held(db):
     return json.loads(papers.state(db, 'rates') or '{}')
 
 
+def counts_as(code, own):
+    return code if code not in SHARED else own if own in SHARED[code] else 'USD' if code == '$' else code
+
+
 def turn(amount, code, to, rates):
-    """An amount in another currency, or None when one of the two has no rate."""
+    """An amount in another currency, or None when one of the two has no rate. A dollar nothing says more of counts as the US one, or as the owner's own."""
     if not code:
         return None  # no currency said: in no total
+    code = counts_as(code, to)
     if code == to:
         return Decimal(amount)
     return Decimal(amount) / Decimal(rates[code]) * Decimal(rates[to]) if code in rates and to in rates else None

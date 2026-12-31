@@ -3,10 +3,10 @@ title: Admin
 area: graph
 summary: What you ordered, what can still be returned, your subscriptions and contracts and every purchase, from your email.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/whose.py, machine/admin/pace.py, machine/admin/cost.py, machine/admin/currencies.py, machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
 ---
-**Admin** is an experiment. When it's on for your Machine, it shows in the sidebar. It stays private: nothing in it is shared with a team or a Fleet.
+**Admin** is in the sidebar once a mailbox is connected. It stays private: nothing in it is shared with a team or a Fleet.
 
 Your Machine finds the orders, invoices, receipts, parcels and warranties in your email and puts what belongs together on one line. There is nothing to fill in.
 
@@ -29,7 +29,13 @@ Press a line to see what is known about it and which email says it. Its files op
 
 When an update teaches it something new, like vouchers and inspections, it looks once more at the mail it already read, for that only, while you aren't using it.
 
-At first your Machine reads the past year a little at a time, the last two months first. On your own ChatGPT plan that takes a day or two, on Included AI a few weeks. The page says how far it came and when the rest is there.
+At first your Machine reads the past year a little at a time, the last two months first. It starts after your first to-dos. On Included AI or your own ChatGPT plan it takes a day or two, on a Claude plan or an API key up to two weeks. The page says how far it came and when the rest is there.
+
+It reads only while no more than half of your month of Included AI is used. Past that, only new email is read, and the rest follows when the next month starts.
+
+On an API key of your own it reads with a small, cheap model, for about a dollar in all. Where your provider has none that is good enough, nothing is read until you press **Start reading**. The page says first what it costs, for the past year and for new email after that. With another main model it asks again.
+
+What your own customers order from you isn't there. Neither are the invoices of clients whose books you keep: an invoice to a company you don't know counts as yours only while there are few of such companies.
 
 ## When a parcel arrived
 
@@ -98,6 +104,8 @@ One that ended leaves the list by itself, and so does one that hasn't charged fo
 
 What a company bills you without it being a subscription: an accountant, taxes, social security, a freelancer, a school. There is one line per company, by who pays, with what its bills came to in the past year, how many there were and the day of the last one. Press a line for the bills. The bills of a company that is under Subscriptions are in its opened line there.
 
+With a company of your own, pick another one under **Paid by** in an opened line to move that company with all its bills. Later ones follow.
+
 The total of a group has only the amounts your Machine knows, in your own currency, and says how many bills aren't counted. What you bought on one occasion, like a hotel stay, a taxi ride or something from a shop, is under **All**. A payout to you, a payment that failed or a statement isn't a bill. There is nothing to keep up here: your Machine doesn't see your bank, so it doesn't say what is still to be paid.
 
 ## When something isn't right
@@ -112,7 +120,9 @@ Press ✕ on a line, or open the line and press **…**, then **Remove**. In the
 - Only an invoice, from a sender who never sent you anything else: press **This is mine**, or **…**, then **Remove**.
 - A payment that is much more than usual for that company: the same.
 
-An amount without a clear currency keeps the sign from the email, like $24.00, unless the shop's other orders or its country say which dollar it is. An amount with no currency at all is shown as a number and left out of totals, unless the shop's address, the bank account to pay to or its other emails say it.
+An amount without a clear currency keeps the sign from the email, like $24.00, and counts as US dollars, unless the shop's other orders say which dollar it is, or the shop is in your own country.
+
+Money of another country counts only when the email says so with that amount. An amount with no currency at all is shown as a number and left out of totals, unless the shop's address, the bank account to pay to or its other emails say it.
 
 ## Late parcels
 

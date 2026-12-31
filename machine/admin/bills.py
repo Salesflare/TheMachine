@@ -51,8 +51,18 @@ def _companies(units):
             continue
         for k in ('names', 'sites', 'firms'):
             into[k] |= one[k]
-        into['bills'] += one['bills']
+        for k in ('bills', 'ids'):
+            into[k] += one[k]
     return out
+
+
+def _follow(found):
+    """A company the owner moved to another group (payers.pin) goes there whole: a name of it no bill had before follows the others."""
+    moved = [(area, u) for area, units in found.items() for u in units.values() if u['pin']]
+    for area, units in found.items():
+        for key, unit in list(units.items()):
+            if not unit['pin'] and (to := next((a for a, u in moved if a != area and _one_company(u, unit)), None)):
+                found[to][key] = units.pop(key)
 
 
 def _comes_to(bills, own, have):
@@ -75,7 +85,7 @@ def _files(db, events):
 
 
 def section(db, listed, accounts=(), owner='', today='9999-12-31'):
-    """{rows: [{id, name, payer, n, total, currency, missing, bills: [{event, at, total, currency}]}], n, groups: [{id, name, n, past, currency, missing}]} as subs.section, one row
+    """{rows: [{id, of, name, payer, n, total, currency, missing, bills: [{event, at, total, currency}]}], n, groups: [{id, name, n, past, currency, missing}]} as subs.section, one row
     per company with a bill in the past year: what those come to and how many they are, and its newest ones, older ones too. Those of a company in `listed` (subs.section) go into its line there and count in its group's month;
     the bill of a payment that is listed already is one more email of it. A message with no amount, number or file is no bill, only word of one."""
     held = subs._keys(db, [{'id': r['id'], 'kind': 'purchase', 'row': json.loads(r['said'])} for r in db.execute(
@@ -106,7 +116,7 @@ def section(db, listed, accounts=(), owner='', today='9999-12-31'):
             if len(into.setdefault('bills', [])) < SHOWN:
                 into['bills'].append(bill)
         else:
-            unit = found.setdefault(area, {}).setdefault(key, {'id': r['id'], 'names': set(), 'sites': set(), 'firms': set(), 'bills': [], 'said': Counter()})
+            unit = found.setdefault(area, {}).setdefault(key, {'ids': [r['id']], 'pin': payers.pin(db, row.get('supplier')), 'names': set(), 'sites': set(), 'firms': set(), 'bills': [], 'said': Counter()})
             name = papers.shown_name(row.get('supplier') or '')
             unit['names'].add(name)
             unit['said'][name] += 1
@@ -117,6 +127,7 @@ def section(db, listed, accounts=(), owner='', today='9999-12-31'):
         g.update(payers.spent(g['months']))
     for line in listed['rows']:
         del line['every']  # all its payments, not only the ones it shows: not sent
+    _follow(found)
     order, rows, heads = [*(i for i in who.ids if i in found), *(i for i in found if i not in who.ids)], [], []
     for area in order:
         several = _companies(list(found[area].values()))
@@ -126,8 +137,8 @@ def section(db, listed, accounts=(), owner='', today='9999-12-31'):
         several = sorted((c for c in several if c['year']), key=lambda c: c['bills'][0]['at'], reverse=True)
         for c in several:
             total, code, missing = _comes_to(c['year'], own, have)
-            rows.append({'id': c['id'], 'payer': area, 'name': max(c['said'], key=lambda n: (c['said'][n], -len(n))), 'n': len(c['year']), 'bills': c['bills'][:SHOWN],
-                         **({'total': total, 'currency': code} if total else {}), **({'missing': missing} if missing else {})})
+            rows.append({'id': c['ids'][0], 'payer': area, 'name': max(c['said'], key=lambda n: (c['said'][n], -len(n))), 'n': len(c['year']), 'bills': c['bills'][:SHOWN],
+                         **({'total': total, 'currency': code} if total else {}), **({'missing': missing} if missing else {}), **({'of': c['ids'][1:]} if c['ids'][1:] else {})})
         past, _, missing = _comes_to([*(b for c in several for b in c['year']), {'total': '0', 'currency': own}] if own else [], own, have)
         if several:
             heads.append({'id': area, 'name': groups.get(area, {}).get('name', ''), 'n': len(several), **({'past': past, 'currency': own} if past and float(past) else {}), **({'missing': missing} if missing else {})})

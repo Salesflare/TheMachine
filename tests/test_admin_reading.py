@@ -8,7 +8,7 @@ import time
 import unittest
 from unittest import mock
 
-from machine import timing
+from machine import hosted_load, timing
 from machine.admin import pace, page, papers, sieve
 from machine.app import admin_reading
 from tests import test_admin
@@ -100,12 +100,97 @@ class Reading(unittest.TestCase):
         usage = [{'provider': 'openai', 'windows': [{'label': 'Week', 'used': 76, 'reset': time.time() + 9000}]}]
         with mock.patch.object(pace, 'openclaw_model', lambda *_: 'openai/gpt-6-luna'), mock.patch.object(pace, 'background_model', lambda *_: None):
             self.app.model_usage = usage
+            self.app.background_pause = lambda **_: {'window': 'week', 'until': None, 'limited': True}
             self.assertFalse(self.step())
             self.assertEqual((self.asked, self.questions), ([], []))
             self.assertTrue(self.ask_page()['reading']['waits'])
+            self.app.background_pause = lambda **_: None
+            self.assertTrue(self.app.admin_waits())
             usage[0]['windows'][0]['used'] = 75
             self.assertTrue(self.step())
             self.assertEqual(self.left(), 0)
+
+    def included(self, used=1.0, cap=10.0):
+        for of in (pace, admin_reading):
+            patch = mock.patch.object(of, 'included', lambda _: True)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.app.included_budget_seen = (0, {'used': used, 'cap': cap, 'drafts_used': 0.0, 'resets_at': time.time() + 9000, 'at': NOW})
+
+    def test_included_ai_reads_on_one_call_at_a_time(self):
+        self.included()
+        del self.app.admin_fast
+        self.assertEqual((self.app.admin_fast(), self.app.admin_lanes()), (True, 1))
+        self.orders(30)
+        at_once, most, model = [0], [0], self.app.admin_model
+
+        def one(prompt):
+            at_once[0] += 1
+            most[0] = max(most[0], at_once[0])
+            time.sleep(.02)
+            at_once[0] -= 1
+            return model(prompt)
+        self.app.admin_model = one
+        self.assertTrue(self.step())
+        self.assertEqual((self.left(), most[0]), (0, 1))
+
+    def test_past_half_of_included_ais_month_only_new_mail_is_read(self):
+        self.included(used=5.1)
+        self.orders(papers.MAILS * (papers.CALLS_DAY + 4))
+        self.app.__dict__.pop('admin_waits', None)
+        self.step()
+        self.assertTrue(self.ask_page()['reading']['waits'])
+        for _ in range(papers.CALLS_DAY + 3):
+            self.step()
+        self.assertEqual(len(self.asked), papers.CALLS_DAY, 'the newest first, as many calls as an ordinary day has')
+        self.assertGreater(self.left(), 0)
+        self.app.included_budget_seen[1]['used'] = 4.0
+        self.step()
+        self.assertEqual(self.left(), 0)
+
+    def test_new_mail_is_read_once_the_total_is_used_up(self):
+        for fast in (True, False):
+            with self.subTest(fast=fast):
+                self.fast.return_value = fast
+                self.orders(3, first=6000 + 100 * fast)
+                with self.store.connect() as db:
+                    papers.state(db, 'all', f'700 {papers.TOKENS_ALL - 100}')
+                self.step()
+                self.assertIsNone(self.ask_page()['reading'])
+                with mock.patch.object(test_admin.app_admin, 'now', lambda: '2026-06-21T09:00:00+00:00'):
+                    new = self.orders(2, on='2026-06-21', first=8000 + 100 * fast)
+                    for _ in range(3):
+                        self.step()
+                self.assertTrue({r['number'] for r in self.buys()} >= {str(8000 + 100 * fast), str(8001 + 100 * fast)}, new)
+
+    def test_when_it_begins(self):
+        hosted = {'manage_url': 'https://x.example'}
+        with self.store.connect() as db:
+            papers.ensure(db)
+            self.assertEqual(pace.begins(db, {}, NOW, True), NOW, 'at home: at once')
+            papers.forget(db, 'begins')
+            at = pace.begins(db, hosted, NOW, True)
+            self.assertTrue(NOW <= at <= papers.later(NOW, hosted_load.SPREAD_HOURS))
+            self.assertEqual(pace.begins(db, hosted, papers.later(NOW, 1), True), at, 'the same moment each time')
+            papers.forget(db, 'begins')
+            self.assertEqual(pace.begins(db, hosted, NOW, False), papers.later(NOW, pace.LOOK_HOURS), 'a new Machine waits for its first look')
+            later = papers.later(NOW, 2)
+            self.assertEqual(pace.begins(db, hosted, later, True), later, 'and begins right after it')
+            papers.state(db, 'top', '1')
+            self.assertIsNone(pace.begins(db, hosted, NOW, False))
+            papers.forget(db, 'top')
+            papers.forget(db, 'begins')
+        self.assertEqual([hosted_load.night(c, at) for c, at in ((hosted, '2026-01-10T00:45:00+00:00'), (hosted, '2026-01-10T02:31:00+00:00'), (hosted, '2026-06-10T00:45:00+00:00'), ({}, '2026-01-10T00:45:00+00:00'))], [True, False, True, False])
+        self.app.first_look_over = lambda db: False
+        self.orders(1)
+        self.app.config['manage_url'] = hosted['manage_url']
+        self.assertFalse(self.step())
+        self.assertEqual(self.asked, [])
+        with self.store.connect() as db:
+            self.assertEqual([page.reading(db, NOW, mail) for mail in (True, False)], [{'starts': True}, None])
+        self.assertTrue(self.app.admin_shows())
+        self.app.config['accounts'] = []
+        self.assertFalse(self.app.admin_shows(), 'no mailbox and nothing found: not in the menu')
 
     def test_whose_plan_it_is(self):
         windows = [{'provider': 'openai', 'windows': [{'label': '5h', 'used': 3}]}]

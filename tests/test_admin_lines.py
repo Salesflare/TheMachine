@@ -193,6 +193,26 @@ class Lines(unittest.TestCase):
         self.read(3)
         self.assertEqual(len([p for p in self.asked if '<<<MAIL' in p]), again, 'once')
 
+    def test_pdfs_read_again_ask_nothing_of_mail_whose_amount_is_known(self):
+        event = self.mail('Uw factuur', 'Wolkenhuis: factuur W-2026, totaal € 41,00', {'role': 'invoice', 'supplier': 'Wolkenhuis', 'invoice': 'W-2026', 'total': '41.00', 'currency': 'EUR'},
+                          sender='Wolkenhuis <facturen@wolkenhuis.example>', on=on(-5), attachments=[{'name': 'factuur.pdf', 'mime': 'application/pdf', 'size': 40000, 'part': '2'}])
+        with self.store.connect() as db:
+            db.execute("UPDATE admin_queue SET since='2026-01-01T00:00:00+00:00'")
+        self.read(2)
+        with self.store.connect() as db:
+            db.execute("UPDATE admin_queue SET since='2026-01-01T00:00:00+00:00'")
+        self.read(4)
+        asked = len([p for p in self.asked if '<<<MAIL' in p])
+        self.assertEqual(asked, 1)
+        with self.store.connect() as db:
+            papers.attachment_passages.ask_again(db, event, 'home')
+        self.read(2)
+        self.file(event, ['Factuur W-2026', 'Totaal te betalen € 41,00'])
+        with self.store.connect() as db:
+            db.execute('UPDATE attachment_files SET held=1')
+        self.read(4)
+        self.assertEqual(len([p for p in self.asked if '<<<MAIL' in p]), asked)
+
     def test_new_mail_that_said_nothing_without_its_file(self):
         with self.store.connect() as db:
             papers.state(db, 'began', '2026-01-01')

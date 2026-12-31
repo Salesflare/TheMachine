@@ -44,7 +44,7 @@ import zipfile
 from pathlib import Path
 from xml.parsers import expat
 
-from machine import feature_flags
+from machine import feature_flags, hosted_load
 from machine.search import passages
 import timeutil
 from machine import ai_text, kinds, write_turns
@@ -449,6 +449,22 @@ def read_again(db, accounts):
     return len(found), high > 0
 
 
+def again_begun(db, config):
+    """In a write transaction: whether read_again may begin by now, a moment noted the first time this is asked (hosted_load.spread)."""
+    name, clock = f'start {READER}', int(timeutil.clock().timestamp())
+    at = db.execute('SELECT id FROM attachment_scan WHERE name=?', (name,)).fetchone()
+    if not at:
+        at = (clock + int(hosted_load.spread(config) * 3600),)
+        db.execute('INSERT INTO attachment_scan(name,id) VALUES(?,?)', (name, at[0]))
+    return at[0] <= clock
+
+
+def rereads(db):
+    """Whether read_again began and still has mail to go."""
+    mark = db.execute('SELECT id FROM attachment_scan WHERE name=?', (f'reader {READER}',)).fetchone()
+    return bool(mark and mark[0])
+
+
 def _again_from(db):
     """The id read_again goes on down from: at first the newest one there was when this reader came (scan)."""
     mark = db.execute('SELECT id FROM attachment_scan WHERE name=?', (f'reader {READER}',)).fetchone()
@@ -642,6 +658,8 @@ def step(app, seconds=SECONDS):
     while feature_flags.on(app.config, AGAIN) and ready and not waiting and not looked and scans < SCANS:  # all mail was looked at and none waits
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            if not again_begun(db, app.config):
+                break
             queued, more = read_again(db, accounts)
             waiting = waits(db)
         scans += 1

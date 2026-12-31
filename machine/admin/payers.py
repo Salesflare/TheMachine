@@ -266,11 +266,14 @@ def doubles(rows):
 
 
 def home(db):
-    """The owner's own currency: the one most of their purchases of the newest thousand are in."""
-    seen = Counter(json.loads(r[0]).get('currency') for r in db.execute('SELECT said FROM admin_buys ORDER BY bought_on DESC LIMIT 1000'))
-    if not any(c and c not in SHARED for c in seen):
-        seen = Counter(json.loads(r[0]).get('currency') for r in db.execute("SELECT said FROM admin_contracts WHERE kind<>'document' LIMIT 1000"))
-    return next((c for c, _ in seen.most_common() if c and c not in SHARED), '')
+    """The owner's own currency: the one most of their purchases of the newest thousand are in, else that of the country they live in. A sign that can
+    be that one counts as it."""
+    lives = papers.own_currency(db)
+    for sql in ('SELECT said FROM admin_buys ORDER BY bought_on DESC LIMIT 1000', "SELECT said FROM admin_contracts WHERE kind<>'document' LIMIT 1000"):
+        seen = Counter(rates.counts_as(c, lives) for r in db.execute(sql) if (c := json.loads(r[0]).get('currency')))
+        if found := next((c for c, _ in seen.most_common() if c not in SHARED), ''):
+            return found
+    return lives
 
 
 def _a_year(row, a_year):

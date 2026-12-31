@@ -25,7 +25,7 @@ from decimal import Decimal
 
 from machine import todo_areas
 from machine.admin import alike, carriers, lines, papers as admin_papers, payers, payments, same
-from machine.admin.checks import SHARED, ZERO, bare, flat, months_on, plain, sums_meet
+from machine.admin.checks import SHARED, ZERO, bare, flat, meant, months_on, plain, sums_meet
 
 SAME_DAYS = 14       # an order, its invoice and its receipt without a number: this close
 AGAIN_DAYS = 3       # the same order told twice, once without its number
@@ -481,6 +481,9 @@ SITES = {'us': 'USD', 'ca': 'CAD', 'au': 'AUD', 'nz': 'NZD', 'sg': 'SGD', 'hk': 
          'se': 'SEK', 'no': 'NOK', 'dk': 'DKK', 'is': 'ISK'}
 
 
+OWN = 'own'  # among the hashes of _clear(): the currency of the owner's own country
+
+
 def _clear(papers):
     """{a supplier's hash: the currencies its messages name}, without the signs several share."""
     out = {}
@@ -492,10 +495,10 @@ def _clear(papers):
 
 
 def _which(sign, g, clear):
-    """The currency a shared sign stands for at this shop: the one its other messages name, else its site's country; None
-    when neither says so."""
-    codes = set(SHARED[sign])
-    named = codes & set().union(*(clear.get(ref, ()) for ref in g.suppliers))
+    """The currency a shared sign stands for at this shop: the one its other messages name, else its site's country where that may say it (checks.meant);
+    None when neither does."""
+    named = set(SHARED[sign]) & set().union(*(clear.get(ref, ()) for ref in g.suppliers))
+    codes = meant(sign, clear.get(OWN))
     return _only(sorted(named or codes & {SITES.get(p['site'].rpartition('.')[2]) for p in g.papers if p.get('site')} or codes & {SITES.get(p['country']) for p in g.papers if p.get('country')}))
 
 
@@ -711,6 +714,8 @@ def _buy(db, g, area, shops, clear, called, wrote):
     elif lines.bill(row):  # asked too whether it is a cost at all, and what it is (names.py); its company's other names (bills.py)
         row.update(named=any(p.get('named') or p.get('bill') for p in papers), of=[p['id'] for p in papers], firm=_last(papers, 'firm') or _last(papers, 'product'),
                    sites=sorted({p['site'] for p in papers if p.get('site')} - admin_papers.SHARED_SITES))
+    if lines.bill(row):
+        row.update(payers.side(db, row['supplier']))
     if not back and not row['refunds'] and not row['canceled'] and not row['only_parcel']:
         _went_back(parts)
     return _row_id(db, 'b', g, number and bare(number), area), {k: v for k, v in row.items() if v not in (None, [], False)}
@@ -1111,7 +1116,7 @@ def _worked_out(db, refs, areas, today, looked=None):
     for p in every:
         parts.setdefault(areas.get(p['account'], p['account']), []).append(p)
     for area, papers in sorted(parts.items()):  # Personal and a company's, or two companies', never meet
-        shops, clear, wrote = _shops(papers), _clear(papers), _wrote(papers)
+        shops, clear, wrote = _shops(papers), {**_clear(papers), OWN: admin_papers.own_currency(db)}, _wrote(papers)
         papers, free = _named_currency(papers, clear), []
         groups, once = _odd(_group_contracts([p for p in papers if p['about'] not in ('purchase', 'document')], apart, along))
         law = {p['supplier'] for p in papers if p.get('bill') and p.get('supplier')}
