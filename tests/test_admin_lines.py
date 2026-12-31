@@ -446,8 +446,10 @@ class Lines(unittest.TestCase):
         self.assertEqual([g['yearly'] for g in self.subs()['groups'] if g['n']], ['348.00'])
 
     def test_the_same_plan_under_the_brand_and_the_company_for_a_year(self):
-        for n in range(13):
-            days = 5 + 30 * n
+        today = self.day()
+        start = today.year * 12 + today.month - 1 - (today.day < 13)
+        for n in range(13):  # once in each calendar month: every 30 days can be twice in one, and which of the two lines stays decides the day
+            days = (today - today.replace(year=(start - n) // 12, month=(start - n) % 12 + 1, day=12)).days
             if n != 4:
                 self.paid(days, 'Statwise', '49.00', plan='Statwise Pro 100 M events per month', customer='ST-88120', period='month')
             if n != 9:

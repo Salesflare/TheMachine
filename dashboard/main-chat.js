@@ -40,10 +40,10 @@ function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loadin
  if(mc.more??d.older)out.push(html`<button type="button" class="link mc-older" data-mc-older>${t('Earlier messages')}</button>`);
  let day='';
  rows.forEach((l,i)=>{const dd=chatDayOf(Date.parse(l.at));if(dd!==day){day=dd;out.push(html`<div class="chat-day">${t(dd)}</div>`)}
-  const line=l.id?html`<div class="mc-told"><time datetime="${l.at}">${fmtHM(l.at)}</time><button type="button" data-mc-remove="${l.id}">${t('Delete')}</button></div>`:'';
+  const line=l.id?html`<div class="mc-told"><time datetime="${l.at}">${fmtHM(l.at)}</time><button type="button" data-mc-remove="${l.id}">${t('Delete')}</button></div>`:'',on=l.id&&l.id===mc.pick?' picked':'';
   if(l.who==='event')out.push(html`<div class="chat-event">${mcEvent(l)}${l.undone?html` <span class="learned-sep" aria-hidden="true">·</span> ${t('Undone')}`:l.undo?html` <span class="learned-sep" aria-hidden="true">·</span> <button type="button" class="mc-undo" data-mc-undo="${l.id}">${t('Undo')}</button>`:''}</div>`);
-  else if(l.who==='owner')out.push(html`<div class="chat-msg you mc-said" data-line><div class="bubble">${l.text?html`<div class="say" translate="no">${chatMarkdown(l.text)}</div>`:''}${(l.files||[]).map(f=>html`<div class="mc-files" translate="no">${f}</div>`)}</div>${line}</div>`);
-  else{if(l.text)out.push(html`<div class="chat-msg machine mc-said" data-line><div class="bubble" translate="no">${chatMarkdown(l.text)}</div>${line}</div>`);for(const id of l.cards||[])out.push(mcCard(id,at[id]===i))}});
+  else if(l.who==='owner')out.push(html`<div class="chat-msg you mc-said${on}" data-line="${l.id||''}"><div class="bubble">${l.text?html`<div class="say" translate="no">${chatMarkdown(l.text)}</div>`:''}${(l.files||[]).map(f=>html`<div class="mc-files" translate="no">${f}</div>`)}</div>${line}</div>`);
+  else{if(l.text)out.push(html`<div class="chat-msg machine mc-said${on}" data-line="${l.id||''}"><div class="bubble" translate="no">${chatMarkdown(l.text)}</div>${line}</div>`);for(const id of l.cards||[])out.push(mcCard(id,at[id]===i))}});
  const waits=d.thinking||mc.mine.some(m=>!known.has(m.ident));
  out.push(html`<div class="mc-robot">${waits?mcSteps('think',t('Thinking…')):d.working?mcSteps(d.working.look,d.working.title||t('Preparing…')):html`<img src="brand/avatar.png" alt="">`}</div>`);
  return html`${out}`}
@@ -79,7 +79,7 @@ async function mcSend(){const f=mcEl('#mc-input'),text=f.value.trim(),files=mc.f
  sec.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()});
  sec.addEventListener('drop',e=>{const l=[...e.dataTransfer?.files||[]];if(l.length){e.preventDefault();mcAddFiles(l)}});
  sec.addEventListener('click',e=>{const b=e.target.closest('button,a'),x=b?.dataset;
-  if(!b){const m=e.target.closest('[data-line]');for(const o of sec.querySelectorAll('.picked'))if(o!==m)o.classList.remove('picked');if(m&&!String(getSelection()))m.classList.toggle('picked');return}
+  if(!b){const m=e.target.closest('[data-line]');const id=+m?.dataset.line||0;if(!m||!String(getSelection())){mc.pick=id===mc.pick?0:id;mcPaint()}return}
   if(b.matches('a[href^="#chat="]')){if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();location.hash=b.getAttribute('href');return}
   if('mcMenu' in x)drawerOpen();else if('mcAttach' in x)mcEl('#mc-file').click();else if('mcSend' in x)mcSend();
   else if('mcStop' in x)doing(b,async()=>{await sharePost('main_chat_stop',{});await mcPoll()});

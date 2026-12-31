@@ -58,7 +58,7 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  // Its button opens the to-do's own send window, and nothing went out by itself
  await press('#mc-log .chat-card-send .primary');await page.waitForSelector('#send-dialog[open]');await page.keyboard.press('Escape');
  // One line, then everything
- const first=await page.locator('#mc-log .chat-msg.you').first();if(phone)await first.tap();else await first.hover();
+ const first=await page.locator('#mc-log .chat-msg.you').first();if(phone){await first.tap();await page.evaluate(()=>mcPoll());assert.equal(await page.locator('#mc-log .you.picked').count(),1,'still there when the chat is read again')}else await first.hover();
  await press('#mc-log .chat-msg.you [data-mc-remove]');await page.waitForFunction(()=>document.querySelectorAll('#mc-log .chat-msg.you').length===1);
  // At work on a to-do: its step, and Stop in place of Send until something is typed
  working={todo:ID,title:'Reading Dana’s email',look:'read'};await page.evaluate(()=>mcPoll());await page.waitForFunction(()=>document.querySelector('.mc-robot').textContent.includes('Reading'));
