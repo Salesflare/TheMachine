@@ -10,7 +10,7 @@ import time
 
 from connectors import shop as shop_connector
 import i18n
-from machine import chat_files, feature_flags, kinds, locale_prefs, openclaw_cli, todo_areas
+from machine import chat_files, feature_flags, hosted_load, kinds, locale_prefs, openclaw_cli, todo_areas
 from machine.admin import by_hand, cost, currencies, find, late, late_files, lines, manuals, names, own, pace, page, papers, rates, rows, same, second, shop, sieve, subs, whose, why
 from machine.app import sent_files
 from machine.app.admin_reading import told
@@ -200,7 +200,7 @@ class AdminApp:
             return self.admin_sort_on()
         self.admin_at = time.monotonic()
         thread, stamp = getattr(self, '_admin_thread', None), now()
-        if thread and thread.is_alive() or pace.night(self.config, stamp):
+        if thread and thread.is_alive() or hosted_load.night(self.config, stamp):
             return False
         today = local_day_text(stamp)  # the owner's own day; the budget counts by the day of the stamps
         try:

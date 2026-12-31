@@ -10,6 +10,7 @@ import sqlite3
 import threading
 import time
 
+from machine import hosted_load
 from machine.admin import pace, papers, rows, sieve
 from machine.config import LOG
 from models import included
@@ -46,7 +47,7 @@ class AdminReadingApp:
     def admin_waits(self):
         """Why no call may go now: a limit, the plan's short window, its week above pace.WEEK_USED, Included AI's month above
         pace.MONTH_USED, or the servers' night. None: it may."""
-        if pace.night(self.config, now()):
+        if hosted_load.night(self.config, now()):
             return {'window': 'night', 'until': None, 'limited': False}
         return (self.background_pause(signals=True, job='admin-read') or pace.week_full(self.config, getattr(self, 'model_usage', None))
                 or pace.month_full(self.config, getattr(self, 'included_budget_seen', (None, None))[1]))

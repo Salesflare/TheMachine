@@ -8,7 +8,7 @@ import time
 import unittest
 from unittest import mock
 
-from machine import timing
+from machine import hosted_load, timing
 from machine.admin import pace, page, papers, sieve
 from machine.app import admin_reading
 from tests import test_admin
@@ -170,7 +170,7 @@ class Reading(unittest.TestCase):
             self.assertEqual(pace.begins(db, {}, NOW, True), NOW, 'at home: at once')
             papers.forget(db, 'begins')
             at = pace.begins(db, hosted, NOW, True)
-            self.assertTrue(NOW <= at <= papers.later(NOW, pace.SPREAD_HOURS))
+            self.assertTrue(NOW <= at <= papers.later(NOW, hosted_load.SPREAD_HOURS))
             self.assertEqual(pace.begins(db, hosted, papers.later(NOW, 1), True), at, 'the same moment each time')
             papers.forget(db, 'begins')
             self.assertEqual(pace.begins(db, hosted, NOW, False), papers.later(NOW, pace.LOOK_HOURS), 'a new Machine waits for its first look')
@@ -180,7 +180,7 @@ class Reading(unittest.TestCase):
             self.assertIsNone(pace.begins(db, hosted, NOW, False))
             papers.forget(db, 'top')
             papers.forget(db, 'begins')
-        self.assertEqual([pace.night(c, at) for c, at in ((hosted, '2026-01-10T00:45:00+00:00'), (hosted, '2026-01-10T02:31:00+00:00'), (hosted, '2026-06-10T00:45:00+00:00'), ({}, '2026-01-10T00:45:00+00:00'))], [True, False, True, False])
+        self.assertEqual([hosted_load.night(c, at) for c, at in ((hosted, '2026-01-10T00:45:00+00:00'), (hosted, '2026-01-10T02:31:00+00:00'), (hosted, '2026-06-10T00:45:00+00:00'), ({}, '2026-01-10T00:45:00+00:00'))], [True, False, True, False])
         self.app.first_look_over = lambda db: False
         self.orders(1)
         self.app.config['manage_url'] = hosted['manage_url']

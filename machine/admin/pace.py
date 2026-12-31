@@ -4,25 +4,20 @@ On the owner's own ChatGPT plan it goes on call after call, two side by side, wi
 plan's week is above WEEK_USED percent. On Included AI the same, one call at a time, and only while less than MONTH_USED of its month is
 used. On a key that is paid per use or the Claude program it keeps the slow pace (admin_step).
 
-It begins after the first look (begins). A hosted Machine that is no longer new begins at a moment of its own within SPREAD_HOURS, so an update doesn't
-set them all off at once, and rests while the servers have their nightly work (night)."""
+It begins after the first look (begins). A hosted Machine that is no longer new begins at a moment of its own and rests while
+the servers have their nightly work (machine/hosted_load.py)."""
 import datetime as dt
 import json
-import random
 import time
-import zoneinfo
 
-from machine import chatgpt_plan
+from machine import chatgpt_plan, hosted_load
 from machine.admin import papers, sieve
 from machine.models import budget
 from models import background_model, included, openclaw_model
 
 WEEK_USED = 75     # percent of the plan's week, by the plan's own word: above it this waits
 MONTH_USED = .5    # of Included AI's month: above it this waits, so what a person asks for never does because of it
-SPREAD_HOURS = 12
 LOOK_HOURS = 24    # a first look that hasn't ended by then is no longer waited for
-NIGHT = (90, 210)  # minutes of the day, by the servers' own clock (NIGHT_ZONE): updates and backups
-NIGHT_ZONE = 'Europe/Brussels'
 FAST, SLOW = 60, 4  # calls an hour, until the real pace is known
 A_CALL = 4000      # tokens a call takes, until ENOUGH of them have said so themselves
 ENOUGH = 20
@@ -60,21 +55,13 @@ def month_full(config, budget, now_s=None):
     return {'window': 'month', 'until': budget['resets_at']}
 
 
-def night(config, stamp):
-    """Whether a hosted Machine rests now: its server has its own work."""
-    if not (config or {}).get('manage_url'):
-        return False
-    at = dt.datetime.fromisoformat(stamp).astimezone(zoneinfo.ZoneInfo(NIGHT_ZONE))
-    return NIGHT[0] <= at.hour * 60 + at.minute < NIGHT[1]
-
-
 def begins(db, config, stamp, over):
     """The moment the first reading may begin, noted the first time this is asked; None once it has begun. over: the first look ended."""
     if papers.state(db, 'top'):
         return None
     asked, _, at = papers.state(db, 'begins').partition(' ')
     if not asked:
-        asked, at = stamp, '' if not over else papers.later(stamp, random.uniform(0, SPREAD_HOURS)) if (config or {}).get('manage_url') else stamp  # nosec B311 - spreads the load, no secret
+        asked, at = stamp, '' if not over else papers.later(stamp, wait) if (wait := hosted_load.spread(config)) else stamp
         papers.state(db, 'begins', f'{asked} {at}')
     if not at:  # a new Machine: right after its first look
         return stamp if over else papers.later(asked, LOOK_HOURS)

@@ -326,7 +326,7 @@ class ReadAgain(Base):
         with patch.object(ap, 'pdf_blocks', lambda data: []), patch.dict(ap.READERS, {'pdf': lambda data: []}):
             self.run_steps()
         with self.store.connect() as db:
-            db.execute("DELETE FROM attachment_scan WHERE name GLOB 'reader *'")
+            db.execute("DELETE FROM attachment_scan WHERE name GLOB 'reader *' OR name GLOB 'start *'")
         self.box.reads.clear()
         self.app.config[ap.AGAIN] = True
 
@@ -345,6 +345,44 @@ class ReadAgain(Base):
             db.execute('DELETE FROM attachment_files')
         self.run_steps()
         self.assertEqual(self.downloads(), 5, 'once')
+
+    def test_on_a_hosted_machine_it_begins_at_a_moment_of_its_own(self):
+        event = self.email('m1', 'Invoice', ('Invoice.pdf', 'application/pdf', PDF))
+        self.older()
+        self.app.config['manage_url'] = 'https://x.example'
+        clock = timeutil.clock()
+        with patch.object(ap.hosted_load.random, 'uniform', lambda low, high: high / 2):
+            self.run_steps()
+            self.assertEqual(self.found('pay by November'), [])
+            with patch.object(ap.timeutil, 'clock', lambda: clock + dt.timedelta(hours=5)):
+                self.run_steps()
+            self.assertEqual(self.found('pay by November'), [], 'the same moment each time it is asked')
+            new = self.email('m2', 'New', ('New.pdf', 'application/pdf', PDF + b' '))
+            self.run_steps()
+            self.assertEqual({h['event_id'] for h in self.found('pay by November')}, {new}, 'new mail does not wait for it')
+            with patch.object(ap.timeutil, 'clock', lambda: clock + dt.timedelta(hours=7)):
+                self.run_steps()
+        self.assertEqual({h['event_id'] for h in self.found('pay by November')}, {event, new})
+
+    def test_it_rests_at_night_and_gives_way(self):
+        self.app.config['manage_url'] = 'https://x.example'
+        with self.store.connect() as db:
+            db.execute('INSERT INTO attachment_scan(name,id) VALUES(?,7)', (f'reader {ap.READER}',))
+        went, busy = [], [None]
+        self.app.admin_gives_way = lambda since: (since or time.monotonic()) if busy[0] else None
+        with patch.object(ap, 'step', lambda app: went.append(1) or True), patch('machine.app.history.now', lambda: at):
+            at = '2026-01-10T01:00:00+00:00'  # 02:00 in Brussels
+            self.assertFalse(self.app.history_attachments())
+            at, busy[0] = '2026-01-10T09:00:00+00:00', True
+            self.assertFalse(self.app.history_attachments())
+            self.app.pdf_waits -= 121
+            self.assertTrue(self.app.history_attachments(), 'for two minutes at most')
+            busy[0] = None
+            self.assertTrue(self.app.history_attachments())
+            with self.store.connect() as db:
+                db.execute('UPDATE attachment_scan SET id=0')
+            at, busy[0] = '2026-01-10T01:00:00+00:00', True
+            self.assertTrue(self.app.history_attachments(), 'the files of new mail do not wait')
 
     def test_an_email_with_one_file_kept_and_a_pdf_that_was_not(self):
         event = self.email('m1', 'Offer', ('Terms.docx', DOCX, WORD), ('Invoice.pdf', 'application/pdf', PDF))
