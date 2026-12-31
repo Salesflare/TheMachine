@@ -57,6 +57,11 @@ for (const [lang, today, yesterday] of [['en', 'Wish them a happy birthday today
 // The day right against the button after it, or in a sentence around the name: still the day
 gives(page([card(1, 'Ada Quill', 'x').replace(/<div><p>[^]*<a href="\/messaging/, "<p>Celebrate <strong>Ada Quill</strong>'s birthday today</p><a href=\"/messaging").replace(/>Message</, '>Say happy birthday<')]));
 assert.equal((await read('birthday')).items[0].days_ago, 0);
+// Glued to the word before it, in one piece of text or in a part of the page that isn't shown
+for (const text of ["<strong>Ada Quill</strong>'s birthdaytoday", '<strong>Ada Quill</strong><code>birthday today</code>']) {
+  gives(page([card(1, 'Ada Quill', 'x').replace(/<div><p>[^]*<a href="\/messaging/, `<p>${text}</p><a href="/messaging`)]));
+  assert.equal((await read('birthday')).items[0].days_ago, 0, text);
+}
 gives(page([card(1, 'Ada Quill', 'Say happy birthday')], {heading: 'Today'}));
 found = await read('birthday');
 assert.deepEqual([found.items[0].days_ago, found.shape.heading_day], [0, 1]);
