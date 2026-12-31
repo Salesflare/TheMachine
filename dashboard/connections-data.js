@@ -22,6 +22,10 @@ async function connDisconnect(b){const id=b.dataset.disconnect,name=b.dataset.na
  if(!said)return;if(said==='other')return connDeleteData(id,name,b,null,also);
  b.disabled=true;if('hosted' in b.dataset)return hostedDisconnect(b,also);
  try{connGone(await connectPost('connect_remove',{account:id}),t('Disconnected.'))}catch(err){errCaught(err);toast(err.message,true);b.disabled=false}}
+async function hostedDisconnect(b,also){const id=b.dataset.disconnect;
+ try{await request('/_machine/disconnect',{method:'POST',body:new URLSearchParams({account:id,...also&&{also:also.join()}})});for(const x of [id,...also||[]])disconnecting.set(x,Date.now()+5*60000);
+  toast('Disconnecting. This takes a minute or two.');connectList=null;b.textContent=t('Disconnecting…');for(const wait of [20000,60000,120000])setTimeout(refresh,wait);return true}
+ catch(err){errCaught(err);if(also&&(err.status===404||err.field==='account_page')){b.disabled=false;return connAccount(id,err)}toast(err.message==='unknown'?'Your account doesn’t know this connection yet. Try again in a few minutes.':err.message,true);b.disabled=false}}
 // An account from before it could end these from here (404), or one that would stop something else than was named: its page
 async function connAccount(id,err){const c=(state.connectors||[]).find(x=>x.id===id);if(!c?.account_page)return toast(err.message,true);
  if(await cdAsk({title:t('Disconnect {}?',connTitle(c)),body:html`<p>${err.field?err.message+' ':''}${t('You can disconnect it on your account page.')}</p>`,ok:t('Open your account ↗')}))window.open(c.account_page,'_blank','noopener')}

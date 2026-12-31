@@ -4,8 +4,8 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Connections, Add on a hosted Machine: a source with its own sign-in on the account page (Intercom) links there, in a
-// new tab; on a Machine without an account page it is set up right here, by token. SHOTS=<folder> saves screenshots.
+// Connections, Add on a hosted Machine: a source the account has the sign-in for (Intercom) signs in right here, with no link
+// to the account page; on a Machine without an account it is set up here too, by token. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
 let manage=null;
 const server=createServer(async(req,res)=>{
@@ -14,7 +14,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action}=JSON.parse(body);
   if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:manage,sources:[
-   {name:'intercom',service:'intercom',label:'Intercom',what:'Customer conversations in your Intercom workspace.',connected:0,broker:false,account_page:'source-intercom'},
+   {name:'intercom',service:'intercom',label:'Intercom',what:'Customer conversations in your Intercom workspace.',connected:0,broker:false,...(manage?{hosted_signin:'intercom'}:{})},
    {name:'github',service:'github',label:'GitHub',connected:0,broker:false}]}));return}
   res.end('{}');return}
  res.end('{}');
@@ -31,17 +31,17 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   manage='https://app.example.org/setup';
   await page.goto(base+'/#connections=other');
-  const link=page.locator('#connect-add a.connect-source');
-  await link.waitFor();
-  assert.equal(await link.getAttribute('href'),'https://app.example.org/setup#source-intercom');
-  assert.equal(await link.getAttribute('target'),'_blank');
-  assert.equal(await link.locator('b').innerText(),'Intercom');
-  assert.equal(await link.locator('.cs-go').innerText(),'↗','opens elsewhere: ↗ at the right edge, not a ›');
-  assert.equal(await page.locator('#connect-add [data-connect="intercom"]').count(),0,'no second way here: the page has both');
+  const tile=page.locator('#connect-add [data-connect-signin="intercom"]');
+  await tile.waitFor();
+  assert.equal(await tile.locator('b').innerText(),'Intercom');
+  assert.equal(await tile.locator('.cs-go').innerText(),'›','it opens here');
+  assert.equal(await page.locator('#connect-add a.connect-source').count(),0,'nothing leads to the account page');
+  assert.equal(await page.locator('#connect-add [data-connect="intercom"]').count(),0,'one way in: the token is behind its sign-in');
   assert.equal(await page.locator('#connect-add [data-connect="github"]').count(),1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   if(shots)await page.locator('#connect-add').screenshot({path:`${shots}/dashboard-add-hosted-${width}.png`});
-  // Self-hosted: no account page, so the token is pasted right here
+  await tile.click();await page.locator('#connect-add').getByRole('button',{name:'Sign in with Intercom'}).waitFor();
+  // Self-hosted, no account: the token is pasted right here
   manage=null;
   await page.goto('about:blank');await page.goto(base+'/#connections=other');
   await page.locator('#connect-add [data-connect="intercom"]').waitFor();

@@ -19,7 +19,7 @@ const shared=[src('imap','Other email','mail',{form:form({ask:[['email','Email a
  src('android','Android notifications','other',{phone_app:true}),src('obsidian','Obsidian','docs',{browser_ext:'desktop'})];
 const signin=(hosted,off)=>[['slack','Slack','chat','slack'],['gmail','Gmail','mail','google'],['notion','Notion','docs','notion'],['intercom','Intercom','customers','intercom']]
  .map(([n,l,g,p])=>src(n,l,g,{broker:n==='intercom',...(hosted?{hosted_signin:p}:{signin:p,...(off?{signin_off:true}:{})})}));
-const MACHINES={hosted:{manage_url:MANAGE,sources:[...shared,...signin(true),src('salesforce','Salesforce','customers',{broker:true})]},
+const MACHINES={hosted:{manage_url:MANAGE,sources:[...shared,...signin(true),src('salesforce','Salesforce','customers',{broker:true,hosted_signin:'salesforce'})]},
  paired:{manage_url:null,paired:true,sources:[...shared,...signin(false)]},unpaired:{manage_url:null,paired:false,sources:[...shared,...signin(false)]}};
 let machine,calls=[],going={};
 const server=createServer(async(req,res)=>{
@@ -57,8 +57,8 @@ try{
    if(shots&&name==='notion'){await quiet(page);await page.screenshot({path:`${shots}/${name}-${tag}.png`})}}
   // the phone and the desktop app have pages of their own
   for(const name of ['android','obsidian']){await open(name);await page.locator('#connect-add .connect-signin').waitFor()}
-  // hosted, one the account page signs in: its tile, picked, and it stays there
-  if(kind==='hosted'){await open('salesforce');await box.locator('.connect-source.picked',{hasText:'Salesforce'}).waitFor()}
+  // hosted, one the account has the sign-in for: its first step here too (machine/app/connect.py gives each of those its hosted_signin)
+  if(kind==='hosted'){await open('salesforce');await box.getByRole('button',{name:'Sign in with Salesforce'}).waitFor()}
   // a tap on such a link while the page is open works the same
   await page.evaluate(()=>{location.hash='#connect=fireflies'});await box.locator('form[data-connect-setup="fireflies"]').waitFor();
   // not a source: nothing moves, and nothing from the address is shown
