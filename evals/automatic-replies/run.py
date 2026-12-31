@@ -73,6 +73,10 @@ def main():
             kind = ('left' if state == 'left' else 'missed') if want['left'] else 'called left' if state == 'left' else 'kept out'
             tally[kind] += 1
             lang[kind] += 1
+            if want.get('says') in ('away', 'other') and state != 'left':  # only the newest set says which of the two
+                tally[f"{want['says']} right" if state == want['says'] else f"{want['says']} called {state}"] += 1
+                if state != want['says']:
+                    wrong.append(f"{c['id']}: {want['says']}, got {state}: {c['trap']}")
             if kind in ('missed', 'called left'):
                 wrong.append(f"{c['id']}: {kind} ({state}), {c['trap']}: {said.get(n)}")
             if kind != 'left':
