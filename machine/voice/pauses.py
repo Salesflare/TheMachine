@@ -18,6 +18,13 @@ def _loudness(sound):
     return [math.sqrt(sum(x * x for x in sound[at:at + FRAME:2]) * 2 / FRAME) for at in range(0, len(sound) - FRAME + 1, FRAME)]
 
 
+def still(frames):
+    """Whether nothing in it stands out from the room: under 80 ms, in all, clearly louder than its quietest tenth. A click isn't speech."""
+    loud = _loudness(array.array('h', frames))
+    floor = sorted(loud)[len(loud) // 10] if loud else 0
+    return sum(level > max(60, floor * 3) for level in loud) < 4
+
+
 def cut(frames, pause=PAUSE):
     """The pieces of 16 kHz mono 16-bit sound, in order, with nothing left out: cut in the middle of each pause (seconds of quiet)."""
     sound = array.array('h', frames)
