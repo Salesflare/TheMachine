@@ -199,6 +199,8 @@ class AdminApp:
                 db.execute('BEGIN IMMEDIATE')
                 late_files.begin(db)
                 late_files.once(db, stamp)
+                if feature_flags.on(self.config, papers.attachment_passages.AGAIN):
+                    late_files.pdfs(db)
                 late_files.put_back(db, files, stamp)
                 sieve.stop(db, stamp)
                 same.left(db)

@@ -6,6 +6,7 @@ import base64
 import datetime as dt
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -315,6 +316,97 @@ class Indexing(Base):
             self.assertTrue(self.app.history_step())
         self.run_steps()
         self.assertTrue(self.found('pay by November'))
+
+
+class ReadAgain(Base):
+    """The PDF reader learned new kinds: the emails whose PDF gave no text are read once more (read_again)."""
+
+    def older(self):
+        """What a Machine has whose reader couldn't read these: all mail looked at, nothing kept of the PDFs."""
+        with patch.object(ap, 'pdf_blocks', lambda data: []), patch.dict(ap.READERS, {'pdf': lambda data: []}):
+            self.run_steps()
+        with self.store.connect() as db:
+            db.execute("DELETE FROM attachment_scan WHERE name GLOB 'reader *'")
+        self.box.reads.clear()
+        self.app.config[ap.AGAIN] = True
+
+    def test_once_newest_first_and_only_what_gave_no_text(self):
+        events = [self.email(f'm{i}', f'Invoice {i}', (f'Invoice{i}.pdf', 'application/pdf', PDF + b' ' * i)) for i in range(5)]
+        self.email('deck', 'Deck', ('Deck.pptx', PPTX, DECK))
+        self.email('note', 'Note')
+        self.older()
+        self.assertTrue(ap.step(self.app))
+        self.assertEqual({h['event_id'] for h in self.found('pay by November')}, set(events[-ap.READS:]))
+        self.app.attachments_resting = {}  # a restart in between
+        self.run_steps()
+        self.assertEqual({h['event_id'] for h in self.found('pay by November')}, set(events))
+        self.assertEqual(self.downloads(), 5, 'not the deck, whose text is kept')
+        with self.store.connect() as db:
+            db.execute('DELETE FROM attachment_files')
+        self.run_steps()
+        self.assertEqual(self.downloads(), 5, 'once')
+
+    def test_an_email_with_one_file_kept_and_a_pdf_that_was_not(self):
+        event = self.email('m1', 'Offer', ('Terms.docx', DOCX, WORD), ('Invoice.pdf', 'application/pdf', PDF))
+        self.older()
+        self.run_steps()
+        self.assertEqual({ap.where(h['ref'])[0] for q in ('pay by November', 'marmalade') for h in self.found(q)}, {'Terms.docx', 'Invoice.pdf'})
+        self.assertEqual({h['event_id'] for h in self.found('marmalade')}, {event})
+
+    def test_never_before_mail_that_waits_and_not_older_than_that(self):
+        old = self.email('m0', 'Very old', ('Old.pdf', 'application/pdf', PDF + b'  '), at=(timeutil.clock() - dt.timedelta(days=ap.AGAIN_DAYS + 5)).isoformat())
+        again = self.email('m1', 'Invoice', ('Invoice.pdf', 'application/pdf', PDF))
+        self.older()
+        new = [self.email(f'n{i}', f'New {i}', (f'New{i}.pdf', 'application/pdf', PDF + b' ' * (i + 3))) for i in range(ap.READS + 1)]
+        for want in (new[1:], new, [again, *new]):
+            ap.step(self.app)
+            self.assertEqual({h['event_id'] for h in self.found('pay by November')}, set(want))
+        self.run_steps()
+        self.assertNotIn(old, {h['event_id'] for h in self.found('pay by November')})
+
+    def counts(self, **args):
+        found = self.app.pdf_again_counts('pdf_again_counts', args)
+        while found.get('counting'):
+            time.sleep(.01)
+            found = self.app.pdf_again_counts('pdf_again_counts', {})
+        return found
+
+    def test_off_until_the_setting_is_on_and_the_count_says_what_it_comes_to(self):
+        for i in range(4):
+            self.email(f'm{i}', f'Invoice {i}', (f'Invoice{i}.pdf', 'application/pdf', PDF + b' ' * i))
+        self.email('two', 'Offer', ('Terms.docx', DOCX, WORD), ('Offer.pdf', 'application/pdf', PDF + b' ' * 9))
+        self.email('old', 'Old', ('Old.pdf', 'application/pdf', PDF), at=(timeutil.clock() - dt.timedelta(days=ap.AGAIN_DAYS + 5)).isoformat())
+        self.older()
+        self.app.config.pop(ap.AGAIN)
+        with self.store.connect() as db:
+            before = [tuple(r) for r in db.execute('SELECT * FROM attachment_scan UNION ALL SELECT event_id,held FROM attachment_files')]
+        with patch.object(ap, 'WINDOW', 2):
+            found = self.counts()
+        self.assertEqual({k: found[k] for k in ('emails', 'files', 'with_a_file_kept', 'mail_calls_at_most', 'model_tokens')},
+                         {'emails': 5, 'files': 6, 'with_a_file_kept': 1, 'mail_calls_at_most': 13, 'model_tokens': 0})
+        self.assertEqual(found['admin'], {'emails_without_an_amount': 0, 'read_again': 0, 'mail_calls_at_most': 0, 'model_tokens_at_most': 0, 'model_tokens_used': 0, 'model_tokens_most': 3_500_000})
+        with self.store.connect() as db:
+            self.assertEqual([tuple(r) for r in db.execute('SELECT * FROM attachment_scan UNION ALL SELECT event_id,held FROM attachment_files')], before, 'it only counts')
+        self.run_steps()
+        self.assertEqual(self.box.reads, [])
+        new = self.email('new', 'Scan', ('Scan.pdf', 'application/pdf', b'%PDF-1.4 a picture'))
+        self.run_steps()
+        self.app.config[ap.AGAIN] = True
+        self.box.reads.clear()
+        self.run_steps()
+        self.assertEqual(self.downloads(), 6, 'all of those, and not what this reader looked at already')
+        self.assertNotIn(new, {h['event_id'] for h in self.found('pay by November')})
+        self.assertEqual(self.counts(again=True)['emails'], 0)
+
+    def test_a_scan_is_tried_once_more_and_a_new_machine_has_nothing_to_do(self):
+        self.email('m1', 'Scan', ('Scan.pdf', 'application/pdf', b'%PDF-1.4 a picture'))
+        self.run_steps()
+        self.assertEqual(self.downloads(), 1, 'a new Machine')
+        self.older()
+        self.run_steps()
+        self.assertEqual(self.downloads(), 1)
+        self.run_steps()
+        self.assertEqual(self.downloads(), 1)
 
 
 class Sealed(Base):
