@@ -282,6 +282,25 @@ test('a page the extension can not read, or a sign-in on another address, ends i
   assert.deepEqual([(await two.state()).why, two.opened.length], ['elsewhere', 2]);
 });
 
+test('turned on again: what still waited stays, and a list that shows less than was read is not the whole one', async () => {
+  const {send, next, tab, opened, stored} = await reading();
+  const state = () => stored.older.chatgpt;
+  const waited = [...state().queue];
+  await send({op: 'older', service: 'chatgpt', on: false}, settings);
+  await send({op: 'older', service: 'chatgpt', on: true}, settings);
+  assert.deepEqual(state().queue, waited);
+  state().read = Object.fromEntries(Array.from({length: 30}, (_, n) => [`gone-${n}`, 1]));
+  for (let n = 1; n <= 4; n++) {
+    const lists = opened.length;
+    await send({op: 'found', ids: [], end: true, full: true, seen: 20}, tab());
+    assert.equal(state().listed, n === 4, `try ${n}`);
+    if (n === 4) break;
+    for (let steps = 0; opened.length === lists && steps < 5; steps++) await next();
+    assert.equal(opened.length, lists + 1, `try ${n} opens the list again`);
+  }
+  assert.deepEqual(state().queue, waited);
+});
+
 test('a chat that never loads: an hour of rest and another chat first, and the second in a row ends it', async () => {
   for (const how of ['page', 'watch']) {
     const {send, next, tab, tabs, opened, stored} = await reading();

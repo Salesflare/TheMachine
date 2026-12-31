@@ -16,6 +16,7 @@ const HELD = 3;  // this many chats waiting for the Machine: no other is opened
 const FOUND_MAX = 10000;
 const CHAT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const QUIETS = 2;
+const SHORT = 4;
 const QUIET_REST = 3600e3;
 const WHY = ['refused', 'check', 'notice', 'elsewhere', 'silent', 'changed', 'nolist', 'signin', 'account'];
 
@@ -96,7 +97,7 @@ async function turnOlder(service, on) {
   if (!await offer(state)) return {error: 'offline'};
   if (!older.offered || older.cleared) return {error: 'off'};
   state.sites[service] = {on: true, last: site.last, account: site.account};
-  Object.assign(older, {on: true, paused: false, listed: false, full: false, done: false, why: '', at: 0, queue: [], old: 0, notices: 0, quiet: 0, rest: 0});
+  Object.assign(older, {on: true, paused: false, listed: false, full: false, done: false, why: '', at: 0, queue: older.done ? [] : older.queue || [], old: 0, notices: 0, quiet: 0, rest: 0, short: 0});  // what still waited stays, whatever the list shows now
   await save(state);
   await place(state);
   await closeTab(service);
@@ -129,6 +130,7 @@ async function olderStep(service) {
   }
   if (older.paused || !navigator.onLine || older.rest > Date.now()) return;
   if (!older.listed) {
+    if (older.short) return openList(service);
     if (!older.queue.length) return halt(service, 'nolist');
     older.listed = true;
   }
@@ -191,7 +193,9 @@ async function olderMessage(service, message, tabId) {
   if (message.op === 'found' && mine.list && Array.isArray(message.ids)) {
     const known = new Set(older.queue);
     for (const id of message.ids) if (CHAT_ID.test(id) && !Object.hasOwn(older.read, id) && older.queue.length < FOUND_MAX && !known.has(id)) older.queue.push(id);
-    if (message.end) Object.assign(older, {listed: true, full: message.full === true});
+    // A slow page can end the list early: one that shows less than was read of it before isn't the whole list, and the next try reads on
+    if (message.end && message.full && message.seen < Object.keys(older.read).length && (older.short = (older.short || 0) + 1) < SHORT) Object.assign(older, {rest: Date.now() + PACE});
+    else if (message.end) Object.assign(older, {listed: true, full: message.full === true, short: 0});
   }
   await save(state);
   if (older.notices >= NOTICES) await halt(service, 'notice');
