@@ -11,15 +11,15 @@ import time
 from connectors import shop as shop_connector
 import i18n
 from machine import chat_files, feature_flags, kinds, locale_prefs, openclaw_cli, todo_areas
-from machine.admin import by_hand, currencies, find, late, late_files, lines, manuals, names, own, pace, page, papers, rates, rows, same, second, shop, sieve, subs, whose, why
+from machine.admin import by_hand, cost, currencies, find, late, late_files, lines, manuals, names, own, pace, page, papers, rates, rows, same, second, shop, sieve, subs, whose, why
 from machine.app import sent_files
 from machine.app.admin_reading import told
 from machine.config import LOG
+from machine.engine import trial_price
 from machine.learning import memory_use
 from machine.owner_error import OwnerError
 from machine.sources.reading import MAIL_SERVICES
 from machine.store import outcomes
-from models import background_model, small_model
 import portable
 from timeutil import local_day_text, local_tz, now
 
@@ -147,7 +147,7 @@ class AdminApp:
         try:
             words = getattr(self, 'admin_words', None) or (lambda name, data: sent_files.words(self, name, data, ''))  # tests
             mail, owner = by_hand.mail(words(name, data), stamp), self.config.get('owner_name') or portable.owner_name()
-            reply = self.admin_ask(papers.prompt([mail], owner, i18n.language_name(locale_prefs.language_of(self.config)), self.admin_firms()))
+            reply = self.admin_ask(papers.prompt([mail], owner, i18n.language_name(locale_prefs.language_of(self.config)), self.admin_firms()), asked=True)
             found = by_hand.best((papers.parse(reply, [mail], owner) or {}).get(mail['id'], ()))
         except (help_chat.Unavailable, OwnerError, OSError, ValueError, TypeError, KeyError) as error:
             LOG.info('admin receipt not read error=%s', type(error).__name__)
@@ -243,6 +243,9 @@ class AdminApp:
             self.admin_late(today)
             self.admin_rates(today)
             if self.admin_shop_due(today):
+                return False
+            if not self.admin_reads_alone():
+                self.admin_reads_on = False
                 return False
             self.admin_reads_on = fast and held
             if waits and held:  # by the plan's word nothing goes; by our own, new mail still does, within its calls a day
@@ -386,14 +389,47 @@ class AdminApp:
         own.sweep(db, self.config)
         same.sweep(db)
 
-    def admin_ask(self, text, usage=None, small=False):
-        """The answer of the small model of the owner's sign-in (models.small_model), or of the background one where it has none. small: the first question's, for tests."""
+    def admin_reader(self, asked=False):
+        """(model, thinking) it reads with, or None while that would cost the owner's key too much without their word (cost.py)."""
+        with self.store.connect() as db:
+            agreed, dear = papers.state(db, cost.AGREED), papers.state(db, cost.DEAR)
+        return cost.reader(self.config, getattr(self, 'model_usage', None), agreed, dear, asked)
+
+    def admin_reads_alone(self):
+        return bool(getattr(self, 'admin_model', None) or self.admin_reader())
+
+    def admin_offer(self):
+        """What the page says while Admin waits for the owner's yes: {'first', 'month'} in dollars, or None."""
+        if self.admin_reads_alone():
+            return None
+        with self.store.connect() as db:
+            over = papers.spent_all(db) or papers.state(db, 'top') and not papers._held_left(db)
+            return cost.offer(self.config, 0 if over else papers.TOKENS_ALL - int((papers.state(db, 'all') or '0 0').split()[1]), trial_price.PRICES)
+
+    def admin_agree(self, stamp):
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            cost.agree(db, self.config, stamp)
+        self.__dict__.pop('admin_at', None)
+
+    def admin_ask(self, text, usage=None, small=False, asked=False):
+        """The answer of the model Admin reads with (admin_reader). small: the first question's, for tests; asked: the owner wants this one call."""
         stand_in = getattr(self, 'admin_small' if small else 'admin_model', None)  # tests and the sandbox: (prompt) -> reply
         if stand_in:
             return stand_in(text)
         import model_service
-        model, thinking = small_model(self.config) or ('/'.join(background_model(self.config) or ()) or None, None)
-        return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=usage, purpose='admin_papers')
+        from machine.help import chat as help_chat
+        way = self.admin_reader(asked)
+        if not way:
+            raise help_chat.Unavailable('Admin waits for the owner to start it.')
+        used = [] if usage is None else usage
+        reply = model_service.run(self.config, text, *way, timeout=TURN_SECONDS, usage=used, purpose='admin_papers')
+        if way[0] and cost.other(used, way[0]) and not cost.free(self.config, getattr(self, 'model_usage', None), way[0]):
+            LOG.warning('admin small model: another one answered')
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                papers.state(db, cost.DEAR, way[0])
+        return reply
 
     def admin_call(self, stamp, text, answer, mails, copies=(), small=False, fast=False):
         """One call within the budget: written down before it goes, answer(its reply or None) before its papers or its sort are

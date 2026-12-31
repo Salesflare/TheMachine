@@ -257,6 +257,10 @@ try{
   data=household();const film2=data.subs.rows.find(r=>r.name==='Streamly Standard');Object.assign(film2,{choice:'canceled',canceled_on:'2026-11-20',look:true,after:{on:'2026-12-05',total:'9.99',currency:'EUR',event:1},change:undefined});data.subs.rows=[film2,...data.subs.rows.filter(r=>r!==film2)];await open();await tab('subs');
   assert.equal(await says('subs','Streamly'),'Streamly Standard Charged after you canceled Dec 5 €9.99 a month');await press(line('subs','Streamly').locator('.pu-t'));assert.deepEqual(await buttons(film),['Cancel it','Already canceled','More actions']);assert.match((await film.innerText()).replace(/\s+/g,' '),/Payments Dec 5 €9\.99/);await shot('charged-after');
   data={...household(),reading:{starts:true}};await open();assert.match(await page.locator('#pu-top').innerText(),/^Reading your mail\s+Your Machine starts on it within a day\.$/);
+  // on a key paid by use it waits for a press
+  for(const[offer,says]of[[{first:42,month:4},/^Reading your mail runs on your own AI key: up to about \$42 for the past year, then about \$4 a month\.\s+Start reading$/],[{},/up to 3\.5 million tokens for the past year/],[{over:true,first:1,month:4},/^Reading new mail runs on your own AI key: about \$4 a month\./]]){
+   data={...empty(null),offer};await open();assert.match((await page.locator('.pu-box').innerText()),says);if(offer.first===42)await shot('offer')}
+  data={...household(),offer:{first:42,month:4}};await open();{const went=page.waitForRequest(q=>(q.postData()||'').includes('"op":"start"'));await press(page.locator('[data-pu-start]'));await went}
   data={...household(),reading:{sorts:true}};await open();assert.match(await page.locator('#pu-top').innerText(),/^Sorting your subscriptions again\s+Totals may change\.$/);await shot('sorting');
   data={...household(),reading:reads(5)};await open();await shot('reading',true);
   // what it finds shows up by itself while it reads, not under someone who fills something in

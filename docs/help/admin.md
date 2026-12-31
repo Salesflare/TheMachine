@@ -3,7 +3,7 @@ title: Admin
 area: graph
 summary: What you ordered, what can still be returned, your subscriptions and contracts and every purchase, from your email.
 covers: tab:admin
-code: machine/admin/whose.py, machine/admin/pace.py, machine/admin/currencies.py, machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/whose.py, machine/admin/pace.py, machine/admin/cost.py, machine/admin/currencies.py, machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
 ---
 **Admin** is in the sidebar once a mailbox is connected. It stays private: nothing in it is shared with a team or a Fleet.
@@ -32,6 +32,8 @@ When an update teaches it something new, like vouchers and inspections, it looks
 At first your Machine reads the past year a little at a time, the last two months first. It starts after your first to-dos. On Included AI or your own ChatGPT plan it takes a day or two, on a Claude plan or an API key up to two weeks. The page says how far it came and when the rest is there.
 
 It reads only while no more than half of your month of Included AI is used. Past that, only new email is read, and the rest follows when the next month starts.
+
+On an API key of your own it reads with a small, cheap model, for about a dollar in all. Where your provider has none that is good enough, nothing is read until you press **Start reading**. The page says first what it costs, for the past year and for new email after that. With another main model it asks again.
 
 What your own customers order from you isn't there. Neither are the invoices of clients whose books you keep: an invoice to a company you don't know counts as yours only while there are few of such companies.
 

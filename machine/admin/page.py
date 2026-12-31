@@ -249,7 +249,9 @@ def act(app, args, stamp):
     if op in ('page', 'list', 'section', 'search', 'files'):
         with app.store.connect() as db:
             if op == 'page':
-                return shown(db, stamp, *whose)
+                got = shown(db, stamp, *whose)
+                offer = app.admin_offer() if any(a.get('service') in MAIL_SERVICES for a in whose[0]) else None
+                return got if offer is None else {**got, 'reading': None, 'offer': offer}
             if op == 'list':
                 after = args.get('after')
                 return listed(db, (_day(after[0]), str(after[1])[:80]) if isinstance(after, list) and len(after) == 2 else None, subs.idles(db, today, *whose))
@@ -265,6 +267,8 @@ def act(app, args, stamp):
                 return search(db, str(args.get('text') or '')[:200], subs.idles(db, today, *whose), today)
             if op == 'files':
                 return {'files': files(db, row_id), 'manuals': manuals.askable(db, row_id, stamp)}
+    if op == 'start':
+        return app.admin_agree(stamp) or {}
     if op == 'manual':
         return app.admin_manual(row_id, args.get('n'), stamp, bool(args.get('wait')))
     if op == 'choose':

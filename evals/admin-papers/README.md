@@ -283,3 +283,4 @@ One yearly renewal in the third set has its price as the total before, and since
 - Nothing of a client came as far as `machine/admin/whose.py` here, because the first question says no to it. `tests/test_admin_whose.py` has that part.
 - The new words of both questions on the five frozen sets (Luna, one run): 165 of 165 papers found, no wrong amount, currency or day; fields as wanted 206 of 210, 97 of 97, 125 of 125, 399 of 418 and 41 of 43. In the first set two were called paid without proof (one with the words before) and one line mixes two purchases (also before).
 - The reads alone on Claude Haiku 5.5, without thinking, on four of the sets: 143 of 143 found, one wrong among 332 amounts, currencies and days (the fourth set), one called paid without proof.
+- Through OpenRouter, the reads of two sets (32 papers): GPT-6 Luna and Claude Haiku 5.5 each found all 32, with no wrong amount, currency or day.
