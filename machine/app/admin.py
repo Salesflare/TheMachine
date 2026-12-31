@@ -421,7 +421,7 @@ class AdminApp:
         from machine.help import chat as help_chat
         way = self.admin_reader(asked)
         if not way:
-            raise help_chat.Unavailable('Admin waits for the owner to start it.')
+            raise help_chat.Unavailable(help_chat.t('Help can’t reach your model right now.'))  # it waits for the owner's yes; admin_step doesn't come here then
         used = [] if usage is None else usage
         reply = model_service.run(self.config, text, *way, timeout=TURN_SECONDS, usage=used, purpose='admin_papers')
         if way[0] and cost.other(used, way[0]) and not cost.free(self.config, getattr(self, 'model_usage', None), way[0]):
