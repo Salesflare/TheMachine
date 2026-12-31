@@ -85,10 +85,10 @@ def learn(config):
 
 
 def _address(way):
-    """Azure has these models only under their deployment: 404 at the address for the rest (tried 2026-12-30, on a resource of its own)."""
+    """Azure has these models only under their deployment: 404 at the address for the rest, though Microsoft's page for that one lists them (tried 2026-12-31)."""
     if way.kind() == 'azure' and way.model.startswith('gpt-4o'):
         host = urllib.parse.urlsplit(way.base_url).hostname
-        return f'https://{host}/openai/deployments/{urllib.parse.quote(way.model, safe="")}/audio/transcriptions?api-version=2025-03-01-preview'
+        return f'https://{host}/openai/deployments/{urllib.parse.quote(way.model, safe="")}/audio/transcriptions?api-version=2025-04-01-preview'
     return way.base_url + '/audio/transcriptions'
 
 

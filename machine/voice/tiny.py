@@ -21,7 +21,7 @@ import urllib.request
 from pathlib import Path
 
 from machine import feature_flags
-from machine.voice import pauses, voice_input
+from machine.voice import own_voice, pauses, voice_input
 
 LOG = logging.getLogger('personal-assistant')
 FLAG = 'voice_tiny'
@@ -54,7 +54,7 @@ def program(config):
 
 
 def on(config):
-    return feature_flags.on(config, FLAG) and able(program(config))
+    return (feature_flags.on(config, FLAG) or own_voice.on(config) and FLAG not in config) and able(program(config))
 
 
 @functools.lru_cache(maxsize=4)

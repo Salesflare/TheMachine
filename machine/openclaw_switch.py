@@ -27,7 +27,7 @@ import onboarding
 from machine.routines import openclaw_records
 from machine.setup import service
 import timeutil
-from machine.voice import voice_input, voice_notes
+from machine.voice import own_voice, voice_input, voice_notes
 from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, own_address, todo_states, waiting_work
 from machine.config import ROOT
 from machine.dashboard_link import dashboard_link
@@ -381,9 +381,9 @@ def less(config, lean=False, unused=False):
         (plan, f'Questions from family members are answered with {others}: OpenAI allows only your own on your ChatGPT plan.' if others
          else 'Questions from family members get no draft answer: OpenAI allows only your own on your ChatGPT plan.'),
         (not plan and any(ref.startswith('openai/') for ref in refs), 'Meetings and Discoveries are looked into without web searches.'),
-        (any(a.get('service') == 'whatsapp' for a in accounts) and not here and not voice_input.direct(then, picked=False),
+        (any(a.get('service') == 'whatsapp' for a in accounts) and not here and not voice_input.direct(then, picked=False) and not own_voice.ready(then),
          'WhatsApp voice notes are written down by the speech recognition on this computer.' if voice_notes.opens(then) else 'WhatsApp voice notes are not written down.'),
-        (not voice_input.direct(then), 'Dictation uses the speech recognition on this computer or in your browser.'),
+        (not voice_input.direct(then) and not own_voice.ready(then), 'Dictation uses the speech recognition on this computer or in your browser.'),
         (True, 'The Skills page shows OpenClaw’s own skills as they were last read. One from ClawHub comes in without its scripts.'),
         (not browser_apart(config) and browser_ours(config, accounts), 'A browser that hangs is not started again by itself: close its window, and the next to-do opens it again.'),
         (not here, 'New AI models are not added to the list by themselves.'),
