@@ -3,11 +3,11 @@ title: Scartoffie
 area: graph
 summary: Quello che hai ordinato, cosa puoi ancora restituire, i tuoi abbonamenti e contratti e tutti i tuoi acquisti, dalle email.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/whose.py, machine/admin/pace.py, machine/admin/cost.py, machine/admin/currencies.py, machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9b1b38337df4d929
+translated: df2dc22d5b7c25f7
 ---
-**Scartoffie** è una funzione sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. È privata: non viene condivisa con un team o con una Fleet.
+La sezione Scartoffie compare nella barra laterale dopo che hai collegato una casella email. Resta privata: non viene condivisa con un team o una Fleet.
 
 La tua Machine trova nelle email ordini, fatture, ricevute, pacchi e garanzie, e riunisce in un’unica riga le informazioni che si riferiscono allo stesso acquisto. Non devi compilare nulla.
 
@@ -30,7 +30,13 @@ Seleziona una riga per vedere le informazioni disponibili e l’email che le rip
 
 Quando un aggiornamento le insegna qualcosa di nuovo, per esempio sui buoni e sulle revisioni, la tua Machine esamina di nuovo solo a questo scopo le email già lette, mentre non la stai usando.
 
-All’inizio, la tua Machine legge poco alla volta le email dell’ultimo anno, partendo dagli ultimi due mesi. Con il tuo piano ChatGPT personale ci vogliono uno o due giorni; con l’IA inclusa, alcune settimane. La pagina mostra a che punto è arrivata e quando avrà finito.
+All’inizio la tua Machine legge poco alla volta le email dell’ultimo anno, partendo dagli ultimi due mesi. Comincia dopo aver creato le prime attività. Con IA inclusa o un tuo piano ChatGPT ci vogliono uno o due giorni; con un piano Claude o una chiave API, fino a due settimane. Nella pagina vedi a che punto è e quando avrà finito.
+
+La tua Machine legge solo finché non hai usato più della metà della tua quota mensile di IA inclusa. Superato quel limite, legge solo le nuove email e riprende il resto all’inizio del mese successivo.
+
+Con una tua chiave API, la tua Machine legge usando un modello piccolo ed economico. Il costo totale è di circa un dollaro. Se il tuo provider non ne offre uno abbastanza valido, non viene letto nulla finché non premi **Inizia a leggere**. Prima, la pagina mostra il costo della lettura dell’ultimo anno e delle nuove email successive. Se cambi modello principale, te lo chiede di nuovo.
+
+Qui non trovi ciò che ordinano da te i tuoi clienti. Non trovi nemmeno le fatture dei clienti per cui tieni la contabilità: una fattura intestata a un’azienda che non conosci viene considerata tua solo se sono poche le aziende di questo tipo.
 
 ## Quando arriva un pacco
 
@@ -99,6 +105,8 @@ Un abbonamento terminato scompare automaticamente dall’elenco. Lo stesso vale 
 
 Le fatture di un’azienda che non sono abbonamenti: quelle del commercialista, le tasse, i contributi previdenziali, un libero professionista o una scuola. C’è una riga per ogni azienda, suddivisa in base a chi paga, con il totale delle fatture dell’ultimo anno, il loro numero e la data dell’ultima. Premi una riga per vedere le fatture. Se un’azienda è già in Abbonamenti, le sue fatture sono nella relativa riga, una volta aperta.
 
+Se hai una tua azienda, apri una riga e scegli un’altra voce in **Pagato da** per spostare quell’azienda insieme a tutte le sue fatture. Anche quelle future verranno spostate.
+
 Il totale di un gruppo include solo gli importi che la tua Machine conosce, nella tua valuta, e indica quante fatture non sono conteggiate. Ciò che hai acquistato una sola volta, come un soggiorno in hotel, una corsa in taxi o un acquisto in un negozio, è in **Tutti**. Un pagamento ricevuto, un pagamento non riuscito o un estratto conto non sono fatture. Qui non c’è nulla da tenere aggiornato: la tua Machine non vede il tuo conto bancario, quindi non indica quanto devi ancora pagare.
 
 ## Se qualcosa non è corretto
@@ -113,7 +121,9 @@ Premi ✕ sulla riga oppure aprila e premi **…**, poi **Rimuovi**. Nelle altre
 - Solo una fattura, da un mittente da cui non hai mai ricevuto altro: premi **Questo è mio** oppure **…**, poi **Rimuovi**.
 - Se un pagamento è molto più alto del solito per quell’azienda, premi **Questo è mio** oppure **Rimuovi**.
 
-Un importo senza una valuta chiara mantiene il simbolo dell’email, per esempio $24.00, a meno che altri ordini del negozio o il suo Paese non permettano di capire di quale dollaro si tratta. Un importo senza valuta viene mostrato come numero ed escluso dai totali, a meno che l’indirizzo del negozio, il conto bancario su cui pagare o altre sue email non permettano di identificarla.
+Se la valuta non è chiara, viene mantenuto il simbolo indicato nell’email, per esempio $24.00, e l’importo viene conteggiato in dollari statunitensi. Fa eccezione il caso in cui gli altri ordini del negozio indichino di quale dollaro si tratta o il negozio si trovi nel tuo paese.
+
+Gli importi in una valuta straniera vengono conteggiati solo se l’email la indica insieme all’importo. Se non è indicata alcuna valuta, l’importo viene mostrato come numero ed escluso dai totali, a meno che non sia possibile dedurre la valuta dall’indirizzo del negozio, dal conto bancario su cui pagare o dalle altre email del negozio.
 
 ## Pacchi in ritardo
 
@@ -121,4 +131,4 @@ Se un pacco arriva con almeno tre giorni di ritardo rispetto alla data indicata 
 
 Una fattura non viene mai indicata come pagata senza una ricevuta o un’altra prova. Se elimini un’email, vengono eliminate anche le informazioni ricavate da quell’email.
 
-Puoi chiedere informazioni anche alla tua assistente, per esempio: «Dove ho comprato il telefono e quanto l’ho pagato?»
+Anche Chiedi può rispondere usando queste informazioni, per esempio a «Dove ho comprato il telefono e quanto l’ho pagato?». Lo stesso vale per Claude, ChatGPT e le altre IA che hai collegato con **Messaggi** attivo: consulta [Collega altre IA](ai-connections.md).

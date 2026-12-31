@@ -3,11 +3,11 @@ title: 구매 관리
 area: graph
 summary: 이메일에서 주문한 항목, 아직 반품할 수 있는 항목과 기한, 구독 및 계약, 모든 구매 내역을 확인해요.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/whose.py, machine/admin/pace.py, machine/admin/cost.py, machine/admin/currencies.py, machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9b1b38337df4d929
+translated: df2dc22d5b7c25f7
 ---
-**구매 관리**는 실험 기능이에요. 내 Machine에서 켜면 사이드바에 표시돼요. 비공개로 유지되며 팀이나 Fleet과 공유되지 않아요.
+사서함을 연결하면 사이드바에 **구매 관리**가 표시돼요. 비공개로 유지되며, 내용은 팀이나 Fleet와 공유되지 않아요.
 
 내 Machine이 이메일에서 주문서, 청구서, 영수증, 소포, 보증 정보를 찾아 관련 항목끼리 한 줄로 모아요. 따로 입력할 내용은 없어요.
 
@@ -30,7 +30,13 @@ translated: 9b1b38337df4d929
 
 증빙 서류나 점검 내역처럼 업데이트를 통해 새로운 항목을 찾을 수 있게 되면, 사용 중이 아닐 때 해당 항목을 찾기 위해 이미 읽은 이메일을 한 번 더 확인해요.
 
-처음에는 내 Machine이 지난 1년의 이메일을 조금씩 읽어요. 최근 2개월을 먼저 확인해요. 내 ChatGPT 요금제에서는 하루나 이틀, Included AI에서는 몇 주 걸려요. 페이지에서 어디까지 확인했는지와 나머지 항목이 언제 준비되는지 확인할 수 있어요.
+처음에는 지난 1년간의 이메일을 조금씩 읽고, 최근 2개월을 먼저 읽어요. 첫 할 일을 만든 뒤 읽기 시작해요. 기본 제공 AI나 내 ChatGPT 요금제를 사용하면 하루나 이틀, Claude 요금제나 API 키를 사용하면 최대 2주가 걸려요. 페이지에서 어디까지 읽었는지, 나머지가 언제 준비되는지 확인할 수 있어요.
+
+기본 제공 AI의 한 달 사용량을 절반 넘게 쓰지 않았을 때만 읽어요. 절반을 넘게 사용하면 새 이메일만 읽고, 나머지는 다음 달이 시작되면 읽어요.
+
+내 API 키를 사용하면 저렴한 소형 모델로 읽으며, 총비용은 약 1달러예요. 제공업체에 충분히 좋은 모델이 없으면 **읽기 시작하기**를 누를 때까지 아무것도 읽지 않아요. 페이지에서 지난 1년간의 이메일과 이후 새 이메일을 읽는 데 드는 비용을 먼저 알려줘요. 다른 기본 모델을 사용하면 다시 확인해요.
+
+내 고객이 내게 주문한 내용은 표시되지 않아요. 장부를 관리하는 고객의 청구서도 표시되지 않아요. 모르는 회사 앞으로 온 청구서는 그런 회사가 많지 않을 때만 내 청구서로 분류돼요.
 
 ## 소포가 도착했을 때
 
@@ -99,6 +105,8 @@ translated: 9b1b38337df4d929
 
 구독은 아니지만 회사에서 청구하는 항목이에요. 회계사, 세금, 사회보장 부담금, 프리랜서, 학교 등이 여기에 해당해요. 결제자별로 회사마다 한 줄씩 표시되며, 지난 1년간의 청구 금액, 청구 횟수, 마지막 청구일을 확인할 수 있어요. 줄을 누르면 청구서를 볼 수 있어요. **구독**에 표시된 회사의 청구서는 해당 항목을 열어 확인할 수 있어요.
 
+내 회사가 있다면 항목을 열고 **결제자**에서 다른 회사를 선택해 해당 회사와 모든 청구서를 옮길 수 있어요. 이후 청구서도 선택한 회사를 따라가요.
+
 그룹 합계에는 내 Machine이 확인한 금액만 내 통화로 포함되고, 합계에서 제외된 청구서의 수도 표시돼요. 호텔 숙박, 택시 이용, 상점에서 구매한 물건처럼 한 번만 발생한 구매는 **전체**에 표시돼요. 내게 들어오는 지급액, 결제 실패, 거래 내역서는 청구서가 아니에요. 여기서 관리할 항목은 없어요. 내 Machine은 은행 정보를 볼 수 없으므로 아직 결제해야 할 금액도 표시하지 않아요.
 
 ## 정보가 맞지 않을 때
@@ -113,7 +121,9 @@ translated: 9b1b38337df4d929
 - 다른 이메일은 한 번도 보내지 않은 발신자의 청구서만 있는 경우: **내 항목이에요**를 누르거나, **…**을 누른 다음 **삭제**를 눌러요.
 - 해당 업체의 평소 금액보다 훨씬 큰 결제인 경우: 같은 방법으로 처리해요.
 
-통화가 명확하지 않은 금액은 이메일에 표시된 기호를 그대로 사용해요. 예를 들어 $24.00처럼 표시돼요. 단, 상점의 다른 주문이나 상점이 있는 국가를 통해 어떤 달러인지 알 수 있으면 해당 통화를 표시해요. 통화가 전혀 표시되지 않은 금액은 숫자로만 표시되고 합계에서는 제외돼요. 단, 상점 주소, 결제 계좌 또는 다른 이메일을 통해 통화를 알 수 있으면 해당 통화를 표시해요.
+통화가 명확하지 않은 금액은 이메일에 나온 통화 기호를 그대로 표시해요. 예를 들어 $24.00처럼 표시하고, 상점의 다른 주문에서 어느 나라 달러인지 확인되거나 상점이 내 나라에 있는 경우가 아니라면 미국 달러로 계산해요.
+
+다른 나라 통화는 이메일에 해당 금액과 함께 명시된 경우에만 그 통화로 계산해요. 통화가 표시되지 않은 금액은 숫자로 표시하고 합계에서 제외해요. 상점 주소, 결제할 은행 계좌 또는 다른 이메일에서 통화를 확인할 수 있으면 예외예요.
 
 ## 늦게 도착하는 소포
 
@@ -121,4 +131,4 @@ translated: 9b1b38337df4d929
 
 영수증이나 다른 증빙이 없으면 청구서를 결제 완료로 표시하지 않아요. 이메일을 삭제하면 해당 이메일에서 가져온 정보도 삭제돼요.
 
-여기서 찾은 정보로 "휴대폰은 어디서 샀고 얼마였지?" 같은 질문에도 답해요.
+물어보기에서도 여기 있는 내용으로 답해요. 예를 들면 “휴대폰을 어디서 샀고 얼마였지?”처럼 물어볼 수 있어요. **메시지**를 켜 두면 연결한 Claude, ChatGPT 및 다른 AI도 답을 찾을 수 있어요. [다른 AI 연결하기](ai-connections.md)를 참고하세요.

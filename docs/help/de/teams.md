@@ -5,7 +5,7 @@ summary: Teams-Chats, Besprechungschats und Besprechungsnotizen für ein Geschä
 covers: connector:teams
 code: connectors/teams.py, machine/sending/teams_send.py, machine/sources/ms_graph.py, onboarding.py
 site: Connect Microsoft Teams
-translated: b60338585f792a6a
+translated: 39d7ef00595ca4c3
 ---
 ## Was sie liest
 
@@ -53,7 +53,7 @@ Auf deinem eigenen Computer, sobald sie [mit deinem Konto gekoppelt ist](friends
 
 ## Verbindung entfernen
 
-Im Dashboard: Öffne unter **Verbindungen** Microsoft Teams und dann **Details**. Wähle **Trennen**. Auf einer gehosteten Machine öffnet **Entfernen ↗** die Einrichtungsseite. Drücke dort auf **Entfernen**. Bereits eingelesene Inhalte bleiben erhalten.
+Öffne im Dashboard **Verbindungen**, dann Microsoft Teams, **Details** und **Trennen**. Auf einer gehosteten Machine dauert das ein bis zwei Minuten. Was sie bereits eingelesen hat, bleibt erhalten.
 
 ## Zugriff in Microsoft widerrufen
 

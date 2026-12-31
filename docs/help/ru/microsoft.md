@@ -6,7 +6,7 @@ covers: connector:outlook, connector:outlook_calendar
 code: machine/sources/ms_graph.py, machine/people/ms_photos.py, onboarding.py, machine/fleet/mail_wake.py
 site: Connect Microsoft, Copy link, I'm the admin: approve now, Disconnect, Sign in with Microsoft, Use your own app
 order: 12
-translated: 05bc995e7eb32531
+translated: b300978d022b8565
 ---
 ## Что она читает
 
@@ -65,7 +65,7 @@ The Machine читает почту со своего компьютера ил�
 
 ## Отключение
 
-- На хостинговой Machine: нажмите **Отключить** рядом с аккаунтом на странице настройки. Кнопка **Отключить ↗** в разделе «Подключения» ведёт туда же.
+- На Machine в облаке откройте подключение в разделе **Подключения**, затем выберите **Подробности** и **Отключить**. Это удалит почту Outlook и календарь для этого аккаунта.
 - На своём компьютере: откройте **Подключения**, выберите аккаунт, нажмите **Подробности**, затем **Отключить**.
 
 ## Удаление в Microsoft

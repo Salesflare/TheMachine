@@ -5,7 +5,7 @@ summary: La semaine à venir en un seul endroit : réunions, tâches à échéan
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 64a52cf0bea957f6
+translated: 25ac7d66e8c11cd5
 ---
 ## Ce qui s’affiche
 
@@ -25,7 +25,7 @@ Un projet élaboré à deux donne une seule promesse, indiquée par « Avec » e
 
 ## Agenda, semaine ou mois
 
-- **Agenda** affiche chaque journée. Faites défiler vers le bas pour voir les jours suivants, ou vers le haut (ou touchez **Afficher les jours précédents**) pour voir les jours précédents. L’Agenda remonte jusqu’à une semaine avant la connexion de votre agenda, avec une ligne en haut indiquant la date de début. Une fois son [historique](history.md) chargé, il remonte à environ un an. Votre agenda est consulté 30 jours à l’avance. Les jours suivants portent donc la mention **Pas encore lu**.
+- **Agenda** affiche les jours les uns après les autres. Faites défiler vers le bas pour voir les jours suivants, ou vers le haut (ou sélectionnez **Afficher les jours précédents**) pour voir les jours précédents. L’affichage remonte jusqu’à une semaine avant la connexion de votre agenda. Une ligne en haut indique la date de début. Une fois son [historique](history.md) chargé, il remonte à environ un an. Votre agenda est lu 30 jours à l’avance. Pour les jours suivants, l’agenda est lu quand vous les ouvrez, quelle que soit la vue. Si un agenda ne peut pas être lu à ce moment-là, son nom s’affiche avec **Réessayer**.
 - **Semaine** affiche une grille du lundi au dimanche. Sur un téléphone, trois jours s’affichent.
 - **Mois** affiche tout le mois. Sur un ordinateur, jusqu’à trois éléments s’affichent par jour. Sur un téléphone, des points s’affichent. Touchez un jour pour afficher sa liste.
 

@@ -5,7 +5,7 @@ summary: 集中查看所有来源的状态，添加新来源或断开连接。
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f100e11c54c5b6e7
+translated: 03f100d35e9b078b
 ---
 ## 状态
 
@@ -95,7 +95,7 @@ Microsoft Teams会显示两次：在**聊天**下显示聊天，在**会议**下
 
 如果消息很多，可能需要一个小时。你的Machine会继续处理，并在重启后接着处理。
 
-在托管版Machine上，断开Google Meet、Google Tasks、Slack、Zoom、Stripe和Salesforce的连接需要一两分钟。多个连接共用的Google或Microsoft账号会显示**断开连接 ↗**，点击后会打开设置页面。Google Docs、Microsoft OneDrive、Teams和To Do会显示**移除 ↗**，点击后会打开对应的条目。
+在托管版Machine上，断开已登录的服务需要一两分钟。邮件和日历共用一个Google或Microsoft登录方式，因此会同时停止，窗口也会先列出另一个服务的名称。Google Docs、Microsoft OneDrive、Teams和To Do则会各自停止。
 
 **最近断开连接**会列出数据仍保留在这里的连接，以及过去30天内移除的Google、Microsoft、Zoom、Slack、Stripe和Salesforce账号。
 

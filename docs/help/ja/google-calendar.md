@@ -6,11 +6,11 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 34b4569db1345623
+translated: 8573ffeab3a0353c
 ---
 ## 読み取る情報
 
-過去7日間から今後30日間までの予定を読み取ります。繰り返しの予定もすべて表示されます。予定は[カレンダー](calendar.md)タブに表示され、会議に関するToDoにも役立ちます。招待に添付されたファイルは、タイトルとリンクだけが保存されます。
+過去7日分から30日先までの予定を読み込み、繰り返し予定も反映します。それより先の予定は、開いたときや質問したときに読み込まれます。The Machineが追加した予定はすぐに表示されます。予定は[カレンダー](calendar.md)タブに表示され、会議に関するToDoにも反映されます。招待に添付されたファイルは、タイトルとリンクのみ保存されます。
 
 ## できること
 
@@ -46,7 +46,7 @@ translated: 34b4569db1345623
 
 ## 接続を解除する
 
-- ホスティング版Machineの場合：設定ページで、アドレスの横にある**接続を解除**を押してください。そのアドレスのGmailとカレンダーの接続が解除されます。
+- ホスティング版Machineの場合：**接続**で該当する接続を開き、**詳細**から**接続を解除**を選びます。そのアドレスのGmailとカレンダーの接続が解除されます。
 - 自分のコンピューターの場合：**接続**を開き、カレンダーを選択して、**詳細**から**接続を解除**を押してください。
 
 ## Googleで接続を解除する

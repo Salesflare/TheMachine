@@ -6,11 +6,11 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 34b4569db1345623
+translated: 8573ffeab3a0353c
 ---
 ## Wat er wordt gelezen
 
-Je afspraken van 7 dagen geleden tot 30 dagen vooruit, inclusief terugkerende afspraken. Ze staan op het tabblad [Agenda](calendar.md) en helpen bij to-do's over een meeting. Bestanden bij een uitnodiging worden alleen bewaard als titel en link.
+Je afspraken van 7 dagen geleden tot 30 dagen vooruit, inclusief terugkerende afspraken. Latere afspraken worden gelezen wanneer je ze opent of ernaar vraagt. Een afspraak die The Machine toevoegt, is meteen beschikbaar. Ze staan op het tabblad [Agenda](calendar.md) en helpen bij to-do's over een meeting. Bestanden bij een uitnodiging worden alleen bewaard als titel en link.
 
 ## Wat je ermee kunt doen
 
@@ -46,7 +46,7 @@ Met je eigen app: voer `assistant connect calendar` uit of open daar **Je eigen 
 
 ## Verwijderen
 
-- Op een gehoste Machine: druk op je installatiepagina naast het adres op **Ontkoppelen**. Gmail en Calendar voor dat adres worden dan verwijderd.
+- Op een gehoste Machine: open de agenda in **Koppelingen**, daarna **Details** en **Ontkoppelen**. Hiermee verwijder je Gmail en Google Calendar voor dat adres.
 - Op je eigen computer: open **Koppelingen**, open de agenda, kies **Details** en daarna **Ontkoppelen**.
 
 ## Verwijderen uit Google

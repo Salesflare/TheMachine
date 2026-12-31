@@ -5,7 +5,7 @@ summary: Importez vos tâches Microsoft To Do ouvertes dans The Machine et retro
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: d4f6315d9006ca5e
+translated: 461eb42b09c33236
 ---
 ## Importer vos tâches
 
@@ -52,4 +52,4 @@ Dans **Connexions**, ouvrez **Projets et tâches**, choisissez Microsoft To Do, 
 
 ## Supprimer la connexion
 
-Dans **Connexions**, ouvrez Microsoft To Do, puis **Détails** et **Déconnecter**. Sur une Machine hébergée, **Retirer ↗** ouvre l’application sur votre page de configuration : appuyez sur **Retirer** à cet endroit. Les tâches déjà importées restent ici et vos listes Microsoft To Do ne changent pas.
+Dans **Connexions**, ouvrez Microsoft To Do, puis **Détails** et **Déconnecter**. Sur une Machine hébergée, cela prend une à deux minutes. Les tâches déjà importées restent ici et vos listes Microsoft To Do restent inchangées.

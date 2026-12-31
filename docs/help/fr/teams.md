@@ -5,7 +5,7 @@ summary: Chats Teams, conversations de réunion et notes de réunion pour un com
 covers: connector:teams
 code: connectors/teams.py, machine/sending/teams_send.py, machine/sources/ms_graph.py, onboarding.py
 site: Connect Microsoft Teams
-translated: b60338585f792a6a
+translated: 39d7ef00595ca4c3
 ---
 ## Ce que The Machine lit
 
@@ -53,7 +53,7 @@ Sur votre propre ordinateur, une fois qu’elle est [associée à votre compte](
 
 ## Supprimer la connexion
 
-Dans le tableau de bord, ouvrez **Connexions**, puis Microsoft Teams, **Détails**, et enfin **Déconnecter**. Sur une Machine hébergée, **Retirer ↗** ouvre la page de configuration : appuyez sur **Retirer**. Les données déjà importées restent disponibles.
+Dans le tableau de bord, ouvrez **Connexions**, puis Microsoft Teams, **Détails** et **Déconnecter**. Sur une Machine hébergée, cela prend une ou deux minutes. Les éléments déjà importés restent disponibles.
 
 ## Révoquer l’accès dans Microsoft
 

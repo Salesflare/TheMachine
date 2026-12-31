@@ -6,7 +6,7 @@ covers: connector:outlook, connector:outlook_calendar
 code: machine/sources/ms_graph.py, machine/people/ms_photos.py, onboarding.py, machine/fleet/mail_wake.py
 site: Connect Microsoft, Copy link, I'm the admin: approve now, Disconnect, Sign in with Microsoft, Use your own app
 order: 12
-translated: 05bc995e7eb32531
+translated: b300978d022b8565
 ---
 ## Was gelesen wird
 
@@ -65,7 +65,7 @@ The Machine liest deine E-Mails auf ihrem eigenen Computer oder Server, nicht au
 
 ## Verbindung entfernen
 
-- Auf einer gehosteten Machine: Wähle auf deiner Einrichtungsseite neben dem Konto „**Trennen**“. Über „**Trennen ↗**“ unter „**Verbindungen**“ gelangst du dorthin.
+- Auf einer gehosteten Machine: Öffne den Eintrag unter **Verbindungen** und wähle **Details** und dann **Trennen**. Dadurch werden Outlook-E-Mails und der Outlook-Kalender für dieses Konto entfernt.
 - Auf deinem eigenen Computer: Öffne „**Verbindungen**“, wähle das Konto und dann „**Details**“ und „**Trennen**“.
 
 ## Verbindung in Microsoft entfernen

@@ -5,7 +5,7 @@ summary: Commenti, menzioni e modifiche rilevate nei tuoi file Word su OneDrive.
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 05cce4ed8faa4c7f
+translated: 44c0c3681a22c649
 ---
 ## Cosa legge
 
@@ -175,4 +175,4 @@ La tua Machine segue l’etichetta Lavoro o Personale della connessione, come pe
 
 ## Rimuoverlo
 
-Apri **Connessioni**, poi Microsoft OneDrive o Google Docs, quindi **Dettagli** e **Disconnetti**. La tua Machine smette di leggere i documenti, ma conserva quelli che ha già importato. Su una Machine ospitata, **Rimuovi ↗** apre la relativa riga nella pagina di configurazione: premi **Rimuovi** lì.
+Apri **Connessioni**, poi Microsoft OneDrive o Google Docs, quindi **Dettagli** e **Disconnetti**. La tua Machine smette di leggere i documenti. I contenuti già importati restano. Su una Machine ospitata, l’operazione richiede uno o due minuti.

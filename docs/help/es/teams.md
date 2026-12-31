@@ -5,7 +5,7 @@ summary: Chats de Teams, chats de reuniones y notas de reuniones de una cuenta d
 covers: connector:teams
 code: connectors/teams.py, machine/sending/teams_send.py, machine/sources/ms_graph.py, onboarding.py
 site: Connect Microsoft Teams
-translated: b60338585f792a6a
+translated: 39d7ef00595ca4c3
 ---
 ## Qué lee
 
@@ -53,7 +53,7 @@ En tu propio ordenador, una vez que lo hayas [vinculado a tu cuenta](friends.md#
 
 ## Quitar la conexión
 
-En el panel, abre **Conexiones**, selecciona Microsoft Teams, pulsa **Detalles** y, después, **Desconectar**. En una Machine alojada, **Quitar ↗** abre la página de configuración. Allí, pulsa **Quitar**. La información que ya se haya importado se conserva.
+En el panel: abre **Conexiones**, abre Microsoft Teams, **Detalles** y, después, **Desconectar**. En una Machine alojada, tarda uno o dos minutos. Lo que ya haya importado se conserva.
 
 ## Revocar el acceso en Microsoft
 

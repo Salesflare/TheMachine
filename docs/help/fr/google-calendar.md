@@ -6,11 +6,11 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 34b4569db1345623
+translated: 8573ffeab3a0353c
 ---
 ## Ce qu’elle lit
 
-Vos événements des 7 derniers jours aux 30 prochains jours, avec les occurrences des événements récurrents. Ils s’affichent dans l’onglet [Agenda](calendar.md) et aident à créer des tâches liées à une réunion. Les fichiers joints à une invitation sont conservés uniquement sous forme de titre et de lien.
+Les événements des 7 derniers jours aux 30 prochains jours, y compris les événements récurrents. Les jours suivants sont lus quand vous les ouvrez ou posez une question à leur sujet. Un événement ajouté par The Machine apparaît immédiatement. Ils s’affichent dans l’onglet [Agenda](calendar.md) et aident les tâches concernant une réunion. Les fichiers joints à une invitation sont conservés uniquement sous forme de titre et de lien.
 
 ## Ce qu’elle peut faire
 
@@ -46,7 +46,7 @@ Avec votre propre app : lancez `assistant connect calendar` ou ouvrez **Utiliser
 
 ## Supprimer l’agenda
 
-- Sur une Machine hébergée : appuyez sur **Déconnecter** à côté de l’adresse sur votre page de configuration. Gmail et Agenda seront supprimés pour cette adresse.
+- Sur une Machine hébergée : ouvrez l’agenda dans **Connexions**, puis **Détails** et **Déconnecter**. Cela supprime Gmail et Agenda pour cette adresse.
 - Sur votre propre ordinateur : ouvrez **Connexions**, choisissez l’agenda, puis **Détails** et **Déconnecter**.
 
 ## Désinstaller l’app sur Google

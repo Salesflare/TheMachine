@@ -5,7 +5,7 @@ summary: 연결된 소스를 한곳에서 확인하고, 상태를 살펴보거�
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f100e11c54c5b6e7
+translated: 03f100d35e9b078b
 ---
 ## 상태 확인하기
 
@@ -95,7 +95,7 @@ Google과 Microsoft의 메일과 캘린더는 주소에서 용도를 알 수 있
 
 메시지가 많으면 최대 한 시간 걸릴 수 있어요. 내 Machine은 계속 작업하고, 다시 시작한 뒤에도 이어서 진행해요.
 
-호스팅된 Machine에서 Google Meet, Google Tasks, Slack, Zoom, Stripe, Salesforce의 연결을 해제하는 데는 1~2분 정도 걸려요. 여러 연결에서 함께 사용할 수 있는 Google 또는 Microsoft 계정에는 **연결 해제 ↗**이 표시돼요. 선택하면 설정 페이지가 열려요. Google Docs, Microsoft OneDrive, Teams, To Do에는 **삭제 ↗**이 표시되고, 선택하면 해당 서비스의 항목이 열려요.
+호스팅된 Machine에서는 직접 로그인한 연결을 해제하는 데 1~2분 정도 걸려요. 메일과 캘린더는 Google 또는 Microsoft 로그인을 공유하므로 함께 중지돼요. 대화상자에는 다른 연결이 먼저 표시돼요. Google Docs, Microsoft OneDrive, Teams, Microsoft To Do는 각각 따로 중지돼요.
 
 **최근 연결 해제됨**에는 데이터가 아직 남아 있는 연결과 지난 30일 동안 삭제한 Google, Microsoft, Zoom, Slack, Stripe, Salesforce 계정이 표시돼요.
 

@@ -5,7 +5,7 @@ summary: Lies die Slack-Unterhaltungen mit, an denen du beteiligt bist, und send
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 40ed036c004c3546
+translated: 88656af2260e69cb
 ---
 ## Was gelesen wird
 
@@ -37,7 +37,7 @@ Slack-Reaktionen werden an der Nachricht angezeigt. Wenn du dich über „**Mit 
 
 ## The Machine in Slack
 
-Wenn The Machine für dein Team verfügbar ist, erwähne The Machine in Slack oder schreibe ihr, und deine eigene Machine antwortet. Unter **Verbindungen**, **Chat**, **The Machine in Slack** siehst du, in welchen Workspaces sie ist. Der Inhaber oder ein Admin einer Work Fleet kann dort auf „**Zu Slack hinzufügen**“ drücken. Deine Kontoseite öffnet sich im Browser. Erlaube The Machine anschließend in Slack. Die Funktion ist für einige Teams verfügbar, solange sie getestet wird.
+Wo The Machine für dein Team verfügbar ist, erwähne sie in Slack oder schreib ihr. Dann antwortet deine Machine. Unter **Verbindungen**, **Chat** und **The Machine in Slack** siehst du, in welchen Workspaces sie verfügbar ist. Der Inhaber oder ein Admin einer Work Fleet kann dort auf **Zu Slack hinzufügen** und anschließend auf **Zulassen** auf der Slack-Seite klicken. Wenn angezeigt wird, dass sie noch keine Dateien lesen kann, klicke auf **Dateizugriff erlauben**. Während der Testphase ist sie für einige Teams verfügbar.
 
 Frag sie, was du The Machine mit Claude oder ChatGPT fragen würdest: welche Aufgaben du hast, was heute ansteht, was jemand geschrieben hat oder ob sie eine Aufgabe zurückstellen, umbenennen oder abschließen soll. Sie verwendet auf deiner Machine dieselben Tools wie diese. Aufgaben, bei denen etwas geschrieben oder gesendet wird, werden als Aufgabe angelegt. Ohne deine Zustimmung wird nichts gesendet. Auf ein Hallo, Danke oder **help** antwortet sie sofort.
 

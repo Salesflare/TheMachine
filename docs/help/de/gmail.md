@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: c7d1546a0af4a304
+translated: 473390dd6407e16a
 ---
 ## Was gelesen wird
 
@@ -71,7 +71,7 @@ Ein Google-Workspace-Administrator muss der App möglicherweise zuerst in der Ad
 
 ## Verbindung entfernen
 
-- Auf einer gehosteten Machine: Drücke auf deiner Einrichtungsseite neben der Adresse auf **Trennen**. Dadurch werden Gmail und Google Kalender für diese Adresse getrennt und deine Machine vergisst die Anmeldung. Deine anderen Machines behalten ihre Verbindung. Im Dashboard führt dich **Trennen ↗** unter **Verbindungen** dorthin. Mit **Neu verbinden** meldest du dich dort erneut an, ohne das Dashboard zu verlassen.
+- Auf einer gehosteten Machine: Öffne Gmail unter **Verbindungen**, dann **Details** und **Trennen**. Dadurch werden Gmail und Google Kalender für diese Adresse getrennt und deine Machine vergisst die Anmeldung. Deine anderen Machines behalten ihre Verbindung. Über **Neu verbinden** meldest du dich dort wieder an. Auf deiner Einrichtungsseite findest du beide Optionen ebenfalls.
 - Auf deinem eigenen Computer: Öffne **Verbindungen**, dann Gmail und **Details**, und drücke auf **Trennen**. Die E-Mails werden dann nicht mehr gelesen. Bereits abgerufene Inhalte bleiben erhalten. Wenn keine andere Verbindung diese Google-Anmeldung nutzt, wird sie vergessen. Deine anderen Machines behalten ihre Verbindung.
 
 ## Bei Google deinstallieren

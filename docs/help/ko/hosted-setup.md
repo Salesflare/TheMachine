@@ -5,7 +5,7 @@ summary: 로그인하고 무료 이용 기간을 시작한 다음, 메일을 연
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 276e2d93f4d3301e
+translated: 7d0c54ccf1e5fa9d
 ---
 호스팅된 Machine은 EU의 클라우드에서 내 전용으로 실행돼요. 저희가 계속 실행하고 업데이트해요.
 
@@ -36,9 +36,9 @@ ChatGPT 또는 Claude에서 The Machine을 사용하다 오셨나요? 패스키�
 
 ## 소스 요청하기
 
-필요한 소스가 없나요? 설정 페이지의 **추가 소스** 맨 아래에서 **새 소스 요청하기**를 누르세요. 서비스 이름과 읽어 올 내용을 입력한 다음 **만들기**를 누르세요. 내 AI가 내 Machine에서 소스를 만들고 테스트해요.
+**연결** 화면 맨 아래에서 **소스가 없나요? 요청하기.**를 누르세요. 서비스 이름과 읽어 올 내용을 입력한 다음 **만들기**를 누르세요. 내 AI가 내 Machine에서 소스를 만들고 테스트해요. 같은 창에서 요청 상태를 확인할 수 있어요. 준비되면 **연결**을 누르고, AI가 질문하면 **답변하기**를 누르세요. 설정 페이지에서도 요청할 수 있어요. **추가 소스**를 누른 다음 **새 소스 요청하기**를 선택하세요.
 
-**모두와 공유**가 선택되어 있으면 The Machine이 새 소스를 GitHub에서 모두에게 제공해요. 개인 정보는 포함되지 않아요. 나만 사용하려면 선택을 해제하세요. GitHub 계정은 필요하지 않아요. 기여자로 표시되려면 [GitHub 연결하기](github.md)를 하세요.
+**모두와 공유하기**가 선택되어 있으면 The Machine이 새 소스를 GitHub에서 모두에게 제공해요. 개인 정보는 포함되지 않아요. 나만 사용하려면 선택을 해제하세요. GitHub 계정은 필요하지 않아요. 기여자로 표시되려면 [GitHub 연결하기](github.md)를 하세요.
 
 내 Machine에서 지금 만들 수 없는 소스라면 해당 페이지에 안내가 표시돼요.
 

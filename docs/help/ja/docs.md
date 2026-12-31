@@ -5,7 +5,7 @@ summary: OneDriveのWordファイルにあるコメント、メンション、�
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 05cce4ed8faa4c7f
+translated: 44c0c3681a22c649
 ---
 ## 読み取る内容
 
@@ -175,4 +175,4 @@ ToDoの準備では、関係者が所有または編集した保存済みドキ�
 
 ## 接続を解除する
 
-**接続**を開き、Microsoft OneDriveまたはGoogle Docsを選んで、**詳細**、**接続を解除**の順に選びます。読み取りを停止します。すでに取り込まれた内容は残ります。ホスティング版Machineでは、**削除 ↗**を押すと設定ページの該当行が開きます。そこで**削除**を押してください。
+**接続**を開き、Microsoft OneDriveまたはGoogle Docsを選んでから、**詳細**、**接続を解除**の順に選びます。読み取りが停止します。すでに取り込まれた内容は残ります。ホスティング版Machineでは、反映まで1〜2分かかります。

@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 543427df881685d3
+translated: 252931679112428e
 ---
 ## 其他AI能做什么
 
@@ -185,6 +185,18 @@ AI还可以询问待办的由来：为什么创建待办、待办如何变化，
 你可以向AI询问任何还没有答案的问题，比如“我弟弟什么时候落地？”或“我们和Marta谈妥了什么？”。AI可以将问题交给The Machine，由它综合查找你的消息、人物、承诺、待办和日历，并附上来源作答。
 
 AI只会使用该连接有权查看的内容。关闭**消息**后，回答会基于你的待办、承诺、日历、人物和Obsidian笔记，并注明这一点。回答由你在The Machine中选择的模型生成，因此会计入你的套餐或Included AI用量。每个连接每天最多可提问100次，所有连接合计每小时最多20次。
+
+## 查看购买和费用
+
+开启**消息**并在菜单中找到[购买管理](admin.md)后，可以向AI询问购买记录和账单：
+
+- “我的手机花了多少钱？在哪里买的？”
+- “我的包裹什么时候送到？”
+- “还有什么东西可以退？”
+- “我的订阅一年要花多少钱？”
+- “找到我的办公椅发票。”
+
+AI会提供与购买管理中相同的金额和日期，说明哪些是你的Machine计算得出的，还可以打开相关邮件。只有工作或个人访问权限的连接，只能查看相应区域支付的内容。AI不会收到取件码、银行账户或银行卡号，也不会收到你手动输入的内容。AI无法取消、付款或更改任何内容，这些操作仍需在购买管理中完成。
 
 ## 消息
 

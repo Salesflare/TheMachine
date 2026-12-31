@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 543427df881685d3
+translated: 252931679112428e
 ---
 ## 다른 AI로 할 수 있는 작업
 
@@ -185,6 +185,18 @@ Claude 또는 ChatGPT의 채팅은 해당 앱에 남아 있어요. 다른 앱으
 궁금한 점을 AI에게 물어보세요. 예를 들어 “동생 비행기는 몇 시에 도착해?” 또는 “Marta와 무엇을 약속했어?”라고 물어볼 수 있어요. AI는 질문을 The Machine에 전달하고, 메시지, 사람, 약속, 할 일, 캘린더를 함께 살펴본 뒤 출처와 함께 답해요.
 
 연결에서 볼 수 있는 내용만 사용해요. **메시지**가 꺼져 있으면 할 일, 약속, 캘린더, 사람, Obsidian 메모를 바탕으로 답하고, 이 사실도 알려줘요. 답변은 The Machine에서 선택한 모델이 작성하므로 요금제 또는 포함된 AI 사용량에 반영돼요. 연결당 하루 최대 100개, 모든 연결을 합쳐 시간당 최대 20개의 질문을 할 수 있어요.
+
+## 구매 내역과 결제 금액
+
+**메시지**를 켜고 메뉴에 [구매 관리](admin.md)가 있으면 AI에게 구매 내역과 청구서에 관해 물어볼 수 있어요.
+
+- “휴대폰을 얼마에 어디서 샀어?”
+- “택배는 언제 도착해?”
+- “아직 반품할 수 있는 건 뭐야?”
+- “구독료는 1년에 얼마야?”
+- “책상 의자 영수증 찾아 줘.”
+
+구매 관리와 같은 금액과 날짜를 알려주고, 내 Machine이 계산한 항목도 표시하며, 관련 이메일을 열 수 있어요. 업무 또는 개인만 허용된 연결은 해당 영역에서 결제한 내용만 볼 수 있어요. 택배 수령 코드, 은행 계좌 번호나 카드 번호, 직접 입력한 내용은 제공되지 않아요. 취소하거나 결제하거나 내용을 변경할 수는 없어요. 그런 작업은 구매 관리에서 직접 해야 해요.
 
 ## 메시지
 

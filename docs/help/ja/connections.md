@@ -5,7 +5,7 @@ summary: 接続先をまとめて確認できます。それぞれの状況を�
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f100e11c54c5b6e7
+translated: 03f100d35e9b078b
 ---
 ## 状況
 
@@ -95,7 +95,7 @@ GoogleとMicrosoftのメールやカレンダーは、アドレスから判断�
 
 メッセージが多い場合は、完了まで1時間かかることがあります。自分のMachineは処理を続け、再起動後も再開します。
 
-ホスティング版Machineでは、Google Meet、Google Tasks、Slack、Zoom、Stripe、Salesforceの接続解除に1〜2分かかります。複数の接続先で共有できるGoogleまたはMicrosoftのアカウントには、**接続を解除 ↗**が表示され、設定ページが開きます。Google Docs、Microsoft OneDrive、Teams、To Doには**削除 ↗**が表示され、それぞれの設定ページで該当する行が開きます。
+ホスティング版Machineでは、ログインして接続したサービスの接続解除に1、2分かかります。メールとカレンダーはGoogleまたはMicrosoftの同じログイン先を使うため、同時に接続が解除されます。確認画面には、もう一方の接続先が先に表示されます。Google Docs、Microsoft OneDrive、Teams、To Doはそれぞれ個別に接続が解除されます。
 
 **最近切断**には、データがまだ残っている接続先と、過去30日以内に削除したGoogle、Microsoft、Zoom、Slack、Stripe、Salesforceのアカウントが表示されます。
 

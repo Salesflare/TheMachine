@@ -5,7 +5,7 @@ summary: Toutes vos sources au même endroit : leur état, comment en ajouter un
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f100e11c54c5b6e7
+translated: 03f100d35e9b078b
 ---
 ## Leur état
 
@@ -95,7 +95,7 @@ Les sauvegardes précédentes contiennent toujours ces données : si vous en res
 
 Avec beaucoup de messages, la suppression peut prendre une heure. Votre Machine continue de travailler et reprend après un redémarrage.
 
-Sur une Machine hébergée, la déconnexion de Google Meet, Google Tasks, Slack, Zoom, Stripe et Salesforce prend une minute ou deux. Un compte Google ou Microsoft, que plusieurs connexions peuvent utiliser, affiche **Déconnecter ↗**. Ce bouton ouvre votre page de configuration. Google Docs, Microsoft OneDrive, Teams et Microsoft To Do affichent **Retirer ↗**, qui ouvre leur ligne correspondante sur cette page.
+Sur une Machine hébergée, déconnecter un service où vous avez ouvert une session prend une à deux minutes. Les e-mails et l’agenda utilisent la même connexion Google ou Microsoft : ils sont donc déconnectés ensemble, et la fenêtre mentionne d’abord l’autre service. Google Docs, Microsoft OneDrive, Teams et To Do sont déconnectés séparément.
 
 **Déconnecté récemment** répertorie les connexions dont les données sont encore présentes, ainsi que les comptes Google, Microsoft, Zoom, Slack, Stripe et Salesforce que vous avez supprimés au cours des 30 derniers jours.
 

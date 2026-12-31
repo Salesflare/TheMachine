@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: c7d1546a0af4a304
+translated: 473390dd6407e16a
 ---
 ## Cosa legge
 
@@ -71,7 +71,7 @@ Un amministratore di Google Workspace potrebbe dover autorizzare prima l’app d
 
 ## Rimuovilo
 
-- Su una Machine ospitata: premi **Disconnetti** accanto all’indirizzo nella pagina di configurazione. Gmail e Calendar vengono rimossi per quell’indirizzo e la tua Machine dimentica l’accesso. Le altre tue Machine mantengono il proprio. Nella dashboard, **Disconnetti ↗** in Connessioni ti porta a quella pagina. **Riconnetti** da lì ti fa accedere di nuovo senza uscire dalla dashboard.
+- Su una Machine ospitata: apri Gmail in **Connessioni**, poi **Dettagli** e **Disconnetti**. In questo modo rimuovi Gmail e Calendar per quell’indirizzo e la tua Machine dimentica l’accesso. Le altre tue Machine mantengono il proprio. Da lì, **Riconnetti** consente di accedere di nuovo. Trovi entrambe le opzioni anche nella pagina di configurazione.
 - Sul tuo computer: apri **Connessioni**, seleziona Gmail, poi **Dettagli** e **Disconnetti**. La lettura si interrompe. I contenuti già importati restano. La Machine dimentica l’accesso Google quando nessun altro servizio lo usa. Le altre tue Machine mantengono il proprio.
 
 ## Rimuovi l’app da Google

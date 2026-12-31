@@ -6,7 +6,7 @@ covers: connector:outlook, connector:outlook_calendar
 code: machine/sources/ms_graph.py, machine/people/ms_photos.py, onboarding.py, machine/fleet/mail_wake.py
 site: Connect Microsoft, Copy link, I'm the admin: approve now, Disconnect, Sign in with Microsoft, Use your own app
 order: 12
-translated: 05bc995e7eb32531
+translated: b300978d022b8565
 ---
 ## Cosa legge
 
@@ -65,7 +65,7 @@ The Machine legge le tue email dal proprio computer o server, non dal computer d
 
 ## Rimuovi la connessione
 
-- Su una Machine ospitata: premi **Disconnetti** accanto all’account nella pagina di configurazione. **Disconnetti ↗** in Connessioni ti porta lì.
+- Su una Machine ospitata: apri l’account in **Connessioni**, poi **Dettagli** e **Disconnetti**. Così rimuovi la posta e il calendario di Outlook per quell’account.
 - Sul tuo computer: apri **Connessioni**, seleziona l’account, poi **Dettagli** e **Disconnetti**.
 
 ## Disinstalla su Microsoft

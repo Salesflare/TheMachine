@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 543427df881685d3
+translated: 252931679112428e
 ---
 ## Wat een andere AI kan doen
 
@@ -185,6 +185,18 @@ Gegevens van teamgenoten in de Team-Graph worden nooit gedeeld met een externe A
 Vraag je AI wat je maar wilt, bijvoorbeeld ‘hoe laat landt mijn broer?’ of ‘wat hebben we met Marta afgesproken?’. De AI kan je vraag doorgeven aan The Machine, die je berichten, mensen, beloftes, to-do’s en agenda samen doorzoekt en antwoord geeft met de bronnen erbij.
 
 De AI gebruikt alleen informatie die hij mag zien. Als **Berichten** uitstaat, baseert het antwoord zich op je to-do’s, beloftes, agenda, mensen en Obsidian-notities. De AI vertelt dat erbij. Het antwoord wordt geschreven door het model dat je in The Machine hebt gekozen. De vragen tellen mee voor je abonnement of Inbegrepen AI, met een maximum van 100 vragen per dag per koppeling en 20 vragen per uur voor alle koppelingen samen.
+
+## Wat je hebt gekocht en waarvoor je betaalt
+
+Met **Berichten** ingeschakeld en [Administratie](admin.md) in je menu kun je je AI vragen stellen over je aankopen en rekeningen:
+
+- ‘Wat kostte mijn telefoon en waar heb ik die gekocht?’
+- ‘Wanneer komt mijn pakket aan?’
+- ‘Wat kan ik nog terugsturen?’
+- ‘Wat kosten mijn abonnementen per jaar?’
+- ‘Zoek de factuur van mijn bureaustoel.’
+
+Je AI krijgt dezelfde bedragen en datums als in Administratie, ziet welke bedragen je Machine heeft berekend en kan de bijbehorende e-mails openen. Een koppeling met alleen toegang tot Werk of Privé ziet alleen wat je in dat gebied betaalt. Je AI krijgt nooit afhaalcodes, bank- of kaartnummers of gegevens die je zelf hebt ingevuld. Je AI kan niets opzeggen, betalen of wijzigen. Dat doe je in Administratie.
 
 ## Berichten
 

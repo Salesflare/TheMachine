@@ -5,7 +5,7 @@ summary: Comentarios, menciones y cambios controlados en tus archivos de Word de
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 05cce4ed8faa4c7f
+translated: 44c0c3681a22c649
 ---
 ## Qué lee
 
@@ -175,4 +175,4 @@ Sigue la etiqueta de Trabajo o Personal de su conexión, igual que el correo. Lo
 
 ## Desconectarlo
 
-Abre **Conexiones**, luego Microsoft OneDrive o Google Docs, **Detalles** y **Desconectar**. Dejará de leer. Lo que ya haya incorporado se conservará. En una Machine alojada, **Quitar ↗** abre su fila en la página de configuración: allí, pulsa **Quitar**.
+Abre **Conexiones**, selecciona Microsoft OneDrive o Google Docs y pulsa **Detalles** y **Desconectar**. La conexión dejará de leer. Se conserva lo que ya haya incorporado. En una Machine alojada, tarda uno o dos minutos.

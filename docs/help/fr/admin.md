@@ -3,11 +3,11 @@ title: Administratif
 area: graph
 summary: Vos commandes, ce que vous pouvez encore retourner, vos abonnements et contrats, et tous vos achats trouvés dans vos e-mails.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/whose.py, machine/admin/pace.py, machine/admin/cost.py, machine/admin/currencies.py, machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9b1b38337df4d929
+translated: df2dc22d5b7c25f7
 ---
-**Administratif** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Elle reste privée : rien n’est partagé avec une équipe ou une Fleet.
+**Administratif** apparaît dans la barre latérale dès qu’une boîte mail est connectée. Cette section reste privée : rien n’y est partagé avec une équipe ou un Fleet.
 
 Votre Machine repère les commandes, factures, reçus, colis et garanties dans vos e-mails, puis rassemble les informations correspondantes sur une seule ligne. Vous n’avez rien à remplir.
 
@@ -30,7 +30,13 @@ Sélectionnez une ligne pour voir les informations disponibles et l’e-mail qui
 
 Lorsqu’une mise à jour lui apprend quelque chose de nouveau, comme l’existence des bons et des contrôles, votre Machine réanalyse uniquement les e-mails déjà lus qui pourraient contenir ces informations, et seulement quand vous ne l’utilisez pas.
 
-Au début, votre Machine analyse progressivement les e-mails de l’année écoulée, en commençant par les deux derniers mois. Avec votre propre forfait ChatGPT, cela prend un ou deux jours. Avec l’IA incluse, quelques semaines. La page indique la progression et quand le reste sera disponible.
+Au début, votre Machine lit peu à peu les e-mails de l’année écoulée, en commençant par les deux derniers mois. La lecture commence après vos premières tâches. Avec l’IA incluse ou votre forfait ChatGPT, comptez un jour ou deux. Avec un forfait Claude ou une clé API, comptez jusqu’à deux semaines. La page indique l’avancement et quand le reste sera traité.
+
+La lecture continue uniquement tant que vous n’avez pas utilisé plus de la moitié de votre quota mensuel d’IA incluse. Au-delà, seuls les nouveaux e-mails sont lus. Le reste sera traité au début du mois suivant.
+
+Avec votre propre clé API, votre Machine utilise un petit modèle peu coûteux, pour environ un dollar au total. Si votre fournisseur ne propose aucun modèle assez performant, rien n’est lu tant que vous n’appuyez pas sur **Commencer la lecture**. La page indique d’abord le coût de la lecture de l’année écoulée, puis celui des nouveaux e-mails. Si vous utilisez un autre modèle principal, votre Machine vous le redemande.
+
+Les commandes passées par vos propres clients n’apparaissent pas ici. Les factures des clients dont vous tenez la comptabilité non plus. Une facture adressée à une entreprise que vous ne connaissez pas est considérée comme la vôtre uniquement si vous avez peu de factures de ce type.
 
 ## Quand un colis est arrivé
 
@@ -99,6 +105,8 @@ Un abonnement terminé disparaît automatiquement de la liste. C’est aussi le 
 
 Les sommes qu’une entreprise vous facture sans qu’il s’agisse d’un abonnement : comptable, impôts, cotisations sociales, indépendant ou école. Une ligne par entreprise, classée selon la personne qui paie, indique le total des factures de l’année écoulée, leur nombre et la date de la dernière. Sélectionnez une ligne pour voir les factures. Les factures d’une entreprise classée sous Abonnements figurent dans la ligne correspondante, une fois ouverte.
 
+Si vous avez votre propre entreprise, ouvrez une ligne et choisissez une autre entreprise sous **Payé par** pour déplacer cette entreprise et toutes ses factures. Les prochaines factures seront classées au même endroit.
+
 Le total de chaque groupe comprend uniquement les montants connus de votre Machine, dans votre devise, et indique le nombre de factures non comptabilisées. Un achat ponctuel, comme une nuit d’hôtel, une course en taxi ou un achat en magasin, apparaît sous **Tout**. Un versement reçu, un paiement refusé ou un relevé n’est pas une facture. Rien n’est à suivre ici : votre Machine n’a pas accès à votre compte bancaire et ne peut donc pas indiquer ce qu’il vous reste à payer.
 
 ## Quand quelque chose ne va pas
@@ -113,7 +121,9 @@ Appuyez sur ✕ dans une ligne, ou ouvrez-la et appuyez sur **…**, puis sur **
 - S’il s’agit uniquement d’une facture, envoyée par un expéditeur qui ne vous a jamais rien envoyé d’autre : appuyez sur **C’est à moi**, ou sur **…**, puis sur **Retirer**.
 - Un paiement dont le montant est très supérieur à la normale pour cette entreprise : procédez de la même façon.
 
-Si la devise n’est pas clairement indiquée, le montant conserve le symbole de l’e-mail, par exemple $24.00, sauf si les autres commandes de la boutique ou son pays permettent de savoir de quel dollar il s’agit. Si aucune devise n’est indiquée, le montant apparaît sous forme de nombre et n’entre pas dans les totaux, sauf si l’adresse de la boutique, le compte bancaire à utiliser pour le paiement ou ses autres e-mails permettent de déterminer la devise.
+Si la devise d’un montant n’est pas claire, le symbole de l’e-mail est conservé, par exemple $24.00, et le montant est comptabilisé en dollars américains. Il en va autrement si les autres commandes du magasin indiquent de quels dollars il s’agit, ou si le magasin se trouve dans votre pays.
+
+Les sommes dans une autre devise ne sont comptabilisées que si l’e-mail associe clairement cette devise au montant. Un montant sans devise est affiché comme un nombre et exclu des totaux, sauf si l’adresse du magasin, le compte bancaire destinataire du paiement ou ses autres e-mails permettent de déterminer la devise.
 
 ## Colis en retard
 
@@ -121,4 +131,4 @@ Lorsqu’un colis a au moins trois jours de retard par rapport à la date annonc
 
 Une facture n’est jamais indiquée comme payée sans reçu ni autre preuve. Si vous supprimez un e-mail, les informations qui en proviennent sont également supprimées.
 
-Vous pouvez aussi lui poser des questions, par exemple : « Où ai-je acheté mon téléphone et combien m’a-t-il coûté ? »
+Demander y répond aussi, par exemple : « Où ai-je acheté mon téléphone et combien l’ai-je payé ? » C’est aussi le cas de Claude, ChatGPT et des autres IA connectées avec **Messages** activé. Consultez [Connecter d’autres IA](ai-connections.md).

@@ -5,7 +5,7 @@ summary: La settimana che ti aspetta, tutto in un unico posto: riunioni, attivit
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 64a52cf0bea957f6
+translated: 25ac7d66e8c11cd5
 ---
 ## Cosa mostra
 
@@ -25,7 +25,7 @@ Un programma concordato insieme è una sola promessa, contrassegnata da «Con» 
 
 ## Agenda, settimana o mese
 
-- **Agenda** mostra ogni giorno. Scorri verso il basso per i giorni successivi, oppure verso l’alto (o tocca **Mostra giorni precedenti**) per quelli precedenti. Torna indietro fino a una settimana prima che tu abbia collegato il calendario e mostra in alto da quale giorno parte. Quando è disponibile la [cronologia](history.md), torna indietro di circa un anno. Il calendario viene letto con 30 giorni di anticipo, quindi per i giorni successivi compare **Non ancora letto**.
+- **Agenda** elenca i giorni uno dopo l’altro. Scorri verso il basso per i giorni successivi o verso l’alto (oppure tocca **Mostra giorni precedenti**) per quelli precedenti. Risale fino a una settimana prima di quando hai collegato il calendario; una riga in alto indica da quale giorno. Quando è disponibile la [cronologia](history.md) del calendario, la vista risale a circa un anno. Il calendario viene letto fino a 30 giorni in avanti. I giorni successivi vengono letti quando li apri, in qualsiasi visualizzazione. Se in quel momento non è possibile leggere un calendario, ne appare il nome con **Riprova**.
 - **Settimana** mostra una griglia dal lunedì alla domenica. Sul telefono mostra tre giorni.
 - **Mese** mostra l’intero mese. Sul computer mostra fino a tre elementi al giorno; sul telefono mostra dei punti. Tocca un giorno per vedere l’elenco degli eventi.
 

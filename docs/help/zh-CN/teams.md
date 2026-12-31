@@ -5,7 +5,7 @@ summary: 工作或学校账号中的Teams聊天、会议聊天和会议笔记。
 covers: connector:teams
 code: connectors/teams.py, machine/sending/teams_send.py, machine/sources/ms_graph.py, onboarding.py
 site: Connect Microsoft Teams
-translated: b60338585f792a6a
+translated: 39d7ef00595ca4c3
 ---
 ## 读取的内容
 
@@ -53,7 +53,7 @@ Microsoft会请求允许The Machine读取你的聊天和个人资料，并以你
 
 ## 移除
 
-在控制面板中打开**连接**，选择Microsoft Teams，点击**详情**，然后选择**断开连接**。在托管的Machine上，点击**移除 ↗**前往设置页面，然后在那里点击**移除**。已导入的内容会保留。
+在控制面板中打开**连接**，选择Microsoft Teams，点击**详情**，再点击**断开连接**。托管的Machine上，这可能需要一两分钟。已导入的内容会保留。
 
 ## 在Microsoft中撤销权限
 

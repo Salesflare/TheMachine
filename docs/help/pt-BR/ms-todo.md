@@ -5,7 +5,7 @@ summary: Traga suas tarefas em aberto do Microsoft To Do para a The Machine e ve
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: d4f6315d9006ca5e
+translated: 461eb42b09c33236
 ---
 ## Transfira suas tarefas
 
@@ -52,4 +52,4 @@ Em **Conexões**, abra **Projetos e tarefas**, selecione Microsoft To Do, toque 
 
 ## Remova o app
 
-Em **Conexões**, abra o Microsoft To Do e toque em **Detalhes** e **Desconectar**. Em uma Machine hospedada, **Remover ↗** abre a página de configuração: toque em **Remover** por lá. As tarefas já importadas permanecem aqui, e suas listas do Microsoft To Do continuam como estão.
+Em **Conexões**, abra Microsoft To Do e selecione **Detalhes** e **Desconectar**. Em uma Machine hospedada, isso leva um ou dois minutos. As tarefas já importadas continuam aqui, e suas listas do Microsoft To Do permanecem como estão.

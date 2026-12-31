@@ -6,7 +6,7 @@ covers: connector:outlook, connector:outlook_calendar
 code: machine/sources/ms_graph.py, machine/people/ms_photos.py, onboarding.py, machine/fleet/mail_wake.py
 site: Connect Microsoft, Copy link, I'm the admin: approve now, Disconnect, Sign in with Microsoft, Use your own app
 order: 12
-translated: 05bc995e7eb32531
+translated: b300978d022b8565
 ---
 ## Qué lee
 
@@ -65,7 +65,7 @@ The Machine lee tu correo desde su propio ordenador o servidor, no desde el orde
 
 ## Desconectarlo
 
-- En una Machine alojada: pulsa **Desconectar** junto a la cuenta en tu página de configuración. **Desconectar ↗** en Conexiones te lleva allí.
+- En una Machine alojada: abre **Conexiones**, luego **Detalles** y **Desconectar**. Así se eliminan el correo y el calendario de Outlook de esa cuenta.
 - En tu propio ordenador: abre **Conexiones**, selecciona la cuenta, pulsa **Detalles** y luego **Desconectar**.
 
 ## Desinstalarlo en Microsoft

@@ -5,7 +5,7 @@ summary: Log in, start je gratis proefperiode, koppel je mail en kies je AI. Het
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 276e2d93f4d3301e
+translated: 7d0c54ccf1e5fa9d
 ---
 Een gehoste Machine draait speciaal voor jou in de cloud, in de EU. Wij zorgen dat hij blijft draaien en up-to-date blijft.
 
@@ -36,7 +36,7 @@ Zodra je Machine klaar is, zie je bovenaan **Open je dashboard**. Wil je melding
 
 ## Een bron aanvragen
 
-Ontbreekt er een bron? Klik onderaan **Meer bronnen** op je installatiepagina op **Een nieuwe bron aanvragen**. Geef de naam van de dienst op en wat je wilt lezen, en klik daarna op **Bouwen**. Je eigen AI bouwt en test de bron op je Machine.
+Mis je een bron? Onderaan elk onderdeel bij **Koppelingen** klik je op **Mis je een bron? Vraag erom.** Noem de dienst en wat je wilt lezen, en klik op **Bouwen**. Je eigen AI bouwt en test de bron op je Machine. In hetzelfde venster zie je je aanvragen: klik op **Koppelen** zodra een bron klaar is, of op **Beantwoorden** als je AI een vraag heeft. Je vindt deze optie ook op je installatiepagina: **Meer bronnen** en daarna **Een nieuwe bron aanvragen**.
 
 **Met iedereen delen** is aangevinkt. The Machine biedt de nieuwe bron dan aan iedereen op GitHub aan, zonder dat er iets van jou in staat. Haal het vinkje weg om de bron alleen voor jezelf te houden. Je hebt geen GitHub-account nodig. [Koppel GitHub](github.md) om als maker te worden vermeld.
 

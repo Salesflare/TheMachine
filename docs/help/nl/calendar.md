@@ -5,7 +5,7 @@ summary: De komende week op één plek: meetings, to-do’s met een deadline, ge
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 64a52cf0bea957f6
+translated: 25ac7d66e8c11cd5
 ---
 ## Wat je ziet
 
@@ -25,7 +25,7 @@ Een gezamenlijk gemaakt plan is één belofte, met ‘Met’ en de naam van de a
 
 ## Agenda, week of maand
 
-- **Agenda** toont elke dag. Scrol omlaag voor latere dagen en omhoog of tik op **Eerdere dagen tonen** voor eerdere dagen. De agenda gaat terug tot een week vóór je je agenda koppelde. Bovenaan staat vanaf welke dag. Zodra de [geschiedenis](history.md) is ingeladen, gaat de agenda ongeveer een jaar terug. Je agenda wordt 30 dagen vooruit gelezen. Latere dagen hebben het label **Nog niet gelezen**.
+- **Agenda** toont elke dag apart. Scroll omlaag voor latere dagen, of omhoog (of **Eerdere dagen tonen**) voor eerdere dagen. De weergave gaat terug tot een week vóór je je agenda koppelde. Bovenaan staat vanaf welke dag. Zodra de [geschiedenis](history.md) is ingeladen, gaat de weergave ongeveer een jaar terug. Je agenda wordt 30 dagen vooruit ingelezen. Dagen daarna worden in elke weergave ingelezen zodra je ze opent. Als een agenda dan niet kan worden ingelezen, staat de naam ervan met **Opnieuw proberen**.
 - **Week** toont een raster van maandag tot en met zondag. Op een telefoon zie je drie dagen.
 - **Maand** toont de hele maand. Op een computer worden maximaal drie items per dag getoond. Op een telefoon zie je stippen; tik erop om de afspraken van die dag te bekijken.
 

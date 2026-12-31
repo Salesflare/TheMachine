@@ -5,7 +5,7 @@ summary: Alle deine Quellen an einem Ort: ihr Status, wie du eine neue hinzufüg
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f100e11c54c5b6e7
+translated: 03f100d35e9b078b
 ---
 ## So läuft es
 
@@ -95,7 +95,7 @@ Frühere Sicherungen enthalten die Daten weiterhin. Wenn du eine davon wiederher
 
 Bei vielen Nachrichten kann es eine Stunde dauern. Deine Machine arbeitet weiter und macht nach einem Neustart weiter.
 
-Auf einer gehosteten Machine dauert das Trennen bei Google Meet, Google Tasks, Slack, Zoom, Stripe und Salesforce ein bis zwei Minuten. Ein Google- oder Microsoft-Konto, das mehrere Verbindungen gemeinsam nutzen, zeigt dort **Trennen ↗** an. Damit öffnest du die Einrichtungsseite. Bei Google Docs, Microsoft OneDrive, Teams und To Do steht **Entfernen ↗**. Damit öffnest du den jeweiligen Eintrag dort.
+Wenn du auf einer gehosteten Machine eine Anmeldung trennst, dauert das ein bis zwei Minuten. E-Mail und Kalender nutzen dieselbe Google- oder Microsoft-Anmeldung und werden deshalb gemeinsam getrennt. Im Fenster wird zuerst die jeweils andere Verbindung genannt. Google Docs, Microsoft OneDrive, Teams und To Do werden separat getrennt.
 
 Unter **Kürzlich getrennt** findest du Verbindungen, deren Daten noch hier sind, sowie Google-, Microsoft-, Zoom-, Slack-, Stripe- und Salesforce-Konten, die du in den letzten 30 Tagen entfernt hast.
 

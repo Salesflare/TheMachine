@@ -5,7 +5,7 @@ summary: Accedi, attiva il periodo di prova gratuito, collega la posta e scegli 
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 276e2d93f4d3301e
+translated: 7d0c54ccf1e5fa9d
 ---
 Una Machine ospitata gira nel cloud, nell’UE, solo per te. La teniamo in funzione e aggiornata.
 
@@ -36,7 +36,7 @@ Quando la tua Machine è pronta, in alto compare **Apri la tua dashboard**. Per 
 
 ## Richiedi una fonte
 
-Ti manca una fonte? In fondo a **Altre fonti** nella pagina di configurazione, premi **Chiedi una nuova fonte**. Indica il servizio e cosa vuoi leggere, poi premi **Creala**. La tua IA la crea e la testa sulla tua Machine.
+Ti manca una fonte? In fondo a ogni sezione di **Connessioni**, premi **Ti manca una fonte? Chiedila.** Indica il servizio e cosa deve leggere, poi premi **Crea**. La tua IA la crea e la testa sulla tua Machine. Nella stessa finestra vedi le tue richieste: premi **Collega** quando una è pronta, oppure **Rispondi** se la tua IA ha una domanda. Puoi farlo anche dalla pagina di configurazione: apri **Altre fonti**, poi **Chiedi una nuova fonte**.
 
 **Condividila con tutti** è selezionato: The Machine offre la nuova fonte a tutti su GitHub, senza includere nulla di tuo. Deselezionalo per tenerla solo per te. Non serve un account GitHub. [Collega GitHub](github.md) per ricevere il riconoscimento.
 

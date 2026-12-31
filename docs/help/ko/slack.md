@@ -5,7 +5,7 @@ summary: 참여 중인 Slack 대화를 읽고 받은 편지함에서 내 계정�
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 40ed036c004c3546
+translated: 88656af2260e69cb
 ---
 ## 읽는 내용
 
@@ -37,7 +37,7 @@ Slack 반응은 메시지에 표시돼요. Slack으로 로그인하면 대시보
 
 ## Slack의 The Machine
 
-팀에서 사용할 수 있는 경우 Slack에서 The Machine을 멘션하거나 메시지를 보내면 내 Machine이 답해요. **연결**의 **채팅**에서 **Slack의 The Machine**을 열면 The Machine이 참여 중인 워크스페이스를 볼 수 있어요. 업무 Fleet의 소유자나 관리자는 여기서 **Slack에 추가**를 누를 수 있어요. 브라우저에서 계정 페이지가 열리면 Slack에서 허용해요. 현재 일부 팀에서 시험 운영 중이에요.
+팀에서 사용할 수 있는 워크스페이스에서는 The Machine을 멘션하거나 Slack에서 메시지를 보내면 내 Machine이 답해요. **연결**, **채팅**, **Slack의 The Machine**에서 연결된 워크스페이스를 확인할 수 있어요. 업무 Fleet의 소유자나 관리자는 여기서 **Slack에 추가**를 누른 다음 Slack 페이지에서 **허용**을 누를 수 있어요. 파일을 아직 읽을 수 없다는 안내가 표시되면 **파일 접근 허용**을 눌러요. 시험 운영 중이라 일부 팀에서만 사용할 수 있어요.
 
 The Machine에 연결된 Claude나 ChatGPT에 물어볼 만한 내용을 물어보세요. 할 일 목록, 오늘 일정, 누군가가 쓴 내용, 할 일을 미루거나 이름을 바꾸거나 완료하는 방법 등을 물어볼 수 있어요. 내 Machine에서 Claude나 ChatGPT와 같은 도구를 사용해요. 무언가를 작성하거나 보내는 작업은 할 일이 되고, 승인 없이는 아무것도 전송되지 않아요. 인사나 감사 인사, **help**에는 바로 답해요.
 

@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 543427df881685d3
+translated: 252931679112428e
 ---
 ## Qué puede hacer otra IA
 
@@ -185,6 +185,18 @@ Los registros del Graph del equipo de tus compañeros nunca se comparten con una
 Hazle a tu IA cualquier pregunta abierta, como «¿cuándo aterriza mi hermano?» o «¿qué acordamos con Marta?». Puede hacerle llegar tu pregunta a The Machine, que consulta tus mensajes, personas, promesas, tareas y calendario a la vez, y responde indicando las fuentes.
 
 Solo usa lo que esa conexión puede ver. Si **Mensajes** está desactivado, la respuesta se basa en tus tareas, promesas, calendario, personas y notas de Obsidian, y te lo indica. La respuesta la genera el modelo que hayas elegido en The Machine, así que consume el cupo de tu plan o de la IA incluida, hasta 100 preguntas al día por conexión y 20 por hora entre todas.
+
+## Qué has comprado y cuánto pagas
+
+Con **Mensajes** activado y [Papeleo](admin.md) en el menú, pregúntale a tu IA por tus compras y facturas:
+
+- «¿Cuánto me costó el móvil y dónde lo compré?»
+- «¿Cuándo llega mi paquete?»
+- «¿Qué puedo devolver todavía?»
+- «¿Cuánto cuestan mis suscripciones al año?»
+- «Busca la factura de mi silla de escritorio.»
+
+Recibe los mismos importes y fechas que Papeleo, indica cuáles ha calculado tu Machine y puede abrir los correos correspondientes. Una conexión con acceso solo a Trabajo o Personal ve únicamente lo que se paga desde esa área. Nunca recibe códigos de recogida, números de cuenta bancaria o tarjeta ni lo que hayas escrito tú. No puede cancelar, pagar ni cambiar nada: eso se hace en Papeleo.
 
 ## Mensajes
 
