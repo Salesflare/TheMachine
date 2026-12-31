@@ -28,7 +28,8 @@ await writeFile(join(ext, 'manifest.json'), JSON.stringify(manifest));
 // Playwright makes every tab count as in front. For a chat's tab behind another one, the made-up page says so instead
 const reader = await readFile(join(ext, 'older-page.js'), 'utf8');
 assert.equal(reader.split('document.hidden || notice').length, 2);
-await writeFile(join(ext, 'older-page.js'), reader.replace('document.hidden || notice', "document.documentElement.dataset.behind === 'yes' || notice"));
+assert.ok(reader.includes('ENDS = 15'));  // the half minute it waits at the end of a list, 10 seconds here: many lists are opened below
+await writeFile(join(ext, 'older-page.js'), reader.replace('document.hidden || notice', "document.documentElement.dataset.behind === 'yes' || notice").replace('ENDS = 15', 'ENDS = 5'));
 
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-keyout', join(work, 'k.pem'), '-out', join(work, 'c.pem')], {stdio: 'ignore'});
 const asked = [], got = [];

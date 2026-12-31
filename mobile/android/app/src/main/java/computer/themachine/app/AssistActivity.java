@@ -26,7 +26,7 @@ public class AssistActivity extends Activity {
             open();
             return;
         }
-        setShowWhenLocked(true);
+        // Not shown over the lock itself: that makes Android cancel its own question for the PIN
         lock.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
             @Override
             public void onDismissSucceeded() {

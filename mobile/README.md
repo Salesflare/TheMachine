@@ -321,6 +321,8 @@ functionality). READ_SMS has no CRM exception, and texts already come in through
 unlocked first, then `MainActivity` opens and the page's `machineAssist` (`dashboard/assist.js`) starts Talk, or New
 to-do with the microphone where Talk isn't ready. Back from there leaves the app (`machineAssistBack`). There is no voice
 interaction service, so no screen contents are asked for, and what Android sends along is not read.
+With the role Android also gives the call log's permission (and takes it back with the role). That sends nothing: calls
+go only with the owner's own yes (`CallLogReader.on`).
 
 Android never lets an app ask for this role: `machinePhone.assistant(true)` opens Android's own page, and Settings' row
 (flag `android_assistant`) says whether it is ours. The activity is always on, whatever the flag says: Android takes the

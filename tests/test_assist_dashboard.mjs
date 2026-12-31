@@ -7,6 +7,7 @@ import {createServer} from 'node:http';
 import {chromium} from './browser.mjs';
 import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 import {catalogText,readCatalog} from './i18n-catalog.mjs';
+import {waitForAction} from './page-calls.mjs';
 
 const dashboard=(await dashboardPage()).replace('__BASE__','/'),en=await readCatalog('en'),SHOTS=process.env.SHOT_DIR;
 const card={id:'a'.repeat(16),title:'Book the meeting room',body:'Reserve a room for the planning meeting.',status:'pending',
@@ -26,7 +27,9 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   :path==='/api/session'?{csrf:'x'}:{}))});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/',errors=[];let browser;
-const began=async page=>{for(let i=0;i<100&&!actions.some(a=>a.action==='talk_start');i++)await page.waitForTimeout(50);return actions.filter(a=>a.action==='talk_start')};
+const began=async()=>{await waitForAction(actions,'talk_start');return actions.filter(a=>a.action==='talk_start')};
+// Two frames later: whatever that led to has run
+const frames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 const back=page=>page.evaluate(()=>window.machineAssistBack());
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
@@ -40,16 +43,16 @@ try{
   await page.goto(base);return {context,page}};
  // Before the to-dos are in, from another app: Talk starts by itself once they are, and Back ends it and leaves the app
  {const {context,page}=await open();await page.evaluate(()=>{machineAssist(false)});
-  await page.locator('#talk-view').waitFor();const started=await began(page);assert.equal(started.length,1);assert.equal(started[0].args.main,true);
+  await page.locator('#talk-view').waitFor();const started=await began();assert.equal(started.length,1);assert.equal(started[0].args.main,true);
   if(SHOTS)await screenshot(page,SHOTS+'/assist-talk.png');
-  await page.evaluate(()=>{machineAssist(false)});await page.waitForTimeout(300);  // the gesture again: the same Talk
+  await page.evaluate(()=>machineAssist(false));await frames(page);  // the gesture again: the same Talk
   assert.equal(await page.evaluate(()=>!!talk?.main),true);assert.equal(actions.filter(a=>a.action==='talk_start').length,1);
   assert.equal(await back(page),true);await page.locator('#talk-view').waitFor({state:'hidden'});await page.locator('#task-'+card.id).waitFor();
   assert.equal(await page.evaluate(()=>talk),null);assert.equal(await back(page),false);  // the next Back is the app's own
   await context.close()}
  // With Chat (main_chat): the voice starts in it, and Back ends it and leaves, as before
  chat=true;{const {context,page}=await open();await page.evaluate(()=>{machineAssist(false)});
-  await page.locator('#main-chat .chat-compose .talk-bar').waitFor();const started=await began(page);assert.equal(started.length,1);assert.equal(started[0].args.main,true);
+  await page.locator('#main-chat .chat-compose .talk-bar').waitFor();const started=await began();assert.equal(started.length,1);assert.equal(started[0].args.main,true);
   assert.equal(await page.evaluate(()=>location.hash),'#chat');assert.equal(await page.locator('#talk-view').isVisible(),false);
   assert.equal(await back(page),true);await page.locator('#main-chat').waitFor({state:'hidden'});await page.locator('#task-'+card.id).waitFor();
   assert.equal(await page.evaluate(()=>talk),null);assert.equal(await back(page),false);await context.close()}
@@ -65,13 +68,18 @@ try{
  {const {context,page}=await open();await page.evaluate(()=>machineAssist(false));await page.locator('#new-card[open] .mic-bar').waitFor();
   await page.waitForFunction(()=>mic?.state==='rec');if(SHOTS)await screenshot(page,SHOTS+'/assist-todo.png');
   assert.equal(await back(page),true);await page.waitForFunction(()=>!mic&&!document.querySelector('#new-card').open);await context.close()}
+ // On a warm start the gesture comes just before the page counts as visible: Talk still starts, once it does
+ ready=true;{const {context,page}=await open();await page.locator('#task-'+card.id).waitFor();
+  await page.evaluate(()=>{window.__hidden=true;Object.defineProperty(document,'hidden',{get:()=>window.__hidden});machineAssist(false)});await frames(page);
+  assert.equal(actions.filter(a=>a.action==='talk_start').length,0);await page.evaluate(()=>{window.__hidden=false});
+  assert.equal((await began()).length,1);await context.close()}
  // A page nobody looks at any more never starts the microphone
  {const {context,page}=await open();await page.evaluate(()=>{Object.defineProperty(document,'hidden',{get:()=>true});return machineAssist(false)});
   assert.equal(await page.evaluate(()=>!!(mic||talk||document.querySelector('#new-card[open]'))),false);await context.close()}
  // Settings' row: off, then picked in Android's list; not there without the flag or on a phone without the setting
- ready=true;
  for(const colorScheme of ['light','dark']){const {context,page}=await open(colorScheme);await page.locator('#task-'+card.id).waitFor();
   await page.evaluate(()=>showSettings('general'));const row=page.locator('#device-assist');await row.scrollIntoViewIfNeeded();
+  for(const hidden of ['#push-toggle','text=Find Install in the browser'])assert.equal(await page.locator(hidden).isVisible(),false,hidden);  // a browser's rows, not the phone app's
   await page.waitForFunction(()=>talkOk());await page.evaluate(()=>deviceRender());
   assert.equal(await row.locator('strong').textContent(),catalogText(en,'Talk from any app'));
   const box=await row.locator('button').boundingBox(),edge=await row.boundingBox();assert.ok(box.x+box.width<=edge.x+edge.width-12,'the button fits');
@@ -79,7 +87,10 @@ try{
   await row.getByRole('button',{name:catalogText(en,'Choose')}).tap();assert.equal(await page.evaluate(()=>window.__shown),1);
   await page.evaluate(()=>{window.__held='on';document.dispatchEvent(new Event('visibilitychange'))});await row.getByRole('button',{name:catalogText(en,'Change')}).waitFor();
   if(SHOTS)await screenshot(page,`${SHOTS}/assist-row-on-${colorScheme}.png`);await context.close()}
+ // The app's part (inject.js) comes in after the page drew: the row is there by itself
+ {const {context,page}=await open('light','none');await page.locator('#task-'+card.id).waitFor();await page.evaluate(()=>showSettings('general'));
+  await page.locator('#theme-toggle').waitFor();await page.evaluate(()=>{window.__held='off';dispatchEvent(new Event('machinephone'))});await page.locator('#device-assist').waitFor();await context.close()}
  for(const [on,held] of [[false,'off'],[true,'none']]){flag=on;const {context,page}=await open('light',held);await page.locator('#task-'+card.id).waitFor();
-  await page.evaluate(()=>showSettings('general'));await page.locator('#device-push').waitFor();await page.waitForTimeout(200);assert.equal(await page.locator('#device-assist').count(),0);await context.close()}
+  await page.evaluate(()=>showSettings('general'));await page.locator('#theme-toggle').waitFor();await page.evaluate(()=>deviceRender());await frames(page);assert.equal(await page.locator('#device-assist').count(),0);await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r))}

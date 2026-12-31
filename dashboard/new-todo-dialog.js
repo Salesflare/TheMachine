@@ -172,8 +172,9 @@ async function ncLook(){if(state?.screenshot_todos!==true)return;const f=nc.file
  if(look.state==='ready'){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(look.date||'');look.due=look.scope=null;if(m&&!nc.due&&nc.pick!=='due')nc.due=look.due=new Date(+m[1],+m[2]-1,+m[3]);if(look.area&&!nc.scope)nc.scope=look.scope=look.area;if(look.due||look.scope)ncChips();
   if(!ncTyped()&&look.title){$('#nc-text').value=look.filled=look.title.trim();ncSize()}}
  ncLookPaint()}
-function ncLookPaint(){const box=$('#nc-look'),l=nc.look;if(!box)return;box.hidden=!l||l.state==='none';if(box.hidden){box.replaceChildren();return}
+function ncLookPaint(){const box=$('#nc-look'),l=nc.look;if(!box)return;box.hidden=!l;if(box.hidden){box.replaceChildren();return}
  if(l.state==='reading'){setHTML(box,html`<p class="nc-looking">Reading the picture…</p>`);return}
+ if(l.state==='none'){setHTML(box,html`<p>${l.what?t('Looks like {}.',l.what):t('Couldn’t read that file.')} ${t('What needs doing?')}</p>`);return}
  setHTML(box,html`<p>${l.next?t('Next: {}',l.next):t('Looks like {}.',l.what)}</p><button type="button" data-nc-look="do">Do it</button>`);ncReady()}
 function ncTray(){const t=$('#nc-tray');if(t){setHTML(t,chatTrayHTML(nc.files,'nc-remove'));t.hidden=!nc.files.length}ncReady()}
 function ncForget(list){for(const f of list)if(f?.id)request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'chat_file_remove',args:{draft:f.draft,id:f.id}})}).catch(()=>{})}

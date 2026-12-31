@@ -68,6 +68,16 @@ def parse(answer, today):
     return out
 
 
+def seen(answer):
+    """What the picture is, from an answer without a to-do in it ("a list of devices"), or ''."""
+    found = re.search(r'\{.*\}', str(answer or ''), re.S)
+    try:
+        said = json.loads(found[0]) if found else None
+    except ValueError:
+        return ''
+    return clean(said.get('what'), LIMITS['what']).rstrip('.') if isinstance(said, dict) else ''
+
+
 def body(reading):
     """The to-do's text when the owner wrote nothing: what the picture says, then the next step."""
     step = reading['next'] and reading['next'][0].upper() + reading['next'][1:] + '.'

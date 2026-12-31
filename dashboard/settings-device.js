@@ -117,7 +117,7 @@ const DEVICE_HELP=html` <a class="learn" href="https://themachine.computer/help/
 // setHTML, only when the markup changed (a redraw would close an open details or move the focus)
 const putHTML=(el,h)=>{const s=String(h);if(el.dataset.html!==s){setHTML(el,h);el.dataset.html=s}};
 function deviceSettings(){const {app}=deviceRows,small=app.querySelector('small'),act=app.querySelector('.device-act'),set=putHTML;
- app.hidden=!nudgeable;deviceRows.push.hidden=desktopApp;
+ app.hidden=!nudgeable||DEV.phoneApp;deviceRows.push.hidden=desktopApp||DEV.phoneApp;  // a browser's; the phone app has its own under Notifications
  if(installEvt){set(small,html`${DEV.mobile?'Opens like an app, from your home screen.':'Pin it to your taskbar or dock.'}${DEVICE_HELP}`);set(act,html`<button type="button" data-device="install-app">Install app</button>`)}
  else if(appInstalled()){set(small,html`${'Installed on this device.'}${DEVICE_HELP}`);set(act,html`<span class="device-done">Installed</span>`)}
  else{set(small,html`${installSteps()}${DEVICE_HELP}`);set(act,html``)}
@@ -142,7 +142,7 @@ function phoneAppRender(){if(!document.documentElement.classList.contains('in-ap
 deviceRows.app.onclick=e=>{const b=e.target.closest('[data-device]');if(b)deviceRun(b.dataset.device)};
 $('#push-toggle').onclick=async()=>{const b=$('#push-toggle');if(!pushOK){toast(iosHint);return}b.disabled=true;try{if(pushOn()){await lazyPart('settings');await pushDisable()}else await pushEnable()}finally{b.disabled=false}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pushAskTried=false;else{pushCheck();phonePushCheck()}});  // back in front: a new opening
-addEventListener('machinephone',()=>{phonePush='';if(lazyIn('settings'))renderNotify()});  // the app's part came in after this page drew
+addEventListener('machinephone',()=>{phonePush='';deviceRender()});  // the app's part came in after this page drew
 pushCheck(true);
 if(desktopApp)addEventListener('machinedesktop',({detail:d})=>d?.saved?toast(t('Saved to Downloads')):d?.failed&&toast(t('Couldn’t save it.'),true));
 // A notification opens its link in this page: only the part after # changes, so nothing reloads
