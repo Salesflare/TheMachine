@@ -324,7 +324,7 @@ def act(app, args, stamp):
     if op == 'payer' or op == 'undo' and str(args.get('undo')).startswith('payer:'):
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            undo, refs = subs.move(db, row_id, str(args.get('payer')), whose[0], stamp) if op == 'payer' else ('', subs.move_back(db, args['undo'][6:]))
+            undo, refs = subs.move(db, row_id, str(args.get('payer')), whose[0], stamp, [str(i)[:80] for i in (args.get('of') or ())[:SHOWN]]) if op == 'payer' else ('', subs.move_back(db, args['undo'][6:]))
         if refs:
             again(app, refs, today)
         return {'done': True, **({'undo': undo} if undo else {})}

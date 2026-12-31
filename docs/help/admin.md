@@ -98,6 +98,8 @@ One that ended leaves the list by itself, and so does one that hasn't charged fo
 
 What a company bills you without it being a subscription: an accountant, taxes, social security, a freelancer, a school. There is one line per company, by who pays, with what its bills came to in the past year, how many there were and the day of the last one. Press a line for the bills. The bills of a company that is under Subscriptions are in its opened line there.
 
+With a company of your own, pick another one under **Paid by** in an opened line to move that company with all its bills. Later ones follow.
+
 The total of a group has only the amounts your Machine knows, in your own currency, and says how many bills aren't counted. What you bought on one occasion, like a hotel stay, a taxi ride or something from a shop, is under **All**. A payout to you, a payment that failed or a statement isn't a bill. There is nothing to keep up here: your Machine doesn't see your bank, so it doesn't say what is still to be paid.
 
 ## When something isn't right
@@ -112,7 +114,9 @@ Press ✕ on a line, or open the line and press **…**, then **Remove**. In the
 - Only an invoice, from a sender who never sent you anything else: press **This is mine**, or **…**, then **Remove**.
 - A payment that is much more than usual for that company: the same.
 
-An amount without a clear currency keeps the sign from the email, like $24.00, unless the shop's other orders or its country say which dollar it is. An amount with no currency at all is shown as a number and left out of totals, unless the shop's address, the bank account to pay to or its other emails say it.
+An amount without a clear currency keeps the sign from the email, like $24.00, and counts as US dollars, unless the shop's other orders say which dollar it is, or the shop is in your own country.
+
+Money of another country counts only when the email says so with that amount. An amount with no currency at all is shown as a number and left out of totals, unless the shop's address, the bank account to pay to or its other emails say it.
 
 ## Late parcels
 
