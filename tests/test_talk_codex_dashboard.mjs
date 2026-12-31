@@ -79,9 +79,9 @@ try{for(const [width,scheme] of [[1440,'light'],[390,'dark'],...(SHOTS?[[1440,'d
 
  // The voice claims a send by itself, and nothing went out: said at once, on screen and aloud, once
  await page.evaluate(()=>{talk.sent=null});await speak('user','Send it to Kim.');await speak('assistant','Okay, sending it now. ');await until(()=>told().filter(x=>x==='NOTHING WENT OUT').length===1);
- assert.equal(await page.textContent('#toast'),'Nothing has been sent yet.');await shot('codex-5-nothing-sent');await speak('assistant','It’s sent.');await page.waitForTimeout(100);assert.equal(told().filter(x=>x==='NOTHING WENT OUT').length,1);
+ assert.equal(await page.textContent('#toast'),'Nothing has been sent yet.');await shot('codex-5-nothing-sent');await speak('assistant','It’s sent.');await page.evaluate(()=>talk.saying.then(()=>0));assert.equal(told().filter(x=>x==='NOTHING WENT OUT').length,1);
  // Chat's own words about a send stand
- turns=[{say:'Dana’s reply was already sent yesterday.'}];await hand('Send it to Kim.');await until(()=>told().some(x=>x.includes('already sent yesterday')));await speak('assistant','Dana’s reply was already sent yesterday.');await page.waitForTimeout(100);assert.equal(told().filter(x=>x==='NOTHING WENT OUT').length,1);
+ turns=[{say:'Dana’s reply was already sent yesterday.'}];await hand('Send it to Kim.');await until(()=>told().some(x=>x.includes('already sent yesterday')));await speak('assistant','Dana’s reply was already sent yesterday.');await page.evaluate(()=>talk.saying.then(()=>0));assert.equal(told().filter(x=>x==='NOTHING WENT OUT').length,1);
 
  // Said while a send waits: a no anywhere in an ordinary sentence cancels, in every language; what only sounds like one doesn't
  const wrong=await page.evaluate(([yes,no,other,early])=>[...yes.filter(x=>!talkStops(x)),...no.filter(x=>talkStops(x)),...other.filter(x=>talkStops(x,true,true)),...early.filter(x=>!talkStops(x,false)),
