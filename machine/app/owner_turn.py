@@ -1,10 +1,12 @@
 """One message of the owner's to The Machine, where nobody else reads along: Chat (machine/app/main_chat.py), its Telegram bot
 (machine/app/telegram_chat.py) and its private chat in Slack while that is part of Chat (machine/app/bot.py, bot_in_chat). What it is and its answer come from one tool loop (machine/owner_tools.py); work is New to-do and Do it,
 with the to-do's own rules for everything that goes out. Each place keeps its own lines and says what came of it."""
+import functools
 import hashlib
 
 import i18n
 from machine import chat_files, owner_tools
+from machine.app import which_todo
 from machine.bot import run
 import timeutil
 
@@ -32,17 +34,19 @@ def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), file
     asked, told = run.verdict_lines(card, waits, thread=False)
     told = [*told, *lines, 'With is "work" or "more", reply with ' + ('these keys' if keys else 'that key') + ' only: no calls and no answer. '
             'With "none", add what you say back as "answer", in a sentence.']
-    common = {'before': before, 'given': given, 'files': files, 'hand': True, 'alone': True, **more}
-    found = owner_tools.ask(app, surface, text or NO_WORDS, app.bot_turn, first=(asked + keys, told), **common)
+    turn = functools.partial(app.bot_turn, chat=True)
+    sure = which_todo.Sure(app, text, card, before) if app.chat_model_small() else None
+    common = {'before': before, 'given': given, 'files': files, 'hand': True, 'alone': True, 'sure': sure, **more}
+    found = owner_tools.ask(app, surface, text or NO_WORDS, turn, first=(asked + keys, told), **common)
     if found.get('error'):
         return {'problem': found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.')}
     first = found.get('first') or found
-    if first.get('is') in ('work', 'more'):
+    if first.get('is') == 'work' or first.get('is') == 'more' and not (sure and not sure.goes_on()):
         return {**first, 'work': card if first['is'] == 'more' else None}
     if found.get('work_on'):
         return {**first, 'go': found['work_on']}
     if not found.get('answer'):  # the first reply said neither what it is nor an answer (small models): asked once more, without that question
-        found = owner_tools.ask(app, surface, text or NO_WORDS, app.bot_turn, **common)
+        found = owner_tools.ask(app, surface, text or NO_WORDS, turn, **common)
         if found.get('work_on'):
             return {**first, 'go': found['work_on']}
     return {**first, **found}

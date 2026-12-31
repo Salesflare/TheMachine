@@ -120,7 +120,7 @@
     "snooze": 3200,
     "phone": 1810,
     "phoneapp": 1380,
-    "slackbot": 800,
+    "slackbot": 1600,
     "photozoom": 1700,
     "pushask": 1100,
     "recipe": 1900,
@@ -186,7 +186,7 @@
     "subs": 3000,
     "talk": 25900,
     "voice": 5850,
-    "whatsnew": 7790,
+    "whatsnew": 7900,
     "trynext": 2150,
     "archive": 1700,
     "inboxclean": 4000

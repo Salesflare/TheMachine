@@ -69,7 +69,7 @@ When no answer comes, it says why: your model is slow to answer right now (try a
 Press `?` for **Keyboard shortcuts**, the full list for your computer.
 
 - Go to a page: `G` then `T` To-dos, `C` Calendar, `R` Routines, `P` People, `O` Organizations, `J` Projects, `F` Fleet, `L` Learning, `N` Connections, `,` Settings. `G` then `E` opens the message search results.
-- `N` adds a new to-do. `O` starts [Go through](cards.md). `T` starts Talk, or ends it while it's live. `J` and `K` (or `↓` and `↑`) move through a list, Enter opens.
+- `N` adds a new to-do. `O` starts [Go through](cards.md). `T` opens [Chat](main-chat.md). `J` and `K` (or `↓` and `↑`) move through a list, Enter opens.
 - On a to-do: `E` renames it, `S` snoozes it, `D` marks it done, `R` writes in its chat.
 - On the Calendar: `T` goes to today, `J` and `K` (or `→` and `←`) to the next or previous week or month. `A`, `W` and `M` switch to Agenda, Week and Month.
 - On a computer, `⌘B` on a Mac or `Ctrl B` on Windows and Linux folds the sidebar to icons and back.

@@ -28,8 +28,11 @@ from machine.fleet import network
 import model_service
 from machine.fleet import network_crypto as nc
 from machine.sources import reading as sources
+from seams import flag_off
 import timeutil
 from machine import work_removal
+
+setUpModule, tearDownModule = flag_off('main_chat')  # with Chat on: tests/test_main_chat_slack.py
 
 FLEET, OTHER_FLEET = 'fl_' + 'a' * 16, 'fl_' + 'b' * 16
 TEAM, ME, MATE, BOT = 'T0ACME0001', 'U0OWNER001', 'U0MATE0001', 'U0BOT00001'
@@ -1160,10 +1163,15 @@ class ConnectionsRow(unittest.TestCase):
         self.assertIsNone(self.row({self.WORK: {'kind': 'work', 'slack_bot': {'add': False, 'in': []}}}))
         self.assertIsNone(self.row({'fr_0123456789abcdef': {'kind': 'friends', 'slack_bot': {'add': True, 'in': ['Acme']}}}))
 
-    def test_where_it_answers_or_the_clouds_page_to_add_it(self):
+    def test_where_it_answers_or_the_fleet_to_add_it_for(self):
         self.assertEqual(self.row({self.WORK: {'kind': 'work', 'slack_bot': {'add': True, 'in': []}}}),
-                         {'in': [], 'add': f'https://app.themachine.computer/slack/bot?fleet={self.WORK}'})
+                         {'in': [], 'add': self.WORK, 'files': None})
         both = {self.WORK: {'kind': 'work', 'slack_bot': {'add': True, 'in': ['Acme', ' Acme ']}},
                 self.OTHER: {'kind': 'work', 'slack_bot': {'add': False, 'in': ['Bocorp', 3]}}}
-        self.assertEqual(self.row(both), {'in': ['Acme', 'Bocorp'], 'add': None})
+        self.assertEqual(self.row(both), {'in': ['Acme', 'Bocorp'], 'add': None, 'files': None})
+        both[self.WORK]['slack_bot']['files'] = ['Acme', 4]
+        self.assertEqual(self.row(both)['files'], {'fleet': self.WORK, 'in': ['Acme']})
+        self.assertIsNone(self.row(both, account=None)['files'])
+        both[self.WORK]['slack_bot']['add'] = False  # not theirs to allow
+        self.assertIsNone(self.row(both)['files'])
         self.assertIsNone(self.row({self.WORK: {'kind': 'work', 'slack_bot': {'add': True, 'in': []}}}, account=None))  # not linked to an account

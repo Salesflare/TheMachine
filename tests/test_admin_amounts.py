@@ -208,6 +208,7 @@ class Page(unittest.TestCase):
                     db.execute('DELETE FROM doc_passages')
 
     def test_and_the_reader_is_not_asked_when_it_reads_no_better(self):
+        self.app.config[papers.attachment_passages.AGAIN] = False
         for text in ('', 'Algemene voorwaarden'):
             event = self.without()
             with self.store.connect() as db:

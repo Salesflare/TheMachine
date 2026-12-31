@@ -26,6 +26,8 @@ top with a new id and the day it merges, then add its strings to the catalogs (s
 - service (optional): a source that must be connected for the morning's pick, or 'messages': any mailbox or chat app.
 - action (optional): {'label': the button, 'run': a command id of the dashboard's palette (dashboard/shell-keys.js
   ACTIONS, like 'go-routines'), or 'search' for Search}. tests/test_whats_new.py checks it exists.
+- app (optional): 'assistant' for something only the Android app that can be the phone's digital assistant has. The Machine can't
+  know that, so the page asks the phone (dashboard/shell-whats-new.js), and it takes no place from the others in a pick.
 - feature (optional): the id of a feature in Try next's catalog (machine/app/try_next.py CATALOG) this entry is about,
   so Try next leaves it out for someone who already uses that feature. Only entries with one join Try next.
 - art: the name of its picture in WN_ART (dashboard/shell-whats-new.js): a small drawing of the feature in the
@@ -48,8 +50,8 @@ MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT)
 ENTRIES = [
     {'id': 'main-chat', 'date': '2026-12-31', 'weight': 3, 'flag': 'main_chat', 'title': 'Chat for everything',
      'text': 'Ask me anything or tell me what to do, typed or out loud. It goes on where you left off, and nothing goes out without your OK.',
-     'art': 'chats'},
-    {'id': 'android-assistant', 'date': '2026-12-31', 'weight': 2, 'flag': 'android_assistant', 'title': 'Talk from any app on Android',
+     'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'chats'},
+    {'id': 'android-assistant', 'date': '2026-12-31', 'weight': 2, 'flag': 'android_assistant', 'app': 'assistant', 'title': 'Talk from any app on Android',
      'text': 'Pick The Machine as your phone’s digital assistant app in Settings, General. Then swipe in from a corner or hold the power button, and we talk.',
      'art': 'talk'},
     {'id': 'add-while-i-work', 'date': '2026-12-31', 'weight': 2, 'flag': 'steering', 'model': ('gpt-6.1-terra', 'gpt-6.2-sol'), 'title': 'Add something while I work',
@@ -729,7 +731,7 @@ MARK = 'whats_new'  # milestones: at = when a notice was last closed, detail = {
 
 PICK = 'whats_new_pick'  # milestones: at = when the morning's pick was made, detail = {"day": local day, "ids": [ids]}
 
-KEYS = {'id', 'date', 'weight', 'title', 'text', 'who', 'model', 'flag', 'service', 'action', 'art', 'shot', 'feature'}
+KEYS = {'id', 'date', 'weight', 'title', 'text', 'who', 'model', 'flag', 'service', 'action', 'art', 'shot', 'feature', 'app'}
 
 
 def _models(entry):
@@ -763,6 +765,8 @@ def problems(entry):
         found.append('weight: 1, 2 or 3')
     if entry.get('who') not in (None, 'team', 'own-ai', 'hosted', 'own-computer'):
         found.append("who: 'team', 'own-ai', 'hosted', 'own-computer', or left out")
+    if entry.get('app') not in (None, 'assistant'):
+        found.append("app: 'assistant', or left out")
     if 'model' in entry and not all(re.fullmatch(r'[a-z0-9][a-z0-9.-]*', str(m)) for m in _models(entry)):
         found.append("model: a model's id without its provider, like 'gpt-6.2-sol'")
     if 'flag' in entry and not re.fullmatch(r'[a-z][a-z0-9_]*', str(entry['flag'])):
@@ -865,7 +869,8 @@ def pick_step(db, current=None, entries=None, team=False, model=None, config=Non
     day = local.date().isoformat()
     if _detail(db, PICK)[1].get('day') == day:
         return None
-    ids = [e['id'] for e in candidates(db, current, entries, team, model, config)[:PICKED]]
+    pool = candidates(db, current, entries, team, model, config)
+    ids = [e['id'] for e in [e for e in pool if not e.get('app')][:PICKED] + [e for e in pool if e.get('app')]]
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)',
                (PICK, current.isoformat(), json.dumps({'day': day, 'ids': ids})))
     return ids
@@ -899,18 +904,20 @@ def view(db, current=None, entries=None, config=None):
         return None
     return {'entries': [{'id': e['id'], 'title': i18n.t(e['title']), 'text': i18n.t(e['text']), 'art': e.get('art'),
                          **({'shot': e['shot']} if e.get('shot') and i18n.language_name() == 'English' else {}),
+                         **({'app': e['app']} if e.get('app') else {}),
                          'action': {'label': i18n.t(e['action']['label']), 'run': e['action']['run']} if e.get('action') else None}
-                        for e in new[:PICKED]]}
+                        for e in new]}
 
 
-def mark_seen(db, current=None, entries=None, config=None):
-    """The notice was closed (Close or its button): what it showed counts as seen and never shows again, and nothing
+def mark_seen(db, current=None, entries=None, config=None, unshown=()):
+    """The notice was closed (Close or its button): what it showed (all but `unshown`, the ids this
+    device's app can't do) counts as seen and never shows again, and nothing
     more shows today. What wasn't picked stays in the pool. Nothing is written when nothing was due."""
     new = due(db, current, entries, config)
     if not new:
         return False
     current = current or dt.datetime.fromisoformat(now())
-    known = seen(db)[1] | {e['id'] for e in new[:PICKED]}
+    known = seen(db)[1] | {e['id'] for e in new if not (e.get('app') and e['id'] in unshown)}
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)',
                (MARK, current.isoformat(), json.dumps({'seen': sorted(known)})))
     return True
@@ -923,9 +930,9 @@ class WhatsNewStore:
         with self.connect() as db:
             return view(db, current, entries, config)
 
-    def whats_new_seen(self, current=None, entries=None, config=None):
+    def whats_new_seen(self, current=None, entries=None, config=None, unshown=()):
         with self.connect() as db:
-            mark_seen(db, current, entries, config)
+            mark_seen(db, current, entries, config, unshown)
         return {'whats_new': None}
 
     def whats_new_pick(self, current=None, entries=None, team=False, model=None, config=None):
