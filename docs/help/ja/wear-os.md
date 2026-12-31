@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 477407855b037f3b
+translated: f7ad1094cf054df8
 ---
 Wear OSのコンパニオンアプリは、Google Playの[The Machine for Android](mobile-app.md)に付属しています（Wear OS 4以降）。ペアリング済みのAndroidスマートフォンでのログインを使うため、ウォッチとの別のペアリングやログインは必要ありません。
 
@@ -39,11 +39,13 @@ Wear OSのコンパニオンアプリは、Google Playの[The Machine for Androi
 
 ## 手首でリアルタイムに話す
 
-メイン画面の**トーク**または**トーク**タイルをタップするか、長押しアシスタントに別の質問をすると、サイドバーのトークが始まります。**確認待ち**を順に確認し、下書きを読み上げたり編集したり、スヌーズしたり、完了にしたり、ToDoを追加したりできます。また、人物、プロジェクト、会議、約束を調べたり、以前の会話を参照したり、「実行」や「バグを報告して」に対応したりします。[ライブで会話する](talk-live.md#on-your-watch)をご覧ください。
+メイン画面または**会話**タイルで**会話**をタップするか、長押しアシスタントに別の質問をすると、[チャット](main-chat.md#talk-with-it)と同じ会話が始まります。
+
+**確認待ち**を順番に確認し、下書きを読み上げて編集したり、スヌーズしたり、完了にしたり、ToDoを追加したりできます。人物、プロジェクト、会議、約束を調べたり、以前の会話を思い出したり、「実行」や「バグを報告」にも対応しています。[ライブで会話する](talk-live.md#on-your-watch)をご覧ください。
 
 別のアプリからThe Machineを開いた場合は、**トーク**をタップするまで待機します。
 
-ウォッチでToDoを開いて**トーク**をタップすると、そのToDoだけについて話せます（最長10分）。サイドバーのトークは最長30分で、終了1分前からカウントダウンします。
+ウォッチでToDoを開いて**会話**をタップすると、そのToDoだけについて話せます（最長10分）。すべてについて話す場合は最長30分で、最後の1分間はカウントダウンが表示されます。
 
 音声にはウォッチのマイクとスピーカーを使います。接続済みのBluetoothイヤホンがある場合は、そちらを使い、ペアリング済みのAndroidスマートフォン経由で音声をストリーミングします。話しかけると、再生中の音声に割り込めます。ウォッチのマイクがオンになるのは、ミュートされていない**会話中**の間だけです。音声が保存されることはありません。アクティビティが進行中なら、画面が消えてもトークは続きます。「さようなら」と言うと終了します。
 

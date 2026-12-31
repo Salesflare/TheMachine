@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 477407855b037f3b
+translated: f7ad1094cf054df8
 ---
 Wear OS配套应用随[The Machine安卓版](mobile-app.md)一起在Google Play提供（Wear OS 4及更高版本）。它通过已配对的Android手机使用现有登录状态，无需在手表上单独配对或登录。
 
@@ -39,11 +39,13 @@ Wear OS配套应用随[The Machine安卓版](mobile-app.md)一起在Google Play�
 
 ## 在手腕上实时交谈
 
-点击主屏幕或**交谈**磁贴上的**交谈**，或者向长按启动的助理询问其他问题，即可启动完整的侧边栏交谈。它会逐条处理“**待你处理**”中的内容，朗读并修改草稿、稍后处理待办、将待办标记为已完成、添加待办、查找联系人、项目、会议和承诺、记住之前的对话，并支持“执行”和“报告错误”。请参阅[实时对话](talk-live.md#on-your-watch)。
+点击主屏幕上的**对话**按钮或**对话**磁贴，也可以向长按启动的数字助理提出其他问题，开始与[聊天](main-chat.md#talk-with-it)中相同的语音对话。
+
+它会逐项处理“**待你处理**”中的内容，朗读和修改草稿、推迟待办、标记为已完成、添加待办、查询人员、项目、会议和承诺、记住之前的对话，还支持“执行”和“报告错误”。请参阅[实时对话](talk-live.md#on-your-watch)。
 
 其他应用打开The Machine时，交谈会等待你点击**交谈**。
 
-在手表上打开任意待办，再点击**交谈**，即可只围绕这条待办交谈（最多10分钟；侧边栏交谈最长30分钟，并会在最后一分钟倒计时）。
+在手表上打开任意待办并点击**对话**，即可只围绕该待办进行对话（最长10分钟；围绕所有内容的对话最长30分钟，最后一分钟会倒计时）。
 
 音频通过手表的麦克风和扬声器播放；如果连接了蓝牙耳机，则使用耳机。音频会通过已配对的Android手机传输。你可以直接插话打断。只有在**实时**且未静音时，手表麦克风才会开启，音频绝不会被保存。即使屏幕关闭，持续活动也会让交谈继续；说再见即可结束。
 

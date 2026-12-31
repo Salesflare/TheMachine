@@ -5,11 +5,11 @@ summary: 与The Machine持续聊天，询问任何问题或交办工作，涵盖
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: d3ae1f8fea4fbd19
+translated: 50055776d148da98
 ---
 ## 打开聊天
 
-在菜单中选择**聊天**。手机和电脑上都会打开上次离开时的对话。试用期间，此功能不可用；没有它时，可以使用[待办专属聊天](card-chat.md)或**搜索或提问**。
+在菜单中点击**聊天**。手机和电脑上都会从你上次离开的地方继续。要只聊某条待办，请使用[它专属的聊天](card-chat.md)。
 
 ## 可以问什么
 
@@ -33,7 +33,7 @@ translated: d3ae1f8fea4fbd19
 - 之前通过**对话**说过的内容会显示在聊天顶部。
 - 你可以同时查看其他页面：状态栏会留在底部，点击**聊天**即可返回。点击**结束**只会结束语音对话，不会结束聊天。
 
-没有波形图标？你的Machine暂不支持语音。输入和麦克风的使用方式不变。
+没有波形图标？你的Machine目前还没有语音功能。打字和麦克风输入仍可照常使用，即使当月的语音对话分钟数用完也一样。
 
 ## 也可以在Telegram和Slack中聊天
 

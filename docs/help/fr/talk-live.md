@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: f80f203309265b6e
+translated: 092e0efa9e3678bc
 ---
 ## Lancer une conversation
 
@@ -20,13 +20,11 @@ La barre contient les options **Couper le micro** et **Terminer**. Dites au revo
 
 ## Parcourir toutes vos tâches à l’oral
 
-Si votre menu affiche **Chat** plutôt que **Parler**, touchez l’onde à cet endroit. Cela fonctionne de la même façon, et vos échanges sont conservés dans [Chat](main-chat.md#talk-with-it).
+Ouvrez [Chat](main-chat.md#talk-with-it) dans le menu et touchez l’onde dans la zone de message. The Machine indique combien de tâches vous attendent, puis s’occupe une à une de celles de **Pour vous**, dans l’ordre de votre liste. Elle vous prévient lorsqu’une tâche marquée **En préparation…** est prête.
 
-Touchez **Parler** dans la barre latérale, ou dans le menu sur un téléphone. The Machine vous indique le nombre de tâches en attente, puis parcourt les tâches de **Pour vous** une par une, dans l’ordre affiché dans votre liste. Elle vous prévient quand une tâche marquée **En préparation…** est prête.
+Tout ce que vous dites, vous et The Machine, apparaît dans **Chat** et y reste. La tâche concernée s’affiche sous forme de carte avec son brouillon.
 
-La conversation a sa propre page : la tâche en cours s’affiche en haut, avec son brouillon et l’option **Ouvrir le chat**. Pendant que votre Machine s’occupe de cette tâche, le robot le montre en bas, avec l’action en cours juste en dessous, par exemple « Rédaction du brouillon ».
-
-Demandez-lui de lire un brouillon ou de le modifier, de mettre la tâche en attente, de la marquer comme faite ou de passer à la suivante. Ce que vous dites au sujet d’une tâche est ajouté à son chat. Elle mentionne les nouvelles tâches lors d’une pause. Dites « ajoute une tâche pour… » pour en ajouter une sans perdre votre place.
+Demandez-lui de lire un brouillon, de le modifier, de le mettre en attente, de le marquer comme fait ou de passer à la tâche suivante. Le chat de la tâche indique seulement que vous en avez parlé. Elle signale les nouvelles tâches pendant une pause. Dites « ajoute une tâche à… » pour en ajouter une sans perdre où vous en êtes.
 
 Lors du nettoyage des spams ou des newsletters, elle décrit chaque e-mail en quelques mots et vous demande quoi faire. Répondez comme à une personne : « tout est du spam », « garde le deuxième » ou « passe » pour le laisser de côté. Elle vous relit vos choix et ne les enregistre qu’après un oui clair, comme le fait **Enregistrer les choix**. Rien ne change dans la tâche avant cela.
 
@@ -34,15 +32,15 @@ Pour une étape qu’elle ne peut pas effectuer à l’oral, comme Garder ou Ann
 
 Posez une question sur une personne, une organisation, un projet, une réunion ou une promesse. Elle fait une recherche et vous montre le résultat. Elle peut lire ce qui précède et suit un message, ou répertorier les messages selon leur expéditeur et leur date. Elle peut aussi écarter, renommer ou rouvrir des tâches, y compris celles qui sont dans **Fait / écarté**. Pour toute autre demande, elle transmet la question au chat d’une nouvelle tâche et vous donne la réponse.
 
-Elle se souvient de vos conversations précédentes. Demandez « qu’est-ce que j’ai décidé pour le séminaire ? » et elle vous le dira, avec la date à laquelle vous l’avez dit. Cette fonction est disponible uniquement avec **Parler** dans la barre latérale.
+Elle se souvient de vos conversations précédentes. Demandez-lui : « Qu’est-ce que j’avais décidé pour le séminaire d’équipe ? » Elle vous répond et vous indique quand vous l’avez dit. Seule la fonction **Parler** dans **Chat** le permet.
 
-Vous pouvez utiliser d’autres pages en attendant : la barre reste en bas et **Parler** vous ramène à la conversation. Celle-ci dure jusqu’à 30 minutes. Elle continue en arrière-plan sur ordinateur et sur Android. Sur iPhone, elle s’arrête quand l’application n’est plus à l’écran.
+Vous pouvez ouvrir d’autres pages pendant ce temps : la barre reste en bas, et **Chat** vous ramène à la conversation. Elle dure jusqu’à 30 minutes. Elle continue en arrière-plan sur ordinateur et sur Android. Sur iPhone, elle s’arrête dès que l’application n’est plus à l’écran.
 
 Actualiser ou fermer la page met fin à la conversation. Si elle est toujours ouverte sur un autre appareil, choisissez **L’arrêter et commencer ici**.
 
 ## Sur votre montre
 
-Sur une montre Wear OS associée, **Parler** sur l’écran principal, la tuile **Parler** ou le bouton d’assistant de la montre maintenu enfoncé (après ses [réponses instantanées](wear-os.md#instant-answers)) lance la conversation complète de la barre latérale. Elle parcourt les tâches de **Pour vous** une par une, traite les brouillons, les recherches et les conversations précédentes, exécute les demandes « fais-le » et « signale un bug ». En ouvrant une tâche sur la montre, vous pouvez aussi choisir **Parler** pour cette tâche uniquement.
+Sur une montre Wear OS associée, **Parler** depuis l’écran principal, la tuile **Parler** ou le bouton de l’assistant activé par un appui long (après ses [réponses instantanées](wear-os.md#instant-answers)) lance la même conversation : elle parcourt les tâches de **Pour vous** une à une et peut traiter les brouillons, faire des recherches, reprendre les échanges précédents, « faire » et « signaler un bug ». Ouvrir une tâche sur la montre propose aussi **Parler**, pour cette tâche uniquement.
 
 Le son passe par le micro et le haut-parleur de la montre, ou par les écouteurs Bluetooth connectés, le cas échéant. La session en direct se déroule dans l’application du téléphone associé. Si le téléphone n’est pas connecté, la montre affiche **Téléphone non connecté** et ne démarre pas.
 

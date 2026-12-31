@@ -5,11 +5,11 @@ summary: Ein fortlaufender Chat mit The Machine, in dem du alles fragen oder Auf
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: d3ae1f8fea4fbd19
+translated: 50055776d148da98
 ---
 ## Öffnen
 
-Wähle im Menü **Chat** aus. Der Chat öffnet sich dort, wo du aufgehört hast, auf deinem Handy und deinem Computer. Während der Testphase ist er deaktiviert. Ohne ihn kannst du den [Chat einer Aufgabe](card-chat.md) oder **Suchen oder fragen** nutzen.
+Wähle im Menü **Chat** aus. Der Chat öffnet sich dort, wo du zuletzt aufgehört hast, auf deinem Handy und Computer. Wenn du nur über eine Aufgabe sprechen möchtest, nutze [ihren eigenen Chat](card-chat.md).
 
 ## Was du fragen kannst
 
@@ -33,7 +33,7 @@ Tippe im Nachrichtenfeld auf die Welle und erlaube den Mikrofonzugriff, falls du
 - Was du zuvor in **Sprechen** gesagt hast, steht ganz oben.
 - Du kannst währenddessen andere Seiten öffnen: Die Leiste bleibt unten, und **Chat** bringt dich zurück. **Beenden** stoppt die Spracheingabe, nicht den Chat.
 
-Keine Welle zu sehen? Deine Machine kann noch nicht sprechen. Tippen und das Mikrofon funktionieren genauso.
+Keine Welle? Deine Machine kann noch nicht sprechen. Tippen und Mikrofon funktionieren genauso, auch wenn die Minuten für **Sprechen** in diesem Monat aufgebraucht sind.
 
 ## Auch in Telegram und Slack
 

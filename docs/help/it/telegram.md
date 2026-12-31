@@ -5,7 +5,7 @@ summary: Ricevi le tue attività su Telegram con gli stessi pulsanti della dashb
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: e6b5df690aa470d9
+translated: a9cfd011b3c5c79d
 ---
 ## Cosa fa
 
@@ -66,7 +66,7 @@ Nel bot di The Machine o nel tuo, scrivi o di’ quello che vuoi sapere: «Cosa 
 - Il lavoro diventa un’attività e inizia subito: «Scrivi a Sam che venerdì va bene». La risposta ti arriva su Telegram. Non viene inviato nulla senza il tuo OK.
 - Foto e file: inviane uno insieme alla domanda oppure inoltra un messaggio e spiega cosa vuoi farne.
 - Se la tua Machine si sta riavviando o Telegram non funziona, riceverai la risposta quando sarà di nuovo disponibile. Se la risposta si interrompe durante l’invio, la tua Machine ti avvisa che potrebbe non esserti arrivata.
-- Per continuare, scrivi e basta. Ricorda gli ultimi messaggi per una settimana oppure, con [Chat](main-chat.md) attiva, finché mantieni la chat nell’app. Invia /new per ricominciare.
+- Per continuare, basta scrivere. È la stessa conversazione di [Chat](main-chat.md) nell’app, che resta lì finché non la elimini. Invia /new per ricominciare.
 
 Ecco cosa puoi chiedere, con alcuni esempi: [Fai domande a The Machine su Slack e Telegram](ask-in-chat.md).
 

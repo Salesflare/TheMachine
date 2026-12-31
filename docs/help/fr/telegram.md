@@ -5,7 +5,7 @@ summary: Recevez vos tâches dans Telegram avec les mêmes boutons que dans le t
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: e6b5df690aa470d9
+translated: a9cfd011b3c5c79d
 ---
 ## Fonctionnement
 
@@ -66,7 +66,7 @@ Dans le bot de The Machine ou dans le vôtre, écrivez ou dites ce que vous voul
 - Une demande de travail devient une tâche et est lancée immédiatement : « Écris à Sam que vendredi me convient. » Le résultat vous est envoyé dans Telegram. Rien n’est envoyé sans votre accord.
 - Photos et fichiers : envoyez-en un avec votre question, ou transférez un message en précisant quoi en faire.
 - Si votre Machine redémarre ou si Telegram est en panne, vous recevrez la réponse quand tout sera de nouveau disponible. Si elle a été tronquée pendant l’envoi, votre Machine vous indique qu’elle ne vous est peut-être pas parvenue.
-- Pour continuer, écrivez simplement. The Machine garde en mémoire les derniers messages pendant une semaine, ou, si le [Chat](main-chat.md) est activé, tant que vous gardez la conversation dans l’application. Envoyez /new pour recommencer.
+- Pour continuer, écrivez simplement. C’est la même conversation que dans [Chat](main-chat.md), dans l’application, conservée jusqu’à ce que vous la supprimiez. Envoyez /new pour recommencer.
 
 Exemples de questions : [Demander à The Machine dans Slack et Telegram](ask-in-chat.md).
 

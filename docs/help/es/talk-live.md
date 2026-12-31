@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: f80f203309265b6e
+translated: 092e0efa9e3678bc
 ---
 ## Inicia una conversación
 
@@ -20,13 +20,11 @@ La barra tiene **Silenciar** y **Terminar**. Di adiós y la conversación termin
 
 ## Habla sobre todas tus tareas
 
-Si en el menú aparece **Chat** en lugar de **Hablar**, toca allí la onda. Lo hace igual y guarda en [Chat](main-chat.md#talk-with-it) todo lo que digáis.
+Abre [Chat](main-chat.md#talk-with-it) desde el menú y toca la onda del cuadro de mensaje. The Machine te dice cuántas tareas tienes pendientes y va haciendo las de **Para ti** una por una, en el orden en que aparecen en tu lista. Te avisa cuando una tarea que aparece como **Preparando…** está lista.
 
-Toca **Hablar** en la barra lateral (en el menú, si estás en un móvil). The Machine te dice cuántas tareas hay pendientes y va repasando una por una las que están en **Para ti**, en el orden en que aparecen en tu lista. Te avisa cuando una tarea que está **Preparando…** está lista.
+Lo que decís los dos aparece en Chat y se queda ahí. La tarea de la que estáis hablando aparece en una tarjeta con su borrador.
 
-Hablar tiene su propia página: la tarea en la que está aparece arriba, con su borrador y **Abrir el chat**. Mientras tu Machine trabaja en esa tarea, el robot la muestra abajo y, debajo, indica lo que está haciendo, como «Escribiendo el borrador».
-
-Pídele que lea o cambie un borrador, que posponga la tarea, que la marque como hecha o que pase a la siguiente. Lo que digas sobre una tarea se añade a su chat. Menciona las tareas nuevas cuando haya una pausa. Di «añade una tarea para...» para añadir una sin perder el hilo.
+Pídele que lea un borrador, lo cambie, posponga la tarea, la marque como hecha o pase a la siguiente. En el chat de esa tarea solo aparece que habéis hablado de ella. Cuando hay una pausa, te avisa de las tareas nuevas. Di «añade una tarea a...» para añadir una sin perder el hilo.
 
 Al limpiar spam o boletines, te dice en pocas palabras de qué trata cada correo y te pregunta qué quieres hacer. Responde como lo harías con una persona: «todo es spam», «quédate con el segundo» o «saltar» para dejarlo. Te repite tus elecciones y solo las guarda cuando das un sí claro, por ejemplo, **Guardar elección**. La tarea no cambia antes de eso.
 
@@ -34,15 +32,15 @@ Si hay un paso que no puede hacer por voz, como Mantener o Cancelar en las suscr
 
 Pregunta por una persona, organización, proyecto, reunión o promesa, y lo buscará y te lo mostrará. Puede leer lo que aparece justo antes y después de un mensaje, o enumerar los mensajes por remitente y fecha. También puede descartar, cambiar el nombre o volver a abrir tareas, incluso las que están en **Hecho / descartado**. Si le preguntas otra cosa, pasa la pregunta al chat de una tarea nueva y te da la respuesta.
 
-Recuerda tus conversaciones anteriores con ella. Pregunta «¿qué decidí sobre la reunión fuera de la oficina?» y te lo dirá, junto con cuándo lo dijiste. Solo Hablar en la barra lateral puede hacerlo.
+Recuerda las conversaciones anteriores. Pregunta «¿qué decidí sobre el encuentro del equipo?» y te lo dirá, junto con cuándo lo dijiste. Solo funciona con Hablar en Chat.
 
-Mientras tanto, puedes usar otras páginas: la barra permanece abajo y **Hablar** te lleva de vuelta. Esta conversación puede durar hasta 30 minutos. Sigue funcionando en segundo plano en ordenadores y Android. En iPhone, se detiene cuando la aplicación deja de estar en pantalla.
+Mientras tanto, puedes ir a otras páginas: la barra se queda abajo y **Chat** te lleva de vuelta. La conversación puede durar hasta 30 minutos. En ordenadores y Android, sigue en segundo plano. En iPhone, se detiene cuando sales de la app.
 
 Si vuelves a cargar o cierras la página, Hablar termina. Si sigue abierto en otro dispositivo, elige **Terminarlo y empezar aquí**.
 
 ## En tu reloj
 
-En un reloj Wear OS vinculado, **Hablar** en la pantalla principal, el mosaico **Hablar** o el botón del asistente del reloj, que se activa manteniéndolo pulsado (después de sus [respuestas instantáneas](wear-os.md#instant-answers)), inicia Hablar de la barra lateral completa: recorre las tareas de **Para ti** una por una y se ocupa de borradores, consultas, conversaciones anteriores, «hazlo» e «informar de un error». Al abrir una tarea en el reloj, también aparece la opción **Hablar** solo para esa tarea.
+En un reloj Wear OS vinculado, puedes iniciar la misma conversación con **Hablar** en la pantalla principal, el mosaico **Hablar** o el botón del asistente del reloj, al mantenerlo pulsado (después de sus [respuestas instantáneas](wear-os.md#instant-answers)). La conversación va pasando por las tareas de **Para ti** una por una y puede gestionar borradores, búsquedas, conversaciones anteriores, «hazlo» e «informar de un error». Si abres una tarea en el reloj, también puedes tocar **Hablar** para hablar solo de esa tarea.
 
 El audio usa el micrófono y el altavoz del reloj o, si hay unos conectados, los auriculares Bluetooth. La sesión en directo se ejecuta en la aplicación del móvil vinculado. Si el móvil no está conectado, el reloj muestra **Teléfono no conectado** y no inicia la sesión.
 

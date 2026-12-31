@@ -5,7 +5,7 @@ summary: Greif über die Tastatur auf alles im Dashboard zu: die Palette, Tasten
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 69c8083e71e8778f
+translated: e90bebac0d038a2b
 ---
 ## Die Palette
 
@@ -70,7 +70,7 @@ Wenn keine Antwort kommt, sagt die KI warum: Dein Modell antwortet gerade langsa
 Drücke `?`, um **Tastenkürzel** mit der vollständigen Liste für deinen Computer zu öffnen.
 
 - Eine Seite öffnen: `G`, dann `T` für Aufgaben, `C` für Kalender, `R` für Routinen, `P` für Personen, `O` für Organisationen, `J` für Projekte, `F` für Fleet, `L` für Erkenntnisse, `N` für Verbindungen, `,` für Einstellungen. Mit `G` und dann `E` öffnest du die Suchergebnisse für Nachrichten.
-- `N` fügt eine neue Aufgabe hinzu. `O` startet [Durchgehen](cards.md). `T` startet Talk oder beendet es, wenn es gerade läuft. Mit `J` und `K` (oder `↓` und `↑`) navigierst du durch eine Liste. Enter öffnet den ausgewählten Eintrag.
+- `N` fügt eine neue Aufgabe hinzu. Mit `O` startest du [Durchgehen](cards.md). `T` öffnet den [Chat](main-chat.md). Mit `J` und `K` (oder `↓` und `↑`) gehst du eine Liste durch. Enter öffnet den Eintrag.
 - Bei einer Aufgabe: Mit `E` benennst du sie um, mit `S` stellst du sie zurück, mit `D` markierst du sie als erledigt und mit `R` schreibst du in ihren Chat.
 - Im Kalender: `T` springt zu heute, `J` und `K` (oder `→` und `←`) zum nächsten oder vorherigen Monat beziehungsweise zur nächsten oder vorherigen Woche. Mit `A`, `W` und `M` wechselst du zu Agenda, Woche und Monat.
 - Am Computer klappst du mit `⌘B` auf dem Mac oder `Ctrl B` unter Windows und Linux die Seitenleiste auf Symbole ein und wieder aus.
