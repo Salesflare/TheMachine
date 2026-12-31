@@ -3,9 +3,11 @@ import datetime as dt
 import json
 import time
 import unittest
+from unittest import mock
 
 from machine import chat
 from machine.app import telegram_chat
+from machine.delivery import deliver
 from machine.store import main_chat as lines
 import test_main_chat
 import test_telegram_chat
@@ -96,6 +98,22 @@ class InTelegram(test_telegram_chat.Chat):
             said = json.dumps(self.app.card_chat_service(db, sid)[0])
         self.assertIn('Now for twelve, as you asked in Chat', said)
         self.assertNotIn('Robin joins', said)
+
+    def test_what_was_asked_for_there_is_told_there_and_not_by_a_push_too(self):
+        for on, pushes in ((True, 0), (False, 1)):
+            self.app.config['main_chat'] = on
+            self.replies = [{'is': 'work'}]
+            self.write({'text': f'Find a room for ten {on}'})
+            sid = self.kept()[-1][2]
+            with self.store.connect() as db:
+                db.execute("UPDATE suggestions SET status='prepared',body='Found: the made-up hall' WHERE id=?", (sid,))
+                db.execute('DELETE FROM deliveries')
+                db.execute("INSERT INTO deliveries(suggestion_id,status,reminder,previous_message_ids,updated_at) VALUES(?,'queued',1,'[]',?)", (sid, deliver.now()))
+            before = len(self.sent('sendMessage'))
+            with mock.patch.object(deliver.notify, 'allowed', return_value=True), mock.patch.object(deliver.notify, 'calm_reason', return_value=None), \
+                    mock.patch.object(deliver.notify, 'active', return_value=False), mock.patch.object(deliver, 'push_notify') as push:
+                deliver.deliver_one(self.store, self.app.config)
+            self.assertEqual((len(self.sent('sendMessage')) - before, push.call_count), (1, pushes))
 
     def test_a_forwarded_message_and_what_goes_wrong_are_lines_too(self):
         self.write({'text': 'Dinner moved to eight', 'forward_origin': {'type': 'hidden_user', 'sender_user_name': 'Kim'}})

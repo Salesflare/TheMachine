@@ -21,7 +21,8 @@ chat was last about. When another one fits too, it asks.
 
 With The Machine's Telegram bot on, what the owner writes there is a line of the same conversation (`via`: `telegram`), so either place goes on from the
 other. The app shows those lines with a small Telegram mark. Telegram shows only what was said there, and an answer goes only where the question was asked.
-The result of a to-do that was started in Telegram goes there as that to-do's own message, and is a line in the app: one notification.
+The result of a to-do that was started in Telegram goes there as that to-do's own message, and is a line in the app. That message is the one notification: no push goes with it (`deliver_one`), and with the app open
+it makes no sound.
 `telegram_said` then only keeps a message until its answer went; after that, which to-do it was about, for a week. /new starts over in both places
 and deletes nothing.
 
