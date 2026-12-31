@@ -371,13 +371,13 @@ class ReadAgain(Base):
             found = self.app.pdf_again_counts('pdf_again_counts', {})
         return found
 
-    def test_off_until_the_setting_is_on_and_the_count_says_what_it_comes_to(self):
+    def test_nothing_while_the_setting_is_off_and_the_count_says_what_it_comes_to(self):
         for i in range(4):
             self.email(f'm{i}', f'Invoice {i}', (f'Invoice{i}.pdf', 'application/pdf', PDF + b' ' * i))
         self.email('two', 'Offer', ('Terms.docx', DOCX, WORD), ('Offer.pdf', 'application/pdf', PDF + b' ' * 9))
         self.email('old', 'Old', ('Old.pdf', 'application/pdf', PDF), at=(timeutil.clock() - dt.timedelta(days=ap.AGAIN_DAYS + 5)).isoformat())
         self.older()
-        self.app.config.pop(ap.AGAIN)
+        self.app.config[ap.AGAIN] = False
         with self.store.connect() as db:
             before = [tuple(r) for r in db.execute('SELECT * FROM attachment_scan UNION ALL SELECT event_id,held FROM attachment_files')]
         with patch.object(ap, 'WINDOW', 2):

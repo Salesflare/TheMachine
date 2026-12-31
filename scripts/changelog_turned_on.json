@@ -2,6 +2,15 @@
  "turned_on": [
   {
    "date": "2026-12-31",
+   "flag": "pdf_again",
+   "who": "everyone",
+   "line": "Tickets, invoices and other PDFs that couldn’t be read before are read once more, up to 18 months back",
+   "refs": [
+    "o4009"
+   ]
+  },
+  {
+   "date": "2026-12-31",
    "flag": "android_assistant",
    "who": "everyone",
    "line": "Pick The Machine as your Android phone’s digital assistant app, then swipe in from a corner or hold the power button to talk",
