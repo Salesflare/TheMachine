@@ -51,7 +51,7 @@ try{
    assert.ok(phone?acts.y>=say.y+say.height:acts.x>=say.x+say.width,'the choice beside or under what it is about');
    await box.getByRole('button',{name:'Stop checking'}).click();await box.getByText('No longer checked').waitFor();
    await box.getByRole('button',{name:'Undo'}).click();await box.getByRole('button',{name:'Keep checking'}).waitFor();
-   await box.getByRole('button',{name:'Not needed'}).click();await box.getByText('Not needed').waitFor();
+   await box.getByRole('button',{name:'Not needed'}).click();await box.locator('small[role=status]',{hasText:'Not needed'}).waitFor();  // the button had that name too
    assert.deepEqual(calls.filter(c=>c[0]==='recap_decide').map(c=>c[1]),['filter','undo','drop']);
    await box.locator('a',{hasText:'Northwind'}).click();await page.locator('#calendar:not([hidden])').waitFor();
    await tapped();assert.deepEqual(calls.filter(c=>c[0]==='recap_tap'),[['recap_tap','meeting']]);
