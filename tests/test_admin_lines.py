@@ -659,12 +659,13 @@ class Lines(unittest.TestCase):
         self.assertEqual([v for v in self.months() if v != '0.00'], ['12.00'] * 7)
 
     def test_two_invoices_a_month_paid_later_are_still_a_sum(self):
+        late = self.day().day > 25  # last month's are a period and a half old by the 31st, and the line is rightly gone: then this month has its own
         for m in range(4, 0, -1):
-            self.invoice((m, 12), f'30{m}.00', f'A-700{m}')
-            self.invoice((m, 15), f'4{m}.50', f'B-700{m}')
+            self.invoice((m - late, 12), f'30{m}.00', f'A-700{m}')
+            self.invoice((m - late, 15), f'4{m}.50', f'B-700{m}')
             if m > 1:
-                self.receipt((m - 1, 3), f'30{m}.00')
-                self.receipt((m - 1, 4), f'4{m}.50')
+                self.receipt((m - 1 - late, 3), f'30{m}.00')
+                self.receipt((m - 1 - late, 4), f'4{m}.50')
         self.read()
         (row,) = self.subs()['rows']
         self.assertEqual((row['price'], row['before']['price'], len(row['charges'])), ('342.50', '344.50', 6))
