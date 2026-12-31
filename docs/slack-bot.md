@@ -21,12 +21,19 @@ worked.
 ## Adding it
 
 The owner or an admin of a Work Fleet adds the bot to a workspace, in the Fleet's settings on the account pages or from
-**Connections**, **Chat**: the row **The Machine in Slack** sits right after the Slack cards. Its **Add to Slack** opens
-the cloud's page for it (`/slack/bot` on the Account page's host) in the browser; Slack's consent and the bot's token
-stay there. Once it is in a workspace, the row says where, for everyone in that Fleet.
+**Connections**, **Chat**: the row **The Machine in Slack** sits right after the Slack cards. Its **Add to Slack** goes
+straight to Slack's own page, and Slack's answer comes back to that row, which says where it was added. The Machine asks
+the cloud for a one-time link for it, signed with its own key (`fleet_slack_add`, `machine/bot/adding.py`); the cloud
+checks who opens it, and Slack's consent and the bot's token stay there. In the phone app that is the phone's sign-in
+sheet, from the desktop app the browser, and both lead back into the app (`#connect=slack_bot`). With a cloud that can't
+do this yet, the button opens its page for it (`/slack/bot` on the Account page's host). Once it is in a workspace, the
+row says where, for everyone in that Fleet.
 
-The row comes from the Fleet's directory (`slack_bot`: whether this person may add it, and the workspaces where it
-answers; `machine/bot/__init__.py` `connection`), and shows only while `slack_bot` is on here and the cloud says it is on
+Where it can't read files yet, the row says so to an owner or admin, with **Allow files**: the same way, for that
+workspace. Once it can, the row says nothing about it.
+
+The row comes from the Fleet's directory (`slack_bot`: whether this person may add it, the workspaces where it
+answers, and those where it can't read files yet; `machine/bot/__init__.py` `connection`), and shows only while `slack_bot` is on here and the cloud says it is on
 for this person.
 
 ## What a message becomes

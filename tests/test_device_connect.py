@@ -13,9 +13,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from machine.bot import adding
 from machine.fleet import core as fleet
 from machine.fleet import network
 from machine.fleet import network_crypto as nc
+from machine.owner_error import OwnerError
 import onboarding
 from test_intercom_replies import Fake, REPLY
 from test_connectors import FOR_ONBOARDING
@@ -136,6 +138,42 @@ class Start(unittest.TestCase):
         f.relay.private = None
         with self.assertRaises(ValueError):
             f.connect_start('intercom')
+        self.assertEqual(f.relay.calls, [])
+
+
+class AddToSlack(unittest.TestCase):
+    """The Machine in Slack, added from Connections (machine/bot/adding.py)."""
+    FLEET, PAGE = 'fl_0123456789abcdef', 'https://app.themachine.computer/slack/bot?fleet=fl_0123456789abcdef'
+
+    def start(self, f, **how):
+        config = {'slack_bot': True, 'manage_url': 'https://app.themachine.computer/setup'}
+        return adding.start(f, config, self.FLEET, **how)['url']
+
+    def test_the_fleet_and_the_desktop_app_are_signed_too_and_nothing_waits_here(self):
+        f = fleet_with(self, [])
+        self.assertEqual(self.start(f, files=True, desktop=True), f.relay.start_url)
+        [(_, path, body)] = f.relay.calls
+        self.assertEqual((path, body['source'], body['another'], body['fleet'], body['desktop']), ('/connect-start', 'slack_bot', True, self.FLEET, True))
+        # as the control plane checks it (device_connect.start_message)
+        message = fleet.START_PREFIX + json.dumps({k: v for k, v in body.items() if k != 'sig'}, sort_keys=True, separators=(',', ':')).encode()
+        self.assertTrue(nc.ed25519_verify(nc.unb64(nc.public_keys(f.private)['sign'], 32), message, nc.unb64(body['sig'], 64)))
+        self.assertEqual(f.signin_state('slack_bot'), {'state': 'none'})
+
+    def test_a_cloud_that_cannot_start_it_or_no_keys_yet_opens_its_page(self):
+        f = fleet_with(self, [])
+        f.relay.refuse = ('slack_bot',)
+        self.assertEqual(self.start(f), self.PAGE)
+        self.assertEqual(self.start(f), self.PAGE)
+        self.assertEqual(len(f.relay.calls), 2)  # asked each time: it may be there by then
+        f.relay.private = None
+        self.assertEqual(self.start(f), self.PAGE)
+
+    def test_only_for_a_fleet_with_an_account_and_the_switch_on(self):
+        f = fleet_with(self, [])
+        for config, ref in (({'manage_url': 'https://app.themachine.computer/setup'}, self.FLEET), ({'slack_bot': True}, self.FLEET),
+                            ({'slack_bot': True, 'manage_url': 'https://app.themachine.computer/setup'}, 'work&x=1')):
+            with self.assertRaises(OwnerError):
+                adding.start(f, config, ref)
         self.assertEqual(f.relay.calls, [])
 
 

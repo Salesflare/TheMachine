@@ -263,7 +263,7 @@ START_PREFIX = b'tm-device-connect-start/1\n'  # what a start request is signed 
 # Teams chats for a work account, Outlook here or not, the hosted Teams consent's scopes (microsoft_grants.teams)
 SIGNIN_SOURCES = {'intercom', 'google', 'microsoft', 'zoom', 'microsoft_docs', 'microsoft_docs_write', 'microsoft_teams', 'stripe', 'slack', 'trello',
                   'google_meet', 'google_tasks', 'search_console', 'salesforce', 'shortcut', 'notion', 'linear', 'todoist', 'ticktick', 'microsoft_todo',
-                  shared_connectors.INTERCOM_READ}
+                  shared_connectors.INTERCOM_READ, 'slack_bot'}
 # a dashboard source -> the sign-in that connects it (Google: Gmail and Calendar together; Microsoft: Outlook mail and
 # calendar): each service's `signin` in machine/services.py
 SIGNIN_OF = services.field('signin')
@@ -284,11 +284,11 @@ class SigninUnavailable(ValueError):
     other way (pasting a key, its own app) instead of a tab that closes at once."""
 
 
-def connect_start_request(private, source, another=False, clock=None, nonce=None):
+def connect_start_request(private, source, another=False, clock=None, nonce=None, more=None):
     """A start request for a sign-in, signed with this Machine's own sign key: the control plane checks it against
     the key it pinned after pairing, so only this Machine starts a sign-in for itself."""
     import time
-    body = {'source': source, 'another': bool(another), 'nonce': nonce or secrets.token_hex(16), 'at': int((clock or time.time)())}
+    body = {'source': source, 'another': bool(another), 'nonce': nonce or secrets.token_hex(16), 'at': int((clock or time.time)()), **(more or {})}
     message = START_PREFIX + json.dumps(body, sort_keys=True, separators=(',', ':')).encode()
     return {**body, 'sig': network.nc.b64(network.nc.ed25519_sign(network.nc.unb64(private['sign'], 32), message))}
 
@@ -3303,8 +3303,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         self.signins_kept = (kept[0] if kept else time.monotonic(),
                              frozenset((kept[1] if kept and kept[1] is not None else SIGNIN_SOURCES) - {source}))
 
-    def connect_start(self, source, another=False, nonce=None):
-        """Ask for a signed one-time link from the control plane. The owner opens it; the dashboard polls signin_state."""
+    def connect_start(self, source, another=False, nonce=None, **more):
+        """Ask for a signed one-time link from the control plane. The owner opens it; the dashboard polls signin_state. more: machine/bot/adding.py's."""
         if source not in SIGNIN_SOURCES:
             raise OwnerError('That source signs in another way')
         private = getattr(self.relay, 'private', None)
@@ -3312,10 +3312,10 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             raise OwnerError('This Machine has no Network keys yet. Pick it as your Machine in a Fleet first.')
         kept = self.__dict__.get('signins_kept')
         intercom_read = source == shared_connectors.INTERCOM_READ
-        if not intercom_read and kept and kept[1] is not None and source not in kept[1]:
+        if not intercom_read and not more and kept and kept[1] is not None and source not in kept[1]:
             raise SigninUnavailable(SIGNIN_REFUSED)  # known already: no request that is refused anyway
         try:
-            found = self.relay.call('POST', '/connect-start', connect_start_request(private, source, another, nonce=nonce), timeout=30)
+            found = self.relay.call('POST', '/connect-start', connect_start_request(private, source, another, nonce=nonce, more=more), timeout=30)
         except (Unavailable, OSError):
             raise OwnerError('The Network did not answer. Try again in a minute.') from None
         except (Off, ValueError) as error:
@@ -3333,10 +3333,11 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         hosts = set(MAIN_HOSTS) if home.hostname in MAIN_HOSTS else {home.hostname}
         if link.scheme != ('http' if home.scheme == 'http' and home.hostname == '127.0.0.1' else 'https') or link.hostname not in hosts or not re.fullmatch(r'/connect/start/[A-Za-z0-9_-]{32}', link.path) or link.query:
             raise OwnerError('Your account gave no sign-in link. Try again.')
-        import time
-        self.set_meta('signin:' + source, {'state': 'started', 'at': time.time()})
         LOG.info('connect start source=%s', source)
-        self.connects_watch_start()
+        import time
+        if not more:  # else nothing comes back for this Machine to keep
+            self.set_meta('signin:' + source, {'state': 'started', 'at': time.time()})
+            self.connects_watch_start()
         return url
 
     def signin_waiting(self, clock=None):
