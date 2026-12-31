@@ -3,11 +3,11 @@
   {
    "start": "2026-12-28",
    "end": "2027-01-03",
-   "summary": "I show one to-do from your press through its result, with one clock and one notification. In Talk, finish or snooze a to-do and I move straight to the next.",
+   "summary": "I show what I’m doing on a to-do, from searching results to writing a draft. You can edit an event’s details before adding it to Calendar.",
    "highlights": [
     {
-     "title": "Follow one to-do to the result",
-     "text": "I show one to-do from your press through its result, even when I make a document along the way. You see one clock and get one notification at the end.",
+     "title": "See what I’m doing",
+     "text": "I show what I’m doing on a to-do, including steps like going through search results or writing a draft. You can follow one job from your press to its result, with one clock and one notification at the end.",
      "app": "todos",
      "help": "cards",
      "refs": [
@@ -15,45 +15,62 @@
      ]
     },
     {
-     "title": "Move through to-dos in Talk",
-     "text": "Finish or snooze a to-do in Talk, and I go straight to the next one.",
-     "help": "talk-live",
+     "title": "Shape an event before Calendar",
+     "text": "Before adding an event from a to-do, you can edit its title, day, time, place, guests, or calendar. For example, change the time before you add it.",
+     "app": "todos",
+     "help": "calendar",
      "refs": [
-      "o3976"
+      "o4001"
      ]
     },
     {
-     "title": "Get through your mailbox sooner",
-     "text": "On your first day, I read through a full mailbox sooner, so your mail is ready sooner.",
-     "app": "conversations",
-     "help": "inbox",
+     "title": "Ask me about someone",
+     "text": "Ask me about someone and I check your to-dos, promises, and messages before saying I found nothing. I also tell you how I know something.",
+     "help": "ask-in-chat",
      "refs": [
-      "o3974"
+      "o4001"
+     ]
+    },
+    {
+     "title": "Keep work going when OpenAI is busy",
+     "text": "When OpenAI is too busy, I try your ChatGPT plan again, then use another model for that answer so Ask, reviews, and Do it don’t stop.",
+     "refs": [
+      "o3994"
+     ]
+    },
+    {
+     "title": "Move through to-dos in Talk",
+     "text": "When you finish or snooze a to-do in Talk, I go straight to the next one.",
+     "refs": [
+      "o3976"
      ]
     }
    ],
    "also": {
-    "text": "Translations read better in 26 languages. On the watch, stopped to-dos explain why and offer the button they need, and Talk answers sooner on weak Bluetooth.",
+    "text": "I read photos in WhatsApp chats with my own engine (13). Twenty-six translations read better (46).",
     "refs": [
-     "o3974",
-     "o3972"
+     "o3996",
+     "o3974"
     ]
    },
    "added": [
     {
-     "text": "Delete what a disconnected account brought in, under Connections",
-     "day": "2026-12-29",
+     "text": "Edit an event on a to-do before you add it to your calendar: its title, day, time, place, guests or which calendar it goes on",
+     "day": "2026-12-30",
      "refs": [
-      "o3970"
+      "o4001"
      ],
-     "app": "connections"
+     "app": "todos",
+     "help": "calendar"
     },
     {
-     "text": "Connect ChatGPT, Claude or your own key without OpenClaw",
-     "day": "2026-12-29",
+     "text": "Connect Google Search Console by signing in with Google, also on Machines we host. Pick your sites and ask how they do in Google Search",
+     "day": "2026-12-30",
      "refs": [
-      "o3970"
-     ]
+      "o3992"
+     ],
+     "app": "connections",
+     "help": "search-console"
     },
     {
      "text": "Slack threads show as threads, with the message they answer",
@@ -63,11 +80,13 @@
      ]
     },
     {
-     "text": "The watch shows a to-do's whole text, its main button and its chat",
+     "text": "When Gmail or another source needs you to sign in again, one message says so, and since when nothing new came in",
      "day": "2026-12-28",
      "refs": [
-      "o3964"
-     ]
+      "o3954"
+     ],
+     "app": "connections",
+     "help": "connections"
     },
     {
      "text": "Ask your connected AI an open question and it can pass it to The Machine, which answers with its sources",
@@ -78,13 +97,11 @@
      "help": "ai-connections"
     },
     {
-     "text": "When Gmail or another source needs you to sign in again, one message says so, and since when nothing new came in",
+     "text": "The watch shows a to-do's whole text, its main button and its chat",
      "day": "2026-12-28",
      "refs": [
-      "o3954"
-     ],
-     "app": "connections",
-     "help": "connections"
+      "o3964"
+     ]
     },
     {
      "text": "On your own computer, up to 12 calendar changes from one to-do with one press",
@@ -101,152 +118,24 @@
       "o3949"
      ],
      "help": "ai-connections"
-    }
-   ],
-   "improved": [
-    {
-     "text": "In your first week I look back at older email when the new mail held nothing for you",
-     "day": "2026-12-28",
-     "refs": [
-      "o3964"
-     ]
     },
     {
-     "text": "Send again looks for the earlier try first, so nothing goes out twice",
-     "day": "2026-12-28",
+     "text": "Delete what a disconnected account brought in, under Connections",
+     "day": "2026-12-29",
      "refs": [
-      "o3964"
-     ]
-    },
-    {
-     "text": "A scheduled message that couldn't be sent says so on its to-do",
-     "day": "2026-12-28",
-     "refs": [
-      "o3964"
-     ]
-    },
-    {
-     "text": "Clicking through people and the Graph waits less while The Machine is saving",
-     "day": "2026-12-28",
-     "refs": [
-      "o3964"
-     ]
-    },
-    {
-     "text": "Search by meaning is faster when you have years of messages",
-     "day": "2026-12-28",
-     "refs": [
-      "o3964"
-     ]
-    },
-    {
-     "text": "Signing in to a tool brings you back by itself, with no address to paste",
-     "day": "2026-12-28",
-     "refs": [
-      "o3964"
+      "o3970"
      ],
      "app": "connections"
     },
     {
-     "text": "Clearer texts in ten languages, in the app and its help pages",
-     "day": "2026-12-28",
+     "text": "Connect ChatGPT, Claude or your own key without OpenClaw",
+     "day": "2026-12-29",
      "refs": [
-      "o3964"
+      "o3970"
      ]
-    },
-    {
-     "text": "The weekly recap is one short message: how the week went, what needs you and what is next",
-     "day": "2026-12-28",
-     "refs": [
-      "o3959"
-     ],
-     "help": "weekly-recap"
-    },
-    {
-     "text": "Search finds words inside Japanese, Chinese and Thai messages",
-     "day": "2026-12-28",
-     "refs": [
-      "o3959"
-     ]
-    },
-    {
-     "text": "Older messages come in faster for search by meaning",
-     "day": "2026-12-28",
-     "refs": [
-      "o3959"
-     ]
-    },
-    {
-     "text": "Search stays quick while you type on a busy Machine",
-     "day": "2026-12-28",
-     "refs": [
-      "o3959"
-     ]
-    },
-    {
-     "text": "Telegram answers questions from your messages, and counts your to-dos as the app does",
-     "day": "2026-12-28",
-     "refs": [
-      "o3954"
-     ],
-     "help": "ask-in-chat"
-    },
-    {
-     "text": "The Telegram bot reads scans and whole tables in the files you send",
-     "day": "2026-12-28",
-     "refs": [
-      "o3959"
-     ],
-     "help": "ask-in-chat"
-    },
-    {
-     "text": "A LinkedIn sequence tries again after a failure, and a to-do says when it stops and why",
-     "day": "2026-12-28",
-     "refs": [
-      "o3959"
-     ],
-     "help": "linkedin"
-    },
-    {
-     "text": "Follow any number of Search Console sites, with domain properties marked",
-     "day": "2026-12-28",
-     "refs": [
-      "o3959"
-     ],
-     "help": "search-console"
-    },
-    {
-     "text": "Trakkr connects by signing in, on any paid plan, without an API key",
-     "day": "2026-12-28",
-     "refs": [
-      "o3959"
-     ],
-     "help": "trakkr"
-    },
-    {
-     "text": "Claude Opus 5.5 becomes Opus 5.6 by itself, when your plan or key has it",
-     "day": "2026-12-28",
-     "refs": [
-      "o3954"
-     ],
-     "help": "model"
-    },
-    {
-     "text": "Private matters are never kept in what it learns from your own mail",
-     "day": "2026-12-28",
-     "refs": [
-      "o3954"
-     ],
-     "help": "history"
-    },
-    {
-     "text": "When your ChatGPT or Claude plan is at its limit, your work waits and goes on by itself",
-     "day": "2026-12-28",
-     "refs": [
-      "o3949"
-     ],
-     "help": "model"
-    },
+    }
+   ],
+   "improved": [
     {
      "text": "A to-do shows one job from your press to its result, also when your Machine makes a document in between: one clock and one notification at the end",
      "day": "2026-12-29",
@@ -266,27 +155,105 @@
      "help": "cards"
     },
     {
+     "text": "Ask knows more about you, tells you how it knows something, and looks at your to-dos, promises and messages before it says it found nothing about someone",
+     "day": "2026-12-30",
+     "refs": [
+      "o4001"
+     ],
+     "help": "ask-in-chat"
+    },
+    {
+     "text": "When OpenAI is too busy, your ChatGPT plan is asked again and then uses another model for that one answer, so Ask, reviews and Do it don't stop",
+     "day": "2026-12-30",
+     "refs": [
+      "o3994"
+     ]
+    },
+    {
      "text": "Going through your to-dos in Talk is quicker: finishing or snoozing one goes straight on to the next",
      "day": "2026-12-29",
      "refs": [
       "o3976"
-     ],
-     "help": "talk-live"
+     ]
     },
     {
      "text": "On your first day, your Machine reads through a full mailbox sooner",
      "day": "2026-12-29",
      "refs": [
       "o3974"
+     ]
+    },
+    {
+     "text": "New here and little to do yet? The Machine goes through your past month right away instead of later",
+     "day": "2026-12-30",
+     "refs": [
+      "o3984"
      ],
-     "app": "conversations",
-     "help": "inbox"
+     "app": "todos",
+     "help": "reviews-paused"
+    },
+    {
+     "text": "When your mailbox is very quiet, The Machine asks whether it is your main one and lets you add another",
+     "day": "2026-12-30",
+     "refs": [
+      "o3990"
+     ],
+     "help": "dashboard"
+    },
+    {
+     "text": "When OpenAI stays too busy, answers start with the model that has room, for five minutes at a time",
+     "day": "2026-12-30",
+     "refs": [
+      "o3996"
+     ]
+    },
+    {
+     "text": "Search by meaning leaves more memory free on small servers",
+     "day": "2026-12-30",
+     "refs": [
+      "o3994"
+     ]
+    },
+    {
+     "text": "Search by meaning is faster when you have years of messages",
+     "day": "2026-12-28",
+     "refs": [
+      "o3964"
+     ]
+    },
+    {
+     "text": "Older messages come in faster for search by meaning",
+     "day": "2026-12-28",
+     "refs": [
+      "o3959"
+     ]
+    },
+    {
+     "text": "Search stays quick while you type on a busy Machine",
+     "day": "2026-12-28",
+     "refs": [
+      "o3959"
+     ]
+    },
+    {
+     "text": "Search finds words inside Japanese, Chinese and Thai messages",
+     "day": "2026-12-28",
+     "refs": [
+      "o3959"
+     ]
     },
     {
      "text": "26 translations read better",
      "day": "2026-12-29",
      "refs": [
       "o3974"
+     ]
+    },
+    {
+     "text": "Photos in WhatsApp and chats are read by The Machine's own engine",
+     "day": "2026-12-30",
+     "refs": [
+      "o3996"
      ]
     },
     {
@@ -325,116 +292,140 @@
      "refs": [
       "o3970"
      ]
+    },
+    {
+     "text": "LinkedIn, X, the model list and web searches no longer go through OpenClaw where The Machine has its own way",
+     "day": "2026-12-30",
+     "refs": [
+      "o3996"
+     ]
+    },
+    {
+     "text": "What's new shows real pictures of the app, with Try it where there is something to try",
+     "day": "2026-12-30",
+     "refs": [
+      "o3980"
+     ]
+    },
+    {
+     "text": "In your first week I look back at older email when the new mail held nothing for you",
+     "day": "2026-12-28",
+     "refs": [
+      "o3964"
+     ]
+    },
+    {
+     "text": "Send again looks for the earlier try first, so nothing goes out twice",
+     "day": "2026-12-28",
+     "refs": [
+      "o3964"
+     ]
+    },
+    {
+     "text": "A scheduled message that couldn't be sent says so on its to-do",
+     "day": "2026-12-28",
+     "refs": [
+      "o3964"
+     ]
+    },
+    {
+     "text": "Clicking through people and the Graph waits less while The Machine is saving",
+     "day": "2026-12-28",
+     "refs": [
+      "o3964"
+     ]
+    },
+    {
+     "text": "Signing in to a tool brings you back by itself, with no address to paste",
+     "day": "2026-12-28",
+     "refs": [
+      "o3964"
+     ],
+     "app": "connections"
+    },
+    {
+     "text": "Clearer texts in ten languages, in the app and its help pages",
+     "day": "2026-12-28",
+     "refs": [
+      "o3964"
+     ]
+    },
+    {
+     "text": "The weekly recap is one short message: how the week went, what needs you and what is next",
+     "day": "2026-12-28",
+     "refs": [
+      "o3959"
+     ],
+     "help": "weekly-recap"
+    },
+    {
+     "text": "A LinkedIn sequence tries again after a failure, and a to-do says when it stops and why",
+     "day": "2026-12-28",
+     "refs": [
+      "o3959"
+     ],
+     "help": "linkedin"
+    },
+    {
+     "text": "The Telegram bot reads scans and whole tables in the files you send",
+     "day": "2026-12-28",
+     "refs": [
+      "o3959"
+     ],
+     "help": "ask-in-chat"
+    },
+    {
+     "text": "Follow any number of Search Console sites, with domain properties marked",
+     "day": "2026-12-28",
+     "refs": [
+      "o3959"
+     ],
+     "help": "search-console"
+    },
+    {
+     "text": "Trakkr connects by signing in, on any paid plan, without an API key",
+     "day": "2026-12-28",
+     "refs": [
+      "o3959"
+     ],
+     "help": "trakkr"
+    },
+    {
+     "text": "Claude Opus 5.5 becomes Opus 5.6 by itself, when your plan or key has it",
+     "day": "2026-12-28",
+     "refs": [
+      "o3954"
+     ],
+     "help": "model"
+    },
+    {
+     "text": "Telegram answers questions from your messages, and counts your to-dos as the app does",
+     "day": "2026-12-28",
+     "refs": [
+      "o3954"
+     ],
+     "help": "ask-in-chat"
+    },
+    {
+     "text": "Private matters are never kept in what it learns from your own mail",
+     "day": "2026-12-28",
+     "refs": [
+      "o3954"
+     ],
+     "help": "history"
+    },
+    {
+     "text": "When your ChatGPT or Claude plan is at its limit, your work waits and goes on by itself",
+     "day": "2026-12-28",
+     "refs": [
+      "o3949"
+     ],
+     "help": "model"
     }
    ],
    "fixed": [
     {
-     "text": "When the voice service ends a Talk by itself, Talk goes on at the same to-do and shows the draft that waits for your OK",
-     "day": "2026-12-29",
-     "refs": [
-      "o3978"
-     ]
-    },
-    {
-     "text": "On the watch, the Talk screen stays still while you and your Machine speak",
-     "day": "2026-12-29",
-     "refs": [
-      "o3976"
-     ]
-    },
-    {
-     "text": "On the watch, the words stay on the screen while you talk",
-     "day": "2026-12-29",
-     "refs": [
-      "o3974"
-     ]
-    },
-    {
-     "text": "ChatGPT and Claude find what is still open with someone, also when a lot is already done",
-     "day": "2026-12-29",
-     "refs": [
-      "o3974"
-     ]
-    },
-    {
-     "text": "A to-do no longer repeats its title on the yellow line below it",
-     "day": "2026-12-29",
-     "refs": [
-      "o3974"
-     ]
-    },
-    {
-     "text": "A to-do no longer keeps waiting for Slack messages your Machine has already",
-     "day": "2026-12-29",
-     "refs": [
-      "o3972"
-     ]
-    },
-    {
-     "text": "Sign in on a to-do opens the right page, and the to-do goes on by itself after it",
-     "day": "2026-12-29",
-     "refs": [
-      "o3972"
-     ]
-    },
-    {
-     "text": "ChatGPT and Claude no longer hear that a drafted reply was sent",
-     "day": "2026-12-29",
-     "refs": [
-      "o3972"
-     ]
-    },
-    {
-     "text": "Headings show as headings in files The Machine writes",
-     "day": "2026-12-29",
-     "refs": [
-      "o3970"
-     ]
-    },
-    {
-     "text": "A to-do no longer stops when the database is busy for a while",
-     "day": "2026-12-29",
-     "refs": [
-      "o3967"
-     ]
-    },
-    {
-     "text": "On a slow Mac, a to-do waits longer for its browser to start",
-     "day": "2026-12-29",
-     "refs": [
-      "o3967"
-     ]
-    },
-    {
-     "text": "Telegram readers keep their place when a bot is replaced",
-     "day": "2026-12-28",
-     "refs": [
-      "o3952"
-     ]
-    },
-    {
-     "text": "A Slack message from the last week that is deleted there is deleted here too, with everything it said",
-     "day": "2026-12-28",
-     "refs": [
-      "o3964"
-     ]
-    },
-    {
      "text": "A to-do is no longer lost when the AI gets its date or teammate wrong",
-     "day": "2026-12-28",
-     "refs": [
-      "o3964"
-     ]
-    },
-    {
-     "text": "A briefing closes when you decline its meeting",
-     "day": "2026-12-28",
-     "refs": [
-      "o3964"
-     ]
-    },
-    {
-     "text": "Keep private and Only you hold for everything a Work Fleet shares",
      "day": "2026-12-28",
      "refs": [
       "o3964"
@@ -448,31 +439,10 @@
      ]
     },
     {
-     "text": "Days your calendar isn't read for yet are no longer called free",
+     "text": "A Slack message from the last week that is deleted there is deleted here too, with everything it said",
      "day": "2026-12-28",
      "refs": [
       "o3964"
-     ]
-    },
-    {
-     "text": "Today is your own day everywhere, also when your Machine's server is in another time zone",
-     "day": "2026-12-28",
-     "refs": [
-      "o3964"
-     ]
-    },
-    {
-     "text": "Talk understands a spoken no in Korean, Chinese and Japanese",
-     "day": "2026-12-28",
-     "refs": [
-      "o3964"
-     ]
-    },
-    {
-     "text": "A linked chat you put under Work is saved as Work",
-     "day": "2026-12-28",
-     "refs": [
-      "o3959"
      ]
     },
     {
@@ -490,10 +460,31 @@
      ]
     },
     {
-     "text": "A LinkedIn message is never sent twice after a crash, and your own pause stays",
+     "text": "Today is your own day everywhere, also when your Machine's server is in another time zone",
      "day": "2026-12-28",
      "refs": [
-      "o3959"
+      "o3964"
+     ]
+    },
+    {
+     "text": "Days your calendar isn't read for yet are no longer called free",
+     "day": "2026-12-28",
+     "refs": [
+      "o3964"
+     ]
+    },
+    {
+     "text": "Talk understands a spoken no in Korean, Chinese and Japanese",
+     "day": "2026-12-28",
+     "refs": [
+      "o3964"
+     ]
+    },
+    {
+     "text": "The Telegram bot loses no message when your Machine restarts",
+     "day": "2026-12-28",
+     "refs": [
+      "o3949"
      ]
     },
     {
@@ -504,14 +495,190 @@
      ]
     },
     {
-     "text": "The Telegram bot loses no message when your Machine restarts",
+     "text": "A LinkedIn message is never sent twice after a crash, and your own pause stays",
      "day": "2026-12-28",
      "refs": [
-      "o3949"
+      "o3959"
+     ]
+    },
+    {
+     "text": "A to-do no longer keeps waiting for Slack messages your Machine has already",
+     "day": "2026-12-29",
+     "refs": [
+      "o3972"
+     ]
+    },
+    {
+     "text": "Sign in on a to-do opens the right page, and the to-do goes on by itself after it",
+     "day": "2026-12-29",
+     "refs": [
+      "o3972"
+     ]
+    },
+    {
+     "text": "A to-do no longer stops when the database is busy for a while",
+     "day": "2026-12-29",
+     "refs": [
+      "o3967"
+     ]
+    },
+    {
+     "text": "On a slow Mac, a to-do waits longer for its browser to start",
+     "day": "2026-12-29",
+     "refs": [
+      "o3967"
+     ]
+    },
+    {
+     "text": "A to-do no longer repeats its title on the yellow line below it",
+     "day": "2026-12-29",
+     "refs": [
+      "o3974"
+     ]
+    },
+    {
+     "text": "ChatGPT and Claude find what is still open with someone, also when a lot is already done",
+     "day": "2026-12-29",
+     "refs": [
+      "o3974"
+     ]
+    },
+    {
+     "text": "ChatGPT and Claude no longer hear that a drafted reply was sent",
+     "day": "2026-12-29",
+     "refs": [
+      "o3972"
+     ]
+    },
+    {
+     "text": "Headings show as headings in files The Machine writes",
+     "day": "2026-12-29",
+     "refs": [
+      "o3970"
+     ]
+    },
+    {
+     "text": "On the watch, the words stay on the screen while you talk",
+     "day": "2026-12-29",
+     "refs": [
+      "o3974"
+     ]
+    },
+    {
+     "text": "On the watch, the Talk screen stays still while you and your Machine speak",
+     "day": "2026-12-29",
+     "refs": [
+      "o3976"
+     ]
+    },
+    {
+     "text": "When the voice service ends a Talk by itself, Talk goes on at the same to-do and shows the draft that waits for your OK",
+     "day": "2026-12-29",
+     "refs": [
+      "o3978"
+     ]
+    },
+    {
+     "text": "A button pressed twice on a notification counts once, also when your Machine was slow to answer",
+     "day": "2026-12-30",
+     "refs": [
+      "o4003"
+     ]
+    },
+    {
+     "text": "An answer in Telegram that may not have arrived says so, instead of getting lost",
+     "day": "2026-12-30",
+     "refs": [
+      "o4001"
+     ]
+    },
+    {
+     "text": "A LinkedIn or X message is never sent twice when the page changes halfway",
+     "day": "2026-12-30",
+     "refs": [
+      "o3996"
+     ]
+    },
+    {
+     "text": "On a computer with OpenClaw, its scheduled jobs stay on at night unless its memory is really being rebuilt",
+     "day": "2026-12-30",
+     "refs": [
+      "o3996"
+     ]
+    },
+    {
+     "text": "A new site in Search Console says that its first numbers can take a few days",
+     "day": "2026-12-30",
+     "refs": [
+      "o3996"
+     ]
+    },
+    {
+     "text": "Ask answers from a to-do or promise that names someone, also when they aren't in your Graph yet",
+     "day": "2026-12-30",
+     "refs": [
+      "o3994"
+     ]
+    },
+    {
+     "text": "On your first day, Ask also searches in the languages your mail is in",
+     "day": "2026-12-30",
+     "refs": [
+      "o3994"
+     ]
+    },
+    {
+     "text": "A late yes on ChatGPT's page still connects it, for half an hour, and it says so when it took too long",
+     "day": "2026-12-30",
+     "refs": [
+      "o3994"
+     ]
+    },
+    {
+     "text": "The Telegram bot answers questions about your calendar, to-dos and people more reliably",
+     "day": "2026-12-30",
+     "refs": [
+      "o3992"
+     ]
+    },
+    {
+     "text": "A picture added to a new to-do right after another one stays",
+     "day": "2026-12-30",
+     "refs": [
+      "o3983"
+     ]
+    },
+    {
+     "text": "Telegram readers keep their place when a bot is replaced",
+     "day": "2026-12-28",
+     "refs": [
+      "o3952"
+     ]
+    },
+    {
+     "text": "A briefing closes when you decline its meeting",
+     "day": "2026-12-28",
+     "refs": [
+      "o3964"
+     ]
+    },
+    {
+     "text": "Keep private and Only you hold for everything a Work Fleet shares",
+     "day": "2026-12-28",
+     "refs": [
+      "o3964"
+     ]
+    },
+    {
+     "text": "A linked chat you put under Work is saved as Work",
+     "day": "2026-12-28",
+     "refs": [
+      "o3959"
      ]
     }
    ],
    "releases": [
+    "release-20261230-2202",
     "release-20261229-2140",
     "release-20261228-2246"
    ]
