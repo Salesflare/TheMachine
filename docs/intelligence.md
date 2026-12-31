@@ -311,7 +311,7 @@ prints what the pages would say (50 pairs, and the roles that name an organizati
 
 ### One name, two people
 
-With `careful_names` on (off by default), a build looks at what speaks against it before one full name makes two addresses or chats one
+With `careful_names` on (the default), a build looks at what speaks against it before one full name makes two addresses or chats one
 person (`machine/graph/by_name.py`): plain code, worked out again each build.
 
 - **Two people**: both addresses write in one conversation and stand on one mail there, at one company or at two. Someone who copies their
@@ -332,11 +332,11 @@ messages and projects by who is on them; a role, where they work, a relation or 
 goes to the only one there was at the time, and leaves both pages when both were there (the old value is kept). What you wrote or
 merged yourself stays.
 
-`assistant careful-names` counts, before you turn it on, how many people would come apart and why. It prints numbers only and changes nothing.
+`assistant careful-names` counts how many people come apart and why, also with `careful_names` set to `false`. It prints numbers only and changes nothing.
 
 ### The same one twice
 
-With `people_doubles` on (off by default), the Machine merges the same person or company by itself when it is certain, and asks about
+With `people_doubles` on (the default), the Machine merges the same person or company by itself when it is certain, and asks about
 the rest once (`machine/graph/doubles.py`): plain code, after each Graph build, on the pairs that build found alike.
 
 - **People, certain**: the same full name and the same LinkedIn profile, or the same full name and the same address before the @ at two
@@ -353,7 +353,7 @@ the rest once (`machine/graph/doubles.py`): plain code, after each Graph build, 
 
 ### Who knows whom
 
-With `people_known` on (off by default), pages say who can help you reach someone (`machine/graph/who_knows.py`): plain code, no
+With `people_known` on (the default), pages say who can help you reach someone (`machine/graph/who_knows.py`): plain code, no
 model, nothing stored, read from the last year of the incremental lists.
 
 - **In touch both ways**: you wrote each other in one thread or chat, had a call, or met with at most 5 others. Mail that
@@ -1473,7 +1473,7 @@ scope or sign-in:
 
 ### Where each detail comes from
 
-With `detail_sources` on (off by default), every value a source gives is kept with its source in `detail_sources`
+With `detail_sources` on (the default), every value a source gives is kept with its source in `detail_sources`
 (`machine/sources/detail_sources.py`). `person_facts` keeps the one that counts, chosen by rules
 (`machine/sources/detail_rules.py`), and a person's page says where a detail comes from (`machine/people/detail_page.py`).
 No model decides or explains any of it.
@@ -1523,7 +1523,7 @@ No model decides or explains any of it.
 
 ### Email signatures
 
-With `signatures` on (off by default, and only with `detail_sources` on), the signature under someone's own mails fills in their title,
+With `signatures` on (the default, and only with `detail_sources` on), the signature under someone's own mails fills in their title,
 company, phone numbers, website, LinkedIn link and address (`machine/people/signature_details.py`).
 
 - **Whose mail:** only what someone wrote themselves, without quoted or forwarded text. Never a shared inbox, a mailing, an automatic
@@ -1542,7 +1542,8 @@ company, phone numbers, website, LinkedIn link and address (`machine/people/sign
 - **Colleagues** (`signature_shared.py`): an address, number or website in the signatures of two people at one domain is their organization's.
   It shows on the organization's page, two offices as two addresses with whose they are, and no longer on each person's. A mail
   provider's addresses make no colleagues.
-- **Cost:** each different signature is read once, up to 12 in a turn and 48 in a run, about 300 tokens each. A new mail
+- **Cost:** each different signature is read once, up to 12 in a turn, 48 in a run and 250 in a calendar month, about 300 tokens each: at most some
+  75,000 tokens a month, also with thousands of contacts or years of mail coming in. Who wrote last goes first, and the rest wait for a later month. A new mail
   compares fingerprints, by code. Not during a backup or in the fleet's busy hours. An answer that isn't as asked is tried three times.
 - **`signature_reads`** says who is next and holds the fingerprint read last, no text. Switched off, what signatures gave goes within some minutes to hours.
 

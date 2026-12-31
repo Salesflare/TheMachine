@@ -41,6 +41,7 @@ import zipfile
 from pathlib import Path
 from xml.parsers import expat
 
+from machine import feature_flags
 from machine.search import passages
 import timeutil
 from machine import ai_text, kinds, write_turns
@@ -627,7 +628,7 @@ def prep_lines(app, suggestion_id):
         newest = db.execute('SELECT title,body FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
                             'ORDER BY occurred_at DESC LIMIT 5', (json.dumps(own),)).fetchall() if own else []
         titles = [r['title'] for r in newest]
-        if app.config.get('related_area'):  # every mailbox of the area, and the words of the newest message (related_lines)
+        if feature_flags.on(app.config, 'related_area'):  # every mailbox of the area, and the words of the newest message (related_lines)
             accounts = sorted(i for i, a in areas.items() if a == area)
             query = related_query(row['title'], [*titles, *(r['body'] for r in newest[:1])], RELATED_ASKED)
         else:
@@ -639,7 +640,7 @@ def prep_lines(app, suggestion_id):
     with app.store.connect() as db:
         verdict = knowledge.held_check(db, side).verdict
         # an email's area is its mailbox's, unless its thread was judged the owner's own life (then Personal)
-        wide = app.config.get('related_area')  # then only this area's own mailboxes, and through the gate of related_lines
+        wide = feature_flags.on(app.config, 'related_area')  # then only this area's own mailboxes, and through the gate of related_lines
         rows = {i: r for i, r in rows.items() if areas.get(r['account_id']) == area or (not wide and side == 'personal' and verdict(r) == 'personal')}
         if wide:
             check = event_store.start_check(db, app.config, side, suggestion_id)

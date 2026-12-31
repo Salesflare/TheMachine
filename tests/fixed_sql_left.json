@@ -119,12 +119,7 @@
   "new_card": 1
  },
  "machine/app/one_turn.py": {
-  "one_turn_ask": 1,
-  "one_turn_note": 1
- },
- "machine/app/one_turn_change.py": {
-  "change_asked": 1,
-  "change_lesson": 1
+  "one_turn_ask": 1
  },
  "machine/app/preparation.py": {
   "each_again": 1,

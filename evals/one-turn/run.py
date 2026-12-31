@@ -18,7 +18,6 @@ import os
 import random
 import sys
 import tempfile
-import threading
 import time
 from pathlib import Path
 
@@ -239,8 +238,8 @@ def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
     from seams import patch_everywhere
     with tempfile.TemporaryDirectory(dir=os.environ.get('EVAL_TMP')) as folder, patch_everywhere(timeutil, 'now', return_value=NOW):
         app, sid = seed(A, case, folder)
-        app.config.update(one_turn_replies=arm != 'old', one_turn_lookups=arm in ('lookups', 'words'), one_turn_changes=arm in ('change', 'words'))
-        taught = [0.0]
+        app.config.update(one_turn_replies=arm != 'old', one_turn_lookups=arm == 'lookups')
+        app.one_turn_ahead = lambda job: True  # the product asks it only for a draft nobody waits for; here every press gets one
         clock, one = [0.0], []
 
         def turn(text):
@@ -252,19 +251,10 @@ def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
             return one[-1]
         app.one_turn_model = turn
 
-        def lesson(text):
-            begun, reply = time.time(), rb.post(base, key, {'model': model, 'input': text, 'reasoning': {'effort': effort}, 'store': False, 'max_output_tokens': 6000})
-            taught[0] += time.time() - begun
-            spend.add(f"lesson:{case['key']}", reply.get('usage') or {})
-            return rb.text_of(reply)
-        app.lesson_model = lesson
         app.store.decide(sid, *(('other', case['change']) if case.get('change') else ('accept', '')), ('chat-' if case.get('chat') else '') + 'eval-doit', 'dashboard')
         sent = []
         app.preparation_step(lambda request: sent.append(dict(request)) or app.run_reads.mark(request['job_id'], request.get('_inline_reads') or ())
                              or app.handled_told(request['job_id'], request.get('_newer_whole') or ()) or {'status': 'admitted'})
-        for thread in threading.enumerate():
-            if thread.name == 'change-turn':
-                thread.join(120)  # what the note teaches comes after the draft
         request = next((r for r in sent if r.get('message')), None)
         turns, calls = len(one), []
         looked = one[0][:300] if one and one[0].startswith('LOOK UP') else ''
@@ -277,9 +267,9 @@ def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
             machine = {'owner': OWNER}
             more, calls, seconds, _ = pi.agent_run(app, request, machine, base, key, model, effort, spend, f"{arm}:{case['key']}")
             turns, clock[0] = turns + more, clock[0] + seconds
-        return {'key': case['key'], 'result': {**left(app, sid), **({'learned': learned(app)} if case.get('change') else {})}, 'lesson_seconds': round(taught[0], 1), 'turns': turns, 'calls': calls, 'looked': looked, 'seconds': round(clock[0], 1),
+        return {'key': case['key'], 'result': {**left(app, sid), **({'learned': learned(app)} if case.get('change') else {})}, 'turns': turns, 'calls': calls, 'looked': looked, 'seconds': round(clock[0], 1),
                 'path': 'full' if arm == 'old' else 'one turn' if one and not request else 'handed over' if one else 'not asked',
-                'said': one[0][:200] if one and request else '', **({'told': one[0].rpartition('END')[2].strip()} if one and case.get('change') else {}), 'usage': spend.by.get(f"{arm}:{case['key']}")}
+                'said': one[0][:200] if one and request else '', 'usage': spend.by.get(f"{arm}:{case['key']}")}
 
 
 def judged(case, old, new, base, key, model, spend):
@@ -304,7 +294,7 @@ def main():
     fence.close()
     p = argparse.ArgumentParser()
     p.add_argument('what', choices=('runs', 'judge'))
-    p.add_argument('--arm', choices=('old', 'new', 'lookups', 'change', 'words'))
+    p.add_argument('--arm', choices=('old', 'new', 'lookups'))
     p.add_argument('--changes', action='store_true', help='the set of Changes (cases-changes.json)')
     p.add_argument('--ahead', action='store_true', help='the set of files and what came since (cases-ahead.json)')
     p.add_argument('--words', action='store_true', help='the set of what the owner typed on a to-do without a draft (cases-words.json)')

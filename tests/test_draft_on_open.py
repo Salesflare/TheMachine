@@ -80,15 +80,10 @@ class DraftOnOpen(unittest.TestCase):
         self.assertIn('Yes, it came in fine.', todo['next_action'])
         self.assertEqual(self.one('SELECT count(*) FROM action_jobs')[0], 0)  # nothing queued to go out
 
-    def test_the_model_is_asked_exactly_what_a_do_it_asks(self):
+    def test_do_it_on_the_same_to_do_is_a_full_run_at_once(self):
         sid = self.todo()
-        self.open(sid); self.step()
-        with self.store.connect() as db:  # the same to-do, pressed instead
-            db.execute("UPDATE suggestions SET status='pending',early=0,next_action=NULL,outcome=NULL,body='Tobias asks whether it arrived.' WHERE id=?", (sid,))
-            for table in ('preparations', 'preparation_runs', 'preparation_calls', 'decisions'):
-                db.execute(f'DELETE FROM {table}')
         self.press(sid); self.step()
-        self.assertEqual(*(t.split('\n') for t in self.asked))
+        self.assertEqual((self.asked, len(self.starts())), ([], 1))
 
     def test_it_is_no_press_of_theirs_and_no_notification(self):
         sid = self.todo()
@@ -202,9 +197,8 @@ class DraftOnOpen(unittest.TestCase):
                 self.assertEqual(self.row(sid), before)
                 self.assertIsNone(self.one('SELECT 1 FROM preparations WHERE suggestion_id=?', sid))
                 self.assertEqual(self.starts(), [])
-        self.reply = draft(reply_to=5)  # and Do it works as always
-        self.press(sid); self.step()
-        self.assertEqual((self.row(sid)['status'], self.row(sid)['early']), ('prepared', 0))
+        self.press(sid); self.step()  # and Do it works as always
+        self.assertEqual((self.row(sid)['status'], self.row(sid)['early'], len(self.starts())), ('accepted', 0, 1))
 
     def during(self, act):
         """`act` on the to-do from another thread while its draft is being written."""

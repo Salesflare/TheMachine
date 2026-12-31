@@ -1,7 +1,7 @@
 """The owner's booking link for a draft that offers to meet: config's `booking_links`, else the link to a known booking service
 (graph/chat_proof.BOOKING) they sent themselves lately to several people. Nothing to set up and nothing kept: read from
 their own sent messages, and the answer stays for a while (kept_answer). A line for the prompt of the full run
-(preparation.py) and of the quick reply and its change (one_turn.py, one_turn_change.py).
+(preparation.py) and of the quick reply (one_turn.py).
 
 A press never waits for that reading: with nothing kept yet the line is left out, and the link is found beside it. The
 ten-minute round (workers.py style_step) has it ready from a few minutes after a start (make_ready)."""

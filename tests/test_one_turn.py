@@ -17,7 +17,7 @@ from machine.models import direct as model_direct
 import timeutil
 from machine import model_reply
 from machine.prompts import one_turn as prompts
-from machine.store import decision_rows
+from machine.store import decision_rows, open_drafts
 
 ACCOUNTS = [{'id': 'work-mail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@larkspur.example', 'boundary': 'work:Larkspur'}]
 
@@ -43,6 +43,7 @@ class OneTurn(unittest.TestCase):
         self.store.accounts, self.store.config = ACCOUNTS, self.app.config
         self.asked, self.reply = [], draft()
         self.app.one_turn_model = self.model
+        self.app.one_turn_ahead = lambda job: str(job['decision_id']).startswith('click')  # these are about the turn itself; who gets one: test_only_a_draft_nobody_waits_for_gets_the_turn
 
     def model(self, text):
         self.asked.append(text)
@@ -99,6 +100,14 @@ class OneTurn(unittest.TestCase):
                 self.assertIn('Weeks by the calendar', self.asked[0])  # dates alone are no calendar
                 self.assertEqual((settled in self.asked[0], never in self.asked[0], '14:00-15:00 taken' in self.asked[0]), (shown,) * 3)
         self.assertEqual(sides[1::2], [None] * 3)  # the turn's own lines: no side, so no titles
+
+    def test_only_a_draft_nobody_waits_for_gets_the_turn(self):
+        del self.app.one_turn_ahead
+        sid = self.todo()
+        self.assertEqual((len(self.do(sid)), self.asked, self.said(sid)), (1, [], 'pressed'))  # the full run, at once
+        for job, ahead in (({'ahead': True, 'decision_id': 'ahead:x'}, True), ({'ahead': False, 'decision_id': open_drafts.PREFIX + 'x'}, True),
+                           ({'ahead': False, 'decision_id': 'chat-1'}, False), ({'ahead': False, 'decision_id': None}, False)):
+            self.assertEqual(self.app.one_turn_ahead(job), ahead, job)
 
     def test_the_timing_line_says_which_way_a_run_went(self):
         with self.assertLogs(level='INFO') as log:

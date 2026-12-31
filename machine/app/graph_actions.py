@@ -38,7 +38,7 @@ from machine.graph import show as graph_show, together, who_knows
 from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
-from machine import ai_text, apart, mail_senders, openclaw_cli, peak_work, speed_days
+from machine import ai_text, apart, feature_flags, mail_senders, openclaw_cli, peak_work, speed_days
 from machine.runs import note_history
 from machine.people import person_summary
 from machine.chat_stores import signal_store
@@ -1360,7 +1360,7 @@ class GraphActionsApp:
         accounts,ids=json.loads(row['account_ids'] or '[]'),json.loads(row['event_ids'] or '[]')
         if not accounts or not ids:return ''
         side,gate,visible=None,None,None
-        if self.config.get('related_area'):  # never past the to-do's own area, and one gate for both ways of finding (start_check)
+        if feature_flags.on(self.config,'related_area'):  # never past the to-do's own area, and one gate for both ways of finding (start_check)
             side=self.lookup_side(suggestion_id)
             if not side:return ''
             accounts=[a for a in accounts if a in side[1]] or side[1]
@@ -1378,7 +1378,7 @@ class GraphActionsApp:
         part=embeddings.starts(found)  # a long one that matched further on: where to read it
         lines=[f"- {i} ({rows[i]['account_id']}) {where(rows[i])} · {clamp(' '.join(rows[i]['title'].split()),100)}"+(f' · matches at body_offset {part[i]}' if i in part else '') for i,_ in found if i in rows]
         for (i,score),line in zip([f for f in found if f[0] in rows],lines):memory_use.note('signal',i,line,'closeness',source='signal',at=rows[i]['occurred_at'],score=score)
-        said=bool(lines and self.config.get('related_area'))
+        said=bool(lines and feature_flags.on(self.config,'related_area'))
         if said:
             with self.store.connect() as db:
                 asked=db.execute('SELECT title,body FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 ORDER BY occurred_at DESC LIMIT 1',(json.dumps(list(ids)),)).fetchone()

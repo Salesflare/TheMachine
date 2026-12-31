@@ -5,6 +5,7 @@ import datetime as dt
 import json
 import re
 import unittest
+from unittest import mock
 
 import deletion_reach
 import test_graph as tg
@@ -169,6 +170,28 @@ class Keeping(unittest.TestCase):
         with self.store.connect() as db:
             at = lambda h, m=0: dt.datetime(2026, 6, 5, h, m, tzinfo=dt.timezone.utc)  # noqa: E731
             self.assertEqual([signature_details.due(db, at(*t)) for t in ((0, 20), (0, 40), (3, 10), (3, 40))], [True, False, False, True])
+
+    def test_a_month_has_room_for_so_many_and_who_wrote_last_goes_first(self):
+        for n in range(5):
+            self.mail(5 - n, f'Kim{n} Peeters', f'kim{n}@globex{n}.example', 'Buyer', '+32 9 223 45 6' + str(n))
+        clock = lambda month: mock.patch.object(timeutil, 'clock', return_value=dt.datetime(2026, month, 2, 12, tzinfo=dt.timezone.utc))  # noqa: E731
+        with mock.patch.object(signature_details, 'MONTH', 3):
+            with clock(6):
+                first = ''.join(self.read())
+                self.assertEqual([f'Kim{n}' in first for n in range(5)], [False, False, True, True, True])
+                with self.store.connect() as db:
+                    self.assertFalse(signature_details.due(db))
+                self.assertEqual(self.read(), [])
+            with clock(7), self.store.connect() as db:
+                self.assertTrue(signature_details.due(db))
+            with clock(7):
+                self.assertIn('Kim1', ''.join(self.read()))
+
+    def test_a_turn_that_never_came_costs_no_room(self):
+        self.mail(1, 'Kim Peeters', 'kim@globex.example', 'Buyer')
+        self.read(asked=[None])
+        with self.store.connect() as db:
+            self.assertEqual(signature_details._spent(db)[1], 0)
 
     def test_switched_off_what_it_gave_goes_and_the_rest_stays(self):
         self.mail(5, 'Kim Peeters', 'kim@globex.example', 'Head of Sales', 'M 0475 12 34 56', OFFICE)
