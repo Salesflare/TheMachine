@@ -1195,7 +1195,6 @@
  "Builds on earlier work": "これまでの作業を活用",
  "Built in": "内蔵",
  "Bulleted list": "箇条書き",
- "Bumped into {} so far.": "これまでに{}と出会いました。",
  "Bundled with The Machine": "The Machineに付属",
  "Bus": "バス",
  "Bus to {} (a trip)": "{}行きのバス",
@@ -2710,7 +2709,6 @@
  "First message next": "次に最初のメッセージ",
  "First message, 2 hours after they accept": "承認の2時間後に最初のメッセージ",
  "First one tonight": "初回は今夜",
- "First one’s in: {}. Still reading…": "最初のメールが届きました：{}。引き続き読み込み中…",
  "First payment never made": "初回の支払いが一度も行われていない",
  "First payment not made yet": "初回の支払いはまだ行われていない",
  "First payment of a new subscription": "新しいサブスクリプションの初回支払い",
@@ -3318,7 +3316,6 @@
  "Hyprland reports {} errors in its settings": "Hyprlandの設定に{}件のエラーがあります",
  "Hyprland, the window manager, stopped unexpectedly and left a crash report. Open apps close with it.": "ウィンドウマネージャーのHyprlandが予期せず終了し、クラッシュレポートが残されました。起動中のアプリも一緒に終了します。",
  "I agree": "同意します",
- "I also looked through the past month for open questions, bills and bookings.": "過去1か月分の未解決の質問、請求書、予約も確認しました。",
  "I can only see a rise of about {} points or more. Being named more isn’t the same as more customers.": "確認できるのは、約{}ポイント以上の上昇のみです。名前が挙がる回数が増えても、顧客が増えるとは限りません。",
  "I can research and prepare drafts. You approve each send or booking.": "調査して下書きを作成できます。送信や予約は、その都度承認してください。",
  "I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it. Ask me yourself, and I can do it directly.": "Google Driveへの保存をボタンで提案できます。保存先と、開ける人を確認できます。自分から頼めば、こちらで直接実行できます。",
@@ -4819,7 +4816,6 @@
  "New learnings go without asking. See or withdraw them in Settings, Activity.": "新しい学びは確認なしで送信されます。「設定」の「アクティビティ」で確認または取り消せます。",
  "New learnings go without asking. See or withdraw them in Settings, Activity. Your email never goes by itself.": "新しい学びは確認なしで送信されます。「設定」の「アクティビティ」で確認または取り消せます。メールアドレスが勝手に送信されることはありません。",
  "New line": "新しい行",
- "New mail gets a look as it comes in.": "新着メールは届くとすぐに確認します。",
  "New mail hasn’t come in since {}.": "{}以降、新しいメールは届いていません。",
  "New mail in a mailbox connected as Other email now reaches your Machine within seconds, when your provider supports it.": "「その他のメール」として接続したメールボックスの新着メールが、プロバイダーが対応している場合、数秒以内にMachineに届くようになりました。",
  "New members’ Machines wait for your OK.": "新しいメンバーのMachineは承認を待ちます。",
@@ -6740,18 +6736,10 @@
  "Read the to-dos": "ToDoを読み取りました",
  "Read up to {}": "{}まで読む",
  "Read visits": "訪問を読む",
- "Read {} from the past week and found {} to-dos.": {
-  "other": "過去1週間分の{0}を読み、ToDoを{1}件見つけました。"
- },
- "Read {} from the past week.": "過去1週間分の{}を読みました。",
- "Read {} from the past week: {}.": "過去1週間分の{0}を読みました：{1}。",
  "Read {} listings: {} new, {} worth a look.": "掲載情報を{0}件確認しました。新着{1}件、要チェック{2}件です。",
  "Read {} newsletters, picked {}.": {
   "other": "ニュースレター{0}件を読み、{1}件を選びました。"
  },
- "Read {} of {} emails. Reading the next {}…": "{0}／{1}件のメールを読みました。次の{2}件を読んでいます…",
- "Read {} of {} messages. Reading the next {}…": "{0}／{1}件のメッセージを読みました。次の{2}件を読んでいます…",
- "Read {} since {}. Nothing needs you so far.": "{0}を{1}以降確認しました。今のところ対応が必要なものはありません。",
  "Read {}, all automated.": "{}を読みました。すべて自動送信のものです。",
  "Read, sum up, archive": "読んで要約してアーカイブ",
  "Read, sum up, then archive": "読んで要約してからアーカイブ",
@@ -6772,8 +6760,6 @@
  "Reading the PDF": "PDFを読み込んでいます",
  "Reading the attachment": "添付ファイルを読み込んでいます",
  "Reading the file…": "ファイルを読み込み中…",
- "Reading the first {} of {} emails…": "全{1}件中、最初の{0}件のメールを読み込んでいます…",
- "Reading the first {} of {} messages…": "全{1}件中、最初の{0}件のメッセージを読み込んでいます…",
  "Reading the last days again to fill a gap.": "不足分を補うため、直近数日分を再度読み込んでいます。",
  "Reading the mail": "メールを読み取り中",
  "Reading the messages": "メッセージを読み取り中",
@@ -7481,7 +7467,6 @@
  "See the request": "リクエストを見る",
  "See the whole week": "週全体を見る",
  "See the whole week: {}": "週全体を見る：{}",
- "See what I’ve learned": "「学んだこと」を見る",
  "See what you got done": "完了した内容を確認",
  "See what's shared": "共有内容を確認",
  "See what’s next on your boards": "各ボードで次にすることを確認する",
@@ -10523,7 +10508,6 @@
  "Which votes?": "どの投票ですか？",
  "While I prepare a to-do, you see me read, type or think beside it, with what I’m doing.": "ToDoを準備している間、横に作業内容が表示され、読んでいるのか、入力しているのか、考えているのかを確認できます。",
  "While this is off, your Machine only works when you ask it to.": "オフにすると、Machineは依頼したときだけ動作します。",
- "While you wait": "お待ちの間に",
  "Who": "誰",
  "Who can add people": "人を追加できるもの",
  "Who can introduce you": "紹介してくれる人",
@@ -11098,7 +11082,6 @@
  "Your page is partly ready.": "ページの一部が準備できました。",
  "Your page is ready.": "ページの準備ができました。",
  "Your pages, comments, mentions and tasks. Replies, new pages and edits wait for your OK.": "ページ、コメント、メンション、タスク。返信、新しいページ、編集には承認が必要です。",
- "Your past week is read. Now looking through the past month.": "先週分の確認が終わりました。過去1か月分を確認しています。",
  "Your phone is not connected. Open {} on it.": "スマートフォンが接続されていません。スマートフォンで{}を開いてください。",
  "Your phone isn’t sending": "スマートフォンから送信されていません",
  "Your phone’s calls": "スマートフォンの通話",
@@ -12089,9 +12072,6 @@
  "{} friend requests waiting": {
   "other": "保留中の友達リクエスト{}件"
  },
- "{} from people": {
-  "other": "人からの{}件"
- },
  "{} from your history to review": "履歴から確認する{}件",
  "{} from {} (a source)": "{0}（{1}から）",
  "{} from {} moved to {}.": "{0}を{1}から{2}に移動しました。",
@@ -12404,9 +12384,6 @@
  "{} newer messages in the conversation": {
   "other": "会話に新しいメッセージ{}件"
  },
- "{} newsletters": {
-  "other": "{}件のニュースレター"
- },
  "{} newsletters this week.": {
   "other": "今週のニュースレターが{}件あります。"
  },
@@ -12431,9 +12408,6 @@
  },
  "{} notes read": {
   "other": "メモを{}件読み込みました"
- },
- "{} notifications": {
-  "other": "{}件の通知"
  },
  "{} now works at {}, was at {}. LinkedIn says so.": "{0}は現在{1}で働いています。以前は{2}に在籍していました。LinkedInの情報です。",
  "{} of them already have a birthday.": {
@@ -12472,9 +12446,6 @@
  "{} or {}": "{0}または{1}",
  "{} organizations": {
   "other": "{}件の組織"
- },
- "{} other": {
-  "other": "その他{}件"
  },
  "{} other files": {
   "other": "{}件の他のファイル"

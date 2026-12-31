@@ -5,7 +5,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The first look's progress (review_live.first_dig): one count over the week of what its batches saved (never a guess
-// ahead of that), a line that names the batch in hand, a bar that moves while the batch reads (not still, then all at
+// ahead of that), a line with what was read, a bar that moves while the batch reads (not still, then all at
 // its end), all of it up between batches instead of the sleepy All clear, and an ending with what it read. 2026-11-04: a small mailbox showed "0 of 20 signals", then "Nothing to report" while it still dug.
 // Made-up fixtures, nothing sent.
 const dashboard=await dashboardPage(),shots=process.env.FIRST_LOOK_SHOTS;
@@ -39,8 +39,8 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port);
   await page.locator('#suggestions .first-look-empty .fl-count').waitFor();
-  // The first batch: the line names it over the whole week, the number is what was read (nothing yet), the bar moves
-  assert.equal(await line(page),'Reading the first 20 of 64 messages…');
+  // The first batch: the line has the whole week, no number read yet, the bar moves
+  assert.equal(await line(page),'Reading 64 messages…');
   const [a,read]=await bar(page);
   // Nothing got focus by itself: Done / dismissed has no ring on a page nobody pressed a key on yet
   const ringless=()=>page.evaluate(()=>!document.querySelector('#suggestions .kb-on')&&document.activeElement?.id!=='finished-head');
@@ -48,7 +48,7 @@ try{
   assert.equal(read,0);
   await page.waitForFunction(w=>parseFloat(document.querySelector('#suggestions .fl-bar i')?.style.width)>w,a,{timeout:8000});
   const [b,still]=await bar(page);assert.ok(b>a&&b<=Math.round(100*19/64),`${b} > ${a}`);
-  assert.deepEqual([still,await line(page)],[0,'Reading the first 20 of 64 messages…']);
+  assert.deepEqual([still,await line(page)],[0,'Reading 64 messages…']);
   assert.ok(!/All clear/.test(await page.locator('#page-head').innerText()));
   if(shots)await page.screenshot({path:`${shots}/reading-${width}.png`});
   // Between batches, nothing found yet: still looking, the count kept, never the sleepy All clear
@@ -64,7 +64,7 @@ try{
   run={run_id:'n'+width,status:'running',started_at:now,preview:0,auto:1,window_hours:null,promising:1,planned:40,done_count:0,claimed_count:40,duration_seconds:3,account_ids:['work'],steps:[]};
   await page.evaluate(async()=>{await refresh()});
   await page.waitForTimeout(1500);
-  assert.equal(await line(page),'Read 20 of 64 messages. Reading the next 40…');
+  assert.equal(await line(page),'Reading 20 of 64 messages…');
   const [d,kept]=await bar(page);assert.ok(kept===20&&d>c&&d<Math.round(100*60/64),String(d));
   if(shots)await page.screenshot({path:`${shots}/digging-${width}.png`});
   // In Connections it is the first look, not "Checking new messages"

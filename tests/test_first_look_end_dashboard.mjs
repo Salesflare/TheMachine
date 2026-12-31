@@ -11,11 +11,11 @@ const dashboard=await dashboardPage();
 const now=new Date().toISOString();
 const card={id:'ab'.repeat(8),title:'Reply to Robin about the garden plan',body:'Robin asked for the dates.',status:'pending',scope:'personal',created_at:now,event_ids:[1]};
 let run={run_id:'r1',status:'running',started_at:now,preview:1,auto:1,window_hours:168,planned:8,done_count:0,claimed_count:8,account_ids:['work'],steps:[]};
-let done=null,cards=[],model=null,learned={};
+let done=null,cards=[],model=null;
 const live=()=>({runs:run?[run]:[],queue:null,first_look:null});
 const state=()=>({suggestions:cards,promises:[],connectors:[{id:'work',display_name:'Work mail',service:'outlook'},{id:'work-cal',display_name:'Work calendar',service:'outlook_calendar'}],
  suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:run?{}:{last_completed:now},review_runs:[],reviews_on:true,greeting:{name:'Robin'},
- review_live:live(),first_look_done:done,...learned,...(model?{model_status:model}:{})});
+ review_live:live(),first_look_done:done,...(model?{model_status:model}:{})});
 const errors=[],asked=[],plain=s=>s.replace(/\u00a0/g,' ');  // a count keeps its word on the same line (a non-breaking space)
 const server=createServer((req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -43,17 +43,9 @@ try{
  await page.evaluate(async()=>{await refresh()});
  const end=page.locator('#suggestions .first-look-end');
  await end.waitFor();
- assert.equal(plain(await end.locator('.fl-read').innerText()),'Read 8 emails from the past week: 5 newsletters and 3 notifications.');
- assert.ok((await end.innerText()).includes('New mail gets a look as it comes in.'));
+ assert.equal(plain(await end.locator('.fl-read').innerText()),'Read 8 emails. Nothing needs you so far.');
+ assert.equal(plain(await end.locator(':scope>div').first().innerText()),'Read 8 emails. Nothing needs you so far.','one line, no more');
  assert.deepEqual(await end.locator('[data-fl-next]').allInnerTexts(),['Add another inbox','Give me a to-do']);
- // Nothing learned yet (the profile and voice study come after the first look): no link to an empty page
- assert.equal(await end.locator('a.fl-learned').count(),0);
- // Once something is: one link to Learning, What I've learned
- learned={voices:[{channel:'Email',text:'Hi + first name',updated_at:now}]};
- await page.evaluate(async()=>{await refresh()});
- await end.locator('a.fl-learned').waitFor();
- assert.equal(await end.locator('a.fl-learned').getAttribute('href'),'#learning=learned');
- assert.equal(await end.locator('a.fl-learned').innerText(),'See what I’ve learned');
  assert.equal(await page.locator('#suggestions img.sleepy').count(),0);
  assert.ok(!/Nothing to report|Back to my nap|All quiet/.test(await page.locator('#suggestions').innerText()));
  // Add another inbox leads to Connections, + Add
@@ -63,14 +55,14 @@ try{
  done={...done,kinds:{email:8,meeting:2},read:{},next:['calendar','inbox']};
  await page.evaluate(async()=>{document.querySelector('nav button[data-tab="inbox"]').click();await refresh()});
  await page.waitForFunction(()=>/meetings/.test(document.querySelector('#suggestions .fl-read')?.textContent||''));
- assert.equal(plain(await end.locator('.fl-read').innerText()),'Read 8 emails and 2 meetings from the past week.');
+ assert.equal(plain(await end.locator('.fl-read').innerText()),'Read 8 emails and 2 meetings. Nothing needs you so far.');
  assert.deepEqual(await end.locator('[data-fl-next]').allInnerTexts(),['Connect your calendar','Add another inbox']);
- // Days later without a to-do ever: all that was read since, and that the month before was looked through
+ // Days later without a to-do ever: the same line, with all that was read since
  done={...done,since:'2026-12-25T10:00:00Z',month:true,kinds:{email:212},read:{}};
  await page.evaluate(async()=>{await refresh()});
  await page.waitForFunction(()=>/212/.test(document.querySelector('#suggestions .fl-read')?.textContent||''));
- assert.equal(plain(await end.locator('.fl-read').innerText()),'Read 212 emails since December 18. Nothing needs you so far.');
- assert.ok((await end.innerText()).includes('I also looked through the past month for open questions, bills and bookings.'));
+ assert.equal(plain(await end.locator('.fl-read').innerText()),'Read 212 emails. Nothing needs you so far.');
+ assert.ok(!/month|New mail|learned/.test(await end.innerText()));
  if(process.env.SHOTS)for(const theme of ['light','dark'])for(const width of [390,1440]){await page.setViewportSize({width,height:844});await page.emulateMedia({colorScheme:theme});
   await quiet(page);await page.screenshot({path:`${process.env.SHOTS}/empty-${width}-${theme}.png`})}
  await page.setViewportSize({width:390,height:844});
@@ -90,14 +82,12 @@ try{
  await page.waitForFunction(()=>document.querySelector('#palette')?.open);
  assert.equal(await page.locator('#pal-q').inputValue(),'what changed this week?');
  await page.keyboard.press('Escape');model=null;
- // Someone the mail just read is from: what they said leads, one offer beside it, the next meeting under them; per view
- const at=new Date();at.setDate(at.getDate()+1);at.setHours(10,0,0,0);
+ // Someone the mail just read is from: what they said leads, one offer beside it; per view
  const lena={id:'email:lena@example.org',name:'Lena',from:'2026-12-21',to:'2026-12-27',week:'last'};
- done={...done,connect:[],next:['inbox'],ask:{all:{person:lena,meeting:{title:'Garden plan',at:at.toISOString()}},work:{},personal:{person:{...lena,name:'Mo',week:'this'}}}};model={ok:true};
+ done={...done,connect:[],next:['inbox'],ask:{all:lena,personal:{...lena,name:'Mo',week:'this'}}};model={ok:true};
  await page.evaluate(async()=>{await refresh()});
  await page.waitForFunction(()=>/Lena/.test(document.querySelector('#suggestions .fl-next')?.textContent||''));
  assert.deepEqual(await end.locator('.fl-next button').allInnerTexts(),['Ask what Lena said last week','Add another inbox']);
- assert.match(await end.locator('.fl-meeting').innerText(),/^Next meeting: Garden plan · Tomorrow 10:00/);
  if(process.env.SHOTS)for(const theme of ['light','dark'])for(const width of [390,1440]){await page.setViewportSize({width,height:844});await page.emulateMedia({colorScheme:theme});
   await quiet(page);await page.screenshot({path:`${process.env.SHOTS}/ask-${width}-${theme}.png`})}
  await page.setViewportSize({width:390,height:844});
@@ -108,8 +98,8 @@ try{
  assert.deepEqual(asked[0]?.plan,{person:lena.id,from:lena.from,to:lena.to,said_by:'person'},'asked at once, with its person and days');
  await page.keyboard.press('Escape');
  // The Work view has no one to ask about: today's offers; the Personal view has its own person
- const views=await page.evaluate(()=>['work','personal'].map(v=>{const was=scopeFilter;scopeFilter=v;const r=[flNext(state.first_look_done).map(x=>x.label),String(flMeeting(state.first_look_done))];scopeFilter=was;return r}));
- assert.deepEqual(views,[[['Add another inbox','Ask what changed this week'],''],[['Ask what Mo said this week','Add another inbox'],'']]);
+ const views=await page.evaluate(()=>['work','personal'].map(v=>{const was=scopeFilter;scopeFilter=v;const r=flNext(state.first_look_done).map(x=>x.label);scopeFilter=was;return r}));
+ assert.deepEqual(views,[['Add another inbox','Ask what changed this week'],['Ask what Mo said this week','Add another inbox']]);
  // The setup to-do keeps to its line until the first to-do
  assert.deepEqual(await page.evaluate(()=>{const s={since:new Date().toISOString()},was=state.first_look_done,r=[setupQuiet(s)];state.first_look_done={...was,todos:1};r.push(setupQuiet(s));state.first_look_done=was;return r}),[true,false]);
  model=null;done={...done,ask:undefined};
@@ -118,11 +108,10 @@ try{
  await page.evaluate(async()=>{await refresh()});
  const note=page.locator('#suggestions .first-look-note');
  await note.waitFor();
- assert.equal(plain(await note.innerText()),'Read 8 emails and 2 meetings from the past week and found 1 to-do. See what I’ve learned');
- assert.equal(await note.locator('a.fl-learned').getAttribute('href'),'#learning=learned');
+ assert.equal(plain(await note.innerText()),'Read 8 emails and 2 meetings and found 1 to-do.');
  assert.equal(await end.count(),0);
  done={...done,todos:3};await page.evaluate(async()=>{await refresh()});
- assert.equal(plain(await note.innerText()),'Read 8 emails and 2 meetings from the past week and found 3 to-dos. See what I’ve learned');
+ assert.equal(plain(await note.innerText()),'Read 8 emails and 2 meetings and found 3 to-dos.');
  done={...done,acted:true};await page.evaluate(async()=>{await refresh()});
  assert.equal(await note.count(),0);
  // Past its day: the usual All clear again

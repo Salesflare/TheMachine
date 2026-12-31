@@ -301,7 +301,7 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   The worker claims the run in SQLite before starting it; live sync keeps writing and history still waits.
   The dashboard keeps the first look visible when the live view sees the end before the full status has the summary.
   An ending without a to-do offers a question about someone the reviewer read as a person (`machine/app/first_ask.py`:
-  "Ask what Lena said last week", per view, no model call until it is pressed) and the next meeting. The first to-do that
+  "Ask what Lena said last week", per view, no model call until it is pressed). The first to-do that
   comes later gets one notification without a sound (`machine/delivery/first_todo.py`), under the usual settings and hours.
   A first look that read the week and has fewer than 3 to-dos goes on at once, once, with the look back
   (`machine/store/look_back.py`): the past 30 days of mail are read ahead of the ordinary history (`App.history_month`: at

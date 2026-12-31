@@ -1226,7 +1226,6 @@
  "Builds on earlier work": "Builds on earlier work",
  "Built in": "Built in",
  "Bulleted list": "Bulleted list",
- "Bumped into {} so far.": "Bumped into {} so far.",
  "Bundled with The Machine": "Bundled with The Machine",
  "Bus": "Bus",
  "Bus to {} (a trip)": "Bus to {}",
@@ -2772,7 +2771,6 @@
  "First message next": "First message next",
  "First message, 2 hours after they accept": "First message, 2 hours after they accept",
  "First one tonight": "First one tonight",
- "First one’s in: {}. Still reading…": "First one’s in: {}. Still reading…",
  "First payment never made": "First payment never made",
  "First payment not made yet": "First payment not made yet",
  "First payment of a new subscription": "First payment of a new subscription",
@@ -3404,7 +3402,6 @@
  "Hyprland reports {} errors in its settings": "Hyprland reports {} errors in its settings",
  "Hyprland, the window manager, stopped unexpectedly and left a crash report. Open apps close with it.": "Hyprland, the window manager, stopped unexpectedly and left a crash report. Open apps close with it.",
  "I agree": "I agree",
- "I also looked through the past month for open questions, bills and bookings.": "I also looked through the past month for open questions, bills and bookings.",
  "I can only see a rise of about {} points or more. Being named more isn’t the same as more customers.": "I can only see a rise of about {} points or more. Being named more isn’t the same as more customers.",
  "I can research and prepare drafts. You approve each send or booking.": "I can research and prepare drafts. You approve each send or booking.",
  "I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it. Ask me yourself, and I can do it directly.": "I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it. Ask me yourself, and I can do it directly.",
@@ -4381,6 +4378,7 @@
  "Looking it up…": "Looking it up…",
  "Looking through the files": "Looking through the files",
  "Looking through your history…": "Looking through your history…",
+ "Looking through your past month": "Looking through your past month",
  "Looking up people and projects": "Looking up people and projects",
  "Looking up what the page needs…": "Looking up what the page needs…",
  "Looking up {}": "Looking up {}",
@@ -4940,7 +4938,6 @@
  "New learnings go without asking. See or withdraw them in Settings, Activity.": "New learnings go without asking. See or withdraw them in Settings, Activity.",
  "New learnings go without asking. See or withdraw them in Settings, Activity. Your email never goes by itself.": "New learnings go without asking. See or withdraw them in Settings, Activity. Your email never goes by itself.",
  "New line": "New line",
- "New mail gets a look as it comes in.": "New mail gets a look as it comes in.",
  "New mail hasn’t come in since {}.": "New mail hasn’t come in since {}.",
  "New mail in a mailbox connected as Other email now reaches your Machine within seconds, when your provider supports it.": "New mail in a mailbox connected as Other email now reaches your Machine within seconds, when your provider supports it.",
  "New members’ Machines wait for your OK.": "New members’ Machines wait for your OK.",
@@ -4993,7 +4990,6 @@
  "Next follow-up: {}": "Next follow-up: {}",
  "Next invoice": "Next invoice",
  "Next invoice: {} on {}.": "Next invoice: {} on {}.",
- "Next meeting: {} · {}": "Next meeting: {} · {}",
  "Next month": "Next month",
  "Next one shortly.": "Next one shortly.",
  "Next one when new messages come in.": "Next one when new messages come in.",
@@ -6883,21 +6879,17 @@
  "Read the to-dos": "Read the to-dos",
  "Read up to {}": "Read up to {}",
  "Read visits": "Read visits",
- "Read {} from the past week and found {} to-dos.": {
-  "one": "Read {} from the past week and found {} to-do.",
-  "other": "Read {} from the past week and found {} to-dos."
+ "Read {} and found {} to-dos.": {
+  "one": "Read {} and found {} to-do.",
+  "other": "Read {} and found {} to-dos."
  },
- "Read {} from the past week.": "Read {} from the past week.",
- "Read {} from the past week: {}.": "Read {} from the past week: {}.",
  "Read {} listings: {} new, {} worth a look.": "Read {} listings: {} new, {} worth a look.",
  "Read {} newsletters, picked {}.": {
   "one": "Read {} newsletter, picked {}.",
   "other": "Read {} newsletters, picked {}."
  },
- "Read {} of {} emails. Reading the next {}…": "Read {} of {} emails. Reading the next {}…",
- "Read {} of {} messages. Reading the next {}…": "Read {} of {} messages. Reading the next {}…",
- "Read {} since {}. Nothing needs you so far.": "Read {} since {}. Nothing needs you so far.",
  "Read {}, all automated.": "Read {}, all automated.",
+ "Read {}. Nothing needs you so far.": "Read {}. Nothing needs you so far.",
  "Read, sum up, archive": "Read, sum up, archive",
  "Read, sum up, then archive": "Read, sum up, then archive",
  "Read-only logs and settings, scrubbed like the report. It ends by itself.": "Read-only logs and settings, scrubbed like the report. It ends by itself.",
@@ -6918,8 +6910,6 @@
  "Reading the PDF": "Reading the PDF",
  "Reading the attachment": "Reading the attachment",
  "Reading the file…": "Reading the file…",
- "Reading the first {} of {} emails…": "Reading the first {} of {} emails…",
- "Reading the first {} of {} messages…": "Reading the first {} of {} messages…",
  "Reading the last days again to fill a gap.": "Reading the last days again to fill a gap.",
  "Reading the mail": "Reading the mail",
  "Reading the messages": "Reading the messages",
@@ -7654,7 +7644,6 @@
  "See the request": "See the request",
  "See the whole week": "See the whole week",
  "See the whole week: {}": "See the whole week: {}",
- "See what I’ve learned": "See what I’ve learned",
  "See what you got done": "See what you got done",
  "See what's shared": "See what's shared",
  "See what’s next on your boards": "See what’s next on your boards",
@@ -10732,7 +10721,6 @@
  "Which votes?": "Which votes?",
  "While I prepare a to-do, you see me read, type or think beside it, with what I’m doing.": "While I prepare a to-do, you see me read, type or think beside it, with what I’m doing.",
  "While this is off, your Machine only works when you ask it to.": "While this is off, your Machine only works when you ask it to.",
- "While you wait": "While you wait",
  "Who": "Who",
  "Who can add people": "Who can add people",
  "Who can introduce you": "Who can introduce you",
@@ -11316,7 +11304,6 @@
  "Your page is partly ready.": "Your page is partly ready.",
  "Your page is ready.": "Your page is ready.",
  "Your pages, comments, mentions and tasks. Replies, new pages and edits wait for your OK.": "Your pages, comments, mentions and tasks. Replies, new pages and edits wait for your OK.",
- "Your past week is read. Now looking through the past month.": "Your past week is read. Now looking through the past month.",
  "Your phone is not connected. Open {} on it.": "Your phone is not connected. Open {} on it.",
  "Your phone isn’t sending": "Your phone isn’t sending",
  "Your phone’s calls": "Your phone’s calls",
@@ -12356,10 +12343,6 @@
   "one": "{} friend request waiting",
   "other": "{} friend requests waiting"
  },
- "{} from people": {
-  "one": "{} from a person",
-  "other": "{} from people"
- },
  "{} from your history to review": "{} from your history to review",
  "{} from {} (a source)": "{} from {}",
  "{} from {} moved to {}.": "{} from {} moved to {}.",
@@ -12723,10 +12706,6 @@
   "one": "{} newer message in the conversation",
   "other": "{} newer messages in the conversation"
  },
- "{} newsletters": {
-  "one": "{} newsletter",
-  "other": "{} newsletters"
- },
  "{} newsletters this week.": {
   "one": "{} newsletter this week.",
   "other": "{} newsletters this week."
@@ -12757,10 +12736,6 @@
  "{} notes read": {
   "one": "{} note read",
   "other": "{} notes read"
- },
- "{} notifications": {
-  "one": "{} notification",
-  "other": "{} notifications"
  },
  "{} now works at {}, was at {}. LinkedIn says so.": "{} now works at {}, was at {}. LinkedIn says so.",
  "{} of them already have a birthday.": {
@@ -12805,10 +12780,6 @@
  "{} organizations": {
   "one": "{} organization",
   "other": "{} organizations"
- },
- "{} other": {
-  "one": "{} other",
-  "other": "{} other"
  },
  "{} other files": {
   "one": "{} other file",

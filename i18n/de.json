@@ -1222,7 +1222,6 @@
  "Builds on earlier work": "Baut auf früherer Arbeit auf",
  "Built in": "Eingebaut",
  "Bulleted list": "Aufzählung",
- "Bumped into {} so far.": "Bisher über {} gestolpert.",
  "Bundled with The Machine": "Mit The Machine geliefert",
  "Bus": "Bus",
  "Bus to {} (a trip)": "Bus nach {}",
@@ -2761,7 +2760,6 @@
  "First message next": "Als Nächstes: erste Nachricht",
  "First message, 2 hours after they accept": "Erste Nachricht, 2 Stunden nach der Annahme",
  "First one tonight": "Die erste heute Nacht",
- "First one’s in: {}. Still reading…": "Die erste ist da: {}. Ich lese weiter…",
  "First payment never made": "Erste Zahlung nie erfolgt",
  "First payment not made yet": "Erste Zahlung noch nicht erfolgt",
  "First payment of a new subscription": "Erste Zahlung für ein neues Abonnement",
@@ -3389,7 +3387,6 @@
  "Hyprland reports {} errors in its settings": "Hyprland meldet {} Fehler in seinen Einstellungen",
  "Hyprland, the window manager, stopped unexpectedly and left a crash report. Open apps close with it.": "Hyprland, der Fenstermanager, ist unerwartet beendet worden und hat einen Absturzbericht hinterlassen. Offene Apps werden dabei mit geschlossen.",
  "I agree": "Ich stimme zu",
- "I also looked through the past month for open questions, bills and bookings.": "Ich habe auch den vergangenen Monat nach offenen Fragen, Rechnungen und Buchungen durchsucht.",
  "I can only see a rise of about {} points or more. Being named more isn’t the same as more customers.": "Ich kann erst einen Anstieg um etwa {} Punkte oder mehr erkennen. Häufiger genannt zu werden bedeutet nicht, mehr Kunden zu haben.",
  "I can research and prepare drafts. You approve each send or booking.": "Ich kann recherchieren und Entwürfe vorbereiten. Du gibst jeden Versand und jede Buchung frei.",
  "I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it. Ask me yourself, and I can do it directly.": "Ich kann vorschlagen, etwas in Google Drive abzulegen. Du siehst dann, wo es abgelegt wird und wer es öffnen kann. Wenn du mich darum bittest, kann ich es direkt erledigen.",
@@ -4921,7 +4918,6 @@
  "New learnings go without asking. See or withdraw them in Settings, Activity.": "Neue Erkenntnisse werden ohne Nachfrage gesendet. Ansehen oder zurückziehen kannst du sie unter „Einstellungen“, „Aktivität“.",
  "New learnings go without asking. See or withdraw them in Settings, Activity. Your email never goes by itself.": "Neue Erkenntnisse werden ohne Nachfrage gesendet. Ansehen oder zurückziehen kannst du sie unter „Einstellungen“, „Aktivität“. Deine E-Mails werden nie von selbst gesendet.",
  "New line": "Neue Zeile",
- "New mail gets a look as it comes in.": "Neue Mails sehe ich mir an, sobald sie ankommen.",
  "New mail hasn’t come in since {}.": "Seit {} ist keine neue E-Mail eingegangen.",
  "New mail in a mailbox connected as Other email now reaches your Machine within seconds, when your provider supports it.": "Neue E-Mails in einem als „Andere E-Mail“ verbundenen Postfach landen jetzt innerhalb von Sekunden auf deiner Machine, sofern dein Anbieter das unterstützt.",
  "New members’ Machines wait for your OK.": "Die Machines neuer Mitglieder warten auf dein OK.",
@@ -6859,20 +6855,11 @@
  "Read the to-dos": "Hat die Aufgaben gelesen",
  "Read up to {}": "Gelesen bis {}",
  "Read visits": "Besuche lesen",
- "Read {} from the past week and found {} to-dos.": {
-  "one": "Ich habe {0} aus der letzten Woche gelesen und {1} Aufgabe gefunden.",
-  "other": "Ich habe {0} aus der letzten Woche gelesen und {1} Aufgaben gefunden."
- },
- "Read {} from the past week.": "Ich habe {} aus der letzten Woche gelesen.",
- "Read {} from the past week: {}.": "Ich habe {0} aus der letzten Woche gelesen: {1}.",
  "Read {} listings: {} new, {} worth a look.": "{0} Anzeigen gelesen: {1} neu, {2} einen Blick wert.",
  "Read {} newsletters, picked {}.": {
   "one": "{0} Newsletter gelesen, {1} ausgewählt.",
   "other": "{0} Newsletter gelesen, {1} ausgewählt."
  },
- "Read {} of {} emails. Reading the next {}…": "{0} von {1} E-Mails gelesen. Jetzt die nächsten {2}…",
- "Read {} of {} messages. Reading the next {}…": "{0} von {1} Nachrichten gelesen. Jetzt die nächsten {2}…",
- "Read {} since {}. Nothing needs you so far.": "Seit {1} wurden {0} gelesen. Bisher ist nichts zu tun.",
  "Read {}, all automated.": "{} gelesen, alle automatisch.",
  "Read, sum up, archive": "Lesen, zusammenfassen, archivieren",
  "Read, sum up, then archive": "Lesen, zusammenfassen und archivieren",
@@ -6893,8 +6880,6 @@
  "Reading the PDF": "Das PDF wird gelesen",
  "Reading the attachment": "Der Anhang wird gelesen",
  "Reading the file…": "Datei wird gelesen…",
- "Reading the first {} of {} emails…": "Ich lese die ersten {0} von {1} E-Mails…",
- "Reading the first {} of {} messages…": "Ich lese die ersten {0} von {1} Nachrichten…",
  "Reading the last days again to fill a gap.": "Liest die letzten Tage erneut, um eine Lücke zu füllen.",
  "Reading the mail": "Die Mail wird gelesen",
  "Reading the messages": "Die Nachrichten werden gelesen",
@@ -7615,7 +7600,6 @@
  "See the request": "Anfrage ansehen",
  "See the whole week": "Ganze Woche ansehen",
  "See the whole week: {}": "Ganze Woche ansehen: {}",
- "See what I’ve learned": "Sehen, was ich gelernt habe",
  "See what you got done": "Sieh dir an, was du erledigt hast",
  "See what's shared": "Sehen, was geteilt ist",
  "See what’s next on your boards": "Sieh nach, was auf deinen Boards ansteht",
@@ -10686,7 +10670,6 @@
  "Which votes?": "Welche Stimmen?",
  "While I prepare a to-do, you see me read, type or think beside it, with what I’m doing.": "Während ich eine Aufgabe vorbereite, siehst du daneben, wie ich lese, tippe oder nachdenke und woran ich gerade arbeite.",
  "While this is off, your Machine only works when you ask it to.": "Solange das deaktiviert ist, arbeitet deine Machine nur, wenn du sie darum bittest.",
- "While you wait": "Während du wartest",
  "Who": "Wer",
  "Who can add people": "Wer Personen hinzufügen kann",
  "Who can introduce you": "Wer dich vorstellen kann",
@@ -11269,7 +11252,6 @@
  "Your page is partly ready.": "Deine Seite ist teilweise bereit.",
  "Your page is ready.": "Deine Seite ist bereit.",
  "Your pages, comments, mentions and tasks. Replies, new pages and edits wait for your OK.": "Deine Seiten, Kommentare, Erwähnungen und Aufgaben. Antworten, neue Seiten und Änderungen warten auf dein OK.",
- "Your past week is read. Now looking through the past month.": "Die letzte Woche ist gelesen. Jetzt wird der letzte Monat durchgesehen.",
  "Your phone is not connected. Open {} on it.": "Dein Handy ist nicht verbunden. Öffne {} auf deinem Handy.",
  "Your phone isn’t sending": "Dein Handy sendet nicht",
  "Your phone’s calls": "Die Anrufe deines Handys",
@@ -12308,10 +12290,6 @@
   "one": "{} Freundschaftsanfrage wartet",
   "other": "{} Freundschaftsanfragen warten"
  },
- "{} from people": {
-  "one": "{} von einer Person",
-  "other": "{} von Personen"
- },
  "{} from your history to review": "{} aus deinem Verlauf zum Prüfen",
  "{} from {} (a source)": "{0} von {1}",
  "{} from {} moved to {}.": "{0} aus {1} nach {2} verschoben.",
@@ -12675,10 +12653,6 @@
   "one": "{} neuere Nachricht in der Unterhaltung",
   "other": "{} neuere Nachrichten in der Unterhaltung"
  },
- "{} newsletters": {
-  "one": "{} Newsletter",
-  "other": "{} Newsletter"
- },
  "{} newsletters this week.": {
   "one": "{} Newsletter diese Woche.",
   "other": "{} Newsletter diese Woche."
@@ -12709,10 +12683,6 @@
  "{} notes read": {
   "one": "{} Notiz gelesen",
   "other": "{} Notizen gelesen"
- },
- "{} notifications": {
-  "one": "{} Benachrichtigung",
-  "other": "{} Benachrichtigungen"
  },
  "{} now works at {}, was at {}. LinkedIn says so.": "{0} arbeitet jetzt bei {1}, vorher bei {2}. Laut LinkedIn.",
  "{} of them already have a birthday.": {
@@ -12757,10 +12727,6 @@
  "{} organizations": {
   "one": "{} Organisation",
   "other": "{} Organisationen"
- },
- "{} other": {
-  "one": "{} sonstiges",
-  "other": "{} sonstige"
  },
  "{} other files": {
   "one": "{} weitere Datei",

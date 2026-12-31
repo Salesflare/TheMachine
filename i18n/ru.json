@@ -1276,7 +1276,6 @@
  "Builds on earlier work": "Опирается на предыдущую работу",
  "Built in": "Встроено",
  "Bulleted list": "Маркированный список",
- "Bumped into {} so far.": "Уже пересеклась с {}.",
  "Bundled with The Machine": "Входит в The Machine",
  "Bus": "Автобус",
  "Bus to {} (a trip)": "Автобус до {}",
@@ -2863,7 +2862,6 @@
  "First message next": "Следом первое сообщение",
  "First message, 2 hours after they accept": "Первое сообщение, через 2 часа после принятия приглашения",
  "First one tonight": "Первая сегодня ночью",
- "First one’s in: {}. Still reading…": "Первое уже пришло: {}. Продолжаю читать…",
  "First payment never made": "Первый платёж так и не поступил",
  "First payment not made yet": "Первый платёж ещё не поступил",
  "First payment of a new subscription": "Первый платёж по новой подписке",
@@ -3531,7 +3529,6 @@
  "Hyprland reports {} errors in its settings": "Hyprland сообщает об ошибках в настройках: {}",
  "Hyprland, the window manager, stopped unexpectedly and left a crash report. Open apps close with it.": "Hyprland, оконный менеджер, неожиданно завершил работу и оставил отчёт о сбое. Открытые приложения тоже закроются.",
  "I agree": "Принимаю",
- "I also looked through the past month for open questions, bills and bookings.": "Я также проверила переписку за последний месяц на открытые вопросы, счета и бронирования.",
  "I can only see a rise of about {} points or more. Being named more isn’t the same as more customers.": "Я могу заметить только рост примерно на {} баллов или больше. Более частые упоминания не означают, что клиентов стало больше.",
  "I can research and prepare drafts. You approve each send or booking.": "Я могу проводить исследования и готовить черновики. Вы одобряете каждую отправку или бронирование.",
  "I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it. Ask me yourself, and I can do it directly.": "Я могу предложить сохранить что-нибудь на Google Диске с помощью кнопки. Вы увидите, куда именно оно попадёт и кто сможет его открыть. Если попросите меня, я сделаю это напрямую.",
@@ -5125,7 +5122,6 @@
  "New learnings go without asking. See or withdraw them in Settings, Activity.": "Новые выводы отправляются без запроса. Посмотреть их или отозвать можно в разделе «Настройки» → «Активность».",
  "New learnings go without asking. See or withdraw them in Settings, Activity. Your email never goes by itself.": "Новые выводы отправляются без запроса. Посмотреть их или отозвать можно в разделе «Настройки» → «Активность». Ваши письма никогда не отправляются сами по себе.",
  "New line": "Новая строка",
- "New mail gets a look as it comes in.": "Я просматриваю новые письма сразу после получения.",
  "New mail hasn’t come in since {}.": "Новая почта не поступала с {}.",
  "New mail in a mailbox connected as Other email now reaches your Machine within seconds, when your provider supports it.": "Новые письма в ящике, подключённом как «Другая почта», теперь поступают на вашу Machine за считаные секунды, если ваш провайдер это поддерживает.",
  "New members’ Machines wait for your OK.": "Machine новых участников ждут вашего согласия.",
@@ -7097,14 +7093,6 @@
  "Read the to-dos": "Прочитала задачи",
  "Read up to {}": "Прочитано до {}",
  "Read visits": "Читать посещения",
- "Read {} from the past week and found {} to-dos.": {
-  "few": "За последнюю неделю прочитано {0} и найдены {1} задачи.",
-  "many": "За последнюю неделю прочитано {0} и найдено {1} задач.",
-  "one": "За последнюю неделю прочитано {0} и найдена {1} задача.",
-  "other": "За последнюю неделю прочитано {0} и найдено {1} задачи."
- },
- "Read {} from the past week.": "Прочитала {} за последнюю неделю.",
- "Read {} from the past week: {}.": "Прочитала {0} за последнюю неделю: {1}.",
  "Read {} listings: {} new, {} worth a look.": "Просмотрено объявлений: {0}, новых: {1}, заслуживают внимания: {2}.",
  "Read {} newsletters, picked {}.": {
   "few": "Прочитано {0} рассылки, выбрано {1}.",
@@ -7112,9 +7100,6 @@
   "one": "Прочитано {0} рассылка, выбрано {1}.",
   "other": "Прочитано {0} рассылки, выбрано {1}."
  },
- "Read {} of {} emails. Reading the next {}…": "Прочитано {0} из {1} писем. Читаю следующие {2}…",
- "Read {} of {} messages. Reading the next {}…": "Прочитано {0} из {1} сообщений. Читаю следующие {2}…",
- "Read {} since {}. Nothing needs you so far.": "С {1} прочитано: {0}. Пока ничего не требует вашего внимания.",
  "Read {}, all automated.": "Прочитано: {}. Всё автоматическое.",
  "Read, sum up, archive": "Прочитать, подвести итог и архивировать",
  "Read, sum up, then archive": "Прочитать, подвести итог, затем архивировать",
@@ -7135,8 +7120,6 @@
  "Reading the PDF": "Читаю PDF",
  "Reading the attachment": "Читаю вложение",
  "Reading the file…": "Читаю файл…",
- "Reading the first {} of {} emails…": "Читаю первые {0} из {1} писем…",
- "Reading the first {} of {} messages…": "Читаю первые {0} из {1} сообщений…",
  "Reading the last days again to fill a gap.": "Перечитываю последние дни, чтобы восполнить пробел.",
  "Reading the mail": "Читаю почту",
  "Reading the messages": "Читаю сообщения",
@@ -7883,7 +7866,6 @@
  "See the request": "Посмотреть запрос",
  "See the whole week": "Посмотреть всю неделю",
  "See the whole week: {}": "Посмотреть всю неделю: {}",
- "See what I’ve learned": "Посмотреть, что я узнала",
  "See what you got done": "Посмотрите, что вы успели сделать",
  "See what's shared": "Посмотреть, чем поделились",
  "See what’s next on your boards": "Посмотрите, что дальше на ваших досках",
@@ -11012,7 +10994,6 @@
  "Which votes?": "Какие голоса?",
  "While I prepare a to-do, you see me read, type or think beside it, with what I’m doing.": "Пока я готовлю задачу, рядом отображается, как я читаю, печатаю или думаю, а также чем занимаюсь.",
  "While this is off, your Machine only works when you ask it to.": "Пока эта функция выключена, ваша Machine работает только по вашему запросу.",
- "While you wait": "Пока вы ждёте",
  "Who": "Кто",
  "Who can add people": "Кто может добавлять людей",
  "Who can introduce you": "Кто может вас представить",
@@ -11611,7 +11592,6 @@
  "Your page is partly ready.": "Ваша страница подготовлена не полностью.",
  "Your page is ready.": "Ваша страница подготовлена.",
  "Your pages, comments, mentions and tasks. Replies, new pages and edits wait for your OK.": "Ваши страницы, комментарии, упоминания и задачи. Ответы, новые страницы и правки появятся только после вашего подтверждения.",
- "Your past week is read. Now looking through the past month.": "За прошлую неделю всё прочитано. Теперь просматриваю прошлый месяц.",
  "Your phone is not connected. Open {} on it.": "Ваш телефон не подключён. Откройте на нём {}.",
  "Your phone isn’t sending": "Телефон не отправляет сообщения",
  "Your phone’s calls": "Звонки вашего телефона",
@@ -12746,12 +12726,6 @@
   "one": "{} заявка в друзья ждёт ответа",
   "other": "{} заявки в друзья ждут ответа"
  },
- "{} from people": {
-  "few": "{} от людей",
-  "many": "{} от людей",
-  "one": "{} от человека",
-  "other": "{} от людей"
- },
  "{} from your history to review": "{} из истории на проверку",
  "{} from {} (a source)": "{0}: {1}",
  "{} from {} moved to {}.": "{0} перемещено из {1} в {2}.",
@@ -13217,12 +13191,6 @@
   "one": "{} более новое сообщение в беседе",
   "other": "{} более нового сообщения в беседе"
  },
- "{} newsletters": {
-  "few": "{} рассылки",
-  "many": "{} рассылок",
-  "one": "{} рассылка",
-  "other": "{} рассылки"
- },
  "{} newsletters this week.": {
   "few": "{} рассылки на этой неделе.",
   "many": "{} рассылок на этой неделе.",
@@ -13265,12 +13233,6 @@
   "many": "{} заметок прочитано",
   "one": "{} заметка прочитана",
   "other": "{} заметки прочитано"
- },
- "{} notifications": {
-  "few": "{} уведомления",
-  "many": "{} уведомлений",
-  "one": "{} уведомление",
-  "other": "{} уведомления"
  },
  "{} now works at {}, was at {}. LinkedIn says so.": "Теперь место работы {0}: {1}, раньше: {2}. По данным LinkedIn.",
  "{} of them already have a birthday.": {
@@ -13327,12 +13289,6 @@
   "many": "{} организаций",
   "one": "{} организация",
   "other": "{} организации"
- },
- "{} other": {
-  "few": "ещё {}",
-  "many": "ещё {}",
-  "one": "ещё {}",
-  "other": "ещё {}"
  },
  "{} other files": {
   "few": "ещё {} файла",

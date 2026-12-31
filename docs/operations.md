@@ -128,7 +128,7 @@ Within that, a signal more likely to bring a to-do comes first: a question or an
 
 **It stays a read-only preview:**
 
-- Its to-dos show on the dashboard, with "Taking a first look at your last 7 days: 12 of 40 signals" while it runs, and a waiting note instead of "All clear" before it starts.
+- Its to-dos show on the dashboard, with "Reading 12 of 40 messages…" while it runs, and a waiting note instead of "All clear" before it starts.
 - Nothing is sent, nothing is prepared and nothing is done in your accounts. Turning reviews on stays your choice.
 - A to-do shows on the dashboard as soon as the review saves it, not when the review ends.
 - Once reviews are on, a first-look to-do the review would have prepared ahead gets prepared then (a draft ready, nothing sent), while you haven't acted on it yet and within the daily limit for preparing ahead.

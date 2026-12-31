@@ -1195,7 +1195,6 @@
  "Builds on earlier work": "基于之前的工作",
  "Built in": "内置",
  "Bulleted list": "项目符号列表",
- "Bumped into {} so far.": "目前已遇到{}。",
  "Bundled with The Machine": "随The Machine提供",
  "Bus": "巴士",
  "Bus to {} (a trip)": "前往{}的巴士",
@@ -2710,7 +2709,6 @@
  "First message next": "下一步：发送第一条消息",
  "First message, 2 hours after they accept": "对方接受后2小时发送第一条消息",
  "First one tonight": "今晚进行第一次",
- "First one’s in: {}. Still reading…": "第一条已到：{}。还在继续阅读…",
  "First payment never made": "从未进行首次付款",
  "First payment not made yet": "尚未进行首次付款",
  "First payment of a new subscription": "新订阅的首次付款",
@@ -3318,7 +3316,6 @@
  "Hyprland reports {} errors in its settings": "Hyprland报告其设置中存在{}个错误",
  "Hyprland, the window manager, stopped unexpectedly and left a crash report. Open apps close with it.": "窗口管理器Hyprland意外停止，并生成了崩溃报告。它关闭时，已打开的应用也会关闭。",
  "I agree": "我同意",
- "I also looked through the past month for open questions, bills and bookings.": "我还查看了过去一个月的未解决问题、账单和预订。",
  "I can only see a rise of about {} points or more. Being named more isn’t the same as more customers.": "我只能确认约{}个百分点或更大的增长。提及次数增加，不等于客户增加。",
  "I can research and prepare drafts. You approve each send or booking.": "我可以做调研并准备草稿。每次发送或预订前都由你批准。",
  "I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it. Ask me yourself, and I can do it directly.": "我可以建议将内容存入Google云端硬盘，并提供一个按钮。你可以查看文件的存放位置和可访问对象。你也可以直接向我提出请求，我就能直接帮你完成。",
@@ -4819,7 +4816,6 @@
  "New learnings go without asking. See or withdraw them in Settings, Activity.": "新心得会直接分享，无需询问。可在“设置”>“动态”中查看或撤回。",
  "New learnings go without asking. See or withdraw them in Settings, Activity. Your email never goes by itself.": "新心得会直接分享，无需询问。可在“设置”>“动态”中查看或撤回。你的邮件绝不会自动发出。",
  "New line": "新建行",
- "New mail gets a look as it comes in.": "新邮件一到，就会立即查看。",
  "New mail hasn’t come in since {}.": "自{}以来没有收到新邮件。",
  "New mail in a mailbox connected as Other email now reaches your Machine within seconds, when your provider supports it.": "现在，连接为“其他邮箱”的邮箱有新邮件时，只要服务商支持，几秒内就会送达你的Machine。",
  "New members’ Machines wait for your OK.": "新成员的Machine会等你同意。",
@@ -6740,18 +6736,10 @@
  "Read the to-dos": "已查看待办",
  "Read up to {}": "已读取至{}",
  "Read visits": "读取访问记录",
- "Read {} from the past week and found {} to-dos.": {
-  "other": "阅读了过去一周的{0}，找到{1}项待办。"
- },
- "Read {} from the past week.": "阅读了过去一周的{}。",
- "Read {} from the past week: {}.": "阅读了过去一周的{0}：{1}。",
  "Read {} listings: {} new, {} worth a look.": "已浏览{0}条商品信息：{1}条新信息，{2}条值得一看。",
  "Read {} newsletters, picked {}.": {
   "other": "阅读了{0}份新闻邮件，选出{1}篇。"
  },
- "Read {} of {} emails. Reading the next {}…": "已阅读{0}封邮件，共{1}封。正在阅读接下来的{2}封…",
- "Read {} of {} messages. Reading the next {}…": "已阅读{0}条消息，共{1}条。正在阅读接下来的{2}条…",
- "Read {} since {}. Nothing needs you so far.": "自{1}以来已检查{0}，目前没有需要你处理的内容。",
  "Read {}, all automated.": "已阅读{}，全部为自动邮件。",
  "Read, sum up, archive": "阅读、总结并归档",
  "Read, sum up, then archive": "阅读、总结后归档",
@@ -6772,8 +6760,6 @@
  "Reading the PDF": "正在读取PDF",
  "Reading the attachment": "正在读取附件",
  "Reading the file…": "正在读取文件…",
- "Reading the first {} of {} emails…": "正在阅读前{0}封邮件，共{1}封…",
- "Reading the first {} of {} messages…": "正在阅读前{0}条消息，共{1}条…",
  "Reading the last days again to fill a gap.": "正在重新查看过去几天的内容，以补上遗漏。",
  "Reading the mail": "正在读取邮件",
  "Reading the messages": "正在读取消息",
@@ -7481,7 +7467,6 @@
  "See the request": "查看请求",
  "See the whole week": "查看整周",
  "See the whole week: {}": "查看整周：{}",
- "See what I’ve learned": "查看我学到的内容",
  "See what you got done": "查看已完成的内容",
  "See what's shared": "查看已分享的内容",
  "See what’s next on your boards": "查看各看板的下一步",
@@ -10523,7 +10508,6 @@
  "Which votes?": "哪些投票？",
  "While I prepare a to-do, you see me read, type or think beside it, with what I’m doing.": "我准备待办时，你可以在旁边看到我阅读、输入或思考，以及我正在做什么。",
  "While this is off, your Machine only works when you ask it to.": "此功能关闭时，只有你提出请求，你的Machine才会工作。",
- "While you wait": "等待期间",
  "Who": "谁",
  "Who can add people": "谁可以添加人员",
  "Who can introduce you": "谁可以为你引荐",
@@ -11098,7 +11082,6 @@
  "Your page is partly ready.": "你的页面已部分备好。",
  "Your page is ready.": "你的页面已备好。",
  "Your pages, comments, mentions and tasks. Replies, new pages and edits wait for your OK.": "你的页面、评论、提及和任务。回复、新页面和编辑都需要你确认。",
- "Your past week is read. Now looking through the past month.": "过去一周已查看完，正在查看过去一个月。",
  "Your phone is not connected. Open {} on it.": "你的手机尚未连接。请在手机上打开{}。",
  "Your phone isn’t sending": "你的手机没有发送消息",
  "Your phone’s calls": "你手机的通话",
@@ -12089,9 +12072,6 @@
  "{} friend requests waiting": {
   "other": "有{}个好友请求待处理"
  },
- "{} from people": {
-  "other": "来自个人的{}条"
- },
  "{} from your history to review": "{}条历史记录待审核",
  "{} from {} (a source)": "来自{1}的{0}",
  "{} from {} moved to {}.": "{0}已从{1}移到{2}。",
@@ -12404,9 +12384,6 @@
  "{} newer messages in the conversation": {
   "other": "对话中有{}条更新的消息"
  },
- "{} newsletters": {
-  "other": "{}份新闻邮件"
- },
  "{} newsletters this week.": {
   "other": "本周有{}份新闻邮件。"
  },
@@ -12431,9 +12408,6 @@
  },
  "{} notes read": {
   "other": "已读{}条笔记"
- },
- "{} notifications": {
-  "other": "{}条通知"
  },
  "{} now works at {}, was at {}. LinkedIn says so.": "{0}现在在{1}工作，此前在{2}。LinkedIn是这么说的。",
  "{} of them already have a birthday.": {
@@ -12472,9 +12446,6 @@
  "{} or {}": "{0}或{1}",
  "{} organizations": {
   "other": "{}个组织"
- },
- "{} other": {
-  "other": "{}个其他项"
  },
  "{} other files": {
   "other": "{}个其他文件"

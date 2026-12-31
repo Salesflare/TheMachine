@@ -12,11 +12,11 @@ To-dos come from checks: your Machine looks at what came in within about 15 minu
 
 On a new hosted Machine, checks start by themselves once your AI and mail are connected. To-dos shows a progress bar for the first look, with no count until reading starts. Once the timing is known, it says roughly how long: "First to-dos in about 2 min." If a step is missing, **Needs you** names it, like **Connect mail**, with a link to that step.
 
-While it reads, To-dos shows how far it got ("Read 20 of 132 messages. Reading the next 40…"), a few of the people and organizations it came across, and your first to-do as soon as it's in. The number counts messages it has finished reading; the bar keeps moving while it reads the next ones. The names come from your own mail, and only you see them.
+While it reads, To-dos shows how far it got ("Reading 20 of 132 messages…"), and each to-do as soon as it's in. The number counts messages it has finished reading; the bar keeps moving while it reads the next ones.
 
 When the first look finds nothing for you, it says what it read and offers next steps, like connecting a service that mails you often or asking what changed this week. Until your first to-do that stays for up to a week, with how many messages it has read so far.
 
-When your past week gives fewer than three to-dos, the first look goes straight on with your email from the past month, once. It reads up to 40 of those emails: questions you never answered, and bills and bookings with a date still ahead. To-dos says so while it looks. A to-do from one says how long ago it was written. With [History](history.md) off for a mailbox, it is left out.
+When your past week gives fewer than three to-dos, the first look goes straight on with your email from the past month, once. It reads up to 40 of those emails: questions you never answered, and bills and bookings with a date still ahead. A to-do from one says how long ago it was written. With [History](history.md) off for a mailbox, it is left out.
 
 ## Checks are off
 

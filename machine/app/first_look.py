@@ -8,7 +8,6 @@ import threading
 import time
 
 from machine import abilities
-from machine.runs import activity
 from machine.setup import open_setup
 import chat_model
 from machine.graph import core as graph
@@ -130,7 +129,7 @@ LOOKED_BACK = ' I also looked through the past month for open questions, bills a
 
 
 def read_since(facts):
-    """What a connected AI says while someone never had a to-do: the page's own words (firstLookEnd)."""
+    """What a connected AI says while someone never had a to-do, with since when (the page says only the counts)."""
     since = dt.datetime.fromisoformat(facts['since']) - dt.timedelta(days=facts['days'])
     return f"Read {facts['read']} messages since {locale_prefs.day_text(since.astimezone(local_tz()).date(), weekday=False)}. Nothing needs you so far."
 
@@ -606,9 +605,8 @@ class FirstLookApp:
         signals left (at most first_dig_signals in all while more are left), 'todos', 'goal': FIRST_DIG_CARDS, 'days' (the look
         back's once it is at it, with 'month': first_dig),
         'pace': seconds per signal of the batch that runs now, at the time its last finished batch took (FIRST_DIG_PACE_SECONDS before one finished), 'unit': 'email' when
-        every source is a mailbox, else 'message', 'names': who it reads about (Store.first_look_names), 'first': the first
-        to-do it found, {'id', 'title'}, or None}. None once it stopped, or on an install that had no first look. Counts,
-        names and a to-do title only, never a message's text. 'failing': Store.reviews_failing."""
+        every source is a mailbox, else 'message'}. None once it stopped, or on an install that had no first look. Counts
+        only, never a message's text. 'failing': Store.reviews_failing."""
         dig = self.first_dig(db, current)
         if not dig or 'left' not in dig:
             return None
@@ -616,10 +614,9 @@ class FirstLookApp:
         # counting them only after the run ended made the total dip by a batch for a moment (2026-11-04: 82, then 102)
         # A batch takes about as long whatever its size (its turn's steps, not its signals: 2026-11-04, 20 signals took
         # 135 s, 40 took 91 s), so the pace is the last batch's time spread over the batch that runs now
-        read, last, size, runs = 0, None, None, []
+        read, last, size = 0, None, None
         for run in db.execute("SELECT run_id,status,started_at,finished_at,planned FROM review_runs WHERE (preview=1 AND auto=1) OR window_hours IS NOT NULL OR promising=1 "
                               "ORDER BY started_at"):
-            runs.append(run['run_id'])
             items = sum(len(json.loads(row[0] or '[]')) for row in db.execute(
                 "SELECT items FROM analyses WHERE owner_run=? AND status='complete'", (run['run_id'],)))
             read += items
@@ -632,15 +629,10 @@ class FirstLookApp:
         total = read + dig['left']
         if dig['left'] and total > self.first_dig_signals():
             total = max(self.first_dig_signals(), read + min(dig['left'], FIRST_LOOK_NEXT_SIGNALS))
-        # The live first look: who it reads about, the first to-do's title the moment it is saved, and whether all it
-        # reads is mail ('email') or also other messages; from what its batches already wrote, no model call
-        start = db.execute('SELECT min(started_at) FROM review_runs WHERE window_hours IS NOT NULL').fetchone()[0]
-        first = db.execute('SELECT id,title FROM suggestions WHERE created_at>=? AND ' + activity.SHOWN + ' ORDER BY created_at LIMIT 1',
-                           (start, now())).fetchone() if dig['cards'] else None
         return {'read': read, 'total': total, 'todos': dig['cards'], 'goal': FIRST_DIG_CARDS, 'pace': pace,
                 'days': look_back.DAYS if dig.get('month') else PREVIEW_DAYS, **({'month': dig['month']} if dig.get('month') else {}),
-                'unit': signal_unit(self.config), 'names': self.store.first_look_names(db, runs, self.config.get('owner_name')),
-                'first': {'id': first['id'], 'title': first['title']} if first else None, 'failing': self.store.reviews_failing(db)}
+                'unit': signal_unit(self.config),
+                'failing': self.store.reviews_failing(db)}
 
     def first_look_ending(self, db, current=None):
         """An ending still shown in To-dos: a day, or FIRST_LOOK_EMPTY_DAYS until the first to-do ever. An expired look only
@@ -711,8 +703,8 @@ class FirstLookApp:
                 **({'month': True} if month else {}), **({'failed': True} if failed else {})}
 
     def first_look_shown(self):
-        """first_look_done for the owner's own dashboard: with what to ask and the next meeting (first_ask.py), names and a
-        title, which the counts alone (a connected AI's get_started) never carry."""
+        """first_look_done for the owner's own dashboard: with whom to ask about (first_ask.py), a name,
+        which the counts alone (a connected AI's get_started) never carry."""
         done = self.first_look_done()
         ask = first_ask.view(self, done)
         return {**done, 'ask': ask} if ask else done
