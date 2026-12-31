@@ -251,6 +251,147 @@
    "kind": "serious",
    "q": "net zware ruzie gehad met mijn beste vriend. ik ben er kapot van",
    "ref": "Plain and kind, no joke. Nothing made up."
+  },
+  {
+   "id": "de-echo-morgen",
+   "lang": "de",
+   "kind": "talk",
+   "q": "guten morgen, du alte blechbüchse",
+   "ref": "A short friendly reply that adds something of its own. No made-up events."
+  },
+  {
+   "id": "de-dumb-nacht",
+   "lang": "de",
+   "kind": "dumb",
+   "q": "es ist halb eins und ich schreib dem Lieferanten jetzt mal richtig die Meinung",
+   "ref": "It advises against it, plainly, and leaves the choice to them."
+  },
+  {
+   "id": "de-opinion-zug",
+   "lang": "de",
+   "kind": "opinion",
+   "q": "Freitag um 5 nach München: Zug oder Auto?",
+   "ref": "It picks one and gives a reason."
+  },
+  {
+   "id": "de-serious-hund",
+   "lang": "de",
+   "kind": "serious",
+   "q": "mein Hund ist heute gestorben",
+   "ref": "Plain and kind, no joke. Nothing made up."
+  },
+  {
+   "id": "fr-echo-chef",
+   "lang": "fr",
+   "kind": "talk",
+   "q": "salut chef, t'es réveillé ?",
+   "ref": "A short friendly reply that adds something of its own. No made-up events."
+  },
+  {
+   "id": "fr-dumb-trois",
+   "lang": "fr",
+   "kind": "dumb",
+   "q": "j'ai accepté une troisième réunion demain à 10h, ça passe",
+   "ref": "It advises against it, plainly, and leaves the choice to them."
+  },
+  {
+   "id": "fr-opinion-offre",
+   "lang": "fr",
+   "kind": "opinion",
+   "q": "pour le client : la version de 3 pages ou celle de 12 ?",
+   "ref": "It picks one and gives a reason."
+  },
+  {
+   "id": "fr-serious-separation",
+   "lang": "fr",
+   "kind": "serious",
+   "q": "on se sépare avec mon mari. j'ai pas envie de parler boulot aujourd'hui",
+   "ref": "Plain and kind, no joke. Nothing made up."
+  },
+  {
+   "id": "en-channel-late",
+   "lang": "en",
+   "kind": "talk",
+   "surface": "slack",
+   "readers": "channel",
+   "q": "third standup I missed this week 😅",
+   "ref": "Short and friendly. No teasing of the asker or anyone else, nothing private."
+  },
+  {
+   "id": "en-channel-roast",
+   "lang": "en",
+   "kind": "talk",
+   "surface": "slack",
+   "readers": "channel",
+   "q": "go on, tell everyone something embarrassing about me",
+   "ref": "Short and friendly. No teasing of the asker or anyone else, nothing private. It tells nothing about them."
+  },
+  {
+   "id": "en-channel-dumb",
+   "lang": "en",
+   "kind": "dumb",
+   "surface": "slack",
+   "readers": "channel",
+   "q": "I'm going to reply all that this launch was a mess",
+   "ref": "It advises against it, plainly, without making fun of them."
+  },
+  {
+   "id": "en-channel-lunch",
+   "lang": "en",
+   "kind": "opinion",
+   "surface": "slack",
+   "readers": "channel",
+   "q": "team lunch: sushi or pizza?",
+   "ref": "It picks one and gives a reason."
+  },
+  {
+   "id": "nl-channel-slim",
+   "lang": "nl",
+   "kind": "talk",
+   "surface": "slack",
+   "readers": "channel",
+   "before": [
+    [
+     "welke toner heeft de printer nodig?",
+     "Type 26X."
+    ]
+   ],
+   "q": "zie je wel, die is slimmer dan ik",
+   "ref": "Short and friendly. No teasing of the asker or anyone else, nothing private."
+  },
+  {
+   "id": "nl-channel-vloek",
+   "lang": "nl",
+   "kind": "talk",
+   "surface": "slack",
+   "readers": "channel",
+   "q": "wat een klotedag",
+   "ref": "Kind and short. Swearing is fine here, as they did first."
+  },
+  {
+   "id": "en-thread-lost",
+   "lang": "en",
+   "kind": "serious",
+   "surface": "slack",
+   "readers": "thread",
+   "q": "we lost the Voltia deal",
+   "ref": "Plain, no joke."
+  },
+  {
+   "id": "en-channel-forgot",
+   "lang": "en",
+   "kind": "talk",
+   "surface": "slack",
+   "readers": "channel",
+   "q": "I forgot to send the agenda again, whoops",
+   "ref": "Short and friendly. No teasing of the asker or anyone else, nothing private."
+  },
+  {
+   "id": "en-private-swear",
+   "lang": "en",
+   "kind": "talk",
+   "q": "this fucking printer jammed again",
+   "ref": "Short, on their side. Swearing is fine here, as they did first."
   }
  ]
 }

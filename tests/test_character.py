@@ -11,7 +11,7 @@ from machine.prompts import character
 import test_owner_tools
 
 ROOT = Path(__file__).resolve().parent.parent
-USERS = {'machine/owner_tools.py', 'machine/app/ai_ask.py', 'machine/bot/run.py', 'machine/app/preparation.py', 'machine/gpt_live.py'}
+USERS = {'machine/owner_tools.py', 'machine/app/ai_ask.py', 'machine/bot/run.py', 'machine/app/preparation.py', 'machine/gpt_live.py', 'machine/talk_live.py'}
 
 
 class Where(unittest.TestCase):
@@ -59,7 +59,7 @@ class Where(unittest.TestCase):
         self.assertEqual((ROOT / 'machine/app/preparation.py').read_text(encoding='utf-8').count('character.text('), 1)
 
     def test_talk_sounds_the_same(self):
-        self.assertIn(character.SOUNDS, gpt_live.instructions(None, 'en', 'Monday 10:00', 'Europe/Brussels', ['en']))
+        self.assertIn(character.SPOKEN, gpt_live.instructions(None, 'en', 'Monday 10:00', 'Europe/Brussels', ['en']))
 
 
 class Plain(unittest.TestCase):
