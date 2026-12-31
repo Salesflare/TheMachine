@@ -17,7 +17,7 @@ import models
 from machine.runs import run_stamp
 from machine.voice import voice_input
 from machine.ai import photo_reading
-from machine.voice import voice_notes
+from machine.voice import own_voice, voice_notes
 from machine.sources import whatsapp_hd
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
@@ -426,6 +426,8 @@ class WhatsAppImagesApp:
     def whatsapp_voice_ready(self, run=openclaw_cli.try_run):
         """What writes voice notes down here (voice_notes.way), kept 10 minutes; None when nothing does. While another
         `openclaw` command runs: not yet (nothing kept), asked again on the next step."""
+        if own_voice.on(self.config) and not self.voice_away():
+            return voice_notes.kept_here(self.config, self.dictation)
         kept = getattr(self, '_wa_voice_ready', None)
         if not kept or kept[0] < time.monotonic():
             try:
@@ -491,9 +493,9 @@ class WhatsAppImagesApp:
                         attempt = run_stamp.tried(db, run_id, now())
                     try:
                         text = (voice_notes.included(self.config, target, seen, voice=self.dictation) if through == 'included'
-                                else voice_notes.azure(self.config, target, seen, self.dictation) if through == 'azure'
+                                else voice_notes.azure(self.config, target, seen, self.dictation, self.voice_away) if through == 'azure'
                                 else voice_notes.here(self.config, self.dictation, target, seen) if through == 'local'
-                                else voice_notes.transcribe(self.config, target, run, seen))
+                                else voice_notes.transcribe(self.config, target, run, seen, self.dictation, self.voice_away))
                     except openclaw_cli.SlotBusy:  # never asked, or not now: uncounted, no miss, written down on a later step
                         with self.store.connect() as db:
                             whatsapp_voice.not_asked(db, now())

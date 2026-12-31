@@ -13,14 +13,24 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from machine.app.voice import VoiceApp  # noqa: E402
+from machine.app.whatsapp_images import WhatsAppImagesApp  # noqa: E402
 from machine.app.workers import LIVE_ENGINE  # noqa: E402
+from machine.engine import hearing, route  # noqa: E402
 from machine.models import key as model_key  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
-from machine.voice import cloud_voice, own_voice, tiny, voice_input, voice_notes  # noqa: E402
-from test_cloud_voice import tone  # noqa: E402
+from machine.voice import cloud_voice, own_voice, pauses, tiny, voice_input, voice_notes  # noqa: E402
+from test_cloud_voice import quiet, tone  # noqa: E402
 
 AUTO = {'engine': 'auto', 'model': 'small', 'language': '', 'talk_voice': 'cedar'}
 KEY = 'made-up-key'
+
+
+def left_over(ask, frames):
+    """As left_out.filled: a stretch that isn't answered again never costs the text."""
+    try:
+        return ask(frames)
+    except Exception:  # noqa: BLE001
+        return ''
 
 
 class Own(unittest.TestCase):
@@ -154,6 +164,79 @@ class Own(unittest.TestCase):
         with self.assertRaises(voice_notes.NotNow):  # `way` said OpenClaw just before the flag went on
             voice_notes.transcribe(self.config, 'note.ogg')
         self.openclaw.assert_not_called()
+
+    def picks(self, app, *engines):
+        """The owner's choice as each look finds it, the last one from then on."""
+        said = list(engines)
+        app.voice_away = lambda: (said.pop(0) if len(said) > 1 else said[0]) != 'local'
+        return app
+
+    def test_an_opt_out_stops_a_long_clip_and_this_machine_does_it_whole(self):
+        long = b''.join(tone(3) + quiet(.6) for _ in range(6))  # without the model here it goes cut at its pauses
+        with mock.patch.object(pauses, 'AT_ONCE', 1):
+            self.agree()
+            self.assertEqual(self.picks(self.app(), 'auto', 'auto', 'local').voice_transcribe(long, 20, AUTO), ({'text': 'here', 'language': 'nl'}, 'local'))
+            self.assertEqual(len(self.sent), 2)
+            answer = self.answer
+            with mock.patch.object(model_key, '_open', lambda call, timeout=None: (own_voice.forget(self.config), answer(call))[1]):  # the yes taken back meanwhile
+                self.assertEqual(self.app().voice_transcribe(long, 20, AUTO)[1], 'local')
+            self.assertEqual(len(self.sent), 3)
+            self.openai_key()
+            self.assertEqual(self.picks(self.app(), 'auto', 'local').voice_transcribe(long, 20, AUTO)[1], 'local')
+            self.assertEqual(len(self.sent), 4)
+
+    def test_an_opt_out_before_a_stretch_is_asked_again_counts_for_the_whole_clip(self):
+        said = iter([True, False])
+        with mock.patch.object(own_voice.left_out, 'written', lambda frames, ask, hear: ask(frames) + left_over(ask, frames)), self.assertRaises(own_voice.Stopped):
+            own_voice.written(tone(1), lambda piece: 'text', None, lambda: next(said))
+
+    def test_on_this_machine_takes_the_yes_back_also_while_the_flag_is_off(self):
+        self.agree()
+        self.config['voice_own'] = False
+        app = self.app(False)
+        app.talk_view = lambda check=False: {}
+        with mock.patch.object(voice_input, 'set_prefs', return_value={**AUTO, 'engine': 'local'}):
+            app.voice_action('voice_prefs', {'engine': 'local'})
+        self.config['voice_own'] = True
+        self.assertFalse(cloud_voice.ready(self.config))
+
+    def test_voice_notes_stay_here_with_on_this_machine_picked(self):
+        self.agree()
+        app = self.picks(self.app(), 'local')
+        app._wa_voice_ready = (float('inf'), 'azure')  # as found before the choice
+        with mock.patch.object(voice_notes, 'opens', return_value=True), mock.patch.object(voice_notes, 'pcm', return_value=tone(1)):
+            self.assertEqual(WhatsAppImagesApp.whatsapp_voice_ready(app), 'local')
+            self.assertEqual(voice_notes.azure(self.config, 'n', voice=app._voice, allowed=app.voice_away), 'here')
+            self.openai_key()
+            self.assertEqual(voice_notes.transcribe(self.config, 'n', voice=app._voice, allowed=app.voice_away), 'here')
+            with self.assertRaises(voice_notes.NotNow):
+                voice_notes.transcribe(self.config, 'n', allowed=app.voice_away)
+        self.assertEqual(self.sent, [])
+
+    def test_no_route_ends_at_openclaw(self):
+        gateway = route.Route('http://127.0.0.1:18789' + route.THROUGH, 'k', 'gpt-transcribe', 'openai')
+        self.assertEqual(gateway.kind(), 'openclaw')
+        with mock.patch.object(route, 'way_to', return_value=gateway), mock.patch.object(hearing, '_azure', return_value=None), \
+                mock.patch.dict(route.CHECKED, {'openai sound': 'made up'}):
+            self.assertIsNone(hearing.by(self.config))
+            self.assertIs(hearing.by({**self.config, 'voice_own': False}), gateway)
+        app = self.app(True)
+        app._voice_oa = mock.Mock()
+        for local in (True, False):  # the key goes between the choice of the engine and the upload
+            app._voice.ready.return_value = local
+            with mock.patch.object(voice_input, 'in_use', return_value='openai'), mock.patch.object(voice_input, 'direct', return_value=None), \
+                    contextlib.nullcontext() if local else self.assertRaises(OwnerError):
+                self.assertEqual(app.voice_transcribe(tone(1), 1, {**AUTO, 'engine': 'openai'})[1], 'local')
+        app._voice_oa.transcribe.assert_not_called()
+        self.openclaw.assert_not_called()
+
+    def test_only_a_self_hosted_machine_has_it(self):
+        self.agree()
+        hosted = {**self.config, 'manage_url': 'https://app.example/m'}
+        self.assertFalse(own_voice.on(hosted) or own_voice.ready(hosted))
+        self.assertIsNone(own_voice.azure(hosted))
+        with mock.patch.object(tiny, 'able', return_value=True):
+            self.assertFalse(tiny.on(hosted))
 
     def test_off_by_default_and_taken_without_a_restart(self):
         self.agree()

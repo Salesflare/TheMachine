@@ -119,8 +119,9 @@ and WhatsApp voice notes then never go through OpenClaw. In this order (`machine
 
 1. **Talk's own Azure resource** (`talk_gpt_live` with an address at `openai.azure.com` or `services.ai.azure.com`), with the same key file. The owner is asked once with
    the same question, and the yes is for that one resource, in `voice/azure-agreed.json` beside the database. `voice_own_model` names its
-   deployment when that isn't `gpt-4o-transcribe`. There are no minutes.
-2. **An OpenAI key of their own**: Talk's, when that goes to OpenAI, else one in the owner's settings. This is what **With OpenAI** picks.
+   deployment when that isn't `gpt-4o-transcribe`. There are no minutes. The yes and the choice
+   **On this Machine** are looked at again before each piece goes; once either changes, this Machine does the whole clip.
+2. **An OpenAI key of their own**: Talk's, when that goes to OpenAI. One in the owner's settings only counts once its sound is in `route.CHECKED`, and OpenAI's isn't yet. This is what **With OpenAI** picks.
 3. **This Machine**: also while the owner hasn't answered, when they said no, and when the others don't answer. Settings says so when Azure didn't
    answer the last time. The small model does it, unless `voice_tiny` is `false`.
 

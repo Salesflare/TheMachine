@@ -13,7 +13,7 @@ import urllib.request
 
 from machine.ai.reach import NO_REDIRECTS
 from machine.sources import reading as sources
-from machine.voice import left_out, own_voice, pauses, voice_input
+from machine.voice import own_voice, pauses, voice_input
 
 LOG = logging.getLogger('personal-assistant')
 CONSENT = 'What you say goes to Microsoft Azure to be turned into text. We don’t keep the sound.'
@@ -101,12 +101,13 @@ def ready(config):
     return room(found) and found['agreed']
 
 
-def _own(config, way, frames, language, hear):
+def _own(config, way, frames, language, hear, allowed):
     from machine.engine import hearing  # here: only with the flag
-    if not own_voice.agreed(config, way):
-        raise Failed('voice_consent')  # they may have taken it back a moment ago
     try:
-        text = left_out.written(frames, lambda piece: hearing.written(way, voice_input.wav_bytes(piece), 'wav', language or None, TIMEOUT + len(piece) / 128_000), hear)
+        text = own_voice.written(frames, lambda piece: hearing.written(way, voice_input.wav_bytes(piece), 'wav', language or None, TIMEOUT + len(piece) / 128_000,
+                                                                       version=own_voice.VERSION), hear, lambda: own_voice.agreed(config, way) and allowed())
+    except own_voice.Stopped:
+        raise Failed('voice_consent') from None
     except hearing.Failed as error:
         _missed.add(way.base_url)
         raise Failed(str(error)) from None
@@ -114,12 +115,15 @@ def _own(config, way, frames, language, hear):
     return text
 
 
-def written(config, frames, language=None, hear=None):
-    """The words in 16 kHz mono 16-bit sound, with nothing left out (left_out.py; hear: the model here). Raises Failed: nothing is known then, and the Machine can do the clip itself."""
+def written(config, frames, language=None, hear=None, allowed=lambda: True):
+    """The words in 16 kHz mono 16-bit sound, with nothing left out (left_out.py; hear: the model here). allowed: whether it may
+    still leave the Machine, asked before each piece. Raises Failed: nothing is known then, and the Machine can do the clip itself."""
     if own := own_voice.azure(config):
-        return _own(config, own, frames, language, hear)
+        return _own(config, own, frames, language, hear, allowed)
     try:
-        text = left_out.written(frames, lambda piece: _post(config, voice_input.wav_bytes(piece), 'audio/wav', language).get('text'), hear)
+        text = own_voice.written(frames, lambda piece: _post(config, voice_input.wav_bytes(piece), 'audio/wav', language).get('text'), hear, allowed)
+    except own_voice.Stopped:
+        raise Failed('voice_consent') from None
     except Failed as error:
         LOG.info('voice not written down by the control plane code=%s', error)
         if str(error) in ('voice_used_up', 'voice_consent', 'off'):
