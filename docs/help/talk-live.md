@@ -99,16 +99,12 @@ On your own computer, your Machine needs one of these:
 
 ## Talk on your ChatGPT plan
 
-New, and not on every Machine yet. On your own computer, the voice in [Chat](main-chat.md#talk-with-it) can use your ChatGPT plan, through OpenAI's Codex. There's nothing to pay per minute.
+New, and not on every Machine yet. On your own computer, the voice in [Chat](main-chat.md#talk-with-it) can run on the plan you have, through OpenAI's Codex, with nothing to pay per minute.
 
-1. Tap the wave in Chat. If Codex isn't there yet, it says how big the download is, about 100 MB. Press **Download**.
-2. If Codex on this computer is already signed in, press **Start talking**. If not, press **Open ChatGPT** and sign in. From another device, enter the code it shows there.
+1. Tap the wave. The first time, press **Download** (about 100 MB).
+2. Press **Start talking**, or **Open ChatGPT** if Codex isn't signed in there yet.
 
-- Talking counts toward your ChatGPT plan's limits. When they're used up, it says so, and typing keeps working.
-- ChatGPT may ask you to allow signing in with a code first, in its settings under **Security**. For a company account, its admin does that.
-- The voice is **Cedar**, or Marin if you pick it.
-- Answers take a few seconds longer than with an OpenAI key.
-- Sending works the same: it reads the draft out, and only a clear yes sends it.
+It speaks as **Cedar** or Marin, and takes a few seconds longer to answer than with an OpenAI key. When the plan has nothing left for talking, it says so, and typing keeps working.
 
 ## When it doesn't work
 
