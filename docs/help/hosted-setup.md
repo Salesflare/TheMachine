@@ -35,7 +35,7 @@ When your Machine is ready, **Open your dashboard** shows at the top. For notifi
 
 ## Ask for a source
 
-Missing a source? At the bottom of any kind in **Connections**, press **Missing a source? Ask for it.** Name the service and what to read, then press **Build it**. Your own AI builds and tests it on your Machine. The same window shows your requests: **Connect** once one is ready, or **Answer** when your AI has a question. Your setup page has it too, under **More sources**.
+Missing a source? At the bottom of any kind in **Connections**, press **Missing a source? Ask for it.** Name the service and what to read, then press **Build it**. Your own AI builds and tests it on your Machine. The same window shows your requests: **Connect** once one is ready, or **Answer** when your AI has a question. Your setup page has it too: **More sources**, then **Ask for a new source**.
 
 **Share it with everyone** is ticked: The Machine then offers the new source to everyone on GitHub, with nothing of yours in it. Untick it to keep it to yourself. No GitHub account needed; [connect GitHub](github.md) to be credited.
 
