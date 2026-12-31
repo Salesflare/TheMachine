@@ -741,7 +741,7 @@ def setup_hints(store, config, now=None):
                       'href': f'{manage}#telegram', 'button': 'Set up'})
     if 'github' in services and not agent_jobs.coding_relevant({'accounts': [], 'agents': config.get('agents')}):
         hints.append({'id': 'codex', 'title': 'Hand coding to-dos to Codex?', 'text': 'It works on your ChatGPT plan.',
-                      'href': f'{manage}#codex', 'button': 'Connect'})
+                      'href': '#connect=codex', 'button': 'Connect'})
     return hints
 
 

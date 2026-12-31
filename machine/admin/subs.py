@@ -370,7 +370,17 @@ def known(db):
 
 def currencies(db, today):
     """The currencies a total has to bring together."""
-    return {code for r in running(db, today) for c in r['row'].get('charges', ())[-1:] if (code := c['currency']) and code not in SHARED} | ({payers.home(db)} - {''})
+    own = payers.home(db)
+    return {code for r in running(db, today) for c in r['row'].get('charges', ())[-1:] if (code := rates.counts_as(c['currency'], own)) and code not in SHARED} | ({own} - {''})
+
+
+def who_pays(db, who):
+    """{the id of each line, and of each half of one: who pays}, as section() has it."""
+    every = known(db)
+    of, again = {id(r['row']): r['id'] for r in every}, payers.doubles(every)
+    into = {i: of[id(row)] for i, row in again.items()}
+    out = {r['id']: who.group(r) for r in _one_each(db, every)}
+    return {**out, **{i: out[whole] for i, whole in into.items() if whole in out}}
 
 
 def _rose(view, today):
@@ -393,17 +403,18 @@ def _look(r, today):
         or bool(change and Decimal(change['price']) > Decimal(r.get('price') or 0))
 
 
-def section(db, today, limit, accounts=(), owner=''):
+def section(db, today, limit, accounts=(), owner='', seen=None, of=None):
     """{rows, n, more, groups}: the list, what matters soonest on top. groups: [{id, name, n, yearly, currency, months}] by who pays
     (payers.py), each with what it comes to a year and what was paid in each month (payers.months), in the owner's own currency;
-    there is no total over them. A row has its group in `payer`, `look` when it needs one, `varies` when no two bills are the same."""
+    there is no total over them. A row has its group in `payer`, `look` when it needs one, `varies` when no two bills are the same.
+    seen: only the rows it says yes to are listed and counted (a connected AI's access, machine/app/ai_purchases.py). of: {id: who pays} from all of them (bills.who_pays)."""
     subscriptions.ensure(db)
     who = payers.Payers(db, accounts, owner)
-    every = [r for r in known(db) if not who.own(r)]
+    every = [r for r in known(db) if not who.own(r) and (seen is None or seen(r))]
     held, paid, own, have = {}, {}, payers.home(db), rates.held(db)
     late = late_files.waiting(db)
     for r in _one_each(db, every):
-        group = who.group(r)
+        group = (of or {}).get(r['id']) or who.group(r)
         paid.setdefault(group, []).append(_after_cancel(db, r))
         if _listed(db, r, today, late):
             held.setdefault(group, []).append(r)
@@ -434,15 +445,20 @@ def section(db, today, limit, accounts=(), owner=''):
     return {'rows': out[:limit], 'n': len(out), 'more': len(out) > limit, 'groups': groups}
 
 
-def move(db, row_id, area, accounts, stamp):
-    """One line to another group, in a write transaction: its supplier stays there from now on. Returns (what undo needs,
-    the refs to work out again)."""
-    r = _one(db, row_id)
-    if not r or area not in [i for i, _ in payers.of(accounts)] or not papers.supplier_key(r['row'].get('supplier') or ''):
+def _supplier(db, row_id):
+    """Who sent a line under Subscriptions or Other bills, as its choice is kept (payers.pin); '' when it isn't there."""
+    r = db.execute('SELECT said FROM admin_buys WHERE id=?', (row_id,)).fetchone() if row_id[:2] == 'b:' else _one(db, row_id)
+    return papers.supplier_key(((json.loads(r['said']) if row_id[:2] == 'b:' else r['row']).get('supplier') if r else '') or '')
+
+
+def move(db, row_id, area, accounts, stamp, of=()):
+    """One line to another group, in a write transaction: its supplier stays there from now on, and so do its bills. of: a bill of each other name its company
+    has (bills.section). Returns (what undo needs, the refs to work out again)."""
+    if area not in [i for i, _ in payers.of(accounts)] or not _supplier(db, row_id):
         raise ValueError(area)
-    suppliers = {papers.supplier_key(x['row'].get('supplier') or ''): x['id'] for x in reversed(halves(db, row_id))}
+    suppliers = {_supplier(db, i): i for i in ([*of, row_id] if row_id[:2] == 'b:' else [x['id'] for x in reversed(halves(db, row_id))])}
     suppliers.pop('', None)
-    was, refs, kept = {i: payers.pin(db, supplier) for supplier, i in suppliers.items()}, [], []
+    was, refs, kept = {i: payers.pin(db, supplier) for supplier, i in suppliers.items()}, _refs(db, suppliers), []
     for supplier in suppliers:
         payers.pin(db, supplier, area)
     for same in _held(db):
@@ -454,13 +470,20 @@ def move(db, row_id, area, accounts, stamp):
     return f"payer:{json.dumps([back, kept], ensure_ascii=False)}", refs
 
 
+def _refs(db, suppliers):
+    """What works the bills of these out again (rows._buy says whose they are)."""
+    refs = [papers.hashed(db, 's', x) for x in suppliers if x]
+    papers.mark(db, 'again', refs)
+    return refs
+
+
 def move_back(db, said):
     """Undo of a move, in a write transaction. Returns the refs to work out again."""
     back, kept = json.loads(said)
-    for row_id, area in back.items():
-        if r := _one(db, str(row_id)):
-            payers.pin(db, papers.supplier_key(r['row'].get('supplier') or ''), str(area))
-    return [ref for n in kept for ref in rows.take_back(db, int(n)) or ()]
+    suppliers = {_supplier(db, str(row_id)): str(area) for row_id, area in back.items()}
+    for supplier, area in suppliers.items():
+        payers.pin(db, supplier, area)
+    return [*_refs(db, suppliers), *(ref for n in kept for ref in rows.take_back(db, int(n)) or ())]
 
 
 # ------------------------------------------------------------------------------------------------- what the routine brings

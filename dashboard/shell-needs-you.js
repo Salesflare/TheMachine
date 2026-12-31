@@ -11,13 +11,14 @@ const setupLine=()=>{const ai=aiConnecting();return ai?t('Connecting {}…',ai):
 const setupStep=()=>{const why=state.manage_url&&state.reviews_on===false&&state.review_live?.first_look?.why,mail=(state.connectors||[]).some(c=>['gmail','outlook','imap'].includes(c.service));
  if(why==='model'&&(aiConnecting()||state.review_live.first_look.starting))return null;
  if(why&&aiFailed(state.review_live.first_look))return state.review_live.first_look.limit==='limit'&&!state.review_live.first_look.free_tier||state.review_live.first_look.unreached?null:{url:state.manage_url+'#model',action:'Pick your AI',text:aiFailedText(state.review_live.first_look)};
- return why==='model'?{url:state.manage_url+'#model',action:'Pick your AI',text:'Pick your AI to get your first to-dos.'}:(why==='sources'||startsByItself())&&!mail?{url:state.manage_url+'#google',action:'Connect mail',text:'Connect your mail to get your first to-dos.'}:null};
+ return why==='model'?{url:state.manage_url+'#model',action:'Pick your AI',text:'Pick your AI to get your first to-dos.'}:(why==='sources'||startsByItself())&&!mail?{url:'#connections=mail',action:'Connect mail',text:'Connect your mail to get your first to-dos.'}:null};
 // A key whose limits are too low (model_check.free_tier: a free-tier key, its check and reviews stopped at the limit):
 // waiting never helps, so say what does. Hosted: the account's AI step, with Use Included AI beside it (shell-ai-offer.js);
 // self-hosted: Settings, Model. In the phone app without the billing part.
 const aiFreeText=()=>t(self.NO_BUY?'Your AI key keeps hitting its limits, as free-tier keys do.':'Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.');
 const aiFreeItem=()=>state.model_pause?.free_tier&&!setupStep()?{home:'health',stay:1,text:aiFreeText(),...state.manage_url?{url:state.manage_url+'#model',action:'Pick your AI'}:{tab:'model',action:'Show'}}:null;
-const turnOn=()=>{const step=setupStep();return step?{url:step.url,action:step.action}:state.manage_url?{url:state.manage_url+'#turn-on',action:'Turn on checks'}:{action:'Run: ./install.sh --activate'}};
+// Hosted: Turn on checks does it right here (shell-here.js); its link stays for an account from before that
+const turnOn=()=>{const step=setupStep();return step?{url:step.url,action:step.action}:state.manage_url?self.checksGoing?{said:t('Turning on…')}:{url:state.manage_url+'#turn-on',here:'checks',action:'Turn on checks'}:{action:'Run: ./install.sh --activate'}};
 // Whose sign-in a source's sign-in problem is: Google (Gmail, Calendar) or Microsoft (Outlook and its calendar), else ''
 const accountOf=c=>/google_signin_expired/.test(c.error)||['gmail','calendar'].includes(c.service)?'Google'
  :/microsoft_signin_(expired|blocked)/.test(c.error)||['outlook','outlook_calendar'].includes(c.service)?'Microsoft':'';
@@ -67,7 +68,7 @@ function needsYouReconnect(i){const c=i.hosted||i.reconnect;
  const attrs=i.hosted?{'data-hosted-reconnect':c.hosted_signin,...c.email&&{'data-email':c.email},...c.service==='whatsapp'&&{'data-account':c.id??''}}
  :{'data-reconnect':c.connect_name??'','data-account':c.id??'',...c.signin&&{'data-signin-source':c.signin}};
  return make('button',{type:'button',class:'head-link',...attrs},i.action||'Reconnect')}
-const needsYouAction=i=>i.url?make('a',{class:'head-link',href:i.url,...i.sheet&&{'data-ai-sheet':i.sheet},...i.blank&&{target:'_blank',rel:'noopener'}},i.action||'Open')
+const needsYouAction=i=>i.said?make('small',{role:'status'},i.said):i.url?make('a',{class:'head-link',href:i.url,...i.here&&{'data-here':i.here},...i.sheet&&{'data-ai-sheet':i.sheet},...i.blank&&{target:'_blank',rel:'noopener'}},i.action||'Open')
  :i.hosted||i.reconnect?needsYouReconnect(i)
  :i.skill?make('button',{type:'button',class:'head-link','data-skill-open':i.skill},i.action)
  :i.tab?make('button',{type:'button',class:'head-link',[i.conn?'data-conn-show':'data-show']:i.conn||i.tab},i.action):i.action?needsYouCopy(i.action.replace(/^Run: /,'')):'';

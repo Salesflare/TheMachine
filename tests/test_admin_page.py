@@ -166,7 +166,7 @@ class Page(unittest.TestCase):
             self.assertEqual(page.files(db, self.buys()[0]['id']), {event: [{'name': 'factuur.pdf'}]})
 
     def test_how_far_the_first_reading_came(self):
-        self.assertEqual(self.ask()['reading'], {})
+        self.assertEqual(self.ask()['reading'], {'starts': True})
         with self.store.connect() as db:
             papers.state(db, 'top', '50'), papers.state(db, 'bottom', '20'), papers.state(db, 'began', test_admin.NOW)
             db.execute("INSERT INTO admin_queue(event_id,occurred_at,since,sure) VALUES(1,'2026-06-09T10:00:00+00:00','x',1)")
@@ -205,7 +205,13 @@ class Page(unittest.TestCase):
         self.order('Lamp', 'LX-1001', 'Lumen', total='12.00', currency='USD', sign='$', on='2026-06-13')
         self.read()
         self.assertEqual({r['items'][0]['name']: (r['currency'], r.get('currency_by')) for r in self.buys()},
-                         {'Pens': ('CAD', 'shop'), 'Ink': ('CAD', None), 'Boots': ('CAD', 'shop'), 'Lamp': ('$', None)})
+                         {'Pens': ('CAD', 'shop'), 'Ink': ('CAD', None), 'Boots': ('$', None), 'Lamp': ('$', None)})
+        with self.store.connect() as db:  # someone in Canada
+            papers.state(db, 'own-currency', 'CAD')
+            papers.sort_again(db)
+        self.app.config['timezone'] = 'America/Toronto'
+        self.read()
+        self.assertEqual({r['items'][0]['name']: r['currency'] for r in self.buys()}['Boots'], 'CAD')
 
     # --- a parcel that is late
 

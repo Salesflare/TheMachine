@@ -15,6 +15,7 @@ TOOLS = {
     'list_events': ('Reading your calendar', 'read'), 'list_promises': ('Checking your promises', 'read'),
     'search_graph': ('Looking up people and projects', 'read'), 'get_graph_record': ('Looking up people and projects', 'read'),
     'search_messages': ('Searching your messages', 'read'), 'read_thread': ('Reading the messages', 'read'),
+    'list_purchases': ('Looking through your purchases', 'read'), 'get_purchase': ('Looking through your purchases', 'read'),
     'search_notes': ('Searching your notes', 'read'), 'get_note': ('Reading a note', 'read'),
     'list_routines': ('Checking your routines', 'read'), 'get_spoken_brief': ('Reading your brief', 'read'), 'get_team_brief': ('Reading the team brief', 'read'),
     'look_in_file': ('Looking through the files', 'read'), 'look_in_chat': ('Looking back in this chat', 'read'),

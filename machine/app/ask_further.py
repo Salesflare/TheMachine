@@ -1,12 +1,15 @@
 """Ask, further (`ask_further`): when an answer says it falls short, the question is looked into with more than one search (machine/search/loop.py), and
 the page shows what is sure until then. Nothing to switch on per question: one that a search answers never gets here."""
+import datetime as dt
 import logging
 import time
 
 from machine import feature_flags, message_seal, owner_name
 from machine.graph import core as graph
 from machine.search import ask as search_ask, changed_accounts, embeddings, languages, loop, looks
+from machine.sources.calendar_ahead import is_ahead
 from machine.store import row_sides
+from timeutil import local_tz
 
 LOG = logging.getLogger('assistant')
 FLAG = 'ask_further'
@@ -68,8 +71,13 @@ def answer(app, question, area, run, rows, first='', hint='', before=(), later=l
     def screen(found):
         held, _ = app.search_ask_accounts_held(found, area, mine)
         return [{**r, **{k: changed_accounts.held_back(r[k], held) for k in ('title', 'body')}} for r in found] if held else found
+
+    def ahead(first, last):
+        start, end = (dt.datetime.combine(d, dt.time(), local_tz()) for d in (first, last + dt.timedelta(days=1)))
+        found = app.calendar_ahead(start, end, only=(sees or owner_sees(app, area)).accounts)
+        return found, app.calendar_past_end(first, (last - first).days + 1, found=found, named=True)
     began = time.monotonic()
-    look = looks.Looks(app.store, sees or owner_sees(app, area), lambda words, days: app.search_ask_rows(words, area, days, pages=False), screen)
+    look = looks.Looks(app.store, sees or owner_sees(app, area), lambda words, days: app.search_ask_rows(words, area, days, pages=False), screen, ahead)
     got = loop.further(question, run, look, app.search_ask_today(), owner_name.full_name(app.config) or '', first, look.read([r['id'] for r in rows]), before, later,
                        languages.named(languages.of_area(app, (area or 'all', look.sees.accounts, area))), hint)
     LOG.info('ask further looks=%s answered=%s missing=%s left_out=%s seconds=%.1f', len((got or {}).get('steps') or ()), bool((got or {}).get('answer')), bool((got or {}).get('missing')),
@@ -80,5 +88,5 @@ def answer(app, question, area, run, rows, first='', hint='', before=(), later=l
     records = [look.records[i] for i in got['from'] if i in look.records]
     return {'answer': got['answer'], 'sources': [{k: s[k] for k in ('id', 'kind', 'title', 'from', 'at')} for s in search_ask.sources(cited, limit=len(cited), mine=mine)],
             **({'memory': [{'type': v['kind'], 'id': v['id'], 'title': v['name'], 'from': '', 'at': ''} for v in records]} if records else {}),
-            'links': got['links'], 'looked': got.get('looked', ''), 'read': [('signal', i, 'further', None, 0, False) for i in look.rows],  # ids only, for what its prompts held
+            'links': got['links'], 'looked': got.get('looked', ''), 'read': [('signal', i, 'further', None, 0, False) for i in look.rows if not is_ahead(i)],  # ids only, for what its prompts held
             **({'missing': got['missing']} if got.get('missing') else {})}

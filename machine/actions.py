@@ -216,6 +216,8 @@ SHARE_ACTIONS = {
     'fleet_share_replace',
     'fleet_share_state',
     'fleet_share_stop',
+    'fleet_slack_add',
+    'fleet_slack_state',
 }
 OWNER_ACTIONS |= SHARE_ACTIONS
 # The Shared Graph (machine/shared_graph/core.py): a thread's Team or Only you, Keep private, asking an admin to stop sharing, and

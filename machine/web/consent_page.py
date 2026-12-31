@@ -57,7 +57,7 @@ def page(req, issuer, csrf, areas, lang=None, script=''):
 <fieldset><legend>{t('What it can do')}</legend>{f'<input type="hidden" name="level" value="read"><p class="only">{t("Only add your Claude Code and Codex chats from that computer, as notes only you see. It can’t read anything.")}</p></fieldset>' if only else f'''
 <label class="pick"><input type="radio" name="level" value="read"{' checked' if level == 'read' else ''}><span><b>{t('Read')}</b><small>{t('To-dos, promises, team briefs, skills and people')}</small></span></label>
 <label class="pick"><input type="radio" name="level" value="draft"{' checked' if level == 'draft' else ''}><span><b>{t('Read & edit')}</b><small>{t('Also changes to-dos, promises, routines and the Graph')}</small></span></label>
-<label class="pick"><input type="checkbox" name="messages" value="on"><span><b>{t('Messages')}</b><small>{t('Email, chats, meeting notes and documents, read and search')}</small></span></label>
+<label class="pick"><input type="checkbox" name="messages" value="on"><span><b>{t('Messages')}</b><small>{t('Email, chats, meeting notes and documents, and what you bought and pay for, read and search')}</small></span></label>
 <details><summary>{t('What’s included')}</summary><ul>
 <li>{t('Read: your to-dos, promises, team briefs, active skills and the people in your Graph.')}</li>
 <li>{t('Read & edit: also add to-dos and drafts that wait for you, change to-dos and promises as their buttons do, move to-dos between Work and Personal, pause or resume routines, and make Graph changes you can undo')}</li>

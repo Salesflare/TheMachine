@@ -69,15 +69,16 @@ def calendar_call(config, credential, account, method, params):
     link = link_of(config, credential, account)
     if params.get('syncToken'):
         if time.monotonic() - seen.get('at', -POLL_SECONDS) < POLL_SECONDS:
-            return {'items': [], 'nextSyncToken': params['syncToken']}  # asked a moment ago
-        changed, text, etag, modified = fetch(link, seen)
-        seen.update(at=time.monotonic(), etag=etag, modified=modified)
+            changed, text = False, None  # asked a moment ago
+        else:
+            changed, text, etag, modified = fetch(link, seen)
+            seen.update(at=time.monotonic(), etag=etag, modified=modified)
         if changed:
             seen['text'] = text
-            if _marker(text) != params['syncToken']:
-                raise CalendarError('ics', 410)  # changed: the window is read again whole
+        if seen.get('text') and _marker(seen['text']) != params['syncToken']:  # also when a look at some days fetched it (calendar_ahead)
+            raise CalendarError('ics', 410)  # changed: the window is read again whole
         return {'items': [], 'nextSyncToken': params['syncToken']}
-    text = seen.get('text') if params.get('pageToken') or time.monotonic() - seen.get('at', -POLL_SECONDS) < 60 else None
+    text = seen.get('text') if params.get('pageToken') or time.monotonic() - seen.get('at', -POLL_SECONDS) < (POLL_SECONDS if params.get('ahead') else 60) else None
     if text is None:
         _changed, text, etag, modified = fetch(link)
         seen.update(at=time.monotonic(), etag=etag, modified=modified, text=text)

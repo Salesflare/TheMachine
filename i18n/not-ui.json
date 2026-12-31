@@ -209,6 +209,7 @@
  "No to-do with that id. Use list_todos or find_todos.",
  "No tool {} here",
  "Nobody asked for this yet: only the owner’s own words start or change a routine",
+ "Nobody pays under that name here. Use: {}",
  "None of these can be done by voice.",
  "None of these has one draft ready to send by voice.",
  "Not a table a fix puts back",

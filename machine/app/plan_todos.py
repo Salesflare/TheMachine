@@ -94,17 +94,18 @@ def _words(*texts):
     return {w for text in texts for w in re.findall(r'\w+', str(text or '').casefold()) if len(w) > 3 or not w.isascii()}
 
 
-def in_calendar(db, config, plan, names, tz):
+def in_calendar(db, config, plan, names, tz, ahead=None):
     """Whether a calendar here has the plan: something that starts within the hour and shares a word with it, or starts at that very time
-    on the owner's own (not one that repeats: that is another matter); without a time, something that day naming one of its people."""
+    on the owner's own (not one that repeats: that is another matter); without a time, something that day naming one of its people. ahead: what was read live
+    of a day past what is stored (calendar_ahead.Found)."""
     first = dt.datetime.combine(dt.date.fromisoformat(plan['day']), dt.time(), tz)
     start = plan['time'] and dt.datetime.combine(first.date(), dt.time.fromisoformat(plan['time']), tz)
     accounts = [a['id'] for a in config.get('accounts', []) if 'calendar' in str(a.get('service'))]
     people, words = _words(*names), _words(plan['what'], plan['where'], *names)
-    for r in db.execute("SELECT account_id,title,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 "
+    for r in [*(ahead.unstored() if ahead else ()), *db.execute("SELECT account_id,title,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 "
                         'AND +account_id IN (SELECT value FROM json_each(?)) AND occurred_at>=? AND occurred_at<?',
-                        (json.dumps(accounts), *(x.astimezone(dt.timezone.utc).isoformat() for x in (first - dt.timedelta(days=1), first + dt.timedelta(days=2))))):
-        meta = _meta(r)
+                        (json.dumps(accounts), *(x.astimezone(dt.timezone.utc).isoformat() for x in (first - dt.timedelta(days=1), first + dt.timedelta(days=2)))))]:
+        meta = r['metadata'] if isinstance(r['metadata'], dict) else _meta(r)
         mine = calendar_busy.mine(meta)
         if meta.get('status') == 'cancelled' or not mine and meta.get('access') != 'shared_read_only':
             continue
@@ -218,9 +219,10 @@ def offer(app, plan, row, messages, tz, beside=False):
     chat_id = chat_key(row)
     plan = {**plan, 'what': plan['what'] or with_whom(row, messages, plan.get('does'))}
     days = plan.get('either') or [plan['day']]
+    ahead = {day: app.calendar_ahead(*(dt.datetime.combine(dt.date.fromisoformat(day) + dt.timedelta(days=n), dt.time(), tz) for n in (-1, 2))) for day in days}
     with app.store.connect() as db:
         that_day = [k for k in kept(db) if k[2] in days]
-        if any(in_calendar(db, app.config, {**plan, 'day': day}, [m['name'] for m in messages], tz) for day in days):
+        if any(in_calendar(db, app.config, {**plan, 'day': day}, [m['name'] for m in messages], tz, ahead[day]) for day in days):
             return None
     if any(clock == plan['time'] or c == chat_id and not plan['time'] for _, c, _, clock, _ in that_day):
         return None

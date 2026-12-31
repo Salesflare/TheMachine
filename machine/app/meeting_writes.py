@@ -15,6 +15,7 @@ from machine.sending import calendar_writes
 import i18n
 from machine import locale_prefs
 from machine.sources.calendar import calendar_write_events
+from machine.sources.calendar_ahead import is_ahead
 from machine.text import encoded
 from machine.meetings import meeting_notes
 from machine.briefings import titles as meeting_titles
@@ -290,15 +291,21 @@ class MeetingWritesApp:
         if writes and not owner_dashboard and re.match(r'agent:main:assistant-review-(?!preparation-)', session):
             raise ValueError('Reviews read meeting notes; the owner or a Do it run adds them')
         calendars = [a['id'] for a in self.config['accounts'] if a.get('service') in CALENDAR_SERVICES]
+        if args.get('event_id') in (None, ''):
+            day = str(args.get('day') or timeutil.clock(local_tz()).date().isoformat())
+            try:
+                first = dt.date.fromisoformat(day)
+            except ValueError:
+                raise ValueError('day is YYYY-MM-DD') from None
+            ahead = self.calendar_ahead(*(dt.datetime.combine(first + dt.timedelta(days=n), dt.time(), local_tz()) for n in (0, 1)), only=calendars)
+            with self.store.connect() as db:
+                found = meeting_notes.meetings_on(db, calendars, day, local_tz(), str(args.get('query') or '')[:200], ahead)
+                return {'day': day, 'meetings': self.titles_for_run(db, found, session, ahead.rows), **self.calendar_past_end(first, 1, found=ahead)}
+        if is_ahead(args['event_id']) or is_ahead(calendar_writes.event_number(args['event_id'])):
+            if not writes:
+                return {'event_id': args['event_id']}  # not stored, so nothing was added to it
+            args = {**args, 'event_id': self.calendar_stored(args['event_id'])}
         with self.store.connect() as db:
-            if args.get('event_id') in (None, ''):
-                day = str(args.get('day') or timeutil.clock(local_tz()).date().isoformat())
-                try:
-                    dt.date.fromisoformat(day)
-                except ValueError:
-                    raise ValueError('day is YYYY-MM-DD') from None
-                found = meeting_notes.meetings_on(db, calendars, day, local_tz(), str(args.get('query') or '')[:200])
-                return {'day': day, 'meetings': self.titles_for_run(db, found, session)}
             event = meeting_notes.meeting(db, args.get('event_id'))
             if not event or event['account_id'] not in calendars:
                 raise ValueError('No meeting with that event_id. Find it with day (and query) first')
@@ -325,7 +332,7 @@ class MeetingWritesApp:
             self.graph_dirty.set()  # the notes show on the timelines of the people in the meeting
         return saved
 
-    def titles_for_run(self, db, found, session):
+    def titles_for_run(self, db, found, session, ahead=()):
         """A day's meetings as the run that asks may read them: a to-do's gets a title only where its start would (meeting_titles.on_side). One
         it found by name keeps its event_id, so notes still go on the right meeting."""
         run = re.match(r'agent:main:assistant-review-preparation-(\S+)', session)
@@ -334,7 +341,8 @@ class MeetingWritesApp:
         todo = db.execute('SELECT suggestion_id FROM preparations WHERE job_id=? OR session_job_id=? UNION ALL SELECT suggestion_id FROM preparation_runs WHERE session_job_id=? LIMIT 1',
                           (run[1],) * 3).fetchone()
         accounts = dict(db.execute('SELECT id,account_id FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([m['event_id'] for m in found]),)).fetchall())
-        titles = meeting_titles.on_side(db, {m['event_id']: (accounts.get(m['event_id']), m['title']) for m in found}, self.lookup_side(todo[0]) if todo else None)
+        accounts.update((r['id'], r['account_id']) for r in ahead)
+        titles = meeting_titles.on_side(db, {m['event_id']: (accounts.get(m['event_id']), m['title']) for m in found}, self.lookup_side(todo[0]) if todo else None, ahead)
         return [{**m, 'title': titles[m['event_id']]} for m in found]
 
     def calendar_write(self, args, transport=None):
@@ -350,6 +358,8 @@ class MeetingWritesApp:
             if not isinstance(args['guests'], list) or args.get('invite') != len(args['guests']):
                 raise OwnerError('Check who gets an invite and tap again. Nothing was sent.')
             change['guests'] = args['guests']
+        if change.get('event'):
+            change['event'] = self.calendar_stored(change['event'])
         with self.store.connect() as db:
             done = db.execute('SELECT status,result FROM calendar_writes WHERE id=?', (request_id,)).fetchone()
             if done and done['status'] == 'done':
@@ -385,7 +395,7 @@ class MeetingWritesApp:
             db.execute('UPDATE calendar_writes SET status=?,result=?,error=?,updated_at=? WHERE id=?',
                        (status, result.get('message_id'), error, now(), request_id))
         if status == 'done':
-            self.sync_soon(action['account_id'])
+            self.calendar_keep(action['account_id'], result['message_id'].removeprefix('calendar:'), action['op'] == 'delete', transport)
         return {'status': status, 'error': error, 'op': action['op'], 'calendar': action['calendar_name'], 'invited': len(action.get('guests') or ()),
                 'code': result.get('rejected')}
 
@@ -412,5 +422,5 @@ class MeetingWritesApp:
                 raise OwnerError(i18n.t('I couldn’t remove it. Check your calendar.'))
         with self.store.connect() as db:
             db.execute("UPDATE calendar_writes SET status='undone',updated_at=? WHERE id=?", (now(), request_id))
-        self.sync_soon(row['account_id'])
+        self.calendar_keep(row['account_id'], google_id, True, transport)
         return True

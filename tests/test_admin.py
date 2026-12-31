@@ -87,7 +87,8 @@ class Admin(unittest.TestCase):
         self.app.config = {'accounts': [HOME, WORK], 'database': str(self.store.path), 'owner_name': 'Alex Owner', 'admin': True}
         self.app.background_pause = lambda **_: None
         self.app.background_spaced = lambda: True
-        self.app.admin_fast = lambda: False  # the pace of Included AI or a key; test_admin_reading.py has the other
+        self.app.admin_fast = lambda: False  # the pace of a key paid per use; test_admin_reading.py has the other
+        self.app.first_look_over = lambda db: True
         self.app.background_started = lambda: None
         self.asked, self.says, self.n = [], {}, 0
         self.questions, self.lines, self.no, self.running = [], [], set(), set()
@@ -255,7 +256,9 @@ class Admin(unittest.TestCase):
                 ('Total $24.00. Ship to Alex Owner, 2 Elm St, Toronto, Canada', '$', '2 Elm St, Toronto, Canada', '$'),  # the owner's own address
                 ('Total $24.00', '$', 'Toronto, Canada', '$'),  # not in the mail
                 ('Total R$ 24,00', 'BRL', '', 'BRL'), ('Total 24,00 €', '', '', 'EUR'), ('Total £24.00', 'USD', '', None), ('Total 24.00', 'USD', '', None)):
-            self.assertEqual(checks.Text(body).currency(model, seller, ('Alex Owner',)), want, (body, model, seller))
+            self.assertEqual(checks.Text(body).currency(model, seller, ('Alex Owner',), own='CAD'), want, (body, model, seller))
+        body = 'Total $24.00. Birch Ltd, 1 Lake Rd, Toronto, Canada'
+        self.assertEqual(checks.Text(body).currency('$', '1 Lake Rd, Toronto, Canada', ('Alex Owner',), own='EUR'), '$', 'to a customer abroad it is most likely the US one')
 
     def test_a_currency_written_as_a_name_counts_beside_its_amount(self):
         for body, value, model, want in (

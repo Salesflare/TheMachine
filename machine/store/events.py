@@ -1449,11 +1449,12 @@ class EventsStore:
         rows = self._calendar(account_ids, (at - second).isoformat(), (at + second).isoformat(), owner, writable, names, declined=True)
         return next((row for k, row in rows if row['id'] == r['id']), None) or next((row for k, row in rows if k & keys), None)
 
-    def calendar(self, account_ids, start, end, owner=(), writable=(), names=None):
-        """Meetings that overlap [start, end), for the dashboard's Calendar: slim rows, soonest first."""
-        return [row for _, row in self._calendar(account_ids, start, end, owner, writable, names)]
+    def calendar(self, account_ids, start, end, owner=(), writable=(), names=None, ahead=None):
+        """Meetings that overlap [start, end), for the dashboard's Calendar: slim rows, soonest first. ahead: with what was read live
+        of the days past what is stored (calendar_ahead.Found), by the same rules."""
+        return [row for _, row in self._calendar(account_ids, start, end, owner, writable, names, ahead=ahead)]
 
-    def _calendar(self, account_ids, start, end, owner=(), writable=(), names=None, declined=False):
+    def _calendar(self, account_ids, start, end, owner=(), writable=(), names=None, declined=False, ahead=None):
         """[(keys, row)] of the meetings that overlap [start, end), soonest first (calendar); declined keeps the ones the
         owner said no to.
         One that is on someone else's calendar shared with the owner, and that they aren't on, carries that
@@ -1472,18 +1473,20 @@ class EventsStore:
             # matched in SQL (a plain key, message_seal.ROUTING_KEYS). A row sealed before it was one shows no end_at
             # beside its sealed member until machine/store/plain_keys.py has been over it: those are read as well
             # and all are checked once opened.
-            sql = ("SELECT id,account_id,title,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 "
+            sql = ("SELECT id,account_id,source_id,title,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 "
                    'AND +account_id IN (' + ','.join('?' for _ in account_ids) + ') AND occurred_at>? AND occurred_at<%s? ORDER BY occurred_at,id')
             back = (dt.datetime.fromisoformat(start) - dt.timedelta(days=CALENDAR_RUNNING_DAYS)).isoformat()
             running = (sql % '=').replace(' ORDER BY', " AND (CAST(json_extract(metadata,'$.end_at') AS TEXT)>? OR (json_extract(metadata,'$.end_at') IS NULL "
                                           "AND json_extract(metadata,'$.mc1_sealed') IS NOT NULL)) ORDER BY")
             rows = [r for r in db.execute(running, (*account_ids, back, start, start)) if str(json.loads(r['metadata'] or '{}').get('end_at') or '') > start]
             rows = (rows + db.execute((sql % '') + ' LIMIT 300', (*account_ids, start, end)).fetchall())[:300]
+        rows = [{**dict(r), 'metadata': json.loads(r['metadata'] or '{}')} for r in rows]
+        rows = ahead.join(rows) if ahead else rows
         owner = {str(e).lower() for e in owner if e}
         rooms, kept, room_names = calendar_rooms(self.connect)
         found = []
         for r in rows:
-            m = json.loads(r['metadata'])
+            m = r['metadata']
             guests = [a for a in m.get('attendees') or [] if isinstance(a, dict)]
             booked = [a for a in guests if a.get('resource') or calendar_room(a, rooms, kept)]
             attendees = [a for a in guests if not any(a is b for b in booked)]  # a booked room isn't a guest: it shows under Where

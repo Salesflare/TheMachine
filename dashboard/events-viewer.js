@@ -4,7 +4,7 @@
 // A meeting's Original invite and Open in Google Calendar or Outlook (calOpenLabel) in its ⋮. The row under its details
 // stays, hidden, for calendar-view.js to fill; ⋮ is drawn again each time it opens (kebab's goes as the window closes).
 {const d=$('#cal-view'),orig=$('#cal-v-orig'),open=$('#cal-v-open');let shown=[];d.querySelector('.cal-v-foot').hidden=true;
- const draw=()=>lazyRun('replychat',()=>{const l=[make('button',{type:'button',role:'menuitem'},make('span',{class:'via-ico via-mail'}),t('Original invite')),!open.hidden&&openItem(open)].filter(Boolean),
+ const draw=()=>lazyRun('replychat',()=>{const l=[Object.assign(make('button',{type:'button',role:'menuitem'},make('span',{class:'via-ico via-mail'}),t('Original invite')),{showIf:()=>!orig.hidden}),!open.hidden&&openItem(open)].filter(Boolean),
   m=shown[0]?.isConnected&&shown[0].parentElement;shown=l;if(m)m.replaceChildren(...l);else kebab(d,l,b=>b.tagName==='BUTTON'&&orig.click())});
  new MutationObserver(()=>d.open&&draw()).observe(d,{attributes:true,attributeFilter:['open']});
  new MutationObserver(()=>d.open&&shown[0]?.isConnected&&draw()).observe(open,{attributes:true,attributeFilter:['href','hidden']})}

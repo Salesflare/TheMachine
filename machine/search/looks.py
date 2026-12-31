@@ -12,6 +12,7 @@ import re
 from machine import kinds, message_seal, todo_states
 from machine.graph import core as graph
 from machine.search import claims, embeddings
+from machine.sources.calendar_ahead import FIRST_ID
 from machine.store import events as event_store, said_days
 from machine.text import without_tags
 
@@ -68,9 +69,11 @@ def _name(value):
 
 
 class Looks:
-    def __init__(self, store, sees, search, screen=lambda rows: rows):
+    def __init__(self, store, sees, search, screen=lambda rows: rows, ahead=None):
         """search(words, days): the messages the search finds, best first, as Ask's own. screen(rows): the same rows, without what no
-        answer may repeat (a bank account that changed, machine/search/changed_accounts.py)."""
+        answer may repeat (a bank account that changed, machine/search/changed_accounts.py). ahead(first, last): what the calendars have on days
+        past what is stored (calendar_ahead.Found, and {'not_read': a sentence} when that isn't all)."""
+        self.ahead = ahead
         self.store, self.sees, self.search, self.screen = store, sees, search, screen
         self.rows, self.records, self.links = {}, {}, []
 
@@ -241,6 +244,13 @@ class Looks:
             naming = list(dict.fromkeys(naming))
             people = {r[0] for r in db.execute(DIRECT, (_J(naming),))}  # someone wrote it to them, before a shop's offer that ends that day
         naming.sort(key=lambda i: (i not in people, -i))
-        calendar = [r for r in self.read(meetings[:3 * SHOWN]) if _day(r['metadata'].get('start'))[:10] <= days[-1]]
-        return [f'In the calendar, {days[0]} to {days[-1]}:', *(self.lines(calendar[:30]) or ['nothing']), *(['Due then:', *due] if due else []),
+        calendar, more = self.read(meetings[:3 * SHOWN]), {}
+        if self.ahead:
+            found, more = self.ahead(first, last)
+            bodies = {r['id']: r['body'] for r in calendar}
+            live = [{**r, 'body': bodies.get(r['id'], '')} for r in found.join(calendar) if r['account_id'] in self.sees.accounts]
+            calendar = [r for r in live if r['id'] < FIRST_ID] + self.screen(self.sees.keep([r for r in live if r['id'] >= FIRST_ID]))
+            calendar.sort(key=lambda r: r['occurred_at'])
+        calendar = [r for r in calendar if _day(r['metadata'].get('start'))[:10] <= days[-1]]
+        return [f'In the calendar, {days[0]} to {days[-1]}:', *(self.lines(calendar[:30]) or ['nothing']), *more.values(), *(['Due then:', *due] if due else []),
                 'Messages that name one of these days:', *(self.lines(self.read(naming[:2 * SHOWN], SHOWN)) or ['none found'])]

@@ -1,0 +1,8 @@
+/*@lazy*/
+/* Ask for a source (shell-here.js) */
+#here-dialog{width:min(480px,calc(100vw - 32px))}#here-dialog .snooze-heading{margin:0 0 12px}#here-dialog p{margin:0 0 12px}
+#here-dialog label.f{display:block;margin:0 0 14px;font-size:.9rem;font-weight:600}
+#here-dialog label.f input,#here-dialog textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-weight:400}#here-dialog textarea{min-height:84px;resize:vertical}
+#here-dialog label.c{display:flex;align-items:flex-start;gap:10px}#here-dialog label.c input{flex:none;width:18px;height:18px;margin:2px 0 0}
+#here-dialog small{color:var(--muted);text-wrap:pretty}#here-dialog .actions{margin-top:20px}
+#here-dialog h3{margin:20px 0 4px;font-size:.9rem}#here-dialog ul{margin:0;padding:0;list-style:none}#here-dialog li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-top:1px solid var(--border)}#here-dialog li:first-child{border-top:0}

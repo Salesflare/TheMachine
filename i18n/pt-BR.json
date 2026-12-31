@@ -2030,6 +2030,7 @@
  "Couldn’t read the source": "Não foi possível ler a fonte",
  "Couldn’t read your Google Docs. Try again in a minute": "Não foi possível ler seus Google Docs. Tente novamente em um minuto",
  "Couldn’t read {}": "Não foi possível ler {}",
+ "Couldn’t read {} for these days.": "Não foi possível ler {} nesses dias.",
  "Couldn’t read {} from the email. Try again.": "Não foi possível ler {} do e-mail. Tente novamente.",
  "Couldn’t refresh. Try again in a moment.": "Não foi possível atualizar. Tente de novo em instantes.",
  "Couldn’t remove the notes. Try again.": "Não foi possível remover as notas. Tente de novo.",
@@ -2475,7 +2476,7 @@
  "Email to {}": "E-mail para {}",
  "Email to {} ·": "E-mail para {} ·",
  "Email to {}: {}": "E-mail para {0}: {1}",
- "Email, chats, meeting notes and documents, read and search": "E-mail, chats, anotações de reunião e documentos: leitura e pesquisa",
+ "Email, chats, meeting notes and documents, and what you bought and pay for, read and search": "E-mails, chats, anotações de reuniões e documentos, e o que você comprou e paga: leitura e pesquisa",
  "Email: {}": "E-mail: {}",
  "Emailed.": "Enviado.",
  "Emails": "E-mails",
@@ -4382,6 +4383,7 @@
  "Looking through the files": "Buscando nos arquivos",
  "Looking through your history…": "Analisando seu histórico…",
  "Looking through your past month": "Consultando o último mês",
+ "Looking through your purchases": "Pesquisando suas compras",
  "Looking up people and projects": "Buscando pessoas e projetos",
  "Looking up what the page needs…": "Buscando o que a página precisa…",
  "Looking up {}": "Buscando {}",
@@ -12881,6 +12883,10 @@
  },
  "{} proposed skills already wait for the owner": "{} habilidades propostas já esperam pelo dono",
  "{} proposes a plan": "{} propõe um plano",
+ "{} purchases and bills": {
+  "one": "{} compra ou conta",
+  "other": "{} compras e contas"
+ },
  "{} ran out of memory": "{} ficou sem memória",
  "{} ready": "{} para revisar",
  "{} ready for you": {

@@ -2030,6 +2030,7 @@
  "Couldn’t read the source": "Die Quelle konnte nicht gelesen werden",
  "Couldn’t read your Google Docs. Try again in a minute": "Deine Google Docs konnten nicht gelesen werden. Versuch es in einer Minute noch einmal.",
  "Couldn’t read {}": "{} konnte nicht gelesen werden",
+ "Couldn’t read {} for these days.": "{} konnte für diese Tage nicht gelesen werden.",
  "Couldn’t read {} from the email. Try again.": "{} aus der E-Mail konnte nicht gelesen werden. Versuch es noch einmal.",
  "Couldn’t refresh. Try again in a moment.": "Aktualisieren fehlgeschlagen. Versuch es gleich noch mal.",
  "Couldn’t remove the notes. Try again.": "Die Notizen konnten nicht entfernt werden. Versuch es noch einmal.",
@@ -2475,7 +2476,7 @@
  "Email to {}": "E-Mail an {}",
  "Email to {} ·": "E-Mail an {} ·",
  "Email to {}: {}": "E-Mail an {0}: {1}",
- "Email, chats, meeting notes and documents, read and search": "E-Mails, Chats, Meeting-Notizen und Dokumente lesen und durchsuchen",
+ "Email, chats, meeting notes and documents, and what you bought and pay for, read and search": "E-Mails, Chats, Meeting-Notizen und Dokumente sowie das, was du gekauft hast und bezahlst, lesen und durchsuchen",
  "Email: {}": "E-Mail: {}",
  "Emailed.": "Gemailt.",
  "Emails": "E-Mails",
@@ -4382,6 +4383,7 @@
  "Looking through the files": "Die Dateien werden durchsucht",
  "Looking through your history…": "Dein Verlauf wird durchsucht…",
  "Looking through your past month": "Gehe deinen letzten Monat durch",
+ "Looking through your purchases": "Durchsuche deine Einkäufe",
  "Looking up people and projects": "Personen und Projekte werden gesucht",
  "Looking up what the page needs…": "Daten für die Seite werden abgerufen …",
  "Looking up {}": "Suche nach {}",
@@ -12881,6 +12883,10 @@
  },
  "{} proposed skills already wait for the owner": "{} vorgeschlagene Skills warten schon auf den Inhaber",
  "{} proposes a plan": "{} schlägt einen Plan vor",
+ "{} purchases and bills": {
+  "one": "{} Einkauf oder Rechnung",
+  "other": "{} Einkäufe und Rechnungen"
+ },
  "{} ran out of memory": "{} hatte keinen Speicher mehr",
  "{} ready": "{} bereit",
  "{} ready for you": {

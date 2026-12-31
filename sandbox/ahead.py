@@ -40,7 +40,9 @@ def load(store, config, base, states):
 
 
 def app_of(store, config):
-    return type('SandboxApp', (), {'store': store, 'config': config})()
+    from machine.sources import calendar_ahead
+    return type('SandboxApp', (), {'store': store, 'config': config,
+                                   'calendar_ahead': lambda self, *_, **how: calendar_ahead.Found()})()  # no calendar to ask here
 
 
 def mail(key, minutes, account, title, sender, body, **meta):

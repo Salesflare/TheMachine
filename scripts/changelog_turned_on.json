@@ -1,6 +1,33 @@
 {
  "turned_on": [
   {
+   "date": "2027-01-01",
+   "flag": "admin",
+   "who": "everyone",
+   "line": "Admin keeps your orders, parcels, returns, subscriptions and bills in one place, read from your own email",
+   "refs": [],
+   "help": "admin"
+  },
+  {
+   "date": "2026-12-31",
+   "flag": "pdf_again",
+   "who": "everyone",
+   "line": "Tickets, invoices and other PDFs that couldn’t be read before are read once more, up to 18 months back",
+   "refs": [
+    "o4009"
+   ]
+  },
+  {
+   "date": "2026-12-31",
+   "flag": "android_assistant",
+   "who": "everyone",
+   "line": "Pick The Machine as your Android phone’s digital assistant app, then swipe in from a corner or hold the power button to talk",
+   "refs": [
+    "o4009"
+   ],
+   "help": "mobile-app"
+  },
+  {
    "date": "2026-12-31",
    "flag": "main_chat",
    "who": "everyone",
@@ -336,6 +363,15 @@
   }
  ],
  "waiting": [
+  {
+   "week": "2026-12-28",
+   "flag": "admin",
+   "who": "everyone",
+   "after": "The version that turns it on is out for everyone.",
+   "title": "I keep your purchases in order",
+   "help": "admin",
+   "text": "Orders, parcels, returns, subscriptions and bills from your email are now together under Admin. I start with the past year, and there is nothing to fill in."
+  },
   {
    "flag": "own_loop",
    "who": "everyone",

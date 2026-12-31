@@ -9,7 +9,7 @@ order: 11
 ---
 ## What it reads
 
-Your events from 7 days back to 30 days ahead, with repeating events filled in. They show in the [Calendar](calendar.md) tab and help to-dos about a meeting. Files attached to an invite are kept as their title and link only.
+Your events from 7 days back to 30 days ahead, with repeating events filled in. Later days are read when you open them or ask about them, and an event The Machine adds is there right away. They show in the [Calendar](calendar.md) tab and help to-dos about a meeting. Files attached to an invite are kept as their title and link only.
 
 ## What it can do
 
@@ -45,7 +45,7 @@ With your own app: run `assistant connect calendar`, or open **Use your own app*
 
 ## Remove it
 
-- On a hosted Machine: press **Disconnect** next to the address on your setup page. That removes Gmail and Calendar for that address.
+- On a hosted Machine: open it in **Connections**, then **Details** and **Disconnect**. That removes Gmail and Calendar for that address.
 - On your own computer: **Connections**, open the calendar, **Details**, then **Disconnect**.
 
 ## Uninstall it on Google

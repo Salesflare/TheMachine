@@ -52,7 +52,7 @@ try{
  assert.equal(await page.locator('#needs-you a',{hasText:'Pick your AI'}).getAttribute('href'),manage+'#model');
  await page.close();look={state:'waiting',why:'sources',days:7};
  conns=[];page=await open();  // no mail yet
- assert.equal(await page.locator('#needs-you a',{hasText:'Connect mail'}).getAttribute('href'),manage+'#google');
+ assert.equal(await page.locator('#needs-you a',{hasText:'Connect mail'}).getAttribute('href'),'#connections=mail');
  await page.close();
  conns=gmail;page=await open();  // mail is there, just quiet: not that
  assert.equal(await page.locator('#needs-you a',{hasText:'Turn on checks'}).count(),1);

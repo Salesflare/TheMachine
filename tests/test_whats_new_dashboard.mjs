@@ -260,6 +260,18 @@ try{
    await callAfter(page,'whats_new_seen',()=>page.keyboard.press('Escape'));assert.equal(await dialog(page).count(),0);
    await context.close()}
  }
+ // The phone's digital assistant: only in an app that can be it and isn't yet. A browser, the iPhone app, an older Android app
+ // (no `assistant`) and a phone without the setting leave it out, and say so when they close the rest.
+ const CORNER={id:'android-assistant',title:'Talk from any app on Android',text:'Swipe in from a corner.',art:'talk',app:'assistant'};
+ for(const [can,titles] of [[null,1],['old',1],['none',1],['on',1],['off',2]]){
+  news=null;const {context,page}=await open(390);
+  await page.evaluate(can=>{window.machinePhone=can&&{signIn:true,...(can==='old'?{}:{assistant:async()=>({state:can})})}},can);
+  news={entries:[ROUTINES,CORNER]};await page.evaluate(()=>refresh());await dialog(page).waitFor();
+  assert.equal(await page.locator('#whats-new .wn-view').count(),titles,String(can));
+  assert.deepEqual((await callAfter(page,'whats_new_seen',()=>page.keyboard.press('Escape'))).args,titles===1?{unshown:[CORNER.id]}:{},String(can));
+  // Alone it shows nothing there, and isn't marked seen
+  if(titles===1){const was=seen;news={entries:[CORNER]};await page.evaluate(()=>{wnTried=false;return refresh()});await tried(page);assert.equal(await dialog(page).count(),0);assert.equal(seen,was)}
+  await context.close()}
  // Nothing to tell: no dialog, not even built
  news=null;
  {const {context,page}=await open(1440);await page.waitForTimeout(1200);assert.equal(await page.locator('#whats-new').count(),0);await context.close()}

@@ -25,7 +25,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/_machine/connect-qr'){res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"><rect width="21" height="21" fill="#fff"/><path d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM9 9h3v3H9z"/></svg>');return}
  if(url.pathname==='/_machine/connect-approve'){let body='';for await(const b of req)body+=b;approved.push(Object.fromEntries(new URLSearchParams(body)));res.end('{"ok":true}');return}
  if(url.pathname==='/_machine/disconnect'){let body='';for await(const b of req)body+=b;ended.push(Object.fromEntries(new URLSearchParams(body)));
-  if(refuse){res.statusCode=409;res.end(JSON.stringify({error:refuse}));return}res.end('{"ok":true}');return}
+  if(refuse){res.statusCode=refuse==='unknown'?404:409;res.end(JSON.stringify({error:refuse}));return}res.end('{"ok":true}');return}
  if(url.pathname==='/_machine/connect'){let body='';for await(const b of req)body+=b;const form=Object.fromEntries(new URLSearchParams(body));posted.push(form);
   res.statusCode=303;res.setHeader('Location','/#connect='+form.source+'/c_00000000000000cc');res.end();return}
  if(url.pathname==='/_machine/connect-state'){const key=url.searchParams.get('s')+'/'+url.searchParams.get('c');asked.push(key);
@@ -292,17 +292,24 @@ try{
   assert.deepEqual(started,[],'nothing starts before its sign-in button');await shot(page,`own-step-tasks-${tag}`);
   await press(notes,[setup(notes)],'Show');await page.locator('[data-conn="own-docs"]').waitFor({timeout:10000});
   needsYou=[];
-  // A sign-in that ends on the account page: its link opens that connection's own part there, by the word on the button there
-  for(const [service,label,part,word,more] of [['docs','Google Docs','#google-docs','Remove ↗',{remove_there:true}],['outlook','Outlook','#microsoft','Disconnect ↗',{}]]){
+  // A sign-in the account page ended until now: asked and ended here, naming what goes with it; an account from before that
+  // (404) is offered instead, never as the first thing
+  for(const [service,label,part,w] of [['docs','Google Docs','#google-docs','own'],['outlook','Outlook','#microsoft','signin']]){
    connectors=[{id:'away',service,group:service==='docs'?'docs':'mail',display_name:label,email:'alex@acme.example',transport:'broker',account_page:MANAGE+part,
-    hosted_signin:service==='docs'?'google_docs':'microsoft',last_success:'2026-10-20T08:00:00+00:00',...more}];
+    hosted_signin:service==='docs'?'google_docs':'microsoft',last_success:'2026-10-20T08:00:00+00:00',disconnect_here:true,disconnect_with:w}];
+   if(w==='signin')connectors.push({...connectors[0],id:'away-cal',service:'outlook_calendar',display_name:'Outlook Calendar'},{...connectors[0],id:'else',email:'alex@home.example'});ended=[];refuse='unknown';
    await page.goto('about:blank');await page.goto(base+'/');
    await page.evaluate(()=>{document.querySelector('nav [data-tab="health"]').click();cardShow('away')});
    const away=page.locator('[data-conn="away"]');await away.waitFor({timeout:10000});
    await away.evaluate(e=>{for(const d of [e,...e.querySelectorAll('details')])if('open' in d)d.open=true});
-   const link=away.locator('.conn-actions a');await link.waitFor();
-   assert.deepEqual([await link.innerText(),await link.getAttribute('href')],[word,MANAGE+part]);
-   assert.equal(await away.locator('[data-disconnect]').count(),0);await shot(page,`away-${service}-${tag}`)}
+   assert.equal(await away.locator('.conn-actions a').count(),0,'no way out to the account page');
+   const off=away.locator('[data-disconnect]');await off.click();const say=page.locator('#cd-body');await say.waitFor();
+   assert.equal((await say.innerText()).includes('it’s the same sign-in: Outlook Calendar.'),w==='signin');await shot(page,`away-${service}-${tag}`);
+   await page.locator('#cd-ok').click();await page.locator('#cd-ok',{hasText:'Open your account'}).waitFor();
+   assert.ok((await say.innerText()).includes('on your account page'));await page.locator('#cd-dialog button[aria-label=Close]').click();
+   refuse='';await off.click();await page.locator('#cd-ok').click();
+   await page.waitForFunction(()=>document.querySelector('[data-conn="away"] [data-disconnect]')?.textContent==='Disconnecting…');
+   assert.deepEqual(ended.at(-1),{account:'away',also:w==='signin'?'away-cal':''})}
   // Disconnect on a sign-in's own card: asked first, then ended right here, never on the account page; a refusal says why
   connectors=[{id:'billing',service:'stripe',group:'customers',display_name:'Stripe',transport:'broker',account_page:MANAGE+'#source-stripe',hosted_signin:'stripe',
    disconnect_here:true,last_success:'2026-10-20T08:00:00+00:00'}];ended=[];refuse='Stop sharing it with Acme first.';

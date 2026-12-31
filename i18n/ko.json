@@ -1990,6 +1990,7 @@
  "Couldn’t read the source": "소스를 읽지 못했어요",
  "Couldn’t read your Google Docs. Try again in a minute": "Google Docs를 읽지 못했어요. 잠시 후 다시 시도해 보세요.",
  "Couldn’t read {}": "{}을(를) 읽지 못했어요",
+ "Couldn’t read {} for these days.": "이 날짜의 {}을(를) 읽지 못했어요.",
  "Couldn’t read {} from the email. Try again.": "이메일에서 {}을(를) 읽지 못했어요. 다시 시도해 보세요.",
  "Couldn’t refresh. Try again in a moment.": "새로고침하지 못했어요. 잠시 후 다시 시도해 주세요.",
  "Couldn’t remove the notes. Try again.": "메모를 삭제하지 못했어요. 다시 시도해 주세요.",
@@ -2429,7 +2430,7 @@
  "Email to {}": "{}에게 보낸 이메일",
  "Email to {} ·": "{}에게 보낸 이메일 ·",
  "Email to {}: {}": "{0}에게 보낸 이메일: {1}",
- "Email, chats, meeting notes and documents, read and search": "이메일, 채팅, 회의 메모, 문서를 읽고 검색해요",
+ "Email, chats, meeting notes and documents, and what you bought and pay for, read and search": "이메일, 채팅, 회의 메모와 문서, 그리고 구매한 것과 비용을 내고 있는 것을 읽고 검색해요",
  "Email: {}": "이메일: {}",
  "Emailed.": "이메일을 보냈어요.",
  "Emails": "이메일",
@@ -4295,6 +4296,7 @@
  "Looking through the files": "파일을 살펴보는 중",
  "Looking through your history…": "기록을 살펴보는 중…",
  "Looking through your past month": "지난 한 달을 살펴보는 중",
+ "Looking through your purchases": "구매 내역을 검색하는 중",
  "Looking up people and projects": "사람과 프로젝트를 검색하는 중",
  "Looking up what the page needs…": "페이지에 필요한 내용을 찾는 중…",
  "Looking up {}": "{} 검색 중",
@@ -12579,6 +12581,9 @@
  },
  "{} proposed skills already wait for the owner": "제안된 스킬 {}개가 이미 소유자의 확인을 기다리고 있어요",
  "{} proposes a plan": "{}님이 약속을 제안해요",
+ "{} purchases and bills": {
+  "other": "구매 및 청구서 {}건"
+ },
  "{} ran out of memory": "{}의 메모리가 부족해졌어요",
  "{} ready": "{}개 준비 완료",
  "{} ready for you": {

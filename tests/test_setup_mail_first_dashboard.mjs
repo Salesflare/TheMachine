@@ -67,7 +67,7 @@ const measure=page=>page.evaluate(()=>{const r=e=>e?.getBoundingClientRect(),el=
  return {card_left:f(c.left),list_left:f(list.left),text_left:f(line.left),button_left:f(bs[0].left),button_bottoms:bs.map(b=>f(b.bottom)),button_tops:bs.map(b=>f(b.top)),
   x_right:f(x.right),card_inner_right:f(c.right-pad),x_center_y:f(x.top+x.height/2),first_line_center_y:f(line.top+line.height/2),head_center_y:f(head.top+head.height/2)}});
 const shot=async(page,name)=>{if(shots){await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(150);await page.screenshot({path:`${shots}/${name}.png`});
- if(await page.evaluate(()=>!!document.querySelector('#setup-card.sf-mail:not(.sf-step)')))measured[name]=await measure(page)}};
+ if(await page.evaluate(()=>!!document.querySelector('#setup-card.sf-mail:not(.sf-step) .setup-x')))measured[name]=await measure(page)}};
 const signin=page=>page.evaluate(()=>{const p=document.querySelector('#connect-add .connect-signin');return p?{head:p.querySelector('h3')?.textContent,text:p.innerText.replace(/\s+/g,' '),
  other:p.querySelector('details.connect-other')?.open??null,primary:p.querySelector('button.primary')?.textContent}:null});
 // The card's own ×: its center this far inside the card's border, the line "Today so far" has its × on
@@ -177,17 +177,17 @@ try{
   await page.locator('#setup-card .setup-main[data-setup-dismiss]').click();await posted('setup_dismiss',2);
   const c=await card(page);assert.equal(c.first,false);assert.ok(c.shown&&c.rows.length>0,'the usual setup to-do');await context.close()}
 
- // A hosted Machine still missing its AI or its mail: that one step on the same card, one main button to its place on the
- // setup page, no ×; not said again in Needs you on To-dos (Connections keeps the line), and nothing "while you wait".
+ // A hosted Machine still missing its AI or its mail: that one step on the same card, no ×; the AI one main button to its
+ // place on the setup page, mail its three buttons right here; not said again in Needs you on To-dos (Connections keeps the line), and nothing "while you wait".
  for(const [width,height] of sizes)for(const scheme of schemes)for(const [name,first_look,cs,text,action,at] of [
    ['ai',{state:'waiting',why:'model'},[MAIL,CAL],'Pick your AI to get your first to-dos.','Pick your AI','#model'],
    ['ai-failed',{state:'waiting',why:'model_check',error:'HTTP 401'},[MAIL,CAL],'Your AI didn’t answer a short test. Sign in again or use another AI.','Pick your AI','#model'],
-   ['mail',{state:'waiting',why:'sources'},[],MAIL_ONLY,'Connect mail','#google']]){
+   ['mail',{state:'waiting',why:'sources'},[],MAIL_ONLY,'Gmail',null]]){
   reset({manage:'https://app.example.test/setup',reviewsOn:false,connectors:cs,live:{runs:[],first_look}});const {context,page}=await open({width,height,scheme});
   const s=await page.evaluate(()=>{const seen=e=>!!e&&e.getClientRects().length>0,c=document.querySelector('#setup-card'),b=[...c.querySelectorAll('.primary')];
    return {head:c.querySelector('.setup-head strong').textContent,main:b.map(x=>[x.textContent,x.getAttribute('href')]),tall:b[0].getBoundingClientRect().height,x:!!c.querySelector('.setup-x'),
     needs:seen(document.querySelector('#needs-you')),empty:[...document.querySelectorAll('#suggestions .all-clear,#first-look')].some(seen),wait:[...document.querySelectorAll('[data-memory-import]')].some(seen),wide:document.documentElement.scrollWidth>innerWidth}});
-  assert.deepEqual(s,{head:text,main:[[action,'https://app.example.test/setup'+at]],tall:width<600?44:40,x:false,needs:false,empty:false,wait:false,wide:false},name+width);
+  assert.deepEqual(s,{head:text,main:[[action,at&&'https://app.example.test/setup'+at]],tall:width<600?44:40,x:false,needs:false,empty:false,wait:false,wide:false},name+width);
   await shot(page,`hosted-${name}-${width}-${scheme}`);
   await page.evaluate(()=>showTab('health'));assert.ok((await page.locator('#needs-you').innerText()).includes(text),'on Connections the line stays');await context.close()}
 
