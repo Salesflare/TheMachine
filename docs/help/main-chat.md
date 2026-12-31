@@ -20,9 +20,11 @@ Type it, or press the microphone and say it. You can add photos and files.
 
 It remembers what you said before, so you can just go on. When two to-dos fit, it asks which one you mean.
 
-## In Telegram too
+## In Telegram and Slack too
 
-If you use [The Machine in Telegram](telegram.md), it's the same chat. Ask in one place and go on in the other. The app shows everything, with a small Telegram mark on what you wrote there. Telegram shows only what you said in Telegram, and answers come where you asked.
+If you use The Machine in [Telegram](telegram.md) or write to it directly in [Slack](slack.md#the-machine-in-slack), it's the same chat. Ask in one place and go on in the other. The app shows everything, with a small mark on what you wrote elsewhere. Telegram and Slack show only what you said there, and answers come where you asked. What you ask in a Slack channel stays out of it.
+
+Your company's Slack admins may be able to export direct messages.
 
 ## Drafts
 
@@ -35,4 +37,4 @@ The to-do's own chat gets a short line, like "Made shorter, as you asked in Chat
 Your chat is kept until you delete it. It is stored encrypted on your Machine, and it is part of an [export](knowledge-export.md).
 
 - To delete one message, point at it or tap it, then press **Delete**.
-- To delete everything, open the menu at the top and press **Delete this chat**. What changed on your to-dos stays, and so do the messages in Telegram itself.
+- To delete everything, open the menu at the top and press **Delete this chat**. What changed on your to-dos stays, and so do the messages in Telegram and Slack themselves.

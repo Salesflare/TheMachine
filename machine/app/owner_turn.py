@@ -1,5 +1,5 @@
-"""One message of the owner's to The Machine, where nobody else reads along: Chat (machine/app/main_chat.py) and its Telegram bot
-(machine/app/telegram_chat.py). What it is and its answer come from one tool loop (machine/owner_tools.py); work is New to-do and Do it,
+"""One message of the owner's to The Machine, where nobody else reads along: Chat (machine/app/main_chat.py), its Telegram bot
+(machine/app/telegram_chat.py) and its private chat in Slack while that is part of Chat (machine/bot/run.py, in_chat). What it is and its answer come from one tool loop (machine/owner_tools.py); work is New to-do and Do it,
 with the to-do's own rules for everything that goes out. Each place keeps its own lines and says what came of it."""
 import hashlib
 
@@ -9,12 +9,12 @@ from machine.bot import run
 import timeutil
 
 NO_WORDS = '(They sent this without a word of their own.)'
-DECISIONS = {'chat': 'main-chat-', 'telegram': 'telegram-chat-'}  # decision_rows.PREFIXES says whose they are
+DECISIONS = {'chat': 'main-chat-', 'telegram': 'telegram-chat-', 'slack': 'slack-chat-'}  # decision_rows.PREFIXES says whose they are
 
 
 def said_in_chat(decision_id):
     """Words that are a line of Chat, wherever they were said: the to-do's own chat only says what came of them."""
-    return decision_id.startswith((DECISIONS['chat'], DECISIONS['telegram'] + 'telegram-'))
+    return decision_id.startswith((DECISIONS['chat'], DECISIONS['telegram'] + 'telegram-', DECISIONS['slack']))
 
 
 def surface_of(via):

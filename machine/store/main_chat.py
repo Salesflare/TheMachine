@@ -2,7 +2,7 @@
 delete a line or clear it. machine/app/main_chat.py answers in it.
 
 One row per line. `who`: owner, machine, event (something that changed on a to-do, with its Undo), or fresh (a new start,
-never shown). `via`: where it was said (app, telegram).
+never shown). `via`: where it was said (app, telegram, slack).
 `suggestion_id`: the to-do the line is about. `state` of an owner's line: 'waits' until it is answered, 'working' while the to-do it
 started runs, else empty; of a changed to-do's event: 'gone' once the chat was cleared, as the to-do's own chat still says what changed there.
 `data` (JSON): the files that came with it and what they say (read), what an answer rests on (rests), the to-dos whose card it shows
@@ -151,6 +151,16 @@ def remove(db, number):
         db.execute("UPDATE main_chat SET text='',state='gone',data=? WHERE id=?", (json.dumps({'note': note}), number))
     else:
         db.execute('DELETE FROM main_chat WHERE id=?', (number,))
+
+
+def left(db, fleets):
+    """A company's data leaves this Machine: what was said in its Slack, with the answers. fleets: its ids, or None for every one."""
+    ensure(db)
+    rows = _lines(db.execute("SELECT * FROM main_chat WHERE via='slack'"))
+    gone = [r['ident'] for r in rows if r['who'] == 'owner' and (fleets is None or r['data'].get('fleet') in fleets)]
+    for r in rows:
+        if r['ident'].endswith(tuple(gone)):  # answer-, came-, note- and did-0- before the message's own
+            db.execute('DELETE FROM main_chat WHERE id=?', (r['id'],))
 
 
 def clear(db):

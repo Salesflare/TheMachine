@@ -11,7 +11,7 @@ import threading
 import i18n
 from machine import ai_access, chat_files, feature_flags, owner_tools, todo_states
 from machine.app import owner_turn, sent_files
-from machine.bot import run
+from machine.bot import jobs, run
 from machine.cards import said_day
 from machine.config import LOG
 from machine.owner_error import OwnerError
@@ -117,14 +117,16 @@ class MainChatApp:
     def main_chat_remove(self, args):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            if lines.line(db, args.get('id')):
+            if line := lines.line(db, args.get('id')):
                 lines.remove(db, args['id'])
+                jobs.in_chat_gone(db, line['ident'].removeprefix('answer-'))
         return {'ok': True}
 
     def main_chat_clear(self, args):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             lines.clear(db)
+            jobs.in_chat_gone(db)
             telegram_said.clear(db)  # what was said there before it was one conversation
         return {'ok': True}
 
@@ -262,11 +264,11 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None):
     return {'words': found.get('answer') or help_text(), 'sid': cards[0] if len(cards) == 1 else None, 'data': data or None}
 
 
-def elsewhere(app, via, ident, text, *, files=(), read=()):
-    """What the owner wrote in another place that has this chat (their Telegram bot), as its line here. After a restart the one that is there."""
+def elsewhere(app, via, ident, text, *, files=(), read=(), fleet=None):
+    """What the owner wrote in another place that has this chat (their Telegram bot, the private chat in Slack), as its line here. fleet: the one it came through. After a restart the one that is there."""
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        lines.add(db, ident, 'owner', text, via=via, data={k: v for k, v in (('files', list(files)), ('read', list(read))) if v} or None)
+        lines.add(db, ident, 'owner', text, via=via, data={k: v for k, v in (('files', list(files)), ('read', list(read)), ('fleet', fleet)) if v} or None)
         return lines.by_ident(db, ident)
 
 

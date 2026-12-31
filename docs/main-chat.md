@@ -17,7 +17,7 @@ second set of tools.
 Each turn gets the last 12 turns, the last of them fewer after 24 quiet hours, and `look_in_chat` finds older ones by their words. "It" means the to-do the
 chat was last about. When another one fits too, it asks.
 
-## The same chat in Telegram
+## The same chat in Telegram and Slack
 
 With The Machine's Telegram bot on, what the owner writes there is a line of the same conversation (`via`: `telegram`), so either place goes on from the
 other. The app shows those lines with a small Telegram mark. Telegram shows only what was said there, and an answer goes only where the question was asked.
@@ -25,6 +25,11 @@ The result of a to-do that was started in Telegram goes there as that to-do's ow
 it makes no sound.
 `telegram_said` then only keeps a message until its answer went; after that, which to-do it was about, for a week. /new starts over in both places
 and deletes nothing.
+
+The private chat with [The Machine in Slack](slack-bot.md) joins the same way (`via`: `slack`; `machine/bot/run.py`, `in_chat`), also for personal things.
+Channels, and threads with others, never do. Its replies, progress, Stop and the draft it has to show before a yes there counts are the bot's own, as before.
+`bot_jobs` keeps the message for its work for a week at most, and deleting it in Chat takes it out there too. When a company's data leaves this Machine, what was
+said in its Slack goes with it (`main_chat.left`).
 
 ## What may go out
 
