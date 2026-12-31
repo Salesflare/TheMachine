@@ -27,6 +27,7 @@ from machine.mail_senders import header_address
 from machine.meetings import calendar_busy
 from machine.meetings.chat_plans import short
 from machine.prompts.school_days import school_days_prompt
+from machine.sources.connectors import writable_calendars
 from machine.store import ahead_budget
 from machine.store.facts import suggestion_scope
 from machine.store.review import own_message
@@ -291,6 +292,18 @@ class SchoolDaysApp:
         saved = self.store.suggest(f"{KEY}{day['id']}:{day['start']}", short(title, 89), (' '.join(body) + ('\n\n' + '\n'.join(parts) if parts else ''))[:700],
                                    list(dict.fromkeys([day['event_id'], int(str(day['id']).partition('-')[0])])), personal=True, due=due, expires_at=ends, expires_what=short(label(day), 80))
         return None if saved.get('duplicate') else saved['id']
+
+    def school_rule(self, job):
+        """What a run on such a to-do is told on top: when the owner asks for the day in a calendar, a personal one. Else ''."""
+        with self.store.connect() as db:
+            row = db.execute('SELECT dedupe_key FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
+        if not row or not str(row['dedupe_key'] or '').startswith(KEY):
+            return ''
+        work = {a['id'] for a in self.config.get('accounts', []) if graph.account_side(a) == 'work'}
+        own = [f"{c['id']} ({c['name']})" for c in writable_calendars(self.config, told=True) if c['id'] not in work]
+        return ('\n\nThis day is Personal. Add it to a calendar only when the owner asks, as a calendar next action they approve, on '
+                + ('a personal calendar: ' + ', '.join(own) + '.' if own else 'a personal calendar; they have none here you can change, so say that.')
+                + ' Never on a Work calendar, unless they name that calendar themselves.')
 
     def school_soon(self, local):
         """Those of today and tomorrow, for the morning summary and the spoken brief; a holiday of weeks only in its first."""

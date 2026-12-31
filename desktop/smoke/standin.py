@@ -60,6 +60,7 @@ $('#pick').onchange = e => { $('#picked').textContent = [...e.target.files].map(
 $('#drop').ondragover = e => e.preventDefault();
 $('#drop').ondrop = e => { e.preventDefault(); says('dropped ' + [...e.dataTransfer.files].map(f => f.name).join(', ')) };
 addEventListener('machinedesktop', e => says(JSON.stringify(e.detail)));
+window.machineShare = ({files: [f]}) => createImageBitmap(f).then(b => says(['New to-do', f.name, f.type, b.width, b.height].join(' ')));
 const i = window.__TAURI_INTERNALS__;
 (i ? Promise.all(['app_state', 'settings_state', 'box_state'].map(c => i.invoke(c).then(() => 'ALLOWED', () => 'refused'))).then(x => [...new Set(x)].join()) : Promise.resolve('none')).then(x => { $('#ipc').textContent = x });
 // A key of the page's own, as the real dashboard keeps one (dashboard/shell-network.js): the next start reads what it wrote

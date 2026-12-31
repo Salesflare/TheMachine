@@ -136,7 +136,7 @@ One to-do comes when a closed day falls on one of your work days, or when the da
 
 The same day in several mails shows once. When a later mail moves it or calls it off, your Calendar follows, and a to-do you did nothing on closes by itself. If your Machine knows your child's class, from what you told it, it leaves out other classes. If it doesn't, the day names the class the mail names. It never guesses which child.
 
-Click a day to read its mail. It's always Personal, only in The Machine's Calendar: never written to your Google or Outlook calendar, and never shared with your team.
+Click a day to read its mail. It's always Personal and never shared with your team. These days are never added to your Google or Outlook calendar by themselves.
 
 This is still being tested and is off. On a Machine you run yourself, `school_days` in `config.json` turns it on. At most five mails a day are read, by the [model](model.md) you use for your work, or on Included AI by its larger one, until 80% of the month is used. On a small model it doesn't run.
 

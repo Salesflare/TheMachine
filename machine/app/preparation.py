@@ -1218,7 +1218,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     def chat_start(self, job, request, start, changing):
         """A chat message's turn (chat_prompt) with what changed since its session began; returns what it read of what
         was learned."""
-        start.base=chat_prompt(job,self.config,self.own_tools(request),self.owner_writes(job['suggestion_id']))+self.briefing_rule(job)
+        start.base=chat_prompt(job,self.config,self.own_tools(request),self.owner_writes(job['suggestion_id']))+self.briefing_rule(job)+self.school_rule(job)
         start.mark('base')
         start.base+=self.start_said(job)
         start.mark('said')
@@ -1270,12 +1270,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                'rules':rules,'style':style,'gaps':gaps,'edits':'' if style else self.store.draft_edits_text()}
         start.mark('facts')
         job['noted']=self.has_note(job)
-        briefing=self.briefing_rule(job)
+        briefing,school=self.briefing_rule(job),self.school_rule(job)
         own_tools=named.result()
         searched=self.search_ahead(job,own_tools,pool)  # what its first memory_search would find (start_lookups.py)
         booking=booking_link.line(self)
         explain = card_explanations.PROMPT if not (job.get('finish') or briefing) else ''
-        build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model,own_tools,booking)+briefing+explain
+        build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model,own_tools,booking)+briefing+school+explain
         start.base,gone=start_message.trimmed(build,parts,('edits','gaps','retained','style','facts','rules'),start.base_room())
         start.cut={name:len(parts[name]) for name in gone};start.inside={name:len(text) for name,text in parts.items()}
         start.mark('base')
