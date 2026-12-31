@@ -982,6 +982,49 @@ def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso:
             'text': '\n'.join(lines).strip(), 'subject': head, 'read': read, 'blocks': blocks, 'sections': []}
 
 
+# -- a digest in Telegram: the same facts, with a hello and a goodbye around them
+# What it says besides, by what the day looks like. Lines with a | between: one a day, in turn. They never name a to-do, a person or a
+# number, so they can't be wrong about any of them, and none jokes about what is on the list: it may be serious.
+def digest_hello(kind, day):
+    """A line of the assistant's own under the headline. kind: 'morning', 'monday', 'friday' or 'evening'."""
+    return _turn({
+        'morning': t('I was up before you again, but who’s counting.|Coffee first. I’ll hold the fort until then.|I read everything, so you only have to do the interesting part.|'
+                     'You bring the coffee, I bring the list.|No need to look awake for me.|I kept it short. You’re welcome.'),
+        'monday': t('Monday. I didn’t ask for it either.|Monday again. Deep breath, small steps, big coffee.|I suggested skipping Monday. Nobody listened.'),
+        'friday': t('Friday. Almost there, act natural.|Friday. Let’s keep surprises for next week.|Friday. I can see the weekend from here.'),
+        'evening': t('That was a day. I’d call it done.|Laptop closed? Almost? I’ll wait.|You did the work, I did the counting.|Shoes off. Here’s how it went.'),
+    }[kind], day)
+
+
+def digest_bye(kind, day):
+    """The last line, the same way. kind: 'morning' or 'evening'."""
+    return _turn({
+        'morning': t('Tell me where to start and I’m on it.|I’m here all day. Obviously.|Shout when you want one of these gone.|Pick one. I’ll look busy with the rest.|Write back if I got the order wrong.'),
+        'evening': t('Off you go. I’ll keep the lights on.|I’ll watch the inbox. You watch something better.|See you in the morning. I’ll be early.|Nothing more from me tonight.'),
+    }[kind], day)
+
+
+def _turn(lines, day):
+    lines = [x.strip() for x in lines.split('|') if x.strip()]
+    return lines[day.toordinal() % len(lines)]
+
+
+def digest_telegram(digest, day, evening=False):
+    """(text, button) of a digest (compose, evening_compose) in Telegram: no address in the text, a button that opens it instead; None without
+    a dashboard to open. The facts in between stay word for word."""
+    url = digest['push']['url']
+    text = LINKS.sub('', digest['text'])
+    if url.startswith('https://'):
+        text = text.removesuffix(t('Open The Machine: {}', url)).rstrip()
+    head, _, rest = text.partition('\n')
+    # Monday and Friday have their own where the weekend lies between them
+    beside = {0: ('monday', -1), 4: ('friday', 1)}.get(day.weekday())
+    special = beside and not timeutil.is_work_day(day + dt.timedelta(days=beside[1])) and beside[0]
+    hello = digest_hello('evening' if evening else special or 'morning', day)
+    text = '\n\n'.join(x for x in (head, hello, rest.strip(), digest_bye('evening' if evening else 'morning', day)) if x)
+    return text, {'label': t('Open'), 'action': {'type': 'url', 'url': url}} if url.startswith('https://') else None
+
+
 # -- the morning digest said aloud: a connected AI's spoken brief (machine.app.ai_access, get_spoken_brief)
 SPOKEN_LISTED, SPOKEN_TITLE = 3, 80  # titles said per part, and how long each may be; the rest is a count
 _SPOKEN_DROP = re.compile(r'https?://\S+|\[([^\]]*)\]\([^)]*\)|[*`#>|~]|(?<!\w)_+|_+(?!\w)')  # an underscore inside a word stays

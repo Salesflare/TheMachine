@@ -320,6 +320,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         'results answer the message: call again only for what is still missing. Never answer that you will look or check: that needs calls, now.',
         'Anything about people, places and things, what was said or agreed, or when something is or was: call ask, alone. list_events only tells what is planned in their own '
         'calendar, so an empty one says nothing about anything else. In doubt, call both.',
+        'What you think, or which of two things you would do, is your own opinion and nothing to look up: answer at once.',
         'Talk like someone who knows them and the people around them: say what is so, in plain words, the answer first. Never say that something is listed, '
         'labeled, recorded, in a profile or in the Graph, and no row of fields. Never mention tools, results, limits or how you looked.',
         *([tone] if tone else []),

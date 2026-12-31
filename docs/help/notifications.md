@@ -95,7 +95,7 @@ By default it's a push and an email, short enough to read at a glance:
 
 Open shows that to-do in your list, highlighted, also when it's done or snoozed. A promise opens its to-do, or its own page when it has none yet.
 
-The push says the same without links. Tap it, or the link at the end of the email, to read this digest again in **To-dos**.
+The push says the same without links. Tap it, or the link at the end of the email, to read this digest again in **To-dos**. In Telegram it comes with a hello and a closing line, and **Open** under it does the same.
 
 ### As a story
 
