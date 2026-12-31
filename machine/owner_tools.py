@@ -105,6 +105,9 @@ def guidance(names):
 ABOUT = ('With an answer about one to-do, or two, that they can act on now, also add "about": [its id]: its card with the draft and the buttons then shows under your answer, '
          'so never repeat the draft or name a button. Not with a longer list, nor for one that is done.')
 RESTED = 'it rested on: '
+NOW = 'Reply with one JSON object now: {"answer": string, "about": [the id of the to-do it is about]}, or {"calls": [...]} only for what is still missing.'
+STRAY = re.compile(r'"?\s*,?\s*(?:"?about"?\s*:\s*\[?([\s,"a-f0-9]*)\]?\s*\}?|"\s*\})\s*\Z')  # the end of the JSON after an answer that lost its beginning
+TODO, LINKED = re.compile(r'[a-f0-9]{16}'), re.compile(r'#(?:card|chat)=([a-f0-9]{16})\b')
 LABEL = re.compile(r'\A\s*(?:is\s*:\s*\w+\s+)?answer\s*:\s*', re.I)  # of a small model that writes the JSON's keys as plain lines
 RESTS, REST_CHARS = 6, 180  # of one answer
 KNOWN_FROM = ('Asked how you know something you answered, or where it comes from: say where it came from (another AI, an email, a chat) and about when, never just "my notes", the way a person '
@@ -299,6 +302,23 @@ def read(reply):
         return None
 
 
+def plain(reply):
+    """An answer whose JSON is missing or cut, as a model sometimes writes it: its words, and the to-dos it names after them."""
+    end = STRAY.search(reply)
+    ids = re.findall(r'\b[a-f0-9]{16}\b', end[1] or '') if end else []
+    return {'answer': LABEL.sub('', reply[:end.start()] if end else reply).strip(), **({'about': ids} if ids else {})}
+
+
+def stands_for(data, rounds):
+    """The to-dos an answer is about: as it says, else the ones it links to, else the only one it looked up or changed (small models leave it out)."""
+    if isinstance(data.get('about'), list):
+        return data['about']
+    if linked := list(dict.fromkeys(LINKED.findall(str(data.get('answer') or '')))):
+        return linked if len(linked) <= 2 else []
+    ids = {str(c['args']['id']) for calls, _ in rounds for c in calls if isinstance(c.get('args'), dict) and TODO.fullmatch(str(c['args'].get('id') or ''))}
+    return list(ids) if len(ids) == 1 else []
+
+
 def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(), first=None, rounds=(), last=False, tone='', about=False, here=()):
     """One round's prompt. given: what they sent along that others wrote (a photo's words, a forwarded message). first: (keys, lines) the first reply also says, for the surface's own reading of the message."""
     tz = timeutil.local_tz()
@@ -344,6 +364,8 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
     ]
     for n, (calls, results) in enumerate(rounds, 1):
         lines += ['', f'Round {n}, you called: ' + json.dumps(calls, ensure_ascii=False, separators=(',', ':')), 'Results:', *results]
+    if rounds and about and not last:
+        lines += ['', NOW]
     if last:
         lines += ['', 'No more tool calls: reply with your answer now, from what you have.']
     return '\n'.join(lines)
@@ -387,7 +409,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
                 return {'error': True, 'message': (reply or {}).get('message')}
             data = read(reply)
             if data is None and reply.strip() and '{' not in reply:
-                data = {'answer': LABEL.sub('', reply).strip()}  # a plain answer, the JSON left out
+                data = plain(reply)
             if n == 0:
                 said = dict(data or {})
                 if first and not set(said) & {'answer', 'calls'} and (said.get('is') != 'question' or said.get('points')):  # what it is, and nothing more: the surface goes on from there
@@ -397,7 +419,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             answer = (data or {}).get('answer')
             if isinstance(answer, str) and answer.strip() and not (isinstance(wanted, list) and wanted and n < ROUNDS - 1):
                 outcome = 'answer'
-                return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(answer), **({'rests': stands} if stands else {}), **({'about': data['about']} if about and isinstance(data.get('about'), list) else {})}
+                return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(answer), **({'rests': stands} if stands else {}), **({'about': ids} if about and (ids := stands_for(data, rounds)) else {})}
             wanted = [c for c in wanted if isinstance(c, dict)][:CALLS] if isinstance(wanted, list) else []
             if n == ROUNDS - 1:  # the last round answers: what it asks for still is never run
                 break

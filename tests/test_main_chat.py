@@ -24,7 +24,7 @@ class MainChat(unittest.TestCase):
         self.app = object.__new__(machine_main.App)
         self.app.store, self.app.stop = self.store, threading.Event()
         self.addCleanup(self.app.stop.set)
-        self.app.config = {'main_chat': True, 'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'pat@acme.example', 'boundary': 'work:acme'}],
+        self.app.config = {'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'pat@acme.example', 'boundary': 'work:acme'}],
                            'database': str(self.root / 'events.sqlite'), 'dashboard_host': 'machine.example'}
         self.prompts, self.replies, self.number = [], [], 0
         self.app.ask_model = self.model
@@ -78,6 +78,43 @@ class MainChat(unittest.TestCase):
         self.say('And the second?')
         self.assertIn('What is open with Sam? (you answered: ', self.prompts[-1])
         self.assertIn('the offer and a call', self.prompts[-1])
+
+    def test_a_machine_whose_ai_cant_answer_says_why_and_the_next_message_goes(self):
+        # no stand-in for the model here: the way there is what is asked about
+        from machine.help.chat import Unavailable
+        self.app.ask_model = None
+        with mock.patch('machine.app.bot.has_model', return_value=False):
+            self.assertEqual(self.say('What is new?')['lines'][-1]['text'], 'No AI is connected to your Machine. Connect one in Settings.')
+        month = {'used': 5.0, 'cap': 5.0, 'resets_at': time.time() + 9e5, 'used_up': True}
+        plan = Unavailable('Your ChatGPT plan is at its limit. See Usage in ChatGPT’s settings.', reason='plan_limit')
+        with mock.patch('machine.app.bot.has_model', return_value=True), mock.patch('model_service.run', side_effect=Unavailable('Help can’t reach your model right now.')) as asked, \
+                mock.patch.object(self.app, 'search_ask_model', return_value=(None, None)), mock.patch.object(self.app, 'limit_reached', return_value=False, create=True) as limit, \
+                mock.patch.object(self.app, 'plan_waits', return_value=None, create=True) as waits:
+            last = lambda: self.say('And now?')['lines'][-1]['text']  # noqa: E731
+            self.assertEqual(last(), 'Can’t reach your model right now. Check it in Settings, Model.')
+            waits.return_value = 'signin'
+            self.assertEqual(last(), 'Your AI is signed out. Sign in again in Settings, Model.')
+            waits.return_value, limit.return_value = None, True
+            self.assertEqual(last(), 'Your AI’s usage limit is reached. Try again once it resets.')
+            with mock.patch('machine.app.model_pacing.models_included', return_value=True), mock.patch.object(self.app, 'included_budget', return_value=month, create=True):
+                self.assertEqual(last(), 'Included AI is used up for this month. Connect your own model to keep going.')
+            asked.side_effect = plan
+            self.assertEqual(last(), str(plan))
+            asked.side_effect, asked.return_value = None, '{"is": "question", "answer": "Nothing today."}'
+            self.assertEqual(last(), 'Nothing today.')
+
+    def test_on_included_ai_it_uses_the_model_do_it_uses_while_the_month_has_room(self):
+        self.app.config['own_loop_terra'] = True
+        with mock.patch('machine.app.model_pacing.models_included', return_value=True) as included, mock.patch('machine.app.model_pacing.job_model', return_value=('included', 'gpt-6.1-terra')), \
+                mock.patch('machine.engine.kinds.once.takes', return_value=True) as ours:
+            self.assertEqual(self.app.included_better(), ('included/gpt-6.1-terra', None))
+            self.app.included_budget_seen = (0, {'used': 4.5, 'cap': 5.0, 'resets_at': time.time() + 9e5})
+            self.assertIsNone(self.app.included_better(), 'the rest of the month lasts on the main one')
+            self.app.included_budget_seen = (None, None)
+            ours.return_value = False
+            self.assertIsNone(self.app.included_better(), 'only in our own engine')
+            ours.return_value, included.return_value = True, False
+            self.assertIsNone(self.app.included_better(), 'never beside an AI of their own')
 
     def test_only_the_owner_and_only_while_it_is_on(self):
         with self.assertRaises(OwnerError):

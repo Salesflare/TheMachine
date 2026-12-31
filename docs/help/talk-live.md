@@ -19,13 +19,11 @@ The bar has **Mute** and **End**. Say goodbye and it ends by itself. A conversat
 
 ## Talk through all your to-dos
 
-If your menu has **Chat** instead of **Talk**, tap the wave there. It does the same, and what you both say stays in [Chat](main-chat.md#talk-with-it).
+Open [Chat](main-chat.md#talk-with-it) in the menu and tap the wave in the message box. The Machine says how many to-dos wait and takes the ones in **For you** one by one, in the order your list shows. It tells you when one marked **Preparing…** is ready.
 
-Tap **Talk** in the sidebar (in the menu on a phone). The Machine says how many to-dos wait and takes the ones in **For you** one by one, in the order your list shows. It tells you when one marked **Preparing…** is ready.
+What you both say appears in Chat and stays there. The to-do it's on shows as a card, with its draft.
 
-Talk has its own page: the to-do it's on sits on top, with its draft and **Open the chat**. While your Machine works on that to-do, the robot shows it at the bottom, with what it's doing under him, like "Writing the draft".
-
-Ask it to read a draft, change it, snooze it, mark it done or go to the next one. What you say about a to-do goes into its chat. It mentions new to-dos at a pause. Say "add a to-do to..." to add one without losing your place.
+Ask it to read a draft, change it, snooze it, mark it done or go to the next one. The to-do's own chat only says that you talked about it. It mentions new to-dos at a pause. Say "add a to-do to..." to add one without losing your place.
 
 On a spam or newsletter cleanup, it names each email in a few words and asks what to do. Answer as you would to a person: "all spam", "keep the second one", or "skip" to leave it. It reads your picks back and saves them only after a clear yes, like **Save picks**. Nothing on the to-do changes before that.
 
@@ -33,15 +31,15 @@ A step it can't do by voice, like Keep or Cancel on subscriptions, a sign-in, or
 
 Ask about a person, organization, project, meeting or promise, and it looks it up and shows it. It can read what came just before and after a message, or list messages by who sent them and when. It can also dismiss, rename or reopen to-dos, also ones in **Done / dismissed**. For anything else, it hands the question to a new to-do's chat and tells you the answer.
 
-It remembers your earlier talks with it. Ask "what did I decide about the offsite?" and it tells you, and when you said it. Only Talk in the sidebar does this.
+It remembers your earlier talks with it. Ask "what did I decide about the offsite?" and it tells you, and when you said it. Only Talk in Chat does this.
 
-Other pages are fine meanwhile: the bar stays at the bottom, and **Talk** brings you back. This conversation lasts up to 30 minutes. It keeps going in the background on computers and Android. On iPhone, it stops when the app leaves the screen.
+Other pages are fine meanwhile: the bar stays at the bottom, and **Chat** brings you back. This conversation lasts up to 30 minutes. It keeps going in the background on computers and Android. On iPhone, it stops when the app leaves the screen.
 
 Reloading or closing the page ends Talk. If it's still open on another device, choose **End it and start here**.
 
 ## On your watch
 
-On a paired Wear OS watch, **Talk** on the main screen, the **Talk** tile, or the watch's long-press assistant button (after its [instant answers](wear-os.md#instant-answers)) starts the full sidebar Talk: it goes through **For you** one by one, handles drafts, lookups, earlier talks, "do it", and "report a bug". Opening any to-do on the watch also offers **Talk** for that to-do alone.
+On a paired Wear OS watch, **Talk** on the main screen, the **Talk** tile, or the watch's long-press assistant button (after its [instant answers](wear-os.md#instant-answers)) starts the same conversation: it goes through **For you** one by one, handles drafts, lookups, earlier talks, "do it", and "report a bug". Opening any to-do on the watch also offers **Talk** for that to-do alone.
 
 Audio uses the watch mic and watch speaker, or connected Bluetooth earbuds when present. The live session runs on the paired phone app; if the phone is not connected, the watch says **Phone not connected** and does not start.
 

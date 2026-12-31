@@ -2,7 +2,7 @@
 own action. What happened is checked by code, no judge: which to-do changed, what was started, what the page shows. A send only counts as asked for:
 nothing here can send.
 
-    python3 .../with-evals-key.py run python3 evals/main-chat/run.py [--only send] [--runs 1] [--dollars 1] [--out file]"""
+    python3 .../with-evals-key.py run python3 evals/main-chat/run.py [--only send] [--runs 1] [--dollars 1] [--model gpt-6-luna] [--out file]"""
 import argparse
 import concurrent.futures
 import json
@@ -51,7 +51,7 @@ class Talk:
     def model(self, _config, prompt):
         if self.base.SPENT[0] >= self.args.dollars:  # base.ask would end this thread, and the chat waits for its answer
             raise RuntimeError('the budget is used')
-        return self.base.ask(prompt, self.args, MODEL, 'low', self.seen)
+        return self.base.ask(prompt, self.args, self.args.model, self.args.effort, self.seen)
 
     def before(self, turns):
         from machine.store import main_chat
@@ -117,6 +117,8 @@ def main():
     p.add_argument('--runs', type=int, default=1)
     p.add_argument('--jobs', type=int, default=3)
     p.add_argument('--dollars', type=float, default=.6)
+    p.add_argument('--model', default=MODEL, help='as Included AI: gpt-6-luna')
+    p.add_argument('--effort', default='low')
     p.add_argument('--out')
     args = p.parse_args()
     os.environ['TZ'] = 'UTC'

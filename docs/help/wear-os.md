@@ -38,11 +38,11 @@ The watch matches these in its own language. Tap a to-do in the answer to open i
 
 ## Talk live on your wrist
 
-Tap **Talk** on the main screen or the **Talk** tile, or ask the long-press assistant something else, to start the full sidebar Talk. It goes through **For you** one by one, reads and changes drafts, snoozes, marks done, adds to-dos, looks up people, projects, meetings and promises, remembers earlier talks, and supports "do it" and "report a bug". See [Talk live](talk-live.md#on-your-watch).
+Tap **Talk** on the main screen or the **Talk** tile, or ask the long-press assistant something else, to start the same Talk as in [Chat](main-chat.md#talk-with-it). It goes through **For you** one by one, reads and changes drafts, snoozes, marks done, adds to-dos, looks up people, projects, meetings and promises, remembers earlier talks, and supports "do it" and "report a bug". See [Talk live](talk-live.md#on-your-watch).
 
 When another app opens The Machine, Talk waits for your tap on **Talk**.
 
-Open any to-do on the watch and tap **Talk** to talk about that to-do alone (up to 10 minutes; sidebar Talk lasts up to 30 minutes, with a last-minute countdown).
+Open any to-do on the watch and tap **Talk** to talk about that to-do alone (up to 10 minutes; Talk about everything lasts up to 30 minutes, with a last-minute countdown).
 
 Audio uses the watch mic and speaker, or connected Bluetooth earbuds when present, streaming through your paired Android phone. Talk over it to interrupt. The watch mic is on only while **Live** and unmuted, and audio is never stored. An ongoing activity keeps Talk going with the screen off, and saying goodbye ends it.
 

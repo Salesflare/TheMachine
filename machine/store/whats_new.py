@@ -48,7 +48,7 @@ MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT)
 ENTRIES = [
     {'id': 'main-chat', 'date': '2026-12-31', 'weight': 3, 'flag': 'main_chat', 'title': 'Chat for everything',
      'text': 'Ask me anything or tell me what to do, typed or out loud. It goes on where you left off, and nothing goes out without your OK.',
-     'art': 'chats'},
+     'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'chats'},
     {'id': 'android-assistant', 'date': '2026-12-31', 'weight': 2, 'flag': 'android_assistant', 'title': 'Talk from any app on Android',
      'text': 'Pick The Machine as your phone’s digital assistant app in Settings, General. Then swipe in from a corner or hold the power button, and we talk.',
      'art': 'talk'},

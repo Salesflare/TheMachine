@@ -1,4 +1,4 @@
-"""Chat: one ongoing conversation with The Machine, over all to-dos (docs/main-chat.md; `main_chat` in config.json, off unless set).
+"""Chat: one ongoing conversation with The Machine, over all to-dos (docs/main-chat.md; on unless `main_chat` in config.json is false).
 
 A message is one turn of machine/app/owner_turn.py, the same as a message to its bot. What changes on a to-do is a line of its own with Undo;
 the to-do's card shows under the answer, with the same draft and the same Send as everywhere; and what a to-do's run comes back with is
