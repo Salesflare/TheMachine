@@ -1967,6 +1967,7 @@
  "Copy {}": "Copy {}",
  "Correct": "Correct",
  "Corrected after the first look.": "Corrected after the first look.",
+ "Costs {} from {}": "Costs {} from {}",
  "Could be client work. Stays with you until you choose.": "Could be client work. Stays with you until you choose.",
  "Could not encrypt the export": "Could not encrypt the export",
  "Could not install the Telegram libraries ({})": "Could not install the Telegram libraries ({})",

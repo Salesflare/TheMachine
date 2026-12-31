@@ -246,6 +246,11 @@ def spent(db, tokens, used, of, least=0):
         state(db, 'tokens', f'{day} {max(0, int(today or 0) - tokens) + took}')
 
 
+def own_currency(db):
+    """The currency of the country the owner lives in, by their time zone (currencies.py), or ''."""
+    return state(db, 'own-currency')
+
+
 def forget(db, name):
     db.execute('DELETE FROM admin_state WHERE name=?', (name,))
 
@@ -431,7 +436,7 @@ def mail(db, r, meta=None, file=None, keys=None):
     meta = first_pass.meta(r) if meta is None else meta
     name, address = mail_cleanup.sender(meta)
     return {'id': r['id'], 'account': r['account_id'], 'kind': r['kind'], 'at': r['occurred_at'], 'title': flat(r['title'], 300), 'name': name, 'copies': _copy_keys(db, r, meta) if keys is None else keys,
-            'sender': f'{name} <{address}>' if address else name, 'site': _site(address), 'body': str(r['body'] or ''), 'file': _files(db, r['id']) if file is None else file}
+            'sender': f'{name} <{address}>' if address else name, 'site': _site(address), 'body': str(r['body'] or ''), 'own': own_currency(db), 'file': _files(db, r['id']) if file is None else file}
 
 
 # ------------------------------------------------------------------------------------------------- what it says
@@ -550,8 +555,9 @@ def checked(x, m, said, owner=''):
     x = {**x, 'total': x['left'], 'left': True} if left and (not x.get('total') or said.amount(_apart(x['total'])[0]) == left) else {**x, 'left': None}
     total, code = _apart(x.get('total'))
     buyers = (owner, x.get('billed'))
+    own = m.get('own') or ''
     land = _land(x, said, role, buyers)
-    currency = said.currency(x.get('currency') or code or _apart(x.get('new_price'))[1], x.get('seller_at'), buyers, land)
+    currency = said.currency(x.get('currency') or code or _apart(x.get('new_price'))[1], x.get('seller_at'), buyers, land, own)
     refs = [*(p[k] for k in ('order', 'invoice', 'customer', 'contract')), *(i.get('number') for i in x.get('parcels') or () if isinstance(i, dict))]
     p['total'] = said.money(total, refs, role in ('invoice', 'receipt'), about == 'utility') if currency else None
     if not p['total']:  # its currency may only be there as a name, which the model may have put behind the amount
@@ -560,7 +566,7 @@ def checked(x, m, said, owner=''):
         if found and currency in (None, found[1]):
             p['total'], currency = found
     if not p['total'] and not currency and role in ('order', 'invoice', 'receipt', 'refund') and (alone := said.lone(total, refs, about == 'utility')):
-        p['total'], currency = alone, land or ''
+        p['total'], currency = alone, land if land == own else ''
     if p['total'] and bill and said.unnamed(p['total']):
         p['total'] = None  # one of several amounts, and nothing says which is which
     if p['total'] and role in ('invoice', 'receipt') and re.match(r'\D{0,4}[-\u2212]', str(x.get('total')).strip()):
@@ -575,6 +581,8 @@ def checked(x, m, said, owner=''):
     elif about != 'purchase':
         p.update(_contract(x, said, sent, currency, refs))
     p = {k: v for k, v in p.items() if v not in (None, '', [], False)}
+    if p.get('currency') and (amount := worth(p)):
+        p['currency'] = said.vouched(amount, p['currency'], own) or (land if land == own else '')
     if 'total' in p:
         p.setdefault('currency', '')  # the mail names none: rows.py looks at the seller's others
     telling = {'total', 'order', 'invoice', 'items', 'parcels', 'contract', 'customer', 'warranty_until', 'warranty_months', 'return_by', 'return_days',
@@ -584,6 +592,11 @@ def checked(x, m, said, owner=''):
     if role == 'canceled' and about != 'purchase':
         telling |= {'supplier'}
     return p if telling & p.keys() and ('supplier' in p or 'parcels' in p) else None
+
+
+def worth(p):
+    """The amount a paper's currency belongs to."""
+    return p.get('total') or p.get('new_price') or next((i['price'] for i in p.get('items', ()) if i.get('price')), None)
 
 
 def _items(rows, said, currency):

@@ -102,11 +102,11 @@ class Payers(unittest.TestCase):
         self.read()
         self.assertEqual(self.groups()[0], {'Northwind': (1, '6000.00')})
 
-    def test_a_sign_nothing_explains_stays_out_of_the_total(self):
+    def test_a_dollar_nothing_explains_counts_as_the_us_one(self):
         self.paid(5, 'Nimbus', '10.00', sign='USD', period='month')
         self.paid(5, 'Deskly', '5.00', sign='$', period='month')
         self.read()
-        self.assertEqual(self.groups()[0]['personal'], (2, '120.00'))
+        self.assertEqual(self.groups()[0]['personal'], (2, '180.00'))
 
     def row(self, n, supplier='Nimbus', days=(35, 5), price='9.00', **said):
         return {'id': f'c:{n}', 'row': {'supplier': supplier, 'price': price, 'currency': 'EUR', 'period': 'month', 'charges': [{'on': on(-d), 'total': price, 'currency': 'EUR'} for d in days],

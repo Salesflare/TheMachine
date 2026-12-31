@@ -7,7 +7,7 @@ import unittest.mock
 import test_admin
 import test_admin_names
 import test_admin_payers
-from machine.admin import bills, checks, late_files, papers, rows, utilities, why
+from machine.admin import bills, checks, currencies, late_files, papers, rates, rows, utilities, why
 
 on = test_admin_payers.on
 SHOP = 'Lampenhuis <winkel@lampenhuis.example>'
@@ -16,9 +16,9 @@ SHOP = 'Lampenhuis <winkel@lampenhuis.example>'
 class Read(unittest.TestCase):
     """What the reader's answer may say, held against the mail."""
 
-    def paper(self, body, file='', sender=SHOP, **said):
+    def paper(self, body, file='', sender=SHOP, own='EUR', **said):
         m = {'id': 1, 'account': 'home', 'kind': 'gmail.message', 'at': '2026-06-03T10:00:00+00:00', 'title': 'Factuur', 'name': '', 'copies': [], 'sender': sender,
-             'site': 'lampenhuis.example', 'body': body, 'file': file}
+             'site': 'lampenhuis.example', 'body': body, 'own': own, 'file': file}
         words = checks.Text(m['title'], body, file, sender)
         return papers.checked({'role': 'invoice', 'about': 'purchase', 'supplier': 'Lampenhuis', **said}, m, words, 'Alex Owner') or {}
 
@@ -54,7 +54,7 @@ class Read(unittest.TestCase):
     def test_no_currency_is_the_sellers_country_or_none(self):
         for body, said, want in (
                 ('Totaal: 80.35\nKerkstraat 4, 9000 Gent', {'seller_at': 'Kerkstraat 4, 9000 Gent', 'seller_in': 'BE'}, ('80.35', 'EUR')),
-                ('Totaal: 80.35\nStorgata 4, 0155 Oslo', {'seller_at': 'Storgata 4, 0155 Oslo', 'seller_in': 'NO'}, ('80.35', 'NOK')),
+                ('Totaal: 80.35\nStorgata 4, 0155 Oslo', {'seller_at': 'Storgata 4, 0155 Oslo', 'seller_in': 'NO'}, ('80.35', '')),
                 ('Totaal: 80.35\nBTW BE 0123.456.789', {'seller_at': 'BE 0123.456.789', 'seller_in': 'US'}, ('80.35', 'EUR')),
                 ('Te betalen 51,00\nRekening BE68 5390 0754 7034', {}, ('51.00', 'EUR')),
                 ('Te betalen 51,00\nRekening BE68 5390 0754 7035', {}, ('51.00', '')),
@@ -63,6 +63,27 @@ class Read(unittest.TestCase):
                 ('Totaal: 80.35\nStorgata 4, 0155 Oslo\nRekening BE68 5390 0754 7034', {'seller_at': 'Storgata 4, 0155 Oslo', 'seller_in': 'NO'}, ('80.35', ''))):
             got = self.paper(body, total=said and '80.35' or '51.00', **said)
             self.assertEqual((got.get('total'), got.get('currency')), want, body)
+
+    def test_the_dollar_of_a_seller_abroad_stays_a_dollar(self):
+        said = {'total': '5.00', 'seller_at': '1 Lake Rd, Toronto, Canada', 'seller_in': 'CA'}
+        body = 'Total $5.00\nBirch Software Ltd, 1 Lake Rd, Toronto, Canada'
+        for text, own, want in ((body, 'EUR', '$'), (body, 'CAD', 'CAD'), (body.replace('$', 'CA$'), 'EUR', 'CAD'), (body.replace('5.00', '5.00 CAD'), 'EUR', 'CAD'), (body, '', '$'),
+                                (body.replace('Toronto, Canada', 'Austin, USA'), 'EUR', 'USD'), (body.replace('$5.00', '499 kr'), 'EUR', None)):
+            for model in ('$', 'CAD'):
+                got = self.paper(text, own=own, currency=model, **{**said, **({'seller_at': '1 Lake Rd, Austin, USA', 'seller_in': 'US'} if 'USA' in text else {})})
+                if want:
+                    self.assertEqual(got.get('currency'), want, (text, own, model))
+        self.assertEqual(self.paper(body + '\nAll prices in CAD', currency='CAD', **said).get('currency'), 'CAD', 'the mail says it another way')
+
+    def test_a_foreign_currency_stands_beside_its_own_amount(self):
+        for body, model, want in (
+                ('Ouderbijdrage 30,00\nvr. 30 januari', 'CHF', ''), ('Fr. 30 januari: uitstap, 30,00', '', ''), ('Bijdrage 30,00\nPrijslijst Zürich in CHF', 'CHF', 'CHF'), ('Bijdrage 30,00\nCHF 12,00 korting in EUR', 'CHF', ''),
+                ('Totaal CHF 30.00', 'CHF', 'CHF'), ('Total 30.00 CHF', '', 'CHF'), ('Total Fr. 30.00\nAlle Preise in CHF', '', 'CHF'),
+                ('Uitstap 30,00 naar 12 Act 2600', 'AUD', ''), ('Total A$30.00', '', 'AUD'), ('Total AUD 30.00', '', 'AUD'), ('Total $30.00\nABC Pty Ltd, Sydney NSW 2000, Australia', 'AUD', '$'),
+                ('Totaal € 30,00', '', 'EUR'), ('Total £30.00', '', 'GBP')):
+            seller = {'seller_at': 'Sydney NSW 2000, Australia', 'seller_in': 'AU'} if 'Sydney' in body else {}
+            self.assertEqual(self.paper(body, total='30.00', currency=model, **seller).get('currency'), want, (body, model))
+        self.assertEqual(self.paper('Beitrag Fr. 30.00', own='CHF', total='30.00', currency='Fr.').get('currency'), 'CHF', 'someone in Switzerland')
 
     def test_a_country_with_two_currencies_says_nothing(self):
         self.assertEqual((checks.paid_in('be'), checks.paid_in('EL'), checks.paid_in('PA'), checks.paid_in('??'), checks.paid_in(None)), ('EUR', 'EUR', None, None, None))
@@ -318,6 +339,60 @@ class Page(unittest.TestCase):
         self.assertEqual([r.get('refunded') for r in self.buys() if r.get('number')], [None, None])
         self.assertEqual(len(self.ask()['all']['rows']), 2, 'one that names neither an amount nor an order is no line of its own')
 
+    # --- another country's money, read before the owner's own country counted
+
+    def test_amounts_read_before_are_put_right_without_a_model(self):
+        self.app.config['timezone'] = 'Europe/Brussels'
+        with unittest.mock.patch.object(checks.Text, 'vouched', lambda _, value, code, own='': code):
+            events = [self.mail(title, body, {'role': 'invoice', 'supplier': name, 'total': total, 'currency': code, 'invoice': number}, sender=f'{name} <no-reply@{name.lower()}.example>', on=on(-5))
+                      for title, name, body, total, code, number in (('Receipt 881', 'Birchly', 'Receipt 881 Birchly Total $5.00 Toronto, Canada', '5.00', 'CAD', '881'), ('Factuur 882', 'Lindeschool', 'Factuur 882 Lindeschool te betalen 30,00 vr. 30 januari', '30.00', 'CHF', '882'),
+                                                                     ('Factuur 884', 'Bergschool', 'Factuur 884 Bergschool te betalen 30,00 vr. 30 januari BE68 5390 0754 7034', '30.00', 'CHF', '884'), ('Rechnung 883', 'Almhof', 'Rechnung 883 Almhof Total CHF 44.00', '44.00', 'CHF', '883'))]
+            self.read()
+        with self.store.connect() as db:
+            for event, code in zip(events, ('CAD', 'CHF', 'CHF', 'CHF')):
+                for p in db.execute('SELECT id FROM admin_papers WHERE event_id=?', (event,)).fetchall():
+                    papers.note(db, [p[0]], {'currency': code})
+            papers.forget(db, currencies.MARK)
+        asked = len(self.asked)
+        self.read()
+        self.assertEqual({n: r['bills'][0].get('currency') for n, r in self.other()[0].items()}, {'Birchly': '$', 'Lindeschool': None, 'Bergschool': 'EUR', 'Almhof': 'CHF'})
+        self.assertEqual(len(self.asked), asked, 'no mail was read again')
+        with self.store.connect() as db:
+            self.assertIsNone(currencies.look(db, 'EUR'), 'once')
+
+    def test_a_dollar_counts_as_the_us_one(self):
+        self.assertEqual([rates.counts_as(*x) for x in (('$', 'EUR'), ('$', 'CAD'), ('kr', 'EUR'), ('kr', 'SEK'), ('CHF', 'EUR'))], ['USD', 'CAD', 'kr', 'SEK', 'CHF'])
+        self.assertEqual([currencies.lives({'timezone': z}) for z in ('Europe/Brussels', 'Europe/Zurich', 'America/New_York', 'Etc/UTC')], ['EUR', 'CHF', 'USD', ''])
+
+    # --- who pays, in Other bills
+
+    def sides(self, supplier=''):
+        with self.store.connect() as db:
+            return {r['side'] for x in db.execute('SELECT said FROM admin_buys') if (r := json.loads(x[0]))['supplier'].startswith(supplier)}
+
+    def test_a_company_moves_whole_and_its_later_bills_follow(self):
+        self.app.config['accounts'] = self.store.accounts = [{**a} for a in test_admin_payers.ACCOUNTS]
+        self.bill(40, 'Tally', '20.00', invoice='T1')
+        self.bill(9, 'Tally Accountants', '30.00', sender='Tally Accountants <x@tally.example>', invoice='T2')
+        self.bill(8, 'Dentix', '50.00', invoice='D1')
+        rows_, heads = self.other()
+        row = next(r for n, r in rows_.items() if n.startswith('Tally'))
+        self.assertEqual((row['payer'], row['n'], len(row['of']), heads['personal']['past']), ('personal', 2, 1, '100.00'))
+        got = self.ask('payer', id=row['id'], of=row['of'], payer='work:Bluebird')
+        rows_, heads = self.other()
+        row = next(r for n, r in rows_.items() if n.startswith('Tally'))
+        self.assertEqual((row['payer'], row['n'], heads['personal']['past'], heads['work:Bluebird']['past']), ('work:Bluebird', 2, '50.00', '50.00'))
+        self.assertEqual(self.sides('Tally'), {'work'}, 'also for whoever reads the row elsewhere')
+        self.bill(3, 'Tally Accountants Group', '10.00', sender='Tally Accountants Group <x@tally.example>', invoice='T3')
+        self.assertEqual({r['payer'] for n, r in self.other()[0].items() if n.startswith('Tally')}, {'work:Bluebird'}, 'under one more name of it too')
+        self.ask('undo', undo=got['undo'])
+        rows_, heads = self.other()
+        self.assertEqual((next(r['payer'] for n, r in rows_.items() if n.startswith('Tally')), list(heads), self.sides()), ('personal', ['personal'], {'personal'}))
+        with self.assertRaises(ValueError):
+            self.ask('payer', id=row['id'], payer='work:Elsewhere')
+        with self.assertRaises(ValueError):
+            self.ask('payer', id='b:gone', payer='personal')
+
     # --- what a company bills in a year
 
     def test_a_companys_line_has_its_year_and_the_group_only_what_is_known(self):
@@ -348,7 +423,7 @@ class Page(unittest.TestCase):
 
     def test_one_company_under_several_names(self):
         def unit(name, *sites, firm=''):
-            return {'names': {name}, 'sites': set(sites), 'firms': {firm} - {''}, 'bills': [name]}
+            return {'names': {name}, 'sites': set(sites), 'firms': {firm} - {''}, 'bills': [name], 'ids': [name]}
         for one, two, same in ((unit('Ooststaat'), unit('Ooststaat Bank'), True),
                                (unit('Vael', 'vael.example'), unit('Sociaal Fonds Vael Noord', 'vael.example'), True),
                                (unit('Bank van het Oosten', 'bvho.example', firm='oost'), unit('Banque de l’Est', 'bvho.example', firm='oost'), True),

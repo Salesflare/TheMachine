@@ -255,7 +255,9 @@ class Admin(unittest.TestCase):
                 ('Total $24.00. Ship to Alex Owner, 2 Elm St, Toronto, Canada', '$', '2 Elm St, Toronto, Canada', '$'),  # the owner's own address
                 ('Total $24.00', '$', 'Toronto, Canada', '$'),  # not in the mail
                 ('Total R$ 24,00', 'BRL', '', 'BRL'), ('Total 24,00 €', '', '', 'EUR'), ('Total £24.00', 'USD', '', None), ('Total 24.00', 'USD', '', None)):
-            self.assertEqual(checks.Text(body).currency(model, seller, ('Alex Owner',)), want, (body, model, seller))
+            self.assertEqual(checks.Text(body).currency(model, seller, ('Alex Owner',), own='CAD'), want, (body, model, seller))
+        body = 'Total $24.00. Birch Ltd, 1 Lake Rd, Toronto, Canada'
+        self.assertEqual(checks.Text(body).currency('$', '1 Lake Rd, Toronto, Canada', ('Alex Owner',), own='EUR'), '$', 'to a customer abroad it is most likely the US one')
 
     def test_a_currency_written_as_a_name_counts_beside_its_amount(self):
         for body, value, model, want in (
