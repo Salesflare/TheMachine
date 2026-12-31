@@ -142,7 +142,7 @@ function phoneAppRender(){if(!document.documentElement.classList.contains('in-ap
 deviceRows.app.onclick=e=>{const b=e.target.closest('[data-device]');if(b)deviceRun(b.dataset.device)};
 $('#push-toggle').onclick=async()=>{const b=$('#push-toggle');if(!pushOK){toast(iosHint);return}b.disabled=true;try{if(pushOn()){await lazyPart('settings');await pushDisable()}else await pushEnable()}finally{b.disabled=false}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pushAskTried=false;else{pushCheck();phonePushCheck()}});  // back in front: a new opening
-addEventListener('machinephone',()=>{phonePush='';if(lazyIn('settings'))renderNotify()});  // the app's part came in after this page drew
+addEventListener('machinephone',()=>{phonePush='';deviceRender()});  // the app's part came in after this page drew
 pushCheck(true);
 if(desktopApp)addEventListener('machinedesktop',({detail:d})=>d?.saved?toast(t('Saved to Downloads')):d?.failed&&toast(t('Couldn’t save it.'),true));
 // A notification opens its link in this page: only the part after # changes, so nothing reloads

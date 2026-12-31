@@ -87,6 +87,9 @@ try{
   await row.getByRole('button',{name:catalogText(en,'Choose')}).tap();assert.equal(await page.evaluate(()=>window.__shown),1);
   await page.evaluate(()=>{window.__held='on';document.dispatchEvent(new Event('visibilitychange'))});await row.getByRole('button',{name:catalogText(en,'Change')}).waitFor();
   if(SHOTS)await screenshot(page,`${SHOTS}/assist-row-on-${colorScheme}.png`);await context.close()}
+ // The app's part (inject.js) comes in after the page drew: the row is there by itself
+ {const {context,page}=await open('light','none');await page.locator('#task-'+card.id).waitFor();await page.evaluate(()=>showSettings('general'));
+  await page.locator('#theme-toggle').waitFor();await page.evaluate(()=>{window.__held='off';dispatchEvent(new Event('machinephone'))});await page.locator('#device-assist').waitFor();await context.close()}
  for(const [on,held] of [[false,'off'],[true,'none']]){flag=on;const {context,page}=await open('light',held);await page.locator('#task-'+card.id).waitFor();
   await page.evaluate(()=>showSettings('general'));await page.locator('#theme-toggle').waitFor();await page.evaluate(()=>deviceRender());await frames(page);assert.equal(await page.locator('#device-assist').count(),0);await context.close()}
  assert.deepEqual(errors,[]);
