@@ -456,7 +456,7 @@ try {
   }, [0, 1, 2].map(idOf));
   await page2.reload();
   way = 'parts';
-  await shorter(3);
+  older = 3;  // and what waited stays in line
   got.length = 0;
   for (const name of ['ChatGPT', 'Claude']) {
     const press = page2.getByRole('switch', {name: `Open my older ${name} chats by itself`}), service = name.toLowerCase();
