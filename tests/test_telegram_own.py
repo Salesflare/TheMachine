@@ -268,7 +268,7 @@ class Own(unittest.TestCase):
         self.connect()
         heard = []
         with mock.patch.object(taps.voice_notes, 'way', return_value='openclaw'), \
-                mock.patch.object(taps.voice_notes, 'transcribe', side_effect=lambda config, file, run: heard.append((file, file.read_bytes())) or 'Make it warmer'):
+                mock.patch.object(taps.voice_notes, 'transcribe', side_effect=lambda config, file, run, **more: heard.append((file, file.read_bytes())) or 'Make it warmer'):
             self.reply(voice={'file_id': 'v'})
             self.until(self.feedback)
         self.assertEqual((self.feedback(), heard[0][1]), (['Make it warmer'], b'made-up sound'))
