@@ -153,6 +153,7 @@ KINDS = {kind.name: kind for kind in (
 
 USUAL = ('preparation',)  # any other kind runs here only when it is named: it hasn't passed next to OpenClaw yet
 ALWAYS = ('page', 'pagemaker', 'connector')  # OpenClaw never had these as a kind: here whenever our engine is on
+FOR = ('chat',)  # one-shot calls that run here whenever our engine is on: the owner's own words in Chat with Included AI (App.included_better)
 NAMED = ('batch_review',)  # and so does a one-shot call for this
 
 
@@ -160,7 +161,7 @@ def on(config, name, purpose=None):
     """Whether this kind runs here while `own_loop` is on: those `own_loop_kinds` names, or without that setting the ones in
     USUAL, and all of them where our engine is the default (feature_flags.ours_by_default). A one-shot call can also be named by what it is for, and a purpose in NAMED has to be. A name nobody knows, or
     something that isn't a list, switches nothing on."""
-    if name in ALWAYS:
+    if name in ALWAYS or name == 'once' and purpose in FOR:
         return True
     only = (config or {}).get('own_loop_kinds')
     if only is None and feature_flags.ours_by_default(config):

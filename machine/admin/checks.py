@@ -31,11 +31,13 @@ _NUMBER = re.compile(r"\d{1,3}(?:[ '’]\d{3})+(?:[.,]\d{1,2})?(?!\d)")  # group
 _PLAIN = re.compile(r'\d+(?:[.,]\d+)*')
 # A reference: capitals and digits with at least three digits, or five digits and more. Never part of an amount, a day or an address
 REFERENCE = re.compile(r'(?<![\w.,:/@+-])#?(?=[A-Z0-9/-]*\d{3})(?!\d{1,4}[/-]\d{1,2}[/-]\d{1,4}(?!\d))(?:[A-Z0-9][A-Z0-9/-]{5,30}|\d{5})(?![\w@]|[.,:]\d)')
+_MEASURED = re.compile(r'^\s?(?:%|[^\W\d_]{1,3}[²³\d]|[a-z]{1,2}[A-Z][a-z]?(?![^\W\d_])|[A-Z]{1,2}(?![^\W\d_])|[A-Z]{2}[a-z](?![^\W\d_]))')  # behind a number, a share or a unit: %, m3, kWh, GB
 THREE = re.compile(r'(?<![A-Z])(?:KWD|BHD|OMR|JOD|TND|LYD|IQD)(?![A-Z])|د\.\s?[كبتأا]|\bDT\b|\bKD\b')  # currencies with three decimals
 _WORD = re.compile(r'[^\W_]+')
 
 
 _BESIDE = '|'.join(re.escape(x) for x in sorted((*SIGNS, *CODES), key=len, reverse=True))
+_CURRENCY, _SENTENCE = re.compile(_BESIDE, re.I), tuple('.!?…。！？।؟')
 _BEFORE = re.compile(rf'(?<![^\W\d_])(?:{_BESIDE})\.?\W{{0,4}}$', re.I)
 _AFTER = re.compile(rf'^\W{{0,4}}(?:{_BESIDE})s?(?![^\W\d_])|^\s?[円元원]', re.I)
 
@@ -175,6 +177,10 @@ class Text:
             if _BEFORE.search(self.text[max(0, m.start() - 12):m.start()]) or _AFTER.search(self.text[m.end():m.end() + 12]):
                 yield m.group()
 
+    def amounts(self):
+        """How many numbers look like an amount, for why.py: beside a currency, and with cents."""
+        return {'with_currency': len(list(self._money_like())), 'with_cents': sum(bool(re.search(r'[.,]\d{2}$', m.group())) for m in _PLAIN.finditer(self.text))}
+
     def amount(self, value, zero=False):
         """'1234.50' when the mail has that amount in any way of writing it, else None. zero: nothing at all counts too."""
         try:
@@ -192,9 +198,9 @@ class Text:
         """Whether every amount with cents beside a currency is zero: "nothing left to pay" under a bill of 49.00 isn't a bill of nothing."""
         return not any(re.search(r'[.,]\d{2}$', token) and max(_values(token)) for token in self._money_like())
 
-    def lone(self, value, refs=()):
+    def lone(self, value, refs=(), rows=False):
         """money(), in a mail that names no currency anywhere."""
-        return None if self.has_money() else self.money(value, refs, True)
+        return None if self.has_money() else self.money(value, refs, True, rows)
 
     def ibans(self):
         """The countries of the bank accounts it names, by numbers that check out."""
@@ -215,9 +221,10 @@ class Text:
         near = self.words[max(0, at - 120):at + len(words)] if at >= 0 else ''
         return bool(near) and not any(b and ' ' + ' '.join(_WORD.findall(plain(b).casefold())) + ' ' in near for b in buyers)
 
-    def money(self, value, refs=(), zero=False):
+    def money(self, value, refs=(), zero=False, rows=False):
         """amount(), only where the mail writes it as money: beside a currency, or as the one amount with cents on its line.
-        Never a number that is one of the mail's own references (refs)."""
+        Never a number that is one of the mail's own references (refs). rows: also in a row with others, for a utility's bill that names the currency
+        once, above them or at the end, but no share or what was used ("312,40 kWh"). In a shop's row they are what each thing costs."""
         value = self.amount(value, zero and self.comes_to_nothing())
         if value is None:
             return None
@@ -228,9 +235,27 @@ class Text:
             for m in found:
                 if Decimal(value) not in _values(m.group()) or bare(m.group()) in refs:
                     continue
-                if _BEFORE.search(line[:m.start()]) or _AFTER.search(line[m.end():]) or len(cents) == 1 and re.search(r'[.,]\d{2}$', m.group()):
+                if _BEFORE.search(line[:m.start()]) or _AFTER.search(line[m.end():]) or re.search(r'[.,]\d{2}$', m.group()) and (len(cents) == 1 or rows and not _MEASURED.search(line[m.end():])):
                     return value
         return None
+
+    def unnamed(self, value):
+        """Whether an amount only stands among others with not a word of what they are: right under each other or in one row, below a whole sentence.
+        Below anything else, that may be what they are called."""
+        run, before, found = set(), '', False
+        for line in (*filter(None, self.lines), 'end'):
+            here = {v for m in _PLAIN.finditer(line) for v in _values(m.group())}
+            if here and not re.search(r'[^\W\d_]', _CURRENCY.sub('', line)):
+                run |= here
+                continue
+            if Decimal(value) in run:
+                if len(run) < 2 or before[-1:] not in _SENTENCE:
+                    return False
+                found = True
+            if Decimal(value) in here:
+                return False
+            run, before = set(), line
+        return found
 
     def number(self, value, least=0):
         """A plain number (a usage, a count of days) the mail has, as text."""

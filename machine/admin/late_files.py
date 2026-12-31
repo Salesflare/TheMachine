@@ -9,12 +9,15 @@ import re
 import zlib
 
 from machine.admin import alike, names as names_, papers
-from machine.admin.checks import mended, plain, unlisted
+from machine.admin.checks import Text, mended, plain, unlisted
 from machine.store import first_pass
 
 VERSION = '6'
 ASKED = 'asked'  # the value of a mark whose mail doesn't say which files it has
 _CENTS = re.compile(r'\d[.,]\d{2}(?!\d)')
+SEVERAL = '2'    # the reading of amounts that knows a message with several of them
+SEVERAL_TOKENS, SEVERAL_WAIT = 60_000, 24  # what giving it the older mail once more may take of the approved total, and the hours before it starts
+SAID = 300       # tokens of its answer about one mail, and of what stands around it in the prompt
 WAITS, READ = 'file-late', 'file-again'
 MOST = 300      # of the mail read before this was here
 ROUND = 60      # put back in one go
@@ -75,8 +78,8 @@ def once(db, stamp):
     amount, the newest MOST. One kept before a mail's files were noted has its mailbox asked for them, in the gaps of the history
     (attachment_passages.step); one that does have a number like an amount goes back to the reader. In a write transaction."""
     if papers.state(db, 'amounts-began'):
-        return
-    papers.state(db, 'amounts-began', '1')
+        return several(db, stamp)
+    papers.state(db, 'amounts-began', SEVERAL)
     by_mail = {}
     for r in db.execute('SELECT event_id,said FROM admin_papers WHERE event_id>0'):
         by_mail.setdefault(r['event_id'], []).append(json.loads(r['said']))
@@ -87,6 +90,52 @@ def once(db, stamp):
         elif _CENTS.search(str(r['body'] or '')) or _CENTS.search(papers._files(db, r['id'])):
             back.append(r['id'])
     put_back(db, back, stamp)
+
+
+def several(db, stamp):
+    """Once, on a Machine that had once() before a message with several amounts was read well: again() goes back to the reader, SEVERAL_WAIT hours after this is
+    first here, so that `assistant raw admin_again_counts` can say beforehand what it takes. In a write transaction."""
+    if papers.state(db, 'amounts-began') == SEVERAL:
+        return
+    if not (since := papers.state(db, 'amounts-again')):
+        papers.state(db, 'amounts-again', stamp)
+    elif stamp >= papers.later(since, SEVERAL_WAIT):
+        found, tokens = again(db)
+        papers.state(db, 'amounts-began', SEVERAL)
+        papers.state(db, 'amounts-again', f'{len(found)} {tokens}')
+        put_back(db, found, stamp)
+
+
+def again(db):
+    """(the invoices and receipts without an amount whose text, as the reader gets it, has one beside a currency: the newest first, as many as
+    SEVERAL_TOKENS and a quarter of what is left of the approved total hold; the tokens they take at most)."""
+    by_mail, out, texts = {}, [], 0
+    for r in db.execute('SELECT event_id,said FROM admin_papers WHERE event_id>0'):
+        by_mail.setdefault(r['event_id'], []).append(json.loads(r['said']))
+    short = [e for e, found in by_mail.items() if _short(found) and not all(p.get('off') for p in found)]
+    most = min(SEVERAL_TOKENS, (papers.TOKENS_ALL - int((papers.state(db, 'all') or '0 0').split()[1])) // 4)
+    call = papers.tokens_of(papers.prompt([]))
+    took = lambda n, words: -(-n // papers.MAILS) * call + words  # noqa: E731
+    for r in db.execute('SELECT id,title,body FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC LIMIT ?', (json.dumps(short), MOST)).fetchall():
+        text = f"{papers.shown(r['body'])}\n{papers._files(db, r['id'])}"
+        if not Text(text).has_money():
+            continue
+        words = papers.tokens_of(f"{r['title']}{text}") + SAID
+        if took(len(out) + 1, texts + words) > most:
+            break
+        out.append(r['id'])
+        texts += words
+    return out, took(len(out), texts)
+
+
+def again_counts(db):
+    """What several() will put back or did, numbers only and nothing written: `assistant raw admin_again_counts`."""
+    since, left = papers.state(db, 'amounts-again') or '', max(0, papers.TOKENS_ALL - int((papers.state(db, 'all') or '0 0').split()[1]))
+    if papers.state(db, 'amounts-began') == SEVERAL:
+        n, _, tokens = since.partition(' ')
+        return {'done': True, 'emails': int(n or 0), 'tokens_at_most': int(tokens or 0), 'left_of_the_total': left}
+    found, tokens = again(db)
+    return {'done': False, 'emails': len(found), 'tokens_at_most': tokens, 'left_of_the_total': left, 'starts': papers.later(since, SEVERAL_WAIT) if since else None}
 
 
 def pdfs(db):

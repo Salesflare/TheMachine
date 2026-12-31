@@ -248,3 +248,23 @@ Twelve made-up receipts and invoices, in six languages, whose total has no curre
 nothing), is 0.00, or has "0.00 left to pay" under it. Written by who wrote the change, three runs of gpt-6-luna on 2026-12-30: right for 2 of 12 before it and 11 of 12
 after, each time. The miss is a total without decimals and without a currency, which stays without an amount. The first set (`cases.json`), one run each: 40 of 40 papers
 before and after, amounts and days 86 of 86 and 88 of 88, 535 and 572 tokens a mail.
+
+## Bills with several amounts
+
+`cases-two-amounts.json`: 13 made-up bills in seven languages with two amounts: a yearly bill beside the advance it sets, what the advances left to pay beside the new advance, a total and
+the part already paid, an older bill still open, the old and the new monthly amount, an amount beside what was used, and two where nothing says which is which. Written by who wrote
+the change, which was also mended after seeing its answers, so no proof on mail of others.
+
+A yearly bill that says only what is left to pay got no amount: the wording asks for what the whole year cost, never for the rest. And the checks refused an amount in a row with a
+second one when the currency stood elsewhere, which they now take for a utility only. The first new wording explained several amounts at the total. It got all 13 right (Claude Haiku), and made the fourth set worse: a wrong
+amount in each of two runs. So the total's wording is as it was, and what is left is a field of its own, for a utility only. gpt-6-luna, 2026-12-31, through the ChatGPT plan:
+
+| set | before, two runs: amounts and days right, all fields | first wording, two runs | as it is now, one run |
+| --- | --- | --- | --- |
+| cases | 84/84, 202/210 and 87/87, 206/210 | 88/88, 208/210 and 87/87, 205/210 | 88/88, 206/210 |
+| fresh | 37/37, 94/97, twice | 37/37, 94/97 and 36/36, 93/97 | 37/37, 94/97 |
+| third | 58/58, 123/125, twice | 58/58, 124/125 and 58/58, 122/125 | 58/58, 124/125 |
+| fourth | 165/165, 378/419 and 162/162, 374/420 | **164/165**, 375/420 and **168/169**, 379/420 | 168/168, 384/420 |
+| two amounts | not run on this model | not run on this model | 28/28, 43/43 |
+
+One yearly renewal in the third set has its price as the total before, and since as a new price that the checks then leave out. The four sets were looked at for this, so they are no longer untouched.

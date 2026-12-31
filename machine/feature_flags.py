@@ -1,8 +1,10 @@
 """Defaults for features that can be switched on or off in config."""
+import importlib
+
 LAYER = 0
 
 ON_BY_DEFAULT = frozenset({'ai_apps', 'ai_calendar', 'ai_setup', 'ai_skills_mcp', 'ai_spoken_brief', 'careful_names', 'chat_stretches',
-                           'detail_sources', 'do_it_quicker', 'goals', 'linkedin_reactions', 'linkedin_sequences', 'linkedin_welcome',
+                           'detail_sources', 'do_it_quicker', 'goals', 'linkedin_reactions', 'linkedin_sequences', 'linkedin_welcome', 'main_chat',
                            'people_doubles', 'people_known', 'related_area', 'review_handled_next', 'review_who_next', 'robot_at_work',
                            'routines_by_default', 'search_time', 'signatures', 'steering', 'whatsapp_voice_included'})
 
@@ -30,8 +32,16 @@ def voice_own(config):
     return on(config, 'voice_own') and not (config or {}).get('manage_url')
 
 
+def waits(config):
+    """Whether Chat isn't on by itself yet: on a hosted Machine with Included AI but without our own engine it would run on the small model only."""
+    config = config or {}
+    return bool(config.get('manage_url')) and not on(config, 'own_loop') and importlib.import_module('models').included(config)  # far above this one
+
+
 def on(config, flag):
     """An explicit boolean overrides the default."""
+    if flag == 'main_chat' and flag not in (config or {}) and waits(config):
+        return False
     return (config or {}).get(flag, flag in ON_BY_DEFAULT or flag in OURS and ours_by_default(config)) is True
 
 

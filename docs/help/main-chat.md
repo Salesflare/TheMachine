@@ -8,7 +8,7 @@ order: 4
 ---
 ## Open it
 
-Pick **Chat** in the menu. It opens where you left off, on your phone and your computer. It is off while it's tried: without it, use a [to-do's own chat](card-chat.md) or **Search or ask**.
+Pick **Chat** in the menu. It opens where you left off, on your phone and your computer. To talk about one to-do only, use [its own chat](card-chat.md).
 
 ## What to ask
 
@@ -32,7 +32,7 @@ Tap the wave in the message box and allow the microphone if asked. When the bar 
 - What you said to **Talk** before is at the top of it.
 - Other pages are fine meanwhile: the bar stays at the bottom, and **Chat** brings you back. **End** stops the voice, not the chat.
 
-No wave? Your Machine has no voice yet. Typing and the microphone work the same.
+No wave? Your Machine has no voice yet. Typing and the microphone work the same, also once Talk's minutes for the month are used up.
 
 ## In Telegram and Slack too
 

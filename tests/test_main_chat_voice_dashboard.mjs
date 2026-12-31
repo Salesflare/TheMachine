@@ -11,13 +11,13 @@ const {chromium}=await import('./browser.mjs');
 const raw=await dashboardPage(process.env.PAGE),ID='d0d0d0d0d0d0d0d0',SCOPE='a1'.repeat(16),SHOTS=process.env.SHOT_DIR;
 const action={kind:'email',label:'Send email',to:['dana@example.com'],to_name:'Dana Reed',from:'pat@acme.example',account_id:'work',subject:'Offsite',body:'Hi Dana,\n\nThursday works.',revision:'abcdef012345'};
 const old=[...Array(30)].map((_,i)=>({id:i-40+10,ident:'old-'+i,at:new Date(Date.now()-864e5).toISOString(),who:i%2?'machine':'owner',via:'voice',text:i===27?'Dana, that one is about the offsite.':'Something from before, number '+i}));
-let lines,gpt,ready,calls,n,talks;const reset=()=>{lines=[];ready=true;calls=[];n=0;talks=0};reset();
+let lines,gpt,ready,calls,n,talks,spent=false;const reset=()=>{lines=[];ready=true;calls=[];n=0;talks=0};reset();
 const add=x=>{const l={id:++n,ident:'line-'+n,at:new Date().toISOString(),via:'app',text:'',...x};lines.push(l);return l};
 const card=()=>({id:ID,title:'Reply to Dana about the offsite',body:'She asks for a day.',status:'prepared',preparation_status:'ok',scope:'work',created_at:new Date(Date.now()-6e4).toISOString(),event_ids:[1],next_action:action,next_actions:[action]});
 const heard=a=>{const ident=`talk-${a.id}-${a.turn!=null?a.role+'-'+a.turn:a.key}`,was=lines.find(l=>l.ident===ident);if(was)was.text+=' '+a.text;else add({ident,who:a.role==='assistant'?'machine':'owner',via:a.role==='typed'?'app':'voice',text:a.text})};
 const did={main_chat_view:a=>{if(a.until)return {lines:old,older:false,todos:{}};const out={lines,older:false,todos:{[ID]:{title:card().title,status:'prepared'}},thinking:false,working:null},mark=JSON.stringify(out);return a.mark===mark?{same:true,mark}:{...out,mark}},
  main_chat_say:a=>{add({ident:a.id,who:'owner',text:a.text});return {ok:true}},talk_status:()=>({ready}),
- talk_start:()=>({id:'feedfeedfeed000'+(++talks),gpt,limit:1800,warn:1740,tools:[],main:true,languages:['en'],notes:{},instructions:'x'}),talk_offer:()=>({sdp:'v=0\r\nanswer\r\n'}),
+ talk_start:()=>({id:'feedfeedfeed000'+(++talks),gpt,limit:1800,warn:1740,tools:[],main:true,languages:['en'],notes:{},instructions:'x'}),talk_offer:()=>spent?{fallback:true,why:'Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.'}:({sdp:'v=0\r\nanswer\r\n'}),
  talk_focus:a=>{add({who:'machine',via:'voice',cards:[a.suggestion_id]});return {ok:true}},talk_line:a=>{heard(a);return {ok:true}},talk_tool:()=>({output:{title:card().title,drafts:[]}}),
  card_chat:()=>({session:false,status:'done',active:false,cursor:'k',items:[{kind:'event',text:'Talked about it in Chat',mine:true,at:Date.now()-9e4,in_chat:-3}]}),
  decide:a=>{add({who:'event',via:'voice',text:'“Reply to Dana about the offsite” marked done',todo:ID,undo:true});return {ok:true}}};
@@ -25,7 +25,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(raw.replace('__CSRF__','').replaceAll('__UI_VERSION__','v1').replace('__BASE__','/').replace('__CACHE_SCOPE__',SCOPE));return}
  if(url.pathname==='/api/session'){res.end(JSON.stringify({csrf:'c'.repeat(64),cache_scope:SCOPE}));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({main_chat:true,talk_ready:ready,robot_at_work:true,robot_moods:true,first_name:'Pat',suggestions:[card()],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
- if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}'),a=r.args||{};calls.push([r.action,a]);res.end(JSON.stringify(did[r.action]?.(a)||{ok:true}));return}
+ if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}'),a=r.args||{};calls.push([r.action,a]);if(spent&&r.action==='talk_start'&&a.old){res.statusCode=400;res.end('{"error":"No voice here."}');return}res.end(JSON.stringify(did[r.action]?.(a)||{ok:true}));return}
  if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(brandFile(url.pathname==='/brand/avatar.png'?'/brand/app-icon-192.png':url.pathname));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -94,6 +94,9 @@ try{for(const [width,live] of [[1440,true],[390,true],[390,false]]){reset();gpt=
  assert.equal(of('main_chat_view').filter(a=>a.until===-3).length,1);for(let i=0;i<2;i++)await page.evaluate(()=>mcPoll());assert.equal(await page.evaluate(()=>{const l=document.querySelector('#mc-log');return l.scrollTop+l.clientHeight<l.scrollHeight-40}),true,'it stays there');await page.evaluate(()=>mcPaint());assert.equal(await page.locator('#mc-log .picked').textContent().then(x=>x.includes('Dana, that one')),true,'and is marked');
  // Also when that line is there before the page drew its first picture of the chat (a slow phone)
  assert.equal(await page.evaluate(async()=>{const sec=document.querySelector('#main-chat'),l=document.querySelector('#mc-log'),nap=()=>new Promise(r=>setTimeout(r,200)),id=+document.querySelector('#mc-log .picked').dataset.line;l.scrollTop=l.scrollHeight;await nap();sec.style.display='none';await nap();sec.style.display='';mcTo(id);await nap();return l.scrollTop+l.clientHeight<l.scrollHeight-40}),true,'it stays there from the start');await shot('voice-from-todo');
+ // The month's minutes used up and no other voice: the bar says so, and typing goes on
+ if(live){spent=true;await press('#main-chat [data-talk-main]');await page.waitForFunction(()=>document.querySelector('#main-chat .talk-err')?.textContent.includes('minutes for this month are used up'));await shot('voice-used-up');
+  await page.fill('#mc-input','then in writing');await press('[data-mc-send]');await waitForAction(calls,c=>c[0]==='main_chat_say'&&c[1].text==='then in writing');spent=false}
  // A Machine that can't talk: the same chat without the button
  ready=false;await page.goto('about:blank');await page.goto(base+'#chat');await page.waitForSelector('#mc-log .chat-msg');await page.waitForSelector('[data-mc-send]');
  assert.equal(await page.isVisible('#main-chat [data-talk-main]'),false);assert.equal(await page.isVisible('[data-mc-send]'),true);await context.close()}

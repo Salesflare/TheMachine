@@ -772,7 +772,7 @@ class Lines(unittest.TestCase):
         fund, desk = ask('Krankenkasse Vael'), ask('Deskly')
         with self.store.connect() as db:
             self.assertEqual(list(db.iterdump()), before, 'it only reads')
-        paper = {'role': 'invoice', 'tells': ['period'], 'items': True, 'plan': False, 'product': False, 'domains': False}
+        paper = {'role': 'invoice', 'amount': True, 'tells': ['period'], 'items': True, 'plan': False, 'product': False, 'domains': False}
         self.assertEqual(fund, {'lines': [{'kept_by': ['items'], 'waiting': False, 'papers': [paper] * 2}]})
         self.assertEqual(desk['lines'][0]['kept_by'], ['plan', 'says renews'])
         self.assertFalse([w for w in ('Vael', 'Deskly', 'Team', '88', '91', 'KR-') if w in json.dumps([fund, desk])])

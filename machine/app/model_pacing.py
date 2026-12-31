@@ -6,10 +6,12 @@ import datetime as dt
 import importlib
 import logging
 import math
+import re
 import sqlite3
 import threading
 import time
 
+import i18n
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
@@ -25,8 +27,8 @@ from machine.models import budget as model_budget
 import model_check
 import model_fallback
 from machine.runs import preparation_state
-from machine.store import decision_rows
-from models import INCLUDED, claude_plan_route, included as models_included, included_beside, main_model, openclaw_model
+from machine.store import ahead_budget, decision_rows
+from models import INCLUDED, claude_plan_route, included as models_included, included_beside, job_model, main_model, openclaw_model
 from machine.upkeep import pacing
 from timeutil import now
 
@@ -58,6 +60,9 @@ TRY_GAP = 60  # seconds between two tries of what the owner pressed at a usage l
 SWITCH_WAIT = 30  # seconds a start waits for the AI the owner just switched to
 SWITCH_SETTLE = 4  # after the new main model is in its config: OpenClaw has read it by then (2 s measured)
 SWITCH_FAILED = 600  # a run that began on the AI before the switch and failed this soon after it starts again on the new one
+
+
+SMALL_MODEL = re.compile(r'luna|haiku|mini\b|nano|flash', re.I)
 
 
 class ModelPacingApp:
@@ -412,6 +417,28 @@ class ModelPacingApp:
         if not kept or not kept.get('over') or kept['resets_at'] <= time.time() or not included_beside(self.config):
             return None
         return {'until': int(kept['resets_at']), 'name': self.model_name()}
+
+    def included_better(self):
+        """(model ref, thinking) of the drafts model for what the owner says in Chat, while the month has room as for Do it (preparation.own_model), whatever `own_loop_terra` says:
+        with Included AI, in our own engine, and while its month has room for it. None: the usual model."""
+        swap = feature_flags.on(self.config, 'own_loop') and models_included(self.config) and job_model(self.config, 'drafts')
+        if not swap or swap[0] != INCLUDED or not ahead_budget.better_room(getattr(self, 'included_budget_seen', (None, None))[1], time.time()):
+            return None
+        from machine.engine.kinds import once
+        return ('/'.join(swap), None) if once.takes(self.config, '/'.join(swap), 'chat') else None
+
+    def chat_model_small(self):
+        """Whether what the owner says in Chat goes to a small model now, which guesses where a larger one asks (machine/app/which_todo.py)."""
+        model = None if self.included_better() else self.search_ask_model()[0] or openclaw_model(self.config)
+        return bool(model and SMALL_MODEL.search(model))
+
+    def why_no_answer(self, error=None):
+        """Why the owner's AI gives no answer now, where it is known, in words that say what to do. None: nobody knows."""
+        if self.included_month_over():
+            return i18n.t('Included AI is used up for this month. Connect your own model to keep going.')
+        if getattr(error, 'reason', None) == 'signed_out' or self.plan_waits() == 'signin':
+            return i18n.t('Your AI is signed out. Sign in again in Settings, Model.')
+        return i18n.t('Your AI’s usage limit is reached. Try again once it resets.') if self.limit_reached() else None
 
     def reset_nudge(self):
         """The quiet line on To-dos that offers a usage limit reset before work stops: a window holds background work

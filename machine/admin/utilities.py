@@ -48,7 +48,7 @@ def _why(db, row, today):
     day, _, price = papers.state(db, _name(db, row)).partition(' ')
     since = -_days(day, today) if day else None
     change = row.get('change')
-    if change and Decimal(change['price']) > Decimal(row.get('price') or 0) and price != change['price']:
+    if change and row.get('price') and Decimal(change['price']) > Decimal(row['price']) and price != change['price']:
         return 'price', change.get('from')
     near = sorted(d for d in (row.get('notice_by'), row.get('ends')) if d and 0 <= _days(d, today) <= AHEAD_DAYS)
     if near and (since is None or since >= DATED_DAYS):

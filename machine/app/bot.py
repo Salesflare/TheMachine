@@ -220,9 +220,9 @@ class BotApp:
     def bot_failed(self, entry):
         run.say(self, entry, i18n.t('Something went wrong on your Machine. Try again.'), kind='error')
 
-    def bot_turn(self, text, main=False):
+    def bot_turn(self, text, main=False, chat=False):
         """One short model turn's reply, or {'message'} with why there is none. main: on the owner's main model, not the
-        lighter one background work uses."""
+        lighter one background work uses. chat: of the one conversation, on Included AI's better model while Do it is (included_better)."""
         import chat_model
         from machine.help import chat as help_chat
         import model_service
@@ -231,15 +231,19 @@ class BotApp:
             return stand_in(self.config, text)
         if not has_model(self.config, wait=False):
             return {'message': run.no_model()}
+        better = self.included_better() if chat and not main else None
         if main:
             model, thinking = None, chat_model.nearest('low', self.turn_levels(chat_model.resolve(self.config, self.chat_models(read=False))['model']))
         else:
-            model, thinking = self.search_ask_model()
+            model, thinking = better or self.search_ask_model()
         try:
+            if better:
+                return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, purpose='chat')  # always in our own engine (kinds.FOR)
             return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, purpose='bot')
         except help_chat.Unavailable as error:
             from machine.app.search_ask import ask_error
-            return ask_error('read', error)
+            found = ask_error('read', error)
+            return {**found, 'message': (found['reason'] == 'unreachable' and self.why_no_answer(error)) or found['message']}
 
     # ---------------------------------------------------------------- the private chat with it, as part of Chat (machine/app/main_chat.py)
     def bot_line(self, entry, read=()):
