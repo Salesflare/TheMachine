@@ -873,7 +873,6 @@ from machine.store.profile import (
 )
 from machine.store.first_look import (
     FIRST_ACTIONS,
-    FIRST_LOOK_NAMES,
     FIRST_MAGIC_SETTLE_SECONDS,
     FIRST_TIPS,
     FIRST_TIPS_UNTIL,

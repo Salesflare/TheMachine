@@ -52,7 +52,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  {const {context,page}=await open();
   await settled(page);
-  assert.match(await page.locator('#suggestions .first-look-empty').innerText(),/Taking a first look at your last 7 days/);
+  assert.match(await page.locator('#suggestions .first-look-empty').innerText(),/Reading 1 of 104 messages…/);
   const log=await run(page,125000);
   assert.ok(log.filter(e=>e.src==='wave-blink.webp').length>=8,'it blinks every few seconds');
   const moves=kinds(log);

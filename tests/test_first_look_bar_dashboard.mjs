@@ -3,7 +3,7 @@ import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 import {quiet,trackRequests} from './page-calls.mjs';
-import {catalogText,readCatalog} from './i18n-catalog.mjs';
+import {catalogText,fillCatalogText,readCatalog} from './i18n-catalog.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The first look keeps the same screen and progress bar from the moment the dashboard opens until the first look ends:
@@ -12,7 +12,7 @@ const {chromium}=await import('./browser.mjs');
 // SHOTS=<dir> saves screenshots at 390x844 and 1440x900, light and dark, of: before-ai-check, waiting-first-run,
 // first-batch and between-batches. Made-up fixtures, nothing sent.
 const [dashboard,cat]=await Promise.all([dashboardPage(),readCatalog('en')]),shots=process.env.SHOTS;
-const say=(key,...args)=>catalogText(cat,key,...args),firstOf=total=>say(['Reading {} email…','Reading {} emails…'],total),
+const say=(key,...args)=>catalogText(cat,key,...args),firstOf=total=>fillCatalogText(cat['Reading {} emails…'].other,total),
  etaLine=min=>say('First to-dos in about {} min.',min);
 if(shots)await mkdir(shots,{recursive:true});
 const NOW=Date.parse('2026-12-15T20:00:00Z'),iso=s=>new Date(NOW+s*1000).toISOString();
