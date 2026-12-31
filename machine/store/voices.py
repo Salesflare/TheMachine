@@ -172,12 +172,12 @@ def own_predicate(kind, owner_slack_ids=()):
     return "json_extract(metadata,'$.from_me')=1", []
 
 
-# The owner's own messages of a kind, newest first: all, and those of some accounts; and which of some messages are theirs
+# The owner's own messages of a kind, newest first: all, and those of some accounts; and which of some messages are theirs (+: by their ids, not by all of the kind)
 _OWN = {kind: 'SELECT id,source_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND kind=? AND ('
               f'{own_predicate(kind)[0]}) ORDER BY occurred_at DESC,id DESC LIMIT ?' for kind in EVENT_CHANNELS}
 _OWN_OF = {kind: 'SELECT id,account_id,source_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND kind=? AND ('
                  f'{own_predicate(kind)[0]}) AND account_id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC LIMIT ?' for kind in EVENT_CHANNELS}
-_OWN_AMONG = {kind: f'SELECT id FROM events WHERE deleted=0 AND kind=? AND ({own_predicate(kind)[0]}) AND id IN (SELECT value FROM json_each(?))' for kind in EVENT_CHANNELS}
+_OWN_AMONG = {kind: f'SELECT id FROM events WHERE deleted=0 AND +kind=? AND ({own_predicate(kind)[0]}) AND id IN (SELECT value FROM json_each(?))' for kind in EVENT_CHANNELS}
 
 
 def own_text(body):
@@ -580,6 +580,19 @@ class VoicesStore:
 
     def card_channels(self, suggestion_id, db):
         return card_channels(db, suggestion_id)
+
+    def own_recent_texts(self, newest=500, days=60):
+        """What the owner wrote among each account's newest messages, without what it quotes: a small look, however much there is."""
+        ids, since, texts = sorted(self.owner_user_ids), (dt.datetime.fromisoformat(now()) - dt.timedelta(days=days)).isoformat(), []
+        with self.connect() as db:
+            for account in self.accounts:
+                rows = db.execute('SELECT id,kind FROM events WHERE account_id=? AND occurred_at>? AND deleted=0 ORDER BY occurred_at DESC LIMIT ?',
+                                  (account['id'], since, newest)).fetchall()
+                for kind in {row['kind'] for row in rows} & set(EVENT_CHANNELS):
+                    among = json.dumps([row['id'] for row in rows if row['kind'] == kind])
+                    own = [r[0] for r in db.execute(_OWN_AMONG[kind], (kind, *own_predicate(kind, ids)[1], among))]
+                    texts += [own_text(r['body']) for r in db.execute('SELECT body FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(own),))]
+        return texts
 
     def card_own_messages(self, suggestion_id, scan):
         """The owner's own recent messages (up to scan, newest first) on the card's channel and accounts, with what

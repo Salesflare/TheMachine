@@ -81,3 +81,21 @@ before 14 of 15 in one run, where "my best friend" often named every friend. The
 The set was written after the change, before its first run, and nothing was changed after it.
 
 `cases-9.json` (36 questions, a world of its own with 60 learned facts, half of them about the owner) asks about the owner themselves: who they are, what they like, home, family, work and health, in four languages and per area, and six times "how do you know" after an answer in the bot (`then`). It has no embeddings, so facts are found by words alone.
+
+`cases-11.json` (24 questions, a world of its own with 14 open to-dos) asks what only a to-do tells, or its message in another language (`todo`), what
+only a message tells (`message`), what a practice wrote, once in another name's greeting (`practice`), what nobody can know (`nothing`), and a personal
+to-do asked about in Work (`hidden`). On gpt-6-luna without thinking, as Included AI runs it, two runs each:
+
+| Right | Before | With the open to-dos |
+| --- | --- | --- |
+| to-do (20) | 3 | 19 |
+| message (18) | 18 | 17 |
+| practice (4) | 3 | 4 |
+| nothing (4) | 1 | 3 |
+| hidden (2) | 2 | 2 |
+| answer turn, tokens in | 709 | 829 |
+| median, slowest | 3.3 s, 6.3 s | 3.3 s, 4.4 s |
+
+The other name was not what went wrong: both practices' messages were read each time. "I don't know yet who your dentist is" was. The set was in view while
+this was made. The one still wrong gave the dentist's times for the hairdresser; since then a to-do must have a word for the one asked about, held by
+a test and not run with a model again. `cases-4.json`, one run each: right by hand 18 of 27 before and after, and about someone not known one told a cousin's wish before, none after.

@@ -1,7 +1,8 @@
 """Nothing left out of what was said. gpt-4o-transcribe now and then skips a whole sentence after a pause, and gives no sign of it
 (docs/voice.md, Nothing left out). The small speech model on this Machine (tiny.py) hears the same clip meanwhile and says when each
 word was: where it heard a stretch that isn't in the text, only that stretch is asked again. Without it the clip goes cut at its
-pauses (pauses.py): nothing gets lost then either, with a few more words wrong."""
+pauses (pauses.py): nothing gets lost then either, with a few more words wrong. Asked about silence, such as the seconds before someone presses
+Done, it makes a word up: sound without anything that stands out, in which the model here hears nothing either, isn't sent."""
 from __future__ import annotations
 
 import difflib
@@ -84,14 +85,30 @@ def filled(frames, text, words, ask):
     return text
 
 
+def _worded(ask):
+    """ask, with an answer that has no letter or digit in it (a lone pair of quotes) as no words."""
+    def asked(sound):
+        text = str(ask(sound) or '').strip()
+        return text if _UNIT.search(text) else ''
+    return asked
+
+
 def written(frames, ask, hear=None):
     """ask(sound) as text, with nothing left out. hear(sound): {'text', 'words'} from the model on this Machine, or None; without `hear` the
     sound goes cut at its pauses. What `ask` raises goes on."""
+    if pauses.still(frames):  # soft speech in a noisy room looks like this too, so the model here has a say (alone it misses single words)
+        try:
+            heard = hear and hear(frames)
+        except Exception:  # noqa: BLE001 (as below)
+            heard = None
+        if heard is not None and not heard.get('words'):
+            return ''
+    ask = _worded(ask)
     if hear is None:
         return pauses.joined(frames, ask)
     with ThreadPoolExecutor(1, thread_name_prefix='voice-check') as pool:
         checking = pool.submit(hear, frames)
-        text = str(ask(frames) or '').strip()
+        text = ask(frames)
         try:
             heard = checking.result()
         except Exception:  # noqa: BLE001 (a check that broke never costs the text)

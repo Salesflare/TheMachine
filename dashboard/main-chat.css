@@ -13,11 +13,9 @@
 .mc-hello h3{margin:14px 0 6px;font:430 1.55rem/1.25 var(--serif);color:var(--text)}.mc-hello p{margin:0;color:var(--muted)}
 @media(min-width:861px){.mc-page .chat-picks{justify-content:center}}
 /* One robot: his row always ends the thread, so nothing moves when he starts or stops */
-.mc-robot{min-height:26px;margin-top:14px!important;display:flex;align-items:center}
+.mc-robot{--tilt:3;min-height:26px;margin-top:14px!important}:is(.mc-hello,.chat-note)+.mc-robot,.mc-robot>:not(.prep-main) :not(img){display:none}
 .mc-robot img{display:block;width:26px;height:25px;object-fit:contain}
-/* until his pictures at work are in, he stands there as he was */
-.mc-robot .prep-main img{margin-right:8px}.aw-on .mc-robot .prep-main img{display:none}.aw-on .mc-robot .chat-prep .prep-main{padding-left:34px}
-.mc-robot .chat-prep .prep-main{display:flex;flex-wrap:nowrap;align-items:center;margin:0;padding-left:0}.mc-robot .steps{margin:0}
+.mc-robot .steps{margin:0}
 .mc-open{color:inherit;text-decoration:none}.mc-open:hover{text-decoration:underline;text-underline-offset:3px}
 .mc-page .chat-result.earlier{padding:10px 16px}.mc-page .chat-result.earlier .chat-result-head{margin:0}
 .mc-page .chat-result.current .chat-result-head{margin-bottom:10px}

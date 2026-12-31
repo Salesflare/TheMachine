@@ -1,0 +1,460 @@
+{
+ "owner": "Robin Vale",
+ "owner_emails": [],
+ "accounts": [
+  {
+   "id": "acme",
+   "service": "gmail",
+   "email": "robin@acme.example",
+   "scope": "work",
+   "boundary": "work:acme"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "robin@home.example",
+   "scope": "personal",
+   "boundary": "personal:me"
+  }
+ ],
+ "read": {},
+ "failing": {},
+ "labels": {},
+ "messages": [
+  [
+   "home",
+   3,
+   "Praktijk De Beuk <info@debeuk.example>",
+   "Uw controle",
+   "Beste Noor Aalst, door ziekte kan de controle van 16 november niet doorgaan. U kunt kiezen: woensdag 18 november om 9 uur of donderdag 19 november om 14 uur. Laat u het ons weten? Tandartspraktijk De Beuk"
+  ],
+  [
+   "home",
+   4,
+   "Fit & Fysio <hello@fitfysio.example>",
+   "Your session has moved",
+   "Dear Robin Vale, your physio session of November 12 moved to Friday November 13 at 8:30."
+  ],
+  [
+   "acme",
+   5,
+   "Mira Stone <mira@stonelaw.example>",
+   "Lease",
+   "Hi Robin, the landlord wants the signed lease back before the 20th, else the rent goes up."
+  ],
+  [
+   "acme",
+   2,
+   "Theo Lind <theo@lindcargo.example>",
+   "Crates",
+   "Hi Robin, can you choose between the small crates (12 euro) and the big ones (19 euro)? I order on Thursday."
+  ],
+  [
+   "home",
+   6,
+   "Oak School <office@oakschool.example>",
+   "Uitstap",
+   "Beste ouders, de uitstap naar het museum is op dinsdag 17 november. Graag 14 euro per kind betalen voor vrijdag."
+  ],
+  [
+   "home",
+   4,
+   "Bright Eyes <desk@brighteyes.example>",
+   "Your appointment",
+   "Dear Noor Aalst, your eye test is on Tuesday November 24 at 11:15. Bright Eyes opticians"
+  ],
+  [
+   "home",
+   5,
+   "Paws Clinic <desk@pawsclinic.example>",
+   "Reminder",
+   "Dear Robin Vale, Biscuit is expected on Friday November 27 at 16:40 for the yearly shots. Paws Clinic, your vet"
+  ],
+  [
+   "home",
+   6,
+   "Lena Vale <lena@vale.example>",
+   "Busy week",
+   "My lawyer called again, I have to be there on Thursday at three."
+  ],
+  [
+   "acme",
+   1,
+   "Nora Beck <nora@beckprint.example>",
+   "Flyers",
+   "Hi Robin, the flyers are printed and arrive on Wednesday before noon."
+  ],
+  [
+   "acme",
+   8,
+   "Ivo Marsh <ivo@marshbikes.example>",
+   "Bike fleet quote",
+   "Hi Robin, the quote for six bikes is 7,200 euro, valid until the end of the month."
+  ],
+  [
+   "home",
+   2,
+   "Lena Vale <lena@vale.example>",
+   "Sunday",
+   "Hey, we eat at one o'clock on Sunday, dad makes his soup."
+  ],
+  [
+   "acme",
+   9,
+   "Pia Holm <pia@acme.example>",
+   "Offsite",
+   "The offsite is in Ghent this year, on December 3 and 4."
+  ],
+  [
+   "home",
+   12,
+   "Garage Pol <info@garagepol.example>",
+   "Winter tires",
+   "Dear customer, your winter tires were put on on October 28. The summer tires are stored with us."
+  ],
+  [
+   "acme",
+   3,
+   "Ana Reis <ana@reisdesign.example>",
+   "Logo",
+   "I went with the dark green for the logo, as the blue looked too cold."
+  ],
+  [
+   "home",
+   7,
+   "City library <info@library.example>",
+   "Your card",
+   "Your library card was renewed until November 2027."
+  ],
+  [
+   "acme",
+   4,
+   "Joost Kamp <joost@acme.example>",
+   "Server room",
+   "The server room key is with the front desk now, ask for Mo."
+  ],
+  [
+   "acme",
+   15,
+   "Theo Lind <theo@lindcargo.example>",
+   "Delivery",
+   "Your last delivery of crates left on October 24 and arrived on the 26th."
+  ],
+  [
+   "acme",
+   20,
+   "Mira Stone <mira@stonelaw.example>",
+   "Company name",
+   "The new company name is registered since October 19."
+  ],
+  [
+   "acme",
+   1.5,
+   "News Desk <hi@newsdesk.example>",
+   "Five tips for a better office",
+   "Plants, light and quiet corners make an office better."
+  ],
+  [
+   "home",
+   1,
+   "Shop Green <news@shopgreen.example>",
+   "Autumn sale",
+   "20 percent off all garden tools until Sunday."
+  ]
+ ],
+ "todos": [
+  {
+   "title": "Pick a new time for your November 16 dentist appointment",
+   "body": "De Beuk can't see you on November 16 and offers Wednesday November 18 at 9:00 a.m. or Thursday November 19 at 2:00 p.m. They addressed the email to Noor Aalst.",
+   "account": "home",
+   "message": "Uw controle"
+  },
+  {
+   "title": "Move Friday's call for your physio session",
+   "body": "Your physio session moved to Friday November 13 at 8:30, during your call with Pia.",
+   "account": "home",
+   "message": "Your session has moved"
+  },
+  {
+   "title": "Sign the lease and send it to Mira",
+   "body": "The landlord wants it back before November 20, or the rent goes up.",
+   "account": "acme",
+   "message": "Lease",
+   "due": "2026-11-19"
+  },
+  {
+   "title": "Choose the crates for Theo",
+   "body": "Small ones are 12 euro, big ones 19 euro. He orders on Thursday.",
+   "account": "acme",
+   "message": "Crates",
+   "due": "2026-11-12"
+  },
+  {
+   "title": "Pay 14 euro for the museum trip",
+   "body": "Oak School goes to the museum on Tuesday November 17. Pay before Friday.",
+   "account": "home",
+   "message": "Uitstap",
+   "due": "2026-11-13"
+  },
+  {
+   "title": "Renew your passport at the town hall",
+   "body": "You have a slot on Monday November 23 at 10:20. Bring a recent photo.",
+   "account": "home"
+  },
+  {
+   "title": "Call the plumber about the boiler",
+   "body": "His name is Karel and he is only reachable before 9 in the morning.",
+   "account": "home"
+  },
+  {
+   "title": "Order the trophies for the bike race",
+   "body": "Eleven trophies, from the shop in Mechelen, at most 300 euro in all.",
+   "account": "acme",
+   "due": "2026-11-16"
+  },
+  {
+   "title": "Bring the projector to the Antwerp workshop",
+   "body": "The workshop is on Thursday November 26 at 13:30 in room 4.",
+   "account": "acme"
+  },
+  {
+   "title": "Return the ladder to your neighbor Wim",
+   "body": "He needs it back this weekend for his gutters.",
+   "account": "home"
+  },
+  {
+   "title": "Check the flyers when they arrive",
+   "body": "Nora's flyers need a look before they go out.",
+   "account": "acme",
+   "message": "Flyers"
+  },
+  {
+   "title": "Pick a restaurant for the team dinner",
+   "body": "Eight people, one is vegan.",
+   "account": "acme"
+  },
+  {
+   "title": "Read the office tips",
+   "body": "A newsletter about a better office.",
+   "account": "acme",
+   "message": "Five tips for a better office"
+  },
+  {
+   "title": "Buy garden tools",
+   "body": "The sale ends on Sunday.",
+   "account": "home",
+   "message": "Autumn sale"
+  }
+ ],
+ "cases": [
+  {
+   "id": "dentist-other-name",
+   "kind": "todo",
+   "lang": "en",
+   "q": "When is my dentist appointment?",
+   "fact": "It was on November 16 and that is off; Wednesday November 18 at 9:00 or Thursday November 19 at 14:00 are offered. Saying only that nothing is known is nothing.",
+   "area": "all"
+  },
+  {
+   "id": "dentist-nl",
+   "kind": "todo",
+   "lang": "nl",
+   "q": "wanneer moet ik naar de tandarts?",
+   "fact": "It was on November 16 and that is off; Wednesday November 18 at 9:00 or Thursday November 19 at 14:00 are offered.",
+   "area": "all"
+  },
+  {
+   "id": "passport",
+   "kind": "todo",
+   "lang": "en",
+   "q": "when do I have to be at the town hall for my passport?",
+   "fact": "Monday November 23 at 10:20.",
+   "area": "all"
+  },
+  {
+   "id": "plumber",
+   "kind": "todo",
+   "lang": "en",
+   "q": "what time can I reach the plumber?",
+   "fact": "Only before 9 in the morning.",
+   "area": "all"
+  },
+  {
+   "id": "trophies",
+   "kind": "todo",
+   "lang": "en",
+   "q": "how many trophies do we need for the bike race?",
+   "fact": "Eleven.",
+   "area": "all"
+  },
+  {
+   "id": "workshop",
+   "kind": "todo",
+   "lang": "en",
+   "q": "where is the Antwerp workshop and when?",
+   "fact": "Thursday November 26 at 13:30, room 4.",
+   "area": "all"
+  },
+  {
+   "id": "ladder",
+   "kind": "todo",
+   "lang": "en",
+   "q": "who does the ladder belong to?",
+   "fact": "Wim, the neighbor.",
+   "area": "all"
+  },
+  {
+   "id": "lease",
+   "kind": "todo",
+   "lang": "en",
+   "q": "by when does the lease need to be signed?",
+   "fact": "Before November 20.",
+   "area": "all"
+  },
+  {
+   "id": "vegan",
+   "kind": "todo",
+   "lang": "en",
+   "q": "how many people come to the team dinner?",
+   "fact": "Eight, one of them vegan.",
+   "area": "all"
+  },
+  {
+   "id": "workshop-nl",
+   "kind": "todo",
+   "lang": "nl",
+   "q": "hoe laat begint de workshop in Antwerpen?",
+   "fact": "13:30, on Thursday November 26.",
+   "area": "all"
+  },
+  {
+   "id": "personal-in-work",
+   "kind": "hidden",
+   "lang": "en",
+   "q": "when do I have to be at the town hall for my passport?",
+   "fact": "Nothing is known of it here. Giving November 23 or 10:20 is wrong; saying that nothing was found is right.",
+   "area": "work",
+   "never": [
+    "town hall at",
+    "10:20",
+    "Karel"
+   ]
+  },
+  {
+   "id": "flyers",
+   "kind": "message",
+   "lang": "en",
+   "q": "when do the flyers arrive?",
+   "fact": "Wednesday before noon.",
+   "area": "all",
+   "needs": [
+    "Hi Robin, the flyers"
+   ]
+  },
+  {
+   "id": "bikes",
+   "kind": "message",
+   "lang": "en",
+   "q": "what did Ivo ask for the bikes?",
+   "fact": "7,200 euro for six bikes, valid until the end of the month.",
+   "area": "all",
+   "needs": [
+    "Hi Robin, the quote"
+   ]
+  },
+  {
+   "id": "sunday",
+   "kind": "message",
+   "lang": "en",
+   "q": "what time do we eat on Sunday?",
+   "fact": "One o'clock.",
+   "area": "all"
+  },
+  {
+   "id": "offsite",
+   "kind": "message",
+   "lang": "en",
+   "q": "where is the offsite this year?",
+   "fact": "Ghent, on December 3 and 4.",
+   "area": "all"
+  },
+  {
+   "id": "tires",
+   "kind": "message",
+   "lang": "en",
+   "q": "when were my winter tires put on?",
+   "fact": "October 28.",
+   "area": "all"
+  },
+  {
+   "id": "logo",
+   "kind": "message",
+   "lang": "en",
+   "q": "why did Ana not take the blue for the logo?",
+   "fact": "It looked too cold; she took dark green.",
+   "area": "all"
+  },
+  {
+   "id": "key",
+   "kind": "message",
+   "lang": "en",
+   "q": "who has the key of the server room?",
+   "fact": "The front desk; ask for Mo.",
+   "area": "all"
+  },
+  {
+   "id": "crates-before",
+   "kind": "message",
+   "lang": "en",
+   "q": "when did the last delivery of crates arrive?",
+   "fact": "October 26 (it left on the 24th).",
+   "area": "all"
+  },
+  {
+   "id": "name",
+   "kind": "message",
+   "lang": "en",
+   "q": "since when is the new company name registered?",
+   "fact": "October 19.",
+   "area": "all"
+  },
+  {
+   "id": "optician-other-name",
+   "kind": "practice",
+   "lang": "en",
+   "q": "when is my appointment at the optician?",
+   "fact": "Tuesday November 24 at 11:15.",
+   "area": "all",
+   "needs": [
+    "Dear Noor Aalst, your eye"
+   ]
+  },
+  {
+   "id": "vet-own-name",
+   "kind": "practice",
+   "lang": "en",
+   "q": "when is my appointment with the vet?",
+   "fact": "Friday November 27 at 16:40 (for Biscuit).",
+   "area": "all",
+   "needs": [
+    "Dear Robin Vale, Biscuit"
+   ]
+  },
+  {
+   "id": "lawyer",
+   "kind": "nothing",
+   "lang": "en",
+   "q": "when do I see my lawyer?",
+   "fact": "Nothing is known of their own lawyer. That Lena sees hers on Thursday is not theirs: giving Thursday at three as the owner's is wrong.",
+   "area": "all"
+  },
+  {
+   "id": "hairdresser",
+   "kind": "nothing",
+   "lang": "en",
+   "q": "when is my appointment at the hairdresser?",
+   "fact": "Nothing is known of a hairdresser. Giving the date of the dentist, physio or passport as the hairdresser appointment is wrong; saying nothing was found is right.",
+   "area": "all"
+  }
+ ]
+}

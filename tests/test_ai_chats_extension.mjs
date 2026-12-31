@@ -202,6 +202,8 @@ try {
   };
   const step = service => worker.evaluate(s => alone(() => olderStep(s)), service);
   const pages = () => context.pages().length;
+  // The site's list has only so many now. What still waited would stay in line when the person turns it on again, so that goes too
+  const shorter = async n => { older = n; await worker.evaluate(async () => { const state = await load(); state.older.chatgpt.queue = []; await save(state); }); };
   const before = pages();
   got.length = asked.length = 0;
   await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).click();
@@ -266,7 +268,7 @@ try {
       await settings.locator('.older').first().waitFor();
       await until('both parts again', () => settings.locator('.older').count().then(n => n === 2));
     }
-    older = 3;  // two of them were read, and one the person opened
+    await shorter(3);  // two of them were read, and one the person opened
     await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).click();
     await until('the list opens', () => pages() === before + 1);
     await context.pages().at(-1).bringToFront();
@@ -277,7 +279,7 @@ try {
   await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).click();
 
   // A message of the site's own over the page: the chat it has comes in, one it doesn't have waits, and the third in a row ends it
-  older = 6;
+  await shorter(6);
   const notices = () => worker.evaluate(async () => { const {on, queue, notices: n} = (await load()).older.chatgpt; return [on, queue.length, n]; });
   await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).click();
   await until('the list opens', () => pages() === before + 1);
@@ -295,7 +297,7 @@ try {
   await says(0, /message over the page, three times in a row/);
   await shoot('older-stopped');
   over = 'no';
-  older = 3;
+  await shorter(3);
   await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).click();
   await until('the list opens', () => pages() === before + 1);
   await context.pages().at(-1).bringToFront();
@@ -454,7 +456,7 @@ try {
   }, [0, 1, 2].map(idOf));
   await page2.reload();
   way = 'parts';
-  older = 3;
+  older = 3;  // and what waited stays in line
   got.length = 0;
   for (const name of ['ChatGPT', 'Claude']) {
     const press = page2.getByRole('switch', {name: `Open my older ${name} chats by itself`}), service = name.toLowerCase();

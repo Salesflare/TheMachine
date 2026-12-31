@@ -17,6 +17,15 @@ second set of tools.
 Each turn gets the last 12 turns, the last of them fewer after 24 quiet hours, and `look_in_chat` finds older ones by their words. "It" means the to-do the
 chat was last about. When another one fits too, it asks.
 
+While it works, the page says what it does right now (`main_chat_view`, `thinking`: the words, the robot's pose and since when): the tool that runs, where
+the search looks, how many messages it reads, and that it checks its answer when it does. The code that does the work says each step
+(`machine/turn_steps.py`), so it is never a guess, and before the first one it is only "Thinking…". Of calls that run at once it is the first that still runs. A name is in it
+only when the owner wrote that name themselves. It is kept in memory until the answer is there, and only the owner's dashboard gets it. The to-do chats have
+their run's own steps.
+
+Where an answer's time went is in the service's log, in seconds and without a word of what was asked: `main chat waited=… seconds=…`, and in the
+`owner ask` line `steps` (each model turn and tool in order) and `ask` (the parts of the search).
+
 ## The same chat in Telegram and Slack
 
 With The Machine's Telegram bot on, what the owner writes there is a line of the same conversation (`via`: `telegram`), so either place goes on from the
@@ -38,9 +47,10 @@ Machine has. Without a voice, Chat has no voice button. A to-do's own Talk stays
 
 - What both sides say is a line (`via`: `voice`), one for each turn, under an id the page has for it too, so it shows while it is said and stands there once. `talk_lines` keeps
   its own record of it: a spoken yes is judged by that alone, as before. `talk_live.lines` leaves it out of the to-do's own chat.
-- The to-do the voice opens shows as its card, and once more when it asks about a draft whose card is far up. A person, meeting or message it opens is a small card.
+- The to-do the voice opens shows as its card, and once more when it asks about a draft whose card is far up. One it only passed on its way to another leaves no card. A person, meeting or message it opens is a small card.
 - What it did to a to-do is a line with Undo, which works only while nothing happened to that to-do since. What it started comes back in the thread (`settle`).
-- The voice starts with the last few turns of the chat, quoted, never as instructions.
+- The voice starts with the last few turns of the chat, quoted, never as instructions. "Undo that" as the first words takes back what the chat changed last, if that was in the last
+  ten minutes (`main_chat_voice.undo_last`).
 - What is typed while the voice is on goes to the voice, so there is one answer. A file or a long text is answered in writing. While it waits for a spoken yes, a typed one doesn't count.
 - The watch and Android's assistant gesture start the same voice, so they talk in the same chat.
 - Earlier conversations of the menu's Talk are its history: added once, before everything else (`main_chat_voice.earlier`). No message goes on from them, but `look_in_chat` finds
@@ -67,7 +77,8 @@ where a to-do's own chat needs it for its short line.
 
 ## The robot
 
-There is one, in a row that always ends the thread and keeps its height: still when there is nothing to do, at work while a message or a to-do is
-under way (`robot_at_work`), with the to-do chat's own pictures and size.
+There is one, in a row that always ends the thread and keeps its height. With nothing to do he blinks and makes a small move every 15 to 30 seconds, as the
+mascot does elsewhere (`shell-touch.js`); in an empty chat the one that waves does. While a message or a to-do is under way he is at work (`robot_at_work`), with the to-do chat's own pictures
+and size, his step, and its time after five seconds. He holds still with reduced motion and in a hidden tab.
 While the voice is on he stands large above the bar instead, with Talk's moods (`robot_moods`), always as high, so nothing moves when someone starts or stops talking. With a phone's
 keyboard open he is small, in the bar.

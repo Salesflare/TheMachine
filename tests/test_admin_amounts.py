@@ -126,6 +126,61 @@ class Page(unittest.TestCase):
             late_files.once(db, test_admin.NOW)
             self.assertEqual(db.execute('SELECT count(*) FROM attachment_files').fetchone()[0], 0, 'once')
 
+    # --- a file the reader of PDFs can read now
+
+    def again(self, event, text, was=''):
+        """Its PDF is asked for once more, and read with this text."""
+        with self.store.connect() as db:
+            db.execute("DELETE FROM admin_state WHERE name GLOB 'pdfs-began*'")
+            if was:
+                db.execute("INSERT INTO doc_passages(event_id,seq,head,spot,text,hwords,words) VALUES(?,0,'','{}',?,'','')", (event, was))
+            self.assertEqual([e for e, _, files in late_files.unsaid(db) if files == 1], [event])
+            late_files.pdfs(db)
+            self.assertEqual([tuple(r) for r in db.execute('SELECT event_id,digest,held FROM attachment_files WHERE held IS NULL')], [(event, '', None)])
+            self.assertEqual((late_files.ready(db), late_files.waiting(db)), ([], {event}))
+            db.execute('DELETE FROM attachment_files')
+            db.execute('DELETE FROM doc_passages')
+            if text:
+                db.execute("INSERT INTO doc_passages(event_id,seq,head,spot,text,hwords,words) VALUES(?,0,'','{}',?,'','')", (event, text))
+
+    def without(self):
+        files = {'attachments': [{'name': 'factuur.pdf', 'type': 'application/pdf'}]}
+        event = self.mail('Uw factuur', 'Wolkenhuis: de factuur W-20261 is bijgevoegd', {'role': 'invoice', 'supplier': 'Wolkenhuis', 'invoice': 'W-20261'},
+                          sender='Wolkenhuis <x@wolkenhuis.example>', on=on(-6), **files)
+        for _ in range(2):
+            with self.store.connect() as db:
+                db.execute("UPDATE admin_queue SET since='2026-01-01T00:00:00+00:00'")
+            self.read(3)
+        return event
+
+    def test_a_pdf_that_can_be_read_now_brings_its_amount(self):
+        for was, sum_ in (('', '41'), ('Totaal te betalen', '42')):  # no text, or without what stood in a template
+            with self.subTest(was=was):
+                event = self.without()
+                self.again(event, f'Totaal te betalen € {sum_},00', was)
+                self.says[event] = [{'role': 'invoice', 'supplier': 'Wolkenhuis', 'invoice': 'W-20261', 'total': f'{sum_}.00', 'currency': 'EUR'}]
+                self.read(4)
+                self.assertIn(f'{sum_}.00', [b.get('total') for b in self.buys()])
+                with self.store.connect() as db:
+                    db.execute('UPDATE events SET deleted=1')
+                    db.execute('DELETE FROM doc_passages')
+
+    def test_and_the_reader_is_not_asked_when_it_reads_no_better(self):
+        for text in ('', 'Algemene voorwaarden'):
+            event = self.without()
+            with self.store.connect() as db:
+                self.assertEqual(papers.state(db, f'pdfs-began:{papers.attachment_passages.READER}'), '1' if text else '', 'only with the setting pdf_again')
+            asked = len(self.asked)
+            self.again(event, text, text)
+            self.read(3)
+            self.assertEqual(len(self.asked), asked)
+            with self.store.connect() as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM admin_state WHERE name GLOB 'file-*:*'").fetchone()[0], 0)
+                late_files.pdfs(db)
+                self.assertEqual(db.execute('SELECT count(*) FROM attachment_files').fetchone()[0], 0, 'once')
+                db.execute('UPDATE events SET deleted=1')
+                db.execute('DELETE FROM doc_passages')
+
     # --- nothing, unknown, no currency
 
     def test_an_invoice_of_nothing_is_no_line_until_one_costs_something(self):

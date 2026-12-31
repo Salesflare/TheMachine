@@ -8,7 +8,7 @@
   'use strict';
   const service = AiChatSites.serviceOf(location.href);
   if (!service) return;
-  const SETTLE = 5, STILL = 5;
+  const SETTLE = 5, STILL = 5, ENDS = 15;  // ENDS: half a minute without another chat in the list, as a busy computer can take 10 seconds for more
   const LATE = 90000, AWAY = 15000, ASLEEP = 90000;
   const LOADS = 9;  // of about 10 messages each, above the first: a longer chat comes in without its beginning
   const got = {}, others = new Set();
@@ -95,7 +95,7 @@
   const path = location.pathname;
   const seen = new Set();
   let still = 0;
-  while (still < STILL) {
+  while (still < ENDS) {
     await wait(2);
     if (location.pathname !== path) return send({op: 'found', ids: [], end: true});  // the person went on in this tab
     if (document.hidden) {  // another tab is in front: it waits, and says that it is still here, or the list counts as missing after a while
@@ -118,5 +118,5 @@
       }
     }
   }
-  return seen.size ? send({op: 'found', ids: [], end: true, full: true}) : halt('nolist');
+  return seen.size ? send({op: 'found', ids: [], end: true, full: true, seen: seen.size}) : halt('nolist');
 })();

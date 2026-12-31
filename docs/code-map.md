@@ -395,8 +395,9 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     the same way, closed once they run again. When a failure is tried again, pauses or ends: `machine/people/linkedin_trouble.py`.
   - `machine/app/silent_stops.py`: reads that are off for days, a learned skill that switched itself off, a phone or Mac not heard
     from: told once each, the same way (`source_stopped.tell_once`).
-  - `machine/app/ask_memory.py`: what Ask reads besides messages, as four blocks on the `ask` recall: promises, facts,
-    the asked-about record's summary and meeting notes that match the question, cited as what they are.
+  - `machine/app/ask_memory.py`: what Ask reads besides messages, as blocks on the `ask` recall: promises, facts,
+    the asked-about record's summary, meeting notes and more that match the question, cited as what they are. The open to-dos:
+    `machine/app/ask_todos.py`.
   - `machine/app/ask_owner.py`: a question about its own owner ("who am I"; the first turn says so): who they are, their own facts
     by fit and weight, and where each one was learned. What an answer in the bot rested on is kept with it (`owner_tools.rests`).
   - `machine/app/recall.py` (`recall(app, purpose, about, budget)`): the one way a prompt reads memory. The review,

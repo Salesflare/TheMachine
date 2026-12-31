@@ -40,7 +40,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    talk_focus:()=>{focus=a.suggestion_id;asked=null;return {ok:true}},
    talk_line:()=>({ok:true}),
    // send_status: the Machine's outbox, here the send went out at 11:42 UTC (12:42 in Brussels)
-   talk_tool:()=>({output:a.name==='pick_items'?(asked='picks',looks=0,{question:'Mark as spam: Link Deals. Save these picks?',say:'Say exactly this.'}):a.name==='send_status'?(outbox.push(a.args),{state:'sent',to:'Dana',at:'2026-10-31T11:42:00+00:00',time:'12:42',say:'Sent to Dana at 12:42.'}):{title:cards.find(c=>c.id===focus)?.title||'',drafts:[]}}),
+   talk_tool:()=>({output:a.name==='undo_last_action'?{error:'Nothing you did is left to undo.'}:a.name==='pick_items'?(asked='picks',looks=0,{question:'Mark as spam: Link Deals. Save these picks?',say:'Say exactly this.'}):a.name==='send_status'?(outbox.push(a.args),{state:'sent',to:'Dana',at:'2026-10-31T11:42:00+00:00',time:'12:42',say:'Sent to Dana at 12:42.'}):{title:cards.find(c=>c.id===focus)?.title||'',drafts:[]}}),
    talk_end:()=>({ok:true}),
    card_new:()=>{const id='c0c0c0c0c0c0c0c0';cards.push({id,title:a.text.split('\n')[0],body:a.text,status:'accepted',origin:'owner',scope:'personal',created_at:now,event_ids:[9]});return {id}},
    decide:()=>{if(!card)return {ok:true};const was=card.status;

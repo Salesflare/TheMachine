@@ -3,13 +3,14 @@
 A message is one turn of machine/app/owner_turn.py, the same as a message to its bot. What changes on a to-do is a line of its own with Undo;
 the to-do's card shows under the answer, with the same draft and the same Send as everywhere; and what a to-do's run comes back with is
 added here. The to-do's own chat only says in a few words what changed, never the conversation."""
+import datetime as dt
 import hashlib
 import json
 import re
 import threading
 
 import i18n
-from machine import ai_access, chat_files, feature_flags, owner_tools, talk_live, todo_states
+from machine import ai_access, chat_files, feature_flags, owner_tools, talk_live, todo_states, turn_steps
 from machine.app import owner_turn, sent_files
 from machine.bot import jobs, run
 from machine.cards import said_day
@@ -75,17 +76,18 @@ class MainChatApp:
                           **({'files': r['data']['files']} if r['data'].get('files') else {}),
                           **({'record': r['data']['record']} if r['data'].get('record') else {}),
                           **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') or r['data'].get('back') else {})} for r in rows],
-               'older': older, 'todos': todos, 'thinking': busy, 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
+               'older': older, 'todos': todos, 'thinking': busy and (self.__dict__.get('_main_chat_step') or True), 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
         mark = hashlib.sha256(json.dumps(out, sort_keys=True).encode()).hexdigest()[:16]
         return {'same': True, 'mark': mark} if args.get('mark') == mark else {**out, 'mark': mark}
 
     def main_chat_doing(self, sid):
         """What the to-do does now: {'todo', 'title', 'look'}, as its own chat says it."""
         try:
-            steps = self.preparation_progress(sid).get('steps') or []
+            now = self.preparation_progress(sid)
         except OwnerError:
-            steps = []
-        return {'todo': sid, 'title': clamp(steps[-1].get('title') or '', 200) if steps else '', **({'look': steps[-1]['look']} if steps and steps[-1].get('look') else {})}
+            now = {}
+        steps = now.get('steps') or []
+        return {'todo': sid, **({'at': now['started_at']} if now.get('started_at') else {}), 'title': clamp(steps[-1].get('title') or '', 200) if steps else '', **({'look': steps[-1]['look']} if steps and steps[-1].get('look') else {})}
 
     def main_chat_say(self, args):
         """What the owner wrote, kept at once; the answer comes after it (main_chat_wake). The page sends one again under the same id."""
@@ -173,18 +175,28 @@ class MainChatApp:
                 if not rows or self.stop.is_set():
                     self._main_chat_on = False
                     return
+            began, last = timeutil.now(), rows[-1]['at']
+            self._main_chat_step = {'title': '', 'at': began}
             try:
-                problem = turn(self, rows)
+                with turn_steps.showing(lambda words, look: setattr(self, '_main_chat_step', {'title': clamp(words, 120), 'look': look, 'at': began})):
+                    problem = turn(self, rows)
             except OwnerError as error:
                 problem = str(error)
             except (Exception, SystemExit) as error:  # noqa: BLE001 - the owner is waiting: never silence
                 LOG.warning('main chat error=%s', type(error).__name__)
                 problem = i18n.t('Something went wrong on your Machine. Try again.')
+            finally:
+                self._main_chat_step = None
+            LOG.info('main chat waited=%.1f seconds=%.1f', since(last, began), since(began, timeutil.now()))  # with owner_tools' own line: where the time went
             if problem and self.stop.is_set():
                 self._main_chat_on = False
                 return  # the stop cut it off: answered when it is back
             if problem:
                 finish(self, rows, problem)
+
+
+def since(start, end):
+    return (dt.datetime.fromisoformat(end) - dt.datetime.fromisoformat(start)).total_seconds()
 
 
 def finish(app, rows, words, *, sid=None, state=None, data=None):

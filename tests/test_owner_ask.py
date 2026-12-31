@@ -9,7 +9,7 @@ from unittest import mock
 import test_graph as tg
 import test_search_ask as ts
 
-from machine import ai_access, owner_tools
+from machine import ai_access, owner_tools, turn_steps
 
 graph = tg.graph
 PEOPLE = {'my brother': ('Brother', 'Ruben Smit <ruben@smit.example>', 'Trains', 'I take the train to Porto on Thursday evening.'),
@@ -79,6 +79,30 @@ class OwnerAsk(unittest.TestCase):
         with mock.patch.object(owner_tools, 'NOTHING_SECONDS', .1):
             found = owner_tools.ask(self.app, 'slack', 'What about the parking spots?', lambda t: slow(None, t))
         self.assertEqual(found['answer'], 'I found nothing about the parking spots.')
+
+    def test_each_step_is_told_to_who_waits_and_the_line_says_where_the_time_went(self):
+        self.by_name, seen = 'Ruben Smit', []
+        with turn_steps.showing(lambda *step: seen.append(step)), self.assertLogs('personal-assistant', 'INFO') as logged:
+            self.ask('chat', 'What did Ruben Smit say last?')
+        words = [w for w, _ in seen]
+        self.assertEqual(words[-2:], ['Looking up Ruben Smit in your messages', 'Reading 1 message'])
+        self.assertEqual(seen[-1][1], 'read')
+        line = next(x for x in logged.output if 'owner ask surface=chat' in x)
+        self.assertRegex(line, r' steps=turn:\d+\.\d,ask:\d+\.\d ask=(-|[a-z_:.,\d]+)$')
+        self.assertNotIn('Ruben', line)
+
+    def test_a_name_the_owner_did_not_write_is_not_in_a_step(self):
+        self.by_name, seen = 'Ruben Smit', []
+        with turn_steps.showing(lambda *step: seen.append(step[0])):
+            self.ask('chat', 'What did he say last?')
+        self.assertIn('Searching your messages', seen)
+        self.assertNotIn('Ruben', ' '.join(seen))
+
+    def test_a_search_nobody_wanted_is_not_told(self):
+        self.first, seen = '{"answer": "Hello!"}', []
+        with turn_steps.showing(lambda *step: seen.append(step)):
+            self.ask('chat', 'hello there you')
+        self.assertEqual(seen, [])
 
     def test_who_someone_is_starts_from_what_they_are_to_the_owner(self):
         self.by_name = 'Ruben Smit'

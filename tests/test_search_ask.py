@@ -689,6 +689,47 @@ class AskMemory(unittest.TestCase):
         self.reply = 'It is in [P4] and [F1].'  # a tag its prompt never had is no source
         self.assertNotIn('memory', self.ask('what did kim say about the pilot?', 'work'))
 
+    def todo(self, title, body, account='work', status='pending', message=None, **more):
+        with self.store.connect() as db:
+            sid = f'todo-{title}'
+            db.execute('INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,area,due,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                       (sid, sid, title, body, json.dumps([self.event(message)] if message else []), json.dumps([account]), status, more.get('area'), more.get('due'), tg.at(1)))
+        return sid
+
+    def test_an_open_to_do_that_holds_the_answer_is_read(self):
+        made = self.todo('Reschedule your dentist appointment', 'They offer Thursday at 9 or Friday at 2.', due='2026-10-20')
+        self.todo('Renew the parking permit', 'It ends this month.')
+        self.reply = 'It has to move: Thursday at 9 or Friday at 2 [T1].'
+        found = self.ask('When is my dentist appointment?')
+        self.assertEqual(found['answer'], 'It has to move: Thursday at 9 or Friday at 2.')
+        self.assertEqual([(m['type'], m['id'], m['title']) for m in found['memory']], [('todo', made, 'Reschedule your dentist appointment')])
+        self.assertIn('due 2026-10-20', self.memory())
+        self.assertNotIn('parking', self.memory())
+        self.assertEqual([r[:3] for r in self.log() if r[0] == 'history'], [('history', made, 'match')])
+        self.assertEqual(len(self.prompts), 1)  # no turn of the model more
+
+    def test_a_to_do_is_found_by_the_subject_in_another_language(self):
+        self.todo('Reschedule your dentist appointment', 'They offer Thursday at 9.')
+        self.plan = {'question': True, 'about': 'tandarts', 'words': ['dentist']}
+        self.ask('wanneer moet ik naar de tandarts?')
+        self.assertIn('They offer Thursday at 9', self.memory())
+
+    def test_only_open_to_dos_of_the_area_in_view(self):
+        self.todo('Dentist one', 'On the personal account.', 'chat')
+        self.todo('Dentist two', 'Placed in Personal, from work mail.', area='personal')
+        self.todo('Dentist three', 'Finished already.', status='completed')
+        self.todo('Dentist four', 'From a thread about their own life.', message='Pilot timing')
+        self.todo('Dentist five', 'For work.')
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+            row = db.execute("SELECT id,kind,metadata FROM events WHERE title='Pilot timing'").fetchone()
+            db.execute("INSERT INTO share_threads(thread,verdict,at) VALUES(?,'personal',?)",
+                       (shared_graph.thread_of(row['kind'], json.loads(row['metadata']), row['id']), tg.at(0)))
+        self.ask('when is the dentist?', 'work')
+        self.assertEqual(re.findall(r'Dentist \w+', self.memory()), ['Dentist five'])
+        self.ask('when is the dentist?', 'personal')
+        self.assertEqual({*re.findall(r'Dentist \w+', self.memory())}, {'Dentist one', 'Dentist two'})
+
     def test_a_promise_the_review_placed_in_personal_stays_out_of_a_work_question(self):
         """A promise's area is the review's word on it, else its mailbox's (row_sides.promise_side): one placed in
         Personal on a work message is not in a Work question's memory."""

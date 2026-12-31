@@ -9,7 +9,8 @@ import json
 import re
 import unicodedata
 
-from machine import timing
+import i18n
+from machine import timing, turn_steps
 from machine.search import claims
 
 ROUNDS = 3
@@ -155,6 +156,7 @@ def further(question, run, looks, today, owner='', first='', rows=(), before=(),
         if more := list(later(False)):
             prompt += show(LATER, looks.lines(more[:FIRST]))
         last = turn == ROUNDS or len(prompt) > PROMPT_CHARS
+        turn_steps.step(i18n.t('Going through what I found'), 'think')
         with timing.phase('ask_further_turn'):
             got = reply(run(prompt + (LAST if last else '')))
         asked = [x for x in got.get('looks') or () if isinstance(x, dict)][:LOOKS]
@@ -165,6 +167,7 @@ def further(question, run, looks, today, owner='', first='', rows=(), before=(),
                 prompt += show(LATER, looks.lines(more[:FIRST]))
                 continue
             break
+        turn_steps.step(i18n.t('Looking further in your messages'))
         with timing.phase('ask_further_looks'):
             for look in asked:
                 steps.append(look)
@@ -185,6 +188,7 @@ def further(question, run, looks, today, owner='', first='', rows=(), before=(),
     kept, left_out = held(got)
     if left_out:  # once more, told what is wrong: a true sentence that names the wrong line isn't lost, and what still doesn't hold is
         wrong = '\n'.join(f"- {s['text']} ({REASONS[why]})" for why, s in left_out)
+        turn_steps.step(i18n.t('Checking my answer against your messages'))
         try:
             with timing.phase('ask_further_turn'):
                 again = reply(run(prompt + AGAIN.format(answer=json.dumps(got, ensure_ascii=False), wrong=wrong)))

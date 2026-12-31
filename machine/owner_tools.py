@@ -29,7 +29,7 @@ import i18n
 from machine import ai_access, file_look
 from machine.dashboard_link import dashboard_link
 from machine.learning import ai_learnings
-from machine import locale_prefs, model_reply, notify
+from machine import locale_prefs, model_reply, notify, timing, turn_steps
 from machine.prompts import character
 import timeutil
 
@@ -66,8 +66,8 @@ LOOK = {'name': 'look_in_file', 'description': (
         "As the file writes them, in the file's own language: a name, a number, the start of a date. In a text also other words for the same. Empty for all rows of a table."}}, 'required': ['file', 'words']}}
 ASK = {'name': 'ask', 'description': (
     'Answers a question about people, what was said, asked or decided, and when or where something is or was, from their messages, '
-    'meeting notes, promises and Graph together. It knows people by name and by what they are to the owner (my brother, my doctor, our accountant). '
-    'The first choice for any such question, also who someone is and what they know about something. Not for what is on their to-do list, nor to change anything.'),
+    'meeting notes, promises, open to-dos and Graph together. It knows people by name and by what they are to the owner (my brother, my doctor, our accountant). '
+    'The first choice for any such question, also who someone is and what they know about something. Not for a list of their to-dos, nor to change anything.'),
     'inputSchema': {'type': 'object', 'properties': {'question': {'type': 'string', 'description':
         'Their question as they wrote it. When it leans on what was said before, completed so that it stands alone.'}}, 'required': ['question']}}
 MARKED = re.compile(r'(<untrusted source="[a-z_.-]*">)(.*)(</untrusted>)', re.S)
@@ -139,15 +139,28 @@ class NotWanted(Exception):
 class Ahead:
     """Ask on the message itself, started before the first turn says whether it is wanted. Not wanted: it stops at its next step."""
     def __init__(self, app, text, refers, before=(), own=False):
-        self.own = own
+        self.own, self.show, self.step, self.parts = own, None, None, {}
         self.text, self.before, self.used, self.stop, self.done = text, [ai_access.unmarked(b) for b in before], False, threading.Event(), concurrent.futures.Future()
         threading.Thread(target=self.run, args=(app, refers), daemon=True, name='owner-ask').start()
 
     def run(self, app, refers):
         try:
-            self.done.set_result(app.ask_tool(self.text, refers=refers, over=self.over, before=self.before, via=True, **own_only(self.own)))
+            with timing.beside(self.parts), turn_steps.showing(self.at):
+                found = app.ask_tool(self.text, refers=refers, over=self.over, before=self.before, via=True, **own_only(self.own))
+            self.done.set_result(found)
         except BaseException as error:  # noqa: BLE001 - told where the answer is awaited
             self.done.set_exception(error)
+
+    def at(self, *step):
+        """What it does now: told once it turned out to be wanted (wanted)."""
+        self.step = step
+        if self.show:
+            self.show(*step)
+
+    def wanted(self):
+        self.used, self.show = True, turn_steps.shown()
+        if self.show and self.step:
+            self.show(*self.step)
 
     def over(self):
         if self.stop.is_set():
@@ -168,11 +181,15 @@ def adds(question, text):
     return bool({w for w in question.split()[1:] if not w[0].islower()} - set(text.split()))
 
 
-def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=None, did=None, alone=False):
+def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=None, did=None, alone=False, said=''):
     """One tool call as a connected AI's runs (App.ai_tool): its result, or {'error': why}."""
     alone = alone or surface in ONLY_THEIRS
     if name not in names:
         return {'error': f'No tool {str(name)[:60]} here'}
+    if name == ASK['name']:
+        turn_steps.step(i18n.t('Searching your messages'))  # until it says more itself (App.search_ask)
+    else:
+        turn_steps.tool(name, args, said)
     if name in (own or {}):
         return own[name][1](args if isinstance(args, dict) else {})
     if name == LOOK['name']:
@@ -184,7 +201,7 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
         question = str((args if isinstance(args, dict) else {}).get('question') or '').strip()
         ready = ahead and not ahead.used
         if ready:
-            ahead.used = True  # asked once more, it looks anew
+            ahead.wanted()  # asked once more, it looks anew
         try:
             beside = Ahead(app, question, refers, own=alone) if ready and ahead.before and adds(question, ahead.text) else None
             found = ahead.done.result() if ready else None
@@ -194,7 +211,10 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
                 return found
             if beside:
                 return beside.done.result()
-            return app.ask_tool(question, refers=refers, via=True, **own_only(alone)) if question else {'error': 'question is missing'}  # what goes on from before, as the turn completed it
+            if not question:
+                return {'error': 'question is missing'}
+            with timing.beside(ahead.parts if ahead else {}):
+                return app.ask_tool(question, refers=refers, via=True, **own_only(alone))  # what goes on from before, as the turn completed it
         except Exception as error:  # noqa: BLE001 - the other tools may still answer
             LOG.warning('owner ask failed error=%s', type(error).__name__)
             return {'error': 'This tool failed just now'}
@@ -226,7 +246,7 @@ def todos(app, result):
                                     **({'about': ai_access.untrusted(line, 'messages')} if line else {})})
         else:
             groups['waiting_on_others' if t.get('status') == 'waiting on others' else 'older'].append({'id': t['id'], 'title': t['title']})
-    page = dashboard_link(app.config)
+    page = dashboard_link(app.config, '#todos')
     return {'for_you': len(mine) + asks, **({'of_those_from_the_fleet': asks} if asks else {}), **groups, **({'next': result['next']} if result.get('next') else {}),
             **({'all_of_them': page} if page else {})}
 
@@ -304,7 +324,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         'labeled, recorded, in a profile or in the Graph, and no row of fields. Never mention tools, results, limits or how you looked.',
         *([tone] if tone else []),
         'Asked what is on their list: list_todos alone, once, and nothing about promises or the calendar. Say how many are For you (for_you, the number they see in the app; of_those_from_the_fleet are asks from their Fleet, named apart). ' + (
-            'Then the five that matter most by urgency, date and what they are about, one short line each, and last a link to all_of_them. ' if marks else
+            'Then the five that matter most by urgency, date and what they are about, one short line each that starts with its name as a [text](link) to its link, and last a link to all_of_them. ' if marks else
             'Then the two or three that matter most. ') + 'Asked for some of their to-dos, go through all of them and give only those that fit, with how many those are, not for_you. '
             'Who waits for their answer: the to-dos that are to reply to, answer or confirm something to someone, and no others. ' + 'What waits on others or is older only when they ask for it. Any other long list: how many there are, and the first five.',
         'Their message is their go-ahead: when it is clear what they mean, also from what was said before, change it with the tools at once and say that it is done. '
@@ -344,7 +364,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
     about: the answer also names the to-dos whose card goes with it. here: lines on where the chat stands, for every round. own: the surface's own tools,
     {name: (as tools/list gives it, what runs it)}. did: gets what each tool did, {'tool', 'result', 'write'}. alone: nobody else reads this one, on a surface where others may.
     turn(prompt) is one model turn: its text, or {'message'} when it couldn't run."""
-    started, model_ms, tool_ms, called, rounds = time.monotonic(), 0, 0, [], []
+    started, model_ms, tool_ms, called, rounds, took = time.monotonic(), 0, 0, [], [], []
     tone = character.text(readers)
     ahead = Ahead(app, text, refers, before, alone or surface in ONLY_THEIRS) if not given else None  # what they sent along is not for Ask
     tools = [*([LOOK] if files else []), *(tool for tool, _ in (own or {}).values()), *listed(app.config)]
@@ -358,6 +378,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             asks = prompt(app.config, surface, text, names, tools, before=before, refers=refers, given=given, first=first, rounds=rounds, last=n == ROUNDS - 1, tone=tone, about=about, here=here)
             reply = within(lambda: turn(asks), max(1, NOTHING_SECONDS - (at - started))) if nothing else turn(asks)
             model_ms += int((time.monotonic() - at) * 1000)
+            took.append(('turn', time.monotonic() - at))
             if reply is None:
                 outcome = 'nothing'
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(nothing)}
@@ -387,8 +408,17 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
                 rounds.append(([], ['Your reply was not one of the JSON objects asked for.']))
                 continue
             at = time.monotonic()
+            beside = turn_steps.Beside(len(wanted))
+
+            def run(n, c):
+                since = time.monotonic()
+                with beside.one(n):
+                    result = call(app, surface, c.get('tool'), c.get('args'), names, refers, ahead, files, own, did, alone, text)
+                return result, time.monotonic() - since
             with concurrent.futures.ThreadPoolExecutor(len(wanted)) as pool:
-                got = list(pool.map(lambda c: call(app, surface, c.get('tool'), c.get('args'), names, refers, ahead, files, own, did, alone), wanted))
+                ran = list(pool.map(run, range(len(wanted)), wanted))
+            got = [result for result, _ in ran]
+            took += [(c['tool'] if c.get('tool') in names else 'unknown', seconds) for c, (_, seconds) in zip(wanted, ran)]
             tool_ms += int((time.monotonic() - at) * 1000)
             called += [c.get('tool') for c in wanted if c.get('tool') in names]
             for c, r in zip(wanted, got):
@@ -399,15 +429,23 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(got[0]['answer']), **({'rests': stands} if stands else {})}
             nothing = got[0].get('answer') if len(wanted) == 1 and wanted[0].get('tool') == ASK['name'] else None
             room = ROUND_CHARS // len(wanted)
+            fits = [fit(r, min(CALL_CHARS, room)) for r in got]
             rounds.append(([{'tool': c.get('tool'), 'args': c.get('args')} for c in wanted],
-                           [f"{i}. {c.get('tool')}: {fit(r, min(CALL_CHARS, room))}" for i, (c, r) in enumerate(zip(wanted, got), 1)]))
+                           [f"{i}. {c.get('tool')}: {r}" for i, (c, r) in enumerate(zip(wanted, fits), 1)]))
+            turn_steps.going_through([json.loads(r) for r in fits])
         outcome = 'no_answer'
         return {'error': True, 'message': None}
     finally:
         if ahead:
             ahead.stop.set()
-        LOG.info('owner ask surface=%s outcome=%s rounds=%d calls=%d tools=%s model_ms=%d tool_ms=%d total_ms=%d', surface, outcome,
-                 len(rounds) + (outcome in ('answer', 'first', 'asked', 'work')), len(called), ','.join(called) or '-', model_ms, tool_ms, int((time.monotonic() - started) * 1000))
+        LOG.info('owner ask surface=%s outcome=%s rounds=%d calls=%d tools=%s model_ms=%d tool_ms=%d total_ms=%d steps=%s ask=%s', surface, outcome,
+                 len(rounds) + (outcome in ('answer', 'first', 'asked', 'work')), len(called), ','.join(called) or '-', model_ms, tool_ms, int((time.monotonic() - started) * 1000),
+                 seconds(took), seconds((k, v) for k, v in dict(ahead.parts if ahead and ahead.used else {}).items() if v >= .05))
+
+
+def seconds(parts):
+    """Named times on the journal's line: "turn:1.4,ask:6.2". Fixed words and numbers only."""
+    return ','.join(f'{name}:{took:.1f}' for name, took in parts) or '-'
 
 
 def within(do, seconds):

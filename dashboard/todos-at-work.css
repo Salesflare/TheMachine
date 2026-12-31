@@ -21,5 +21,7 @@
 /* In a chat he is larger; his row is as high as he is before he is in (todos-chat.css) */
 .aw-on .chat-prep .prep-main{padding-left:34px}
 .aw-on .chat-prep .prep-main::before{--aw-w:26px;left:0;top:calc(50% - 12.5px);width:26px;height:25px}
+/* In Chat (main-chat.js) he stands there as he was until his pictures are in */
+:root:not(.aw-on) #main-chat .prep-main img{position:absolute;left:0}.aw-on #main-chat .prep-main img{display:none}
 @media(prefers-reduced-motion:reduce){.aw-on .prep-main::before,.aw-robot{animation:none}}
 /*@eager*/

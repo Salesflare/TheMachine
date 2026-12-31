@@ -220,7 +220,7 @@ test('a chat the person opened meanwhile is not opened again', async () => {
 });
 
 test('the first refusal, check or other page ends it until the person turns it on again', async () => {
-  for (const why of ['refused', 'check', 'elsewhere', 'silent']) {
+  for (const why of ['refused', 'check', 'elsewhere']) {
     const {send, next, tab, tabs, opened, state, stored, status} = await reading();
     await next();
     await send({op: 'here'}, tab());
@@ -282,11 +282,43 @@ test('a page the extension can not read, or a sign-in on another address, ends i
   assert.deepEqual([(await two.state()).why, two.opened.length], ['elsewhere', 2]);
 });
 
-test('a page that never loads ends it: it may be a refusal', async () => {
-  const {next, tabs, opened, state} = await reading();
-  await next();
-  await next();
-  assert.deepEqual([(await state()).why, tabs.size, opened.length], ['silent', 0, 2]);
+test('turned on again: what still waited stays, and a list that shows less than was read is not the whole one', async () => {
+  const {send, next, tab, opened, stored} = await reading();
+  const state = () => stored.older.chatgpt;
+  const waited = [...state().queue];
+  await send({op: 'older', service: 'chatgpt', on: false}, settings);
+  await send({op: 'older', service: 'chatgpt', on: true}, settings);
+  assert.deepEqual(state().queue, waited);
+  state().read = Object.fromEntries(Array.from({length: 30}, (_, n) => [`gone-${n}`, 1]));
+  for (let n = 1; n <= 4; n++) {
+    const lists = opened.length;
+    await send({op: 'found', ids: [], end: true, full: true, seen: 20}, tab());
+    assert.equal(state().listed, n === 4, `try ${n}`);
+    if (n === 4) break;
+    for (let steps = 0; opened.length === lists && steps < 5; steps++) await next();
+    assert.equal(opened.length, lists + 1, `try ${n} opens the list again`);
+  }
+  assert.deepEqual(state().queue, waited);
+});
+
+test('a chat that never loads: an hour of rest and another chat first, and the second in a row ends it', async () => {
+  for (const how of ['page', 'watch']) {
+    const {send, next, tab, tabs, opened, stored} = await reading();
+    const state = async () => stored.older.chatgpt;
+    const quiet = async () => how === 'page' ? send({op: 'halt', why: 'silent'}, tab()) : next();
+    const first = (await state()).queue[0];
+    await next();
+    await quiet();
+    assert.deepEqual([(await state()).on, (await state()).why, tabs.size, opened.length, (await state()).queue.at(-1)], [true, '', 0, 2, first], how);
+    let steps = 0;
+    while (opened.length === 2 && steps++ < 100) await next();
+    assert.ok(steps > 3, 'it rests');
+    assert.notEqual((await state()).queue[0], first);
+    await send({op: 'here'}, tab());
+    await quiet();
+    if ((await state()).on) await next();
+    assert.deepEqual([(await state()).on, (await state()).why, tabs.size, opened.length], [false, 'silent', 0, 3], how);
+  }
 });
 
 test('offline, asleep, without a window or with the tab closed it goes on later', async () => {
@@ -425,8 +457,8 @@ test('older chats turned off or stopped: what waited of them is thrown away, the
   all.machine.status = 200;
   all.machine.outcome = 'later';
   await all.next();
-  await all.send({op: 'halt', why: 'silent'}, all.tab());
-  assert.deepEqual([(await all.state()).why, (await all.status()).chatgpt.waiting], ['silent', 1]);
+  await all.send({op: 'halt', why: 'check'}, all.tab());
+  assert.deepEqual([(await all.state()).why, (await all.status()).chatgpt.waiting], ['check', 1]);
 });
 
 test('paused: what waits of the older chats stays and goes once it goes on', async () => {
