@@ -52,8 +52,9 @@ def card(db, found, talk_id, sid, again=False):
     """The to-do the voice opened, as its card. again: it is asked about now, so the card comes once more when it is far up."""
     if not found.get('chat') or not sid:
         return
-    row = db.execute("SELECT id,suggestion_id FROM main_chat WHERE state IS NOT 'gone' AND instr(coalesce(data,''),'\"cards\"')>0 ORDER BY id DESC LIMIT 1").fetchone()
-    if row and row['suggestion_id'] == sid and not (again and db.execute('SELECT count(*) FROM main_chat WHERE id>?', (row['id'],)).fetchone()[0] > CARD_LINES):
+    before = lines.page(db)[0][::-1]  # read here, never asked of the database: what a line shows is sealed
+    at = next((n for n, r in enumerate(before) if r['data'].get('cards')), None)
+    if at is not None and before[at]['suggestion_id'] == sid and not (again and at > CARD_LINES):
         return
     lines.add(db, ident(talk_id, uuid.uuid4().hex), 'machine', '', via='voice', suggestion_id=sid, data={'cards': [sid]})
 
