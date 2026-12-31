@@ -610,9 +610,20 @@ class StatusApp:
 
     def brief_later(self):
         """A team brief's lines on the to-dos (BriefTodos.brief_shown_again), after the answer like quality_later: a
-        status with one read the whole Team Graph and every work mail first, two to four seconds on a big team."""
+        status with one read the whole Team Graph and every work mail first, two to four seconds on a big team.
+        The first look since the start on a thread of its own: the start's own list isn't a request, so it would wait for
+        it with the workers behind it (App.first_list), half a minute when the mail with each company isn't saved yet."""
         group = getattr(self, 'fleet', None)
-        if group:
+        if group and not self.__dict__.get('_brief_looked'):
+            self._brief_looked = True
+
+            def look():
+                try:
+                    group.brief_shown_again()
+                except Exception as error:  # noqa: BLE001 - the next build looks again
+                    LOG.warning('brief lines error=%s', type(error).__name__)
+            threading.Thread(target=look, name='brief-lines', daemon=True).start()
+        elif group:
             aside(group.brief_shown_again, 'brief lines', once=False)
 
     def sign_in_service_report(self, db=None, config=None):

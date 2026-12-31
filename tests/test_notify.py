@@ -1,11 +1,12 @@
 """Notifications (machine/notify.py): per kind and channel, quiet while the owner is at the dashboard, and the morning digest.
 Every send here is a fake: no push service, Telegram or mail server is reached."""
+from datetime import date, timedelta
 import io, json, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 import assistant as a
-from machine import notify
+from machine import locale_prefs, notify
 import timeutil
 from pinned import pinned  # noqa: E402
 from seams import patch_everywhere  # noqa: E402
@@ -823,6 +824,35 @@ class Notifications(unittest.TestCase):
         self.assertEqual(self.sent[0]['payload']['title'], 'Good morning, 1 new to-do')
         self.assertEqual(mailed, [('https://cp.example/api/fleet', 'token', 'Good morning, 1 new to-do')])
         self.assertIn('Answer the school', told[0])
+
+    def test_in_telegram_a_digest_has_a_hello_a_goodbye_and_a_button_around_the_same_facts(self):
+        root, tuesday = 'https://m.example/', a.dt.date(2026, 10, 13)
+        digest = notify.compose([], [], [{'id': 'ab' * 8, 'title': 'Answer the school'}], root, name='Pat')
+        facts = notify.LINKS.sub('', digest['text']).split('\n\nOpen The Machine')[0].split('\n\n')
+        text, button = notify.digest_telegram(digest, tuesday)
+        parts = text.split('\n\n')
+        self.assertEqual([parts[0], *parts[2:-1]], facts)  # word for word
+        self.assertNotIn('http', text)
+        self.assertEqual(button['action'], {'type': 'url', 'url': root + '#digest=morning'})
+        days = [tuesday + a.dt.timedelta(days=n) for n in (0, 1, 2, 7)]
+        self.assertEqual(len({notify.digest_telegram(digest, d)[0] for d in days}), 4)  # another one each day
+        with patch.object(notify.timeutil, 'is_work_day', side_effect=lambda d: d.weekday() < 5):
+            self.assertIn('Monday', notify.digest_telegram(digest, a.dt.date(2026, 10, 12))[0])
+        with patch.object(notify.timeutil, 'is_work_day', return_value=True):  # no weekend there
+            self.assertNotIn('Friday', notify.digest_telegram(digest, a.dt.date(2026, 10, 16))[0])
+        without = notify.compose([], [], [{'title': 'Answer the school'}])
+        self.assertIsNone(notify.digest_telegram(without, tuesday, evening=True)[1])  # no dashboard to open
+
+    def test_the_digests_own_lines_differ_from_the_day_before_in_every_language(self):
+        day = date(2026, 11, 2)
+        for language in locale_prefs.LANGUAGES:
+            with self.subTest(language), patch.object(locale_prefs, 'language', return_value=language):
+                for say, kinds in ((notify.digest_hello, ('morning', 'monday', 'friday', 'evening')), (notify.digest_bye, ('morning', 'evening'))):
+                    for kind in kinds:
+                        for step in (7,) if kind in ('monday', 'friday') else (1, 3):  # the next day, and Monday after Friday
+                            for n in range(60):
+                                on = day + timedelta(n)
+                                self.assertNotEqual(say(kind, on), say(kind, on + timedelta(step)), (kind, on, step))
 
     def test_no_digest_when_there_is_nothing_or_it_is_turned_off(self):
         self.app.action('push_subscribe', SUB, owner_dashboard=True)

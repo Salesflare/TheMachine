@@ -50,6 +50,7 @@ import timeutil
 from machine import openclaw_off, openclaw_use
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
+from machine.prompts import character
 
 LAYER = 1  # a spoken conversation: its tools, rules, confirmations and lines
 
@@ -1002,8 +1003,7 @@ def instructions(title, language, now_text=None, languages=None, zone=None):
         '- It is now %s in the owner’s time zone, %s.' % (now_text, zone),
         '',
         '# Personality and tone',
-        '- Warm, relaxed and natural, like a capable friend on the phone. Confident, never fawning or formal.',
-        '- Talk the way people talk: contractions, plain everyday words, no stock assistant phrases.',
+        '- ' + character.SPOKEN,
         '- Speak %s unless the owner speaks another language.' % lang,
         *hearing(languages or [language]),
         '',
@@ -1093,8 +1093,7 @@ def main_instructions(language, now_text=None, languages=None, zone=None, before
         '- It is now %s in the owner’s time zone, %s.' % (now_text, zone),
         '',
         '# Personality and tone',
-        '- Warm, relaxed and natural, like a capable friend on the phone. Confident, never fawning or formal.',
-        '- Talk the way people talk: contractions, plain everyday words, no stock assistant phrases.',
+        '- ' + character.SPOKEN,
         '- Speak %s unless the owner speaks another language.' % lang,
         *hearing(languages or [language]),
         '',

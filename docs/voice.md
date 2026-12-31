@@ -112,7 +112,24 @@ takes the agreement back. The control plane keeps the agreement and refuses with
 answer within 15 seconds and a quarter of the clip's length, this Machine does it, also for the voice messages. Voice messages to the owner's Telegram bot and WhatsApp voice notes go the same way (`voice_notes.azure`).
 Listen all day never does: other people are in it (`voice_transcribe`'s `away`).
 
-An Azure resource of the owner's own is used straight from here once they listed a sound model for it (`machine/engine/hearing.py`).
+### Without OpenClaw, on a key of your own
+
+`voice_own` (config.json, off by default, taken without a restart) is for a self-hosted Machine. Voice input, voice messages to the Telegram bot
+and WhatsApp voice notes then never go through OpenClaw. In this order (`machine/voice/own_voice.py`):
+
+1. **Talk's own Azure resource** (`talk_gpt_live` with an address at `openai.azure.com` or `services.ai.azure.com`), with the same key file. The owner is asked once with
+   the same question, and the yes is for that one resource, in `voice/azure-agreed.json` beside the database. `voice_own_model` names its
+   deployment when that isn't `gpt-4o-transcribe`. There are no minutes. The yes and the choice
+   **On this Machine** are looked at again before each piece goes; once either changes, this Machine does the whole clip.
+2. **An OpenAI key of their own**: Talk's, when that goes to OpenAI. One in the owner's settings only counts once its sound is in `route.CHECKED`, and OpenAI's isn't yet. This is what **With OpenAI** picks.
+3. **This Machine**: also while the owner hasn't answered, when they said no, and when the others don't answer. Settings says so when Azure didn't
+   answer the last time. The small model does it, unless `voice_tiny` is `false`.
+
+What Azure writes is checked as below. Its address is `/openai/deployments/<name>/audio/transcriptions?api-version=2025-04-01-preview`
+([Microsoft's reference](https://learn.microsoft.com/en-us/azure/foundry/openai/reference-preview)). Microsoft also lists this model at `/openai/v1/audio/transcriptions`,
+but there the resource answered `DeploymentNotFound` (2026-12-31).
+
+An Azure resource of the owner's own is also used straight from here once they listed a sound model for it (`machine/engine/hearing.py`).
 `gpt-4o-transcribe` is asked under its deployment there: the address for the other models doesn't know it.
 
 Silence isn't sent: asked about 1 to 4 seconds without speech, as before someone presses Done, that model answered 7 of 8 times, with things

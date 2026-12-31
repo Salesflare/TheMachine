@@ -18,7 +18,7 @@ from machine.ai.reach import NO_REDIRECTS
 from machine.sources import reading as sources
 import models
 from machine.owner_error import OwnerError
-from machine.voice import cloud_voice, left_out, voice_input
+from machine.voice import cloud_voice, left_out, own_voice, voice_input
 
 TEXT_LIMIT = 8000
 TIMEOUT = 180
@@ -44,13 +44,20 @@ def way(config, run=openclaw_cli.try_run, voice=None):
     listed comes first, then 'azure' (cloud_voice.py), and last 'local': the one on this computer (voice, voice_input.Voice), once it is ready."""
     if openclaw_off.on(config) and (own := voice_input.direct(config, picked=False)) and own.kind() != 'openai':
         return 'openclaw'  # what `transcribe` does: here it goes straight there
+    if own_voice.ready(config):
+        return 'azure'
     if feature_flags.on(config, FLAG) and models.included(config) and _included_url(config):
         return 'included'
     if ready(config, run):
         return 'openclaw'
     if cloud_voice.ready(config):  # with any AI, once the owner agreed
         return 'azure'
-    return 'local' if openclaw_off.on(config) and voice and _model(voice) and opens(config) else None
+    return kept_here(config, voice) if openclaw_off.on(config) or own_voice.on(config) else None
+
+
+def kept_here(config, voice):
+    """'local' when the model on this computer can do it, else None."""
+    return 'local' if voice and _model(voice) and opens(config) else None
 
 
 def _model(voice):
@@ -151,14 +158,14 @@ def included(config, path, seen=None, call=NO_REDIRECTS.open, voice=None):
     return file_text.tidy(voice_input.clean(str(text or '')), TEXT_LIMIT)
 
 
-def azure(config, path, seen=None, voice=None):
-    """The same through the control plane with any AI (cloud_voice.py). When that takes no more or didn't answer, the model on this Machine does
+def azure(config, path, seen=None, voice=None, allowed=lambda: True):
+    """The same on Azure with any AI (cloud_voice.py). When that takes no more or didn't answer, the model on this Machine does
     it; without one None, or NotNow once it takes no more."""
     frames = pcm(config, path)
     if not frames:
         return None
     try:
-        text = cloud_voice.written(config, frames, hear=voice and voice.check())
+        text = cloud_voice.written(config, frames, hear=voice and voice.check(), allowed=allowed)
     except cloud_voice.Failed as error:
         if voice and _model(voice) and opens(config):
             return here(config, voice, path, seen)
@@ -175,17 +182,22 @@ def ready(config, run=openclaw_cli.try_run):
     openclaw_cli.SlotBusy when another `openclaw` command runs: not known yet, asked again on a later step."""
     if voice_input.direct(config, picked=False):
         return True
-    return not openclaw_off.on(config) and any(p.get('configured') is True for p in voice_input.providers(config, run))
+    return not openclaw_off.on(config) and not own_voice.on(config) and any(p.get('configured') is True for p in voice_input.providers(config, run))
 
 
-def transcribe(config, path, run=openclaw_cli.try_run, seen=None):
+def transcribe(config, path, run=openclaw_cli.try_run, seen=None, voice=None, allowed=lambda: True):
     """What was said in one clip, through OpenClaw's own transcription at a lower priority: the text ('' for silence),
     or None when it didn't answer. OpenClaw's CLI gives no error code or HTTP status when it fails (only a message on
     stderr), so why is never guessed from words: the worker tells a provider that is down from one bad clip by
     whether different clips fail in a row (machine.app.whatsapp_images.whatsapp_voice_take). seen: a dict that gets the
     provider and model OpenClaw says answered. Raises openclaw_cli.SlotBusy when another `openclaw` command runs: never
     asked, so no miss counted (the worker tries again on a later step). Straight to OpenAI where that is the same
-    (voice_input.direct): sent once, and None when it fails, never through OpenClaw as well."""
+    (voice_input.direct): sent once, and None when it fails, never through OpenClaw as well. With `voice_own`
+    the model here (voice) does it once the owner keeps voice on this Machine (allowed)."""
+    if own_voice.on(config) and not allowed():
+        if voice and _model(voice) and opens(config):
+            return here(config, voice, path, seen)
+        raise NotNow(60)
     way = voice_input.direct(config, picked=False)
     if way:
         from machine.engine import hearing
@@ -196,6 +208,8 @@ def transcribe(config, path, run=openclaw_cli.try_run, seen=None):
         if isinstance(seen, dict):
             seen.update(provider=way.provider, model=way.model)
         return file_text.tidy(voice_input.clean(text), TEXT_LIMIT)
+    if own_voice.on(config):
+        raise NotNow(60)  # switched on since `way` said OpenClaw: asked again
     command, low = voice_input.lowered([str(config.get('openclaw') or 'openclaw'), 'infer', 'audio', 'transcribe',
                                         '--file', str(path), '--json'])
     try:

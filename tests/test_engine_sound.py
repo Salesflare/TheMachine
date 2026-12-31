@@ -142,7 +142,7 @@ class Sound(Settings):
     def test_a_clip_is_sent_once(self):
         self.openclaw('openai/gpt-6-luna', profiles=KEYS)
         app = VoiceApp.__new__(VoiceApp)
-        app.config, app._voice_oa = self.config, mock.Mock()
+        app.config, app._voice_oa, app.store = self.config, mock.Mock(), mock.MagicMock()
         self.enterContext(mock.patch.object(VoiceApp, 'dictation', mock.Mock(root=self.folder)))
         app.dictation.ready.return_value = True
         app.dictation.transcribe.return_value = {'text': 'on this Machine'}

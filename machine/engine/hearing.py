@@ -14,7 +14,7 @@ import uuid
 from pathlib import Path
 
 from machine.models import key as model_key
-from machine import openclaw_off
+from machine import feature_flags, openclaw_off
 from machine.credentials import openclaw_side
 from machine.engine import route as routes
 from machine.engine import trial
@@ -26,6 +26,7 @@ HEARS = {'openai': 'gpt-transcribe', 'mistral': 'voxtral-mini-latest'}  # both t
 ON_AZURE = ('gpt-transcribe', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe')  # how the name of a deployment for sound begins there
 MODEL = re.compile(r'transcribe|whisper|voxtral-mini')  # in the name of a model the owner listed for an address of their own
 CLIP, WORD = Path(__file__).with_name('clip.ogg'), 'thursday'  # made up: "The meeting has moved to Thursday afternoon."
+VERSION = '2025-03-01-preview'  # of Azure's address for a deployment
 AGAIN = 6 * 3600  # seconds until one that didn't write it down is asked again
 _asked = {}  # {address and model: when it was, time.monotonic()}
 
@@ -43,7 +44,8 @@ def by(config):
     if openclaw_off.on(config) and (way := next((way for way in _unchecked(config) if trial.heard(config, way)), None)):
         return way
     ways = (routes.way_to(config, provider, model, False) for provider, model in HEARS.items() if provider + ' sound' in routes.CHECKED)
-    return next((way for way in ways if way and way.api != 'chatgpt'), None) or _azure(config)
+    own = feature_flags.voice_own(config)  # then never through OpenClaw's Gateway either
+    return next((way for way in ways if way and way.api != 'chatgpt' and not (own and way.kind() == 'openclaw')), None) or _azure(config)
 
 
 def _azure(config):
@@ -84,23 +86,24 @@ def learn(config):
             pass  # it is in the log, by its code
 
 
-def _address(way):
-    """Azure has these models only under their deployment: 404 at the address for the rest (tried 2026-12-30, on a resource of its own)."""
+def _address(way, version=VERSION):
+    """Azure has these models only under their deployment: 404 at the address for the rest, though Microsoft's page for that one lists them (tried 2026-12-31)."""
     if way.kind() == 'azure' and way.model.startswith('gpt-4o'):
         host = urllib.parse.urlsplit(way.base_url).hostname
-        return f'https://{host}/openai/deployments/{urllib.parse.quote(way.model, safe="")}/audio/transcriptions?api-version=2025-03-01-preview'
+        return f'https://{host}/openai/deployments/{urllib.parse.quote(way.model, safe="")}/audio/transcriptions?api-version={version}'
     return way.base_url + '/audio/transcriptions'
 
 
-def written(way, data, kind='wav', language=None, timeout=120, opener=None):
-    """The words in a clip. kind: one of TYPES. language: two letters, when the owner chose one. Raises Failed."""
+def written(way, data, kind='wav', language=None, timeout=120, opener=None, version=VERSION):
+    """The words in a clip. kind: one of TYPES. language: two letters, when the owner chose one. version: of Azure's
+    address for a deployment. Raises Failed."""
     if kind not in TYPES or not 0 < len(data) <= MOST:
         raise Failed('clip')
     edge = uuid.uuid4().hex
     fields = {'model': way.model, **({'language': language} if language else {})}
     form = ''.join(f'--{edge}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n' for name, value in fields.items())
     form += f'--{edge}\r\nContent-Disposition: form-data; name="file"; filename="clip.{kind}"\r\nContent-Type: {TYPES[kind]}\r\n\r\n'
-    call = urllib.request.Request(_address(way), data=form.encode() + data + f'\r\n--{edge}--\r\n'.encode(), headers={
+    call = urllib.request.Request(_address(way, version), data=form.encode() + data + f'\r\n--{edge}--\r\n'.encode(), headers={
         **({'Authorization': 'Bearer ' + way.key} if way.key else {}), **way.headers, 'Content-Type': 'multipart/form-data; boundary=' + edge, 'User-Agent': 'the-machine'})
     try:
         with (opener or model_key._open)(call, timeout=timeout) as response:

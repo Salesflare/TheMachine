@@ -391,9 +391,10 @@ class NotificationsApp:
                     failed = failed or not notify.active()  # at the dashboard a phone isn't woken: nothing failed
         if prefs.get('telegram') and telegram_on(self.config):
             try:
+                text, button = notify.digest_telegram(digest, dt.date.fromisoformat(day.rpartition(':')[2]), label == 'evening')
                 (telegram_send or (lambda text: telegram_request(self.config, {'action': 'send', 'channel': 'telegram', 'accountId': telegram_account(self.config),
                                                                               'target': self.config.get('telegram_owner'), 'message': recap_escape(text),
-                                                                              'presentation': {'blocks': [{'type': 'buttons', 'buttons': []}]}})))(notify.LINKS.sub('', digest['text']))
+                                                                              'presentation': {'blocks': [{'type': 'buttons', 'buttons': [button] if button else []}]}})))(text)
                 went.append('telegram')
             except (DeliveryNotSent, subprocess.TimeoutExpired, ValueError) as error:
                 failed, unsure = True, unsure or not isinstance(error, DeliveryNotSent)

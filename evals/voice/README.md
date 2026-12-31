@@ -38,3 +38,16 @@ The long recording. The two whisper models got pieces of 30 seconds at most, and
 Not measured: a real long recording, and real messages of more than one sentence (FLEURS doesn't say who speaks).
 
 Model packs with bytes changed or cut off (90 of them) ended in an error, no start or a text, never in a crash or a hang.
+
+## On a key of your own (`voice_own`), 2026-12-31
+
+24 made-up messages of three sentences (Piper, one voice per language, 3.4 minutes), through the app's own `voice_transcribe` on a desktop. No
+part was left out, and Azure was asked 24 times, so the check never had to ask again. Words wrong, a number in digits counted as wrong:
+
+| | Azure, with TinyASR as the check | TinyASR alone |
+|---|---|---|
+| English | 0 of 285 | 1 of 285 (0.4%) |
+| Dutch | 9 of 283 (3.2%) | 17 of 283 (6.0%) |
+| Middle clip, English and Dutch | 1.5 and 1.2 s | 0.3 and 0.7 s |
+
+Clear computer voices without noise, so real speech does worse: see the people above.

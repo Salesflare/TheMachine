@@ -190,6 +190,8 @@
 | `linkedin_welcome_dry_run` | off | The LinkedIn welcome runs every step but sends nothing, and logs what it would send |
 | `skill_reads` | off | [One-call reads](skills.md#one-call-reads): a skill's message searches that its runs made the same way on three to-dos that went to Done, tested on those to-dos, are made by the Machine in one call for the next run of that skill; read-only, and the run reads as usual when they don't fit |
 | `voice_tiny` | `false` | [Voice input](voice.md#the-small-model) on this Machine with TinyASR, inside The Machine's own engine, in place of faster-whisper. It downloads about 35 MB per language, and removes faster-whisper's files once it has worked 10 times |
+| `voice_own` | `false` | [Voice input](voice.md#without-openclaw-on-a-key-of-your-own), voice messages to the bot and WhatsApp voice notes without OpenClaw on a self-hosted Machine: on the Azure resource or OpenAI key of `talk_gpt_live`, else on this Machine. Azure only after your yes. A change works without a restart |
+| `voice_own_model` | `gpt-4o-transcribe` | With `voice_own`: the name of the deployment that turns sound into text on that Azure resource |
 | `voice_python` | the service's Python | The Python that makes [voice input](voice.md)'s virtualenv (3.12 or newer, with `venv`) |
 | `language` | from `locale`, else English | The dashboard's language (Settings, General) |
 | `todo_scope` | `all` | The To-dos filter the dashboard opens on: `all`, `work` or `personal` |

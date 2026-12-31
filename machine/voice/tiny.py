@@ -54,7 +54,7 @@ def program(config):
 
 
 def on(config):
-    return feature_flags.on(config, FLAG) and able(program(config))
+    return (feature_flags.on(config, FLAG) or feature_flags.voice_own(config) and FLAG not in config) and able(program(config))
 
 
 @functools.lru_cache(maxsize=4)
