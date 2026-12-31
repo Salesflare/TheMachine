@@ -374,6 +374,15 @@ def currencies(db, today):
     return {code for r in running(db, today) for c in r['row'].get('charges', ())[-1:] if (code := rates.counts_as(c['currency'], own)) and code not in SHARED} | ({own} - {''})
 
 
+def who_pays(db, who):
+    """{the id of each line, and of each half of one: who pays}, as section() has it."""
+    every = known(db)
+    of, again = {id(r['row']): r['id'] for r in every}, payers.doubles(every)
+    into = {i: of[id(row)] for i, row in again.items()}
+    out = {r['id']: who.group(r) for r in _one_each(db, every)}
+    return {**out, **{i: out[whole] for i, whole in into.items() if whole in out}}
+
+
 def _rose(view, today):
     """{'rose': 1} when the price went up lately, 2 when by enough to be news, else {}."""
     before = view.get('before') or {}
@@ -394,17 +403,18 @@ def _look(r, today):
         or bool(change and Decimal(change['price']) > Decimal(r.get('price') or 0))
 
 
-def section(db, today, limit, accounts=(), owner=''):
+def section(db, today, limit, accounts=(), owner='', seen=None, of=None):
     """{rows, n, more, groups}: the list, what matters soonest on top. groups: [{id, name, n, yearly, currency, months}] by who pays
     (payers.py), each with what it comes to a year and what was paid in each month (payers.months), in the owner's own currency;
-    there is no total over them. A row has its group in `payer`, `look` when it needs one, `varies` when no two bills are the same."""
+    there is no total over them. A row has its group in `payer`, `look` when it needs one, `varies` when no two bills are the same.
+    seen: only the rows it says yes to are listed and counted (a connected AI's access, machine/app/ai_purchases.py). of: {id: who pays} from all of them (bills.who_pays)."""
     subscriptions.ensure(db)
     who = payers.Payers(db, accounts, owner)
-    every = [r for r in known(db) if not who.own(r)]
+    every = [r for r in known(db) if not who.own(r) and (seen is None or seen(r))]
     held, paid, own, have = {}, {}, payers.home(db), rates.held(db)
     late = late_files.waiting(db)
     for r in _one_each(db, every):
-        group = who.group(r)
+        group = (of or {}).get(r['id']) or who.group(r)
         paid.setdefault(group, []).append(_after_cancel(db, r))
         if _listed(db, r, today, late):
             held.setdefault(group, []).append(r)

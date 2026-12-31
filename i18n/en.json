@@ -2487,7 +2487,7 @@
  "Email to {}": "Email to {}",
  "Email to {} ·": "Email to {} ·",
  "Email to {}: {}": "Email to {}: {}",
- "Email, chats, meeting notes and documents, read and search": "Email, chats, meeting notes and documents, read and search",
+ "Email, chats, meeting notes and documents, and what you bought and pay for, read and search": "Email, chats, meeting notes and documents, and what you bought and pay for, read and search",
  "Email: {}": "Email: {}",
  "Emailed.": "Emailed.",
  "Emails": "Emails",
@@ -4396,6 +4396,7 @@
  "Looking through the files": "Looking through the files",
  "Looking through your history…": "Looking through your history…",
  "Looking through your past month": "Looking through your past month",
+ "Looking through your purchases": "Looking through your purchases",
  "Looking up people and projects": "Looking up people and projects",
  "Looking up what the page needs…": "Looking up what the page needs…",
  "Looking up {}": "Looking up {}",
@@ -12916,6 +12917,10 @@
  },
  "{} proposed skills already wait for the owner": "{} proposed skills already wait for the owner",
  "{} proposes a plan": "{} proposes a plan",
+ "{} purchases and bills": {
+  "one": "{} purchase or bill",
+  "other": "{} purchases and bills"
+ },
  "{} ran out of memory": "{} ran out of memory",
  "{} ready": "{} ready",
  "{} ready for you": {

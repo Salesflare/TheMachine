@@ -7,7 +7,8 @@ app that holds only what this connection may see. Every read of Ask goes through
   before the search ranks or cuts (SeenStore: db.seen), and a meeting's passcode is out before anything is cut or shown to the model;
 - people, organizations and projects are those search_graph may give (App.ai_node_ok);
 - beside the messages it reads to-dos, promises, events and Graph records, as list_todos, list_promises, list_events and
-  get_graph_record give them; never what was learned about the owner, earlier results or what they bought.
+  get_graph_record give them, and what the owner bought and pays for as list_purchases gives it (Messages on); never what was learned about the owner or
+  earlier results.
 
 It never changes or sends anything: its connections to the store can't write, and no mailbox is searched live. Access is read again
 before each search and model turn. The answer is made by the owner's own model, so it counts on their plan, but not toward the
@@ -22,7 +23,7 @@ import i18n
 import timeutil
 from machine import ai_access
 from machine.ai import experience as ai_experience
-from machine.app import ai_ask, ai_message_search, ask_memory
+from machine.app import admin as app_admin, ai_ask, ai_message_search, ai_purchases, ask_memory
 from machine.app.ask_todos import DONE, standing
 from machine.app.obsidian import NOTE_KINDS
 from machine.app.search_ask import SearchAskApp, name_words
@@ -99,7 +100,7 @@ class Seen(SearchAskApp):
         self.config = {**app.config, 'accounts': [a for a in app.config.get('accounts', []) if a.get('id') in ids]}
         self.ask_chars = CHARS
         self._read = {}  # event id: whether this connection may read it
-        self.ask_blocks = {'todos': todos, 'promises': promises, 'events': events, 'records': records,
+        self.ask_blocks = {'admin': bought, 'todos': todos, 'promises': promises, 'events': events, 'records': records,
                            'meetings': ask_memory.meetings, 'documents': ask_memory.documents}
 
     def __getattr__(self, name):  # what is no part of Ask itself: the store, the model, the mailbox search
@@ -112,7 +113,7 @@ class Seen(SearchAskApp):
         return bool(row) and self.seen_node(graph.node_view(row))
 
     def admin_on(self):
-        return False
+        return bool(self._connection['messages']) and self._app.admin_on()
 
     def search_ask_accounts(self, area):  # the area is the connection's, whatever is asked for
         return [a['id'] for a in self.config['accounts']]
@@ -277,6 +278,12 @@ def events(seen, about, room):
         said = f"{e['start']} to {e['end']}" + (f', with {who(e)[:200]}' if who(e) else '') + (f", at {_plain(e['where'])[:120]}" if e.get('where') else '')
         return f'{said}: <<<{title}>>>', {'type': 'event', 'id': e['id'], 'title': title[:160], 'from': who(e)[:200], 'at': e['start'], 'line': f'{title}, {said}'}
     return _block(_best(scored, EVENTS), room, 'E', line_of)
+
+
+def bought(seen, about, room):
+    """What they bought and pay for, when the question is about that: the items list_purchases gives this connection."""
+    lines, entries = app_admin.block(seen, about, room, lambda db: ai_purchases.Seen(seen._app, db, seen._connection))
+    return ask_memory._block(lines, entries)
 
 
 def records(seen, about, room):

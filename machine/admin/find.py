@@ -7,7 +7,7 @@ import datetime as dt
 import json
 from decimal import Decimal
 
-from machine.admin import papers as admin_papers, subs
+from machine.admin import papers as admin_papers, payments, subs
 from machine.admin.checks import SHARED
 from machine.search import passages
 
@@ -35,21 +35,32 @@ def _words(row):
             'what': set(passages.stems(' '.join(f"{i['name']} {i.get('is', '')}" for i in row.get('items', ()))))}
 
 
-def by_words(db, words):
-    """The rows whose supplier, plan or items have these words, each with how many it has, by the papers' hashed words."""
+def by_words(db, words, among=None, most=None):
+    """The rows whose supplier, plan or items have these words, each with how many it has, by the papers' hashed words.
+    among: rows -> those that may be seen here, before anything is ranked or cut at `most`."""
     stems = list(dict.fromkeys(w for w in passages.stems(' '.join(words)) if len(w) > 1))[:16]
     if not stems:
         return [], False
     refs = [admin_papers.hashed(db, 'w', w) for w in stems]
     ids = [r[0] for r in db.execute('SELECT DISTINCT u.row_id FROM admin_refs r JOIN admin_papers p ON p.id=r.paper_id JOIN admin_uses u ON u.event_id=p.event_id '
-                                    'WHERE r.ref_key IN (SELECT value FROM json_each(?)) LIMIT ?', (json.dumps(refs), READ + 1))]
+                                    'WHERE r.ref_key IN (SELECT value FROM json_each(?)) LIMIT ?', (json.dumps(refs), -1 if among else (most or READ) + 1))]
+    held, capped = _cut(_rows(db, ids), among, most)
     out = []
-    for r in _rows(db, ids):
+    for r in held:
         has = _words(r['row'])
         hits = len(set(stems) & has['who']) + len(set(stems) & has['what'])
         if hits:
             out.append({**r, 'hits': hits})
-    return out, len(ids) > READ
+    return out, capped
+
+
+def _cut(held, among, most=None):
+    """(these rows, whether there are more than read): with among only those that may be seen here, the newest `most`."""
+    most = most or READ
+    if not among:
+        return held, len(held) > most
+    held = sorted(among(held), key=lambda r: _back(r['day']))
+    return held[:most], len(held) > most
 
 
 def _kind(r, kind):
@@ -60,30 +71,30 @@ def _kind(r, kind):
     return not kind or r['kind'] == kind and not r['row'].get('only_parcel')
 
 
-def search(db, bought, allowed, days=None):
+def search(db, bought, allowed, days=None, among=None):
     """(the rows a question is about, best first; their sums). allowed: the messages that may be read here, a function over
-    event ids; a row shows only when every message it rests on may be. days: (first, last) day it asks about."""
+    event ids; a row shows only when every message it rests on may be. among: in its place, rows -> those that may be
+    seen, asked before anything is ranked or cut (a connected AI's, ai_purchases.Seen). days: (first, last) day it asks about."""
     kind, words = bought.get('kind'), bought.get('words') or []
     first, last = (str(d) if d else None for d in days or (None, None))
-    found, capped = by_words(db, words) if words else ([], False)
+    found, capped = by_words(db, words, among) if words else ([], False)
     if found or words and kind != 'document':  # "my gift cards" names no shop: all of them
         best = max((r['hits'] for r in found), default=0)
         found = [r for r in found if r['hits'] >= max(1, best - 1)]
         found = [r for r in found if _kind(r, kind)] or found  # "my phone contract" bought as a purchase is still the phone
     elif kind in ('subscription', 'utility', 'document'):
-        found = _rows(db, [r[0] for r in db.execute('SELECT id FROM admin_contracts WHERE kind=? LIMIT ?', (kind, READ + 1))])
-        capped = len(found) > READ
+        found = _rows(db, [r[0] for r in db.execute('SELECT id FROM admin_contracts WHERE kind=? LIMIT ?', (kind, -1 if among else READ + 1))])
+        found, capped = _cut(found, among)
     else:
         ids = db.execute('SELECT id FROM admin_buys WHERE bought_on>=? AND bought_on<=? ORDER BY bought_on DESC LIMIT ?',
-                         ('' if kind in ('parcel', 'warranty') else first or '', last or '9999', READ + 1))
-        found = _rows(db, [r[0] for r in ids])
-        capped = len(found) > READ
+                         ('' if kind in ('parcel', 'warranty') else first or '', last or '9999', -1 if among else READ + 1))
+        found, capped = _cut(_rows(db, [r[0] for r in ids]), among)
         found = [r for r in found if _kind(r, kind)]
     if kind not in ('subscription', 'utility', 'warranty', 'parcel', 'document') and (first or last):
         found = [r for r in found if r['kind'] != 'purchase' or (first or '') <= r['day'] <= (last or '9999')]
     found = subs.once(db, found)
     # every message a row rests on, also those its own list no longer names
-    uses = {}
+    uses, allowed = {}, (lambda events: events) if among else allowed
     for r in db.execute('SELECT row_id,event_id FROM admin_uses WHERE row_id IN (SELECT value FROM json_each(?))', (json.dumps([r['id'] for r in found]),)):
         uses.setdefault(r['row_id'], set()).add(r['event_id'])
     events = set().union(*uses.values()) if uses else set()
@@ -129,7 +140,8 @@ def sums(rows, days=(None, None), capped=False):
         charges = row.get('charges', ())
         if first or last:
             for c in charges:
-                if c['currency'] and (first or '') <= c['on'] <= (last or '9999'):
+                on = payments.paid_on(c) if c.get('paid') else c['on']  # said as paid in that time
+                if c['currency'] and (first or '') <= on[:10] <= (last or '9999'):
                     add('spent' if c.get('paid') else 'billed', c['total'], c['currency'])
             out['partial'] |= bool(row.get('more') and (first or '') < charges[0]['on'])
         if row.get('canceled') or row.get('quiet'):

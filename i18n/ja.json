@@ -2430,7 +2430,7 @@
  "Email to {}": "{}宛てのメール",
  "Email to {} ·": "{}宛てのメール・",
  "Email to {}: {}": "{0}宛てのメール：{1}",
- "Email, chats, meeting notes and documents, read and search": "メール、チャット、会議メモ、ドキュメントの閲覧と検索",
+ "Email, chats, meeting notes and documents, and what you bought and pay for, read and search": "メール、チャット、会議メモ、ドキュメント、購入したものや支払っているものを読み取り・検索",
  "Email: {}": "メール：{}",
  "Emailed.": "メールを送信しました。",
  "Emails": "メール",
@@ -4296,6 +4296,7 @@
  "Looking through the files": "ファイルを検索中",
  "Looking through your history…": "履歴を確認中…",
  "Looking through your past month": "過去1か月を確認中",
+ "Looking through your purchases": "購入履歴を検索中",
  "Looking up people and projects": "人物やプロジェクトを検索中",
  "Looking up what the page needs…": "ページに必要な情報を調べています…",
  "Looking up {}": "{}を検索中",
@@ -12580,6 +12581,9 @@
  },
  "{} proposed skills already wait for the owner": "{}件の提案スキルは、すでにオーナーの対応待ちです",
  "{} proposes a plan": "{}が予定を提案しています",
+ "{} purchases and bills": {
+  "other": "購入と請求 {}件"
+ },
  "{} ran out of memory": "{}のメモリが不足しました",
  "{} ready": "{}件準備完了",
  "{} ready for you": {
