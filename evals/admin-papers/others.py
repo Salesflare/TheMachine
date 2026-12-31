@@ -105,7 +105,7 @@ def run(name, replies, out):
     fence.close()
     import datetime as dt
     import machine.main as machine_main
-    from machine.admin import rows
+    from machine.admin import papers, rows
     from machine.app import admin as app_admin
     from machine.help import chat as help_chat
     from machine.store import first_look
@@ -142,7 +142,9 @@ def run(name, replies, out):
     for _ in range(60):
         app.admin_at = -10 ** 9
         with store.connect() as db:
-            db.execute("DELETE FROM admin_state WHERE name IN ('rest','calls','asks')") if db.execute("SELECT 1 FROM sqlite_master WHERE name='admin_state'").fetchone() else None
+            papers.ensure(db)
+            for held in ('rest', 'calls', 'asks'):
+                papers.forget(db, held)
         if app.admin_step():
             app._admin_thread.join()
         if ask:

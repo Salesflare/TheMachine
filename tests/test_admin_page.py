@@ -166,7 +166,7 @@ class Page(unittest.TestCase):
             self.assertEqual(page.files(db, self.buys()[0]['id']), {event: [{'name': 'factuur.pdf'}]})
 
     def test_how_far_the_first_reading_came(self):
-        self.assertEqual(self.ask()['reading'], {})
+        self.assertEqual(self.ask()['reading'], {'starts': True})
         with self.store.connect() as db:
             papers.state(db, 'top', '50'), papers.state(db, 'bottom', '20'), papers.state(db, 'began', test_admin.NOW)
             db.execute("INSERT INTO admin_queue(event_id,occurred_at,since,sure) VALUES(1,'2026-06-09T10:00:00+00:00','x',1)")
