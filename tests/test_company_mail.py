@@ -6,6 +6,8 @@ import datetime as dt
 import json
 import random
 import re
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -285,9 +287,43 @@ class LinesBehindTheList(unittest.TestCase):
             fleet = mock.Mock()
         asked = []
         with mock.patch('machine.app.status.aside', lambda write, what, once=True: asked.append((write, what, once))):
-            App.__new__(App).brief_later()
+            app = App.__new__(App)
+            app._brief_looked = True  # since the start
+            app.brief_later()
         self.assertEqual(asked, [(App.fleet.brief_shown_again, 'brief lines', False)])
         App.fleet.brief_shown_again.assert_not_called()
+
+    def test_the_first_look_since_the_start_holds_nobody_up(self):
+        going, looks = threading.Event(), []
+        self.addCleanup(going.set)
+
+        class App(StatusApp):
+            fleet = mock.Mock(brief_shown_again=lambda: looks.append(threading.current_thread().name) or going.wait(20))
+        App.__new__(App).brief_later()  # no request on this thread, as in the start's own list: back at once
+        for _ in range(200):
+            if looks:
+                break
+            time.sleep(.01)
+        self.assertEqual(looks, ['brief-lines'])
+
+    def test_a_look_asked_for_during_another_is_made_after_it_not_beside_it(self):
+        self.tell(fixture.PAT)
+        self.shown()
+        looks, plain = [], self.fleet._brief_look
+
+        def look():
+            looks.append(1)
+            if len(looks) == 1:
+                other = threading.Thread(target=self.fleet.brief_shown_again)
+                other.start()
+                other.join(20)
+                self.assertFalse(other.is_alive())
+                self.assertEqual(len(looks), 1)
+            plain()
+        with mock.patch.object(self.fleet, '_brief_look', look):
+            self.fleet.brief_shown_again()
+        self.assertEqual(len(looks), 2)
+        self.assertEqual(self.shown(), self.shown(kept=False))
 
 
 if __name__ == '__main__':
