@@ -19,6 +19,9 @@ Which: an email whose kept attachment list (metadata attachments, machine/source
 file. New mail first (from the newest id up), then older mail a window at a time down (attachment_scan). Mail kept
 before that list was kept is not read: nothing says it has a file.
 
+Once more: when the PDF reader learns to read more kinds (READER), the emails of the last AGAIN_DAYS with a PDF that gave no
+text are read again, once, newest first, only while no other email waits (read_again), and only with the setting `pdf_again`.
+
 Once a file: the same file (its name, size and type, keyed-hashed under message protection) in many emails of one
 mailbox is read and kept once, under the newest email that has it (held=1); the others note it (held=0). When the
 holder goes, the others are read again and the next one holds it (the trigger below).
@@ -41,6 +44,7 @@ import zipfile
 from pathlib import Path
 from xml.parsers import expat
 
+from machine import feature_flags
 from machine.search import passages
 import timeutil
 from machine import ai_text, kinds, write_turns
@@ -65,7 +69,11 @@ APART_MEMORY = 512 * 1024 * 1024  # and its memory (address space)
 READS = 3               # emails read in one step
 DOWNLOADS = 4           # files fetched in one step
 SECONDS = 30            # one step's time
+COUNT_PAUSE = .05       # seconds between two reads of a count
 WINDOW = 2_000          # event ids looked at in one scan, each way
+READER = 2              # one more when machine/file_text.py reads kinds of PDF it couldn't before: those files are read once more
+AGAIN_DAYS = 548        # and how far back
+AGAIN = 'pdf_again'     # the setting that lets it (machine/feature_flags.py), off by default: again_counts says beforehand what it comes to
 SCANS = 10              # scans in one step while none finds an email with files
 ERROR_REST = 3_600      # seconds a mailbox rests after a failed read (not a 429: that rests all history work)
 SCOPE = 'https://www.googleapis.com/auth/gmail.readonly'
@@ -424,6 +432,77 @@ def ask_for(db, event_id, account_id):
     return True
 
 
+def ask_again(db, event_id, account_id):
+    """In a write transaction: an email's files are read again, whatever is kept of them; that stays until the new text is there."""
+    db.execute("INSERT OR IGNORE INTO attachment_files(event_id,account_id,digest,held) VALUES(?,?,'',NULL)", (event_id, account_id))
+
+
+def read_again(db, accounts):
+    """In a write transaction: queue, of the next WINDOW ids down, the emails with a PDF and a file nothing was kept of. Those had no text the reader of
+    then could read. Its own mark says how far it is, at 0 it is done: once for each READER. (how many it queued, whether it looked at any ids)."""
+    high = _again_from(db)
+    low = max(0, high - WINDOW)
+    found = _no_text(db, accounts, low, high)
+    for event, account, _, _ in found:
+        ask_again(db, event, account)
+    db.execute('INSERT INTO attachment_scan(name,id) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET id=excluded.id', (f'reader {READER}', low))
+    return len(found), high > 0
+
+
+def _again_from(db):
+    """The id read_again goes on down from: at first the newest one there was when this reader came (scan)."""
+    mark = db.execute('SELECT id FROM attachment_scan WHERE name=?', (f'reader {READER}',)).fetchone()
+    return mark[0] if mark else db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
+
+
+def _no_text(db, accounts, low, high):
+    """[(event, account, its files read at most, those kept)] of the emails among these ids with a PDF and a file nothing was kept of."""
+    after, out = (timeutil.clock() - dt.timedelta(days=AGAIN_DAYS)).isoformat(), []
+    kept = dict(db.execute('SELECT event_id,count(*) FROM attachment_files WHERE event_id>? AND event_id<=? GROUP BY event_id', (low, high)).fetchall())
+    for r in db.execute('SELECT id,account_id,occurred_at,metadata FROM events WHERE id>? AND id<=? AND kind IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=?',
+                        (low, high, json.dumps(KINDS), after)).fetchall():
+        if r['account_id'] in accounts and _recent(accounts[r['account_id']], r['occurred_at']) and kept.get(r['id'], 0) < _unread(r['metadata']):
+            out.append((r['id'], r['account_id'], _unread(r['metadata']), kept.get(r['id'], 0)))
+    return out
+
+
+def again_counts(app):
+    """What read_again would read, and Admin's part of it (machine/admin/late_files.py), before the setting is on: numbers only, no write, no mail call. A
+    read of its own for each WINDOW ids, with a pause between, so nothing waits for it."""
+    from machine.admin import late_files, papers  # noqa: PLC0415 - Admin reads this module
+    accounts = {a['id']: a for a in mail_accounts(app.config)}
+    out = {'emails': 0, 'files': 0, 'with_a_file_kept': 0}
+    with app.store.connect() as db:
+        high = _again_from(db)
+    while high > 0:
+        with app.store.connect() as db:
+            for _, _, files, kept in _no_text(db, accounts, max(0, high - WINDOW), high):
+                out['emails'] += 1
+                out['files'] += files
+                out['with_a_file_kept'] += bool(kept)
+        high -= WINDOW
+        time.sleep(COUNT_PAUSE)
+    steps = max(-(-out['emails'] // READS), -(-out['files'] // DOWNLOADS))
+    out.update(mail_calls_at_most=out['emails'] + out['files'] + steps, steps=steps, model_tokens=0)
+    with app.store.connect() as db:
+        found = late_files.unsaid(db)
+        used = int((papers.state(db, 'all') or '0 0').split()[1])
+    chosen = found[:late_files.MOST]
+    out['admin'] = {'emails_without_an_amount': len(found), 'read_again': len(chosen), 'mail_calls_at_most': sum(1 + files for _, _, files in chosen),
+                    'model_tokens_at_most': len(chosen) * late_files.TOKENS, 'model_tokens_used': used, 'model_tokens_most': papers.TOKENS_ALL}
+    return out
+
+
+def _unread(metadata):
+    """How many files of an email with a PDF are read at most, by its kept list; 0 without a PDF."""
+    try:
+        meta = json.loads(metadata or '{}') if not isinstance(metadata, dict) else metadata
+    except (TypeError, ValueError):
+        return 0
+    found = [t for a in (meta.get('attachments') if isinstance(meta, dict) else None) or () if isinstance(a, dict) and (t := type_of(a.get('name')))]
+    return min(FILES, len(found)) if 'pdf' in found else 0
+
+
 def scan(db, accounts):
     """Queue the emails with a file this reads, among the ids not looked at yet: newer ones first (above 'top'), then a
     window of older ones (below 'bottom'). accounts: {id: account}; an Outlook or IMAP email only within too_old.
@@ -433,6 +512,8 @@ def scan(db, accounts):
     top, bottom = marks.get('top'), marks.get('bottom')
     if top is None:
         top = bottom = newest
+    if f'reader {READER}' not in marks:  # what was read before this reader came; nothing on a Machine that begins with it
+        db.execute('INSERT INTO attachment_scan(name,id) VALUES(?,?)', (f'reader {READER}', newest if 'top' in marks else 0))
     spans = []
     if newest > top:
         spans.append((top, min(newest, top + WINDOW)))
@@ -484,7 +565,7 @@ def index_email(app, account, event_id, budget):
         row = db.execute('SELECT source_id,title,deleted,occurred_at FROM events WHERE id=?', (event_id,)).fetchone()
     if not row or row['deleted'] or not row['source_id'] or not _recent(account, row['occurred_at']):
         with store.connect() as db:
-            db.execute('DELETE FROM attachment_files WHERE event_id=?', (event_id,))
+            db.execute('DELETE FROM attachment_files WHERE event_id=? AND held IS NULL', (event_id,))  # what is kept of it goes with the email
         return
     try:
         message = gog_read(app.config, account, 'gmail', 'v1', 'gmail.users.messages.get',
@@ -552,10 +633,20 @@ def step(app, seconds=SECONDS):
             queued, looked = scan(db, accounts)
         scans += 1
     resting = app.__dict__.setdefault('attachments_resting', {})
+    def waits(db):
+        return db.execute("SELECT DISTINCT event_id,account_id FROM attachment_files WHERE held IS NULL AND account_id IN (SELECT value FROM json_each(?)) "
+                          'ORDER BY event_id DESC LIMIT ?', (json.dumps(list(ready)), READS)).fetchall() if ready else []
     with app.store.connect() as db:
         ready = [i for i in accounts if resting.get(i, 0) < started and history.first_import_done(db, i) and app.mail_spacing_resting(i)]
-        waiting = db.execute("SELECT DISTINCT event_id,account_id FROM attachment_files WHERE held IS NULL AND account_id IN (SELECT value FROM json_each(?)) "
-                             'ORDER BY event_id DESC LIMIT ?', (json.dumps(list(ready)), READS)).fetchall() if ready else []
+        waiting = waits(db)
+    while feature_flags.on(app.config, AGAIN) and ready and not waiting and not looked and scans < SCANS:  # all mail was looked at and none waits
+        with app.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            queued, more = read_again(db, accounts)
+            waiting = waits(db)
+        scans += 1
+        if not more:
+            break
     budget, checked, done = {'files': DOWNLOADS}, set(), 0
     for r in waiting:
         account = accounts[r['account_id']]
@@ -622,13 +713,13 @@ def prep_lines(app, suggestion_id):
             return ''  # several companies or none known: no guess
         side = 'personal' if area == todo_areas.PERSONAL else 'work'
         areas = {a['id']: todo_areas.area_of_account(a) for a in configured if a.get('id')}
-        accounts = sorted({str(a) for a in json.loads(row['account_ids'] or '[]')})
+        accounts = mine = sorted({str(a) for a in json.loads(row['account_ids'] or '[]')})
         own = [int(i) for i in json.loads(row['event_ids'] or '[]')]
         newest = db.execute('SELECT title,body FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
                             'ORDER BY occurred_at DESC LIMIT 5', (json.dumps(own),)).fetchall() if own else []
         titles = [r['title'] for r in newest]
-        if app.config.get('related_area'):  # every mailbox of the area, and the words of the newest message (related_lines)
-            accounts = sorted(i for i, a in areas.items() if a == area)
+        if feature_flags.on(app.config, 'related_area'):  # every mailbox of the area, and the words of the newest message (related_lines)
+            accounts = sorted({*mine, *(i for i, a in areas.items() if a == area)})
             query = related_query(row['title'], [*titles, *(r['body'] for r in newest[:1])], RELATED_ASKED)
         else:
             query = related_query(row['title'], titles)
@@ -639,8 +730,8 @@ def prep_lines(app, suggestion_id):
     with app.store.connect() as db:
         verdict = knowledge.held_check(db, side).verdict
         # an email's area is its mailbox's, unless its thread was judged the owner's own life (then Personal)
-        wide = app.config.get('related_area')  # then only this area's own mailboxes, and through the gate of related_lines
-        rows = {i: r for i, r in rows.items() if areas.get(r['account_id']) == area or (not wide and side == 'personal' and verdict(r) == 'personal')}
+        wide = feature_flags.on(app.config, 'related_area')  # then through the gate of related_lines; another area's mailbox only when the to-do is from there
+        rows = {i: r for i, r in rows.items() if areas.get(r['account_id']) == area or (r['account_id'] in mine and side == 'personal' and verdict(r) == 'personal')}
         if wide:
             check = event_store.start_check(db, app.config, side, suggestion_id)
             rows = {i: r for i, r in rows.items() if not check(r)}

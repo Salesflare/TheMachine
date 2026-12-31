@@ -19,7 +19,7 @@ OpenClaw main agent, isolated review turns started by the service → to-dos
 Telegram bot (via OpenClaw) ⇄ owner decisions ⇄ dashboard on your tailnet · `assistant` CLI
                 │
                 ▼
-Do it → one model turn when it is a plain reply with everything at hand (`one_turn_replies`, off by default; with `one_turn_lookups` also after a few fixed lookups and a second turn; with `draft_on_open` that turn already runs when the owner opens the to-do; with `one_turn_changes` a Change of a drafted message is one turn too), else an isolated preparation turn of the same agent → result, draft + Send, or blocker
+A draft made ahead → one model turn when it is a plain reply with everything at hand (`one_turn_replies`, off by default; with `one_turn_lookups` also after a few fixed lookups and a second turn; with `draft_on_open` when the owner opens the to-do). Do it, a Change and any other draft → an isolated preparation turn of the same agent → result, draft + Send, or blocker
 ```
 
 | Path | Role |
@@ -300,6 +300,9 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   up to 20 signals already saved, without waiting for the rest of the import or for hosted reviews to turn on.
   The worker claims the run in SQLite before starting it; live sync keeps writing and history still waits.
   The dashboard keeps the first look visible when the live view sees the end before the full status has the summary.
+  An ending without a to-do offers a question about someone the reviewer read as a person (`machine/app/first_ask.py`:
+  "Ask what Lena said last week", per view, no model call until it is pressed). The first to-do that
+  comes later gets one notification without a sound (`machine/delivery/first_todo.py`), under the usual settings and hours.
   A first look that read the week and has fewer than 3 to-dos goes on at once, once, with the look back
   (`machine/store/look_back.py`): the past 30 days of mail are read ahead of the ordinary history (`App.history_month`: at
   most 200 messages or a minute, newest first, without Gmail's promotions, social and forums, and nothing more after a 429),

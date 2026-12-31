@@ -41,6 +41,7 @@ KINDS = ('js', 'css', 'html')
 LAZY = {
     'newtodo': ('new-todo-dialog.js', 'shell-speed.js'),  # shell-speed.js: first in line, so it runs soon after the page is quiet
     'touch': ('shell-touch.css', 'shell-touch.js'),  # 44px to press on a touch screen; early, so it's in before a chat opens; and the mascot's blink and small moves
+    'assist': ('assist.js',),  # the Android app's assistant gesture and its row in Settings
     'omarchy': ('settings-omarchy.js',),  # on Omarchy only; a page that follows its theme starts in the colors it kept
     'palette': ('shell-palette.js',),
     'palacts': ('shell-palette-actions.js',),  # the palette's actions without a key; loaded with it (lazyPeer)
@@ -252,7 +253,8 @@ LAZY_WITH = {
     '': ('talk', 'voice', 'followups', 'settings', 'help', 'sentwhere'),  # sentwhere: only a to-do it marked itself (went)
     'settings': ('support',), 'help': ('support',),  # both come with it (lazyPeer)
     # drawn or opened only by that part
-    'mainchat': ('sendcancel',),  # chatSendLine once chatSendOn says so
+    'moods': ('talk',), 'atwork': ('talk',),  # only while a call is on
+    'mainchat': ('sendcancel', 'talk'),  # chatSendLine once chatSendOn says so; Talk's names while the voice is on, or once its part is in
     'admin': ('adminadd',), 'adminadd': ('admin',),  # puAdd only once Add a purchase is open
     'aiedit': ('settings',), 'aitools': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'inboxclean': ('routinetodos', 'routines', 'emailframe', 'mailtext', 'mailhtml'), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks', 'graph'),

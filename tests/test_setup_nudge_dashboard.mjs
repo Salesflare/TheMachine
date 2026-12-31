@@ -75,7 +75,7 @@ try{
    ending={at:hoursAgo(2),days:7,kinds:{email:42},read:{people:12,newsletters:22,notifications:8},todos:1,acted:true,next:['calendar'],connect:[{service:'slack',label:'Slack'}]};
    const {context,page}=await open({width,height,scheme},'.first-look-end');
    const e=await page.evaluate(()=>({line:document.querySelector('.first-look-end .fl-read')?.innerText,next:[...document.querySelectorAll('.first-look-end .fl-next button')].map(b=>b.innerText)}));
-   assert.match(e.line,/^Read 42\semails from the past week/);assert.deepEqual(e.next,['Connect Slack','Connect your calendar']);
+   assert.match(e.line,/^Read 42\semails and found 1 to-do\.$/);assert.deepEqual(e.next,['Connect Slack','Connect your calendar']);
    assert.equal(await page.locator('#setup-card [data-setup-go^="hint-nudge"]').count(),0);
    await shot(page,`first-look-one-todo-${width}-${scheme}`);await context.close()}
  }

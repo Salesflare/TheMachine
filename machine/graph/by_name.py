@@ -1,4 +1,4 @@
-"""What speaks against one name being one person (feature flag careful_names, off by default; docs/intelligence.md, Same person?).
+"""What speaks against one name being one person (feature flag careful_names; docs/intelligence.md, Same person?).
 
 A build joins two identities of one full name on one message, in one conversation or on two channels (machine/graph/join_keys.py).
 With the flag on, it first asks here:

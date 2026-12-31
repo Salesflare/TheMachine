@@ -118,18 +118,6 @@ try{
   await d.locator('[data-mi-close]').first().click();await d.waitFor({state:'hidden'});
   await context.close();
  }
- {// while the first look waits (the setup to-do hides then): one quiet, optional button, gone once something is imported
-  reset();todos=false;live={runs:[],queue:null,first_look:{state:'waiting',why:'settling',days:7,waiting:30}};
-  const context=await browser.newContext({viewport:{width:390,height:844}}),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('http://127.0.0.1:'+server.address().port+'/#todos');
-  const w=page.locator('#suggestions .first-look-empty .fl-import');await w.waitFor();
-  assert.equal(await w.locator('span').textContent(),'While you wait');
-  const b=w.getByRole('button',{name:'Import what another AI knows'});
-  assert.equal(await b.evaluate(e=>e.className),'');  // the dashboard's plain (outlined) button, not a quiet text link
-  assert.equal(await page.locator('#setup-card .setup-row').count(),0);
-  await b.click();await page.locator('#memory-import #mi-text').waitFor();
-  await context.close();
- }
  {// a new Machine without facts: What I've learned shows for its Import alone
   reset();facts=[];const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port+'/#learning=learned');await navClick(page.locator('[data-tab="feedback"]').first());

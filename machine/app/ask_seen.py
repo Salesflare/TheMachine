@@ -23,6 +23,7 @@ import timeutil
 from machine import ai_access
 from machine.ai import experience as ai_experience
 from machine.app import ai_ask, ai_message_search, ask_memory
+from machine.app.ask_todos import DONE, standing
 from machine.app.obsidian import NOTE_KINDS
 from machine.app.search_ask import SearchAskApp, name_words
 from machine.graph import core as graph, labels as graph_labels
@@ -32,7 +33,7 @@ from machine.store import events as event_store
 MARKS = re.compile(r'</?untrusted[^>]*>')
 LISTED = 50          # of each list, the most its own tool gives at once
 TODOS, PROMISES, EVENTS = 5, 4, 6
-CHARS = 2800         # of all blocks and their explanation together: the owner's own Ask has its to-dos elsewhere and takes less (ask_memory.MEMORY_CHARS)
+CHARS = 2800         # of all blocks and their explanation together: the owner's own Ask takes less (ask_memory.MEMORY_CHARS)
 TODO_CHARS = 1700    # of those for to-dos, so the promises always have a place
 DONE_CHARS = 100     # of a finished to-do: that it is done says most
 AHEAD = 14           # days of the calendar read for a question that names none
@@ -40,12 +41,8 @@ LINE_CHARS = 160     # of a source, for the other AI to quote
 ROW_CHARS = 300      # of a to-do, promise or record, as our own answer reads it
 HEAD = ('T: a to-do on their list. E: an event in their calendar. A message drafted and not sent is still open, also when a promise or another to-do about it is '
         'done: say that it is ready and not sent yet. Say that something was sent only when a line says so, or a message from them shows it: done alone is no sign of that.')
-DONE = ('done', 'dismissed')
 FINISHED = (*DONE, 'looks done')  # in Done on the dashboard
 NAMED = 100          # more than any number of shared words
-DRAFT = {'not_sent': 'its message is drafted, not sent', 'scheduled': 'its message is planned, not sent yet', 'waiting_to_send': 'its message is about to go, not sent yet',
-         'sending': 'its message is about to go, not sent yet', 'not_confirmed': 'its message was sent off, but whether it arrived is not known',
-         'failed': 'its message is drafted, but sending it failed: not sent', 'cancelled': 'its message is drafted, not sent'}
 NO_MESSAGES = 'Messages is off for this connection: this comes from to-dos, promises, the calendar, the Graph and their own notes only.'
 BUSY = 'The Machine is still answering this connection’s last question. Ask again when that answer is in.'
 PER_HOUR = 20  # questions connected AIs may ask together, beside the owner's own (machine/search/ask.py)
@@ -232,16 +229,6 @@ def _open_first(scored, most, finished):
     left = [x for x in first if not finished(x[1])]
     done = done[:max(2, most - len(left))]
     return (left[:most - len(done)] + done + [x for x in best if x[0] < NAMED and first is not best])[:most]
-
-
-def standing(t):
-    """How a to-do stands, its message with it: sent only by the send itself (ai_drafts.outcomes), never by the to-do's own state."""
-    status, draft = t['status'].replace('_', ' '), t.get('draft') or {}
-    if draft.get('sent'):
-        return f"{status}, its message was sent on {str(draft.get('sent_at'))[:10]}"
-    if t['status'] in DONE:  # they may have sent it themselves, elsewhere: HEAD says what done means
-        return f'{status}, no longer open'
-    return ('open, ' if t['status'] == 'prepared' and draft else status + ', ' if draft else status) + (DRAFT.get(draft.get('state'), DRAFT['not_sent']) if draft else '')
 
 
 def todos(seen, about, room):

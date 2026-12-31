@@ -360,6 +360,10 @@ async () => {
     const mine = [...card.querySelectorAll('p, span, strong')].filter(n => !n.children.length).map(n => flat(n.textContent)).filter(Boolean);
     const text = flat(name ? pieces(card).replaceAll(name, ' ') : pieces(card)).toLocaleLowerCase(lang);  // someone's name is never a day
     let day = says(text, 0) ? 0 : says(text, -1) ? -1 : null;
+    if (day === null) {  // the word glued to another one, as the real page has it: a long one can't be part of something else by chance
+      const raw = flat(name ? card.textContent.replaceAll(name, ' ') : card.textContent).toLocaleLowerCase(lang), glued = n => (words[n] || '').length > 4 && raw.includes(words[n]);
+      day = glued(-1) ? -1 : glued(0) ? 0 : null;
+    }
     if (day === null) {  // or the list is under a heading that says it
       let list = card.closest('[role="list"], ul'), before = null;
       for (let n = list; n && n !== main && !before; n = n.parentElement) before = n.previousElementSibling;

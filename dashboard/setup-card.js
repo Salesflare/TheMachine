@@ -18,8 +18,9 @@ const SETUP_MAX=5;
 const SETUP_DAY=864e5;
 // the folded line opened with a tap, until the next load
 let setupOpen=false;
-// Past the first day with to-dos: one line (the Machine always says since when; without it, the full card)
-const setupQuiet=s=>{const at=Date.parse(s?.since||'');return at>0&&at<=Date.now()-SETUP_DAY};
+// Past the first day with to-dos: one line (the Machine always says since when; without it, the full card). Also after a
+// first look that found none, until the first to-do: the list's own next step leads then
+const setupQuiet=s=>{if(state?.first_look_done?.todos===0)return true;const at=Date.parse(s?.since||'');return at>0&&at<=Date.now()-SETUP_DAY};
 // Each row's icon starts its strokes on the title's left edge (x=1, the stroke's half in), so it stands left in its box
 const SETUP_ICON={
  calendar:'<rect x="1" y="5" width="17" height="15" rx="2"/><path d="M1 10h17M5.5 3v4M13.5 3v4"/>',
@@ -171,7 +172,7 @@ async function setupClick(e){const b=e.target.closest('button');if(!b)return;con
  b.disabled=true;
  try{if(step==='push')await pushEnable();else if(step==='install')await appInstall()}
  finally{b.disabled=false;setupRender()}}
-// Import from another AI (learning-import.js, a lazy part): from the setup row, the first look's quiet button and
+// Import from another AI (learning-import.js, a lazy part): from the setup row and
 // Learning, each a [data-memory-import] button. Not in a frame or the site's demo.
 function memoryImportOpen(){if(DEV.framed||state?.setup_card?.demo)return;lazyRun('memimport',()=>memoryImportShow())}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-memory-import]');if(!b)return;e.preventDefault();memoryImportOpen()});

@@ -314,6 +314,20 @@ The Machine keeps each call once (its id is the phone, the call id and its time)
 backed by https://themachine.computer/crm. Data safety adds "Calls and messages: Call logs" (collected, optional, App
 functionality). READ_SMS has no CRM exception, and texts already come in through their notifications.
 
+## The assistant gesture (Android)
+
+`AssistActivity` answers Android's `ACTION_ASSIST`, which puts the app in the phone's list of digital assistant apps
+(role `android.app.role.ASSISTANT`); the icon's **Talk** shortcut opens it too. It shows nothing: a locked phone is
+unlocked first, then `MainActivity` opens and the page's `machineAssist` (`dashboard/assist.js`) starts Talk, or New
+to-do with the microphone where Talk isn't ready. Back from there leaves the app (`machineAssistBack`). There is no voice
+interaction service, so no screen contents are asked for, and what Android sends along is not read.
+With the role Android also gives the call log's permission (and takes it back with the role). That sends nothing: calls
+go only with the owner's own yes (`CallLogReader.on`).
+
+Android never lets an app ask for this role: `machinePhone.assistant(true)` opens Android's own page, and Settings' row
+(flag `android_assistant`) says whether it is ours. The activity is always on, whatever the flag says: Android takes the
+role from an app whose activity is switched off, so the owner would silently lose their choice.
+
 ## Record meeting (Android)
 
 **+** → **Record meeting** in the Android dashboard, the launcher shortcut, the Quick Settings tile (`RecordTile`, on while it

@@ -5,6 +5,7 @@ import hashlib
 import json
 import logging
 import threading
+import time
 
 from machine import model_reply
 from machine.app.action_runs import active_work
@@ -15,6 +16,7 @@ from timeutil import clock, local_tz
 
 KEYS = {'messages': learn_older.STATE, 'ai-chats': learn_ai_chats.KEY}  # `--source`
 LOG = logging.getLogger('personal-assistant')
+SPACED_WAIT_SECONDS = 1800  # after this long waiting for room between other background turns, it goes anyway (within the budget): by day a review starts every ten minutes
 REFUSED = ('plan_limit', 'signed_out', 'refused')  # help_chat.Unavailable's reasons that end it: asking again changes nothing
 
 
@@ -64,8 +66,12 @@ class LearnOlderApp:
             key = next((k for k in KEYS.values() if learn_older.due(learn_older.state(db, k))), None)
             if not key or self.learn_older_waits(db):
                 return False
-        if self.limit_fallback() or self.background_pause(job='learn-older') or not self.background_spaced():
+        if self.limit_fallback() or self.background_pause(job='learn-older'):
             return False
+        waiting = self.__dict__.setdefault('learn_older_waiting', time.monotonic())
+        if not self.background_spaced() and time.monotonic() - waiting < SPACED_WAIT_SECONDS:
+            return False
+        self.__dict__.pop('learn_older_waiting', None)
         self.background_started()
         self.history_notes_thread = threading.Thread(target=self.learn_older_run, args=(helpers, key), daemon=True, name='learn-older')
         self.history_notes_thread.start()

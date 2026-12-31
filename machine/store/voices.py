@@ -172,12 +172,12 @@ def own_predicate(kind, owner_slack_ids=()):
     return "json_extract(metadata,'$.from_me')=1", []
 
 
-# The owner's own messages of a kind, newest first: all, and those of some accounts; and which of some messages are theirs
+# The owner's own messages of a kind, newest first: all, and those of some accounts; and which of some messages are theirs (+: by their ids, not by all of the kind)
 _OWN = {kind: 'SELECT id,source_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND kind=? AND ('
               f'{own_predicate(kind)[0]}) ORDER BY occurred_at DESC,id DESC LIMIT ?' for kind in EVENT_CHANNELS}
 _OWN_OF = {kind: 'SELECT id,account_id,source_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND kind=? AND ('
                  f'{own_predicate(kind)[0]}) AND account_id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC LIMIT ?' for kind in EVENT_CHANNELS}
-_OWN_AMONG = {kind: f'SELECT id FROM events WHERE deleted=0 AND kind=? AND ({own_predicate(kind)[0]}) AND id IN (SELECT value FROM json_each(?))' for kind in EVENT_CHANNELS}
+_OWN_AMONG = {kind: f'SELECT id FROM events WHERE deleted=0 AND +kind=? AND ({own_predicate(kind)[0]}) AND id IN (SELECT value FROM json_each(?))' for kind in EVENT_CHANNELS}
 
 
 def own_text(body):
@@ -278,23 +278,6 @@ def card_channels(db, suggestion_id):
     return list(dict.fromkeys(kinds)), events + [{'kind': DRAFT_EVENT_KINDS[a['kind']], 'account_id': a.get('account_id'),
                                                  'metadata': {k: a[k] for k in ('thread_id', 'chat_id', 'conversation_id', 'channel_id') if a.get(k)}}
                                                 for a in drafts]
-
-
-LESSON_PENDING = 'one-turn'  # note_kinds.source while what a Change done in one turn teaches isn't kept yet (machine/app/one_turn_change.py)
-
-
-def lesson_pending(db, decision_id, suggestion_id, kind):
-    """The note's kind, with what it teaches still to be kept."""
-    db.execute('INSERT OR IGNORE INTO note_kinds VALUES(?,?,?,?,?)', (decision_id, suggestion_id, kind, LESSON_PENDING, now()))
-
-
-def lesson_settled(db, decision_id):
-    db.execute("UPDATE note_kinds SET source='assistant' WHERE decision_id=? AND source=?", (decision_id, LESSON_PENDING))
-
-
-def lesson_dropped(db, decision_id):
-    """The one turn saved nothing: the full run tags the note itself."""
-    db.execute('DELETE FROM note_kinds WHERE decision_id=? AND source=?', (decision_id, LESSON_PENDING))
 
 
 def tag_note(db, suggestion_id, kind, source='assistant'):
@@ -597,6 +580,19 @@ class VoicesStore:
 
     def card_channels(self, suggestion_id, db):
         return card_channels(db, suggestion_id)
+
+    def own_recent_texts(self, newest=500, days=60):
+        """What the owner wrote among each account's newest messages, without what it quotes: a small look, however much there is."""
+        ids, since, texts = sorted(self.owner_user_ids), (dt.datetime.fromisoformat(now()) - dt.timedelta(days=days)).isoformat(), []
+        with self.connect() as db:
+            for account in self.accounts:
+                rows = db.execute('SELECT id,kind FROM events WHERE account_id=? AND occurred_at>? AND deleted=0 ORDER BY occurred_at DESC LIMIT ?',
+                                  (account['id'], since, newest)).fetchall()
+                for kind in {row['kind'] for row in rows} & set(EVENT_CHANNELS):
+                    among = json.dumps([row['id'] for row in rows if row['kind'] == kind])
+                    own = [r[0] for r in db.execute(_OWN_AMONG[kind], (kind, *own_predicate(kind, ids)[1], among))]
+                    texts += [own_text(r['body']) for r in db.execute('SELECT body FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(own),))]
+        return texts
 
     def card_own_messages(self, suggestion_id, scan):
         """The owner's own recent messages (up to scan, newest first) on the card's channel and accounts, with what

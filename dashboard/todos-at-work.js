@@ -9,11 +9,11 @@ function atWorkLook(){const on=!!state?.robot_at_work,now=on?new Set(document.qu
  for(const x of atWork.watch)if(!now.has(x)){atWorkIO.unobserve(x);atWork.watch.delete(x);atWork.seen.delete(x)}
  for(const x of now)if(!atWork.watch.has(x)){atWork.watch.add(x);atWorkIO.observe(x)}
  if(!on)atWork.root.classList.remove('aw-on');
- else if(!atWork.small&&document.querySelector('.prep-main')){atWork.small=true;atWorkLoad(['think-s','read-s','type-s']).then(()=>atWork.small='in',()=>{atWork.small=false})}
+ else if(!atWork.small&&document.querySelector('.prep-main,#main-chat .chat-log')){atWork.small=true;atWorkLoad(['think-s','read-s','type-s']).then(()=>atWork.small='in',()=>{atWork.small=false})}
  if(on&&atWork.small==='in')atWork.root.classList.add('aw-on');
  if(typeof talk!=='undefined'&&talk?.main&&!document.hidden)atWorkTalk();atWorkGo()}
 // With robot_moods, todos-moods.js draws Talk's robot instead. In Talk he shows while the to-do it is about runs, or one it asked for just now (talkMachine), with that run's step
-function atWorkTalk(){if(state?.robot_moods){$('.aw-talk')?.remove();return}const sec=$('#talk-view');if(!sec?.firstElementChild)return;const v=talk;let box=sec.querySelector('.aw-talk');
+function atWorkTalk(){if(state?.robot_moods||state?.main_chat){$('.aw-talk')?.remove();return}const sec=$('#talk-view');if(!sec?.firstElementChild)return;const v=talk;let box=sec.querySelector('.aw-talk');
  const runs=x=>['starting','running'].includes(x?.preparation_status),all=state?.suggestions||[],made=talkLog.filter(x=>x.made).map(x=>x.made);
  const s=!sec.hidden&&state?.robot_at_work&&v?.main&&v.state==='live'&&(all.find(x=>x.id===v.sid&&runs(x))||all.find(x=>made.includes(x.id)&&runs(x)));
  if(!s){box?.remove();return}
@@ -23,4 +23,4 @@ function atWorkTalk(){if(state?.robot_moods){$('.aw-talk')?.remove();return}cons
  if(box?.dataset.id!==s.id){box?.remove();box=document.createElement('div');box.className='aw-talk';box.dataset.id=s.id;setHTML(box,html`<div class="aw-robot" aria-hidden="true"></div><ul class="steps" data-steps="${s.id}" aria-live="polite"></ul>`);log.after(box);if(end)log.scrollTop=log.scrollHeight}
  putIfChanged(box.querySelector('.steps'),htmlNodes(stepItems(steps.get(s.id))))}
 document.addEventListener('visibilitychange',atWorkGo);
-setInterval(()=>{if(!document.hidden)atWorkLook()},500);atWorkLook();
+lazyPart('touch').catch(()=>{});setInterval(()=>{if(!document.hidden)atWorkLook()},500);atWorkLook();

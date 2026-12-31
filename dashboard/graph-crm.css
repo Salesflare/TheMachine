@@ -232,11 +232,11 @@ button.stat[aria-expanded="true"]::after{content:"";position:absolute;bottom:0;b
 .section-head[data-fold]{cursor:pointer;user-select:none}.section-head[data-fold]::before{content:"";align-self:center;width:7px;height:7px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(45deg) translate(-1px,-2px);transition:transform .15s;margin-right:2px}.section-head[data-fold][aria-expanded="false"]::before{transform:rotate(-45deg) translate(-2px,-2px)}
 .all-clear{flex-direction:column;justify-content:center;text-align:center;gap:6px;padding:34px 16px 18px}
 .all-clear img.sleepy,.all-clear img.sticker{width:76px;height:76px;opacity:1}
-/* The mascot while it works (first look, setting up): now and then a small hop, a glance aside or a wave (data-look, data-hand). */
-.all-clear img[data-look]{transform-origin:50% 88%;transition:transform .3s ease}
-.all-clear img.m-hop{animation:m-hop .6s ease-out}.all-clear img.m-look{transform:rotate(-3deg)}.all-clear img.m-wave{animation:m-wave .9s ease-in-out}
+/* The mascot while it works (first look, setting up) and in Chat: now and then a small hop, a glance aside or a wave (data-look, data-hand). */
+:is(.all-clear,#main-chat) img[data-look]{transform-origin:50% 88%;transition:transform .3s ease}
+:is(.all-clear,#main-chat) img.m-hop{animation:m-hop .6s ease-out}:is(.all-clear,#main-chat) img.m-look{transform:rotate(calc(var(--tilt,1)*-3deg))}:is(.all-clear,#main-chat) img.m-wave{animation:m-wave .9s ease-in-out}
 @keyframes m-hop{35%{transform:translateY(-6px)}62%{transform:translateY(0) scale(1.03,.97)}82%{transform:translateY(-1px)}}
-@keyframes m-wave{25%{transform:rotate(3deg)}50%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+@keyframes m-wave{25%{transform:rotate(calc(var(--tilt,1)*3deg))}50%{transform:rotate(calc(var(--tilt,1)*-2deg))}75%{transform:rotate(calc(var(--tilt,1)*2deg))}}
 .all-clear .poke-line{display:block;text-wrap:balance}
 /* Inbox zero: poke the sleeping robot, or play a round of Catch the Zzz (its looks: todos-game.css). */
 .poke{background:none;border:0;padding:0;min-height:0;box-shadow:none;border-radius:50%}.poke:hover,.poke:active{background:none;transform:none}

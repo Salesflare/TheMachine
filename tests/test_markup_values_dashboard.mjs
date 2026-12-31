@@ -22,13 +22,13 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>typeof firstLookBar==='function'&&typeof make==='function'&&typeof resetAction==='function'&&typeof toast==='function'&&typeof i18nLanguages==='function');
  const got=await page.evaluate(()=>{const parse=html=>{const t=document.createElement('template');t.innerHTML=html;return t.content};
   const nodes=a=>{const f=document.createDocumentFragment();f.append(...a);return f};
-  const bar=nodes(firstLookBar({done:'3"><img src=x onerror=alert(1)>',total:'8"><b>'})),text=nodes(firstLookBar({done:'3',total:'8'})),good=nodes(firstLookBar({done:3,total:12})),
+  const look=i=>nodes([flHead(i),...firstLookBar(i)]),bar=look({title:'',done:'3"><img src=x onerror=alert(1)>',total:'8"><b>'}),text=look({done:'3',total:'8'}),good=look({done:3,total:12}),
    built=make('p',{title:'<b>'},'<img src=x onerror=alert(1)>',null,false,'');
   const link=parse(resetAction({usage_page:'javascript:alert(1)',resets:1})),real=parse(resetAction({usage_page:'https://chatgpt.com/codex/settings/usage'}));
   return {hostile:bar.querySelectorAll('img,b').length,hostileText:bar.textContent,text:text.textContent,good:good.textContent,width:good.querySelector('i').style.width,
    now:good.querySelector('[role=progressbar]').getAttribute('aria-valuenow'),link:link.querySelectorAll('a').length,built:[built.children.length,built.textContent,built.title],real:real.querySelector('a')?.href}});
  assert.equal(got.hostile,0,'no markup from the counts');
- assert.equal(got.hostileText,'','a count that is no number shows no bar');
+ assert.equal(got.hostileText,'','a count that is no number shows no count');
  assert.equal(got.text,'Reading 3 of 8 messages…');
  assert.deepEqual([got.good,got.width,got.now],['Reading 3 of 12 messages…','25%','3']);
  assert.equal(got.link,0,'no javascript: link');

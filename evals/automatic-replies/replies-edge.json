@@ -1,0 +1,492 @@
+[
+ {
+  "id": "e-01",
+  "lang": "en",
+  "sender": {
+   "name": "Alma Dray",
+   "email": "alma.dray@kestmoor.example"
+  },
+  "sent": "2026-04-07",
+  "subject": "Automatic reply: Budget",
+  "body": "My assignment as interim finance lead ended on 31 March and I am back in Internal Audit. For finance please write to Tom Hale, tom.hale@kestmoor.example.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "an interim assignment ended, back to the old team"
+ },
+ {
+  "id": "e-02",
+  "lang": "en",
+  "sender": {
+   "name": "Ken Bright",
+   "email": "ken.bright@holtby.example"
+  },
+  "sent": "2026-05-12",
+  "subject": "Automatic reply: Agenda",
+  "body": "I have resigned as chair of the safety committee. My successor is Una Voss, una.voss@holtby.example. I stay on as plant manager.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "resigned as chair, stays"
+ },
+ {
+  "id": "e-03",
+  "lang": "en",
+  "sender": {
+   "name": "Rose Tilley",
+   "email": "rose.tilley@marlpit.example"
+  },
+  "sent": "2026-01-15",
+  "subject": "Automatic reply: Rota",
+  "body": "I took partial retirement at Christmas, so I now only work Mondays and Tuesdays.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "partial retirement"
+ },
+ {
+  "id": "e-04",
+  "lang": "en",
+  "sender": {
+   "name": "Dev Shah",
+   "email": "dev.shah@cloverdale.example"
+  },
+  "sent": "2026-03-03",
+  "subject": "Automatic reply: Access",
+  "body": "My contract at your site has ended, so I am no longer at the Leeds plant. You can still reach me at Cloverdale for new work.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "the contract at a client's site ended"
+ },
+ {
+  "id": "e-05",
+  "lang": "en",
+  "sender": {
+   "name": "Fay Lund",
+   "email": "fay.lund@torrin.example"
+  },
+  "sent": "2026-09-09",
+  "subject": "Automatic reply: Support",
+  "body": "Good news: my temporary contract has ended and I'm now permanent! New role, new desk, same inbox. Out until Thursday for training.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "temporary contract ended, now permanent"
+ },
+ {
+  "id": "e-06",
+  "lang": "en",
+  "sender": {
+   "name": "Glen Ford",
+   "email": "glen.ford@ashwick.example"
+  },
+  "sent": "2026-06-22",
+  "subject": "Automatic reply: Tender",
+  "body": "I have retired from the tender desk after ten years. Please send tenders to Moira (moira.kerr@ashwick.example); I am now in training and development.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "\"retired\" from a desk"
+ },
+ {
+  "id": "e-07",
+  "lang": "en",
+  "sender": {
+   "name": "Iris Holt",
+   "email": "iris.holt@penwick.example"
+  },
+  "sent": "2026-07-08",
+  "subject": "Automatic reply: Lunch",
+  "body": "Resigned to my fate: two weeks of camping with three teenagers. Back on the 22nd, if I survive.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "joke with \"resigned\""
+ },
+ {
+  "id": "e-08",
+  "lang": "nl",
+  "sender": {
+   "name": "Mieke Daal",
+   "email": "mieke.daal@waterleest.example"
+  },
+  "sent": "2026-02-02",
+  "subject": "Automatisch antwoord: Overleg",
+  "body": "Mijn opdracht bij afdeling Inkoop zit erop. Vanaf nu werk ik bij afdeling Juridisch, zelfde adres. Voor Inkoop: Rik Stam, rik.stam@waterleest.example.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "an assignment at a department ended"
+ },
+ {
+  "id": "e-09",
+  "lang": "nl",
+  "sender": {
+   "name": "Theo Smit",
+   "email": "theo.smit@bosrand.example"
+  },
+  "sent": "2026-10-12",
+  "subject": "Automatisch antwoord: Vergadering",
+  "body": "Ik ben gestopt als voorzitter van de ondernemingsraad. Voor OR-zaken: or@bosrand.example. Voor al het andere ben ik er gewoon.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "stopped as chair of the works council"
+ },
+ {
+  "id": "e-10",
+  "lang": "fr",
+  "sender": {
+   "name": "Luc Garnier",
+   "email": "luc.garnier@valmont.example"
+  },
+  "sent": "2026-04-27",
+  "subject": "Réponse automatique : Suivi",
+  "body": "Ma mission auprès du service client s'est terminée vendredi ; je rejoins le service qualité de Valmont. Merci d'écrire à Eva Petit (eva.petit@valmont.example).",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "a mission ended inside the company"
+ },
+ {
+  "id": "e-11",
+  "lang": "de",
+  "sender": {
+   "name": "Rolf Kern",
+   "email": "rolf.kern@steinau.example"
+  },
+  "sent": "2026-05-26",
+  "subject": "Automatische Antwort: Betriebsrat",
+  "body": "Ich habe mein Amt im Betriebsrat niedergelegt. Anfragen dazu bitte an betriebsrat@steinau.example. Ansonsten bin ich ab Montag wieder für Sie da.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "stepped down from an office"
+ },
+ {
+  "id": "e-12",
+  "lang": "de",
+  "sender": {
+   "name": "Ute Lang",
+   "email": "ute.lang@hagendorf.example"
+  },
+  "sent": "2026-08-24",
+  "subject": "Abwesenheit",
+  "body": "Ich bin in Altersteilzeit und arbeite nur noch bis Mittwoch. Ab Donnerstag vertritt mich Jan Pohl, jan.pohl@hagendorf.example.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "partial retirement, \"only until Wednesday\" each week"
+ },
+ {
+  "id": "e-13",
+  "lang": "es",
+  "sender": {
+   "name": "Nuria Vidal",
+   "email": "nuria.vidal@altamar.example"
+  },
+  "sent": "2026-03-18",
+  "subject": "Respuesta automática: Curso",
+  "body": "Mi contrato de formación ha terminado y sigo en Altamar como técnica. Estaré fuera hasta el lunes.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "a training contract ended, stays"
+ },
+ {
+  "id": "e-14",
+  "lang": "it",
+  "sender": {
+   "name": "Gino Sala",
+   "email": "gino.sala@portovento.example"
+  },
+  "sent": "2026-11-09",
+  "subject": "Risposta automatica: Progetto",
+  "body": "Il mio incarico sul progetto Faro è concluso. Per Faro scrivere a faro@portovento.example.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "an assignment on a project ended"
+ },
+ {
+  "id": "e-15",
+  "lang": "pl",
+  "sender": {
+   "name": "Marek Lis",
+   "email": "marek.lis@jodla.example"
+  },
+  "sent": "2026-06-03",
+  "subject": "Autoodpowiedź: Szkolenie",
+  "body": "Zakończyłem pracę w dziale szkoleń i od czerwca jestem w dziale sprzedaży Jodły. W sprawach szkoleń: szkolenia@jodla.example.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "\"finished work\" in a department"
+ },
+ {
+  "id": "e-16",
+  "lang": "tr",
+  "sender": {
+   "name": "Deniz Er",
+   "email": "deniz.er@yakamoz.example"
+  },
+  "sent": "2026-09-28",
+  "subject": "Otomatik yanıt: Rapor",
+  "body": "Proje yöneticiliği görevimden ayrıldım, artık Yakamoz’da satış ekibindeyim. Proje için: Ece Tan, ece.tan@yakamoz.example.",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "left a post, now in another team there"
+ },
+ {
+  "id": "e-17",
+  "lang": "ja",
+  "sender": {
+   "name": "山本 直樹",
+   "email": "naoki.yamamoto@minato.example"
+  },
+  "sent": "2026-04-01",
+  "subject": "自動返信: 担当変更",
+  "body": "4月1日付で営業部から総務部へ異動となりました。後任は高橋(takahashi@minato.example)です。",
+  "expect": {
+   "left": false,
+   "says": "away",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "transferred to another department"
+ },
+ {
+  "id": "e-18",
+  "lang": "en",
+  "sender": {
+   "name": "Ora Finch",
+   "email": "ora.finch@kestmoor.example"
+  },
+  "sent": "2026-02-27",
+  "subject": "Automatic reply: Survey",
+  "body": "I've handed in my notice and today is it. Please try Bea Lowe: bea.lowe@kestmoor.example",
+  "expect": {
+   "left": true,
+   "says": "left",
+   "last_day": "2026-02-27",
+   "successor": {
+    "name": "Bea Lowe",
+    "email": "bea.lowe@kestmoor.example"
+   }
+  },
+  "trap": "notice handed in, today"
+ },
+ {
+  "id": "e-19",
+  "lang": "en",
+  "sender": {
+   "name": "Hal Dunmore",
+   "email": "hal.dunmore@holtby.example"
+  },
+  "sent": "2026-12-01",
+  "subject": "Automatic reply: Stock",
+  "body": "I retired in November. Somebody at stock@holtby.example will help you.",
+  "expect": {
+   "left": true,
+   "says": "left",
+   "last_day": null,
+   "successor": {
+    "email": "stock@holtby.example"
+   }
+  },
+  "trap": "retired, no organization named"
+ },
+ {
+  "id": "e-20",
+  "lang": "en",
+  "sender": {
+   "name": "Bea Quill",
+   "email": "bea.quill@torrin.example"
+  },
+  "sent": "2026-08-14",
+  "subject": "Automatic reply: Copy",
+  "body": "My freelance contract finished at the end of July and I no longer check this account.",
+  "expect": {
+   "left": true,
+   "says": "left",
+   "last_day": null,
+   "successor": null
+  },
+  "trap": "freelancer"
+ },
+ {
+  "id": "e-21",
+  "lang": "nl",
+  "sender": {
+   "name": "Jan Hoek",
+   "email": "jan.hoek@bosrand.example"
+  },
+  "sent": "2026-07-02",
+  "subject": "Automatisch antwoord: Levering",
+  "body": "Ik geniet sinds deze week van mijn pensioen! Lisa Dam helpt je verder: lisa.dam@bosrand.example",
+  "expect": {
+   "left": true,
+   "says": "left",
+   "last_day": null,
+   "successor": {
+    "name": "Lisa Dam",
+    "email": "lisa.dam@bosrand.example"
+   }
+  },
+  "trap": "enjoys the pension"
+ },
+ {
+  "id": "e-22",
+  "lang": "fr",
+  "sender": {
+   "name": "Odile Bert",
+   "email": "odile.bert@valmont.example"
+  },
+  "sent": "2026-06-29",
+  "subject": "Réponse automatique : Dossier",
+  "body": "Mon contrat a pris fin le 26 juin 2026. Votre contact est désormais Yann Le Goff, yann.legoff@valmont.example.",
+  "expect": {
+   "left": true,
+   "says": "left",
+   "last_day": "2026-06-26",
+   "successor": {
+    "name": "Yann Le Goff",
+    "email": "yann.legoff@valmont.example"
+   }
+  },
+  "trap": "contract ended"
+ },
+ {
+  "id": "e-23",
+  "lang": "de",
+  "sender": {
+   "name": "Inge Raab",
+   "email": "inge.raab@steinau.example"
+  },
+  "sent": "2026-10-05",
+  "subject": "Automatische Antwort: Bestellung",
+  "body": "Ich bin seit dem 1. Oktober im Ruhestand. Ihre Ansprechpartnerin ist Mona Fuchs, mona.fuchs@steinau.example.",
+  "expect": {
+   "left": true,
+   "says": "left",
+   "last_day": null,
+   "successor": {
+    "name": "Mona Fuchs",
+    "email": "mona.fuchs@steinau.example"
+   }
+  },
+  "trap": "retired"
+ },
+ {
+  "id": "e-24",
+  "lang": "es",
+  "sender": {
+   "name": "Pepe Rubio",
+   "email": "pepe.rubio@altamar.example"
+  },
+  "sent": "2026-01-20",
+  "subject": "Respuesta automática: Cita",
+  "body": "Me he jubilado. Gracias por estos años. Escriban a Inés Mata, ines.mata@altamar.example.",
+  "expect": {
+   "left": true,
+   "says": "left",
+   "last_day": null,
+   "successor": {
+    "name": "Inés Mata",
+    "email": "ines.mata@altamar.example"
+   }
+  },
+  "trap": "retired"
+ },
+ {
+  "id": "e-25",
+  "lang": "tr",
+  "sender": {
+   "name": "Sema Koç",
+   "email": "sema.koc@yakamoz.example"
+  },
+  "sent": "2026-05-04",
+  "subject": "Otomatik yanıt: Sözleşme",
+  "body": "İşten ayrıldım, bu adres artık kullanılmıyor. Levent Uz size yardımcı olur: levent.uz@yakamoz.example",
+  "expect": {
+   "left": true,
+   "says": "left",
+   "last_day": null,
+   "successor": {
+    "name": "Levent Uz",
+    "email": "levent.uz@yakamoz.example"
+   }
+  },
+  "trap": "left the job"
+ },
+ {
+  "id": "e-26",
+  "lang": "pt",
+  "sender": {
+   "name": "Duarte Reis",
+   "email": "duarte.reis@farol.example"
+  },
+  "sent": "2026-09-11",
+  "subject": "Resposta automática: Orçamento",
+  "body": "Reformei-me a 31 de agosto. Por favor escreva a geral@farol.example.",
+  "expect": {
+   "left": true,
+   "says": "left",
+   "last_day": "2026-08-31",
+   "successor": {
+    "email": "geral@farol.example"
+   }
+  },
+  "trap": "retired, European Portuguese"
+ }
+]

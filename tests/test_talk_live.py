@@ -1948,6 +1948,18 @@ class Api(unittest.TestCase):
         for name in a.voice_input.TALK_VOICES:   # each has its sample, served with the dashboard
             self.assertTrue(a.BRAND_ASSETS[f'/brand/voices/{name}.mp3'].read_bytes()[:3] in (b'ID3', b'\xff\xfb', b'\xff\xf3'), name)
 
+    def test_they_are_heard_in_the_languages_they_write_in_too(self):
+        dutch, german = 'Ik heb het nog niet, maar dat komt wel', 'Ich habe das noch nicht, aber es kommt auch noch'
+        wrote = [dutch] * 9 + [german] * 2 + ['Can you send it to me when you have the list?'] * 30
+        with patch.object(self.app.store, 'own_recent_texts', return_value=wrote) as read:
+            self.assertEqual(self.app.talk_writes(), [])   # never waited for
+            for thread in [x for x in threading.enumerate() if x.name == 'talk-languages']:
+                thread.join(5)
+            self.assertEqual(self.app.talk_writes(), ['en', 'nl'])   # two messages in German are a stray
+            self.assertEqual(self.act('talk_start', {'suggestion_id': SID, 'languages': ['en-US']})['languages'], ['en', 'nl'])
+            self.assertEqual(self.act('talk_start', {'suggestion_id': SID, 'languages': ['fr-FR', 'es', 'de'], 'replace': True})['languages'], ['en', 'fr', 'nl'])
+            self.assertEqual(read.call_count, 1)
+
     def test_a_hand_off_from_talk_live_is_not_the_owners_message(self):
         with self.store.connect() as db:
             for rid, text in (('chat-talk-1', 'Please look up the hardware store opening hours'), ('chat-2', 'And when do they close?')):

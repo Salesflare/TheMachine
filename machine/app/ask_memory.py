@@ -16,11 +16,12 @@ Only what matches the question goes in, and nothing when nothing matches: the pr
 - documents: the parts of the area's notes and documents that answer it (machine/search/passages.py).
 - results: the parts of earlier Do it results (machine/search/result_search.py) of to-dos in the area in view, those on its records
   first, each said to be what an AI concluded, not a source or the owner's word.
+- todos: the open to-dos that share the question's words, or were made from the best messages found (ask_todos.py).
 
 Privacy is Ask's own: only the connections of the area in view (All, Work or Personal), with Work never a thread
 judged to be about the owner's own life, a summary's lines only of that area, a connected AI's fact only of that
 area, and no fact about people all on the other side. Nothing from the Fleet or a teammate. Each line has its own tag ([P1] a promise, [F1] something learned, [S1] a
-summary, [M1] meeting notes, [D1] a document's part, [R1] an earlier result), so the answer cites it as what it is and never as a message."""
+summary, [M1] meeting notes, [D1] a document's part, [R1] an earlier result, [T1] a to-do), so the answer cites it as what it is and never as a message."""
 import datetime as dt
 import functools
 import json
@@ -37,7 +38,7 @@ from machine.learning import memory_use, private_matters
 from machine.search import passages
 from machine.people import person_summary
 from machine import kinds
-from machine.app import admin as app_admin, ask_owner, retained_facts
+from machine.app import admin as app_admin, ask_owner, ask_todos, retained_facts
 from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
 from machine.store import row_sides
 from machine.store.promise_aside import NOT_ASIDE
@@ -47,7 +48,7 @@ from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 
-MEMORY_CHARS = 1600   # all six blocks together at most: about 400 tokens, inside the prompt's own limit
+MEMORY_CHARS = 1600   # all blocks but the to-dos together at most: about 400 tokens, inside the prompt's own limit
 PROMISES = 4
 PROMISE_HITS = 3          # a promise the question's records don't have: only on one of the search's best messages
 FACTS = 3
@@ -169,7 +170,7 @@ def context(app, question, area, scope=None, hits=(), starts=None, days=None, be
     return {'question': question, 'area': area, 'accounts': accounts, 'subjects': subjects, 'unknown': (scope or {}).get('unknown') or '', 'hits': [int(i) for i in hits or ()], 'best': [int(i) for i in best or ()][:PROMISE_HITS],
             'vector': vector, 'starts': dict(starts or {}), 'days': days, 'past': bool(days and days[1] and days[1] <= now()),
             'keep': lambda rows: app.search_ask_keep(rows, area), 'blocks': list(app.ask_blocks),
-            'own': own if 'owner' in app.ask_blocks else None, 'chars': app.ask_chars or (MEMORY_CHARS if own is None else ask_owner.CHARS)}
+            'own': own if 'owner' in app.ask_blocks else None, 'chars': app.ask_chars or (MEMORY_CHARS if own is None else ask_owner.CHARS), 'more': {} if app.ask_chars else MORE}
 
 
 def _within(value, days):
@@ -580,8 +581,23 @@ def admin(app, about, room):
     return _block(*app_admin.block(app, about, room))
 
 
+def todos(app, about, room):
+    """The open to-dos the question is about (machine/app/ask_todos.py)."""
+    if not about['accounts']:
+        return _block([], [])
+
+    def line_of(n, t):
+        tag, text = f'T{n}', _data(shown_body(t['body'])[0])[:ask_todos.TEXT_CHARS]
+        line = f"[{tag}] To-do, {t['standing']}" + (f", due {t['due']}" if t['due'] else '') + f", made {str(t['created_at'])[:10]}: <<<{_data(t['title'])}. {text}>>>"
+        note = lambda: memory_use.note('history', t['id'], line, 'match', source='signal', at=t['created_at'])
+        return note, tag, line, {'type': 'todo', 'id': t['id'], 'title': _data(t['title'])[:160], 'from': '', 'at': str(t['created_at'] or '')[:32]}
+    lines, entries = _lines(ask_todos.matching(app, about, _distinct), min(room, ask_todos.CHARS) - len(ask_todos.HEAD) - 1, line_of)
+    return _block([ask_todos.HEAD, *lines] if lines else [], entries)
+
+
 BLOCKS = {  # in the prompt's order
-    'owner': owner, 'admin': admin, 'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings, 'documents': documents, 'results': results}
+    'owner': owner, 'admin': admin, 'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings, 'documents': documents, 'results': results, 'todos': todos}
+MORE = {'todos': ask_todos.CHARS}  # beside the room of the others, so none of them gives way
 
 
 def add(memory, app):
@@ -596,7 +612,8 @@ def read(memory, about, budget):
     parts, entries, used, most = [], {}, len(INTRO) + 1 + (len(ask_owner.HEAD) + 1 if about.get('own') is not None else 0), about['chars']
     for name in about['blocks']:
         try:
-            text = memory.fit(name, used, budget - most, about, most - used)
+            room = most + (about.get('more') or {}).get(name, 0)
+            text = memory.fit(name, used, budget - room, about, room - used)
         except (sqlite3.Error, ValueError, KeyError, TypeError, json.JSONDecodeError) as error:  # one block never costs the answer
             LOG.warning('ask memory block=%s error=%s', name, type(error).__name__)
             memory.drop(name)

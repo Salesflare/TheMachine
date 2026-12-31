@@ -12,12 +12,12 @@ const dashboard=await dashboardPage();
 const ADD='https://app.example.org/slack/bot?fleet=fl_0123456789abcdef';
 const SLACK={id:'work-slack',service:'slack',group:'chat',display_name:'Acme Slack',last_success:new Date().toISOString(),signals_24h:4};
 const TELEGRAM={id:'tg',service:'telegram',group:'chat',display_name:'Telegram',last_success:new Date().toISOString(),signals_24h:2};
-let bot=null,connectors=[SLACK,TELEGRAM];
+let chat=false,bot=null,connectors=[SLACK,TELEGRAM];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],
-  review_health:{},review_runs:[],slack_bot:bot}));return}
+  review_health:{},review_runs:[],slack_bot:bot,...(chat?{main_chat:true}:{})}));return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action}=JSON.parse(body);
   if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,sources:[{name:'slack',service:'slack',group:'chat',label:'Slack',connected:1,broker:false}]}));return}
   res.end('{}');return}
@@ -51,6 +51,11 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${tag}: no sideways scroll`);
   if(shots)await page.locator('#connectors').screenshot({path:`${shots}/slack-bot-added-${tag}.png`});
   // not yet in a workspace, and theirs to add: one text link to the cloud's page, in the browser
+  // Chat on, where the direct message is part of it: also who else may read that
+  chat=true;bot={in:[],add:ADD};connectors=[TELEGRAM];await open();await row.waitFor();
+  assert.equal(await row.locator('small').innerText(),'Your team mentions it or writes to it, and each person’s own Machine answers. Your company’s Slack admins may be able to export direct messages.');
+  if(shots)await page.locator('#connectors').screenshot({path:`${shots}/slack-bot-chat-${tag}.png`});
+  chat=false;
   bot={in:[],add:ADD};connectors=[TELEGRAM];await open();
   await row.waitFor();
   const add=row.getByRole('link',{name:'Add to Slack ↗'});

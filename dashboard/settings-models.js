@@ -121,11 +121,14 @@ const shortURL=u=>{if(u.length<=40)return u;try{return new URL(u).hostname.repla
 // The markup goes in as pieces marked \u0000N\u0001 in the text, and everything around them is escaped text.
 // em: *words* in italics (the chat); br: line breaks.
 const RT_NB=html`<strong class="nb">`,RT_B=html`<strong>`,RT_B_END=html`</strong>`,RT_EM=html`<em>`,RT_EM_END=html`</em>`,RT_BR=html`<br>`;
+// A link to this dashboard itself opens here: in the phone app a new tab would be the browser.
+const ownHash=u=>{const o=location.origin+location.pathname;return u.startsWith(o+'#')?u.slice(o.length):u===o||u+'/'===o?'#todos':''};
 const richText=(v,bold,{br=false,em=false,code=false,pieces=null}={})=>{const found=[],mark=h=>'\u0000'+(found.push(h)-1)+'\u0001';
  let s=String(v??'').replace(/[\u0000\u0001]/g,'');if(code)s=noStrayFences(s);
  s=s.replace(code?TEXT_CODE_LINK:TEXT_LINK,(m,t,u,c)=>{if(code&&c!=null)return mark(codeElement(c));let url=u||m,tail='';
   if(!u){tail=(/[.,;:!?'"]+$/.exec(url)||[''])[0];url=url.slice(0,url.length-tail.length)}if(!linkable(url))return m;
-  return mark(html`<a href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">${t==null?shortURL(url):code?codeText(t):t}</a>`)+tail});
+  const own=ownHash(url),l=t==null?shortURL(url):code?codeText(t):t;
+  return mark(own?html`<a href="${own}">${l}</a>`:html`<a href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">${l}</a>`)+tail});
  if(bold)s=s.replace(/\*\*([^*]+)\*\*/g,(m,t)=>mark(esc(t).replace(/\u0000\d+\u0001/g,'x').length<=24?RT_NB:RT_B)+t+mark(RT_B_END));
  if(em)s=s.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g,(m,a,t)=>a+mark(RT_EM)+t+mark(RT_EM_END));
  if(br)s=s.replace(/\n/g,()=>mark(RT_BR));

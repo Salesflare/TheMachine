@@ -18,7 +18,7 @@ from machine.voice import left_out, pauses, voice_input
 LOG = logging.getLogger('personal-assistant')
 CONSENT = 'What you say goes to Microsoft Azure to be turned into text. We don’t keep the sound.'
 KEPT = 600        # seconds the control plane's answer (offered, agreed, minutes left) holds
-TIMEOUT = 60
+TIMEOUT = 15      # seconds for its answer (a clip took 1 to 2), and a quarter of the clip's length: then the Machine does it itself
 _lock, _known = threading.Lock(), {}  # {address: (until, what it said or None)}
 
 
@@ -38,7 +38,7 @@ def _post(config, data, kind, language=None):
     call = urllib.request.Request(url(config) or '', data=data, method='POST', headers={
         'Authorization': 'Bearer ' + sources.credential(config, 'google-broker'), 'Content-Type': kind, **({'X-Language': language} if language else {})})
     try:
-        with NO_REDIRECTS.open(call, timeout=TIMEOUT) as response:
+        with NO_REDIRECTS.open(call, timeout=TIMEOUT + len(data) / 128_000) as response:
             found = json.loads(response.read(1_000_000))
         if isinstance(found, dict):
             return found

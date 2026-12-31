@@ -2,10 +2,14 @@
 asks for it on its to-do and in each brief round (brief_todos.py), and SQLite answers it by reading From and To of every
 mail there is: one to two seconds of a core on a mailbox of some years, for each build of the to-do list.
 
-Kept per company while the app runs, and exact: a later look reads only the mail that came in since the last one (ids only
+Kept per company, and exact: a later look reads only the mail that came in since the last one (ids only
 go up) and leaves out what was deleted. A mail from before that starts to match (brought back, other people or another
-time on it) moves the counter stamps.MAIL_MOVED, and the company's mail is looked for from the start again."""
+time on it) moves the counter stamps.MAIL_MOVED, and the company's mail is looked for from the start again.
+
+Also saved in the database now and then (save: ids and times, in fleet_meta), so a start goes on from there. Without that,
+the first to-do list after each start read every mail once per company, half a minute with the database not in memory."""
 import collections
+import hashlib
 import json
 import threading
 
@@ -13,16 +17,61 @@ from machine import stamps
 
 SIZE = 64  # companies kept: the lines of the briefs there are now
 CHUNK = 200
+SAVE_EVERY = 1000  # new messages since the last save: the next start reads a few times that at most
+SAVED = 'company_mail:'  # fleet_meta
 _MATCH = ("SELECT occurred_at,id FROM events WHERE kind='gmail.message' AND deleted=0 AND account_id IN (SELECT value FROM json_each(?)) "
           "AND (instr(lower(json_extract(metadata,'$.from')),?)>0 OR instr(lower(json_extract(metadata,'$.to')),?)>0)")  # plain keys
-_MATCH_NEW = _MATCH + ' AND id>? AND id<=?'
-_KEPT, _LOCK = collections.OrderedDict(), threading.Lock()
+_MATCH_TO = _MATCH + ' AND id<=?'
+# the + keeps SQLite on the ids: it has no statistics and went through every mail for the few new ones
+_MATCH_NEW = ("SELECT occurred_at,id FROM events WHERE id>? AND id<=? AND +kind='gmail.message' AND deleted=0 AND +account_id IN (SELECT value FROM json_each(?)) "
+              "AND (instr(lower(json_extract(metadata,'$.from')),?)>0 OR instr(lower(json_extract(metadata,'$.to')),?)>0)")
+_KEPT, _WRITTEN, _LOCK = collections.OrderedDict(), {}, threading.Lock()  # _WRITTEN: the counter and the last id of what is saved
 
 
 def _found(db, accounts, domain, after=None, top=None):
     values = (json.dumps(list(accounts)), '@' + domain, '@' + domain)
-    rows = db.execute(_MATCH, values) if top is None else db.execute(_MATCH_NEW, (*values, after or 0, top))
+    rows = (db.execute(_MATCH, values) if top is None else db.execute(_MATCH_NEW, (after, top, *values)) if after
+            else db.execute(_MATCH_TO, (*values, top)))
     return [(r[0] or '', r[1]) for r in rows]
+
+
+def _saved_as(accounts, domain):
+    return SAVED + hashlib.sha256(json.dumps([sorted(accounts), domain]).encode()).hexdigest()[:32]
+
+
+def _before(db, key):
+    """(the counter, the last id read, its rows) of what is known of this company: kept, or saved before the last start."""
+    with _LOCK:
+        if key in _KEPT:
+            return _KEPT[key]
+    row = db.execute('SELECT value FROM fleet_meta WHERE key=?', (_saved_as(*key[1:]),)).fetchone()
+    if not row:
+        return None
+    moved, top, rows = json.loads(row[0])
+    _WRITTEN[key] = moved, top
+    return moved, top, [tuple(r) for r in rows]
+
+
+def save(db, wanted):
+    """What is kept of these companies [(accounts, domain)] in the database, when it says enough more than what is there.
+    The others' goes: no open line is about them. Reads no mail."""
+    at = stamps.mail_moved(db)
+    if at is None:
+        return
+    keys = {(at[0], tuple(sorted(a)), d) for a, d in wanted}
+    new = {}
+    for key in keys:
+        with _LOCK:
+            kept = _KEPT.get(key)
+        there = _WRITTEN.get(key)
+        if not kept or there and there[0] == kept[0] and there[1] <= kept[1] < there[1] + SAVE_EVERY:
+            continue
+        new[key] = kept
+    from machine.fleet import core as fleet  # noqa: PLC0415 - it imports this, through brief_todos
+    fleet.keep_company_mail(db, {_saved_as(*k[1:]): json.dumps(v) for k, v in new.items()}, [_saved_as(*k[1:]) for k in keys])
+    _WRITTEN.update({k: v[:2] for k, v in new.items()})
+    for key in _WRITTEN.keys() - keys:
+        _WRITTEN.pop(key, None)
 
 
 def _all(db, accounts, domain):
@@ -32,8 +81,7 @@ def _all(db, accounts, domain):
     if at is None:  # no counter, or inside someone's own transaction: read, not kept
         return sorted(_found(db, accounts, domain), reverse=True)
     key = (at[0], tuple(sorted(accounts)), domain)
-    with _LOCK:
-        before = _KEPT.get(key)
+    before = _before(db, key)
     top = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
     if before and before[0] == at[1] and before[1] <= top:
         new = _found(db, accounts, domain, before[1], top) if before[1] < top else []
@@ -54,8 +102,7 @@ def prepare(db, accounts, domains):
     accounts, at = tuple(sorted(accounts)), stamps.mail_moved(db)
     if at is None or not accounts:
         return
-    with _LOCK:
-        missing = [d for d in sorted({str(d).lower() for d in domains if d}) if (_KEPT.get((at[0], accounts, d)) or (None,))[0] != at[1]][:SIZE]
+    missing = [d for d in sorted({str(d).lower() for d in domains if d}) if (_before(db, (at[0], accounts, d)) or (None,))[0] != at[1]][:SIZE]
     if len(missing) < 2:
         return
     top = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]

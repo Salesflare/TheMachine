@@ -48,7 +48,7 @@ class Joins(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.store = a.Store(Path(self.temp.name) / 'events.sqlite')
-        self.config = CONFIG
+        self.config = {**CONFIG, 'careful_names': False}  # the joins by themselves; with it on: test_careful_names.py
         clock = patch_everywhere(a, 'now', lambda: NOW.isoformat())
         clock.start()
         self.addCleanup(clock.stop)
@@ -377,13 +377,13 @@ class Joins(unittest.TestCase):
         self.add(mail(2, 'Jan Peeters <jan@client.example>', 'sam@acme.example'), chat(1, '00000000021', 'Jan Peeters'),
                  mail(2, 'Bo Friend <bo@gmail.com>', 'sam@home.example', account='home'), chat(1, '00000000031', 'Bo Friend'))
         # WhatsApp connected for work: both are work contacts. A private mailbox and that WhatsApp are two sides again.
-        self.config = {'accounts': [{'id': 'work', 'email': 'sam@acme.example', 'boundary': 'work:acme'},
+        self.config = {'careful_names': False, 'accounts': [{'id': 'work', 'email': 'sam@acme.example', 'boundary': 'work:acme'},
                                     {'id': 'chat', 'service': 'whatsapp', 'email': 'Work WhatsApp', 'scope': 'work'},
                                     {'id': 'home', 'email': 'sam@home.example', 'boundary': 'personal:home'}]}
         self.build()
         self.assertEqual({k: v[1] for k, v in self.people().items()}, {
             'email:jan@client.example': ['email:jan@client.example', 'wa:00000000021'], 'email:bo@gmail.com': ['email:bo@gmail.com'], 'wa:00000000031': ['wa:00000000031']})
-        self.config = {'accounts': [dict(x, scope='personal') if x['id'] == 'chat' else x for x in self.config['accounts']]}
+        self.config = {**self.config, 'accounts': [dict(x, scope='personal') if x['id'] == 'chat' else x for x in self.config['accounts']]}
         self.build()  # a personal WhatsApp: the friend is one person on the personal side, the client a question
         self.assertEqual({k: v[1] for k, v in self.people().items()}, {
             'email:jan@client.example': ['email:jan@client.example'], 'wa:00000000021': ['wa:00000000021'], 'email:bo@gmail.com': ['email:bo@gmail.com', 'wa:00000000031']})

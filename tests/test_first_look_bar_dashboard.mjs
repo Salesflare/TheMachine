@@ -3,7 +3,7 @@ import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 import {quiet,trackRequests} from './page-calls.mjs';
-import {catalogText,readCatalog} from './i18n-catalog.mjs';
+import {catalogText,fillCatalogText,readCatalog} from './i18n-catalog.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The first look keeps the same screen and progress bar from the moment the dashboard opens until the first look ends:
@@ -12,7 +12,7 @@ const {chromium}=await import('./browser.mjs');
 // SHOTS=<dir> saves screenshots at 390x844 and 1440x900, light and dark, of: before-ai-check, waiting-first-run,
 // first-batch and between-batches. Made-up fixtures, nothing sent.
 const [dashboard,cat]=await Promise.all([dashboardPage(),readCatalog('en')]),shots=process.env.SHOTS;
-const say=(key,...args)=>catalogText(cat,key,...args),firstOf=(batch,total)=>say('Reading the first {} of {} emails…',batch,total),
+const say=(key,...args)=>catalogText(cat,key,...args),firstOf=total=>fillCatalogText(cat['Reading {} emails…'].other,total),
  etaLine=min=>say('First to-dos in about {} min.',min);
 if(shots)await mkdir(shots,{recursive:true});
 const NOW=Date.parse('2026-12-15T20:00:00Z'),iso=s=>new Date(NOW+s*1000).toISOString();
@@ -108,57 +108,56 @@ try{
   assertBar(s,'before-ai-check',{empty:true});
   assert.doesNotMatch(s.text,/Reading/);
   assert.equal(s.px,0,'before reading, empty bar has 0px fill');
-  assert.ok(s.small.includes(say('It starts once your AI answers a short test.'))&&s.small.includes(etaLine(2)),s.small);
+  assert.equal(s.small,etaLine(2));
   await shot('before-ai-check');
   // 4. Waiting for the first run (reviews on, AI check passed, due)
   look={state:'due',quick:true,waiting:20,total:87,batch:20,days:7,unit:'email'};eta=1;
   await poll();s=await read();
   assertBar(s,'waiting-first-run',{empty:true});
   assert.doesNotMatch(s.text,/Reading/);
-  assert.ok(s.small.includes(say('Starting now.'))&&s.small.includes(etaLine(1)),s.small);
+  assert.equal(s.small,etaLine(1));
   await shot('waiting-first-run');
   // 5. First batch starting, then midway through (via live poll, as the 5 s timer does)
   look=null;
   runs=[{run_id:'q1-'+width+scheme,status:'starting',started_at:iso(0),preview:0,auto:1,window_hours:168,planned:20,done_count:0,claimed_count:20,duration_seconds:0,account_ids:['work'],steps:[]}];
-  dig={read:0,total:87,todos:0,goal:3,days:7,pace:2,unit:'email',names:[],first:null};eta=1;
+  dig={read:0,total:87,todos:0,goal:3,days:7,pace:2,unit:'email'};eta=1;
   // The one-second tick can add the missing count without replacing the bar or redrawing the screen.
   const keptBar=await page.evaluate(next=>{
    const box=document.querySelector('#suggestions .first-look-empty'),bar=box.querySelector('.fl-bar');
    state.review_live=next;firstLookTick();
-   return bar===box.querySelector('.fl-bar')&&bar.nextElementSibling?.classList.contains('fl-count');
+   return bar===box.querySelector('.fl-bar')&&bar.previousElementSibling?.classList.contains('fl-count');
   },live());
-  assert.ok(keptBar,'the tick adds the count beside the same bar');
-  assertBar(await read(),'first-batch-tick',{on:true,count:firstOf(20,87)});
+  assert.ok(keptBar,'the tick adds the count above the same bar');
+  assertBar(await read(),'first-batch-tick',{on:true,count:firstOf(87)});
   const livePoll=page.waitForResponse(r=>r.url()===base+'api/reviews/live');
   await page.clock.fastForward(5000);await livePoll;
   await page.locator('#suggestions .first-look-empty').getByText(etaLine(1),{exact:true}).waitFor();
   s=await read();
-  assertBar(s,'first-batch-starting',{on:true,count:firstOf(20,87),minWidth:0});
+  assertBar(s,'first-batch-starting',{on:true,count:firstOf(87),minWidth:0});
   assert.equal(s.small,etaLine(1));
   runs=[{...runs[0],status:'running',duration_seconds:12}];
   await poll();s=await read();
-  assertBar(s,'first-batch-running',{on:true,count:firstOf(20,87),minWidth:Math.round(100*6/87)});
+  assertBar(s,'first-batch-running',{on:true,count:firstOf(87),minWidth:Math.round(100*6/87)});
   await shot('first-batch');
   // 6. Between batches (20 read of 87, 0 to-dos yet)
   runs=[];look={state:'due',waiting:67,total:67,batch:40,days:7,unit:'email'};
-  dig={read:20,total:87,todos:0,goal:3,days:7,pace:1,unit:'email',names:['Mila','Jonah'],first:null};eta=1;
-  await page.evaluate(()=>{flNamesAt=Date.now()-1e4});
+  dig={read:20,total:87,todos:0,goal:3,days:7,pace:1,unit:'email'};eta=1;
   await poll();s=await read();
   assertBar(s,'between-batches',{on:false,count:say('Reading {} of {} emails…',20,87),minWidth:Math.round(100*20/87)});
   assert.equal(s.now,20);
-  assert.equal(s.small,say('Nothing for you yet. Reading on.')+' '+etaLine(1));
+  assert.equal(s.small,etaLine(1));
   await shot('between-batches');
   // 7. Second batch running, then a stale poll back to due: bar stays and never goes back
   runs=[{run_id:'b2-'+width+scheme,status:'running',started_at:iso(30),preview:0,auto:0,window_hours:null,promising:1,planned:40,done_count:0,claimed_count:40,duration_seconds:10,account_ids:['work'],steps:[]}];
   look=null;
   await poll();s=await read();
-  assertBar(s,'second-batch',{on:true,count:say('Read {} of {} emails. Reading the next {}…',20,87,40),minWidth:Math.round(100*30/87)});
+  assertBar(s,'second-batch',{on:true,count:say('Reading {} of {} emails…',20,87),minWidth:Math.round(100*30/87)});
   // The week held little: it says that it looks through the month before, with no count until it chose from that
-  runs=[];dig={read:20,total:20,todos:0,goal:3,days:30,month:'ahead',pace:1,unit:'email',names:[],first:null};
+  runs=[];dig={read:20,total:20,todos:0,goal:3,days:30,month:'ahead',pace:1,unit:'email'};
   await poll();s=await read();
   assert.ok(s.hasBar&&!s.count&&!s.plain,JSON.stringify(s));
-  assert.equal(s.small,say('Your past week is read. Now looking through the past month.'));
-  await page.locator('#suggestions .first-look-empty').getByText(say('Taking a first look at your last {} days',30),{exact:true}).waitFor();
+  assert.equal(s.small,etaLine(1));
+  await page.locator('#suggestions .first-look-empty').getByText(say('Looking through your past month'),{exact:true}).waitFor();
   await shot('past-month');
   runs=[];dig=null;look={state:'due',quick:true,waiting:20,total:87,batch:20,days:7,unit:'email'};
   await poll();s=await read();

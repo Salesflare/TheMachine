@@ -13,6 +13,7 @@ import uuid
 from types import SimpleNamespace
 
 from machine import ai_access
+from machine.search import languages
 from machine.sending import doc_writes
 from machine.sources import enrichment
 from machine.graph import core as graph, labels
@@ -20,7 +21,7 @@ from machine.knowledge import core as knowledge
 from machine import locale_prefs
 from machine.learning import memory_use, private_matters
 from machine.actions import TALK_ACTIONS
-from machine.app import ask_owner
+from machine.app import ask_owner, main_chat_voice
 from machine.app.recall import recall
 from machine.app.talk_steps import TalkSteps
 from machine.cards import source_kind_shown, todo_state
@@ -191,6 +192,7 @@ class TalkApp(TalkSteps):
     def talk_ready(self):
         """Whether Talk (the sidebar's) can show: Talk live's readiness as known (kept 10 minutes, refreshed in the
         background), None until known."""
+        self.talk_writes()  # known by the time they press
         try:
             if gpt_live.ready(self.config):
                 return True
@@ -225,14 +227,16 @@ class TalkApp(TalkSteps):
             voice = voice_prefs['talk_voice']
             # The owner's own clock and time zone (setup and Settings), never the server's: a hosted Machine runs in UTC
             (now, zone), language = talk_live.owner_clock(), locale_prefs.language() or 'en'
-            # What the owner speaks: the UI language, Voice input's language, the locale's and the browser's languages
+            # What the owner speaks: the UI language, Voice input's language, the locale's, the browser's first, those they write in, the browser's others
             browser = [str(x)[:20] for x in args.get('languages') or [] if isinstance(x, str)][:8] if isinstance(args.get('languages'), list) else []
-            spoken = talk_live.spoken(language, voice_prefs['language'], locale_prefs.view().get('locale'), browser)
+            spoken = talk_live.spoken(language, voice_prefs['language'], locale_prefs.view().get('locale'), browser[:1], self.talk_writes(), browser)
             surface = str(args.get('surface') or '')
             if args.get('old') is not True and (surface != 'wear' or self.talk_watch_live()) and gpt_live.ready(self.config) and self.talk_agreed(args):
                 return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'), args.get('agreed') is True, surface, args.get('after'))
             started = self.talk.start(None if main else sid, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'))
             LOG.info('talk live start via=%s main=%s surface=%s', started.get('via'), main, surface or 'page')
+            if main:
+                main_chat_voice.begins(self, started['id'])
             view = self.talk_view()
             return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'per_use': started.get('via') == 'key',
                     'noise': talk_live.NOISE, 'transcription': talk_live.transcription(spoken), 'transcription_next': talk_live.transcription_next(spoken), 'languages': spoken,
@@ -242,7 +246,7 @@ class TalkApp(TalkSteps):
                     'notes': {'queued': talk_live.QUEUED_NOTE, 'done': talk_live.DONE_NOTE, 'stopped': talk_live.STOPPED_NOTE, 'new': talk_live.NEW_NOTE,
                               'ready': talk_live.READY_NOTE, 'again': talk_live.AGAIN_NOTE,
                               'unheard': talk_live.UNHEARD_NOTE, 'sent': talk_live.SENT_NOTE, 'did': talk_live.SENT_NOTE.replace('sent', 'done'), 'not_sent': talk_live.NOT_SENT_NOTE},
-                    'instructions': talk_live.main_instructions(language, now, spoken, zone) if main else talk_live.instructions(card['title'], language, now, spoken, zone),
+                    'instructions': talk_live.main_instructions(language, now, spoken, zone, main_chat_voice.before(self)) if main else talk_live.instructions(card['title'], language, now, spoken, zone),
                     'time_zone': zone,
                     'main': main, 'ready': view.get('ready')}
         if name == 'talk_focus':
@@ -250,7 +254,10 @@ class TalkApp(TalkSteps):
             with self.store.connect() as db:
                 if not (re.fullmatch(r'[a-f0-9]{16}', sid) and db.execute('SELECT 1 FROM suggestions WHERE id=?', (sid,)).fetchone()):
                     raise ValueError('Unknown suggestion')
-            return self.talk.focus(args.get('id'), sid)
+            done = self.talk.focus(args.get('id'), sid)
+            with self.store.connect() as db:
+                main_chat_voice.card(db, self.talk.get(args.get('id')), args.get('id'), sid)
+            return done
         if name == 'talk_offer':
             return self.talk.offer(args.get('id'), args.get('sdp'), env)
         if name == 'talk_alive':
@@ -265,12 +272,17 @@ class TalkApp(TalkSteps):
         if name == 'talk_line':
             with self.store.connect() as db:
                 kept = self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'), args.get('sound') is True)
+                main_chat_voice.heard(db, self.talk.get(args.get('id')), args.get('id'), args.get('role'), ' '.join(str(args.get('text') or '').split())[:talk_live.LINE_CHARS], args.get('turn'), args.get('key'))
                 open_ = self.talk.open_question(db, args.get('id')) if args.get('role') == 'assistant' else None
             if open_:   # while the owner answers, so their yes doesn't wait for it
                 self.talk_asked_it(**open_, wait=False)
             return kept
         if name == 'talk_ask_send':
-            return self.talk_said(args.get('id'), self.talk_ask_send(args))
+            asked, found = self.talk_ask_send(args), self.talk.get(args.get('id'))
+            if asked.get('question'):
+                with self.store.connect() as db:
+                    main_chat_voice.card(db, found, args.get('id'), talk_live.subject(found), again=True)
+            return self.talk_said(args.get('id'), asked)
         if name == 'talk_send':
             out = self.talk_send(args)
             return gpt_live.answered(out) if 'spans' in self.talk.get(args.get('id')) else out
@@ -293,7 +305,26 @@ class TalkApp(TalkSteps):
             picks = self.talk.picks(args.get('id'), talk_live.subject(found))
             if picks is not None:
                 out['items'] = talk_live.pick_view(self.talk_cleanup(talk_live.subject(found)), picks)
+        if out.get('card'):
+            main_chat_voice.record(self, args.get('id'), out['card'])
         return {'output': out}
+
+    def talk_writes(self):
+        """The languages the owner's newest own messages are in ('nl'), most used first: someone whose phone and app are in English may
+        speak Dutch. Told on the Machine once a day, in the background, and only the languages are kept, in memory; [] until then."""
+        day, found = self.__dict__.get('_talk_writes') or ('', [])
+        if day != now()[:10]:
+            self._talk_writes = (now()[:10], found)  # one look at a time
+
+            def look():
+                try:
+                    codes = {name: code for code, name in locale_prefs.SPOKEN_NAMES.items()}
+                    names = languages.spoken(self.store.own_recent_texts())
+                    self._talk_writes = (now()[:10], [codes[name] for name in names if name in codes])
+                except Exception as error:  # noqa: BLE001 - Talk goes on with the languages it knows, and it looks again tomorrow
+                    LOG.info('talk languages not told error=%s', type(error).__name__)
+            threading.Thread(target=look, name='talk-languages', daemon=True).start()
+        return found
 
     def talk_watch_live(self):
         """Whether the watch takes GPT-Live: where OpenClaw isn't used there is no other way. Before that only with `talk_live_watch`."""
@@ -327,9 +358,11 @@ class TalkApp(TalkSteps):
             if gpt_live.offered(self.config):   # one language: what the owner set for voice input, else the app's
                 language = (talk_live.spoken(voice_input.prefs(db)['language'], language))[0]
         limit = talk_live.MAIN_LIMIT_SECONDS if main else talk_live.LIMIT_SECONDS
-        session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, self.talk_main_tools() if main else talk_live.TOOLS)
+        session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, self.talk_main_tools() if main else talk_live.TOOLS, main_chat_voice.before(self) if main and not after else '')
         started = self.talk.start(sid, env, voice, spoken, surface=surface, replace=replace, client=client,
                                   held=self.talk_held(session, limit, {'agreed': agreed}))
+        if main:
+            main_chat_voice.begins(self, started['id'])
         if after:
             with self.store.connect() as db:
                 self.talk.carry(db, after, started['id'])
@@ -806,6 +839,8 @@ class TalkApp(TalkSteps):
             # the main conversation opens one by its id (open_todo)
             return {'todos': [{**({'id': r['id']} if ids else {}), 'title': clamp(r['title'], 200), 'state': r['state']}
                               for r in found[:20]], 'count': len(found)}
+        if name == 'undo_last_action':  # nothing from this call: what Chat changed just before it
+            return main_chat_voice.undo_last(self) if ids else {'error': main_chat_voice.NOTHING_LEFT}
         if name == 'send_status':  # the main conversation may ask about any to-do by its id; a to-do's own Talk, that one
             sid = str(args.get('id') or '') if ids and re.fullmatch(r'[a-f0-9]{16}', str(args.get('id') or '')) else suggestion_id
             if not sid:

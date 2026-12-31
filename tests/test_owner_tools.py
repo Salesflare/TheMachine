@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 from machine import ai_access
-from machine import owner_tools
+from machine import owner_tools, turn_steps
 
 ALL = {'ai_calendar': True, 'ai_setup': True, 'ai_apps': True, 'ai_spoken_brief': True, 'linkedin_welcome': True, 'linkedin_sequences': True,
        'accounts': [{'id': 'n', 'service': 'notion'}, {'id': 'l', 'service': 'linkedin'}]}
@@ -118,6 +118,21 @@ class Loop(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         self.assertIn('a few short spoken sentences', app.prompts[0])
 
+    def test_the_step_is_the_first_call_that_still_runs_then_what_came_of_them(self):
+        app = App(['{"calls": [{"tool": "get_todo", "args": {"id": "' + 'b' * 16 + '"}}, {"tool": "list_events", "args": {}}, {"tool": "search_graph", "args": {"query": "Mila"}}]}', '{"answer": "Two."}'],
+                  {'list_events': {'events': [{'title': 'A'}, {'title': 'B'}]}, 'search_graph': {'people': []}})
+        seen = []
+        with turn_steps.showing(lambda *step: seen.append(step)):
+            owner_tools.ask(app, 'chat', 'When do I see mila?', app.turn)
+        self.assertIn(('Reading your calendar', 'read'), seen)  # to-do gone at once: the calendar still runs
+        self.assertEqual(seen[-1], ('Going through what I found: 2 events', 'think'))
+        seen.clear()
+        with turn_steps.showing(lambda *step: seen.append(step)):
+            turn_steps.tool('search_graph', {'query': 'Mila'}, 'When do I see mila?')
+            turn_steps.tool('search_graph', {'query': 'Theo'}, 'When do I see mila?')
+            turn_steps.tool('search_graph', ['odd'], 'When do I see mila?')
+        self.assertEqual([w for w, _ in seen], ['Looking up Mila', *['Looking up people and projects'] * 2])
+
     def test_what_it_reads_is_cut_to_fit(self):
         big = {'todos': [{'id': str(n), 'title': 'x' * 200} for n in range(90)], 'total': 90}
         text = owner_tools.fit(big)
@@ -166,7 +181,7 @@ class Loop(unittest.TestCase):
         self.assertEqual(len(app.prompts), owner_tools.ROUNDS)
         self.assertIn('No more tool calls', app.prompts[-1])
         self.assertEqual(len(app.calls), owner_tools.ROUNDS - 1)  # what the last round still asks for is never run
-        self.assertRegex(logged.output[-1], r'owner ask surface=slack outcome=no_answer rounds=\d calls=\d tools=[a-z_,]+ model_ms=\d+ tool_ms=\d+ total_ms=\d+')
+        self.assertRegex(logged.output[-1], r'owner ask surface=slack outcome=no_answer rounds=\d calls=\d tools=[a-z_,]+ model_ms=\d+ tool_ms=\d+ total_ms=\d+ steps=[a-z_:.,\d]+ ask=-')
         self.assertNotIn('loop forever', ' '.join(logged.output))  # ids and numbers only, never words
 
     def test_a_plain_reply_is_the_answer_and_a_failed_turn_says_why(self):

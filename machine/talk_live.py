@@ -927,12 +927,24 @@ def initialize(db):
         db.execute('DROP TABLE draft_seen_before')
 
 
+def forget(db, ids):
+    """What the owner deleted in Chat goes from the record too."""
+    db.executemany('DELETE FROM talk_lines WHERE id=?', [(i,) for i in ids])
+
+
 def lines(db, suggestion_id):
-    """A to-do's conversations for its chat: a "Talked live" line at the start of each, then what each side said."""
+    """A to-do's conversations for its chat: a "Talked live" line at the start of each, then what each side said. One that is in Chat
+    (machine/app/main_chat_voice.py) is only a line that it was talked about there."""
     out, talks = [], {}
-    for r in db.execute('SELECT talk_id,role,text,at,turn FROM talk_lines WHERE suggestion_id=? ORDER BY at,id', (suggestion_id,)):
+    for r in db.execute("SELECT talk_id,role,text,at,turn,EXISTS(SELECT 1 FROM main_chat WHERE ident>='talk-'||t.talk_id||'-' AND ident<'talk-'||t.talk_id||'.') AS in_chat "
+                        "FROM talk_lines t WHERE suggestion_id=? ORDER BY at,id", (suggestion_id,)):
         talks.setdefault(r['talk_id'], []).append(r)
-    for rows in talks.values():
+    for talk, rows in talks.items():
+        if rows[0]['in_chat']:
+            place = db.execute("SELECT min(id) FROM main_chat WHERE suggestion_id=? AND text<>'' AND who<>'event' AND ident>=? AND ident<?",
+                               (suggestion_id, f'talk-{talk}-', f'talk-{talk}.')).fetchone()[0]
+            out.append({'kind': 'event', 'text': 'Talked about it in Chat', 'mine': True, 'at': rows[0]['at'], **({'in_chat': place} if place else {})})
+            continue
         out.append({'kind': 'event', 'text': 'Talked live', 'mine': True, 'at': max(0, rows[0]['at'] - 1)})
         turns = {}
         for n, r in enumerate(rows):   # GPT-Live's lines are pieces of turns, which can overlap: one block each, in the order they began
@@ -1070,8 +1082,8 @@ def instructions(title, language, now_text=None, languages=None, zone=None):
     ])
 
 
-def main_instructions(language, now_text=None, languages=None, zone=None):
-    """The main conversation: the same voice and rules, going through the to-dos that need the owner one by one."""
+def main_instructions(language, now_text=None, languages=None, zone=None, before=''):
+    """The main conversation: the same voice and rules, going through the to-dos that need the owner one by one. before: the end of the chat it goes on from."""
     clock, own = owner_clock()
     now_text, zone = now_text or clock, zone or own
     lang = LANGUAGE_NAMES.get(language, 'the owner’s language')
@@ -1205,6 +1217,7 @@ def main_instructions(language, now_text=None, languages=None, zone=None):
         '- When the owner clearly says they are done (a goodbye, "that’s it for now", "let’s stop"), say one short goodbye '
         'and call end_talk. Don’t ask if there is anything else first. A single word, a sound or words in another '
         'language are never a goodbye or a wrap-up: ask what they meant.',
+        *(['', before] if before else []),
     ])
 
 

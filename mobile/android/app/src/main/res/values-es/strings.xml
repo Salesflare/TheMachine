@@ -23,6 +23,7 @@
     <string name="wear_talk_channel">Talk en tu reloj</string>
     <string name="wear_talk_on">Talk desde tu reloj está activo</string>
     <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="talk">Hablar</string>
     <string name="record_meeting">Grabar reunión</string>
     <string name="record_consent">Avisa a quienes están en la reunión de que estás grabando.</string>
     <string name="record_privacy_note">El audio se borra cuando tu Machine guarda las notas. Máx. 2 horas.</string>

@@ -30,6 +30,8 @@ A push, a Telegram buzz or an email goes only for:
 - a task that needs you to sign in;
 - a snooze coming back at the time you picked.
 
+The very first to-do also gets a notification, once and without a sound, when your Machine's first look found nothing for you.
+
 Everything else lands quietly on the dashboard (and silently in Telegram) and waits for the morning summary. On a day off only what's urgent or due today buzzes. At most 8 pushes a day. After 3 days without opening the dashboard, only the morning summary comes, until you're back.
 
 ## When it notifies

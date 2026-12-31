@@ -69,7 +69,7 @@ try{
   // A mailbox that is read and had nothing from the week: said so, not a first look that "starts soon"
   reviewsOn=true;look={state:'waiting',why:'quiet',waiting:0,total:0,batch:0,days:7,unit:'email'};await page.evaluate(async()=>{await refresh()});
   await page.waitForFunction(()=>document.querySelector('#suggestions .first-look-empty')?.textContent.includes('Nothing came in from the past week yet.'));
-  assert.ok((await empty()).includes('New mail gets a look as it comes in.'));
+  assert.equal((await empty()).trim(),'Nothing came in from the past week yet.','one line');
   assert.ok(!/starts soon|first messages/.test(await empty()),await empty());
   await context.close();
  }

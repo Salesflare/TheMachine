@@ -2,9 +2,11 @@
 
 A mail waits papers.FILE_WAIT hours for its file's text, then it is read without it. The files of older mail are read a few at a
 time (machine/search/attachment_passages.py), so theirs often comes later. Once it is there, the reader gets that mail once more, and
-what it says counts only when it brings the amount. Mail read before this was here: the newest MOST, once."""
+what it says counts only when it brings the amount. Mail read before this was here: the newest MOST, once; and once more each time the
+reader of PDFs learns new kinds (pdfs)."""
 import json
 import re
+import zlib
 
 from machine.admin import alike, names as names_, papers
 from machine.admin.checks import mended, plain, unlisted
@@ -16,7 +18,9 @@ _CENTS = re.compile(r'\d[.,]\d{2}(?!\d)')
 WAITS, READ = 'file-late', 'file-again'
 MOST = 300      # of the mail read before this was here
 ROUND = 60      # put back in one go
+TOKENS = 1600   # what the reader takes for one mail, about, for the count beforehand
 KINDS = ('invoice', 'receipt')
+WAS = 'was '    # the value of a mark whose file is read again, and after it which text there was: only another one goes to the reader
 
 
 def _short(found):
@@ -85,24 +89,55 @@ def once(db, stamp):
     put_back(db, back, stamp)
 
 
+def pdfs(db):
+    """Once for each reader of PDFs (attachment_passages.READER): the files of the newest MOST mails with a PDF whose purchase or bill has no amount are read
+    again, in the gaps of the history like any other. In a write transaction."""
+    done = f'pdfs-began:{papers.attachment_passages.READER}'
+    if papers.state(db, done):
+        return
+    papers.state(db, done, '1')
+    for event, account, _ in unsaid(db)[:MOST]:
+        papers.attachment_passages.ask_again(db, event, account)
+        papers.state(db, f'{WAITS}:{event}', f'{WAS}{_text_of(db, event)}')
+
+
+def unsaid(db):
+    """[(message, account, its files)], the newest first, of the mails with a PDF whose purchase or bill has no amount."""
+    by_mail, known = {}, set()
+    for r in db.execute('SELECT event_id,said FROM admin_papers WHERE event_id>0'):
+        by_mail.setdefault(r['event_id'], []).append(json.loads(r['said']))
+    for r in db.execute('SELECT u.event_id,b.said FROM admin_uses u JOIN admin_buys b ON b.id=u.row_id'):
+        if json.loads(r['said']).get('total'):
+            known.add(r['event_id'])  # another mail about it says it
+    short = [e for e, found in by_mail.items() if e not in known and any(p['role'] in (*KINDS, 'order') and not p.get('off') for p in found) and not any(p.get('total') for p in found)]
+    return [(r['id'], r['account_id'], files) for r in db.execute('SELECT id,account_id,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY id DESC', (json.dumps(short),)).fetchall()
+            if (files := papers.attachment_passages._unread(r['metadata'])) and not papers.state(db, f"{READ}:{r['id']}")]
+
+
+def _text_of(db, event):
+    """A number for the text its files have now: 0 for none."""
+    return zlib.crc32(papers._files(db, event).encode())
+
+
 def ready(db):
     """The messages whose file can be read now, in the mail itself or in another that holds it (papers.HOLDERS), or that are gone or turned out to have none."""
     return [r[0] for r in db.execute(
         "SELECT CAST(substr(s.name,11) AS INTEGER) AS id FROM admin_state s WHERE s.name>='file-late:' AND s.name<'file-late;' AND ("
-        "EXISTS(SELECT 1 FROM doc_passages d WHERE d.event_id=CAST(substr(s.name,11) AS INTEGER)) OR "
+        "s.value NOT GLOB 'was *' AND EXISTS(SELECT 1 FROM doc_passages d WHERE d.event_id=CAST(substr(s.name,11) AS INTEGER)) OR "
+        "s.value NOT GLOB 'was *' AND "
         "EXISTS(SELECT 1 FROM attachment_files f JOIN attachment_files h ON h.account_id=f.account_id AND h.digest=f.digest AND h.held=1 JOIN doc_passages d ON d.event_id=h.event_id "
         "WHERE f.event_id=CAST(substr(s.name,11) AS INTEGER) AND f.held=0) OR "
-        "s.value='asked' AND NOT EXISTS(SELECT 1 FROM attachment_files f WHERE f.event_id=CAST(substr(s.name,11) AS INTEGER) AND f.held IS NULL) OR "
+        "(s.value='asked' OR s.value GLOB 'was *') AND NOT EXISTS(SELECT 1 FROM attachment_files f WHERE f.event_id=CAST(substr(s.name,11) AS INTEGER) AND f.held IS NULL) OR "
         "NOT EXISTS(SELECT 1 FROM events e WHERE e.id=CAST(substr(s.name,11) AS INTEGER) AND e.deleted=0)) ORDER BY id DESC LIMIT ?", (ROUND,))]
 
 
 def put_back(db, events, stamp):
     """In a write transaction."""
     for event in events:
-        asked = papers.state(db, f'{WAITS}:{event}') == ASKED
+        asked = papers.state(db, f'{WAITS}:{event}') or ''
         papers.forget(db, f'{WAITS}:{event}')
-        if asked and not papers._files(db, event):
-            continue  # it has none that can be read: nothing new to ask the reader
+        if asked == ASKED and not papers._files(db, event) or asked == f'{WAS}{_text_of(db, event)}':
+            continue  # it has none that can be read, or none read better: nothing new to ask the reader
         if db.execute('SELECT 1 FROM events WHERE id=? AND deleted=0', (event,)).fetchone():
             papers.state(db, f'{READ}:{event}', '1')
             papers.again(db, event, stamp)

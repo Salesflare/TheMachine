@@ -986,7 +986,6 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             if not fast:
                 with self.store.connect() as db:fast=False if chat_model.fast_reset(db,request['session_job_id']) else None
             if fast is not None:request['fast']=fast
-            turn=None if chosen or changing else self.change_turn(job,request,card)  # a Change of a draft, rewritten while the full run's start is put together (one_turn_change.py)
             language=time.monotonic();spoken=self.draft_language(job['suggestion_id']);language=time.monotonic()-language
             start=start_message.StartMessage(self.start_limit(self.on_fallback(request)),self.start_tail(job,request),i18n.last_line(self.has_note(job),spoken,reply=self.owner_writes(job['suggestion_id'])))
             start.spans.update(before=start.marked-begun-language,language=language)  # before: the card, the confirmed step, the model and the files it carries
@@ -1019,9 +1018,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                     if self.owner_preparation_waiting(db):
                         self.yield_ahead(db, job['job_id'])
                         return
-            if turn and self.change_done(job,turn):return  # their Change is in the draft, saved and on record already, or not wanted anymore
-            if not turn and (self.chat_one_turn if chat else self.one_turn)(job,request,start,card,time.monotonic()-begun):return  # a plain reply: done, saved and on record already
-            start.mark('turn')  # what asking for one turn took, or waiting for it
+            if self.one_turn(job,request,start,card,time.monotonic()-begun):return  # a plain reply made ahead: done, saved and on record already
+            start.mark('turn')  # what asking for one turn took
             if self.open_draft_ended(job):return  # written on opening, or not at all (draft_on_open.py)
         built=time.monotonic()
         result=self.resend(request,runner,lambda:self.still_starting(job)) if action=='start' else runner(request)
@@ -1415,7 +1413,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             raise OwnerError('No preparation')
         running = job['status'] in ('starting', 'running')
         draft, writes = self.live_draft(job['job_id']) if running else ('', False)
-        if writes or running and (open_drafts.mine(job['decision_id']) or job['job_id'] in self.change_turns):  # written as they opened it: that is all it does
+        if writes or running and open_drafts.mine(job['decision_id']):  # written as they opened it: that is all it does
             steps = [{'title': PREPARING_DRAFT, 'at': None}]
         elif running and job['job_id'] in self.one_turn_shown and steps:  # its start is ready and the turn is thinking (one_turn.py)
             steps[-1] = {'title': PREPARING_NEEDS, 'at': None}
@@ -1671,8 +1669,6 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             except Exception as error:loop_failed(LOG,'preparation',error)
             try:self.languages_step()  # which language changed notes set, asked before the next Do it needs it (draft_language.py)
             except Exception as error:loop_failed(LOG,'draft language',error)
-            try:self.change_lessons()  # what a Change done in one turn teaches, when that isn't kept yet (one_turn_change.py)
-            except Exception as error:loop_failed(LOG,'change lessons',error)
             try:self.release_finished_browser_lease()
             except Exception as error:LOG.error('browser lease error=%s',type(error).__name__)
             try:self.flag_browser_waits()

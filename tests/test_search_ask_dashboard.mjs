@@ -27,7 +27,7 @@ const MSGS=[
 const ANSWER='Kim said the pilot moves to March, and Lee confirmed the budget stays the same. Nothing changes for the kickoff on the 4th.';
 const PART='Kim said the pilot moves to March.',OLDER={answer:'The price is 40 a seat, Kim wrote in 2025.',sources:[{id:45,kind:'gmail.message',title:'Pilot price',from:'Kim Vale',at:ago(400)}]};
 const MEMORY=[{type:'promise',id:7,title:'send the new pilot plan',from:'Kim Vale',at:ago(2),state:'open'},{type:'fact',id:3,title:'Initech renews for eight seats in January.',from:'',at:ago(9)},
- {type:'person',id:'p1',title:'Kim Vale',from:'',at:''},{type:'meeting',id:44,kind:'meeting.notes',title:'Pilot review',from:'',at:ago(4)}];
+ {type:'person',id:'p1',title:'Kim Vale',from:'',at:''},{type:'meeting',id:44,kind:'meeting.notes',title:'Pilot review',from:'',at:ago(4)},{type:'todo',id:id(1),title:'Send Kim the pilot plan',from:'',at:ago(0)}];
 let asks,mode,release,examples,rest,turns,roles;
 const reset=()=>{asks=[];mode='answer';release=null;examples=[];rest=null;turns=[];roles=[]};reset();
 const LAST={from:'2026-10-26',to:'2026-11-01'};
@@ -150,9 +150,9 @@ try{
   // What it used besides messages: under the answer after its messages, each named as what it is, opening where it lives
   mode='memory';await palOpenNow(page,1440);await page.locator('#pal-q').fill('what is open with kim?');
   await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,ANSWER);
-  assert.deepEqual((await labels(page)).slice(0,5),['Pilot timing','send the new pilot plan','Initech renews for eight seats in January.','Kim Vale','Pilot review']);
-  {const subs=await page.locator('#pal-list .pal-item').evaluateAll(xs=>xs.slice(0,5).map(x=>x.textContent));
-   for(const [n,word] of [[1,'Promise · Kim Vale'],[2,'Learned'],[3,'Summary'],[4,'Meeting notes']])assert.ok(subs[n].includes(word),word+': '+subs[n]);
+  assert.deepEqual((await labels(page)).slice(0,6),['Pilot timing','send the new pilot plan','Initech renews for eight seats in January.','Kim Vale','Pilot review','Send Kim the pilot plan']);
+  {const subs=await page.locator('#pal-list .pal-item').evaluateAll(xs=>xs.slice(0,6).map(x=>x.textContent));
+   for(const [n,word] of [[1,'Promise · Kim Vale'],[2,'Learned'],[3,'Summary'],[4,'Meeting notes'],[5,'To-do']])assert.ok(subs[n].includes(word),word+': '+subs[n]);
    assert.ok(!subs[0].includes('Promise'),'a message stays a message')}
   await page.locator('#pal-list .pal-item',{hasText:'send the new pilot plan'}).click();
   await page.waitForFunction(()=>location.hash==='#promise/7');assert.ok(!(await page.locator('#palette').evaluate(d=>d.open)),'the palette closes');

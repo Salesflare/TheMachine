@@ -15,7 +15,7 @@ const NOW=Date.parse('2026-11-03T12:00:00-05:00'),soon=(NOW/1000|0)+5*3600+1800;
 let ai=null,pause=null,over=null,hosted=true;const posted=[];
 const at=m=>new Date(NOW+m*6e4).toISOString();
 const card={id:'c1',title:'Reply to Mila about the launch date',body:'Made-up message.',status:'pending',event_ids:[1],scope:'work',created_at:at(-20)};
-const live=()=>({runs:[],queue:null,first_look:null,first_dig:{read:40,total:132,todos:1,goal:3,days:7,pace:6,unit:'message',names:['Mila'],first:{id:'c1',title:card.title}},
+const live=()=>({runs:[],queue:null,first_look:null,first_dig:{read:40,total:132,todos:1,goal:3,days:7,pace:6,unit:'message',names:['Mila']},
  first_eta:null,cards:{count:1,newest:at(-20)}});
 const status=()=>({suggestions:[card],promises:[],connectors:[{id:'work',display_name:'Work mail',service:'gmail'}],suggestion_counts:{},decisions:[],analyses:[],
  deliveries:[],review_health:{},review_runs:[],reviews_on:true,review_live:live(),model_pause:pause,review_pause:null,included_over:over,

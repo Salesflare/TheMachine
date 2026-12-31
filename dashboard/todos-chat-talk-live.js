@@ -59,7 +59,7 @@ const talkTone=()=>{try{const c=new (window.AudioContext||window.webkitAudioCont
 const talkUnsettled=x=>!!x&&!x.results&&!x.undone;
 const talkUnknown=v=>v.sending||[v.sent,...v.earlier||[]].some(talkUnsettled)?' '+t('I don’t know yet whether it went out. The to-do shows it.'):'';  // approved, or being judged, and the call ended before the outbox knew
 function talkLost(v){if(talk!==v||v.closed||v.over)return;const how=talkUnknown(v);talkTone();if(!v.wear&&(document.hidden||v.hiddenAt)){talkEnd();toast(t('Talk stopped while in the background.')+how)}
- else talkFail(v,t('Talk live lost its connection. Start it again to go on.')+how)}
+ else{const chat=v.main&&!v.wear&&state?.main_chat;v.again=chat;talkFail(v,(chat?t(talkViewOn()?'The voice lost its connection. What was said is here.':'The voice lost its connection.'):t('Talk live lost its connection. Start it again to go on.'))+how)}}
 // Keeps going in the background: the screen stays on while it is live (Wake Lock, taken again when the page shows),
 // and the lock screen or notification shows it with Mute and End (Media Session). Where a browser has neither,
 // nothing happens.
@@ -87,7 +87,9 @@ document.addEventListener('visibilitychange',()=>{const v=talk;if(!v)return;
 function talkFocus(v,id){if(talk!==v||v.sid===id)return v.focusing;v.sid=id;v.asked=null;v.askedAt=0;v.queue=[];v.relay=null;talkEager(v,false);
  if(v.main)talkViewPaint();
  v.wear?.sync?.(v);
- return v.focusing=micPost('talk_focus',{id:v.id,suggestion_id:id}).catch(()=>{})}
+ return v.focusing=micPost('talk_focus',{id:v.id,suggestion_id:id}).catch(()=>{}).then(()=>talkChatNew(v))}
+// In Chat (main_chat) the Machine keeps what is said and done as its lines: read at once when there is something new
+const talkChatNew=v=>{if(v.main&&state?.main_chat)self.mcPoll?.()};
 // Every open to-do, in the order the dashboard shows them, each with its state in plain words (talk_live.STATES; one that
 // looks done sits in Done and isn't here):
 // what needs the owner (For you) first. At most 30; counts has them all.
@@ -115,7 +117,7 @@ async function talkOpen(v,id){if(!/^[a-f0-9]{16}$/.test(id))return {error:'No to
 // The voice stays on the to-do in focus; the transcript gets a mark, and it isn't announced as new.
 async function talkCreate(v,args){const title=String(args.title||'').replace(/\s+/g,' ').trim().slice(0,200),note=String(args.note||'').trim().slice(0,1500);
  if(!title)return {error:'Say what the to-do is.'};
- try{const made=await micPost('card_new',{text:title+(note?'\n'+note:''),scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null,due:null,due_at:null,about:[],attach:[]});
+ try{const made=await micPost('card_new',{text:title+(note?'\n'+note:''),scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null,due:null,due_at:null,about:[],attach:[],...(v.main&&state.main_chat?{talk:v.id}:{})});
   v.known.add(made.id);v.wear?.say?.({did:'added',title});if(talk===v&&v.main){talkLog.push({made:made.id,title});talkViewPaint()}refresh().catch(()=>{});
   return {ok:true,id:made.id,title,note:'Added to their list. Say so in a few words. The to-do in focus is still the same.'}}
  catch(err){return {error:err.message||'Couldn’t add the to-do.'}}}
@@ -143,7 +145,7 @@ async function talkDo(v,args){const id=String(args.id||v.sid||''),act=String(arg
  const open=s&&!closed(s);
  try{
   if(act==='rename'){const title=String(args.title||'').replace(/\s+/g,' ').trim().slice(0,200);if(!title)return {error:'Say the new title.'};
-   await micPost('card_rename',{suggestion_id:id,title,reset:false,decision_id:crypto.randomUUID()});return say('Renamed. Say so in a few words.',{title})}
+   await micPost('card_rename',{suggestion_id:id,title,reset:false,decision_id:'talk-'+crypto.randomUUID()});return say('Renamed. Say so in a few words.',{title})}
   if(act==='reopen'){const undo=s?.undo_until&&Date.parse(s.undo_until)>Date.now();
    if(s&&!closed(s))return {error:'It is open already.'};
    if(s?.status==='rejected'&&!undo||!s&&args.dismissed)return {error:'It was dismissed too long ago to bring back. Offer to add it again with create_todo.'};
@@ -183,8 +185,7 @@ async function talkDoIt(v,args={}){const id=String(args.id||v.sid||''),s=state.s
  catch(err){refresh().catch(()=>{});return {error:err.message||'That didn’t work.'}}}
 // A correction right after an action (undo_last_action): taken back on the to-do that action touched, which opens again
 const TALK_UNDO={mark_done:['reopen','Marked done'],dismiss:['reopen','Marked not needed'],snooze:['unsnooze','Snoozed'],rename:['rename','Renamed']};
-async function talkUndoLast(v){const l=v.last;if(!l||Date.now()-l.at>600000)return {error:'Nothing you did is left to undo.'};
- const how=TALK_UNDO[l.act];if(!how)return {error:l.act==='do_it'?'The Machine’s job has started; it can be stopped on the to-do itself.':'That can’t be undone from here.'};
+async function talkUndoLast(v){const l=v.last,how=TALK_UNDO[l.act];if(!how)return {error:l.act==='do_it'?'The Machine’s job has started; it can be stopped on the to-do itself.':'That can’t be undone from here.'};
  const r=await talkDo(v,{id:l.id,action:how[0],...(l.act==='rename'?{title:l.title}:{})});v.last=null;if(r.error)return r;
  if(v.main)await talkOpen(v,l.id);
  return {ok:true,undid:how[1],id:l.id,title:l.title,note:`Undid "${how[1]}" on "${l.title}" and opened it again. Say what you undid in a few words, then do what the owner meant on this to-do.`}}
@@ -332,7 +333,7 @@ function talkToWatch(v,role,text){if(!v.wear?.say)return;talkDoing(v,'');
 // Typed on the watch's keyboard: the voice answers it aloud. While a question waits for a spoken yes it isn't passed on
 // (the voice once said a typed yes was sent, when nothing was): the watch says to say yes aloud. It is kept as typed,
 // which the Machine never judges as a yes (talk_live.ROLES).
-async function talkTyped(v,said){const text=String(said||'').replace(/\s+/g,' ').trim().slice(0,300);
+async function talkTyped(v,said,most=300){const text=String(said||'').replace(/\s+/g,' ').trim().slice(0,most);
  if(!text||talk!==v||v.state!=='live'||v.ending||v.dc?.readyState!=='open')return 'gone';
  if(v.reading||v.judging||talkAsking(v))return 'aloud';
  v.lastUser=text;v.odd=false;v.misses=0;if(v.gpt)gptFlush(v);talkLine(v,'typed',text,'typed'+(v.typed=(v.typed||0)+1));await v.posting;if(talk!==v)return 'gone';
@@ -343,11 +344,11 @@ async function talkTyped(v,said){const text=String(said||'').replace(/\s+/g,' ')
 // What one side said goes into the chat as an ordinary message (and is kept by the Machine, talk_line)
 const talkNoDash=text=>String(text||'').replace(/\s*\u2014\s*|\s+\u2013\s+/g,', ').replace(/,\s*([.,!?])/g,'$1').replace(/^,\s*/,'');
 function talkLine(v,role,text,item,span,mark){text=talkNoDash(String(text||'').trim());  // spoken style: no dashes, either side
- const key=role+':'+(item||text);if(!text||v.said.has(key))return;v.said.add(key);
- v.posting=Promise.all([v.posting,micPost('talk_line',{id:v.id,role,text,...(span?{from:span.from,to:span.to,turn:span.turn.from}:{}),...(mark?{sound:true}:{})}).catch(()=>{})]);  // kept before the Machine judges an answer
+ const key=role+':'+(item||text),own=span?'':crypto.randomUUID();if(!text||v.said.has(key))return;v.said.add(key);
+ v.posting=Promise.all([v.posting,micPost('talk_line',{id:v.id,role,text,...(span?{from:span.from,to:span.to,turn:span.turn.from}:{key:own}),...(mark?{sound:true}:{})}).catch(()=>{})]);  // kept before the Machine judges an answer
  if(!span)talkToWatch(v,role,text);
  (v.recent||=[]).push((role==='assistant'?'Talk: ':'Owner: ')+text.slice(0,300));v.recent=v.recent.slice(-8);
- if(v.main&&!span){talkLog.push({role:role==='assistant'?role:'user',text});talkViewPaint()}
+ if(v.main&&!span){talkLog.push({role:role==='assistant'?role:'user',text,ident:`talk-${v.id}-${own}`,at:new Date().toISOString()});talkViewPaint()}
  if(chat&&chatOpen()?.id===v.sid){const items=chat.items||[],kind=role==='assistant'?'reply':'you',turn=span?.turn,same=turn&&items.find(i=>i.turn===turn);
   chat={...chat,items:same?items.map(i=>i===same?{...i,text:turn.text}:i):[...items,{kind,text:turn?.text||text,via:'live',at:Date.now(),turn}]};paintChat();chatToEnd()}}
 // Before anything that changes something: the owner's latest words must be words. A noise dropped after their last line,
@@ -374,7 +375,7 @@ async function talkTool(v,e){let args={},output,day=talkDay();talkDoing(v,e.name
  else if(e.name==='todo_action'){const id=v.sid;output=await talkDo(v,v.main?args:{...args,id});  // a to-do's own Talk: that to-do only
   if(output.ok&&['mark_done','dismiss','snooze'].includes(args.action)&&(args.id||id)===id)await talkNext(v,output,[id],v.gpt)}
  else if(e.name==='do_it')output=await talkDoIt(v,v.main?args:{});
- else if(e.name==='undo_last_action')output=await talkUndoLast(v);
+ else if(e.name==='undo_last_action'&&Date.now()-v.last?.at<6e5)output=await talkUndoLast(v);
  else if(e.name==='undo_send')output=await talkUndoSend(v);
  else if(e.name==='report_bug')output=await talkBug(v,args);
  else if(e.name==='ask_machine'&&v.main){const req=String(args.request||'').trim().slice(0,2000);output=req?await talkMachine(v,req):{error:'Say what to ask.'}}
@@ -385,18 +386,18 @@ async function talkTool(v,e){let args={},output,day=talkDay();talkDoing(v,e.name
  else if(e.name==='ask_to_send')output=await talkAskSend(v,args);
  else if(e.name==='send_answer'){const id=v.sid;output=await(v.gpt?gptAnswer:talkAnswer)(v);
   if(output.status==='queued')await talkNext(v,output,[id,...(v.sent?.items||[]).map(x=>x.suggestion_id)])}  // only named: Undo is still about what was sent
- else try{output=talkAsked(v,(await micPost('talk_tool',{id:v.id,name:e.name,args})).output)}catch(err){output={error:err.message}}
+ else try{output=talkAsked(v,(await micPost('talk_tool',{id:v.id,name:e.name,args})).output);if(output.undid)v.known.add(output.id)}catch(err){output={error:err.message}}
  if(day&&output&&!output.error)output.today=day;
  if(output?.card){const card=output.card;delete output.card;if(talk===v&&v.main){talkLog.push({record:card});talkViewPaint()}}  // open_record: shown in the transcript
  for(const o of [output,output?.opened])if(o?.steps||o?.screen||o?.on_screen)o.on_screen=!document.hidden&&(v.main?talkViewOn():chatOpen()?.id===v.sid);  // said only when it is true
- if(talk!==v||v.dc?.readyState!=='open')return;
+ talkChatNew(v);if(talk!==v||v.dc?.readyState!=='open')return;
  if(v.gpt){gptOut(v,e,output);return}
  v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:e.call_id,output:JSON.stringify(output)}}));
  v.dc.send(JSON.stringify({type:'response.create'}))}
 // The draft the voice may ask to send: the current one in this chat, on screen (scrolled into view). On a phone or with
 // the screen off, the owner may not see it, so the voice reads it out in full before the question.
 const talkShown=v=>$('#send-dialog')?.open?null:chatOpen()?.id===v.sid?document.querySelector('#chat-log .chat-draft.current [data-smart]')
- :v.main&&v.sid&&talkViewOn()?document.querySelector(`#talk-view .talk-about[data-about="${CSS.escape(v.sid)}"] .chat-draft.current [data-smart]`):null;
+ :v.main&&v.sid&&talkViewOn()?document.querySelector(['#talk-view .talk-about','#main-chat .chat-result.current'].map(x=>`${x}[data-about="${CSS.escape(v.sid)}"] .chat-draft.current [data-smart]`).join()):null;
 // A send question is open: asked, not yet answered, and not too old
 const talkAsking=v=>!!v.asked&&Date.now()-(v.askedAt||0)<180000;  // the Machine's question is open (talk_live.ASK_SECONDS)
 // The voice reads the whole draft out, so the screen isn't needed (a phone in a pocket, another page). When this
@@ -414,7 +415,7 @@ function talkEager(v,on){if(!v.turn||v.dc?.readyState!=='open'||!!v.eager===on)r
 // The owner answered: what was said is kept first, then the Machine judges it (its own record, not the voice's word).
 // The answer can still be on its way from OpenAI, so it asks again for a few seconds.
 // A step its question couldn't be asked about: opened where its button is
-function talkToScreen(v,id){v.asked=null;if(v.wear||document.hidden)return;if(chatOpen()?.id===id)chatToEnd();else location.hash='#chat='+id}
+function talkToScreen(v,id){v.asked=null;if(v.wear||document.hidden)return;if(v.main&&state?.main_chat)talkGoView();else if(chatOpen()?.id===id)chatToEnd();else location.hash='#chat='+id}
 async function talkAnswer(v){let r={status:'not_asked'};
  for(let i=0,tries=!v.asked?1:!v.gpt?14:v.askClock==null?1:4;i<tries&&talk===v;i++){  // the owner's words can still be on their way from OpenAI (up to ~10 s)
   await v.posting;if(v.over)break;  // the call was cut off: what was said there approves nothing anymore

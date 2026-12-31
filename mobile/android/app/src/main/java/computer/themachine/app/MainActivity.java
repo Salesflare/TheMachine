@@ -10,6 +10,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
 
     private static final String SETTLED = "machine_settled";
+    static boolean onScreen; // for AssistActivity, which covers it without stopping it
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -23,13 +24,18 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         ((MachineShellPlugin) bridge.getPlugin("MachineShell").getInstance()).attach();
         // Back first closes the dashboard's open dialog or sheet (machineBack, dashboard/shell-back.js), then goes back in
-        // the Machine's pages (a closed drawer, the view before); from the first page it leaves the app
+        // the Machine's pages (a closed drawer, the view before); from the first page it leaves the app. Opened by the
+        // assistant gesture, it ends that and leaves the app at once (machineAssistBack, dashboard/assist.js)
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 WebView webView = bridge.getWebView();
-                webView.evaluateJavascript("!!(window.machineBack&&window.machineBack())", closed -> {
+                webView.evaluateJavascript("window.machineAssistBack&&machineAssistBack()?2:!!(window.machineBack&&window.machineBack())", closed -> {
                     if ("true".equals(closed)) return;
+                    if ("2".equals(closed)) {
+                        moveTaskToBack(true);
+                        return;
+                    }
                     if (webView.canGoBack()) webView.goBack();
                     else moveTaskToBack(true);
                 });
@@ -42,6 +48,18 @@ public class MainActivity extends BridgeActivity {
         super.onSaveInstanceState(out);
         if (bridge == null) return;
         out.putBoolean(SETTLED, ((MachineShellPlugin) bridge.getPlugin("MachineShell").getInstance()).settled());
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        onScreen = true;
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        onScreen = false;
     }
 
     @Override

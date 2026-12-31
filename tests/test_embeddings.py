@@ -727,8 +727,9 @@ class Embeddings(unittest.TestCase):
             self.store.commit_page(account, {}, [event(account + '1', 'Numbers', 'We are 31 guests and menu B won', account)])
         sid = self.store.suggest('party', 'Answer the caterer', 'Numbers.', [self.ids('work', 'a1')])['id']
         chat, home, other, old = self.ids('chat', 'chat1'), self.ids('home', 'home1'), self.ids('other', 'other1'), self.ids('work', 'a2')
+        config['related_area'] = False
         self.assertNotIn(f'- {chat} ', self.app.related_lines(sid))
-        config['related_area'] = True
+        del config['related_area']
         lines = self.app.related_lines(sid)
         self.assertIn(f'- {chat} (chat)', lines)
         self.assertLess(lines.index(f'- {chat} '), lines.index(f'- {old} '))  # newer first, an old one still there
@@ -801,6 +802,17 @@ class Embeddings(unittest.TestCase):
         with self.store.connect() as db:  # moved to Personal, and no Personal account: no list, never Work's
             db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (sid,))
         self.assertEqual([self.app.related_lines(sid), self.by_words(lambda: self.app.related_lines(sid))], ['', ''])
+
+    def test_a_to_do_of_two_companies_has_the_list_of_its_own_accounts(self):
+        self.app.config = {'accounts': [{'id': 'work', 'boundary': 'work:Acme'}, {'id': 'home', 'boundary': 'work:Other'}]}
+        sid = self.store.suggest('invoice', 'Pay the September invoice', 'I can check it.', [self.ids('work', '1')])['id']
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET account_ids='[\"work\",\"home\"]' WHERE id=?", (sid,))
+        self.assertIn(f"- {self.ids('work', '2')} (work)", self.app.related_lines(sid))
+        self.app.config = {'accounts': [{'id': 'work', 'service': 'linkedin', 'boundary': 'work:linkedin'}]}  # and one from a source of no company
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET account_ids='[\"work\"]' WHERE id=?", (sid,))
+        self.assertIn(f"- {self.ids('work', '2')} (work)", self.app.related_lines(sid))
 
     def test_a_to_do_given_to_or_by_someone_never_lists_what_is_kept_from_them(self):
         sid, both = self.gated_to_do()

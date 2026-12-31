@@ -1195,7 +1195,6 @@
  "Builds on earlier work": "이전 작업을 바탕으로 해요",
  "Built in": "기본 제공",
  "Bulleted list": "글머리 기호 목록",
- "Bumped into {} so far.": "지금까지 {}와(과) 만났어요.",
  "Bundled with The Machine": "The Machine에 포함",
  "Bus": "버스",
  "Bus to {} (a trip)": "{}행 버스",
@@ -2710,7 +2709,6 @@
  "First message next": "다음은 첫 메시지",
  "First message, 2 hours after they accept": "수락 후 2시간 뒤 첫 메시지",
  "First one tonight": "첫 백업은 오늘 밤",
- "First one’s in: {}. Still reading…": "첫 번째가 도착했어요: {}. 계속 읽는 중…",
  "First payment never made": "첫 결제가 이루어지지 않음",
  "First payment not made yet": "아직 첫 결제가 이루어지지 않음",
  "First payment of a new subscription": "새 구독의 첫 결제",
@@ -3318,7 +3316,6 @@
  "Hyprland reports {} errors in its settings": "Hyprland 설정에서 오류 {}개가 발생했어요",
  "Hyprland, the window manager, stopped unexpectedly and left a crash report. Open apps close with it.": "창 관리자 Hyprland가 예기치 않게 종료되면서 오류 보고서를 남겼어요. 열려 있던 앱도 함께 닫혀요.",
  "I agree": "동의해요",
- "I also looked through the past month for open questions, bills and bookings.": "지난 한 달 동안 답이 필요한 질문, 청구서, 예약도 살펴봤어요.",
  "I can only see a rise of about {} points or more. Being named more isn’t the same as more customers.": "약 {}포인트 이상 상승한 것만 확인할 수 있어요. 더 많이 언급된다고 고객이 더 많다는 뜻은 아니에요.",
  "I can research and prepare drafts. You approve each send or booking.": "조사하고 초안을 준비할 수 있어요. 전송하거나 예약할 때마다 승인해 주세요.",
  "I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it. Ask me yourself, and I can do it directly.": "Google Drive에 정리하자고 버튼과 함께 제안할 수 있어요. 어디에 저장되는지, 누가 열 수 있는지 확인할 수 있어요. 직접 요청하면 제가 바로 처리할 수도 있어요.",
@@ -4819,7 +4816,6 @@
  "New learnings go without asking. See or withdraw them in Settings, Activity.": "새로운 배운 점은 묻지 않고 전송돼요. 설정의 활동에서 확인하거나 철회할 수 있어요.",
  "New learnings go without asking. See or withdraw them in Settings, Activity. Your email never goes by itself.": "새로운 배운 점은 묻지 않고 전송돼요. 설정의 활동에서 확인하거나 철회할 수 있어요. 내 이메일 주소는 절대 자동으로 전송되지 않아요.",
  "New line": "새 줄",
- "New mail gets a look as it comes in.": "새 이메일이 도착하면 바로 확인해요.",
  "New mail hasn’t come in since {}.": "{} 이후 새 메일이 도착하지 않았어요.",
  "New mail in a mailbox connected as Other email now reaches your Machine within seconds, when your provider supports it.": "기타 이메일로 연결된 메일함에 새 메일이 도착하면, 이메일 제공업체가 지원하는 경우 몇 초 안에 내 Machine으로 전달돼요.",
  "New members’ Machines wait for your OK.": "새 멤버의 Machine은 내 승인을 기다려요.",
@@ -6740,18 +6736,10 @@
  "Read the to-dos": "할 일을 읽었어요",
  "Read up to {}": "{}까지 읽기",
  "Read visits": "방문 기록 읽기",
- "Read {} from the past week and found {} to-dos.": {
-  "other": "지난 일주일간 {0}을(를) 읽고 할 일 {1}개를 찾았어요."
- },
- "Read {} from the past week.": "지난 일주일 동안 {}을(를) 읽었어요.",
- "Read {} from the past week: {}.": "지난 일주일 동안 {0}을(를) 읽었어요: {1}.",
  "Read {} listings: {} new, {} worth a look.": "매물 {0}개를 확인했어요. 신규 {1}개, 살펴볼 만한 매물 {2}개예요.",
  "Read {} newsletters, picked {}.": {
   "other": "뉴스레터 {0}개를 읽고 {1}개를 골랐어요."
  },
- "Read {} of {} emails. Reading the next {}…": "이메일 {1}개 중 {0}개를 읽었어요. 다음 {2}개를 읽는 중…",
- "Read {} of {} messages. Reading the next {}…": "메시지 {1}개 중 {0}개를 읽었어요. 다음 {2}개를 읽는 중…",
- "Read {} since {}. Nothing needs you so far.": "{1} 이후 {0}을(를) 확인했어요. 아직 확인할 일은 없어요.",
  "Read {}, all automated.": "{}을(를) 읽었어요. 모두 자동으로 온 항목이에요.",
  "Read, sum up, archive": "읽고 요약한 뒤 보관",
  "Read, sum up, then archive": "읽고 요약한 다음 보관",
@@ -6772,8 +6760,6 @@
  "Reading the PDF": "PDF를 읽는 중",
  "Reading the attachment": "첨부 파일을 읽는 중",
  "Reading the file…": "파일을 읽는 중…",
- "Reading the first {} of {} emails…": "이메일 {1}개 중 처음 {0}개를 읽는 중…",
- "Reading the first {} of {} messages…": "메시지 {1}개 중 처음 {0}개를 읽는 중…",
  "Reading the last days again to fill a gap.": "빈틈을 채우려고 최근 며칠을 다시 읽어요.",
  "Reading the mail": "메일 읽는 중",
  "Reading the messages": "메시지 읽는 중",
@@ -7481,7 +7467,6 @@
  "See the request": "요청 보기",
  "See the whole week": "한 주 전체 보기",
  "See the whole week: {}": "한 주 전체 보기: {}",
- "See what I’ve learned": "‘배운 내용’ 보기",
  "See what you got done": "완료한 일 보기",
  "See what's shared": "공유된 항목 보기",
  "See what’s next on your boards": "보드에서 다음 할 일을 확인해 보세요",
@@ -10523,7 +10508,6 @@
  "Which votes?": "어떤 투표인가요?",
  "While I prepare a to-do, you see me read, type or think beside it, with what I’m doing.": "할 일을 준비하는 동안 옆에서 읽고, 입력하고, 생각하는 모습과 진행 중인 작업을 볼 수 있어요.",
  "While this is off, your Machine only works when you ask it to.": "이 기능을 끄면 내 Machine은 요청할 때만 작동해요.",
- "While you wait": "기다리는 동안",
  "Who": "누구",
  "Who can add people": "사람을 추가할 수 있는 대상",
  "Who can introduce you": "소개해 줄 수 있는 사람",
@@ -11098,7 +11082,6 @@
  "Your page is partly ready.": "내 페이지가 일부 준비됐어요.",
  "Your page is ready.": "내 페이지가 준비됐어요.",
  "Your pages, comments, mentions and tasks. Replies, new pages and edits wait for your OK.": "내 페이지, 댓글, 멘션, 작업. 답글, 새 페이지, 수정 사항은 내 승인을 기다려요.",
- "Your past week is read. Now looking through the past month.": "지난주 내용은 다 읽었어요. 이제 지난 한 달을 살펴보고 있어요.",
  "Your phone is not connected. Open {} on it.": "휴대폰이 연결되어 있지 않아요. 휴대폰에서 {}을(를) 열어 주세요.",
  "Your phone isn’t sending": "휴대폰에서 메시지가 전송되지 않아요",
  "Your phone’s calls": "휴대폰 통화",
@@ -12089,9 +12072,6 @@
  "{} friend requests waiting": {
   "other": "대기 중인 친구 요청 {}건"
  },
- "{} from people": {
-  "other": "사람에게서 온 항목 {}개"
- },
  "{} from your history to review": "검토할 기록 {}개",
  "{} from {} (a source)": "{0}: {1}",
  "{} from {} moved to {}.": "{0}: {1}에서 {2}(으)로 이동했어요.",
@@ -12404,9 +12384,6 @@
  "{} newer messages in the conversation": {
   "other": "대화에 새 메시지 {}개"
  },
- "{} newsletters": {
-  "other": "뉴스레터 {}개"
- },
  "{} newsletters this week.": {
   "other": "이번 주 뉴스레터가 {}개 있어요."
  },
@@ -12431,9 +12408,6 @@
  },
  "{} notes read": {
   "other": "메모 {}개 읽음"
- },
- "{} notifications": {
-  "other": "알림 {}개"
  },
  "{} now works at {}, was at {}. LinkedIn says so.": "{0}: 이제 {1}에서 일해요. 이전에는 {2}에서 일했어요. LinkedIn에서 확인했어요.",
  "{} of them already have a birthday.": {
@@ -12472,9 +12446,6 @@
  "{} or {}": "{0} 또는 {1}",
  "{} organizations": {
   "other": "조직 {}개"
- },
- "{} other": {
-  "other": "기타 {}개"
  },
  "{} other files": {
   "other": "{}개 파일 더"

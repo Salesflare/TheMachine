@@ -1222,7 +1222,6 @@
  "Builds on earlier work": "Bouwt voort op eerder werk",
  "Built in": "Ingebouwd",
  "Bulleted list": "Opsomming",
- "Bumped into {} so far.": "Al {} tegengekomen.",
  "Bundled with The Machine": "Meegeleverd met The Machine",
  "Bus": "Bus",
  "Bus to {} (a trip)": "Bus naar {}",
@@ -2761,7 +2760,6 @@
  "First message next": "Daarna het eerste bericht",
  "First message, 2 hours after they accept": "Eerste bericht, 2 uur nadat ze accepteren",
  "First one tonight": "De eerste vannacht",
- "First one’s in: {}. Still reading…": "De eerste is binnen: {}. Ik lees verder…",
  "First payment never made": "Eerste betaling is nooit gedaan",
  "First payment not made yet": "Eerste betaling is nog niet gedaan",
  "First payment of a new subscription": "Eerste betaling van een nieuw abonnement",
@@ -3389,7 +3387,6 @@
  "Hyprland reports {} errors in its settings": "Hyprland meldt {} fouten in zijn instellingen",
  "Hyprland, the window manager, stopped unexpectedly and left a crash report. Open apps close with it.": "Hyprland, de vensterbeheerder, stopte onverwacht en liet een crashrapport achter. Open apps sluiten mee.",
  "I agree": "Akkoord",
- "I also looked through the past month for open questions, bills and bookings.": "Ik heb ook de afgelopen maand gekeken naar openstaande vragen, facturen en boekingen.",
  "I can only see a rise of about {} points or more. Being named more isn’t the same as more customers.": "Ik kan alleen een stijging van ongeveer {} punten of meer zien. Vaker genoemd worden is niet hetzelfde als meer klanten.",
  "I can research and prepare drafts. You approve each send or booking.": "Ik kan onderzoek doen en concepten voorbereiden. Je keurt elke verzending of boeking goed.",
  "I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it. Ask me yourself, and I can do it directly.": "Ik kan voorstellen om iets op te slaan in Google Drive, met een knop. Je ziet waar het terechtkomt en wie het kan openen. Vraag het me zelf en ik kan het meteen doen.",
@@ -4921,7 +4918,6 @@
  "New learnings go without asking. See or withdraw them in Settings, Activity.": "Nieuwe inzichten worden verstuurd zonder het te vragen. Bekijk ze of trek ze in via Instellingen, Activiteit.",
  "New learnings go without asking. See or withdraw them in Settings, Activity. Your email never goes by itself.": "Nieuwe inzichten worden verstuurd zonder het te vragen. Bekijk ze of trek ze in via Instellingen, Activiteit. Je e-mail wordt nooit vanzelf verstuurd.",
  "New line": "Nieuwe regel",
- "New mail gets a look as it comes in.": "Nieuwe mail bekijk ik zodra die binnenkomt.",
  "New mail hasn’t come in since {}.": "Sinds {} is er geen nieuwe mail binnengekomen.",
  "New mail in a mailbox connected as Other email now reaches your Machine within seconds, when your provider supports it.": "Nieuwe e-mail in een mailbox die is gekoppeld als Andere e-mail komt nu binnen enkele seconden op je Machine aan, als je provider dit ondersteunt.",
  "New members’ Machines wait for your OK.": "De Machines van nieuwe leden wachten op jouw OK.",
@@ -6859,20 +6855,11 @@
  "Read the to-dos": "Las de to-do's",
  "Read up to {}": "Gelezen tot {}",
  "Read visits": "Bezoeken lezen",
- "Read {} from the past week and found {} to-dos.": {
-  "one": "Ik heb {0} van de afgelopen week gelezen en {1} to-do gevonden.",
-  "other": "Ik heb {0} van de afgelopen week gelezen en {1} to-do's gevonden."
- },
- "Read {} from the past week.": "Ik heb {} van de afgelopen week gelezen.",
- "Read {} from the past week: {}.": "Ik heb {0} van de afgelopen week gelezen: {1}.",
  "Read {} listings: {} new, {} worth a look.": "{0} advertenties bekeken: {1} nieuw, {2} het bekijken waard.",
  "Read {} newsletters, picked {}.": {
   "one": "{0} nieuwsbrief gelezen, {1} gekozen.",
   "other": "{0} nieuwsbrieven gelezen, {1} gekozen."
  },
- "Read {} of {} emails. Reading the next {}…": "{0} van {1} e-mails gelezen. Nu de volgende {2}…",
- "Read {} of {} messages. Reading the next {}…": "{0} van {1} berichten gelezen. Nu de volgende {2}…",
- "Read {} since {}. Nothing needs you so far.": "We hebben {0} sinds {1} gelezen. Tot nu toe is er niets dat je aandacht nodig heeft.",
  "Read {}, all automated.": "{} gelezen, allemaal automatisch.",
  "Read, sum up, archive": "Lezen, samenvatten en archiveren",
  "Read, sum up, then archive": "Lezen, samenvatten en daarna archiveren",
@@ -6893,8 +6880,6 @@
  "Reading the PDF": "De pdf lezen",
  "Reading the attachment": "De bijlage lezen",
  "Reading the file…": "Bestand wordt gelezen…",
- "Reading the first {} of {} emails…": "Ik lees de eerste {0} van {1} e-mails…",
- "Reading the first {} of {} messages…": "Ik lees de eerste {0} van {1} berichten…",
  "Reading the last days again to fill a gap.": "Leest de laatste dagen opnieuw om een gat te vullen.",
  "Reading the mail": "De mail lezen",
  "Reading the messages": "De berichten lezen",
@@ -7615,7 +7600,6 @@
  "See the request": "Verzoek bekijken",
  "See the whole week": "Bekijk de hele week",
  "See the whole week: {}": "Bekijk de hele week: {}",
- "See what I’ve learned": "Bekijk wat ik geleerd heb",
  "See what you got done": "Bekijk wat je hebt gedaan",
  "See what's shared": "Bekijk wat gedeeld is",
  "See what’s next on your boards": "Bekijk wat er hierna op je borden staat",
@@ -10686,7 +10670,6 @@
  "Which votes?": "Welke stemmen?",
  "While I prepare a to-do, you see me read, type or think beside it, with what I’m doing.": "Terwijl ik een to-do voorbereid, zie je ernaast hoe ik lees, typ of nadenk en waar ik mee bezig ben.",
  "While this is off, your Machine only works when you ask it to.": "Als dit uitstaat, werkt je Machine alleen als je erom vraagt.",
- "While you wait": "Terwijl je wacht",
  "Who": "Wie",
  "Who can add people": "Wie mensen kan toevoegen",
  "Who can introduce you": "Wie je kan voorstellen",
@@ -11269,7 +11252,6 @@
  "Your page is partly ready.": "Je pagina is deels klaar.",
  "Your page is ready.": "Je pagina is klaar.",
  "Your pages, comments, mentions and tasks. Replies, new pages and edits wait for your OK.": "Je pagina's, opmerkingen, vermeldingen en taken. Antwoorden, nieuwe pagina's en bewerkingen wachten op je akkoord.",
- "Your past week is read. Now looking through the past month.": "Je afgelopen week is doorgenomen. We bekijken nu de afgelopen maand.",
  "Your phone is not connected. Open {} on it.": "Je telefoon is niet verbonden. Open {} op je telefoon.",
  "Your phone isn’t sending": "Je telefoon verstuurt geen berichten",
  "Your phone’s calls": "De oproepen van je telefoon",
@@ -12308,10 +12290,6 @@
   "one": "{} vriendschapsverzoek wacht",
   "other": "{} vriendschapsverzoeken wachten"
  },
- "{} from people": {
-  "one": "{} van een persoon",
-  "other": "{} van mensen"
- },
  "{} from your history to review": "{} uit je geschiedenis om na te kijken",
  "{} from {} (a source)": "{0} van {1}",
  "{} from {} moved to {}.": "{0} uit {1} verplaatst naar {2}.",
@@ -12675,10 +12653,6 @@
   "one": "{} nieuwer bericht in het gesprek",
   "other": "{} nieuwere berichten in het gesprek"
  },
- "{} newsletters": {
-  "one": "{} nieuwsbrief",
-  "other": "{} nieuwsbrieven"
- },
  "{} newsletters this week.": {
   "one": "{} nieuwsbrief deze week.",
   "other": "{} nieuwsbrieven deze week."
@@ -12709,10 +12683,6 @@
  "{} notes read": {
   "one": "{} notitie gelezen",
   "other": "{} notities gelezen"
- },
- "{} notifications": {
-  "one": "{} melding",
-  "other": "{} meldingen"
  },
  "{} now works at {}, was at {}. LinkedIn says so.": "{0} werkt nu bij {1}, werkte eerder bij {2}. Dat meldt LinkedIn.",
  "{} of them already have a birthday.": {
@@ -12757,10 +12727,6 @@
  "{} organizations": {
   "one": "{} organisatie",
   "other": "{} organisaties"
- },
- "{} other": {
-  "one": "{} overig",
-  "other": "{} overige"
  },
  "{} other files": {
   "one": "{} ander bestand",

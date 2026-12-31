@@ -1222,7 +1222,6 @@
  "Builds on earlier work": "S’appuie sur les travaux précédents",
  "Built in": "Intégrées",
  "Bulleted list": "Liste à puces",
- "Bumped into {} so far.": "Déjà croisé {}.",
  "Bundled with The Machine": "Fournies avec The Machine",
  "Bus": "Bus",
  "Bus to {} (a trip)": "Bus pour {}",
@@ -2761,7 +2760,6 @@
  "First message next": "Ensuite, premier message",
  "First message, 2 hours after they accept": "Premier message, 2 heures après son acceptation",
  "First one tonight": "La première cette nuit",
- "First one’s in: {}. Still reading…": "La première est là : {}. Je continue à lire…",
  "First payment never made": "Le premier paiement n’a jamais été effectué",
  "First payment not made yet": "Le premier paiement n’a pas encore été effectué",
  "First payment of a new subscription": "Premier paiement d’un nouvel abonnement",
@@ -3389,7 +3387,6 @@
  "Hyprland reports {} errors in its settings": "Hyprland signale {} erreurs dans ses réglages",
  "Hyprland, the window manager, stopped unexpectedly and left a crash report. Open apps close with it.": "Hyprland, le gestionnaire de fenêtres, s’est arrêté sans prévenir et a laissé un rapport de plantage. Les apps ouvertes se ferment avec lui.",
  "I agree": "J’accepte",
- "I also looked through the past month for open questions, bills and bookings.": "J’ai aussi vérifié le dernier mois pour repérer les questions en suspens, les factures et les réservations.",
  "I can only see a rise of about {} points or more. Being named more isn’t the same as more customers.": "Je ne peux détecter qu’une hausse d’environ {} points ou plus. Être cité plus souvent ne signifie pas avoir plus de clients.",
  "I can research and prepare drafts. You approve each send or booking.": "Je peux faire des recherches et préparer des brouillons. Vous approuvez chaque envoi ou réservation.",
  "I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it. Ask me yourself, and I can do it directly.": "Je peux vous proposer d’enregistrer un élément dans Google Drive à l’aide d’un bouton. Vous voyez où il sera placé et qui pourra l’ouvrir. Demandez-le-moi, et je peux le faire directement.",
@@ -4921,7 +4918,6 @@
  "New learnings go without asking. See or withdraw them in Settings, Activity.": "Les nouveaux apprentissages partent sans demander. Voyez-les ou retirez-les dans Paramètres, Activité.",
  "New learnings go without asking. See or withdraw them in Settings, Activity. Your email never goes by itself.": "Les nouveaux apprentissages partent sans demander. Voyez-les ou retirez-les dans Paramètres, Activité. Votre e-mail ne part jamais tout seul.",
  "New line": "Nouvelle ligne",
- "New mail gets a look as it comes in.": "Je regarde chaque nouveau mail dès son arrivée.",
  "New mail hasn’t come in since {}.": "Aucun nouvel e-mail depuis {}.",
  "New mail in a mailbox connected as Other email now reaches your Machine within seconds, when your provider supports it.": "Les nouveaux e-mails d’une boîte aux lettres connectée avec l’option « Autre e-mail » arrivent désormais sur votre Machine en quelques secondes, si votre fournisseur le permet.",
  "New members’ Machines wait for your OK.": "Les Machines des nouveaux membres attendent votre accord.",
@@ -6859,20 +6855,11 @@
  "Read the to-dos": "A lu les tâches",
  "Read up to {}": "Lu jusqu’au {}",
  "Read visits": "Lire les visites",
- "Read {} from the past week and found {} to-dos.": {
-  "one": "J’ai lu {0} de la semaine passée et trouvé {1} tâche.",
-  "other": "J’ai lu {0} de la semaine passée et trouvé {1} tâches."
- },
- "Read {} from the past week.": "J’ai lu {} de la semaine passée.",
- "Read {} from the past week: {}.": "J’ai lu {0} de la semaine passée : {1}.",
  "Read {} listings: {} new, {} worth a look.": "{0} annonces consultées : {1} nouvelles, {2} à regarder.",
  "Read {} newsletters, picked {}.": {
   "one": "{0} newsletter lue, {1} choisie.",
   "other": "{0} newsletters lues, {1} choisies."
  },
- "Read {} of {} emails. Reading the next {}…": "{0} e-mails lus sur {1}. Je lis les {2} suivants…",
- "Read {} of {} messages. Reading the next {}…": "{0} messages lus sur {1}. Je lis les {2} suivants…",
- "Read {} since {}. Nothing needs you so far.": "Vous avez lu {0} depuis {1}. Rien ne nécessite votre attention pour le moment.",
  "Read {}, all automated.": "{} lus, tous automatiques.",
  "Read, sum up, archive": "Lire, résumer, archiver",
  "Read, sum up, then archive": "Lire, résumer, puis archiver",
@@ -6893,8 +6880,6 @@
  "Reading the PDF": "Lecture du PDF",
  "Reading the attachment": "Lecture de la pièce jointe",
  "Reading the file…": "Lecture du fichier…",
- "Reading the first {} of {} emails…": "Je lis les {0} premiers e-mails sur {1}…",
- "Reading the first {} of {} messages…": "Je lis les {0} premiers messages sur {1}…",
  "Reading the last days again to fill a gap.": "Je relis les derniers jours pour combler un trou.",
  "Reading the mail": "Lecture de l’e-mail",
  "Reading the messages": "Lecture des messages",
@@ -7615,7 +7600,6 @@
  "See the request": "Voir la demande",
  "See the whole week": "Voir toute la semaine",
  "See the whole week: {}": "Voir toute la semaine : {}",
- "See what I’ve learned": "Voir ce que j’ai appris",
  "See what you got done": "Voir ce que vous avez accompli",
  "See what's shared": "Voir ce qui est partagé",
  "See what’s next on your boards": "Découvrez la suite sur vos tableaux",
@@ -10686,7 +10670,6 @@
  "Which votes?": "Quels votes ?",
  "While I prepare a to-do, you see me read, type or think beside it, with what I’m doing.": "Pendant que je prépare une tâche, vous me voyez lire, taper ou réfléchir à côté, avec le détail de ce que je fais.",
  "While this is off, your Machine only works when you ask it to.": "Tant que cette option est désactivée, votre Machine ne fonctionne que lorsque vous le lui demandez.",
- "While you wait": "En attendant",
  "Who": "Qui",
  "Who can add people": "Qui peut ajouter des personnes",
  "Who can introduce you": "Qui peut vous présenter",
@@ -11269,7 +11252,6 @@
  "Your page is partly ready.": "Votre page est partiellement prête.",
  "Your page is ready.": "Votre page est prête.",
  "Your pages, comments, mentions and tasks. Replies, new pages and edits wait for your OK.": "Vos pages, commentaires, mentions et tâches. Les réponses, nouvelles pages et modifications attendent votre validation.",
- "Your past week is read. Now looking through the past month.": "La semaine écoulée a été analysée. Analyse du mois écoulé en cours.",
  "Your phone is not connected. Open {} on it.": "Votre téléphone n’est pas connecté. Ouvrez {} sur celui-ci.",
  "Your phone isn’t sending": "Votre téléphone n’envoie plus de messages",
  "Your phone’s calls": "Les appels de votre téléphone",
@@ -12308,10 +12290,6 @@
   "one": "{} demande d’ami en attente",
   "other": "{} demandes d’ami en attente"
  },
- "{} from people": {
-  "one": "{} d’une personne",
-  "other": "{} de personnes"
- },
  "{} from your history to review": "{} de votre historique à examiner",
  "{} from {} (a source)": "{0} de {1}",
  "{} from {} moved to {}.": "{0} de {1} déplacés vers {2}.",
@@ -12675,10 +12653,6 @@
   "one": "{} message plus récent dans la conversation",
   "other": "{} messages plus récents dans la conversation"
  },
- "{} newsletters": {
-  "one": "{} newsletter",
-  "other": "{} newsletters"
- },
  "{} newsletters this week.": {
   "one": "{} newsletter cette semaine.",
   "other": "{} newsletters cette semaine."
@@ -12709,10 +12683,6 @@
  "{} notes read": {
   "one": "{} note lue",
   "other": "{} notes lues"
- },
- "{} notifications": {
-  "one": "{} notification",
-  "other": "{} notifications"
  },
  "{} now works at {}, was at {}. LinkedIn says so.": "{0} travaille maintenant chez {1}, après avoir travaillé chez {2}. LinkedIn l’indique.",
  "{} of them already have a birthday.": {
@@ -12757,10 +12727,6 @@
  "{} organizations": {
   "one": "{} organisation",
   "other": "{} organisations"
- },
- "{} other": {
-  "one": "{} autre",
-  "other": "{} autres"
  },
  "{} other files": {
   "one": "{} autre fichier",

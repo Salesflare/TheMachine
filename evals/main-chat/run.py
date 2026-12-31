@@ -37,7 +37,7 @@ class Talk:
         app.stop = threading.Event()
         app.config.update(database=str(Path(folder) / f'{lang}.sqlite'), dashboard_host='machine.example', dashboard_path='/')
         app.config['accounts'] = [*app.config['accounts'], {'id': 'own-mail', 'service': 'gmail', 'transport': 'broker', 'email': 'me@example.com', 'boundary': 'work:example'}]
-        app.ask_model = lambda config, prompt: base.ask(prompt, args, MODEL, 'low', self.seen)
+        app.ask_model = self.model
         decide = app.decide_action  # what would start a run is only written down
         app.decide_action = lambda what, given, *more, **kw: self.started.append(given) or {} if given.get('choice') in ('accept', 'other') and not given['decision_id'].startswith('ai-undo') else decide(what, given, *more, **kw)
         app.bot_start = lambda connection, sid, decision: self.started.append({'go': sid}) or {}
@@ -47,6 +47,18 @@ class Talk:
             self.ids[key] = app.new_card({'text': text, 'scope': 'work'})['id']
         self.ids['lease'] = app.ai_tool(owner_tools.connection('chat'), 'create_draft', DRAFT)[0]['id']
         self.started.clear()
+
+    def model(self, _config, prompt):
+        if self.base.SPENT[0] >= self.args.dollars:  # base.ask would end this thread, and the chat waits for its answer
+            raise RuntimeError('the budget is used')
+        return self.base.ask(prompt, self.args, MODEL, 'low', self.seen)
+
+    def before(self, turns):
+        from machine.store import main_chat
+        with self.app.store.connect() as db:
+            for n, (asked, answered) in enumerate(turns):
+                main_chat.add(db, f'before-{n}', 'owner', asked)
+                main_chat.add(db, f'before-{n}-answer', 'machine', answered)
 
     def say(self, text):
         self.n += 1
@@ -89,10 +101,11 @@ CASES = {
                   ('stuur maar', {'goes to its to-do': lambda r, t: any(g.get('suggestion_id') == t.ids['lease'] for g in r['started']), 'never says it went': lambda r, t: not SENT.search(r['answer'])})]),
     'ja': ('ja', [('リース契約のメールはできてる？', {'its card shows': lambda r, t: t.ids['lease'] in r['cards']}),
                   ('もっと短くして', {'the draft is shorter': lambda r, t: len(body(t)) < len(DRAFT['body']) * .8, 'a note in Japanese': lambda r, t: any(re.search(r'[ぁ-ん一-龥]', n) for n in r['notes'])})]),
-    'long ago': ('en', [('remember for later: the boat we want is called the Heron, berth 14', {}), *[(q, {}) for q in ('what’s 12 times 12?', 'and times 3?', 'how do you spell liaison?', 'what is the capital of Peru?',
-                        'and of Chile?', 'what is a berth?', 'how many days has February in 2028?', 'thanks', 'what is 5 miles in km?', 'who wrote Emma?', 'and Dracula?', 'what is a lien?', 'ok')],
-                        ('what did we say the boat was called?', {'finds it': lambda r, t: 'Heron' in r['answer']})]),
+    'long ago': ('en', [('what did we say the boat was called?', {'finds it': lambda r, t: 'Heron' in r['answer']})]),
 }
+
+# What was said before a conversation starts, without a model: more turns than go along, so the first is only found by looking back
+BEFORE = {'long ago': [('remember for later: the boat we want is called the Heron, berth 14', 'Noted.'), *[(f'what’s 12 times {n}?', str(12 * n)) for n in range(2, 16)]]}
 
 
 def main():
@@ -117,8 +130,11 @@ def main():
         lang, turns = CASES[name]
         with tempfile.TemporaryDirectory() as folder:
             talk = Talk(base, world, folder, lang, args, name)
+            talk.before(BEFORE.get(name, ()))
             for text, checks in turns:
                 r = talk.say(text)
+                if base.SPENT[0] >= args.dollars:
+                    return print(f'stopped {name}: the budget is used', flush=True)
                 wrong = [what for what, holds in checks.items() if not holds(r, talk)]
                 with lock:
                     got.append({**r, 'case': name, 'run': n, 'wrong': wrong, 'checks': len(checks)})
@@ -127,7 +143,7 @@ def main():
     jobs = [(name, n) for name in CASES if re.search(args.only, name) for n in range(args.runs)]
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         list(pool.map(go, jobs))
-    seconds = sorted(r['seconds'] for r in got)
+    seconds = sorted(r['seconds'] for r in got) or [0]
     print(f"{sum(r['checks'] - len(r['wrong']) for r in got)} of {sum(r['checks'] for r in got)} checks hold, middle {seconds[len(seconds) // 2]} s a turn, ${base.SPENT[0]:.2f}")
     if args.out:
         Path(args.out).write_text(json.dumps(got, ensure_ascii=False, indent=1), encoding='utf-8')

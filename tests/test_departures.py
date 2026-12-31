@@ -242,6 +242,19 @@ class Said(unittest.TestCase):
             draft = {**self.DRAFT, 'to': [self.NEW]}
             self.assertEqual((bounces.working(db, self.NEW), bounces.steer(db, draft, [])[0]), (None, draft))
 
+    def test_a_forged_reply_sends_nobody_to_a_stranger(self):
+        """Anyone can write Kim's address in a From. Unless the owner's mail service checked it, only an address at Kim's own organization is
+        named, on the page, the draft and a reply; and it never goes anywhere by itself."""
+        stranger = {'name': 'Accounts', 'email': 'pay@globex-invoices.example'}
+        text = 'I no longer work at Globex. Please write to Accounts, pay@globex-invoices.example, or Lee Bos, lee@sales.globex.example.'
+        said = {**LEFT, 'instead': [stranger, {'name': 'Lee Bos', 'email': 'lee@sales.globex.example'}]}
+        for days, checked, named in ((5, {}, ['lee@sales.globex.example']), (4, {'verified_sender': True}, [stranger['email'], 'lee@sales.globex.example'])):
+            self.auto(days, text=text + ' ' * days + str(days), **checked)
+            self.run_once(said)
+            with self.store.connect() as db:
+                draft = bounces.steer(db, self.DRAFT, [])[0]
+                self.assertEqual((draft, [w['email'] for w in bounces.mark_draft(db, draft)['left']['kim@globex.example']['write_to_instead']]), (self.DRAFT, named))
+
     def test_a_mailbox_at_a_mail_provider_is_no_organization(self):
         who = 'Pat Low <pat.low@gmail.com>'
         self.add(tg.mail(30, 'Sam <sam@acme.com>', 'pat.low@gmail.com', labels=['SENT']), tg.mail(29, who, 'sam@acme.com'))

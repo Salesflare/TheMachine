@@ -311,7 +311,7 @@ prints what the pages would say (50 pairs, and the roles that name an organizati
 
 ### One name, two people
 
-With `careful_names` on (off by default), a build looks at what speaks against it before one full name makes two addresses or chats one
+With `careful_names` on (the default), a build looks at what speaks against it before one full name makes two addresses or chats one
 person (`machine/graph/by_name.py`): plain code, worked out again each build.
 
 - **Two people**: both addresses write in one conversation and stand on one mail there, at one company or at two. Someone who copies their
@@ -332,11 +332,11 @@ messages and projects by who is on them; a role, where they work, a relation or 
 goes to the only one there was at the time, and leaves both pages when both were there (the old value is kept). What you wrote or
 merged yourself stays.
 
-`assistant careful-names` counts, before you turn it on, how many people would come apart and why. It prints numbers only and changes nothing.
+`assistant careful-names` counts how many people come apart and why, also with `careful_names` set to `false`. It prints numbers only and changes nothing.
 
 ### The same one twice
 
-With `people_doubles` on (off by default), the Machine merges the same person or company by itself when it is certain, and asks about
+With `people_doubles` on (the default), the Machine merges the same person or company by itself when it is certain, and asks about
 the rest once (`machine/graph/doubles.py`): plain code, after each Graph build, on the pairs that build found alike.
 
 - **People, certain**: the same full name and the same LinkedIn profile, or the same full name and the same address before the @ at two
@@ -353,7 +353,7 @@ the rest once (`machine/graph/doubles.py`): plain code, after each Graph build, 
 
 ### Who knows whom
 
-With `people_known` on (off by default), pages say who can help you reach someone (`machine/graph/who_knows.py`): plain code, no
+With `people_known` on (the default), pages say who can help you reach someone (`machine/graph/who_knows.py`): plain code, no
 model, nothing stored, read from the last year of the incremental lists.
 
 - **In touch both ways**: you wrote each other in one thread or chat, had a call, or met with at most 5 others. Mail that
@@ -1473,7 +1473,7 @@ scope or sign-in:
 
 ### Where each detail comes from
 
-With `detail_sources` on (off by default), every value a source gives is kept with its source in `detail_sources`
+With `detail_sources` on (the default), every value a source gives is kept with its source in `detail_sources`
 (`machine/sources/detail_sources.py`). `person_facts` keeps the one that counts, chosen by rules
 (`machine/sources/detail_rules.py`), and a person's page says where a detail comes from (`machine/people/detail_page.py`).
 No model decides or explains any of it.
@@ -1523,7 +1523,7 @@ No model decides or explains any of it.
 
 ### Email signatures
 
-With `signatures` on (off by default, and only with `detail_sources` on), the signature under someone's own mails fills in their title,
+With `signatures` on (the default, and only with `detail_sources` on), the signature under someone's own mails fills in their title,
 company, phone numbers, website, LinkedIn link and address (`machine/people/signature_details.py`).
 
 - **Whose mail:** only what someone wrote themselves, without quoted or forwarded text. Never a shared inbox, a mailing, an automatic
@@ -1542,7 +1542,8 @@ company, phone numbers, website, LinkedIn link and address (`machine/people/sign
 - **Colleagues** (`signature_shared.py`): an address, number or website in the signatures of two people at one domain is their organization's.
   It shows on the organization's page, two offices as two addresses with whose they are, and no longer on each person's. A mail
   provider's addresses make no colleagues.
-- **Cost:** each different signature is read once, up to 12 in a turn and 48 in a run, about 300 tokens each. A new mail
+- **Cost:** each different signature is read once, up to 12 in a turn, 48 in a run and 250 in a calendar month, about 300 tokens each: at most some
+  75,000 tokens a month, also with thousands of contacts or years of mail coming in. The people you write to or meet go first, the closest first, then who wrote last. The rest wait for a later month. A new mail
   compares fingerprints, by code. Not during a backup or in the fleet's busy hours. An answer that isn't as asked is tried three times.
 - **`signature_reads`** says who is next and holds the fingerprint read last, no text. Switched off, what signatures gave goes within some minutes to hours.
 
@@ -1555,11 +1556,13 @@ organization (`machine/people/departures.py`).
   a delivery report or your own.
 - **Reading it:** the background model reads each different reply once, in any language: left, away, or something else. A holiday, a leave, another role or a new
   address is not leaving. "Left" counts only with the sentence that says so, which code finds back in the reply, and when that sentence is
-  about the organization: "I no longer work on the Oak rollout" is not. Who to write to instead, and a last day, count only where they stand in it.
+  about the job there: "I no longer work on the Oak rollout" is not. Who to write to instead, and a last day, count only where they stand in it.
 - **What is kept:** that they left, with that message as its source. It goes again when they write from that address after it, when a newer automatic
   reply says they are only away, and when the message is deleted. It never makes a to-do.
 - **Where it shows:** on their page under their name, on a draft to that address, in the send sheet, and in a reply to a message from before it ("Left Oak Ltd, last day 12 Dec · Write to Kim Doe
   instead"). It never stops a send, and never changes who a draft goes to: you pick. Nothing shows for a mailbox at a mail provider.
+- **A forged reply:** anyone can write someone's address as the sender. When your mail service didn't confirm the sender, only an address at that same
+  organization is named to write to instead.
 - **Not right** takes it away for that address, also when another reply says it.
 - **Cost:** about 200 tokens a reply, up to 8 in a turn and 48 in a run. An answer that isn't as asked is tried three times.
 - **How many there are:** `assistant raw departure_counts`, numbers only, also before you turn it on.
@@ -2515,7 +2518,7 @@ say about four matters, about themselves or their partner, children, parents, br
   A reader takes the kinds it names, so none has one unless it asks: no draft rule, review, routine, page, team learning, GBrain, export for another
   tool, connected AI or Team Graph. A new read of `facts` that names no kind fails `tests/test_private_matters.py`.
 - **Who may get one.** The owner's own question, when the first turn names the matter it is about: Ask in the dashboard and by Telegram, Siri and
-  Android, and Talk. Never Slack, a connected AI or a question asked in Work. And the preparation of a Personal to-do about that very matter: one
+  Android, [Chat](main-chat.md) with the private chat in Slack that is part of it, and Talk. Never a Slack channel or thread, a connected AI or a question asked in Work. And the preparation of a Personal to-do about that very matter: one
   small turn sees the to-do and up to 40 of these facts, and picks at most four. It picks none for what goes to someone they know (family, a
   friend, a colleague), only for a service (a restaurant, a doctor, a bank) or for the owner alone. No answer is no.
 - **What they can't eat goes further** (`machine/learning/meal_needs.py`), at work too: whoever arranges a meal has to know. Where food is chosen, ordered,

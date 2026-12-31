@@ -83,6 +83,13 @@ class Authorship(unittest.TestCase):
         self.assertNotIn('Please find the signed contract', study)
         self.assertNotIn('eight o clock', study)
 
+    def test_a_small_look_at_what_they_wrote_lately(self):
+        lately = ' | '.join(self.store.own_recent_texts(days=36500))
+        self.assertIn('hey sam, here it is', lately)
+        self.assertIn('ja tuurlijk', lately)
+        self.assertEqual(self.store.own_recent_texts(days=0), [])
+        self.assertLessEqual(len(self.store.own_recent_texts(newest=1, days=36500)), len(self.store.accounts))
+
     def test_a_draft_matches_the_owners_own_examples_not_earlier_drafts(self):
         examples = ' | '.join(e['text'] for e in self.store.own_examples(self.sid))
         self.assertIn('hey sam, here it is', examples)

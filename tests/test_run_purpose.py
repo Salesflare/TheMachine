@@ -12,13 +12,23 @@ from unittest.mock import patch
 
 from machine import action_basis
 from machine.app import preparation
-from tests import test_one_turn_change as change
-from tests.test_one_turn_change import rewrite  # noqa: F401  (the same made-up to-do with a draft)
+from tests import test_one_turn_lookup as lookup
 
 
 class Purpose(unittest.TestCase):
-    setUp = change.Change.setUp
-    model, change, row = change.Change.model, change.Change.change, change.Change.row
+    model = lookup.Lookups.model
+
+    def setUp(self):
+        """A made-up to-do with a draft."""
+        lookup.Lookups.setUp(self)
+        self.assertEqual(lookup.Lookups.do(self, lookup.draft()), [])
+
+    def change(self, said='Make it shorter', id='chat-1'):
+        """The runs the owner's words on it start."""
+        self.store.decide(self.sid, 'other', said, id, 'dashboard')
+        sent = []
+        self.app.preparation_step(lambda request: sent.append(request) or {'status': 'admitted'})
+        return [r for r in sent if r.get('message')]
 
     def job(self, **more):
         return {'suggestion_id': self.sid, 'job_id': 'a' * 32, 'ahead': False, 'decision_id': 'none', **more}
@@ -63,7 +73,6 @@ class Purpose(unittest.TestCase):
             db.execute('UPDATE suggestions SET next_action=NULL WHERE id=?', (self.sid,))
 
     def test_the_word_a_start_carries(self):
-        self.app.config['one_turn_changes'] = None  # the full run
         self.assertEqual([r['purpose'] for r in self.change()], ['change'])
         self.setUp()
         self.no_draft()
@@ -77,7 +86,6 @@ class Purpose(unittest.TestCase):
         self.assertEqual(self.app.run_purpose(self.job(), 'a follow-up review wants it changed'), 'change')
 
     def test_one_that_carries_on_is_for_what_it_carries_on(self):
-        self.app.config['one_turn_changes'] = None
         for words in (False, True):
             with self.subTest(words=words):
                 if words:
@@ -108,11 +116,9 @@ class Purpose(unittest.TestCase):
         self.assertEqual((ask('a' * 32), ask('b' * 32), ask(None)), ({'purpose': 'do_it'}, {'purpose': None}, {'purpose': None}))
 
     def test_after_a_restart_it_is_worked_out_again(self):
-        self.app.config['one_turn_changes'] = None
         for draft, words, word in ((True, 'Make it shorter', 'change'), (False, 'What did they ask?', 'chat')):
             with self.subTest(word):
                 self.setUp()
-                self.app.config['one_turn_changes'] = None
                 if not draft:
                     self.no_draft()
                 job = self.change(said=words)[0]['job_id']

@@ -36,14 +36,14 @@ try{
  for(const [width,height] of sizes)for(const scheme of schemes){
   // Digging: two to-dos shown, one count over the week
   cards=[card('c1','Reply to Mila about the launch date'),card('c2','Check the parking payment')];
-  run=batch('r'+width+scheme,at(-1));dig={read:30,total:132,todos:2,goal:3,days:7,pace:6,unit:'message',names:['Mila'],first:null};done=null;
+  run=batch('r'+width+scheme,at(-1));dig={read:30,total:132,todos:2,goal:3,days:7,pace:6,unit:'message'};done=null;
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme}),page=await context.newPage();
   const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}-${scheme}.png`})};
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port);
   const strip=page.locator('#first-look');
-  await page.waitForFunction(()=>/Read 30 of 132 messages\. Reading the next 40…/.test(document.querySelector('#first-look .fl-count')?.textContent||''),null,{timeout:8000});
+  await page.waitForFunction(()=>/Reading 30 of 132 messages…/.test(document.querySelector('#first-look .fl-count')?.textContent||''),null,{timeout:8000});
   await shot('digging');
   // The third to-do: it stopped digging, its last batch (started before that) still reads. No "of 40", no strip.
   cards=[...cards,card('c3','Book the birthday party')];dig=null;
@@ -54,7 +54,7 @@ try{
   assert.ok(await strip.isHidden(),'the strip goes once it stopped digging');
   const text=await page.locator('#inbox').innerText();
   assert.ok(!/of 40/.test(text),text);
-  assert.ok(text.includes('Read 14 emails and 6 meetings from the past week and found 3 to-dos.'),text);
+  assert.ok(text.includes('Read 14 emails and 6 meetings and found 3 to-dos.'),text);
   await shot('stopped');
   // A review that starts after that is its own: it shows its count
   run={...batch('p'+width+scheme,at(1)),preview:1,auto:0,promising:0,planned:12,claimed_count:12};

@@ -14,13 +14,14 @@ from machine.cards import card, card_draft, controls, delivery_time
 from machine.dashboard_link import dashboard_link
 from machine.config import LOG
 from machine.delivery.push import first_result, hold_mail, push_notify, push_reach, push_send, reply_waits, result_lead, shown_as_reminder
-from machine.delivery import telegram_bot
+from machine.delivery import first_todo, telegram_bot
 from machine.delivery.telegram import DeliveryNotSent, telegram
 from machine.owner_error import OwnerError
 from machine.text import code_text, encoded
 from machine.store import ahead_hold, telegram_said
+from machine.store.first_look import note_first_todo_told
 from machine.telegram_cache import read_cache
-from machine import notify
+from machine import feature_flags, notify
 from machine.todos import still_needed
 from timeutil import in_hours, is_work_day, local_tz, now
 from machine import todo_kinds, todo_states
@@ -417,10 +418,13 @@ def deliver_one(store, config, edit_cards=True):
         # Telegram card) and waits for the morning summary: no push, no waiting email. A quiet one is no ping: it
         # doesn't stamp last_notified_at, so it never silences a real one nor counts as an unseen ping.
         local=timeutil.clock(local_tz())
-        row['_why']=why_now(row,local.date().isoformat())
+        row['_why']=why_now(row,local.date().isoformat()) or ('' if row['_quiet'] else first_todo.why(db,row))
         row['_calm']=notify.calm_reason(db,row['_why'],is_work_day(local),local.date().isoformat())
         if row['_calm']:
             row['_silent']=True
+        elif row['_why']=='first':
+            row['_silent']=row['_push_silent']=True  # shown, without a sound
+            note_first_todo_told(db)
         db.execute("UPDATE deliveries SET status='sending',error=?,send_kind=?,pushed_at=?,updated_at=? WHERE suggestion_id=?",  # error: how it goes out, if it is cut off here and the way changes
                    (UNKNOWN_DIRECT if telegram_bot.direct(config) else None, 'notice' if row['_result_notice'] else 'card',row['_pushed'],now(), row['id']))
     status, message_id, error, silenced = 'uncertain', None, None, False
@@ -445,7 +449,8 @@ def deliver_one(store, config, edit_cards=True):
         status, error = 'queued', str(failure)
     except (subprocess.TimeoutExpired, ValueError):
         error = UNKNOWN_DIRECT if telegram_bot.direct(config) else 'delivery_outcome_unknown'
-    push = not row['_quiet'] and not row['_calm'] and not row['_pushed']
+    told_there = status == 'sent' and row['id'] in asked and feature_flags.on(config, 'main_chat')  # asked for in Telegram, and it is there: once is enough
+    push = not row['_quiet'] and not row['_calm'] and not row['_pushed'] and not told_there
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         # Kept before the push goes, with the failure it belongs to: however often Telegram is tried, it goes once

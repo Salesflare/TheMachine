@@ -2,6 +2,76 @@
  "turned_on": [
   {
    "date": "2026-12-31",
+   "flag": "detail_sources",
+   "who": "everyone",
+   "line": "Press a detail on someone’s page, like their title or birthday, to see where it comes from, and press Not right to keep it away",
+   "refs": [
+    "o3954"
+   ],
+   "help": "people"
+  },
+  {
+   "date": "2026-12-31",
+   "flag": "signatures",
+   "who": "everyone",
+   "line": "Titles, phone numbers and addresses from people’s own email signatures are on their page, and what colleagues share is on their organization’s",
+   "refs": [
+    "o3959"
+   ],
+   "help": "people"
+  },
+  {
+   "date": "2026-12-31",
+   "flag": "people_known",
+   "who": "everyone",
+   "line": "A company’s page shows whom you know there, or who could introduce you",
+   "refs": [
+    "o3959"
+   ],
+   "help": "people"
+  },
+  {
+   "date": "2026-12-31",
+   "flag": "people_doubles",
+   "who": "everyone",
+   "line": "Two contacts that are certainly the same person or company become one by themselves, with Undo on their page",
+   "refs": [
+    "o3959"
+   ],
+   "help": "people"
+  },
+  {
+   "date": "2026-12-31",
+   "flag": "careful_names",
+   "who": "everyone",
+   "line": "Two people with the same name stay two people when something says they are",
+   "refs": [
+    "o3964"
+   ],
+   "help": "people"
+  },
+  {
+   "date": "2026-12-31",
+   "flag": "do_it_quicker",
+   "who": "everyone",
+   "line": "Do it takes fewer steps: short messages that may matter are read before it starts",
+   "refs": [
+    "o3959"
+   ],
+   "help": "do-it"
+  },
+  {
+   "date": "2026-12-31",
+   "flag": "related_area",
+   "who": "everyone",
+   "line": "Before Do it starts, The Machine also looks for the answer in your other mailboxes and chats of the same area, Work or Personal",
+   "refs": [
+    "o3859"
+   ],
+   "help": "do-it"
+  },
+  {
+   "date": "2026-12-31",
    "flag": "steering",
    "who": "some",
    "line": "Add something in a to-do’s chat while The Machine works on it: with GPT-6.1 Terra and GPT-6.2 Sol it reads it before its next step and carries on, instead of starting over",

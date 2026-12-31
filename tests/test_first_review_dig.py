@@ -226,29 +226,9 @@ class FirstReviewDig(unittest.TestCase):
         self.assertEqual(a.first_look_batch(a.FIRST_LOOK_NEXT_SIGNALS + a.FIRST_LOOK_TAIL_SIGNALS + 1), a.FIRST_LOOK_NEXT_SIGNALS)
         self.assertEqual(a.first_look_batch(5), a.FIRST_LOOK_NEXT_SIGNALS)
 
-    def test_the_live_first_looks_names_keep_their_order_as_batches_come(self):
-        # 2026-12-12: the newest batch's names came first, so two names swapped places between polls and the line flashed
-        self.store.commit_page('work', {}, [mail('b1', 'Ada Stone <ada@example.org>', 1), mail('b2', 'Ben Cole <ben@example.org>', 2),
-                                            mail('b3', 'Cy Park <cy@example.org>', 3)])
-        with self.store.connect() as db:
-            ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
-
-            def claim(name, at, *sources):
-                db.execute("INSERT INTO analyses(id,started_at,items,status,owner_run) VALUES(?,?,?,'running','run-1')",
-                           (name, at, json.dumps([{'id': ids[s], 'read': 'people'} for s in sources])))
-            claim('first', '2026-12-12T12:43:27+00:00', 'b2', 'b1')
-            self.assertEqual(self.store.first_look_names(db, ['run-1']), ['Ben', 'Ada'])
-            claim('next', '2026-12-12T12:43:54+00:00', 'b3', 'b1')  # the next batch: its names go after, never first
-            self.assertEqual(self.store.first_look_names(db, ['run-1']), ['Ben', 'Ada', 'Cy'])
-            claim('same-time', '2026-12-12T12:43:54+00:00', 'b3')  # a tie on the start: claim order decides, every poll
-            self.assertEqual(self.store.first_look_names(db, ['run-1']), ['Ben', 'Ada', 'Cy'])
-
-    def test_the_live_first_look_names_who_it_reads_about_and_its_first_to_do(self):
-        # The live first look: a few names from the batch it reads now (as the Graph knows them, never the owner or an
-        # address), whether it reads only mail, and the first to-do's title once saved. Never a word of a message.
-        people = [mail('a1', 'Mila Hart <mila@acme-freight.example>', 1), mail('a2', 'Jonah Reyes <jonah@example.org>', 2),
-                  mail('a3', 'noreply@shop.example', 3), mail('own', 'Robin <me@example.com>', 4)]
-        people[3]['metadata']['to'] = 'Caspian <caspian@example.net>'
+    def test_the_live_first_look_is_counts_only(self):
+        # The live first look: counts, and whether it reads only mail. Never a name, a title or a word of a message.
+        people = [mail('a1', 'Mila Hart <mila@acme-freight.example>', 1)]
         self.store.commit_page('work', {}, people + [mail(f'm{n}', f'P{n} Lane <p{n}@example.org>', hours_ago=n + 5) for n in range(30)])
         with self.store.connect() as db:
             db.isolation_level = None
@@ -256,22 +236,15 @@ class FirstReviewDig(unittest.TestCase):
         self.step(Runner('admitted'))
         with self.store.connect() as db:
             live = self.app.first_dig_live(db)
-        self.assertEqual((live['unit'], live['names'], live['first']), ('email', [], None))  # nothing claimed yet
+        self.assertEqual((live['unit'], live['todos']), ('email', 0))
         run = self.runs()[-1]
         claim = self.store.begin_analysis(['work'], 120, a.REVIEW_SESSION_PREFIX + run['run_id'], run['run_id'])
-        with self.store.connect() as db:
-            live = self.app.first_dig_live(db)
-        self.assertLessEqual(len(live['names']), a.FIRST_LOOK_NAMES)
-        self.assertTrue({'Mila', 'Jonah'} <= set(live['names']), live['names'])
-        for name in live['names']:
-            self.assertNotIn('@', name)
-            self.assertNotIn(name, ('Robin', 'Caspian', 'noreply', 'Hello', 'Text'))  # never the owner, whom they wrote to, an address or the message
         ids = [e['id'] for e in claim['events']]
         self.store.suggest('first-1', 'Send Mila the pricing sheet', 'Mila asked.', [ids[0]])
         with self.store.connect() as db:
             live = self.app.first_dig_live(db)
-        self.assertEqual((live['todos'], live['first']['title']), (1, 'Send Mila the pricing sheet'))
-        self.assertNotIn('Mila asked.', str(live))
+        self.assertEqual(live['todos'], 1)
+        self.assertNotIn('Mila', str(live))
         self.app.config['accounts'].append({'id': 'chat', 'service': 'telegram'})
         with self.store.connect() as db:
             self.assertEqual(self.app.first_dig_live(db)['unit'], 'message')

@@ -630,6 +630,22 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn("'Use the owner-authenticated Tailscale dashboard'", (ROOT / 'machine/web/handler.py').read_text())
 
 
+    def test_the_assistant_gesture_asks_nothing_of_the_screen_and_stays_in_androids_list(self):
+        app = MOBILE / 'android/app/src/main'
+        manifest = (app / 'AndroidManifest.xml').read_text()
+        assist = (app / 'java/computer/themachine/app/AssistActivity.java').read_text()
+        entry = re.search(r'<activity\s+android:name="\.AssistActivity".*?</activity>', manifest, re.S)[0]
+        self.assertIn('android.intent.action.ASSIST', entry)
+        self.assertIn('android.intent.category.DEFAULT', entry)
+        self.assertIn('android:exported="true"', entry)
+        # Android takes the role from an app whose activity is switched off, so no flag and no sign-out may do that
+        self.assertNotIn('android:enabled', entry)
+        self.assertNotIn('setComponentEnabledSetting', ''.join(p.read_text() for p in (app / 'java').rglob('*.*') if p.suffix in ('.java', '.kt')))
+        # No voice service (it is what gets a screen's text and picture), and what Android sends along is not looked at
+        self.assertNotIn('BIND_VOICE_INTERACTION', manifest)
+        self.assertNotIn('getIntent()', assist)
+        self.assertLess(assist.index('requestDismissKeyguard'), assist.index('onDismissSucceeded'))
+
     def test_web_features_only_for_the_machine(self):
         # What a browser gives the dashboard (the microphone, downloads, Back) the app gives it too, only on the Machine's
         # own address: Capacitor's own web listener list drops one a plugin adds while it loads, so MainActivity attaches

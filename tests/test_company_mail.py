@@ -1,7 +1,9 @@
 """A team brief's line on a to-do: the mail with its company is kept and brought up to date (machine/fleet/company_mail.py)
-with the same answer as reading every mail, and the to-do list never waits for the line's Details. Made-up mail."""
+with the same answer as reading every mail, also after a start, and the to-do list never waits for the line's Details.
+Made-up mail."""
 import contextlib
 import datetime as dt
+import json
 import random
 import re
 import unittest
@@ -21,12 +23,18 @@ DAYS = ("SELECT DISTINCT substr(occurred_at,1,10) FROM events WHERE kind='gmail.
         "AND occurred_at>? AND (instr(lower(json_extract(metadata,'$.from')),?)>0 OR instr(lower(json_extract(metadata,'$.to')),?)>0) ORDER BY 1")
 
 
+def started_again():
+    """What the process kept is gone, as after a start."""
+    company_mail._KEPT.clear()
+    company_mail._WRITTEN.clear()
+
+
 class CompanyMail(unittest.TestCase):
     def setUp(self):
         fixture.BriefTodos.setUp(self)
         with self.store.connect() as db:
             shared_graph.ensure(db)
-        company_mail._KEPT.clear()
+        started_again()
         self.rnd, self.n = random.Random(3), 0
 
     facts = fixture.BriefTodos.facts
@@ -70,7 +78,55 @@ class CompanyMail(unittest.TestCase):
                 for change in self.rnd.sample(changes, 3):
                     db.execute(change, (self.rnd.choice(ids),))
             self.add(self.rnd.randrange(3))
+            if self.rnd.random() < .4:
+                with self.store.connect() as db:
+                    company_mail.save(db, [((*accounts,), d) for accounts in (['work'], ['work', 'home']) for d in ('one.example', 'two.example')])
+            if self.rnd.random() < .4:
+                started_again()
             self.same()
+
+    def saved(self):
+        with self.store.connect() as db:
+            return {r[0]: r[1] for r in db.execute("SELECT key,value FROM fleet_meta WHERE key LIKE 'company_mail:%'")}
+
+    def test_a_start_goes_on_from_what_was_saved(self):
+        self.add(60)
+        one, two = (('work',), 'one.example'), (('work',), 'two.example')
+        with self.store.connect() as db:
+            for accounts, domain in (one, two):
+                company_mail.newest(db, accounts, domain, 30)
+            company_mail.save(db, [one, two])
+            last = db.execute('SELECT max(id) FROM events').fetchone()[0]
+        saved = self.saved()
+        self.assertEqual(len(saved), 2)
+        self.assertNotIn('example', str(saved))  # ids and times: no company, no address
+        self.add(3)
+        started_again()
+        looks, plain = [], company_mail._found
+        with mock.patch.object(company_mail, '_found', lambda db, a, d, after=None, top=None: looks.append((after, top)) or plain(db, a, d, after, top)):
+            with self.store.connect() as db:
+                company_mail.prepare(db, ['work'], ['one.example', 'two.example'])
+                company_mail.newest(db, ['work'], 'one.example', 30)
+                company_mail.save(db, [one, two])
+        self.assertEqual(looks, [(last, last + 3)])  # the three that came since
+        self.assertEqual(self.saved(), saved)  # not written again for so few
+        with mock.patch.object(company_mail, 'SAVE_EVERY', 3), self.store.connect() as db:
+            company_mail.save(db, [one])  # and no line is about the other one now
+        self.assertEqual([json.loads(v)[1] for v in self.saved().values()], [last + 3])
+        with self.store.connect() as db:
+            company_mail.newest(db, ['work'], 'two.example', 30)
+            company_mail.save(db, [one, two])
+        self.assertEqual(len(self.saved()), 2)  # a line about it again
+        with self.store.connect() as db:
+            db.execute("UPDATE events SET metadata=json_set(metadata,'$.from','lou@one.example') WHERE id=1")
+        started_again()
+        self.same()
+
+    def test_new_mail_is_read_by_its_id(self):
+        with self.store.connect() as db:
+            self.assertFalse(db.execute("SELECT 1 FROM sqlite_master WHERE name='sqlite_stat1'").fetchone())  # as every Machine
+            plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + company_mail._MATCH_NEW, (5, 9, '["work"]', '@a.example', '@a.example'))]
+        self.assertEqual(plan[0], 'SEARCH events USING INTEGER PRIMARY KEY (rowid>? AND rowid<?)')
 
     def test_all_companies_of_a_brief_are_found_in_one_read_with_the_same_answer(self):
         domains = ['one.example', 'Two.example', 'nobody.example', '', None]
@@ -131,19 +187,37 @@ class LinesBehindTheList(unittest.TestCase):
 
     def test_the_list_shows_the_line_as_it_was_and_the_next_one_as_it_is(self):
         self.tell(fixture.PAT)
-        before = self.shown()
+        self.shown()
+        self.fleet.brief_shown_again()
+        before, at = self.shown(), self.fleet.brief_shown_at
         self.assertEqual(before, self.shown(kept=False))
         self.fleet.brief_shown_again()
-        self.assertEqual(self.fleet.brief_shown_at, 0)  # nothing changed: a kept status stays
+        self.assertEqual(self.fleet.brief_shown_at, at)  # nothing changed: a kept status stays
         with self.store.connect() as db:
             db.execute("UPDATE projects SET stage='Signed' WHERE id=90")
         with mock.patch.object(brief_todos.BriefTodos, '_brief_line_view', side_effect=AssertionError('the list waited for it')):
             self.assertEqual(self.shown(), before)
         self.fleet.brief_shown_again()
-        self.assertEqual(self.fleet.brief_shown_at, 1)  # the kept status is made again (status_inputs)
+        self.assertEqual(self.fleet.brief_shown_at, at + 1)  # the kept status is made again (status_inputs)
         after = self.shown()
         self.assertNotEqual(after, before)
         self.assertEqual(after, self.shown(kept=False))
+
+    def test_the_first_list_after_a_start_has_the_lines_without_their_details(self):
+        self.tell(fixture.PAT)
+        with mock.patch.object(brief_todos.BriefTodos, '_brief_line_view', side_effect=AssertionError('the first list waited for it')):
+            first = self.shown()
+        self.fleet.brief_shown_again()
+        self.assertEqual(self.fleet.brief_shown_at, 1)  # the page has them with its next poll
+        full = self.shown()
+        self.assertEqual(full, self.shown(kept=False))
+        self.assertEqual(first.keys(), full.keys())
+        for card, brief in full.items():  # what the to-do itself shows is there at once
+            self.assertEqual(first[card]['own'], brief['own'])
+            for was, line in zip(first[card]['items'], brief['items'], strict=True):
+                for part in ('key', 'kind', 'title', 'why', 'ask', 'open', 'at', 'mine', 'org'):
+                    self.assertEqual(was[part], line[part], part)
+                self.assertEqual([p['name'] for p in was['team']], [p['name'] for p in line['team']])
 
     def test_a_build_without_changes_never_reads_all_work_mail_again(self):
         self.tell(fixture.PAT)
@@ -169,10 +243,13 @@ class LinesBehindTheList(unittest.TestCase):
                 self.fleet.annotate_brief(db, rows, True)
             self.fleet.brief_shown_again()
             self.assertTrue([r for r in rows if r.get('fleet_brief')])
-        company_mail._KEPT.clear()
+        started_again()
         with mock.patch.object(self.fleet, 'connect', traced):
             build()
-            self.assertGreater(whole(), 0)  # the first one has to
+            self.assertGreater(whole(), 0)  # the first one ever has to
+            started_again()
+            build()  # after a start
+            self.assertEqual(whole(), 0)
             build()
             self.assertEqual(whole(), 0)
             self.store.commit_page('work', {}, [mail('work', 0, 'Ada <ada@globex.example>', 'owner@acme.example')])
@@ -182,7 +259,8 @@ class LinesBehindTheList(unittest.TestCase):
 
     def test_a_new_line_or_one_in_other_words_is_never_an_older_one(self):
         self.tell({'unanswered': [fixture.GLOBEX]})
-        self.shown()
+        self.shown()  # the first list since the start, and what follows behind it
+        self.fleet.brief_shown_again()
         self.tell(fixture.PAT)
         self.assertEqual(self.shown(), self.shown(kept=False))
         found = self.fleet._brief_todos()

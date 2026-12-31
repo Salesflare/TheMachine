@@ -7,7 +7,8 @@ a reader that knows nothing of it never gets one (tests/test_private_matters.py 
 
 Given to a model in three places only, each decided in code, never left to that prompt:
 - the owner's own Ask, when the question itself asks about the matter (the first turn's "private", machine/search/ask.py),
-  on their own surfaces: the dashboard, their Telegram, Siri, Android. Never in Slack, never to a connected AI;
+  on their own surfaces: the dashboard, Chat, their Telegram, Siri, Android, and their private chat with The Machine in Slack while that is part of Chat. Never in a
+  Slack channel or thread, never to a connected AI;
 - Talk's recall, when they ask about the matter themselves (its `private`);
 - the start of a preparation of a Personal to-do that is about that very matter and writes to nobody they know: one small
   question of its own (ABOUT), no answer is no. What they can't eat goes by machine/learning/meal_needs.py. Never a Work to-do, a change to a draft, a routine, a review or the Graph.

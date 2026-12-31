@@ -5,7 +5,8 @@ A spoken conversation with The Machine, with OpenAI's Realtime voice. There are 
 - **Talk live in a to-do's chat** (the wave next to the mic): about that one to-do. It reads the to-do, looks up other
   to-dos, hands a request to the to-do's chat, and sends the draft after reading it out, a confirm question and a clear
   yes.
-- **Talk** in the sidebar: one conversation that goes through the to-dos and reaches the rest of the Machine.
+- **Talk** in the sidebar: one conversation that goes through the to-dos and reaches the rest of the Machine. With `main_chat` on it is the
+  voice of [Chat](main-chat.md#talking-in-it), and what is said is kept there, not in the to-dos' own chats.
 
 The help article is [docs/help/talk-live.md](help/talk-live.md). The code is `machine/talk_live.py` (the service side),
 `helpers/talk-live-run.mjs` (the Gateway helper) and the `talk*` functions in `dashboard/todos-chat-talk.js` and
@@ -227,6 +228,10 @@ OpenAI's wording alone, without our line, started to talk in 3 of 3 pauses of 2 
 After a pause of half a second, one of 3 sentences had a sound 0.13 s into it, too early to be an answer. Interrupted while it reads a long text aloud,
 the model stops 0.8 to 1.7 s after the first word (6 times). It read on through typing, coughs and a door. Not measured: a
 phone, a real room, a real voice.
+
+From the page it takes longer: 2.3 s from the first word until the voice is silent (twice, 2026-12-31). After about 0.7 to 1.3 s the
+service stops making new words, but what it had made already, about a second of speech, still sounds. The page's own part, the browser's
+buffer, is about 0.14 s (two peers in one browser, no service).
 
 Until 2026-12-23 the page did this itself: it turned the voice down on speech and muted it on words, silenced sound that came
 without words, and gave the model a line to say after 2 seconds of silence. That hid the model's own turn taking, and it is gone.
@@ -526,7 +531,9 @@ Without these steps, a rustle or a breath could be written down as another langu
 answered it.
 
 - **Their languages.** `talk_start` gets the browser's `navigator.languages`. `talk_live.spoken` takes the UI language,
-  Voice input's language, the locale's and the browser's, those the app speaks, at most three (English when none fits).
+  Voice input's language, the locale's, the browser's first one, those the owner writes in and the browser's others: those
+  the app speaks, at most three (English when none fits). What they write in (`App.talk_writes`) is told on the Machine from
+  the newest 500 messages of each account, once a day and in the background: no model, and only the languages are kept, in memory.
   `talk_live.transcription` pins `language` when there is one; with several it names them in the `prompt` instead.
 - **Transcription models.** `gpt-4o-transcribe` (`TRANSCRIBE_MODEL`) first. A second `session.update` then asks for
   `gpt-transcribe` (`transcription_next`) with every language in `languages`. A session that refuses it keeps

@@ -142,7 +142,7 @@ if(saved?.already){toast({done:'Already done. See the to-do.',closed:'Nothing is
 // A Change stays on the card (its "You asked" note has See in chat ›); the chat never opens by itself.
 if(['complete','reject'].includes(choice)){toast(todoSaid(choice,saved?.status),false,id);archiveSay(id,saved)}else toast(answer?'Thanks. I’ll carry on.':saved?.held?holdNote(saved.held):choice==='retry'?'Trying again.':todoSaid(choice));
 }
-document.addEventListener('click',e=>{for(const m of document.querySelectorAll('.more-actions[open]'))if(!m.contains(e.target)||e.target.closest('.more-menu button:not([data-mm-open],[data-mm-back])'))m.open=false});
+document.addEventListener('click',e=>{for(const m of document.querySelectorAll('.more-actions[open],.chat-menu[open]'))if(!m.contains(e.target)||e.target.closest('.more-menu button:not([data-mm-open],[data-mm-back])'))m.open=false});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-change-pill]');if(!b)return;
  const save=b.closest('.change-editor,dialog').querySelector('[data-choice="other"],#send-ask-save,[data-cr="ask-save"]');
  if(save.disabled)return;const box=save.parentElement.parentElement.querySelector('textarea');const p=b.textContent,had=box.value.trim();box.value=!had||had.split('\n').at(-1)===p?had||p:had+'\n'+p;box.dispatchEvent(new Event('input',{bubbles:true}));save.click()});
