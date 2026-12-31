@@ -533,7 +533,7 @@ answered it.
 - **Their languages.** `talk_start` gets the browser's `navigator.languages`. `talk_live.spoken` takes the UI language,
   Voice input's language, the locale's, the browser's first one, those the owner writes in and the browser's others: those
   the app speaks, at most three (English when none fits). What they write in (`App.talk_writes`) is told on the Machine from
-  their newest own messages, once a day and in the background: no model, and only the languages are kept, in memory.
+  the newest 500 messages of each account, once a day and in the background: no model, and only the languages are kept, in memory.
   `talk_live.transcription` pins `language` when there is one; with several it names them in the `prompt` instead.
 - **Transcription models.** `gpt-4o-transcribe` (`TRANSCRIBE_MODEL`) first. A second `session.update` then asks for
   `gpt-transcribe` (`transcription_next`) with every language in `languages`. A session that refuses it keeps

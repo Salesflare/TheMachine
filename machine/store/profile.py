@@ -213,6 +213,20 @@ def _quality_of(rows, days, since, end):
 class ProfileStore:
     """Store methods for the owner's profile, roles and organizations."""
 
+    def own_recent_texts(self, newest=500, days=60):
+        """What the owner wrote among each account's newest messages, without what it quotes: a small look, however much there is."""
+        ids, since, texts = sorted(self.owner_user_ids), (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).isoformat(), []
+        with self.connect() as db:
+            for account in self.accounts:
+                rows = db.execute('SELECT id,kind FROM events WHERE account_id=? AND occurred_at>? AND deleted=0 ORDER BY occurred_at DESC LIMIT ?',
+                                  (account['id'], since, newest)).fetchall()
+                for kind in {row['kind'] for row in rows} & set(OWN_KINDS):
+                    predicate, params = own_predicate(kind, ids)
+                    texts += [unquoted(row['body'], row['title']) for row in db.execute(
+                        f'SELECT title,body FROM events WHERE id IN (SELECT value FROM json_each(?)) AND ({predicate})',
+                        (json.dumps([row['id'] for row in rows if row['kind'] == kind]), *params))]
+        return texts
+
     def own_messages(self, limit=PROFILE_MESSAGES):
         """The owner's own recent messages (sent email, their chat messages), newest first and taken
         round-robin across sources so one busy chat can't drown out email. Quoted history is cut."""

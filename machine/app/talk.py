@@ -319,7 +319,7 @@ class TalkApp(TalkSteps):
             def look():
                 try:
                     codes = {name: code for code, name in locale_prefs.SPOKEN_NAMES.items()}
-                    names = languages.spoken(m['text'] for m in self.store.own_messages())
+                    names = languages.spoken(self.store.own_recent_texts())
                     self._talk_writes = (now()[:10], [codes[name] for name in names if name in codes])
                 except Exception as error:  # noqa: BLE001 - Talk goes on with the languages it knows, and it looks again tomorrow
                     LOG.info('talk languages not told error=%s', type(error).__name__)

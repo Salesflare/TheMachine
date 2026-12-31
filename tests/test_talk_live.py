@@ -1950,8 +1950,8 @@ class Api(unittest.TestCase):
 
     def test_they_are_heard_in_the_languages_they_write_in_too(self):
         dutch, german = 'Ik heb het nog niet, maar dat komt wel', 'Ich habe das noch nicht, aber es kommt auch noch'
-        wrote = [{'text': dutch}] * 9 + [{'text': german}] * 2 + [{'text': 'Can you send it to me when you have the list?'}] * 30
-        with patch.object(self.app.store, 'own_messages', return_value=wrote) as read:
+        wrote = [dutch] * 9 + [german] * 2 + ['Can you send it to me when you have the list?'] * 30
+        with patch.object(self.app.store, 'own_recent_texts', return_value=wrote) as read:
             self.assertEqual(self.app.talk_writes(), [])   # never waited for
             for thread in [x for x in threading.enumerate() if x.name == 'talk-languages']:
                 thread.join(5)
