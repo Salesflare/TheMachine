@@ -6,7 +6,7 @@ from machine.app import ask_owner
 from machine.prompts import character
 
 SOURCES = 8
-READ = {'message': 'read_thread', 'meeting': 'read_thread', 'document': 'get_note', 'todo': 'get_todo',
+READ = {'message': 'read_thread', 'meeting': 'read_thread', 'document': 'get_note', 'todo': 'get_todo', 'purchase': 'get_purchase',
         'person': 'get_graph_record', 'org': 'get_graph_record', 'project': 'get_graph_record'}  # the tool that opens a source by its id
 NOTE = "Answered by The Machine from the owner's own messages and records. Open a source with its `read` tool and id for the rest."
 

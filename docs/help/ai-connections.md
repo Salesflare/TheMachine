@@ -185,6 +185,18 @@ Ask your AI anything open, like "when does my brother land?" or "what did we agr
 
 It uses only what that connection may see. With **Messages** off, the answer comes from your to-dos, promises, calendar, people and Obsidian notes, and it says so. The answer is written by the model you picked in The Machine, so it counts on your plan or Included AI, up to 100 questions a day per connection and 20 an hour for all of them together.
 
+## What you bought and pay for
+
+With **Messages** on and [Admin](admin.md) in your menu, ask your AI about your purchases and bills:
+
+- "What did my phone cost, and where did I buy it?"
+- "When does my parcel arrive?"
+- "What can I still send back?"
+- "What do my subscriptions cost a year?"
+- "Find the invoice for my desk chair."
+
+It gets the same amounts and days as Admin, says which ones your Machine worked out, and can open the emails behind them. A connection for only Work or Personal sees only what that side pays for. It never gets pickup codes, bank or card numbers, or what you typed in yourself. It can't cancel, pay or change anything: that stays in Admin.
+
 ## Messages
 
 **Messages** lets an AI search and read your email, Slack, WhatsApp and other chats, your meeting notes, and the docs your Machine keeps (Google Docs, Sheets and Slides, Word files, PDFs, Notion pages).

@@ -393,13 +393,14 @@ def _look(r, today):
         or bool(change and Decimal(change['price']) > Decimal(r.get('price') or 0))
 
 
-def section(db, today, limit, accounts=(), owner=''):
+def section(db, today, limit, accounts=(), owner='', seen=None):
     """{rows, n, more, groups}: the list, what matters soonest on top. groups: [{id, name, n, yearly, currency, months}] by who pays
     (payers.py), each with what it comes to a year and what was paid in each month (payers.months), in the owner's own currency;
-    there is no total over them. A row has its group in `payer`, `look` when it needs one, `varies` when no two bills are the same."""
+    there is no total over them. A row has its group in `payer`, `look` when it needs one, `varies` when no two bills are the same.
+    seen: only the rows it says yes to are listed and counted (a connected AI's access, machine/app/ai_purchases.py)."""
     subscriptions.ensure(db)
     who = payers.Payers(db, accounts, owner)
-    every = [r for r in known(db) if not who.own(r)]
+    every = [r for r in known(db) if not who.own(r) and (seen is None or seen(r))]
     held, paid, own, have = {}, {}, payers.home(db), rates.held(db)
     late = late_files.waiting(db)
     for r in _one_each(db, every):

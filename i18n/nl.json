@@ -4382,6 +4382,7 @@
  "Looking through the files": "De bestanden doorzoeken",
  "Looking through your history…": "Je geschiedenis doorzoeken…",
  "Looking through your past month": "Je afgelopen maand doornemen",
+ "Looking through your purchases": "Je aankopen doorzoeken",
  "Looking up people and projects": "Personen en projecten opzoeken",
  "Looking up what the page needs…": "Opzoeken wat de pagina nodig heeft…",
  "Looking up {}": "Zoeken naar {}",
@@ -12879,6 +12880,10 @@
  },
  "{} proposed skills already wait for the owner": "Er wachten al {} voorgestelde skills op de eigenaar",
  "{} proposes a plan": "{} stelt een plan voor",
+ "{} purchases and bills": {
+  "one": "{} aankoop of rekening",
+  "other": "{} aankopen en rekeningen"
+ },
  "{} ran out of memory": "{} had geen geheugen meer",
  "{} ready": "{} klaargezet",
  "{} ready for you": {

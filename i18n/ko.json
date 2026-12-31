@@ -4295,6 +4295,7 @@
  "Looking through the files": "파일을 살펴보는 중",
  "Looking through your history…": "기록을 살펴보는 중…",
  "Looking through your past month": "지난 한 달을 살펴보는 중",
+ "Looking through your purchases": "구매 내역을 검색하는 중",
  "Looking up people and projects": "사람과 프로젝트를 검색하는 중",
  "Looking up what the page needs…": "페이지에 필요한 내용을 찾는 중…",
  "Looking up {}": "{} 검색 중",
@@ -12577,6 +12578,9 @@
  },
  "{} proposed skills already wait for the owner": "제안된 스킬 {}개가 이미 소유자의 확인을 기다리고 있어요",
  "{} proposes a plan": "{}님이 약속을 제안해요",
+ "{} purchases and bills": {
+  "other": "구매 및 청구서 {}건"
+ },
  "{} ran out of memory": "{}의 메모리가 부족해졌어요",
  "{} ready": "{}개 준비 완료",
  "{} ready for you": {

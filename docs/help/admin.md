@@ -120,4 +120,4 @@ When a parcel is three days or more past the day the shop gave, and the shop has
 
 An invoice is never shown as paid without a receipt or another proof. When you delete an email, what came from it goes too.
 
-Ask answers from it too, like "where did I buy my phone and what did it cost?"
+Ask answers from it too, like "where did I buy my phone and what did it cost?" So do Claude, ChatGPT and other AIs you connected with **Messages** on: see [Connect other AIs](ai-connections.md).

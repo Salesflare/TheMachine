@@ -74,10 +74,10 @@ def _files(db, events):
     return {r[0] for r in db.execute('SELECT DISTINCT event_id FROM attachment_files WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(list(events)),))}
 
 
-def section(db, listed, accounts=(), owner='', today='9999-12-31'):
+def section(db, listed, accounts=(), owner='', today='9999-12-31', seen=None):
     """{rows: [{id, name, payer, n, total, currency, missing, bills: [{event, at, total, currency}]}], n, groups: [{id, name, n, past, currency, missing}]} as subs.section, one row
     per company with a bill in the past year: what those come to and how many they are, and its newest ones, older ones too. Those of a company in `listed` (subs.section) go into its line there and count in its group's month;
-    the bill of a payment that is listed already is one more email of it. A message with no amount, number or file is no bill, only word of one."""
+    the bill of a payment that is listed already is one more email of it. A message with no amount, number or file is no bill, only word of one. seen: as in subs.section."""
     held = subs._keys(db, [{'id': r['id'], 'kind': 'purchase', 'row': json.loads(r['said'])} for r in db.execute(
         "SELECT b.id,b.said FROM admin_lines l JOIN admin_buys b ON b.id=l.row_id WHERE l.section='bill' ORDER BY l.until DESC LIMIT ?", (READ,))])
     who, lines, found = payers.Payers(db, accounts, owner), {}, {}
@@ -89,7 +89,7 @@ def section(db, listed, accounts=(), owner='', today='9999-12-31'):
     for r in held:
         row = r['row']
         row.update(payers.side(db, row.get('supplier')))
-        if who.own(r):  # an invoice the owner sent
+        if who.own(r) or seen is not None and not seen(r):  # an invoice the owner sent
             continue
         events = {p['event'] for p in row['papers']}
         if not row.get('total') and not row.get('number') and not events & filed and not row.get('set'):

@@ -4382,6 +4382,7 @@
  "Looking through the files": "Recherche dans les fichiers",
  "Looking through your history…": "Analyse de votre historique…",
  "Looking through your past month": "Recherche dans le mois écoulé",
+ "Looking through your purchases": "Recherche dans vos achats",
  "Looking up people and projects": "Recherche de personnes et de projets",
  "Looking up what the page needs…": "Recherche des informations nécessaires à la page…",
  "Looking up {}": "Recherche de {}",
@@ -12879,6 +12880,10 @@
  },
  "{} proposed skills already wait for the owner": "{} compétences proposées attendent déjà le propriétaire",
  "{} proposes a plan": "{} propose un rendez-vous",
+ "{} purchases and bills": {
+  "one": "{} achat ou facture",
+  "other": "{} achats et factures"
+ },
  "{} ran out of memory": "{} a manqué de mémoire",
  "{} ready": "{} prêtes",
  "{} ready for you": {

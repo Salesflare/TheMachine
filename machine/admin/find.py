@@ -60,9 +60,9 @@ def _kind(r, kind):
     return not kind or r['kind'] == kind and not r['row'].get('only_parcel')
 
 
-def search(db, bought, allowed, days=None):
+def search(db, bought, allowed, days=None, item=None):
     """(the rows a question is about, best first; their sums). allowed: the messages that may be read here, a function over
-    event ids; a row shows only when every message it rests on may be. days: (first, last) day it asks about."""
+    event ids; a row shows only when every message it rests on may be, and with item(id, row) when that says yes too. days: (first, last) day it asks about."""
     kind, words = bought.get('kind'), bought.get('words') or []
     first, last = (str(d) if d else None for d in days or (None, None))
     found, capped = by_words(db, words) if words else ([], False)
@@ -88,7 +88,7 @@ def search(db, bought, allowed, days=None):
         uses.setdefault(r['row_id'], set()).add(r['event_id'])
     events = set().union(*uses.values()) if uses else set()
     may = set(allowed(sorted(events))) if events else set()
-    found = [r for r in found if uses.get(r['id']) and uses[r['id']] <= may]
+    found = [r for r in found if uses.get(r['id']) and uses[r['id']] <= may and (item is None or item(r['id'], r['row']))]
     if kind == 'parcel':  # what is still coming first
         found.sort(key=lambda r: (all(i.get('state') in ('delivered', 'returned') for i in r['row'].get('parcels', ())), _back(r['day'])))
     else:
