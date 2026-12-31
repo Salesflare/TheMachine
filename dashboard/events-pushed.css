@@ -1,5 +1,7 @@
 /*@lazy*/
 @media(max-width:560px){
+/* also while it slides out, when what holds for [open] is over: else its parts stand side by side, each a narrow column */
+dialog.push-screen{flex-direction:column}
 dialog.push-screen:not(#_):not(#_){width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;inset:0;border-radius:0;border:0}
 dialog.push-screen:not(#_) .snooze-heading{justify-content:flex-start;align-items:center;gap:4px}
 dialog.push-screen:not(#_) .snooze-heading>div{flex:1 1 auto;min-width:0}dialog.push-screen:not(#_) .snooze-heading h2{flex:1 1 auto;min-width:0;margin:0}

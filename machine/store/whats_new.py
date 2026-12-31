@@ -19,7 +19,7 @@ top with a new id and the day it merges, then add its strings to the catalogs (s
 - title: a few words. text: one or two short sentences: what changed and what the person can do now.
 - who (optional): 'team' for something only someone in a Work Fleet can use, 'own-ai' when it doesn't apply to
   Included AI, 'hosted' for something only a Machine we host has, or 'own-computer' for something it doesn't have.
-- model (optional): a main model's id without its provider (like 'gpt-6.2-sol'), for something only Machines whose
+- model (optional): a main model's id without its provider (like 'gpt-6.2-sol'), or several, for something only Machines whose
   main model it is can use: the morning's pick leaves it out everywhere else (models.openclaw_model).
 - flag (optional): a true or false config key (docs/configuration.md, like 'linkedin_sequences') the feature waits for:
   left out of the pick on a Machine where it is off.
@@ -46,6 +46,13 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'main-chat', 'date': '2026-12-31', 'weight': 3, 'flag': 'main_chat', 'title': 'Chat for everything',
+     'text': 'Ask me anything or tell me what to do, in one chat that goes on where you left off. A draft shows there with its button. Nothing goes out without your OK.',
+     'art': 'chats'},
+    {'id': 'add-while-i-work', 'date': '2026-12-31', 'weight': 2, 'flag': 'steering', 'model': ('gpt-6.1-terra', 'gpt-6.2-sol'), 'title': 'Add something while I work',
+     'text': 'Thought of something while I’m on a to-do? Write it in its chat. I read it before my next step and carry on with what I have.', 'art': 'addwhile'},
+    {'id': 'ask-time-and-chats', 'date': '2026-12-31', 'weight': 2, 'service': 'messages', 'title': 'Ask about a time, or a chat',
+     'text': 'Ask “what did Sam want for Christmas?” or “what time did they say?” in Search. I look in the right weeks, and read the lines around it in the chat.', 'art': 'chats'},
     {'id': 'telegram-one-press', 'date': '2026-12-31', 'weight': 3, 'flag': 'telegram_shared', 'title': 'The Machine in Telegram, in one press',
      'text': 'Press Connect in Settings, Notifications, then Start in Telegram. Your to-dos come there, and you can ask anything. No bot to make.',
      'action': {'label': 'Open Notifications', 'run': 'go-settings-notify'}, 'art': 'slackreply'},
@@ -112,7 +119,7 @@ ENTRIES = [
     {'id': 'slack-threads', 'date': '2026-12-28', 'weight': 2, 'service': 'slack', 'title': 'Slack threads look like threads',
      'text': 'Replies stand under the message they answer, and the box shows where you write. Delete a recent message in Slack and it goes here too.', 'art': 'chats'},
     {'id': 'school-days', 'date': '2026-12-28', 'weight': 2, 'flag': 'school_days', 'service': 'messages', 'title': 'School closed? You’ll know in time',
-     'text': 'When mail from school or a club mentions a day off or a trip, a line above your to-dos tells you a week ahead. On a work day, you get a to-do.', 'art': 'meeting'},
+     'text': 'When mail from school or a club mentions a day off or a trip, it’s in your Calendar. On a work day, you get a to-do too.', 'art': 'meeting'},
     {'id': 'trip-line', 'date': '2026-12-28', 'weight': 2, 'flag': 'trip_line', 'service': 'messages', 'title': 'Your next trip, above your to-dos',
      'text': 'From a week before you leave, one line shows your trip: nights without a stay, tomorrow’s flight and seat, or a time that changed. Tap it for the whole trip.',
      'action': {'label': 'Try it', 'run': 'go-calendar'}, 'art': 'meeting', 'shot': 'A line above the to-dos: Lisbon trip, Sunday to Wednesday'},
@@ -134,8 +141,6 @@ ENTRIES = [
     {'id': 'calls-and-chats-by-name', 'date': '2026-12-27', 'weight': 1, 'service': 'messages', 'title': 'Calls once, chats by name',
      'text': 'A call shows once, also after you switch phones. A chat’s name goes on its older messages too, and a WhatsApp poll vote says what was voted.',
      'art': 'chats'},
-    {'id': 'add-while-i-work', 'date': '2026-12-27', 'weight': 2, 'flag': 'steering', 'title': 'Add something while I work',
-     'text': 'Thought of something while I’m on a to-do? Write it in its chat. I read it before my next step and carry on with what I have.', 'art': 'addwhile'},
     {'id': 'draft-as-written', 'date': '2026-12-26', 'weight': 1, 'flag': 'own_loop', 'title': 'See a longer draft being written',
      'text': 'When I write a longer draft, you see it grow in the to-do and its chat. The Send button comes once it’s done and checked.', 'art': 'writing'},
     {'id': 'draft-stays', 'date': '2026-12-26', 'weight': 2, 'title': 'Your draft stays while we talk',
@@ -724,6 +729,10 @@ PICK = 'whats_new_pick'  # milestones: at = when the morning's pick was made, de
 KEYS = {'id', 'date', 'weight', 'title', 'text', 'who', 'model', 'flag', 'service', 'action', 'art', 'shot', 'feature'}
 
 
+def _models(entry):
+    return (entry['model'],) if isinstance(entry['model'], str) else tuple(entry['model'])
+
+
 def model_id(model):
     """A main model's id without its provider, in lowercase ('openai/GPT-6.2-Sol' -> 'gpt-6.2-sol'); '' when unknown."""
     return str(model or '').strip().rpartition('/')[2].lower()
@@ -751,7 +760,7 @@ def problems(entry):
         found.append('weight: 1, 2 or 3')
     if entry.get('who') not in (None, 'team', 'own-ai', 'hosted', 'own-computer'):
         found.append("who: 'team', 'own-ai', 'hosted', 'own-computer', or left out")
-    if 'model' in entry and not re.fullmatch(r'[a-z0-9][a-z0-9.-]*', str(entry['model'])):
+    if 'model' in entry and not all(re.fullmatch(r'[a-z0-9][a-z0-9.-]*', str(m)) for m in _models(entry)):
         found.append("model: a model's id without its provider, like 'gpt-6.2-sol'")
     if 'flag' in entry and not re.fullmatch(r'[a-z][a-z0-9_]*', str(entry['flag'])):
         found.append("flag: a config key, like 'linkedin_sequences'")
@@ -838,7 +847,7 @@ def applies(entries, team=False, model=None, config=None):
     connected = {a.get('service') for a in (config or {}).get('accounts') or () if isinstance(a, dict) and not a.get('shared')}
     return [e for e in entries
             if (team or e.get('who') != 'team') and (e.get('who') != 'hosted' or _hosted(config)) and not (e.get('who') == 'own-computer' and _hosted(config))
-            and e.get('model') in (None, model_id(model))
+            and (not e.get('model') or model_id(model) in _models(e))
             and _for_ai(e, model) and (not e.get('service') or connected & set(_services(e)))
             and (not e.get('flag') or feature_flags.on(config, e['flag']))]
 

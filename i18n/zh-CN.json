@@ -10432,7 +10432,6 @@
  "When an energy, internet or phone contract of mine ends soon, gets a new price or hasn’t been looked at for a year, make a to-do to compare it: find out how it works where I live, use official sites, my own usage and what I pay now, and show me at most three offers. Never sign up, switch or cancel.": "如果我的能源、网络或手机套餐即将到期、要涨价，或已经一年没比较过了，就创建一个待办让我比较：了解我所在地区的情况，参考官方网站、我的实际用量和当前费用，最多给我展示三个方案。绝不要替我注册、切换或取消。",
  "When are we all free?": "我们什么时候都有空？",
  "When is it due?": "什么时候截止？",
- "When mail from school or a club mentions a day off or a trip, a line above your to-dos tells you a week ahead. On a work day, you get a to-do.": "学校或社团的邮件提到放假或行程时，会提前一周在待办上方显示提醒。遇到工作日时，会创建一个待办。",
  "When nothing kept answers a question, Search looks in your mailboxes too, so older emails count.": "如果已保存的内容无法回答问题，“搜索”也会查找你的邮箱，因此较早的邮件也能派上用场。",
  "When someone is tagged in a WhatsApp or Signal group, the message now shows their name instead of a number.": "在WhatsApp或Signal群组中有人被@时，消息现在会显示对方的姓名，而不是号码。",
  "When someone with a Machine asks to meet, your Machines find a time. Only free or busy is shared, and nothing is booked until you both tap Book it.": "当拥有Machine的人提出会面时，你们的Machine会一起找时间。只会分享空闲或忙碌状态，你们双方都点击“预约”后才会真正预约。",
@@ -12305,7 +12304,6 @@
  "{} more can wait.": {
   "other": "还有{}条可以稍后处理。"
  },
- "{} more coming up": "还有{}个行程",
  "{} more due today.": {
   "other": "另有{}条今天截止。"
  },

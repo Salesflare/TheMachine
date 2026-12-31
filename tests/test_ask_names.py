@@ -149,7 +149,7 @@ class Days(unittest.TestCase):
 
     def setUp(self):
         ts.SearchAsk.setUp(self)
-        self.app.config = {**ts.CONFIG, 'chat_stretches': True}
+        self.app.config = {**ts.CONFIG, 'search_time': False}
 
     def test_what_a_chat_adds_keeps_to_the_days_asked_about(self):
         """The extra search for the words stays within them; what was said right around a hit, past midnight, is marked."""

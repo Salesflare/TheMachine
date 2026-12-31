@@ -1527,9 +1527,14 @@ def _connection(db, connection_id):
     return row
 
 
+OWNERS = {'chat': 'Chat', 'slack': 'Slack', 'telegram': 'Telegram', 'siri': 'Siri', 'android': 'Android'}
+
+
 def connection_name(db, connection_id):
     """The name of a connection, also after it folded into another (ai_folded keeps what it had), for a line that
     names who did something (a to-do's 'Marked done from ChatGPT'); None once it was removed, or with no AI here."""
+    if str(connection_id or '').startswith('owner:'):  # the owner's own words there (machine/owner_tools.py), no AI of theirs
+        return OWNERS.get(str(connection_id)[6:])
     try:
         row = db.execute('SELECT name FROM ai_connections WHERE id=?', (str(connection_id or ''),)).fetchone() or db.execute(
             "SELECT json_extract(saved,'$.connection.name') FROM ai_folded WHERE connection_id=? ORDER BY id DESC LIMIT 1",

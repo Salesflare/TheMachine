@@ -92,7 +92,7 @@ def with_small_talk(world):
     return world
 
 
-def machine(world, folder, lang, flags=()):
+def machine(world, folder, lang, flags=(), without=()):
     """The app of a Machine with these connections and messages, its Graph built."""
     from machine.graph import core as graph
     from machine.people import person_birthday
@@ -105,7 +105,7 @@ def machine(world, folder, lang, flags=()):
     store.accounts = world['accounts']
     app = object.__new__(main.App)
     app.mailbox_find = app.mailbox_lookup = lambda ids, query, limit=5, stop=None: ([], {})  # no mailbox behind it: nothing older
-    app.store, app.config = store, {'accounts': world['accounts'], 'owner_emails': world['owner_emails'], 'owner_name': world['owner'], 'language': lang, 'timezone': 'UTC', **dict.fromkeys(flags, True)}
+    app.store, app.config = store, {'accounts': world['accounts'], 'owner_emails': world['owner_emails'], 'owner_name': world['owner'], 'language': lang, 'timezone': 'UTC', **dict.fromkeys(flags, True), **dict.fromkeys(without, False)}
     if not (Path(folder) / f'{lang}.ready').exists():
         for n, row in enumerate(world['messages']):
             clock.pin(NOW - dt.timedelta(days=world['read'].get(row[0], 0)))  # when it was last read
@@ -152,7 +152,7 @@ def bot(app, case, turn):
 
 def one(case, world, folder, args):
     from machine.search import ask as search_ask
-    app = machine(world, folder, case['lang'], args.flags)
+    app = machine(world, folder, case['lang'], args.flags, args.without)
     turns, prompts, replies, used, judging, scopes, scoped = [], [], [], [], [], [], app.search_ask_scoped
 
     def seen(*args, **kw):
@@ -207,6 +207,7 @@ def main():
     p.add_argument('--cases', nargs='*', help='the files of questions: every cases*.json here')
     p.add_argument('--only')
     p.add_argument('--flags', nargs='*', default=[], help='features to turn on')
+    p.add_argument('--without', nargs='*', default=[], help='features to turn off')
     p.add_argument('--folder', help='where the made-up Machines are kept for a next run')
     p.add_argument('--make', action='store_true', help='only make them, without a model')
     p.add_argument('--out')

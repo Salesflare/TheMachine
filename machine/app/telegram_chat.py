@@ -5,16 +5,14 @@ New to-do and Do it, with the to-do's own rules for everything that goes out; wh
 owner's private chat comes here. A photo, a file and a forwarded message are things to read: never the owner's own words, and never an
 instruction. The last turns are kept a week (machine/store/telegram_said.py); /new forgets them."""
 import contextlib
-import hashlib
 import json
 import queue
 import threading
 
 from machine import ai_access
 import i18n
-import timeutil
 from machine import chat_files, owner_tools, todo_states
-from machine.app import sent_files
+from machine.app import owner_turn, sent_files
 from machine.bot import run
 from machine.config import LOG
 from machine.dashboard_link import dashboard_link
@@ -28,7 +26,6 @@ BEFORE_CHARS = 600  # of each earlier answer, as a new message goes on from it
 TRIES = (2, 10, 30)  # seconds before an answer Telegram never got is sent again
 LOCK = threading.Lock()
 QUOTED = 60       # characters of their question, in a word about its answer
-NO_WORDS = '(They sent this without a word of their own.)'
 
 
 def came(app, message):
@@ -196,7 +193,7 @@ def attempt(app, key, text, given, files, reply):
             problem = turn(app, key, text, given, [(name, data) for name, data, _ in found], reply)
         except OwnerError as error:
             problem = str(error)
-        except Exception as error:  # noqa: BLE001 - the owner is waiting: never silence
+        except (Exception, SystemExit) as error:  # noqa: BLE001 - the owner is waiting: never silence
             LOG.warning('telegram chat error=%s', type(error).__name__)
             problem = i18n.t('Something went wrong on your Machine. Try again.')
     if problem and app.stop.is_set():
@@ -212,23 +209,16 @@ def turn(app, key, text, given, files, reply):
         before = telegram_said.before(db, key)
         card = card_of(db, before, reply)
         waits = run.asked(db, card['id']) if card else []
-    keys, lines = run.verdict_lines(card, waits, thread=False)
-    lines = [*lines, 'With is "work" or "more", reply with that key only: no calls and no answer. With "none", add what you say back as "answer", in a sentence.']
     told_files = [words for asked, _, _ in before for words in json.loads(asked).get('read') or ()] + given
-    found = owner_tools.ask(app, 'telegram', text or NO_WORDS, app.bot_turn, before=[told(*t) for t in before], given=given, files=told_files, first=(keys, lines), hand=True)
-    if found.get('error'):
-        return found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.')
-    verdict = (found.get('first') or found).get('is')
-    if verdict in ('work', 'more'):
-        return carry_out(app, key, text, given, files, card if verdict == 'more' else None)
-    if found.get('work_on'):
-        return carry_out(app, key, text, given, files, {'id': found['work_on']}, go=True)
-    if not found.get('answer'):  # the first reply said neither what it is nor an answer (small models): asked once more, without that question
-        found = owner_tools.ask(app, 'telegram', text or NO_WORDS, app.bot_turn, before=[told(*t) for t in before], given=given, files=told_files, hand=True)
-        if found.get('work_on'):
-            return carry_out(app, key, text, given, files, {'id': found['work_on']}, go=True)
-        if not found.get('answer'):
-            return help_text()
+    found = owner_turn.answer(app, 'telegram', text, card=card, waits=waits, before=[told(*t) for t in before], given=given, files=told_files)
+    if found.get('problem'):
+        return found['problem']
+    if 'work' in found:
+        return carry_out(app, key, text, given, files, found['work'])
+    if found.get('go'):
+        return carry_out(app, key, text, given, files, {'id': found['go']}, go=True)
+    if not found.get('answer'):
+        return help_text()
     if found.get('rests'):
         with app.store.connect() as db:
             telegram_said.rests(db, key, found['rests'])
@@ -256,20 +246,11 @@ def card_of(db, before, reply):
 
 def carry_out(app, key, text, given, files, card, go=False):
     """New to-do and Do it, or the owner's next words in the chat of the to-do under way. go: Do it on a to-do that is there already."""
-    files = [*files, *((f"{i18n.t('Forwarded message')} {n}.txt", words.encode()) for n, words in enumerate(given[:len(given) - len(files)], 1))][:chat_files.MAX_FILES]
-    sid = card['id'] if card else hashlib.sha256(('telegram|' + key).encode()).hexdigest()[:16]
-    draft = hashlib.sha256(('draft|' + key).encode()).hexdigest()[:16]
-    with app.store.connect() as db:
-        there = db.execute('SELECT 1 FROM suggestions WHERE id=?', (sid,)).fetchone()
-        kept = [chat_files.save_bytes(db, app.config, sid if card else 'new:' + draft, name, data, timeutil.now())['id'] for name, data in files] if card or not there else []
-    if not there and card:
+    files = [*files, *((f"{i18n.t('Forwarded message')} {n}.txt", words.encode()) for n, words in enumerate(given[:len(given) - len(files)], 1))]
+    sid, held = owner_turn.start(app, 'telegram', key, text, files, card, go)
+    if not sid:
         return i18n.t('This to-do is gone.')
-    if not there:
-        app.new_card({'text': text, 'via': 'telegram', **({'draft': draft, 'files': kept} if kept else {})}, suggestion_id=sid)
-    result = app.bot_start(owner_tools.connection('telegram'), sid, 'telegram-chat-' + key) if go else app.decide_action('decide', {
-        'suggestion_id': sid, 'choice': 'other' if card else 'accept', 'feedback': text if card else '', 'decision_id': 'telegram-chat-' + key,
-                                          **({'files': kept} if card and kept else {})}, owner_dashboard=True)
-    finish(app, key, i18n.t('This starts once your AI’s usage limit resets.') if (result or {}).get('held') else i18n.t('On it'), sid)
+    finish(app, key, owner_turn.under_way(held), sid)
 
 
 def finish(app, key, words, suggestion_id=None):

@@ -130,13 +130,13 @@ No meetings yet? Without a calendar, **Connect your calendar** opens Connections
 
 ## School days
 
-When mail from a school, daycare, club or camp says there is no school, that it closes early, or that your child has a trip, a match or a performance, your Machine can note the day. It also reads such mail when your partner sends it on. From a week before, one line above your to-dos says it, like "School closed Fri, Jan 15". Your morning summary has the ones of today and tomorrow.
+When mail from a school, daycare, club or camp says there is no school, that it closes early, or that your child has a trip, a match or a performance, your Machine can note the day. It also reads such mail when your partner sends it on. The day is in your Calendar here, like "School closed" or "Trip to Willow Farm". Your morning summary has the ones of today and tomorrow.
 
-One to-do comes when a closed day falls on one of your work days, or when the day needs something: pick them up earlier, bring, sign or pay. It comes two weeks before, never twice, and not when another to-do already came from that mail. For a closed day, **Add to calendar** adds it to your personal calendar. Nothing is added until you tap it.
+One to-do comes when a closed day falls on one of your work days, or when the day needs something: pick them up earlier, bring, sign or pay. It comes two weeks before, never twice, and not when another to-do already came from that mail.
 
-The same day in several mails is one line. When a later mail moves it or calls it off, the line follows, and a to-do you did nothing on closes by itself. If your Machine knows your child's class, from what you told it, it leaves out other classes. If it doesn't, the line names the class the mail names. It never guesses which child.
+The same day in several mails shows once. When a later mail moves it or calls it off, your Calendar follows, and a to-do you did nothing on closes by itself. If your Machine knows your child's class, from what you told it, it leaves out other classes. If it doesn't, the day names the class the mail names. It never guesses which child.
 
-Tap the line to read the mail. **×** hides it. It's always Personal: never on a Work page, and never shared with your team.
+Click a day to read its mail. It's always Personal, only in The Machine's Calendar: never written to your Google or Outlook calendar, and never shared with your team.
 
 This is still being tested and is off. On a Machine you run yourself, `school_days` in `config.json` turns it on. At most five mails a day are read, by the [model](model.md) you use for your work, or on Included AI by its larger one, until 80% of the month is used. On a small model it doesn't run.
 

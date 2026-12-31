@@ -101,17 +101,17 @@ class HistoryNotes(unittest.TestCase):
         self.learn(self.model([dict(kind='fact', text=choice, quote=choice)]))
         self.assertEqual([(choice, choice.rstrip('.'))], [(f['text'], f['quote']) for f in self.facts()])
 
-    def test_the_prompt_says_where_the_messages_begin(self):
-        # what OpenAI may keep between calls (prompt_cut): the same start in every call of a day, and not a word changed
+    def test_a_day_s_prompts_begin_the_same(self):
+        # the same start in every call of a day, and not a word changed
         for n in range(history_notes.BATCH_MESSAGES + 4):
             self.mail(20 + n, f'I only send contracts {{as}} PDF, never as Word files, number {n}. ' + 'The rest of a long message. ' * 60)
         seen = []
         self.learn(self.model([], seen))
         self.assertGreater(len(seen), 1)
-        start, = {prompt[:prompt.fixed] for prompt in seen}
-        self.assertGreater(len(start), 5000)  # over the 1,024 tokens OpenAI keeps at least
+        start = history_notes.extract_prompt('October 16, 2026', '')
         for prompt in seen:
-            messages = prompt[prompt.fixed:]
+            self.assertTrue(prompt.startswith(start))
+            messages = prompt[len(start):]
             self.assertTrue(messages.startswith('H'))
             self.assertEqual(prompt, history_notes.EXTRACT.format(today='October 16, 2026', per=history_notes.PER_BATCH, messages=messages, private=history_notes.PRIVATE))
 
@@ -636,13 +636,6 @@ class HistoryNotes(unittest.TestCase):
         self.mail(50, 'I only send contracts as PDF, never as Word files.')
         self.in_()
         return app
-
-    def test_the_model_call_still_knows_where_the_messages_begin(self):
-        app = self.app()
-        with patch.object(history_notes_app.model_service, 'run', side_effect=lambda config, prompt, *_, **k: self.model([])(prompt)) as run:
-            app.history_notes_run(['work'], {'model': lambda config: None})
-        prompt = run.call_args_list[0].args[1]
-        self.assertTrue(prompt[prompt.fixed:].startswith('H'))
 
     def test_the_review_turn_takes_the_nearest_level_the_model_has(self):
         # Included AI's models list only off: a medium review turn was refused, so the pass never finished

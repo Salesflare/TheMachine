@@ -10,7 +10,7 @@ import timeutil
 from machine import chat_files, owner_name
 from machine.admin import bills, by_hand, documents, find, late_files, lines, manuals, own, papers, rows, same, sieve, subs
 from machine.routines import subscriptions
-from machine.admin.checks import plain
+from machine.admin.checks import bare, plain
 from machine.graph import core as graph
 from machine.store import first_pass
 
@@ -86,10 +86,23 @@ def listed(db, after=None, idle=()):
 
 def _said(row):
     return plain(' '.join((row.get('supplier') or '', row.get('number') or '', *row.get('numbers', ()), *(f"{i['name']} {i.get('is', '')} {i.get('serial', '')}" for i in row.get('items', ())),
-                           *(i.get('number') or '' for i in row.get('parcels', ()))))).casefold()
+                           *(f"{i.get('number') or ''} {i.get('carrier') or ''}" for i in row.get('parcels', ()))))).casefold()
 
 
-def search(db, text, idle=()):
+def _blank(row, words, today):
+    """Whether a found line would say nothing to a person: no thing, no amount, no term, no file and nothing on its way; only a shop and a day. Not when its own
+    number or its parcel company was searched for."""
+    if not own.loose(row) or any(row.get(k) for k in ('items', 'total', 'refunds', 'files', 'set', 'return', 'warranty', 'name', 'due')):
+        return False
+    parcels = row.get('parcels', ())
+    if any(today <= lines._until(i, row, i.get('at') or row['bought_on']) for i in lines.coming(row)):
+        return False
+    shop = plain(row.get('supplier')).casefold()
+    numbers = [bare(n) for n in (row.get('number'), *row.get('numbers', ()), *(i.get('number') for i in parcels)) if n]
+    return not any(len(bare(w)) > 4 and any(c.isdigit() for c in w) and any(bare(w) in n for n in numbers) or w not in shop and any(w in plain(i.get('carrier')).casefold() for i in parcels) for w in words)
+
+
+def search(db, text, idle=(), today=None):
     """{rows, more}: the purchases with every word of the search: a whole word in any of them, a part of one or a number in the
     newest RECENT."""
     words = [plain(w).casefold() for w in str(text).split()][:8]
@@ -102,10 +115,11 @@ def search(db, text, idle=()):
         if all(w in said for w in words):
             found[r['id']] = row
     held, _ = find.by_words(db, words)
+    today = today or timeutil.local_day_text(timeutil.now())
     want = len({s for s in find.passages.stems(' '.join(words)) if len(s) > 1})
     found.update((r['id'], r['row']) for r in held if r['kind'] == 'purchase' and r['hits'] >= max(want, 1))
     lines_ = [r for r in idle if all(w in plain(f"{r['name']} {r.get('supplier')} {r.get('plan')}").casefold() for w in words)]
-    best = sorted([*(_view(*x) for x in found.items()), *lines_], key=lambda r: (r['bought_on'], r['id']), reverse=True)
+    best = sorted([*(_view(*x) for x in found.items() if not _blank(x[1], words, today)), *lines_], key=lambda r: (r['bought_on'], r['id']), reverse=True)
     return {'rows': best[:FOUND], 'more': len(best) > FOUND}
 
 
@@ -247,7 +261,7 @@ def act(app, args, stamp):
             if op == 'section' and args.get('kind') == 'docs':
                 return documents.section(db, today, SECTION)
             if op == 'search':
-                return search(db, str(args.get('text') or '')[:200], subs.idles(db, today, *whose))
+                return search(db, str(args.get('text') or '')[:200], subs.idles(db, today, *whose), today)
             if op == 'files':
                 return {'files': files(db, row_id), 'manuals': manuals.askable(db, row_id, stamp)}
     if op == 'manual':

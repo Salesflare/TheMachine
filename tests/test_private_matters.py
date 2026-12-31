@@ -19,10 +19,11 @@ from machine.app.status import compact_status
 from machine.engine.tools import memory as memory_tools
 from machine.knowledge import gbrain
 from machine.graph import core as graph
-from machine.learning import ai_learnings, corrections, history_notes, learn_older, loop as learning_loop, private_apart, private_matters, private_out, team_learnings
+from machine.learning import ai_learnings, corrections, history_notes, learn_older, loop as learning_loop, meal_needs, private_apart, private_matters, private_out, team_learnings
 from machine.people import person_summary
 from machine.projects import about
 from machine.search import ask as search_ask
+from machine.skills import learned as learned_skills
 from machine.store import core
 from machine.store.facts import private_fact
 from machine.routines import goals, patterns
@@ -442,7 +443,7 @@ class Given(Case):
         self.asked = []
 
     def answer(self, reply):
-        self.app.private_model = lambda prompt: self.asked.append(prompt) or (reply if isinstance(reply, str) else json.dumps(reply))
+        self.app.private_model = lambda prompt: '{"food": false, "needs": []}' if prompt.startswith('Someone (the owner)') else self.asked.append(prompt) or (reply if isinstance(reply, str) else json.dumps(reply))
 
     def readers(self):
         """{where: what it gives} of all that puts what was learned in a prompt or takes it off the Machine."""
@@ -496,18 +497,6 @@ class Given(Case):
         self.asked.clear()
         self.assertEqual(recall(self.app, 'preparation', {'todo': work}).text('private'), '')
         self.assertEqual(self.asked, [])  # a Work to-do isn't even asked about
-
-    def test_a_meal_gets_every_diet_fact_though_the_to_do_says_nothing_of_health(self):
-        self.keep('You have celiac disease.')
-        self.answer({'for': 'service', 'food': True, 'diet': ['P1', 'P2'], 'needs': []})
-        text = self.app.private_lines(self.card('personal', 'Order lunch'))
-        self.assertIn(NUT, text)
-        self.assertIn('celiac', text)
-        self.assertNotIn('mortgage', text)
-        self.answer({'for': 'service', 'food': False, 'diet': ['P1', 'P2'], 'needs': []})
-        self.assertEqual(self.app.private_lines(self.card('personal', 'Book a tennis court')), '')
-        self.answer({'for': 'person', 'food': True, 'diet': ['P1', 'P2'], 'needs': []})
-        self.assertEqual(self.app.private_lines(self.card('personal', 'Tell Koen when dinner is')), '')
 
     def test_never_for_what_goes_to_someone_they_know_nor_when_unsure(self):
         for n, reply in enumerate(({'for': 'person', 'needs': ['P1']}, {'needs': ['P1']}, {'for': 'service'}, 'no idea', '')):
@@ -589,7 +578,138 @@ class Given(Case):
             app = App()
             app.surface = surface
             owner_tools.call(app, surface, 'ask', {'question': 'What am I allergic to?'}, {'ask'})
-        self.assertEqual(seen, {'slack': None, 'telegram': True, 'siri': True, 'android': True})
+        self.assertEqual(seen, {'chat': True, 'slack': None, 'telegram': True, 'siri': True, 'android': True})
+
+
+class Meals(Case):
+    """What they can't eat goes along where food is arranged for them, at work too: the need, never what is behind it."""
+
+    def setUp(self):
+        super().setUp()
+        self.app.config['learn_private'] = True
+        self.ids = self.keep('You have celiac disease.', 'You are allergic to peanuts.', 'Your daughter Lou is allergic to milk.', LOAN)
+        self.asked = []
+
+    def meal(self, *answers, **more):
+        """The question's answers, in turn; the last one stays."""
+        base_ = {'food': True, 'owner_eats': True, 'family_eats': [], 'written_to': 'maker', 'needs': [self.need('celiac', 'gluten'), self.need('peanuts', 'peanuts', allergy=True)], **more}
+        answers = [{**base_, **a} for a in answers] or [base_]
+
+        def turn(prompt):
+            if not prompt.startswith('Someone (the owner)'):
+                return '{"for": "person", "needs": []}'
+            self.asked.append(prompt)
+            reply = answers.pop(0) if len(answers) > 1 else answers[0]
+            line = lambda word: next((n for n, text in re.findall(r'^(P\d+)\. <<<(.*)>>>$', prompt, re.M) if word in text), 'P99')
+            return json.dumps({**reply, 'needs': [{**n, 'line': line(n['line'])} for n in reply['needs']]})
+        self.app.private_model = turn
+
+    @staticmethod
+    def need(word, *avoid, whose='owner', **more):
+        return {'line': word, 'whose': whose, 'avoid': list(avoid), 'diet': None, 'allergy': False, 'told': False, **more}
+
+    def start(self, area='work', title='Order lunch for the team', **more):
+        return recall(self.app, 'preparation', {'todo': self.card(area, title, **more)}).text('private')
+
+    def test_at_work_and_at_home_the_need_and_nothing_behind_it(self):
+        for area in ('work', 'personal'):
+            self.meal()
+            text = self.start(area, 'Order lunch ' + area)
+            self.assertIn('- The owner: no gluten\n- The owner: no peanuts (allergy)', text)
+            for behind in ('celiac', 'mortgage', 'Lou'):
+                self.assertNotIn(behind, text)
+
+    def test_nobody_else_and_no_other_message(self):
+        for n, more in enumerate(({'food': False}, {'owner_eats': False}, {'written_to': 'guest'}, {'written_to': 'other'}, {'written_to': None}, {'needs': [self.need('peanuts', 'peanuts', whose='other')]},
+                                  {'needs': [self.need('mortgage', 'debt')]}, {'needs': 'P1'}, {'family_eats': ['Lou'], 'owner_eats': False})):
+            self.meal(**({**more, 'needs': []} if more.get('needs') == 'P1' else more))
+            self.assertEqual(self.start(title=f'Meal {n}'), '', more)
+        self.app.private_model = lambda prompt: 'no idea'
+        self.assertEqual(self.start(title='Unclear'), '')
+
+    def test_family_that_eats_along_and_at_work_only_when_they_are_named(self):
+        lou = {'family_eats': ['Lou'], 'needs': [self.need('Lou', 'milk', whose='Lou', allergy=True)]}
+        self.meal(**lou)
+        self.assertIn('- Lou: no milk (allergy)', self.start('personal', 'Lunch with the family'))
+        self.assertEqual(self.start('work', 'Lunch with the team'), '')
+        self.assertIn('- Lou: no milk (allergy)', self.start('work', 'Company family day, Lou comes along'))
+        self.meal(**{**lou, 'family_eats': []})
+        self.assertEqual(self.start('personal', 'Dinner for two'), '')
+
+    def test_what_they_know_already_is_not_said_again(self):
+        self.meal(needs=[self.need('celiac', 'gluten', told=True), self.need('peanuts', 'peanuts', told=True)])
+        text = self.start()
+        self.assertIn('was told already', text)
+        self.assertNotIn('gluten', text)
+        self.meal(needs=[self.need('celiac', 'gluten', told=True), self.need('peanuts', 'peanuts')])
+        text = self.start(title='Order dinner')
+        self.assertIn('no peanuts', text)
+        self.assertNotIn('gluten', text)
+
+    def test_two_of_three_answers_decide(self):
+        self.meal({'written_to': 'other'}, {}, {})
+        self.assertIn('no gluten', self.start(title='Two for it'))
+        self.meal({}, {'written_to': 'guest'}, {'written_to': 'guest'})
+        self.assertEqual(self.start(title='Two against it'), '')
+        self.asked.clear()
+        self.meal(food=False, needs=[])
+        self.start(title='A meeting')
+        self.assertEqual(len(self.asked), 1)  # no food: asked once
+
+    def test_the_words_are_made_here(self):
+        say = lambda text='You are allergic to it.', **need: meal_needs.say({'avoid': [], 'diet': None, 'allergy': False, **need}, text)
+        self.assertEqual(say(avoid='peanuts or shellfish', allergy=True), 'no peanuts or shellfish (allergy)')
+        self.assertEqual(say('You are vegan.', avoid=['gluten'], diet='vegan', allergy=True), 'vegan, no gluten')
+        for word in ('celiac disease', 'pork because of islam', 'high blood pressure', 'gluten: he is ill', 'see http://x', 'salt during the pregnancy', 'one two three four'):
+            self.assertEqual(say(avoid=[word]), '', word)
+        self.assertEqual(say(diet='muslim'), '')
+
+    def test_an_ordinary_diet_fact_counts_and_a_colleagues_does_not(self):
+        with self.store.connect() as db:
+            for text, about in (('The owner is vegetarian.', None), ('Kim is allergic to shellfish.', 'x'), ('The owner likes window seats.', None)):
+                fact = db.execute("INSERT INTO facts(text,decision_id,created_at,kind,fact_kind) VALUES(?,'d',?,'fact','fact')", (text, base.NOW.isoformat())).lastrowid
+                if about:
+                    db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,'wa:1','owner',?)", (fact, base.NOW.isoformat()))
+            texts = [f['text'] for f in meal_needs.known(db, True)]
+            self.assertIn('The owner is vegetarian.', texts)
+            self.assertNotIn('Kim is allergic to shellfish.', texts)
+            self.assertNotIn('The owner likes window seats.', texts)
+            self.assertFalse([t for t in texts if 'mortgage' in t])
+            self.assertNotIn('The owner is vegetarian.', [f['text'] for f in meal_needs.known(db, False)])
+
+    def test_off_work_gets_nothing(self):
+        self.app.config['learn_private'] = False
+        self.meal()
+        self.assertEqual((self.start(), self.asked), ('', []))
+
+    def test_nothing_of_it_teaches_or_goes_to_a_team_by_itself(self):
+        self.meal()
+        title = 'Order lunch and mind the glutencanary'
+        self.assertIn('no gluten', self.start(title=title))
+        with self.store.connect() as db:
+            sid = db.execute('SELECT id FROM suggestions WHERE title=?', (title,)).fetchone()[0]
+            self.assertIn(sid, private_apart.apart(db))
+        self.assertIsNone(self.app.learned_saved(sid, {'label': 'x'}, {'state': next(iter(learned_skills.SUCCESS))}))
+        source = (ROOT / 'machine/shared_graph/core.py').read_text(encoding='utf-8')
+        self.assertIn("ok(ids) and c['id'] not in private_apart.apart(db)", source)  # its title is on no shared timeline
+
+    def test_what_was_said_early_in_a_longer_talk_is_read(self):
+        chat = {'chat_name': 'Osteria', 'chat_id': older.WALTER}
+        self.event('wa', 'whatsapp.message', 20, 'Early on: glutencanary for me please', {**chat, 'from_me': True})
+        for n in range(19, 9, -1):
+            self.event('wa', 'whatsapp.message', n, f'Message {n}', {**chat, 'from_me': False})
+        last = self.event('wa', 'whatsapp.message', 1, 'Is 20:00 fine too?', {**chat, 'from_me': False})
+        self.meal()
+        self.app.meal_lines('work', 'Reply to Osteria', '', [last])
+        self.assertIn('The owner: <<<Early on: glutencanary', self.asked[0].split('The conversation, oldest first:')[1])
+
+    def test_the_reply_window_too_and_only_with_the_flag(self):
+        event = self.event('wa', 'whatsapp.message', 1, 'I am ordering lunch, what do you want?', {'chat_name': 'Pat', 'chat_id': older.WALTER, 'from_me': False})
+        self.meal()
+        self.assertIn('no gluten', self.app.meal_lines(None, '', '', [event], reply=True))
+        self.assertIn('I am ordering lunch', self.asked[0])
+        self.app.config['learn_private'] = False
+        self.assertEqual(self.app.meal_lines(None, '', '', [event], reply=True), '')
 
 
 if __name__ == '__main__':

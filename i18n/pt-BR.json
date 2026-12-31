@@ -10595,7 +10595,6 @@
  "When an energy, internet or phone contract of mine ends soon, gets a new price or hasn’t been looked at for a year, make a to-do to compare it: find out how it works where I live, use official sites, my own usage and what I pay now, and show me at most three offers. Never sign up, switch or cancel.": "Quando um contrato de energia, internet ou celular meu estiver perto do fim, tiver um novo preço ou não for comparado há um ano, crie uma tarefa para comparar: descubra como funciona onde moro, consulte sites oficiais, meu próprio consumo e o que pago hoje, e mostre no máximo três ofertas. Nunca faça uma contratação, troca ou cancelamento.",
  "When are we all free?": "Quando estamos todos livres?",
  "When is it due?": "Qual é o prazo?",
- "When mail from school or a club mentions a day off or a trip, a line above your to-dos tells you a week ahead. On a work day, you get a to-do.": "Quando um e-mail da escola ou de um clube mencionar um dia de folga ou uma viagem, mostre um aviso acima das tarefas com uma semana de antecedência. Em um dia de trabalho, crie uma tarefa.",
  "When nothing kept answers a question, Search looks in your mailboxes too, so older emails count.": "Quando nada do que foi guardado responde a uma pergunta, a pesquisa também procura nas suas caixas de e-mail, então e-mails mais antigos entram nos resultados.",
  "When someone is tagged in a WhatsApp or Signal group, the message now shows their name instead of a number.": "Quando alguém é marcado em um grupo do WhatsApp ou Signal, a mensagem agora mostra o nome da pessoa em vez do número.",
  "When someone with a Machine asks to meet, your Machines find a time. Only free or busy is shared, and nothing is booked until you both tap Book it.": "Quando alguém com uma Machine pede uma reunião, as Machines de vocês acham um horário. Só livre ou ocupado é compartilhado, e nada é marcado até os dois tocarem em Marcar.",
@@ -12561,7 +12560,6 @@
   "one": "Mais {} pode esperar.",
   "other": "Mais {} podem esperar."
  },
- "{} more coming up": "Mais {} chegando",
  "{} more due today.": {
   "one": "Mais {} para hoje.",
   "other": "Mais {} para hoje."

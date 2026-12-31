@@ -23,7 +23,7 @@ import sqlite3
 import threading
 import time
 
-from machine import feature_flags, kinds as event_kinds, timing
+from machine import feature_flags, kinds as event_kinds, services, timing
 from machine.search import changed_accounts, compare_orders, embeddings, languages, newest
 from machine.graph import core as graph, labels as graph_labels, name_starts
 from machine.help import search as help_search
@@ -647,10 +647,10 @@ class SearchAskApp:
                           (json.dumps([row['id'], *(json.loads(row['info'] or '{}').get('ids') or ())]),)).fetchone()
         return role[0] if role else ''
 
-    def search_ask_scoped(self, question, area, plan, mine, hits=None, listed=(), lang='en', before=(), vector=None):
+    def search_ask_scoped(self, question, area, plan, mine, hits=None, listed=(), lang='en', before=(), vector=None, early=None):
         """(rows, scope) for a question the first turn read: about a person, a time, their own mailbox or chat account,
         or several of these. (None, None) when it is about none: the search answers it as before. hits: as for
-        search_ask_rows. listed: the connections the first turn could pick from."""
+        search_ask_rows. listed: the connections the first turn could pick from. early: as for search_ask_found."""
         tz = timeutil.local_tz()
         today = self.search_ask_today()
         days = search_ask.bounds(plan['start'], plan['end'], tz) if plan.get('start') else None
@@ -680,9 +680,11 @@ class SearchAskApp:
         if not someone:
             around = ask_time.around(plan, tz, today) if timed and about and not got else []
             if around and not days:  # "for Christmas": what the search finds, and next to it what it finds in the weeks before
-                with self.store.connect() as db:
-                    telling = ask_time.telling(db, self.search_ask_within(area), *around[0])
-                rows = self.search_ask_fused(self.search_ask_rows(about, area, hits=hits), self.search_ask_rows(about, area, around[0]), self.search_ask_event_rows(telling, area))
+                weeks = self.search_ask_beside(self.search_ask_rows, about, area, around[0], pages=False)
+                telling = self.search_ask_beside(self.search_ask_telling, area, around[0])
+                rows = self.search_ask_fused(self.search_ask_rows(about, area, hits=hits), weeks.result(), telling.result())
+                if ahead := early and early.result():  # and what they typed, as it stood: the subject may be taken too narrowly
+                    rows = self.search_ask_typed(question, plan, area, rows[:search_ask.SCOPED_SOURCES - TYPED], more=(ahead[0], ()))
                 return rows[:search_ask.SCOPED_SOURCES], {**scope, **({'around': plan['day']} if ask_time.when(plan['day'], today) == plan['day'] else {}), 'none': not rows}
             if not days and not got:
                 return None, None
@@ -692,6 +694,8 @@ class SearchAskApp:
                 rows = rows or self.search_ask_newest(area, only, mine, plan['said_by'])[:LATEST]
                 scope['none'] = not rows
                 return rows, scope
+            nearby = timed and days and not got
+            best = self.search_ask_beside(self.search_ask_rows, about, area, pages=False) if nearby and about else None
             rows = self.search_ask_rows(about, area, days, hits, only) if about else []
             browsing = [r for r in rows if r['kind'] in browser_history.KINDS]
             if len(browsing) == len(rows):  # no message matches (pages may): those days' messages, or the newest
@@ -704,10 +708,10 @@ class SearchAskApp:
                     scope['nomatch'] = about
                     rows = self.search_ask_beyond(scope, rows, about and readable, area, only, lambda others: self.search_ask_rows(about, area, days, None, others))
                 rows = rows + browsing
-            if timed and days and not got:
+            if nearby:
                 with self.store.connect() as db:
                     named = ask_time.naming(db, self.search_ask_within(area), plan['start'], plan['end'])
-                rows, scope['outside'] = self.search_ask_outside(rows, self.search_ask_event_rows(named, area), self.search_ask_rows(about, area) if about else [])
+                rows, scope['outside'] = self.search_ask_outside(rows, self.search_ask_event_rows(named, area), best.result() if best else [])
                 scope['none'] = not rows
             return rows, scope
         accounts = self.search_ask_within(area, only)
@@ -791,6 +795,13 @@ class SearchAskApp:
         rows = [r for r in rows if not ask_people.says_nothing(r)] or rows
         first = 0 if days else limit // 2
         return rows[:first] + spread(rows[first:], limit - first)
+
+    def search_ask_telling(self, area, weeks):
+        """What was said at most length in the chats of those weeks (ask_time.telling)."""
+        chats = {a['id'] for a in self.config.get('accounts') or () if a.get('service') in services.of(group=services.CHAT)}
+        with self.store.connect() as db:
+            ids = ask_time.telling(db, [i for i in self.search_ask_within(area) if i in chats], *weeks)
+        return self.search_ask_event_rows(ids, area)
 
     @staticmethod
     def search_ask_fused(*lists):
@@ -1165,7 +1176,7 @@ class SearchAskApp:
                 mine = self.search_ask_owner(db)
             hits = {}
             with timing.phase('ask_messages'), compare_orders.question(embeddings.settings(self.config)) as orders:
-                rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before, vector) if read else (None, None)
+                rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before, vector, early) if read else (None, None)
                 if scope and asker:
                     scope['asker'] = asker
                 more = None

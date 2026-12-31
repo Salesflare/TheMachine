@@ -32,7 +32,7 @@ CODE_NAME = re.compile(
 CODES = '''
 graph_says.what graph_about.what time_drain_times.ref model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
 doc_about_names.words doc_about_names.look doc_meaning.messages doc_meaning_state.mark doc_meaning_state.why doc_meaning_projects.last quotes_left.cleared recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
-attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest
+attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest main_chat.ident main_chat.via main_chat.who
 activity_accounts.service activity_seen.ref search_order_counts.what outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_codes.chosen ai_connections.level ai_connections.area
 ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name

@@ -3,6 +3,8 @@
 rows.py brings the messages of one shop together. This looks at whole rows of different senders and finds the ones that are one order:
 - certain, by plain code: a shop's notice without a number names the thing of one of its orders; one's order, invoice or tracking number stands in the other's message; or each names the other (or a payment
   or parcel notice names the shop) and the amount or the thing is the same. Then they are one row;
+- a parcel of which only its number and the shop are known: the order whose number stands beside the parcel's in any mail of those weeks, else the one
+  order of that shop it can be, else the one the shop says came that same day (_order_of). With two it can be, none;
 - never: the same sender with two order numbers, another amount or quantity, days apart, a thing of another kind; what the owner said
   goes before anything here;
 - between those: a small question to the model, with the messages of both in front of it. The same name or price alone never decides.
@@ -15,7 +17,7 @@ import json
 import re
 from decimal import Decimal
 
-from machine.admin import carriers, papers
+from machine.admin import alike, carriers, papers
 from machine.admin.checks import bare, flat, plain, sums_meet
 from machine.routines import mail_cleanup
 from machine.store import first_pass
@@ -25,6 +27,8 @@ FAR = 60          # days between two messages about one order at most, by its nu
 CLOSE = 2         # and without one
 PAY_LATER = 45    # a payment this long after the order
 PARCEL = 21       # a parcel notice
+SLOW = 45         # an older order that still waits can be the one a parcel is of too
+MAIL = 4000       # messages around a round's parcels that are read for their numbers
 LATER = 5         # a delivery this long after the day the shop gave
 LIST = 3          # a message with the numbers of so many orders is a list of them, and ties none
 ROWS = 60         # rows one round looks at
@@ -76,6 +80,9 @@ def begin(db):
     if not papers.state(db, 'same-began'):
         papers.state(db, 'same-began', '1')
         papers.mark(db, 'same-look', [r[0] for r in db.execute('SELECT id FROM admin_buys')])
+    if not papers.state(db, 'parcels-began'):  # and once the ones that are only a parcel, since more is known of whose they can be
+        papers.state(db, 'parcels-began', '1')
+        papers.mark(db, 'same-look', [r['id'] for r in db.execute('SELECT id,said FROM admin_buys').fetchall() if json.loads(r['said']).get('only_parcel')])
 
 
 def left(db):
@@ -130,6 +137,10 @@ class Side:
         self.paper = {p['event']: p for p in held}
         self.payer = not self.shops and bool(self.sites & papers.PAYERS)
         self.carrier = not self.shops and not self.payer and any(carriers.site_of(s) for s in self.sites)
+        # a parcel, and nothing of what is in it or which order it is
+        self.loose = bool(self.parcels) and not (self.numbers or self.items or self.sums) and all(p['role'] == 'parcel' for p in held)
+        self.began = min(p['at'] for p in held)[:10]
+        self.of_shop, self.fits = {}, {}  # {other: what was found}: a round compares the same ones often
         self.said = [plain(t) for t in texts.values()]
         self.squeezed = [bare(t).casefold() for t in self.said]
         # a shop's notice that says neither its number nor what it is about
@@ -260,6 +271,8 @@ def judge(a, b):
         if x.carrier:
             if not 0 <= after <= PARCEL or y.parcels and x.parcels or not y.shops:
                 return ''
+            if says and x.loose:
+                return ''  # which order is for _order_of, which sees every parcel it could be of too
             return 'yes 0' if says else 'maybe' if not x.names and after <= PARCEL // 3 and not y.carrier and _waits(y) else ''
     if apart > CLOSE:
         return ''
@@ -268,6 +281,102 @@ def judge(a, b):
     if alike or money and any(named) or all(named):
         return 'ask 0'
     return ''
+
+
+def _label(site):
+    return papers.supplier_key(site.partition('.')[0])
+
+
+def _its_shop(x, y):
+    """Whether a parcel is of the shop of an order: the same site or its sister in another country, or the parcel company's mail has its name ("AMAZON BE")."""
+    if y.id not in x.of_shop:
+        x.of_shop[y.id] = _same_shop(x, y)
+    return x.of_shop[y.id]
+
+
+def _same_shop(x, y):
+    labels = {n for s in y.shops - papers.SHARED_SITES if len(n := _label(s)) > 2}
+    if labels & {_label(s) for s in x.shops - papers.SHARED_SITES}:
+        return True
+    company = {_key(n) for n in x.froms_()} | {_label(s) for s in x.sites} | {_key(carriers.site_of(s)) for s in x.sites}
+    names = [n for n in x.names if _key(n) not in company]
+    if not names:
+        return x.names_(y)
+    starts = {''.join(words[:n]) for name in names for words in [alike._words(name)] for n in range(1, len(words) + 1)}
+    return bool(starts & labels) or any(alike.same_name(a, b) for a in names for b in y.called)
+
+
+def _on(day, days):
+    return (dt.date.fromisoformat(day) + dt.timedelta(days=days)).isoformat()
+
+
+def _a_shops(y):
+    """Whether this is an order of a shop, which a parcel can be of."""
+    return not (y.loose or y.payer or y.carrier) and bool(y.shops) and bool(y.numbers or y.items or y.sums) and not y.row.get('canceled')
+
+
+def _can_be(x, y):
+    """Whether a parcel can be of this order: bought before the parcel's first message, with no numbered parcel of its own, and not come on another day."""
+    if y.id not in x.fits:
+        x.fits[y.id] = x.area == y.area and not y.parcels and _a_shops(y) and _in_time(x, y) and _its_shop(x, y)
+    return x.fits[y.id]
+
+
+def _in_time(x, y):
+    day, came, said = y.day.isoformat(), _days(x), _days(y)
+    return day <= x.began <= _on(day, SLOW) and not (said and (max(said) < x.began or came and not came & said))
+
+
+def _days(side):
+    """The days its parcels came, when all have."""
+    parcels = side.row.get('parcels', ())
+    return {i['delivered_on'] for i in parcels if i.get('delivered_on')} if parcels and not _waits(side) else set()
+
+
+def _beside(db, loose):
+    """The mails around these parcels that have the number of one, as compared: the shop's own often has the order's too, and nobody read it as one of an order."""
+    numbers = {t.casefold() for x in loose for t in x.parcels if len(t) > 9}
+    if not numbers:
+        return []
+    out, days = [], [x.began for x in loose]
+    for r in db.execute('SELECT title,body FROM events WHERE occurred_at BETWEEN ? AND ? AND deleted=0 AND kind IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC LIMIT ?',
+                        (_on(min(days), -PARCEL), _on(max(days), CLOSE + 1), json.dumps(papers.MAIL_KINDS), MAIL)):
+        text = bare(f"{r['title']} {str(r['body'] or '')[:20000]}").casefold()
+        if any(t in text for t in numbers):
+            out.append(text)
+    return out
+
+
+def _order_of(me, sides, since, beside, decided):
+    """The one order a parcel is of, or None. By a mail with both numbers; else the one order of that shop it can be, when no other parcel can be of that
+    order; of several, the one its shop says came the same day. What another parcel has is not free, but only where all it could be of is in sight (since)."""
+    loose, orders = [x for x in sides if x.loose], [y for y in sides if _a_shops(y)]
+    if _on(me.began, -SLOW) < since:
+        return None
+    free = lambda x, y: x.area == y.area and not decided(x, y)  # noqa: E731
+    got = {}
+    for x in loose:
+        texts = [t for t in beside if any(n.casefold() in t for n in x.parcels if len(n) > 9)]
+        named = {y.id for y in orders if free(x, y) and any(len(n) > 6 and sum(c.isdigit() for c in n) > 5 and n.casefold() in t for n in y.orders for t in texts)}
+        if len(named) == 1:
+            got[x.id] = named.pop()
+    if me.id in got:
+        return next(y for y in orders if y.id == got[me.id])
+    can = {x.id: {y.id for y in orders if _can_be(x, y) and free(x, y)} for x in loose if x.id not in got}
+    seen = {x.id for x in loose if _on(x.began, -SLOW) >= since}
+    side = {s.id: s for s in sides}
+    near = lambda i, j: side[i].began <= _on(side[j].day.isoformat(), PARCEL)  # noqa: E731
+    while True:
+        taken = {j for i, j in got.items() if i in seen}
+        left = {i: ys - taken for i, ys in can.items() if i not in got}
+        same_day = {i: {j for j in ys if _days(side[i]) & _days(side[j])} for i, ys in left.items()}
+        for these in (same_day, left):
+            found = {i: j for i, ys in these.items() if len(ys) == 1 for j in ys if near(i, j) and not any(j in other and near(k, j) for k, other in these.items() if k != i)}
+            if found:
+                break
+        if not found:
+            return next((y for y in orders if y.id == got.get(me.id)), None)
+        got.update(found)
 
 
 def _came(x, y):
@@ -305,8 +414,9 @@ def look(db, areas, limit=ROWS):
                                                         'ORDER BY b.bought_on DESC,s.name LIMIT ?', (limit,))]  # by day, so a round's rows share the ones beside them
     if not marks:
         return [], {}, set()
-    held, sides, out, then = known(db), {}, {}, set()
+    held, sides, out, then, beside = known(db), {}, {}, set(), None
     alone = {r[0] for r in db.execute("SELECT event_id FROM admin_said WHERE what_kind='apart'")}
+    _sides(db, marks, sides, areas)
     for r in db.execute('SELECT id,bought_on FROM admin_buys WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(marks),)).fetchall():
         day = dt.date.fromisoformat(r['bought_on'])
         near = db.execute('SELECT id FROM admin_buys WHERE bought_on BETWEEN ? AND ? ORDER BY abs(julianday(bought_on)-julianday(?)) LIMIT ?',
@@ -315,6 +425,17 @@ def look(db, areas, limit=ROWS):
         me = sides.get(r['id'])
         if not me or alone & set(me.events):
             continue
+        around = [o for x in near if (o := sides.get(x[0])) and not alone & set(o.events)]
+        if me.loose:
+            if beside is None:
+                beside = _beside(db, [o for i in marks if (o := sides.get(i)) and o.loose])
+            decided = lambda x, y: any((held.get((min(a, b), max(a, b))) or '').startswith(('yes', 'no')) for a in x.events for b in y.events)  # noqa: E731
+            since = max(_on(r['bought_on'], -FAR), min(o.day.isoformat() for o in around) if len(near) == MOST else '')
+            if order := _order_of(me, around, since, beside, decided):
+                out[(min(me.first, order.first), max(me.first, order.first))] = 'yes 0'
+                continue
+        elif _a_shops(me):  # a parcel beside it that nobody knows the order of may be of this one, or no longer
+            then |= {o.id for o in around if o.loose and me.day.isoformat() <= o.began <= _on(me.day.isoformat(), SLOW) and _its_shop(o, me)}
         found = {}
         if len(me.shops) > 1 and (inside := _inside(me)) and inside[0] not in held:
             out[inside[0]] = inside[1]

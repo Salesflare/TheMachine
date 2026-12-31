@@ -73,7 +73,7 @@ LEFT_OUT = {
     },
     'message contents and their search index (only references go in)': {
         'chat_files', 'chats', 'kinds_held', 'event_days', 'event_counts_saved', 'mail_met', 'mail_met_left', 'doc_passages', 'doc_passage_state', 'passage_search', 'attachment_files', 'attachment_scan', 'event_passages', 'event_search', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'todo_vectors', 'events_monotonic', 'messages', 'outbox',
-        'talk_lines', 'team_mail', 'android_inbox', 'browser_inbox', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'browser_retired', 'browser_dkey', 'browser_reach', 'browser_removals', 'browser_ahead', 'obsidian_notes', 'imessage_receipts', 'signal_chats', 'signal_messages', 'signal_outbox',
+        'talk_lines', 'main_chat', 'team_mail', 'android_inbox', 'browser_inbox', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'browser_retired', 'browser_dkey', 'browser_reach', 'browser_removals', 'browser_ahead', 'obsidian_notes', 'imessage_receipts', 'signal_chats', 'signal_messages', 'signal_outbox',
         'whatsapp_voice_notes',  # what a voice note said: in its message's text too
     },
     'teammates\' and other Machines\' data, not this Machine\'s learning': {
@@ -126,7 +126,7 @@ LEFT_OUT = {
     'Do it result files kept as records (whole drafts and reports): kept by the full export': {'result_files'},
     'their parts and word index, found by later work (machine/search/result_search.py): made again from result_files': {
         'result_passages', 'result_passage_state', 'result_passage_search'},
-    'what our own engine\'s memory_search finds (machine/search/recall_index.py): made again from the notes files, run_turns and talk_lines': {
+    'what our own engine\'s memory_search finds (machine/search/recall_index.py): made again from the notes files, run_turns, talk_lines and main_chat': {
         'recall_files', 'recall_passages', 'recall_vectors', 'recall_search'},
     'the R0 eval\'s own run database, outside the data folder; it purges itself after 14 days': {
         'r0_meta', 'r0_units', 'r0_calls', 'r0_findings', 'r0_clusters', 'r0_review', 'r0_heldout', 'r0_left_out',

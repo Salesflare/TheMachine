@@ -105,7 +105,6 @@ from machine.store.message_view import in_group
 from machine.store import history as history_store
 from machine.store.facts import EVIDENCE, history_fact, said_again_at, word_scores
 from machine.mail_senders import recipients
-from machine.prompts.cut import Cut
 from machine.shared_graph.kept import slack_places
 from machine.text import quoted_in, unquoted, without_forward
 import timeutil
@@ -213,10 +212,10 @@ OLD_DAYS = 180  # an older pass: what can change and was said longer ago is kept
 
 
 def extract_prompt(today, messages, topics=False, chats=False):
-    """EXTRACT for these messages. It says where the messages begin (cut.Cut): all before them is the same in every call of a day.
+    """EXTRACT for these messages. All before the messages is the same in every call of a day.
     topics: each note says what it is about too (TOPIC). chats: they were typed to an AI (AI_CHATS)."""
     start = EXTRACT.removesuffix('{messages}').format(today=today, per=PER_BATCH, private=PRIVATE)
-    return Cut(start.rstrip() + '\n' + (AI_CHATS + '\n' if chats else '') + TOPIC + '\n\n' if topics else start, messages)
+    return (start.rstrip() + '\n' + (AI_CHATS + '\n' if chats else '') + TOPIC + '\n\n' if topics else start) + messages
 
 
 def topic_area(item, home):

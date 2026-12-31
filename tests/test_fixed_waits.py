@@ -123,6 +123,7 @@ WAITS = {
     'tests/test_handoff_silent_dashboard.mjs': 1,
     'tests/test_help_dashboard.mjs': 1,
     'tests/test_i18n_dashboard.mjs': 1,
+    'tests/test_inbox_phone_back_dashboard.mjs': 7,  # that Back brings nothing else a moment later: the Inbox, the email, a jump
     'tests/test_inline_edit_dashboard.mjs': 1,
     'tests/test_instant_decide_dashboard.mjs': 2,
     'tests/test_instant_graph_dashboard.mjs': 6,

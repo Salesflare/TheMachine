@@ -120,7 +120,7 @@ PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'c
 # What only looks something up, with the answer on the page itself: the to-do list is no other after it than before
 LOOKS_UP = ('ai_connections', 'browser_logins', 'bug_offer_open', 'bug_preview', 'bug_queued', 'chat_file_remove', 'chat_upload', 'compose_from',
             'fleet_contact_options', 'fleet_contact_preview', 'gbrain_status', 'graph_import_ai_status', 'help_article', 'help_ask',
-            'linkedin_sequence_get', 'linkedin_sequence_people', 'linkedin_sequences_view', 'linkedin_welcome_view', 'meeting_notes',
+            'linkedin_sequence_get', 'linkedin_sequence_people', 'linkedin_sequences_view', 'linkedin_welcome_view', 'main_chat_view', 'meeting_notes',
             'memory_import_prompt', 'message_info', 'message_mentions', 'message_person', 'message_reply', 'message_reply_status', 'notify_preview', 'picture_read',
             'search_ask', 'search_ask_examples', 'skill_example', 'skill_get', 'talk_status', 'teammate_line', 'voice_prepare', 'voice_status', 'voice_transcribe')
 # What shows in the to-dos and nowhere else in the status, without a suggestion_id of its own: the next status makes the
@@ -705,7 +705,7 @@ def make_handler(app):
             with phase('status_view'):
                 app.goals_helps(shown.get('suggestions') or [])  # "Helps: <goal>", on the owner's dashboard only (goals.helps)
                 priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (machine/todos/priority.py)
-                view = {**shown, 'talk_ready': app.talk_ready(), 'ui_version': dashboard_version(), 'source_url': source_url(),
+                view = {**shown, 'talk_ready': app.talk_ready(), **({'main_chat': True} if feature_flags.on(app.config, 'main_chat') else {}), 'ui_version': dashboard_version(), 'source_url': source_url(),
                         'meaning': {'on': bool(embeddings.settings(app.config))},
                         'fixed': list(getattr(getattr(app, 'fleet', None), 'fixed_now', None) or ()), 'browser_link': browser_link(app.config),
                         'browser_embed': browser_embed(app.config, self.headers.get('Host', '')),
@@ -828,7 +828,8 @@ def make_handler(app):
                                                                  args.get('from', [''])[0], args.get('to', [''])[0], owner,
                                                                  {c['id'] for c in writable},
                                                                  {a['id']: n for a in app.config['accounts'] if (n := calendar_account_owner(a))}),
-                                  'notes': app.calendar_notes(args.get('from', [''])[0], args.get('to', [''])[0]),  # trips as bands
+                                  'notes': [*app.calendar_notes(args.get('from', [''])[0], args.get('to', [''])[0]),  # trips as bands, and school days
+                                            *app.school_calendar(args.get('from', [''])[0], args.get('to', [''])[0])],
                                   'calendars': writable, 'starts': app.calendar_starts(),  # where its meetings begin: the line at the edge
                                   'ends': app.calendar_ends(),  # and up to where it is read: no "Nothing planned" past it
                                   **({'checking': True} if calendar_writes.checking() else {})})  # ask again for the Edit buttons

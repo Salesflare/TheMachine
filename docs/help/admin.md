@@ -12,6 +12,8 @@ Your Machine finds the orders, invoices, receipts, parcels and warranties in you
 
 One order is one line, whoever writes: the marketplace, the shop that sells there, the payment service and the parcel company. The line names the marketplace first, then the shop.
 
+A parcel company often names only the shop. Such a parcel goes with the order whose number stands next to the parcel's in one of your emails, or with the only order from that shop it can be. When it could be from two orders, it stays apart. Once it has arrived, or nobody has written about it for a while, you find it only by its number or parcel company.
+
 ## What is on the page
 
 Each kind has its own tab, and a tab with nothing in it isn't there. The search on top looks in all your purchases.

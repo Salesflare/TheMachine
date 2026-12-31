@@ -197,7 +197,7 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         f'- from and to: first and last day asked about. Today is {today:%A} {today.isoformat()}. '
         f'"Last week" is {last_week(today)[0]} to {last_week(today)[1]}, "this week" Monday to today, "this month" '
         'the 1st to today. null for both without a time'
-        + (' or for a feast or birthday ("for Christmas"): day is then its date (for what was: the last one), or "birthday".' if feasts else '.'),
+        + (' or for a feast or birthday ("for Christmas"): day is then its date (the coming one; the last one only for what was), or "birthday".' if feasts else '.'),
         '- ago: minutes back, for what came or went hours or minutes ago ("just now": 30).',
         '- about: the subject, in a few words, without person or time; null when '
         'it asks generally (what they said, is new, came in or matters, whether one works or is up to date).',

@@ -16,7 +16,7 @@ from machine.app import preparation as app_preparation
 from machine.chat import unseen_draft
 from machine.engine.tools import browser
 from machine.runs import run_record
-from machine.store import decision_rows, steering
+from machine.store import decision_rows, steering, whats_new
 from timeutil import now
 from test_own_loop import calls, says
 
@@ -29,10 +29,15 @@ class Steered(test_unread_words.UnreadWords):
     test_over_a_restart_it_counts_as_told = test_the_words_that_invite_it_are_only_openclaws = test_what_waits_for_a_result = None
     test_the_next_run_is_told_both_in_order_and_later_ones_neither = test_one_message_is_told_as_before = None
     test_an_answer_keeps_its_question_and_a_long_row_of_messages_is_cut_with_a_word = test_words_a_later_save_dealt_with_are_not_brought_up_again = None
-    flag = True
+    flag = None  # not in config.json: on by itself, with an AI that was tried (steering.TRIED)
 
     def started(self, store):
         store.config['steering'] = self.flag
+        if self.flag is None:
+            del store.config['steering']
+        tried = mock.patch.object(steering, 'TRIED', (*steering.TRIED, 'fake-model'))
+        tried.start()
+        self.addCleanup(tried.stop)
         app = super().started(store)
         app.own_loop().engine.deaths.clear()  # one engine for all tests here, and three killed in a row send work to OpenClaw
         return app
@@ -295,6 +300,41 @@ class IntoTheRun(Steered):
         self.to_the_end(app)
         self.assertEqual((self.heard()[-1], len(self.runs()), self.runs()[-1], shown), ([FIRST], 2, 'ok', [None]))
         self.assertTrue(app.action('card_chat', {'suggestion_id': self.sid})['steering'])  # the new one runs on another model
+
+    def test_an_ai_not_tried_yet_begins_again_unless_it_is_asked_for(self):
+        for flag, runs in ((None, 2), (True, 1)):
+            with self.subTest(flag):
+                self.tearDown()
+                self.setUp()
+                shown, heard = [], []
+
+                def other(handler, body):
+                    with self.on.store.connect() as db:
+                        shown.append(steering.hears(db, self.on.config, self.row(self.on, self.sid)['job_id']))
+                    heard.extend(run.hears for run in self.on.own_loop().runs.values())
+                    self.says_now(FIRST)
+                    return self.notes_it(handler, body)
+                with mock.patch.object(type(self), 'flag', flag):
+                    app = self.todo(other, *[self.notes_it] * 2)
+                with mock.patch.object(steering, 'TRIED', ('gpt-6.2-sol',)):
+                    self.to_the_end(app)
+                self.assertEqual((shown, heard, self.heard()[-1], len(self.runs()), self.runs()[-1]), ([bool(flag)], [bool(flag)], [FIRST], runs, 'ok'))
+
+    def test_which_runs_hear_by_themselves(self):
+        app, _ = self.works()
+        job = self.row(app, self.sid)['job_id']
+        with app.store.connect() as db:
+            for model, ours, wants in (('gpt-6.1-terra', True, (True, True, False)), ('gpt-6.2-sol', True, (True, True, False)), ('gpt-6-luna', True, (False, False, False)),
+                                       ('claude-opus-5-6', True, (False, True, False)), ('gpt-6.2-sol', False, (False, True, False))):
+                db.execute('UPDATE runtime_runs SET id=?,model=?', (job if ours else 'another', model))
+                db.execute("UPDATE run_attempts SET asked_model=?", (model,))
+                for config, want in zip(({}, {'steering': True}, {'steering': False}), wants):
+                    self.assertEqual(steering.hears(db, {**app.config, **config}, job), want, (model, ours, config))
+
+    def test_the_notice_goes_to_who_has_it(self):
+        entry = next(e for e in whats_new.ENTRIES if e['id'] == 'add-while-i-work')
+        self.assertEqual((entry['model'], [whats_new.applies([entry], model=m, config={}) != [] for m in ('openai/gpt-6.2-sol', 'included/gpt-6.1-terra', 'openai/gpt-6-luna', 'claude-cli/opus')]),
+                         (steering.TRIED[:2], [True, True, False, False]))
 
     def flips(self, on):
         self.on.config['steering'] = self.on.store.config['steering'] = on
@@ -775,6 +815,21 @@ class AtTheLastMoment(Steered):
 
 
 class InOpenClaw(Steered):
+    flag = True
+
+    def test_by_itself_a_message_begins_it_again(self):
+        with mock.patch.object(type(self), 'flag', None):
+            app = self.todo()
+        app.config['own_loop'] = False
+        done = lambda command, input, **_: subprocess.CompletedProcess(command, 0, json.dumps({'run_id': json.loads(input)['job_id'], 'status': 'admitted'}), '')  # noqa: E731
+        with mock.patch.object(app_preparation.subprocess, 'run', done):
+            app.preparation_step()
+            job = self.row(app, self.sid)['job_id']
+            self.says_now(FIRST)
+        with app.store.connect() as db:
+            now_, status = db.execute('SELECT job_id,status FROM preparations').fetchone()
+        self.assertEqual((now_ != job, status, self.steers()), (True, 'queued', []))
+
     def test_its_turn_ends_and_the_session_goes_on_with_it(self):
         """OpenClaw can't be told while it works: no step of any kind is done any more, and the next run in that session has the words."""
         app = self.todo()

@@ -57,7 +57,7 @@ With No limit, the daily cap on messages the small model checks and your usage b
 
 Under **Templates** at the bottom of Routines, **Add** turns on a ready-made routine. It runs once right away, then every morning at 7:30 (Spam cleanup every hour, Second-hand finds every 3 hours, Connect the dots, What changed? and Discoveries once a week, Subscriptions and trials once a month). Its card shows its words like any routine, and **Edit** changes them or its name.
 
-Being tried out, so you may not see it yet: on a new Machine, Birthdays, Subscriptions and trials, and Discoveries can already be on. Each comes on by itself once there is something for it: a birthday it knows, charges in your older mail, or something to look up and an AI that can search the web.
+On a new Machine, Birthdays, Subscriptions and trials, and Discoveries can already be on. Each comes on by itself once there is something for it: a birthday it knows, charges in your older mail, or something to look up and an AI that can search the web.
 
 The card of one that came on by itself says **The Machine turned this on for you**, and its first to-do has **Turn off**. One you ever had, paused or stopped never comes back by itself.
 

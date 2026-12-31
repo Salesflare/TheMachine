@@ -1,4 +1,4 @@
-"""Ready-made routines a new person gets without adding them (flag `routines_by_default`, off): Birthdays, Subscriptions and
+"""Ready-made routines a new person gets without adding them (flag `routines_by_default`): Birthdays, Subscriptions and
 trials, and Discoveries.
 
 Only for people who finished getting started on SINCE or later (whats_new.onboarded), only once there is something for it to
