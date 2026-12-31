@@ -5,7 +5,7 @@ summary: Doe het zet het werk klaar. Er wordt niets verstuurd, betaald of gewijz
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: fa2786de63a48b92
+translated: 5f2025094684ae8a
 ---
 ## Wat Doe het doet
 
@@ -16,6 +16,8 @@ Bij een to-do om iets te kopen kan **Doe het** [producten zoeken met Shop](shop.
 De knop zegt wat hij schrijft: **Reactie schrijven** voor een antwoord op een e-mail of chatbericht, **E-mail schrijven** of **Bericht schrijven** voor een nieuw bericht en **Schrijven** voor een document. Bij al het andere, zoals een reservering, betaling of formulier, staat **Doe het**. De knop bereidt het alleen voor: je controleert het voordat er iets wordt verstuurd.
 
 Werk in de browser gaat snel: een snel model zoekt, klikt, leest pagina's en vult formulieren in. Je Machine controleert wat eruit komt. Dat model typt nooit een wachtwoord of code en stopt voordat het ergens op klikt om iets te versturen, betalen of verwijderen.
+
+Wil je iets toevoegen terwijl hij bezig is, schrijf het dan in de chat van de to-do. Hij neemt het mee (zie [Chat over een to-do](card-chat.md#add-something-while-it-works)).
 
 Terwijl je Machine in zijn browser werkt, zie je die pagina live bij de to-do en in de chat, ook tussen stappen door, tot het werk daar klaar is. Klik op de afbeelding om de browser te openen. Bij de to-do opent hij groter, met **Stoppen**: met één druk beëindig je die uitvoering meteen.
 

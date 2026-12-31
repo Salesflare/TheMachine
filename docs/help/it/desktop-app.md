@@ -5,7 +5,7 @@ summary: The Machine su Windows, Mac e Linux: la tua dashboard in una finestra t
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: c501e97d87459507
+translated: 8aa4c47e8c5fc8dc
 ---
 L’app desktop apre la tua dashboard in una finestra tutta sua. Un piccolo robot sta in un angolo dello schermo: fai clic per aggiungere un’attività, chiedere informazioni sui messaggi o vedere cosa c’è per te. È un prototipo.
 
@@ -66,6 +66,12 @@ Per usare la dashboard come app di Chrome o Edge, vedi [Installa l’app](phone-
 Il robot scompare quando la finestra dell’app è in primo piano e ricompare quando è in primo piano un’altra finestra, oppure quando riduci a icona o chiudi l’app. Se hai più monitor, resta su quello in cui si trova la finestra dell’app finché non lo trascini altrove (su Hyprland, Sway e KDE resta sul monitor principale). Per attivarlo o disattivarlo: Impostazioni (Ctrl+virgola o Command-virgola su Mac), **Mostra il robot**.
 
 Nel riquadro del robot compare un messaggio se la tua Machine si sta riavviando o non risponde per tre tentativi consecutivi. Il messaggio scompare appena la Machine risponde.
+
+## Screenshot per creare un’attività
+
+Scegli **Screenshot in The Machine** dal menu dell’app: fai clic sull’icona accanto all’orologio su Windows o nella barra dei menu su Mac. Su tutti i sistemi, trovi l’opzione anche nel menu del robot (fai clic destro sul robot). Seleziona un’area o una finestra: si apre **Nuova attività** con l’immagine. Premi Esc per annullare: non viene acquisito nulla. L’attività non viene aggiunta finché non la aggiungi tu.
+
+Su Mac, macOS ti chiede una volta se The Machine può registrare lo schermo. Se hai negato il permesso, attivalo in Impostazioni di Sistema, Privacy e sicurezza, Registrazione schermo e audio di sistema. Con l’app del Mac App Store puoi selezionare una finestra o uno schermo e macOS non ti chiede il permesso. Windows non lo chiede. Su Linux, il desktop potrebbe chiederti il permesso; alcuni desktop non supportano l’acquisizione e quindi l’opzione non compare nel menu.
 
 ## Registra una riunione
 

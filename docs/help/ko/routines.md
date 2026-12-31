@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: fa6e650f133e1c9e
+translated: a0bfbfc12bd48814
 ---
 ## 루틴 만들기
 
@@ -58,7 +58,7 @@ translated: fa6e650f133e1c9e
 
 루틴 아래쪽의 **템플릿**에서 **추가**를 누르면 준비된 루틴을 켤 수 있어요. 루틴은 바로 한 번 실행된 다음 매일 아침 7:30에 실행돼요. 스팸 정리는 매시간, 중고 물품 찾기와 점 잇기, 무엇이 바뀌었나요?, 발견은 매주 한 번, 구독 및 체험은 매달 한 번 실행돼요. 카드에는 다른 루틴과 마찬가지로 설정 문구가 표시되고, **수정**을 눌러 문구나 이름을 바꿀 수 있어요.
 
-시험 중이라 아직 표시되지 않을 수 있어요. 새 Machine에서는 생일, 구독 및 체험, 발견이 이미 켜져 있을 수 있어요. 생일 정보, 이전 메일의 결제 내역, 검색할 내용과 웹 검색이 가능한 AI처럼 각 기능에 필요한 정보가 있으면 자동으로 켜져요.
+새 Machine에서는 **생일**, **구독 및 체험**, **발견**이 이미 켜져 있을 수 있어요. 각각 처리할 내용이 생기면 자동으로 켜져요. 알고 있는 생일이나 이전 메일에 있는 결제 내역, 또는 찾아볼 내용과 웹 검색을 할 수 있는 AI가 있으면 돼요.
 
 자동으로 켜진 루틴의 카드에는 **The Machine이 자동으로 켰어요**라고 표시되고, 첫 할 일에는 **끄기**가 표시돼요. 전에 사용했거나 일시 중지했거나 중지한 루틴은 자동으로 다시 켜지지 않아요.
 

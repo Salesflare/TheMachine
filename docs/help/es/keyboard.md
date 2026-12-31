@@ -5,7 +5,7 @@ summary: Accede a todo lo del panel desde el teclado: la paleta, las teclas de a
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 436b632c41b2d82f
+translated: 5231b9c2131c00c7
 ---
 ## La paleta
 
@@ -42,6 +42,10 @@ Si no encuentra nada sobre el tema en esa cuenta, también buscará en el resto 
 Si tienes conectado el historial del navegador, pregunta por tu actividad, como «¿Qué he investigado en Google esta semana?», y solo leerá tus búsquedas de esos días, junto con las páginas que abriste justo después. Te responderá con los temas que consultaste. Si preguntas qué páginas leíste, las leerá. Una página que hayas abierto varias veces cuenta una sola vez, tanto aquí como en la búsqueda.
 
 Si no has conectado una dirección, te lo dirá y te indicará que la añadas en Conexiones. Si tienes seleccionado Trabajo, no verás un buzón Personal, y viceversa.
+
+Pregunta por una fecha como lo harías normalmente. «¿Qué quería Sam para Navidad?» también busca en las semanas anteriores a Navidad, y «¿A qué hora salimos el sábado?» también encuentra mensajes anteriores que mencionen ese día. Si la respuesta procede de una fecha distinta de la que has preguntado, te dirá cuál.
+
+En un chat, la respuesta suele aparecer una línea debajo de la pregunta. Por eso también lee los pocos mensajes que hay justo antes y después de uno que encuentra.
 
 También lee lo que la Machine ya conserva sobre el tema: promesas (abiertas o cerradas en los últimos 30 días), lo que ha aprendido, el resumen de la persona, el proyecto o la organización por los que preguntas, notas de reuniones, documentos y resultados anteriores de la IA.
 

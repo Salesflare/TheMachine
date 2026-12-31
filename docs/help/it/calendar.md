@@ -5,7 +5,7 @@ summary: La settimana che ti aspetta, tutto in un unico posto: riunioni, attivit
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 869c3eddd0b3fe4f
+translated: 64a52cf0bea957f6
 ---
 ## Cosa mostra
 
@@ -131,13 +131,13 @@ Non hai ancora riunioni? Se non hai collegato un calendario, **Collega il tuo ca
 
 ## Giorni di scuola
 
-Quando riceve un’email da una scuola, un asilo, un club o un campo estivo che comunica la chiusura della scuola, un’uscita anticipata o una gita, una partita o uno spettacolo di tuo figlio, la tua Machine può segnare quel giorno. Legge anche queste email quando te le inoltra il tuo partner. A partire da una settimana prima, una riga sopra le attività indica l’evento, per esempio «Scuola chiusa ven 15 gen». Il riepilogo del mattino mostra gli eventi di oggi e domani.
+Quando un’email della scuola, dell’asilo nido, di un club o di un campeggio dice che la scuola è chiusa, che chiuderà prima o che tuo figlio ha una gita, una partita o uno spettacolo, la tua Machine può segnare il giorno. Legge anche queste email quando te le inoltra il tuo partner. Il giorno compare qui nel Calendario, per esempio come «Scuola chiusa» o «Gita alla fattoria Willow». Il riepilogo del mattino include gli eventi di oggi e domani.
 
-Viene creata un’attività se un giorno di chiusura cade in un tuo giorno lavorativo o se quel giorno devi fare qualcosa: andare a prendere tuo figlio prima, portare qualcosa, firmare o pagare. Arriva due settimane prima, una sola volta, e non viene creata se da quell’email è già stata creata un’altra attività. Per un giorno di chiusura, **Aggiungi al calendario** lo aggiunge al tuo calendario personale. Non viene aggiunto nulla finché non lo tocchi.
+Ricevi un’attività se un giorno di chiusura coincide con uno dei tuoi giorni lavorativi o se per quel giorno c’è qualcosa da fare: andare a prendere tuo figlio prima, portare qualcosa, firmare o pagare. Arriva due settimane prima, una volta sola, e non se da quell’email hai già ricevuto un’altra attività.
 
-Lo stesso giorno menzionato in più email appare una sola volta. Se un’email successiva lo sposta o lo annulla, la riga si aggiorna e un’attività su cui non hai fatto nulla si chiude automaticamente. Se la tua Machine conosce la classe di tuo figlio, perché gliel’hai detto, ignora le altre classi. Altrimenti, la riga indica la classe menzionata nell’email. Non indovina mai di quale figlio si tratta.
+Lo stesso giorno indicato in più email compare una sola volta. Se un’email successiva modifica la data o annulla l’evento, il Calendario si aggiorna e un’attività su cui non hai fatto nulla si chiude automaticamente. Se la tua Machine conosce la classe di tuo figlio, perché gliel’hai detto, esclude le altre classi. Altrimenti, il giorno indica la classe menzionata nell’email. Non fa mai supposizioni su quale figlio si tratti.
 
-Tocca la riga per leggere l’email. **×** la nasconde. È sempre Personale: non appare mai in una pagina di Lavoro e non viene mai condivisa con il tuo team.
+Fai clic su un giorno per leggere l’email. È sempre **Personale** e non viene mai condiviso con il tuo team. Questi giorni non vengono mai aggiunti automaticamente al tuo calendario Google o Outlook.
 
 La funzione è ancora in fase di test ed è disattivata. Su una Machine che gestisci autonomamente, impostando `school_days` in `config.json` puoi attivarla. Vengono lette al massimo cinque email al giorno, usando il [modello](model.md) che usi per il lavoro oppure, con IA inclusa, il modello più grande, fino al raggiungimento dell’80% dell’utilizzo mensile. La funzione non è disponibile con un modello piccolo.
 

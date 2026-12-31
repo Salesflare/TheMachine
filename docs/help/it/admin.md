@@ -5,13 +5,15 @@ summary: Quello che hai ordinato, cosa puoi ancora restituire, i tuoi abbonament
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: dde421d3af456dae
+translated: 9b1b38337df4d929
 ---
 **Scartoffie** è una funzione sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. È privata: non viene condivisa con un team o con una Fleet.
 
 La tua Machine trova nelle email ordini, fatture, ricevute, pacchi e garanzie, e riunisce in un’unica riga le informazioni che si riferiscono allo stesso acquisto. Non devi compilare nulla.
 
 Un ordine occupa una sola riga, a prescindere da chi scrive: il marketplace, il negozio che vende lì, il servizio di pagamento e il corriere. La riga mostra prima il marketplace, poi il negozio.
+
+Un corriere spesso indica solo il negozio. Il pacco viene associato all’ordine il cui numero compare accanto al numero del pacco in una delle tue email, oppure all’unico ordine possibile di quel negozio. Se potrebbe appartenere a due ordini, resta separato. Quando arriva o non ricevi notizie per un po’, lo trovi solo cercando il numero o il corriere.
 
 ## Cosa trovi nella pagina
 
@@ -55,15 +57,17 @@ Apri un acquisto e premi **Trova il manuale**. La tua Machine cerca sul web una 
 
 ## Abbonamenti
 
-L’elenco include gli abbonamenti trovati dalla tua Machine nelle email e quelli trovati dalla routine **Abbonamenti e prove**, una sola volta ciascuno e con il nome più usato. Per comparire, una spesa deve avere una prova che si ripete: l’email lo dice oppure i pagamenti sono regolari. Una fattura isolata compare in **Fatture**, mentre una ricarica o un pacchetto dati per un viaggio compare in **Tutti**.
+L’elenco include, una sola volta e con il nome più usato, ciò che la tua Machine ha letto nelle email e ciò che ha trovato la routine **Abbonamenti e prove**. Una voce viene considerata ricorrente solo se ci sono prove: l’email lo dice oppure i pagamenti arrivano a intervalli regolari. Una fattura isolata è in **Altre fatture**; una ricarica o un pacchetto dati per un viaggio è in **Tutti**.
 
-Anche in **Fatture** trovi ciò che non puoi disdire: una tassa, i contributi previdenziali o il contributo a un fondo sanitario previsto dalla legge. Lo stesso vale per le commissioni che un servizio di pagamento trattiene dai pagamenti dei tuoi clienti e per i messaggi occasionali di un’azienda che non indicano importi né servizi che puoi disdire, oppure per una fattura annuale che riporta solo il nome dell’azienda. Un pagamento ricevuto non è un costo e non compare nella pagina.
+Anche ciò che non puoi disdire è in **Altre fatture**: tasse, contributi previdenziali e contributi obbligatori per legge a un fondo sanitario. Lo stesso vale per le somme che un servizio di pagamento trattiene dai pagamenti dei tuoi clienti e per una fattura annuale che riporta solo il nome dell’azienda. Un pagamento ricevuto non è una spesa e non compare nella pagina.
 
 Un prodotto che compare con due nomi, quello del marchio e quello dell’azienda che c’è dietro, occupa una sola riga. Lo stesso vale per un prodotto le cui ricevute vengono inviate dal servizio di pagamento insieme alle proprie: le scelte e le modifiche che fai valgono per entrambi. Un prodotto pagato tramite un negozio di app compare con il proprio nome, senza quello del negozio.
 
 Dopo un aggiornamento che riordina tutto, nella pagina compare **Sto riordinando di nuovo i tuoi abbonamenti**. I totali possono cambiare finché l’avviso non scompare.
 
-Un pagamento viene associato solo all’azienda indicata nell’email, non al portale o al commercialista che l’ha inviata. Se l’importo è molto più alto del solito per quell’abbonamento, non viene associato: lo trovi in **Tutti** con l’etichetta **Non so**. Se l’importo compare solo in un PDF allegato, viene conteggiato dopo che il PDF è stato letto. **Importo non presente nelle email** significa che non compare né nell’email né nel PDF.
+Un pagamento viene conteggiato solo per l’azienda indicata nell’email, non per il portale o il commercialista che l’ha inviata. Se è molto più alto del solito per quella voce, non viene aggiunto: compare in **Tutti** come **Non so**.
+
+Se l’importo compare solo in un PDF allegato, viene aggiunto dopo che il PDF è stato letto. **Importo non trovato** significa che non è stato trovato in un testo leggibile: apri l’email per vederlo. Una fattura da 0.00 è nota e resta fuori dagli elenchi finché non c’è un importo da pagare.
 
 Una voce senza addebiti negli ultimi 13 mesi resta solo se ha una data futura, per esempio la fine di una prova o un rinnovo, se il contratto è ancora attivo o se l’azienda continua a inviare fatture. Se non vale nessuna di queste condizioni, la trovi in **Tutti** e ricompare automaticamente al prossimo addebito. Una voce su cui hai premuto **Tieni** o che hai modificato resta nell’elenco.
 
@@ -91,9 +95,11 @@ Le altre valute vengono convertite usando i tassi giornalieri della Banca centra
 
 Un abbonamento terminato scompare automaticamente dall’elenco. Lo stesso vale per uno che non registra addebiti da un ciclo e mezzo.
 
-## Fatture
+## Altre fatture
 
-Una fattura o una ricevuta senza il nome di un prodotto, un ordine o un pacco non indica un acquisto da tenere. Per le aziende presenti in Abbonamenti, le fatture e le ricevute compaiono nella riga che apri. Le altre sono in **Fatture**: una riga per azienda, divisa in base a chi paga e con l’importo più recente. Seleziona una riga per vedere tutte le fatture e le ricevute. Puoi trovarle anche con la ricerca.
+Le fatture di un’azienda che non sono abbonamenti: quelle del commercialista, le tasse, i contributi previdenziali, un libero professionista o una scuola. C’è una riga per ogni azienda, suddivisa in base a chi paga, con il totale delle fatture dell’ultimo anno, il loro numero e la data dell’ultima. Premi una riga per vedere le fatture. Se un’azienda è già in Abbonamenti, le sue fatture sono nella relativa riga, una volta aperta.
+
+Il totale di un gruppo include solo gli importi che la tua Machine conosce, nella tua valuta, e indica quante fatture non sono conteggiate. Ciò che hai acquistato una sola volta, come un soggiorno in hotel, una corsa in taxi o un acquisto in un negozio, è in **Tutti**. Un pagamento ricevuto, un pagamento non riuscito o un estratto conto non sono fatture. Qui non c’è nulla da tenere aggiornato: la tua Machine non vede il tuo conto bancario, quindi non indica quanto devi ancora pagare.
 
 ## Se qualcosa non è corretto
 
@@ -107,7 +113,7 @@ Premi ✕ sulla riga oppure aprila e premi **…**, poi **Rimuovi**. Nelle altre
 - Solo una fattura, da un mittente da cui non hai mai ricevuto altro: premi **Questo è mio** oppure **…**, poi **Rimuovi**.
 - Se un pagamento è molto più alto del solito per quell’azienda, premi **Questo è mio** oppure **Rimuovi**.
 
-Se l’importo non indica chiaramente la valuta, mantiene il simbolo presente nell’email, per esempio $24.00, a meno che altri ordini dello stesso negozio o il paese in cui si trova non permettano di capire a quale dollaro si riferisce.
+Un importo senza una valuta chiara mantiene il simbolo dell’email, per esempio $24.00, a meno che altri ordini del negozio o il suo Paese non permettano di capire di quale dollaro si tratta. Un importo senza valuta viene mostrato come numero ed escluso dai totali, a meno che l’indirizzo del negozio, il conto bancario su cui pagare o altre sue email non permettano di identificarla.
 
 ## Pacchi in ritardo
 

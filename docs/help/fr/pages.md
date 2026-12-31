@@ -5,7 +5,7 @@ summary: Des pages privées que vous créez avec les personnes que vous connaiss
 covers: tab:pages
 code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: db9c5473a5be494a
+translated: ebe4e5387f5293db
 ---
 **Pages** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Vos pages restent privées.
 
@@ -87,7 +87,9 @@ Les informations que votre Machine conserve elle-même sont calculées à partir
 
 Les changements d’étape dans un tableau sont connus à partir du premier changement conservé. La ligne sous le nom de la page indique depuis quand. Si la période remonte plus loin, il n’y a rien à comparer : la page indique donc uniquement les données conservées.
 
-Les chiffres proviennent des services que vous avez connectés, comme Rankshift, Trakkr, Stripe ou Salesforce. Ils sont consultés chaque fois que vous ouvrez la page. Lorsqu’un service répète uniquement ses derniers chiffres, le graphique s’arrête au dernier jour où les chiffres diffèrent et le précise. Les tableaux sont créés à partir de vos messages, notes et réunions, en recherchant des mots et leur sens.
+Les chiffres proviennent des services que vous avez connectés, comme Rankshift, Trakkr, Stripe ou Salesforce. Ils sont consultés chaque fois que vous ouvrez la page. Si un service n’a fourni que les mêmes derniers chiffres, le graphique s’arrête au dernier jour où les chiffres étaient différents et le précise.
+
+La page s’ouvre immédiatement avec les derniers chiffres disponibles. Ils sont mis à jour dès que les plus récents sont consultés. Si cela prend longtemps ou échoue, la page reste affichée et indique la date de ses chiffres. Les tableaux sont créés à partir de vos messages, notes et réunions, en recherchant les mots utilisés et leur sens.
 
 Chaque ligne provient de messages que votre Machine peut retrouver. Les chiffres absents de ces messages sont ignorés. Lorsque vous ouvrez une page, tout tableau datant de plus d’un jour est actualisé si ses messages ont changé. La création d’une page ne fait que lire : elle n’envoie, ne modifie et n’ouvre rien d’autre.
 

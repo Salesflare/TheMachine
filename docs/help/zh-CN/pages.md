@@ -5,7 +5,7 @@ summary: 你可以亲自打造私密页面，展示你认识的人、看板和�
 covers: tab:pages
 code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: db9c5473a5be494a
+translated: ebe4e5387f5293db
 ---
 **页面**目前仍在试验中。为你的Machine启用后，页面会显示在侧边栏中。页面仅你可见。
 
@@ -87,7 +87,9 @@ translated: db9c5473a5be494a
 
 看板中的阶段变动从首次保存的记录开始计算。页面名称下方会标明起始时间。如果所选周期早于这个时间，便没有可供比较的数据，页面只会显示已有记录。
 
-数据来自你连接的服务，例如Rankshift、Trakkr、Stripe或Salesforce，并会在每次打开页面时读取。如果某项服务一直重复提供最新数据，图表会截止于数据最后一次变化的日期，并说明原因。表格则根据你的消息、笔记和会议生成，依据文字内容和含义进行查找。
+数字来自你已连接的服务，例如Rankshift、Trakkr、Stripe或Salesforce，并会在你每次打开页面时读取。如果某项服务之后提供的数据一直与之前相同，图表会截止到数值最后一次发生变化的日期，并注明这一点。
+
+页面会立即打开，并显示上次读取的数字。最新数据读取完成后，数字会直接更新。如果读取耗时较长或失败，页面仍会保留，并注明数字截至的时间。表格根据你的消息、笔记和会议生成，系统会根据文字和含义查找相关内容。
 
 每一行都来自你的Machine可以再次找到的消息，不在消息中的数字不会显示。打开页面时，如果表格超过一天未更新，且相关消息有变化，页面就会重新读取表格。创建页面只会读取信息，不会发送、修改或打开其他任何内容。
 

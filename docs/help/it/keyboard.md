@@ -5,7 +5,7 @@ summary: Accedi a tutto ciò che c’è nella dashboard con la tastiera: la tavo
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 436b632c41b2d82f
+translated: 5231b9c2131c00c7
 ---
 ## La tavolozza
 
@@ -42,6 +42,10 @@ Se nell’account non ci sono messaggi sull’argomento, verranno cercati anche 
 Se hai collegato Cronologia del browser, puoi chiedere delle tue ricerche, per esempio «cosa ho cercato su Google questa settimana?». Verranno lette solo le tue ricerche di quei giorni, insieme alle pagine aperte subito dopo, e la risposta riassumerà gli argomenti che hai approfondito. Se chiedi quali pagine hai letto, verranno lette quelle. Una pagina aperta più di una volta viene contata una sola volta, sia qui sia nella ricerca.
 
 Se non hai collegato un indirizzo, te lo verrà detto e ti verrà chiesto di aggiungerlo in Connessioni. Le caselle Personali non sono visibili se hai selezionato Lavoro, e viceversa.
+
+Fai domande su un periodo come faresti normalmente. «Cosa voleva Sam per Natale?» cerca anche nelle settimane prima di Natale, mentre «a che ora partiamo sabato?» trova anche un messaggio arrivato prima che menziona quel giorno. Se la risposta si basa su un periodo diverso da quello indicato, viene specificata la data.
+
+In una chat, la risposta spesso compare sotto la domanda. Per questo vengono letti anche i pochi messaggi immediatamente precedenti e successivi a quello trovato.
 
 Vengono letti anche i contenuti che la Machine conserva già sull’argomento: promesse (aperte o chiuse negli ultimi 30 giorni), informazioni apprese, riepiloghi della persona, del progetto o dell’organizzazione di cui chiedi, note delle riunioni, documenti e risultati precedenti dell’IA.
 

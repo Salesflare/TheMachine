@@ -5,7 +5,7 @@ summary: Fazer prepara o trabalho. Nada é enviado, pago ou alterado até você 
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: fa2786de63a48b92
+translated: 5f2025094684ae8a
 ---
 ## O que Fazer faz
 
@@ -16,6 +16,8 @@ Em uma tarefa de compra, **Fazer** pode [encontrar produtos com o Shop](shop.md)
 O botão diz o que ela vai escrever: **Escrever resposta** para responder a um e-mail ou mensagem de chat, **Escrever e-mail** ou **Escrever mensagem** para uma nova mensagem e **Escrever** para um documento. Para qualquer outra coisa, como uma reserva, um pagamento ou um formulário, o botão diz **Fazer**. Em todos os casos, ela só prepara: você confere antes de qualquer coisa ser enviada.
 
 O trabalho no navegador é rápido: um modelo veloz pesquisa, clica, lê páginas e preenche formulários, e sua Machine confere o resultado. Esse modelo nunca digita uma senha ou um código e para antes de clicar em algo que envie, pague ou exclua.
+
+Para acrescentar algo enquanto ela trabalha, escreva no chat da tarefa. Ela vai levar isso em conta (veja [Chat da tarefa](card-chat.md#add-something-while-it-works)).
 
 Enquanto trabalha no navegador, a tarefa e o chat dela mostram a página ao vivo, inclusive entre etapas, até que o trabalho seja concluído ali. Clique na imagem para abrir o navegador. Na tarefa, ela abre maior, com **Parar**: um toque encerra a execução na hora.
 

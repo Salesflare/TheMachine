@@ -5,7 +5,7 @@ summary: Stell Fragen zu einer Aufgabe oder ändere ihren Entwurf im Chat, der z
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: affe3155af9829b0
+translated: b5fe7ce5b51b2bf4
 ---
 ## Öffnen
 
@@ -19,7 +19,7 @@ Jede E-Mail zeigt nur, was neu ist. Frühere zitierte Nachrichten sind unter **F
 
 ## Was die KI gemacht hat
 
-Während die KI arbeitet, zeigen Punkte im Chat an, dass sie schreibt, und **Stoppen** ersetzt die Schaltfläche zum Senden. Dauert die Antwort länger, wird neben den Punkten angezeigt, wie lange es schon dauert und warum sie wartet, wenn die KI ausgelastet ist. Wenn sie den Browser verwendet, wird auch ein kleines Bild der Seite angezeigt.
+Während die KI arbeitet, werden im Chat Schreibpunkte angezeigt. Neben **Senden** erscheint **Stoppen**, oder **Stoppen** ersetzt die Schaltfläche, bis du zu schreiben beginnst. Dauert die Antwort länger, siehst du neben den Punkten, wie lange es schon dauert und warum die KI wartet. Wenn sie den Browser verwendet, wird auch eine kleine Vorschau der Seite angezeigt.
 
 Was bei jedem Durchlauf passiert, erscheint als unauffällige Zeile mit einer fortlaufenden Anzahl, etwa „12 Dinge geprüft“. Öffne die Zeile, um jede Art von Schritt einmal samt Anzahl zu sehen: „Browser auf example.com verwendet · 7“. Dabei wird nur die Website genannt, nie die Adresse, ein Befehl oder eine Datei.
 
@@ -66,9 +66,19 @@ Unter dem Nachrichtenfeld zeigt der Chat sein Modell und die Nachdenkstufe an, e
 
 ## Eine Antwort stoppen
 
-Während eine Antwort geschrieben wird, wird die Senden-Schaltfläche zu **Stoppen**. Damit wird die Antwort sofort beendet und das bis dahin Geschriebene bleibt mit dem Hinweis **Gestoppt** erhalten. Schreib eine neue Nachricht, um weiterzumachen, oder tippe auf **Erneut versuchen**.
+Während die KI eine Antwort schreibt, erscheint **Stoppen** neben der Schaltfläche **Senden** oder an ihrer Stelle, bis du zu schreiben beginnst. Damit wird die Antwort sofort gestoppt. Der bisherige Text bleibt mit der Markierung **Gestoppt** erhalten. Eine noch nicht gelesene Nachricht bleibt stehen und wird mit der nächsten mitgeschickt. Schreib eine neue Nachricht, um fortzufahren, oder tippe auf **Erneut versuchen**.
 
 Wenn der KI-Dienst überlastet ist oder kurzzeitig nicht reagiert, erklärt der Chat warum und macht von selbst weiter. Du kannst trotzdem auf **Stoppen** tippen, wenn die KI nicht fortfahren soll.
+
+## Während die KI arbeitet, noch etwas ergänzen
+
+Fällt dir noch etwas ein, während deine Machine an der Aufgabe arbeitet? Schreib es in den Chat und sende es ab, zum Beispiel: „Nur Personen, die vor März anfangen können“. Mit GPT-6.1 Terra und GPT-6.2 Sol fängt die KI nicht von vorn an: Sie liest deine Nachricht vor dem nächsten Schritt und macht mit dem bisherigen Stand weiter.
+
+Bis dahin bleibt deine Nachricht unten im Chat stehen. Darunter steht **Noch nicht gelesen**. Du kannst mehrere Nachrichten senden: Die KI liest sie der Reihe nach. Wenn sie gerade erst fertig geworden ist, macht sie von selbst mit deiner Nachricht weiter.
+
+Bei jeder anderen KI, etwa Claude oder GPT-6 Luna, sowie während OpenClaw die Aufgabe erledigt, unterbricht deine Nachricht die Arbeit. Die KI fängt sofort von vorn an und berücksichtigt dabei deine Nachricht und alles, was sie bereits herausgefunden hat.
+
+Eine Nachricht gilt nie als Zustimmung zum Senden. Wird ein Entwurf dadurch geändert, wartet er erneut auf dein OK. Wenn bereits etwas gesendet wurde, sagt dir der Chat Bescheid.
 
 ## Dateien hinzufügen
 

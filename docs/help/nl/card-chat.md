@@ -5,7 +5,7 @@ summary: Stel vragen over een to-do of wijzig het concept in een chat die bij di
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: affe3155af9829b0
+translated: b5fe7ce5b51b2bf4
 ---
 ## Openen
 
@@ -19,7 +19,7 @@ Elke e-mail toont alleen wat er nieuw in staat. Eerdere berichten die erin worde
 
 ## Wat er is gebeurd
 
-Terwijl de assistent bezig is, zie je typende puntjes in de chat en vervangt **Stoppen** de knop Versturen. Duurt het antwoord even, dan zie je naast de puntjes hoelang het al duurt en waarom de assistent wacht als de AI het druk heeft. Als de assistent de browser gebruikt, zie je ook een kleine afbeelding van de pagina.
+Terwijl de assistent bezig is, zie je typende puntjes in de chat en staat **Stoppen** naast **Versturen**, of op die plek totdat je begint te typen. Duurt het antwoord even, dan zie je naast de puntjes hoelang het al duurt en waarom de assistent wacht als de AI het druk heeft. Als hij de browser gebruikt, zie je ook een kleine afbeelding van de pagina.
 
 Wat er tijdens elke uitvoering gebeurt, staat op één subtiele regel met een oplopend aantal, zoals "12 dingen gecontroleerd". Open de regel om elk type stap één keer te zien, met het aantal keer: "Browser gebruikt op example.com · 7". De regel noemt de website, nooit het adres, een opdracht of een bestand.
 
@@ -66,9 +66,19 @@ Onder het berichtveld toont de chat het model en de denktijd, zoals "GPT-6.2 Sol
 
 ## Een antwoord stoppen
 
-Terwijl een antwoord wordt geschreven, verandert de knop Versturen in **Stoppen**. Daarmee beëindig je het antwoord meteen en bewaar je wat er al is geschreven, met de status **Gestopt**. Schrijf een nieuw bericht om verder te gaan of tik op **Opnieuw proberen**.
+Terwijl een antwoord wordt geschreven, staat **Stoppen** naast **Versturen**, of op die plek totdat je begint te typen. Met **Stoppen** beëindig je het meteen. Wat er tot dan toe is geschreven, blijft staan met de status **Gestopt**. Een bericht dat nog niet was gelezen, blijft staan en wordt samen met het volgende bericht verwerkt. Schrijf een nieuw bericht om verder te gaan, of tik op **Opnieuw proberen**.
 
 Als de AI-dienst overbelast is of even niet reageert, vertelt de chat waarom en gaat de assistent vanzelf verder. Je kunt nog steeds op **Stoppen** drukken als je niet meer wilt dat hij doorgaat.
+
+## Iets toevoegen terwijl de assistent bezig is
+
+Bedenk je iets terwijl je Machine aan de to-do werkt? Schrijf het in de chat en verstuur het, bijvoorbeeld: „Alleen mensen die vóór maart kunnen beginnen”. Met GPT-6.1 Terra en GPT-6.2 Sol begint de assistent niet opnieuw. Hij leest je bericht voordat hij aan de volgende stap begint en gaat verder met wat hij al heeft.
+
+Tot die tijd staat je bericht onderaan de chat met **Nog niet gelezen** eronder. Je kunt meerdere berichten versturen. De assistent leest ze op volgorde. Was hij net klaar, dan gaat hij vanzelf verder met je bericht.
+
+Met elke andere AI, zoals Claude of GPT-6 Luna, of terwijl OpenClaw aan het werk is, onderbreekt je bericht het werk. Daarna begint de assistent meteen opnieuw, met je bericht en wat hij al had gevonden.
+
+Een bericht geldt nooit als toestemming om iets te versturen. Een concept dat daardoor verandert, wacht opnieuw op je akkoord. Als er al iets is verstuurd, zegt de chat dat.
 
 ## Bestanden toevoegen
 

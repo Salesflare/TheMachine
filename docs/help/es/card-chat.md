@@ -5,7 +5,7 @@ summary: Pregunta sobre una tarea o cambia su borrador en un chat asociado a esa
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: affe3155af9829b0
+translated: b5fe7ce5b51b2bf4
 ---
 ## Ábrelo
 
@@ -19,7 +19,7 @@ Cada correo muestra solo lo nuevo. Los mensajes anteriores que cita se pliegan b
 
 ## Qué ha hecho
 
-Mientras trabaja, aparecen puntos animados en el chat y **Detener** sustituye a Enviar. Si la respuesta tarda, junto a los puntos se muestra cuánto tiempo lleva y por qué está esperando cuando la IA está ocupada. Cuando usa el navegador, también aparece una pequeña imagen de la página.
+Mientras trabaja, aparecen puntos animados en el chat y **Detener** junto a **Enviar**, o en su lugar hasta que escribas. Si tarda en responder, junto a los puntos aparece cuánto tiempo lleva y por qué está esperando cuando la IA está ocupada. Si usa el navegador, también aparece una pequeña imagen de la página.
 
 Lo que hace en cada ejecución se muestra en una sola línea discreta que va sumando acciones, como «Ha comprobado 12 elementos». Ábrela para ver cada tipo de paso una vez y cuántas veces se ha realizado: «Ha usado el navegador en example.com · 7». Indica el sitio, nunca la dirección, un comando o un archivo.
 
@@ -66,9 +66,19 @@ Debajo del cuadro de mensaje, el chat muestra el modelo y el nivel de razonamien
 
 ## Detener una respuesta
 
-Mientras se escribe una respuesta, el botón de enviar cambia a **Detener**. Al detenerla, termina al instante y se conserva lo que haya escrito hasta ese momento, marcado como **Detenida**. Escribe un mensaje nuevo para continuar o toca **Reintentar**.
+Mientras se escribe una respuesta, **Detener** aparece junto al botón de enviar o en su lugar hasta que escribas. Al detenerla, se para al instante y se conserva lo que había escrito, marcado como **Detenida**. Los mensajes que aún no había leído se conservan y se procesan junto con el siguiente. Escribe un mensaje nuevo para continuar o toca **Reintentar**.
 
 Si el servicio de IA está saturado o deja de responder por un momento, el chat te explica por qué y continúa por su cuenta. Puedes pulsar **Detener** si ya no quieres que siga.
+
+## Añadir algo mientras trabaja
+
+¿Se te ha ocurrido algo mientras tu Machine trabaja en una tarea? Escríbelo en el chat y envíalo, por ejemplo: «Solo personas que puedan empezar antes de marzo». Con GPT-6.1 Terra y GPT-6.2 Sol, no vuelve a empezar: lee tu mensaje antes del siguiente paso y continúa con lo que ya tiene.
+
+Hasta entonces, tu mensaje queda al final del chat con **Aún sin leer** debajo. Puedes enviar varios mensajes: los lee en orden. Si justo estaba terminando, continúa por su cuenta e incluye tu mensaje.
+
+Con cualquier otra IA, como Claude o GPT-6 Luna, o mientras OpenClaw realiza el trabajo, tu mensaje detiene el proceso y este vuelve a empezar de inmediato con tu mensaje y lo que ya había encontrado.
+
+Un mensaje nunca significa que das el visto bueno para enviar. Si el borrador cambia a raíz del mensaje, vuelve a esperar tu visto bueno. Si ya se había enviado algo, el chat te lo indica.
 
 ## Añadir archivos
 

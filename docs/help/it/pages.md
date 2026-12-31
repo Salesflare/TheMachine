@@ -5,7 +5,7 @@ summary: Pagine private che puoi personalizzare, con le persone che conosci, le 
 covers: tab:pages
 code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: db9c5473a5be494a
+translated: ebe4e5387f5293db
 ---
 **Pagine** è una funzionalità sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. Le pagine restano private.
 
@@ -87,7 +87,9 @@ Le informazioni che la tua Machine conserva direttamente vengono conteggiate ogn
 
 Gli spostamenti su una bacheca si ricavano dal primo dato conservato: la riga sotto il nome della pagina indica da quando. Se il periodo selezionato parte da prima, non c’è nulla con cui confrontare i dati e la pagina mostra solo quelli conservati.
 
-I dati provengono dai servizi che hai collegato, come Rankshift, Trakkr, Stripe o Salesforce, e vengono letti ogni volta che apri la pagina. Se un servizio continua a ripetere gli stessi ultimi dati, il grafico si ferma all’ultimo giorno in cui i dati sono cambiati e lo segnala. Le tabelle vengono create a partire dai tuoi messaggi, appunti e riunioni, trovati in base alle parole e al significato.
+I numeri provengono dai servizi che hai collegato, come Rankshift, Trakkr, Stripe o Salesforce, e vengono letti ogni volta che apri la pagina. Se un servizio continua a restituire gli stessi ultimi numeri, il grafico si ferma all’ultimo giorno in cui i dati erano diversi e lo segnala.
+
+La pagina si apre subito con gli ultimi numeri disponibili, che vengono aggiornati appena sono stati letti i dati più recenti. Se ci vuole molto o la lettura non riesce, la pagina resta aperta e indica a quando risalgono i numeri. Le tabelle vengono create a partire da messaggi, note e riunioni, individuati in base alle parole e al significato.
 
 Ogni riga deriva da messaggi che la tua Machine riesce a ritrovare. I numeri che non compaiono nei messaggi vengono esclusi. Quando apri una pagina, una tabella che ha più di un giorno viene aggiornata se i messaggi sono cambiati. La creazione di una pagina comporta solo la lettura: non invia, modifica o apre nient’altro.
 

@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: fa6e650f133e1c9e
+translated: a0bfbfc12bd48814
 ---
 ## Creare una routine
 
@@ -58,7 +58,7 @@ Con **Cambia quando** puoi passare da una frequenza a una regola del tipo «ogni
 
 In fondo a Routine, nella sezione **Modelli**, con **Aggiungi** attivi una routine già pronta. Viene eseguita subito una volta, poi ogni mattina alle 7:30 (Pulizia spam ogni ora, Occasioni di seconda mano ogni 3 ore, Unire i puntini, Cos’è cambiato? e Scoperte una volta a settimana, Abbonamenti e prove una volta al mese). La scheda mostra le istruzioni come per qualsiasi routine; con **Modifica** puoi cambiarle o modificarne il nome.
 
-In fase di test, quindi potresti non vederle ancora: su una nuova Machine, Compleanni, Abbonamenti e prove e Scoperte possono essere già attive. Ognuna si attiva da sola quando trova qualcosa di cui occuparsi: un compleanno, addebiti nelle email più vecchie oppure qualcosa da cercare, se è disponibile un’IA che può fare ricerche sul web.
+Su una nuova Machine, **Compleanni**, **Abbonamenti e prove** e **Scoperte** potrebbero essere già attive. Ognuna si attiva da sola quando trova qualcosa di utile: un compleanno che conosce, addebiti nelle email più vecchie oppure qualcosa da cercare e un’IA in grado di cercare sul web.
 
 Sulla scheda di una routine attivata automaticamente compare **The Machine l’ha attivata per te**. La prima attività include **Disattiva**. Una routine che hai già avuto, messo in pausa o fermato non si riattiva mai da sola.
 
