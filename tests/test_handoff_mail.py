@@ -152,7 +152,7 @@ class HandoffMail(unittest.TestCase):
         self.with_draft(card)
         body = self.hand(card, take=False)['body']
         self.assertIn('The draft is ready to send:\nTo: sam@client.example\nSubject: Pricing for 40 seats\n\nHi Sam,\n\nHere is the pricing.', body)
-        self.assertIn('It would be great to have it by Tuesday, November 3.', body)
+        self.assertIn(f"It would be great to have it by {task_invites.spoken_day('2026-11-03')}.", body)
 
     def intercom_card(self, accounts):
         """A Work to-do from an Intercom conversation: its source has no mailbox to send from."""
