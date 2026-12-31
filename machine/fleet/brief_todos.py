@@ -447,6 +447,7 @@ class BriefTodos:
         the team's people linked to their pages, Details), whether the to-do is the brief's own, and an Ask's answers.
         kept: the to-do list's status, which nobody may wait for: a line it showed before keeps its Details here, and
         brief_shown_again works them out behind the answer. A new line, or one in other words, is worked out at once.
+        The first list after a start has nothing from before: its lines come as the brief has them (_brief_plain).
         kept='more': a few to-dos made again (StatusApp.status_patched), beside the ones already shown."""
         by_card = {}
         for ref, lines in self._brief_todos().items():
@@ -455,12 +456,13 @@ class BriefTodos:
                     by_card.setdefault(e['card'], []).append((ref, key, e))
         shown = [s for s in suggestions if by_card.get(str(s.get('id'))) and s.get('status') in OPEN]
         before, now_shown = self.__dict__.get('_brief_shown', {}) if kept else {}, {}
+        first = kept and '_brief_shown' not in self.__dict__
         for s in shown:
             entries = by_card[str(s['id'])]
             asked = next((e['asked'] for _, _, e in entries if e.get('asked')), None)
             pairs = [(ref, e['item']) for ref, _, e in entries]
             key = (str(s['id']), json.dumps(pairs, sort_keys=True, default=str))
-            items = before[key][1] if key in before else self._brief_items(db, pairs)
+            items = before[key][1] if key in before else self._brief_plain(db, pairs) if first else self._brief_items(db, pairs)
             now_shown[key] = (pairs, items)
             s['fleet_brief'] = {'own': not all(e.get('merged') for _, _, e in entries), 'items': copy.deepcopy(items),
                                 **({'asked': self._brief_asked(db, asked)} if asked else {})}
@@ -474,13 +476,24 @@ class BriefTodos:
         shown = self.__dict__.get('_brief_shown', {})
         if not shown:
             return
+        wanted = {(tuple(self.fleet_accounts(ref)), str(item['domain']).lower()) for pairs, _ in shown.values() for ref, item in pairs if item.get('domain')}
         with self.connect() as db:
+            for accounts in {a for a, _ in wanted}:
+                company_mail.prepare(db, accounts, [d for a, d in wanted if a == accounts])
             again = {key: (pairs, self._brief_items(db, pairs)) for key, (pairs, _) in shown.items()}
+            company_mail.save(db, wanted)
         if again != shown and self._brief_shown is shown:  # else a build since has other lines: its own look follows
             self._brief_shown = again
             self.brief_shown_at += 1
 
     brief_shown_at = 0  # part of what keeps a built status (StatusApp.status_inputs)
+
+    @staticmethod
+    def _brief_plain(db, pairs):
+        """The lines without their Details, which take the Team Graph and the mail with each company: all else a to-do shows."""
+        return [{'key': i['key'], 'kind': i['kind'], 'title': i['title'], 'why': i['why'], 'ask': i.get('ask') or '', 'open': i.get('open') or '',
+                 'at': i.get('at') or '', 'mine': bool(i.get('mine')), 'org': {'id': (todo_org.card_org(db, i['domain']) if i.get('domain') else '') or '', 'name': i.get('org') or ''},
+                 'team': [{'name': p.get('name') or p.get('label')} for p in i.get('team') or []], 'also': [], 'threads': [], 'stake': []} for _, i in pairs]
 
     def _brief_items(self, db, pairs):
         """The lines [(fleet, item)] as a to-do shows them."""
