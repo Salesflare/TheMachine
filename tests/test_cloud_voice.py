@@ -159,6 +159,18 @@ class Notes(Cloud):
                 voice_notes.azure(self.config, 'note.ogg')
             self.assertEqual(voice_notes.way(self.config, run, voice), 'local')
 
+    def test_when_azure_does_not_answer_the_model_here_writes_the_note_down(self):
+        voice = types.SimpleNamespace(ready=lambda model: True, check=lambda: None)
+        with mock.patch.object(voice_notes, 'pcm', return_value=tone(3)), mock.patch.object(voice_notes, 'opens', return_value=True), \
+                mock.patch.object(voice_notes, 'here', return_value='here') as here:
+            for refused in (OSError(), self.refuse(502, 'upstream_unavailable'), self.refuse(429, 'voice_used_up')):
+                self.text = lambda number, refused=refused: refused
+                self.assertEqual(voice_notes.azure(self.config, 'note.ogg', voice=voice), 'here')
+            self.assertEqual(here.call_count, 3)
+            voice.ready = lambda model: False
+            self.text = lambda number: OSError()
+            self.assertIsNone(voice_notes.azure(self.config, 'note.ogg', voice=voice))
+
     def test_on_included_ai_a_note_goes_in_pieces_too(self):
         calls = []
 
@@ -218,6 +230,16 @@ class LeftOut(unittest.TestCase):
         heard = [[sign, n * .2, n * .2 + .2, True] for n, sign in enumerate(whole)]
         text = left_out.filled(b'\0\0' * 16000 * 8, '明天早上请给牙医打电话。请把收据发给我。', heard, lambda sound: '会议改到下午三点。')
         self.assertEqual(text.replace(' ', ''), whole)
+
+    def test_silence_is_never_sent_so_no_word_is_made_up_for_it(self):
+        ask, nothing = mock.Mock(return_value='will'), lambda sound: {'words': []}
+        for sound in (quiet(2), quiet(2, 300), quiet(1, 300) + tone(.05) + quiet(1, 300)):  # the last with a click in it
+            self.assertEqual(left_out.written(sound, ask, nothing), '')
+        ask.assert_not_called()
+        for sound, hear in ((quiet(1, 300) + tone(.3) + quiet(1, 300), nothing),  # a short word: the small model alone misses most of them
+                            (quiet(2, 300), lambda sound: {'words': words('zacht gezegd')}), (quiet(2, 300), lambda sound: None), (quiet(2), None)):
+            self.assertEqual(left_out.written(sound, mock.Mock(return_value='ja'), hear)[:2], 'ja')
+        self.assertEqual(left_out.written(tone(1), lambda sound: '""', nothing), '')
 
     def test_without_the_small_model_it_goes_in_pieces_and_an_error_goes_on(self):
         asked = []

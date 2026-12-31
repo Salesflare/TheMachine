@@ -152,13 +152,16 @@ def included(config, path, seen=None, call=NO_REDIRECTS.open, voice=None):
 
 
 def azure(config, path, seen=None, voice=None):
-    """The same through the control plane with any AI (cloud_voice.py): None when it didn't answer. Raises NotNow once it takes no more."""
+    """The same through the control plane with any AI (cloud_voice.py). When that takes no more or didn't answer, the model on this Machine does
+    it; without one None, or NotNow once it takes no more."""
     frames = pcm(config, path)
     if not frames:
         return None
     try:
         text = cloud_voice.written(config, frames, hear=voice and voice.check())
     except cloud_voice.Failed as error:
+        if voice and _model(voice) and opens(config):
+            return here(config, voice, path, seen)
         if str(error) in ('voice_used_up', 'voice_consent', 'off', 'rate_limited'):
             raise NotNow(60) from None  # the next step asks `way` again
         return None

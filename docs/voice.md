@@ -109,11 +109,15 @@ On a hosted Machine whose control plane offers it (`cloud_voice.state`), Automat
 there is no OpenAI access, whichever AI does the rest: `gpt-4o-transcribe`, through the control plane's `/ai/v1/voice`. The owner is asked once,
 at the first tap on the mic (`cloud_voice.CONSENT`); **Keep it on this Machine** sets **On this Machine**, and picking that later in Settings
 takes the agreement back. The control plane keeps the agreement and refuses without it. It takes 300 minutes a month; after that, and whenever Azure doesn't
-answer, this Machine does it. Voice messages to the owner's Telegram bot and WhatsApp voice notes go the same way (`voice_notes.azure`).
+answer within 15 seconds and a quarter of the clip's length, this Machine does it, also for the voice messages. Voice messages to the owner's Telegram bot and WhatsApp voice notes go the same way (`voice_notes.azure`).
 Listen all day never does: other people are in it (`voice_transcribe`'s `away`).
 
 An Azure resource of the owner's own is used straight from here once they listed a sound model for it (`machine/engine/hearing.py`).
 `gpt-4o-transcribe` is asked under its deployment there: the address for the other models doesn't know it.
+
+Silence isn't sent: asked about the seconds before someone presses Done, that model made up a word (2 of 2 times, 2026-12-31). A piece in which
+nothing stands out from the room (`pauses.still`) and the small model hears nothing either has no words. Neither says so alone: the small
+model missed 112 of 131 single words cut out of a sentence, and soft speech in a noisy room doesn't stand out.
 
 ### Nothing left out
 
