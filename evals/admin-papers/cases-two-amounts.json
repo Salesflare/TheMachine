@@ -1,0 +1,188 @@
+[
+ {
+  "id": 1,
+  "lang": "nl",
+  "on": "2026-06-03",
+  "title": "Uw jaarafrekening staat klaar",
+  "from": "Helderstroom <facturen@helderstroom.example>",
+  "body": "Beste klant,\n\nUw jaarafrekening van 1 juni 2025 tot 31 mei 2026 staat klaar.\n\nKosten van het hele jaar 1.284,60 Nieuw maandbedrag vanaf 1 juli 118,00\nBedragen in EUR, inclusief btw\n\nKlantnummer 4471902",
+  "row": "r1",
+  "want": {
+   "role": "invoice",
+   "total": "1284.60",
+   "currency": "EUR",
+   "new_price": "118.00"
+  }
+ },
+ {
+  "id": 2,
+  "lang": "en",
+  "on": "2026-06-03",
+  "title": "Your annual statement",
+  "from": "Tidewater Energy <billing@tidewater.example>",
+  "body": "Hello,\n\nYour annual statement for 1 June 2025 to 31 May 2026 is ready.\n\nTotal cost for the year: £1,412.75\nYour new monthly payment from 1 July 2026: £124.00\n\nHow your bill is made up\nYour supply runs all year and your meter was read by the network company. You can see what you used per day in your online account.\n\nQuestions about your bill?\nOur help pages explain every line. You can change how you pay, spread a payment or tell us that you are moving in your online account.\n\nKeep this message for your records. You get it because you chose to receive your bills by email. Please do not reply to it.\nAccount number 88120345",
+  "row": "r2",
+  "want": {
+   "role": "invoice",
+   "total": "1412.75",
+   "currency": "GBP",
+   "new_price": "124.00"
+  }
+ },
+ {
+  "id": 3,
+  "lang": "en",
+  "on": "2026-06-03",
+  "title": "Your yearly bill is ready",
+  "from": "Northfield Power <bills@northfield.example>",
+  "body": "Hello,\n\nWe have compared your monthly payments with what you used.\n\nLeft to pay: € 61.35\nMonthly payment from 1 July 2026: € 97.00\n\nHow your bill is made up\nYour supply runs all year and your meter was read by the network company. You can see what you used per day in your online account.\n\nQuestions about your bill?\nOur help pages explain every line. You can change how you pay, spread a payment or tell us that you are moving in your online account.\n\nKeep this message for your records. You get it because you chose to receive your bills by email. Please do not reply to it.\nCustomer number 7730021",
+  "row": "r3",
+  "want": {
+   "role": "invoice",
+   "total": "61.35",
+   "currency": "EUR",
+   "new_price": "97.00"
+  }
+ },
+ {
+  "id": 4,
+  "lang": "de",
+  "on": "2026-06-03",
+  "title": "Ihre Jahresabrechnung",
+  "from": "Lindwerk Energie <rechnung@lindwerk.example>",
+  "body": "Guten Tag,\n\nIhre Jahresabrechnung liegt bereit. Ihre Abschläge haben nicht ganz gereicht.\n\nNachzahlung: 84,20 €\nNeuer Abschlag ab 01.07.2026: 132,00 € im Monat\n\nKundennummer 5523017",
+  "row": "r4",
+  "want": {
+   "role": "invoice",
+   "total": "84.20",
+   "currency": "EUR",
+   "new_price": "132.00"
+  }
+ },
+ {
+  "id": 5,
+  "lang": "fr",
+  "on": "2026-06-03",
+  "title": "Votre facture de juin",
+  "from": "Clairréseau <factures@clairreseau.example>",
+  "body": "Bonjour,\n\nVoici votre facture du 03/06/2026.\n\nMontant total TTC : 96,40 €\nDéjà réglé : 40,00 €\nReste à payer : 56,40 €\n\nNuméro de facture 20260611",
+  "row": "r5",
+  "want": {
+   "role": "invoice",
+   "total": "96.40",
+   "currency": "EUR"
+  }
+ },
+ {
+  "id": 6,
+  "lang": "en",
+  "on": "2026-06-03",
+  "title": "Your phone bill",
+  "from": "Larkphone <bills@larkphone.example>",
+  "body": "Your bill for June is ready.\n\nThis bill 64.80 Paid on 1 June 20.00\nAll amounts in GBP\n\nBill number 3390124",
+  "row": "r6",
+  "want": {
+   "role": "invoice",
+   "total": "64.80",
+   "currency": "GBP"
+  }
+ },
+ {
+  "id": 7,
+  "lang": "es",
+  "on": "2026-06-03",
+  "title": "Tu factura de agua",
+  "from": "Aguas del Prado <facturas@aguasprado.example>",
+  "body": "Hola:\n\nTu factura ya está disponible.\nTotal factura 73,15 € Pagado a cuenta 30,00 €\n\nFactura 118802",
+  "row": "r7",
+  "want": {
+   "role": "invoice",
+   "total": "73.15",
+   "currency": "EUR"
+  }
+ },
+ {
+  "id": 8,
+  "lang": "en",
+  "on": "2026-06-03",
+  "title": "Your internet bill",
+  "from": "Fernlink <billing@fernlink.example>",
+  "body": "Hi,\n\nThis month: $59.00\nStill open from May: $62.50\n\nWe collect both on 12 June.\nBill 7741200",
+  "row": "r8",
+  "want": {
+   "role": "invoice",
+   "total": "59.00",
+   "currency": "$"
+  }
+ },
+ {
+  "id": 9,
+  "lang": "nl",
+  "on": "2026-06-03",
+  "title": "Je factuur en je nieuwe maandbedrag",
+  "from": "Glasveld <klant@glasveld.example>",
+  "body": "Hoi,\n\nJe factuur van juni: € 45,00.\nVanaf 1 augustus 2026 wordt dat € 48,50 per maand.\n\nFactuurnummer 9920183",
+  "row": "r9",
+  "want": {
+   "role": "invoice",
+   "total": "45.00",
+   "currency": "EUR",
+   "new_price": "48.50"
+  }
+ },
+ {
+  "id": 10,
+  "lang": "it",
+  "on": "2026-06-03",
+  "title": "La tua bolletta",
+  "from": "Lucechiara <bollette@lucechiara.example>",
+  "body": "Ciao,\n\nla bolletta di giugno è di 82,30 €. Dal 1 agosto 2026 la rata mensile passa da 82,30 € a 91,00 €.\n\nCodice cliente 6610284",
+  "row": "r10",
+  "want": {
+   "role": "invoice",
+   "total": "82.30",
+   "currency": "EUR",
+   "new_price": "91.00"
+  }
+ },
+ {
+  "id": 11,
+  "lang": "pl",
+  "on": "2026-06-03",
+  "title": "Faktura za prąd",
+  "from": "Jasny Prąd <faktury@jasnyprad.example>",
+  "body": "Dzień dobry,\n\nZużycie 212,40 kWh, cena 0,98 za kWh. Do zapłaty 208,15 zł.\n\nNumer faktury 5512038",
+  "row": "r11",
+  "want": {
+   "role": "invoice",
+   "total": "208.15",
+   "currency": "PLN"
+  }
+ },
+ {
+  "id": 12,
+  "lang": "en",
+  "on": "2026-06-03",
+  "title": "Your bill is ready",
+  "from": "Mossgate Water <post@mossgate.example>",
+  "body": "Hello,\n\nYour new bill is in your account.\n\n€ 41.20\n€ 118.90\n\nView your bill\nCustomer 2290417",
+  "row": "r12",
+  "want": {
+   "role": "invoice",
+   "total": null
+  }
+ },
+ {
+  "id": 13,
+  "lang": "nl",
+  "on": "2026-06-03",
+  "title": "Uw factuur",
+  "from": "Bronwater <info@bronwater.example>",
+  "body": "Beste klant,\n\nUw factuur staat klaar in Mijn Bronwater.\n\n€ 23,10 | € 87,45\n\nKlantnummer 3318820",
+  "row": "r13",
+  "want": {
+   "role": "invoice",
+   "total": null
+  }
+ }
+]

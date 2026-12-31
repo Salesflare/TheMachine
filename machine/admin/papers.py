@@ -473,7 +473,7 @@ A paper has these fields. Copy names and numbers exactly as the message writes t
 - parcels: [{{"number": tracking number, "state": shipped | out (for delivery today) | pickup (waits at a pickup point) | delayed | problem | delivered | returned, "expected": day it should come, the last one of a span, "code": pickup code, "until": last day to pick it up, "place": pickup point}}]. One for each parcel: what the message says follows later or apart is one of its own. Also in an order, receipt or notice that says when it will come: then "expected" alone.
 - return_by: last day to send it back; or return_days: that number of days, with return_from: order or delivery. The same with warranty_until; or warranty_months, with warranty_from.
 - For a subscription or utility: period (what one payment covers: week, month, quarter, halfyear or year), next (day the next payment is taken, also of this invoice when it still has to be), ends (day it ends or a trial ends), trial: true, notice_by (last day to cancel), new_price with new_from (a price that changes). Never work out ends or notice_by from a term yourself; give the term: starts (day it starts), term {{"months": 12, "says": "one year"}} (how long it runs at least), notice {{"months": 2, "says": "two months"}} or with "days" (how long before the end it must be canceled), "says" copied from the message, renews: true (goes on by itself for another term).
-- For a utility: utility ({', '.join(UTILITIES)}), address (where it is delivered), meter (meter or EAN number), power (the contracted power with its unit, "9 kVA"), usage with unit and usage_from, usage_to (what was used in that time), settlement: true for a yearly or final bill of what was really used, advance: true for a fixed amount paid ahead.
+- For a utility: utility ({', '.join(UTILITIES)}), address (where it is delivered), meter (meter or EAN number), power (the contracted power with its unit, "9 kVA"), usage with unit and usage_from, usage_to (what was used in that time), settlement: true for a yearly or final bill of what was really used, advance: true for a fixed amount paid ahead. left: only when a yearly or final bill doesn't say what that whole time cost, the amount still to pay after the advances.
 Days are "YYYY-MM-DD"; work out "tomorrow" or a day without a year from the day it was sent.
 
 Answer: {{"<id after MAIL>": [{{"role": "...", ...}}], ...}} with every message's id.
@@ -511,7 +511,7 @@ def _code(value, allowed):
 
 def _apart(value):
     """("64.50", "GBP") of an amount the model wrote as "64.50 GBP", "$64.50" or "1,264.50", else (value, None)."""
-    found = re.fullmatch(r'([^\d\s.,-]{1,3})?\s*(\d+(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)\s*([^\d\s.,-]{1,3})?', str(value or '').strip())
+    found = re.fullmatch(r"([^\d\s.,-]{1,3})?\s*(\d+(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?|\d{1,3}(?:[.'’\s]\d{3})+(?:[.,]\d{1,2})?)\s*([^\d\s.,-]{1,3})?", str(value or '').strip())
     return (re.sub(r',(?=\d{3})', '', found[2]), found[1] or found[3]) if found else (value, None)
 
 
@@ -545,19 +545,24 @@ def checked(x, m, said, owner=''):
     p['supplier'], p['plan'] = mended(p['supplier'], said.words), mended(p['plan'], said.words)
     p['company'] = bool(p['billed'] and x.get('company') is True)
     p['date'] = said.day(x.get('date'), sent, before=m.get('back', 400), after=3)
+    bill = about == 'utility' and role == 'invoice'
+    left = bill and x.get('left') and said.amount(_apart(x['left'])[0])  # as its total, when that is the only amount it says of itself
+    x = {**x, 'total': x['left'], 'left': True} if left and (not x.get('total') or said.amount(_apart(x['total'])[0]) == left) else {**x, 'left': None}
     total, code = _apart(x.get('total'))
     buyers = (owner, x.get('billed'))
     land = _land(x, said, role, buyers)
     currency = said.currency(x.get('currency') or code or _apart(x.get('new_price'))[1], x.get('seller_at'), buyers, land)
     refs = [*(p[k] for k in ('order', 'invoice', 'customer', 'contract')), *(i.get('number') for i in x.get('parcels') or () if isinstance(i, dict))]
-    p['total'] = said.money(total, refs, role in ('invoice', 'receipt')) if currency else None
+    p['total'] = said.money(total, refs, role in ('invoice', 'receipt'), about == 'utility') if currency else None
     if not p['total']:  # its currency may only be there as a name, which the model may have put behind the amount
         behind = re.fullmatch(r'([\d.,\s]*\d)\s*([^\d\s][^\d]{0,40})', str(total or '').strip())
         found = said.named(behind[1] if behind else total, x.get('currency') or code or behind and behind[2], refs)
         if found and currency in (None, found[1]):
             p['total'], currency = found
-    if not p['total'] and not currency and role in ('order', 'invoice', 'receipt', 'refund') and (alone := said.lone(total, refs)):
+    if not p['total'] and not currency and role in ('order', 'invoice', 'receipt', 'refund') and (alone := said.lone(total, refs, about == 'utility')):
         p['total'], currency = alone, land or ''
+    if p['total'] and bill and said.unnamed(p['total']):
+        p['total'] = None  # one of several amounts, and nothing says which is which
     if p['total'] and role in ('invoice', 'receipt') and re.match(r'\D{0,4}[-\u2212]', str(x.get('total')).strip()):
         role = p['role'] = 'refund'  # a credit note: an invoice below zero gives money back
     p['currency'] = currency
@@ -640,10 +645,11 @@ def _contract(x, said, sent, currency, refs):
     usage = said.number(usage)
     out = {'period': _code(x.get('period'), PERIODS), 'next': said.day(x.get('next'), sent, before=3, after=750),
            'ends': said.day(x.get('ends'), sent, before=31, after=2200), 'trial': x.get('trial') is True,
-           'notice_by': said.day(x.get('notice_by'), sent, before=31, after=2200), 'new_price': said.money(_apart(x.get('new_price'))[0], refs) if currency else None,
+           'notice_by': said.day(x.get('notice_by'), sent, before=31, after=2200), 'new_price': said.money(_apart(x.get('new_price'))[0], refs, rows=x.get('about') == 'utility') if currency else None,
            'new_from': said.day(x.get('new_from'), sent, before=31, after=400), 'utility': _code(x.get('utility'), UTILITIES),
            'address': said.name(x.get('address'), 160), 'meter': said.reference(x.get('meter'), least=5), 'usage': usage,
-           'settlement': x.get('settlement') is True, 'advance': x.get('advance') is True}
+           'settlement': x.get('settlement') is True, 'advance': x.get('advance') is True,
+           'left': x.get('left') is True}  # its total is only what the advances didn't cover (checked)
     out.update(starts=said.day(x.get('starts'), sent, before=1200, after=400), renews=x.get('renews') is True, **_term(x.get('term'), 'term', said, 120), **_term(x.get('notice'), 'notice', said, 12))
     power = re.fullmatch(r'([\d.,]*\d)\s*([^\W\d_]{1,6})', str(x.get('power') or '').strip())
     if power and (much := said.number(power[1])) and said.name(power[2], 6):
