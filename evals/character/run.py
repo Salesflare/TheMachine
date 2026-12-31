@@ -51,7 +51,10 @@ def answer(args):
     mine = json.loads((HERE / 'cases.json').read_text(encoding='utf-8'))
     world = json.loads((HERE.parent / 'ask-questions' / 'cases-9.json').read_text(encoding='utf-8'))
     world['messages'] += mine['messages']
-    cases = [c for c in mine['cases'] if re.search(args.only, c['id'])]
+    if args.character:  # another wording, in a file
+        from machine.prompts import character
+        character.OWN = Path(args.character).read_text(encoding='utf-8').strip()
+    cases = [c for c in (json.loads((HERE / args.cases).read_text(encoding='utf-8')) if args.cases else mine)['cases'] if re.search(args.only, c['id'])]
     knows = 'readers' in inspect.signature(owner_tools.ask).parameters
 
     def one(case, folder):
@@ -81,7 +84,7 @@ def compare(args):
     import fence
     fence.close()
     import run as base
-    cases = {c['id']: c for c in json.loads((HERE / 'cases.json').read_text(encoding='utf-8'))['cases']}
+    cases = {c['id']: c for c in json.loads((HERE / (args.cases or 'cases.json')).read_text(encoding='utf-8'))['cases']}
     old, new = ({g['id']: g['answer'] for g in json.loads(Path(f).read_text(encoding='utf-8'))} for f in args.files)
 
     def one(ident):
@@ -122,6 +125,8 @@ def main():
     p.add_argument('--model', required=True)
     p.add_argument('--root', default=str(HERE.parents[1]))
     p.add_argument('--only', default='')
+    p.add_argument('--character', help='a file with another wording of character.OWN')
+    p.add_argument('--cases', help='another set beside cases.json, on the same made-up world')
     p.add_argument('--runs', type=int, default=1, help='of `answer`: each chat this many times, to see what is chance')
     p.add_argument('--jobs', type=int, default=4)
     p.add_argument('--dollars', type=float, default=.5, help='stop at this much, at list price')

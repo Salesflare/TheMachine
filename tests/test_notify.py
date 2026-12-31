@@ -824,6 +824,24 @@ class Notifications(unittest.TestCase):
         self.assertEqual(mailed, [('https://cp.example/api/fleet', 'token', 'Good morning, 1 new to-do')])
         self.assertIn('Answer the school', told[0])
 
+    def test_in_telegram_a_digest_has_a_hello_a_goodbye_and_a_button_around_the_same_facts(self):
+        root, tuesday = 'https://m.example/', a.dt.date(2026, 10, 13)
+        digest = notify.compose([], [], [{'id': 'ab' * 8, 'title': 'Answer the school'}], root, name='Pat')
+        facts = notify.LINKS.sub('', digest['text']).split('\n\nOpen The Machine')[0].split('\n\n')
+        text, button = notify.digest_telegram(digest, tuesday)
+        parts = text.split('\n\n')
+        self.assertEqual([parts[0], *parts[2:-1]], facts)  # word for word
+        self.assertNotIn('http', text)
+        self.assertEqual(button['action'], {'type': 'url', 'url': root + '#digest=morning'})
+        days = [tuesday + a.dt.timedelta(days=n) for n in (0, 1, 2, 7)]
+        self.assertEqual(len({notify.digest_telegram(digest, d)[0] for d in days}), 4)  # another one each day
+        with patch.object(notify.timeutil, 'is_work_day', side_effect=lambda d: d.weekday() < 5):
+            self.assertIn('Monday', notify.digest_telegram(digest, a.dt.date(2026, 10, 12))[0])
+        with patch.object(notify.timeutil, 'is_work_day', return_value=True):  # no weekend there
+            self.assertNotIn('Friday', notify.digest_telegram(digest, a.dt.date(2026, 10, 16))[0])
+        without = notify.compose([], [], [{'title': 'Answer the school'}])
+        self.assertIsNone(notify.digest_telegram(without, tuesday, evening=True)[1])  # no dashboard to open
+
     def test_no_digest_when_there_is_nothing_or_it_is_turned_off(self):
         self.app.action('push_subscribe', SUB, owner_dashboard=True)
         monday = a.dt.datetime(2026, 10, 12, 9, 10, tzinfo=UTC)
