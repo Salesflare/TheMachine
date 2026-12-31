@@ -49,7 +49,7 @@ EXCLUDED = {
                                       'which these surfaces have none of yet.'),
 }
 SURFACES = {'chat': 'Chat', 'slack': 'Slack', 'telegram': 'Telegram', 'siri': 'Siri', 'android': 'the Android assistant'}
-ONLY_THEIRS = ('chat', 'telegram', 'siri', 'android')  # nobody else reads an answer there; Slack's come in channels too
+ONLY_THEIRS = ('chat', 'telegram', 'siri', 'android')  # nobody else reads an answer there; Slack's come in channels too (its private chat says so itself: alone)
 ROUNDS = 4          # model turns per question, at most
 CALLS = 4           # tool calls one round may ask for, run at once
 CALL_CHARS = 14000  # of one call's result, as the next round reads it
@@ -168,8 +168,9 @@ def adds(question, text):
     return bool({w for w in question.split()[1:] if not w[0].islower()} - set(text.split()))
 
 
-def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=None, did=None):
+def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=None, did=None, alone=False):
     """One tool call as a connected AI's runs (App.ai_tool): its result, or {'error': why}."""
+    alone = alone or surface in ONLY_THEIRS
     if name not in names:
         return {'error': f'No tool {str(name)[:60]} here'}
     if name in (own or {}):
@@ -185,7 +186,7 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
         if ready:
             ahead.used = True  # asked once more, it looks anew
         try:
-            beside = Ahead(app, question, refers, own=surface in ONLY_THEIRS) if ready and ahead.before and adds(question, ahead.text) else None
+            beside = Ahead(app, question, refers, own=alone) if ready and ahead.before and adds(question, ahead.text) else None
             found = ahead.done.result() if ready else None
             if found and (not ahead.before or answered(found)):
                 if beside:
@@ -193,7 +194,7 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
                 return found
             if beside:
                 return beside.done.result()
-            return app.ask_tool(question, refers=refers, via=True, **own_only(surface in ONLY_THEIRS)) if question else {'error': 'question is missing'}  # what goes on from before, as the turn completed it
+            return app.ask_tool(question, refers=refers, via=True, **own_only(alone)) if question else {'error': 'question is missing'}  # what goes on from before, as the turn completed it
         except Exception as error:  # noqa: BLE001 - the other tools may still answer
             LOG.warning('owner ask failed error=%s', type(error).__name__)
             return {'error': 'This tool failed just now'}
@@ -335,17 +336,17 @@ def beginning(text, room):
     return head + f'\n(Only its first {head.count(chr(10)) + 1} of {text.count(chr(10)) + 1} lines. {LOOK["name"]} looks in all of it.)'
 
 
-def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False, readers='', about=False, here=(), own=None, did=None):
+def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False, readers='', about=False, here=(), own=None, did=None, alone=False):
     """{'answer': text} (with the first reply's own keys), {'first': the first reply} when it says only what the message
     is (first's keys: work for a to-do, a "this" to read first), or {'message': why there is none, 'error': True}.
     files: the texts of files they sent, now or before, to look in. hand: Do it on a to-do comes back as {'work_on': its id}, for a surface that starts it itself and tells what comes of it.
     readers: who reads the answer besides them (character.text).
     about: the answer also names the to-dos whose card goes with it. here: lines on where the chat stands, for every round. own: the surface's own tools,
-    {name: (as tools/list gives it, what runs it)}. did: gets what each tool did, {'tool', 'result', 'write'}.
+    {name: (as tools/list gives it, what runs it)}. did: gets what each tool did, {'tool', 'result', 'write'}. alone: nobody else reads this one, on a surface where others may.
     turn(prompt) is one model turn: its text, or {'message'} when it couldn't run."""
     started, model_ms, tool_ms, called, rounds = time.monotonic(), 0, 0, [], []
     tone = character.text(readers)
-    ahead = Ahead(app, text, refers, before, surface in ONLY_THEIRS) if not given else None  # what they sent along is not for Ask
+    ahead = Ahead(app, text, refers, before, alone or surface in ONLY_THEIRS) if not given else None  # what they sent along is not for Ask
     tools = [*([LOOK] if files else []), *(tool for tool, _ in (own or {}).values()), *listed(app.config)]
     names = {t['name'] for t in tools}
     stands = []  # what the answer stands on, for when they ask that next
@@ -387,7 +388,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
                 continue
             at = time.monotonic()
             with concurrent.futures.ThreadPoolExecutor(len(wanted)) as pool:
-                got = list(pool.map(lambda c: call(app, surface, c.get('tool'), c.get('args'), names, refers, ahead, files, own, did), wanted))
+                got = list(pool.map(lambda c: call(app, surface, c.get('tool'), c.get('args'), names, refers, ahead, files, own, did, alone), wanted))
             tool_ms += int((time.monotonic() - at) * 1000)
             called += [c.get('tool') for c in wanted if c.get('tool') in names]
             for c, r in zip(wanted, got):

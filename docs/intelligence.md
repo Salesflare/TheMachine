@@ -2515,7 +2515,7 @@ say about four matters, about themselves or their partner, children, parents, br
   A reader takes the kinds it names, so none has one unless it asks: no draft rule, review, routine, page, team learning, GBrain, export for another
   tool, connected AI or Team Graph. A new read of `facts` that names no kind fails `tests/test_private_matters.py`.
 - **Who may get one.** The owner's own question, when the first turn names the matter it is about: Ask in the dashboard and by Telegram, Siri and
-  Android, and Talk. Never Slack, a connected AI or a question asked in Work. And the preparation of a Personal to-do about that very matter: one
+  Android, [Chat](main-chat.md) with the private chat in Slack that is part of it, and Talk. Never a Slack channel or thread, a connected AI or a question asked in Work. And the preparation of a Personal to-do about that very matter: one
   small turn sees the to-do and up to 40 of these facts, and picks at most four. It picks none for what goes to someone they know (family, a
   friend, a colleague), only for a service (a restaurant, a doctor, a bank) or for the owner alone. No answer is no.
 - **What they can't eat goes further** (`machine/learning/meal_needs.py`), at work too: whoever arranges a meal has to know. Where food is chosen, ordered,

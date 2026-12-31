@@ -37,7 +37,7 @@ from machine.sources.calendar import calendar_write_events, calendar_write_ids
 from machine.sources.connectors import CONNECTOR_HELPERS, doc_comments, doc_write_files, load_connector
 from machine.sources.signal_chats import owner_signal_chats
 from machine.runs import preparation_state
-from machine.app import handled_check, plan_todos, shop_todos
+from machine.app import handled_check, main_chat_voice, plan_todos, shop_todos
 from machine.app.model_pacing import hold
 from machine.sources.telegram import owner_telegram_chats
 from machine.sources.whatsapp import owner_whatsapp_chats, reply_spots
@@ -860,7 +860,9 @@ class CardActionsApp:
                                  reviewed=str(args.get('reviewed') or '')[:64] or None, files=files, check=check, then=then)
         if args['choice'] == 'snooze' and said and result.get('snoozed_until'):
             result['say'] = i18n.t('Snoozed until {}.', said_day(result['snoozed_until']))
-        return self.after_decision(args, result)
+        result = self.after_decision(args, result)
+        main_chat_voice.decided(self, args, result)
+        return result
 
     def after_decision(self, args, result):
         if result.get('duplicate') and args['choice'] in ('complete', 'reject') and result.get('status') not in todo_states.CLOSED:
@@ -969,12 +971,17 @@ class CardActionsApp:
         if not owner_dashboard:
             raise OwnerError('Cards are added, renamed and merged by the owner, on the dashboard')
         if name == 'card_new':
-            return self.card_new_repeating(args)  # machine/app/recurring.py: Repeats, or a rhythm in the words
+            made = self.card_new_repeating(args)  # machine/app/recurring.py: Repeats, or a rhythm in the words
+            if args.get('talk'):
+                main_chat_voice.made(self, made.get('id'))
+            return made
         if name == 'card_project':  # the to-do's project, by hand ('' for none): graph.set_card_project
             with self.store.connect() as db:
                 return {'id': str(args.get('suggestion_id') or ''), 'project': graph.set_card_project(db, args.get('suggestion_id'), args.get('project'))}
         if name == 'card_rename':
-            return self.store.rename_card(args.get('suggestion_id'), args.get('title'), args.get('reset') is True, args.get('decision_id'))
+            done = self.store.rename_card(args.get('suggestion_id'), args.get('title'), args.get('reset') is True, args.get('decision_id'))
+            main_chat_voice.renamed(self, args.get('suggestion_id'), args.get('decision_id'))
+            return done
         if name == 'card_move':  # More, Move to Work (machine/todo_areas.py); undo: the move its toast's Undo takes back
             return self.store.move_card(args.get('suggestion_id'), args.get('area'), args.get('decision_id'), undo=args.get('undo'))
         if name == 'card_report_seen':  # Just done, Got it: the owner saw what their confirmed steps did

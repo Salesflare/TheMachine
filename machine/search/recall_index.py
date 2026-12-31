@@ -32,7 +32,7 @@ LINES = {'turn': ("SELECT id FROM run_turns t WHERE text IS NOT NULL AND role IN
                   'SELECT id,text,role,at,run_id FROM run_turns WHERE text IS NOT NULL AND id IN (SELECT value FROM json_each(?))'),
          'talk': ("SELECT id FROM talk_lines t WHERE NOT EXISTS(SELECT 1 FROM recall_passages WHERE source='talk' AND ref=t.id) ORDER BY id DESC LIMIT ?",
                   'SELECT id,text,role,at,talk_id FROM talk_lines WHERE id IN (SELECT value FROM json_each(?))'),
-         'chat': ("SELECT id FROM main_chat t WHERE who<>'event' AND text<>'' AND NOT EXISTS(SELECT 1 FROM recall_passages WHERE source='chat' AND ref=t.id) ORDER BY id DESC LIMIT ?",
+         'chat': ("SELECT id FROM main_chat t WHERE who<>'event' AND via<>'voice' AND text<>'' AND NOT EXISTS(SELECT 1 FROM recall_passages WHERE source='chat' AND ref=t.id) ORDER BY id DESC LIMIT ?",
                   "SELECT id,text,CASE who WHEN 'machine' THEN 'assistant' ELSE 'user' END,at,'chat-'||substr(at,1,10) FROM main_chat WHERE text<>'' AND id IN (SELECT value FROM json_each(?))")}
 SCHEMA = (
     'CREATE TABLE IF NOT EXISTS recall_files(id INTEGER PRIMARY KEY,path TEXT NOT NULL,stamp TEXT NOT NULL)',

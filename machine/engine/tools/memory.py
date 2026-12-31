@@ -105,7 +105,7 @@ def found(run, workspace, params, own=False):
         def of(*sources):
             return recall_index.search(db, workspace, query, sources, limit, vector, settings)
         notes = of('file') if corpus in ('memory', 'all') else []
-        said = of('turn', 'talk') if conversations and corpus in ('sessions', 'all') else []
+        said = of('turn', 'talk', *(['chat'] if own else [])) if conversations and corpus in ('sessions', 'all') else []
         said = said if own else private_matters.held_back(db, said)
         behind = recall_index.behind(db, workspace, conversations)
     # Half from the conversations when both have enough: in one list a large notes folder crowds them out

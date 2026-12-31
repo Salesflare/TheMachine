@@ -19,6 +19,8 @@ The bar has **Mute** and **End**. Say goodbye and it ends by itself. A conversat
 
 ## Talk through all your to-dos
 
+If your menu has **Chat** instead of **Talk**, tap the wave there. It does the same, and what you both say stays in [Chat](main-chat.md#talk-with-it).
+
 Tap **Talk** in the sidebar (in the menu on a phone). The Machine says how many to-dos wait and takes the ones in **For you** one by one, in the order your list shows. It tells you when one marked **Preparing…** is ready.
 
 Talk has its own page: the to-do it's on sits on top, with its draft and **Open the chat**. While your Machine works on that to-do, the robot shows it at the bottom, with what it's doing under him, like "Writing the draft".

@@ -8,6 +8,7 @@ import json
 import re
 
 import timeutil
+from machine.store import main_chat
 
 KEPT_DAYS = 7           # a conversation goes on from its earlier questions, a Stop finds its work
 ASKED_DAYS = 60         # only where a message was, as the Slack collector reads a thread's first message again for 30 days
@@ -98,6 +99,11 @@ def interrupted(db):
 def decided(db, ident, verdict, body):
     """Kept before anything is done about it, so a restart never reads the message twice (body: with what was read from it)."""
     db.execute('UPDATE bot_jobs SET verdict=?,body=? WHERE id=?', (verdict, json.dumps(body), ident))
+
+
+def in_chat_gone(db, ident=None):
+    """The owner deleted this line of Chat, or the whole chat: the words kept here for its work go too (body is sealed: no compare on it)."""
+    db.execute("UPDATE bot_jobs SET body='{}',said=NULL WHERE verdict='chat' AND state NOT IN ('new','running','watching') AND (? IS NULL OR id=?)", (ident, ident))
 
 
 def tied(db, entry, suggestion_id):
@@ -214,6 +220,7 @@ def keep_only(db, fleets):
 def forget(db, fleets):
     """A Work Fleet's data leaves this Machine (work_removal.purge). fleets: its ids, or None for every Fleet."""
     ensure(db)
+    main_chat.left(db, fleets)
     if fleets is None:
         return keep_only(db, ())
     gone = json.dumps(sorted(fleets))

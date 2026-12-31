@@ -25,7 +25,7 @@ In Telegram, write to [The Machine's bot, or your own](telegram.md#ask-it-anythi
 
 In a Slack channel, the answer comes where you asked, from everything you can access, and everyone there can read it. Add "tell me privately" to get it in a direct message.
 
-Each person gets answers from their own Machine only.
+Each person gets answers from their own Machine only. Your company's Slack admins may be able to export direct messages.
 
 ## What it does without asking
 

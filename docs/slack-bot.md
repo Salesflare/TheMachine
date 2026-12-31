@@ -94,6 +94,8 @@ link to the to-do, any other with a line that there is more to ask for.
 
 ## What is kept
 
+With `main_chat` on, what someone writes to the bot directly is part of [Chat](main-chat.md), kept there until they delete it.
+
 Each answer logs `owner ask surface=slack outcome=… rounds=… calls=… model_ms=… tool_ms=… total_ms=…`: numbers,
 never words.
 

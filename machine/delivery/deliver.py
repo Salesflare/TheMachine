@@ -20,7 +20,7 @@ from machine.owner_error import OwnerError
 from machine.text import code_text, encoded
 from machine.store import ahead_hold, telegram_said
 from machine.telegram_cache import read_cache
-from machine import notify
+from machine import feature_flags, notify
 from machine.todos import still_needed
 from timeutil import in_hours, is_work_day, local_tz, now
 from machine import todo_kinds, todo_states
@@ -445,7 +445,8 @@ def deliver_one(store, config, edit_cards=True):
         status, error = 'queued', str(failure)
     except (subprocess.TimeoutExpired, ValueError):
         error = UNKNOWN_DIRECT if telegram_bot.direct(config) else 'delivery_outcome_unknown'
-    push = not row['_quiet'] and not row['_calm'] and not row['_pushed']
+    told_there = status == 'sent' and row['id'] in asked and feature_flags.on(config, 'main_chat')  # asked for in Telegram, and it is there: once is enough
+    push = not row['_quiet'] and not row['_calm'] and not row['_pushed'] and not told_there
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         # Kept before the push goes, with the failure it belongs to: however often Telegram is tried, it goes once

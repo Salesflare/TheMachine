@@ -852,6 +852,8 @@ class StatusApp:
             result['admin_page'] = True
         if feature_flags.on(self.config, 'screenshot_todos'):
             result['screenshot_todos'] = True
+        if feature_flags.on(self.config, 'android_assistant'):
+            result['android_assistant'] = True
         if feature_flags.on(self.config, 'robot_at_work'):
             result['robot_at_work'] = True
             if feature_flags.on(self.config, 'robot_moods'):

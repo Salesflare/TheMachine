@@ -518,7 +518,7 @@ class CardChatApp:
                 if waits_line:
                     owner.append({'kind': 'event', 'text': waits_line, 'at': at})
                 continue
-            if r['id'].startswith(owner_turn.DECISIONS['chat']) and r['choice'] == 'other':  # asked in Chat: what changed says main_chat.in_todo, never the conversation
+            if owner_turn.said_in_chat(r['id']) and r['choice'] == 'other':  # asked in Chat: what changed says main_chat.in_todo, never the conversation
                 if answered.get(r['id']):
                     owner += [asked_item(answered[r['id']], at), {'kind': 'event', 'text': i18n.t('Answered in Chat'), 'mine': True, 'at': at}]
                 continue

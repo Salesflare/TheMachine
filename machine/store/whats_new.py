@@ -47,8 +47,11 @@ from timeutil import local_day, local_tz, now
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
     {'id': 'main-chat', 'date': '2026-12-31', 'weight': 3, 'flag': 'main_chat', 'title': 'Chat for everything',
-     'text': 'Ask me anything or tell me what to do, in one chat that goes on where you left off. A draft shows there with its button. Nothing goes out without your OK.',
+     'text': 'Ask me anything or tell me what to do, typed or out loud. It goes on where you left off, and nothing goes out without your OK.',
      'art': 'chats'},
+    {'id': 'android-assistant', 'date': '2026-12-31', 'weight': 2, 'flag': 'android_assistant', 'title': 'Talk from any app on Android',
+     'text': 'Pick The Machine as your phone’s digital assistant app in Settings, General. Then swipe in from a corner or hold the power button, and we talk.',
+     'art': 'talk'},
     {'id': 'add-while-i-work', 'date': '2026-12-31', 'weight': 2, 'flag': 'steering', 'model': ('gpt-6.1-terra', 'gpt-6.2-sol'), 'title': 'Add something while I work',
      'text': 'Thought of something while I’m on a to-do? Write it in its chat. I read it before my next step and carry on with what I have.', 'art': 'addwhile'},
     {'id': 'ask-time-and-chats', 'date': '2026-12-31', 'weight': 2, 'service': 'messages', 'title': 'Ask about a time, or a chat',

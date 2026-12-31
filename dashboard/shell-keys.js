@@ -57,7 +57,7 @@ actionAdd(
 actionAdd(
  {id:'new-card',group:'Actions',label:'New to-do',keywords:'add task todo card create',keys:'n',run:()=>newTodo()},
  // on the Calendar, T stays Today (it comes first)
- {id:'talk',group:'Actions',label:'Talk',keywords:'talk live voice speak conversation',keys:'t',when:()=>talkOk()||!!talk?.main,run:()=>talkMain()},
+ {id:'talk',group:'Actions',label:()=>state?.main_chat?'Chat':'Talk',keywords:'talk chat live voice speak conversation',keys:'t',when:()=>state?.main_chat||talkOk()||!!talk?.main,run:()=>state?.main_chat?location.hash='#chat':talkMain()},
  {id:'add-connection',group:'Actions',label:'Add a connection',keywords:'connect source account gmail slack',run:()=>{showTab('health','add');$('#connect-add')?.scrollIntoView({block:'start'})}},
  {id:'sidebar',group:'Actions',label:()=>document.documentElement.dataset.side==='collapsed'?'Expand the sidebar':'Collapse the sidebar',keywords:'sidebar fold icons',keys:'mod+b',bound:true,when:()=>DESK.matches,run:()=>sideSet(document.documentElement.dataset.side!=='collapsed')},
  {id:'shortcuts',group:'Actions',label:'Keyboard shortcuts',keywords:'keys help hotkeys',keys:'?',run:()=>keysOpen()});

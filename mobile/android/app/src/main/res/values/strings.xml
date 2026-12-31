@@ -27,6 +27,7 @@
     <string name="wear_talk_channel">Talk on your watch</string>
     <string name="wear_talk_on">Talk from your watch is on</string>
     <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="talk">Talk</string>
     <string name="record_meeting">Record meeting</string>
     <string name="record_consent">Tell the people in the meeting you\'re recording.</string>
     <string name="record_privacy_note">Audio is deleted once your Machine saves the notes. Max 2 hours.</string>

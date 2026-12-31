@@ -23,6 +23,7 @@
     <string name="wear_talk_channel">Talk на часах</string>
     <string name="wear_talk_on">Talk с часов включен</string>
     <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="talk">Разговор</string>
     <string name="record_meeting">Записать встречу</string>
     <string name="record_consent">Предупредите участников встречи, что ведётся запись.</string>
     <string name="record_privacy_note">Аудио удаляется, как только ваша Machine сохранит заметки. Макс. 2 часа.</string>

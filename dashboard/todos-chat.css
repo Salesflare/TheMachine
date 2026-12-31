@@ -238,7 +238,7 @@ body.m-chat #fixed-notice,body.m-chat #banners:not(:has(>#limit-banner:not([hidd
 /* over the box's own border; a long message grows it upward rather than cutting it off */
 .mic-bar{position:absolute;left:-1px;right:-1px;bottom:-1px;z-index:2;display:flex;align-items:center;gap:6px;box-sizing:border-box;min-height:calc(100% + 2px);padding:6px 10px 6px 6px;border:1px solid var(--c-line-strong);border-radius:inherit;background:var(--surface)}
 .mic-wrap>.mic-bar{border-radius:12px}
-.chat-mic.chat-talk{-webkit-tap-highlight-color:transparent;background:var(--c-accent);color:var(--c-accent-ink,#fff)}.chat-talk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+:is(.chat-mic,.chat-send){-webkit-tap-highlight-color:transparent}.chat-mic.chat-talk{background:var(--c-accent);color:var(--c-accent-ink,#fff)}.chat-talk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .talk{display:grid;gap:6px;margin:0 0 8px}
 .talk-bar{display:flex;align-items:center;gap:8px;min-height:48px;box-sizing:border-box;padding:6px 6px 6px 14px;border:1px solid var(--c-line-strong);border-radius:24px;background:var(--surface)}
 .talk-live{flex:none;display:flex;align-items:center;gap:8px;font:500 .95rem/1.3 var(--sans);color:var(--text)}.talk-live.near .talk-time{color:var(--orange);font-weight:600}

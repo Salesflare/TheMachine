@@ -5,7 +5,8 @@ A spoken conversation with The Machine, with OpenAI's Realtime voice. There are 
 - **Talk live in a to-do's chat** (the wave next to the mic): about that one to-do. It reads the to-do, looks up other
   to-dos, hands a request to the to-do's chat, and sends the draft after reading it out, a confirm question and a clear
   yes.
-- **Talk** in the sidebar: one conversation that goes through the to-dos and reaches the rest of the Machine.
+- **Talk** in the sidebar: one conversation that goes through the to-dos and reaches the rest of the Machine. With `main_chat` on it is the
+  voice of [Chat](main-chat.md#talking-in-it), and what is said is kept there, not in the to-dos' own chats.
 
 The help article is [docs/help/talk-live.md](help/talk-live.md). The code is `machine/talk_live.py` (the service side),
 `helpers/talk-live-run.mjs` (the Gateway helper) and the `talk*` functions in `dashboard/todos-chat-talk.js` and

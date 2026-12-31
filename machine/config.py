@@ -81,6 +81,8 @@ BRAND_ASSETS = {
     '/brand/work-think-s.webp': ROOT / 'brand/work-think-s.webp',
     # His moods (robot_moods, todos-moods.js): Talk's, the ways between them, and the small ones on a to-do.
     '/brand/mood-listen.webp': ROOT / 'brand/mood-listen.webp',
+    '/brand/mood-needs.webp': ROOT / 'brand/mood-needs.webp',
+    '/brand/mood-sorry.webp': ROOT / 'brand/mood-sorry.webp',
     '/brand/mood-speak.webp': ROOT / 'brand/mood-speak.webp',
     '/brand/mood-ways.webp': ROOT / 'brand/mood-ways.webp',
     '/brand/mood-s.webp': ROOT / 'brand/mood-s.webp',
