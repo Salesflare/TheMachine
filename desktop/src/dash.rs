@@ -358,6 +358,8 @@ pub fn show(app: &AppHandle, path: &str) {
 pub fn new_todo(app: &AppHandle, image: &[u8]) {
     app.state::<Shared>().dash.lock().unwrap().picture = Some(sharing(image));
     show(app, "");
+    #[cfg(target_os = "macos")]
+    crate::mac::front_after_shot(app);
     give(app);
 }
 
