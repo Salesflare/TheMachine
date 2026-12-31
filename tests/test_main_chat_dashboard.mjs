@@ -36,10 +36,10 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  on=true;await open();await page.waitForSelector('#side-mchat:not([hidden])',{state:'attached'});if(phone)await press('#drawer-open');await press('#side-mchat');
  await page.waitForSelector('.mc-hello');
  assert.match(await page.textContent('.mc-hello'),/Hi Pat, what are we tackling\?/);assert.equal(await page.locator('#mc-picks button').count(),3);
- assert.equal(await page.evaluate(()=>document.querySelector('#main-chat .chat-head').getBoundingClientRect().top),0,'the header is at the top');
+ if(phone)assert.deepEqual(await page.evaluate(()=>{const b=document.querySelector('#topbar'),r=b.getBoundingClientRect(),l=document.querySelector('#mc-log').getBoundingClientRect();return [r.top,r.width===innerWidth,l.top>=r.bottom-1,b.contains(document.elementFromPoint(innerWidth/2,26))]}),[0,true,true,true],'the usual top bar, and the thread starts under it');
  assert.equal(await page.getAttribute('#side-mchat','aria-current'),'page');assert.equal(await page.evaluate(()=>location.hash),'#chat');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=0,true,'nothing is wider than the screen');
- assert.equal(await page.isVisible('#mc-menu'),false,'nothing to delete yet');
+ assert.equal(await page.locator('[data-mc-clear]').count(),0,'nothing to delete yet');
  // A message shows at once; its answer replaces the working row, which keeps its height
  await page.fill('#mc-input','what is <i>next</i>?');await press('[data-mc-send]');
  assert.equal((await page.textContent('#mc-log .chat-msg.you .say')).trim(),'what is <i>next</i>?');assert.equal(await page.inputValue('#mc-input'),'');
@@ -66,10 +66,7 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  // Said in Telegram: a small mark on what the owner wrote there, and on nothing else
  add({who:'owner',via:'telegram',text:'and Lee?'});add({who:'machine',via:'telegram',text:'Not yet.'});await page.evaluate(()=>mcPoll());await page.waitForSelector('.mc-via');
  assert.deepEqual(await page.$$eval('.mc-via',x=>x.map(e=>[e.textContent,e.closest('.chat-msg').querySelector('.say').textContent.trim()])),[['Telegram','and Lee?']]);lines.splice(-2);await page.evaluate(()=>mcPoll());await page.waitForFunction(()=>!document.querySelector('.mc-via'));
- // ⋮: its dots are in the middle of the highlight, inside the screen; a tap beside it closes it
- await press('#mc-menu summary');assert.equal(await page.evaluate(()=>{const b=document.querySelector('#mc-menu summary'),r=b.getBoundingClientRect(),c=getComputedStyle(b);return document.querySelector('#mc-menu').open&&c.justifyItems==='center'&&c.paddingLeft===c.paddingRight&&r.right<=innerWidth}),true);
  if(process.env.SHOT)await page.screenshot({path:process.env.SHOT+width+'.png'});
- await press('#main-chat .chat-title');await page.waitForFunction(()=>!document.querySelector('#mc-menu').open);
  // Its button opens the to-do's own send window, and nothing went out by itself
  await press('#mc-log .chat-card-send .primary');await page.waitForSelector('#send-dialog[open]');await page.keyboard.press('Escape');
  // One line, then everything
@@ -87,9 +84,9 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  refuse=true;await page.fill('#mc-input','one more');await press('[data-mc-send]');await page.waitForFunction(()=>document.querySelector('#mc-input').value==='one more');refuse=false;
  assert.equal(await page.locator('#mc-log .chat-msg.you').count(),1);await page.fill('#mc-input','');
  // Another view and back again; then the whole chat goes
- if(phone)await press('[data-mc-menu]');await press('nav [data-tab="calendar"]');assert.equal(await page.isVisible('#main-chat'),false);assert.equal(await page.evaluate(()=>document.body.classList.contains('m-chat')),false);
+ if(phone)await press('#drawer-open');await press('nav [data-tab="calendar"]');assert.equal(await page.isVisible('#main-chat'),false);assert.equal(await page.evaluate(()=>document.body.classList.contains('m-chat')),false);
  // A voice conversation goes on meanwhile: its bar is at the foot of this page, not in Chat's own box, which is out of sight
  await page.evaluate(async()=>{await lazyPart('talk');talk=talkFresh({main:true,state:'live'});talkPaint()});assert.equal(await page.isVisible('#talk-dock [data-talk-end]'),true);await page.evaluate(()=>talkEnd());
- await open('#chat');await page.waitForSelector('#mc-log .chat-msg');page.once('dialog',d=>d.accept());await press('#mc-menu summary');await press('[data-mc-clear]');await page.waitForSelector('.mc-hello');
+ await open('#chat');await page.waitForSelector('#mc-log .chat-msg');page.once('dialog',d=>d.accept());{const said=page.locator('#mc-log .chat-msg').first();await(phone?said.tap():said.hover());const all=page.locator('[data-mc-clear]').first();await(phone?all.tap():all.click())}await page.waitForSelector('.mc-hello');
  await context.close()}
  assert.deepEqual(errors,[]);console.log('ok main chat')}finally{await browser.close();server.close()}

@@ -77,7 +77,7 @@ try{for(const [width,live] of [[1440,true],[390,true],[390,false]]){reset();gpt=
  await page.evaluate(id=>talkFocus(talk,id),ID);await page.waitForFunction(()=>talk.sid&&!!talkShown(talk));assert.equal(await page.locator('#mc-log .chat-result.current').count(),1);
  lines=lines.filter(l=>l.text!=='What does Dana want from me?'&&!/^What does Dana/.test(l.text));await page.evaluate(()=>mcPoll());await page.waitForFunction(()=>!document.querySelector('#mc-log').textContent.includes('What does Dana want'));
  // Another page: its bar goes along at the foot; Chat again: it is back in the box
- if(phone)await press('[data-mc-menu]');await press('nav [data-tab="calendar"]');await page.waitForSelector('#talk-dock .talk-bar');
+ if(phone)await press('#drawer-open');await press('nav [data-tab="calendar"]');await page.waitForSelector('#talk-dock .talk-bar');
  await page.evaluate(()=>{location.hash='#chat'});await page.waitForSelector('#main-chat .chat-compose .talk-bar');await page.waitForFunction(()=>{const l=document.querySelector('#mc-log');return l.scrollTop+l.clientHeight>=l.scrollHeight-2});assert.equal(await page.locator('.talk-bar').count(),1);
  await shot('voice-card');
  // End: the thread stays, with the small robot and the way to start again

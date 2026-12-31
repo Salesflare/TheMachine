@@ -51,4 +51,4 @@ The to-do's own chat gets a short line, like "Made shorter, as you asked in Chat
 Your chat is kept until you delete it. It is stored encrypted on your Machine, and it is part of an [export](knowledge-export.md).
 
 - To delete one message, point at it or tap it, then press **Delete**. That also goes for what you said out loud.
-- To delete everything, open the menu at the top and press **Delete this chat**. What changed on your to-dos stays, and so do the messages in Telegram and Slack themselves.
+- To delete everything, press **Delete this chat** beside it. What changed on your to-dos stays, and so do the messages in Telegram and Slack themselves.

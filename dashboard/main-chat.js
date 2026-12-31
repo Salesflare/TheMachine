@@ -6,7 +6,6 @@ $('#talk-view').before(Object.assign(document.createElement('section'),{id:'main
 $('#side-talk').after(htmlNodes(html`<a class="side-new side-talk mc-side" id="side-mchat" href="#chat" hidden title="${t('Chat')}">${raw(CHAT_ICON)}<span>${t('Chat')}</span></a>`));
 PAGE_MARKS.find(m=>m[0]==='m-chat')[1]+=',#main-chat:not([hidden])';
 const mcEl=q=>document.querySelector('#main-chat '+q),mcOn=()=>!$('#main-chat').hidden;
-const MC_MENU=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`;
 const mcAsks=()=>[t('What should I do next?'),t('What did I promise this week?'),t('Who’s still waiting for me?')];
 function mcShow(){const sec=$('#main-chat');if(!sec.hidden)return;
  mc.back=!$('#settings').hidden?'settings':document.querySelector('nav button.active')?.dataset.tab||'inbox';
@@ -23,8 +22,7 @@ async function mcTo(id){mc.to=0;mc.pick=id;const row=()=>mcEl(`#mc-log [data-lin
  mcPaint();mc.end=false;row()?.scrollIntoView({block:'center'})}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-mc-line]');if(a)mc.to=+a.dataset.mcLine});
 const mcMark=on=>{$('#main-chat').parentNode.classList.toggle('mc-on',on);$('#side-mchat').classList.toggle('mc-here',on)};
-function mcDraw(sec){setHTML(sec,html`<div class="chat-layout mc-page"><div class="chat-main"><header class="chat-head"><button type="button" class="chat-back" data-mc-menu aria-label="${t('Menu')}">${MC_MENU}</button><h2 class="chat-title">${t('Chat')}</h2>
- <details class="chat-menu" id="mc-menu"><summary aria-label="${t('More actions')}" title="${t('More actions')}"></summary><div class="chat-menu-list" role="group" aria-label="${t('More actions')}"><button type="button" class="ghost" data-mc-clear>${t('Delete this chat')}</button></div></details></header>
+function mcDraw(sec){setHTML(sec,html`<div class="chat-layout mc-page" role="region" aria-label="${t('Chat')}"><div class="chat-main">
  <div class="chat-log" id="mc-log" aria-live="polite"><div class="mc-robot chat-prep"><div><img src="brand/avatar.png" data-look="brand/avatar.png" data-hand="brand/avatar.png" alt=""><ul class="steps"><li></li></ul><p class="note"></p></div></div></div>
  <div class="chat-compose"><div class="chat-picks" id="mc-picks" hidden></div><p class="chat-drop-hint">${t('Drop to add to your message')}</p><div class="chat-tray" id="mc-tray" hidden></div><div class="chat-box"><button type="button" class="chat-attach" data-mc-attach aria-label="${t('Add files')}" title="${t('Add files')}">${CLIP}</button><input type="file" id="mc-file" multiple hidden accept="${CHAT_ACCEPT}"><textarea id="mc-input" spellcheck="true" autocapitalize="sentences" rows="1" aria-label="${t('Message')}" placeholder="${t('Type or talk')}" enterkeyhint="send"></textarea><div class="chat-tools"><span class="grow"></span>${micBtn()}<button type="button" class="chat-mic chat-talk" data-talk-main aria-label="${t('Talk live')}" title="${t('Talk live')}" hidden>${WAVE}</button><button type="button" class="chat-send chat-stop" data-mc-stop aria-label="${t('Stop')}" title="${t('Stop')}" hidden>${STOP}</button><button type="button" class="chat-send" data-mc-send aria-label="${t('Send')}" title="${t('Send')}" disabled>${SEND}</button></div></div></div></div></div>`)}
 // ---- the thread
@@ -55,7 +53,7 @@ function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loadin
  if(mc.more??d.older)out.push(html`<button type="button" class="link mc-older" data-mc-older>${t('Earlier messages')}</button>`);
  let day='';
  rows.forEach((l,i)=>{const dd=chatDayOf(Date.parse(l.at));if(dd!==day){day=dd;out.push(html`<div class="chat-day">${t(dd)}</div>`)}
-  const line=l.id?html`<div class="mc-told"><time datetime="${l.at}">${fmtHM(l.at)}</time><button type="button" data-mc-remove="${l.id}">${t('Delete')}</button></div>`:'',on=l.id&&l.id===mc.pick?' picked':'';
+  const line=l.id?html`<div class="mc-told"><time datetime="${l.at}">${fmtHM(l.at)}</time><button type="button" data-mc-remove="${l.id}">${t('Delete')}</button><button type="button" data-mc-clear>${t('Delete this chat')}</button></div>`:'',on=l.id&&l.id===mc.pick?' picked':'';
   if(l.who==='event')out.push(html`<div class="chat-event">${mcEvent(l)}${l.undone?html` <span class="learned-sep" aria-hidden="true">·</span> ${t('Undone')}`:l.undo?html` <span class="learned-sep" aria-hidden="true">·</span> <button type="button" class="mc-undo" data-mc-undo="${l.id}">${t('Undo')}</button>`:''}</div>`);
   else if(l.who==='owner')out.push(html`<div class="chat-msg you mc-said${on}" data-line="${l.id||''}">${MC_PLACES[l.via]?html`<div class="chat-from mc-via"><span><i class="via-ico via-${l.via}" aria-hidden="true"></i>${MC_PLACES[l.via]}</span></div>`:''}<div class="bubble">${l.text?html`<div class="say" translate="no">${chatMarkdown(l.text)}</div>`:''}${(l.files||[]).map(f=>html`<div class="mc-files" translate="no">${f}</div>`)}</div>${line}</div>`);
   else{if(l.text)out.push(html`<div class="chat-msg machine mc-said${on}" data-line="${l.id||''}"><div class="bubble" translate="no">${chatMarkdown(l.text)}</div>${line}</div>`);if(l.record)out.push(mcRecord(l.record));for(const id of l.cards||[])out.push(mcCard(id,at[id]===i))}});
@@ -66,7 +64,7 @@ function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loadin
 function mcPaint(end){const log=mcEl('#mc-log');if(!log)return;const at=end||log.scrollTop+log.clientHeight>=log.scrollHeight-40,top=log.scrollTop,h=log.scrollHeight,grew=mc.grew;mc.grew=0;
  chatPatch({childNodes:[...log.childNodes].slice(0,-1),append:n=>mc.robot.before(n)},mcLog());mcRobot();if(lazyIn('atwork'))atWorkLook();if(at)log.scrollTop=log.scrollHeight;else log.scrollTop=grew?top+log.scrollHeight-h:top;
  const none=!!mc.d&&!mc.d.lines.length&&!mc.mine.length&&!talk?.main,picks=mcEl('#mc-picks');if(picks.hidden===none){setHTML(picks,none?html`${mcAsks().map(x=>html`<button type="button" class="chat-say" data-mc-say="${x}">${x}</button>`)}`:'');picks.hidden=!none}
- mcEl('#mc-menu').toggleAttribute('data-empty',none);mcSendState()}
+ mcSendState()}
 // ---- reading it: every second while something is on its way, else now and then
 async function mcPoll(){clearTimeout(mc.timer);if(!mcOn())return;
  if(!document.hidden)try{const was=mc.d,r=await sharePost('main_chat_view',mc.d?.mark?{mark:mc.d.mark}:{});mc.fails=0;
@@ -103,13 +101,13 @@ async function mcSend(){const f=mcEl('#mc-input'),text=f.value.trim(),files=mc.f
   if(!b){const m=e.target.closest('[data-line]');const id=+m?.dataset.line||0;if(!m||!String(getSelection())){mc.pick=id===mc.pick?0:id;mcPaint()}return}
   if(b.matches('a[href^="#chat="]')){if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();location.hash=b.getAttribute('href');return}
   if(x.talkEvent){talkRecordOpen(e);return}
-  if('mcMenu' in x)drawerOpen();else if('mcAttach' in x)mcEl('#mc-file').click();else if('mcSend' in x)mcSend();
+  if('mcAttach' in x)mcEl('#mc-file').click();else if('mcSend' in x)mcSend();
   else if('mcStop' in x)doing(b,async()=>{await sharePost('main_chat_stop',{});await mcPoll()});
   else if(x.mcSay){mcEl('#mc-input').value=x.mcSay;mcSend()}
   else if(x.mcDrop){const f=mc.files.find(y=>y.key===x.mcDrop);mc.files=mc.files.filter(y=>y!==f);mcTray();if(f?.id)sharePost('chat_file_remove',{suggestion_id:'new:'+mc.draft,id:f.id}).catch(()=>{})}
   else if(x.mcUndo)doing(b,async()=>{await sharePost('main_chat_undo',{id:+x.mcUndo});await refresh();await mcPoll()});
   else if(x.mcRemove)doing(b,async()=>{await sharePost('main_chat_remove',{id:+x.mcRemove});mc.older=mc.older.filter(l=>l.id!==+x.mcRemove);await mcPoll();mcPaint()});
-  else if('mcClear' in x){b.closest('details').open=false;if(confirm(t('Delete the whole chat? What changed on your to-dos stays.')))doing(b,async()=>{await sharePost('main_chat_clear',{});mc.older=[];mc.more=null;await mcPoll()})}
+  else if('mcClear' in x){if(confirm(t('Delete the whole chat? What changed on your to-dos stays.')))doing(b,async()=>{await sharePost('main_chat_clear',{});mc.older=[];mc.more=null;await mcPoll()})}
   else if('mcOlder' in x)doing(b,async()=>{const r=await sharePost('main_chat_view',{before:(mc.older[0]||mc.d.lines[0]).id});mc.older=[...r.lines,...mc.older];mc.more=r.older;Object.assign(mc.d.todos,r.todos);mc.grew=1;mcPaint()});
   else if(x.mcEdit){openSend(x.id,x.mcEdit,2);lazyRun('compose',()=>{if($('#send-dialog').open)editSend()})}
   else if(b.closest('.chat-result')&&b.tagName==='BUTTON')$('#suggestions').onclick(e)});
