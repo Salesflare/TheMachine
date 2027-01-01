@@ -33,7 +33,10 @@ try{
  assert.ok(blinks(log,'hello')>=5,'he blinks in the empty chat');assert.ok(moves(log,'hello')>=2,'and moves');await page.context().close();
  lines=[{id:1,ident:'line-one',at:new Date(T0).toISOString(),who:'owner',via:'app',text:'Hi'},{id:2,ident:'line-two',at:new Date(T0).toISOString(),who:'machine',via:'app',text:'Hello.'}];
  page=await open();log=await run(page,9e4);assert.ok(blinks(log,'thread')>=5,'he blinks at the end of the thread');assert.ok(moves(log,'thread')>=2,'and moves');
- assert.ok(log.length<120,'a few changes a minute, nothing that runs on');assert.equal(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect.target?.closest('#main-chat')).length),0,'nothing runs between them');
+ assert.ok(log.length<120,'a few changes a minute, nothing that runs on');
+ // The page's clock stands still here, so no new move starts; one that began in the last moment still ends in real time
+ const busy=()=>page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect.target?.closest('#main-chat')).length);for(let i=0;i<120&&await busy();i++)await new Promise(r=>setTimeout(r,25));
+ assert.equal(await busy(),0,'nothing runs between them');
  await page.evaluate(()=>lazyPart('talk').then(()=>{talk=talkFresh({main:true,state:'live'});talkPaint()}));for(let i=0;i<200&&!await page.isVisible('.mood-talk');i++){await page.clock.runFor(100);await new Promise(r=>setTimeout(r,25))}
  assert.equal(await page.isVisible('.mc-robot'),false,'one robot');await run(page,2e3);log=await run(page,6e4);assert.equal(blinks(log,'thread')+moves(log,'thread'),0,'still while the voice is on');await page.evaluate(()=>talkEnd());await run(page,2e3);assert.equal(await page.isVisible('.mc-robot'),true);
  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))});await run(page,2e3);log=await run(page,6e4);assert.equal(moves(log,'thread'),0,'still in a hidden tab');await page.context().close();
