@@ -26,7 +26,7 @@ class ProactiveCases(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-3000:])
 
     def test_doing_what_the_key_says_scores_full(self):
-        for part, language in (('h', 'es'), ('c', 'de'), ('w', 'nl')):
+        for part, language in (('h', 'es'), ('c', 'de'), ('w', 'en')):
             with self.subTest(part):
                 got = self.play(part, 'right', language)
                 self.assertEqual(got['right among shown'][0], got['right among shown'][1], got)

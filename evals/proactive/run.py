@@ -26,6 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent.parent)]
 import cases  # noqa: E402
 import score  # noqa: E402
+import timeutil  # noqa: E402
 
 KIND = {'gmail': 'gmail.message', 'slack': 'slack.message', 'whatsapp': 'whatsapp.message', 'telegram': 'telegram.message', 'linkedin': 'linkedin.message',
         'intercom': 'intercom.conversation', 'calendar': 'calendar.event', 'bank': 'android.notification'}
@@ -64,8 +65,7 @@ class Machine:
 
     def __init__(self, w, folder):
         import machine.main as main
-        import timeutil
-        self.w, self.timeutil = w, timeutil
+        self.w = w
         self.accounts = [{'id': a['id'], 'service': 'android' if a['service'] == 'bank' else a['service'], 'boundary': a['boundary'],
                           'scope': a['boundary'].split(':')[0], 'email': a['address'],
                           **({'user_id': a['address']} if a['service'] == 'slack' else {})} for a in w['accounts'].values()]
@@ -137,7 +137,7 @@ class Machine:
 
     def fill(self, now):
         """Everything up to now; what is older than a week comes as history, as on a Machine that just started."""
-        self.timeutil.pin(now)
+        timeutil.pin(now)
         first = not self.rows
         these = [m for m in self.waiting if m['seen'] <= now]
         self.waiting = self.waiting[len(these):]
@@ -159,7 +159,7 @@ class Machine:
         """The Graph as its build leaves it, with one page for one person: their channels joined, as from a contact card."""
         from machine.graph import core as graph
         from machine.store import review
-        stamp = self.timeutil.stamp()
+        stamp = timeutil.stamp()
 
         def build():
             with self.store.connect() as db:
@@ -187,11 +187,13 @@ class Machine:
             from machine.routines import core as routines
             with self.store.connect() as db:
                 routines.ensure(db)
-                day = self.timeutil.local_now() if hasattr(self.timeutil, 'local_now') else dt.datetime.now(cases.ZONE)
-                routines.create(db, s['routine'], {'kind': 'weekly', 'every': 1}, day.date(), s['day'].split()[1], day.replace(tzinfo=None), self.timeutil.stamp(), name=s['routine'])
+                weekday, at = s['day'].split()
+                today = timeutil.clock().astimezone(cases.ZONE)
+                anchor = next(d for d in (today.date() - dt.timedelta(days=n) for n in range(7)) if f'{d:%A}' == weekday)
+                routines.create(db, s['routine'], {'unit': 'week', 'n': 1}, anchor, at, today.replace(tzinfo=None), timeutil.stamp(), name=s['routine'])
                 db.commit()
             return
-        self.timeutil.pin(cases.when(s['at']))
+        timeutil.pin(cases.when(s['at']))
         made = self.store.suggest(f"set:{c['id']}", s['title'], s['title'] + '.', self.ids(s['keys']))
         row = made if isinstance(made, str) else None
         with self.store.connect() as db:
@@ -285,7 +287,7 @@ def play(part, language, adapter, ask, listener):
             for c in due:
                 if c not in dated or part != 'c':
                     machine.seed(c)
-            machine.timeutil.pin(now)
+            timeutil.pin(now)
             seeds = [c for c in seeds if c not in due]
             shown += turn(now)
         if part == 'w':  # Not interested on all of it, and five weeks later the same acts again
@@ -294,9 +296,9 @@ def play(part, language, adapter, ask, listener):
             for n, row in enumerate(made):
                 machine.store.decide(row, 'reject', '', f'not-interested-{n}', 'dashboard')
             later = w['at'] + dt.timedelta(weeks=5)
-            machine.timeutil.pin(later)
+            timeutil.pin(later)
             again = turn(later) if made else []
-        machine.timeutil.pin(None)
+        timeutil.pin(None)
         areas, size = machine.areas, len(machine.rows)
     for c in right:
         c['world'] = f'{part}-{language}:'
