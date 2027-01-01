@@ -7,7 +7,6 @@ import json
 import sqlite3
 
 import i18n
-import next_actions
 from machine import todo_states
 from machine.owner_error import OwnerError
 from machine.prompts.result_check import data as prompt_data
@@ -134,13 +133,13 @@ def steps(db, suggestion_id, made, before, job=None, finished=False):
     return {'kind': 'menu', 'actions': new} if len(new) > 1 else new[0] if new else None
 
 
-def stale(db, suggestion_id):
+def stale(store, db, suggestion_id):
     """The matter changed again: what was prepared and not sent is about the old time, so it goes. What went out stays as it was sent."""
     here = _lines(db, suggestion_id)
-    row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    row = db.execute('SELECT next_action,event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     kept = [s for s in _steps(row['next_action']) if s.get('part') in here and here[s['part']]['state'] == 'sent']
     left = {'kind': 'menu', 'actions': kept} if len(kept) > 1 else kept[0] if kept else None
-    db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (next_actions.canonical(left) if left else None, suggestion_id))
+    store.step_news(db, suggestion_id, left, json.loads(row['event_ids'] or '[]'))
 
 
 def busy(db, suggestion_id):
@@ -152,7 +151,7 @@ def busy(db, suggestion_id):
 def unsettled(db):
     """The open to-dos with lines of which none needs anything any more."""
     return [r[0] for r in db.execute("SELECT DISTINCT f.suggestion_id FROM findings f JOIN finding_parts p ON p.finding_id=f.id JOIN suggestions s ON s.id=f.suggestion_id "
-                                     "WHERE s.status IN ('pending','prepared') AND NOT EXISTS(SELECT 1 FROM finding_parts q WHERE q.finding_id=f.id AND q.state IN ('open','waiting'))")]
+                                     "WHERE s.status IN (SELECT value FROM json_each(?)) AND NOT EXISTS(SELECT 1 FROM finding_parts q WHERE q.finding_id=f.id AND q.state IN ('open','waiting'))", (json.dumps(todo_states.WAITING_ON_OWNER),))]
 
 
 def refuse(db, action, later=None):

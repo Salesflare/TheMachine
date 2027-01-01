@@ -401,11 +401,13 @@ def changes(db, since, config, zone, told=()):
     return sorted(kept, key=lambda c: c['at']), left
 
 
-def look(db, config, since, zone, told):
+def look(db, config=None, since=None, zone=None, told=None):
     """What changed since then and touches something, with what it touches and the words that rests on, oldest first: {'changes': [...]}. Plain code,
     in a process that only reads (machine/steps_apart.py finder). Only the kinds that speak (SPEAK).
     told: {a matter there was a to-do of: what it was before all of it}. What it touches is seen from there, and it is given too when it touches
     nothing any more, as it may have moved back."""
+    if config is None:
+        return {}
     from machine.routines import affected, consequence_look
     zone, out = zoneinfo.ZoneInfo(zone), []
     found, _ = changes(db, utc(since), config, zone, told)

@@ -13,9 +13,8 @@ import json
 import re
 
 import i18n
-import locale_prefs
 import timeutil
-from machine import mail_senders
+from machine import locale_prefs, mail_senders
 from machine.knowledge import trip_notes
 from machine.prompts.result_check import data as prompt_data
 from machine.routines import opportunities

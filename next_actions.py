@@ -1068,12 +1068,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
     off = abilities.refuse(config, result.get('account_id'))  # its Can do things is off: no draft through it
     if off:
         raise ValueError(off)
-    if owed:
-        result['still_owed'] = owed
-    if met:
-        result['done_when_met'] = met
-    if part:
-        result['part'] = part
+    result |= {k: v for k, v in (('still_owed', owed), ('done_when_met', met), ('part', part)) if v}
     if result.get('group'):  # the Send sheet's To: a group says so, as the Inbox's reply head names one (ciKind)
         result['to_line'] = ' · '.join([i18n.t('{} group', SENDS[result['kind']]['name']), *([result['to_name']] if mail_senders.chat_named({'chat_name': result['to_name']}) else []),
                                         *([i18n.t('{} people', result['group_size'])] if result.get('group_size') else [])])

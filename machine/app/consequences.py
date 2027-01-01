@@ -245,7 +245,7 @@ class ConsequencesApp:
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             findings.keep_parts(db, finding, self._parts(change, lines))
-            matters.stale(db, sid)
+            matters.stale(self.store, db, sid)
             if not matters.settle(db, sid, emptied=True):
                 ids = json.loads(db.execute('SELECT event_ids FROM suggestions WHERE id=?', (sid,)).fetchone()[0] or '[]')
                 self.store.suggest(f'change:{finding}:{mark(change)}', title, lead, list(dict.fromkeys([*self._evidence(db, change, lines), *ids])), match=True, card_id=sid, quiet=True,
