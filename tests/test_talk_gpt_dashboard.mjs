@@ -15,7 +15,7 @@ const cards=[{id:A,title:'Reply to Lotte about the paint order',body:'Lotte aske
 const NEXT_B={id:B,state:'needs you',title:'Decide on the offsite venue'},C='c3c3c3c3c3c3c3c3';
 const QUESTION='Send this reply to Lotte by email?',READOUT=[`Say who this goes to. Then read its text exactly: <say>${DRAFT.body}</say>`,`Ask this: <say>${QUESTION}</say>`];
 const CONSENT='Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.',USED_UP='Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.';
-const actions=[];let focus=null,fallback=false,again=false,answer='queued',early=false,elsewhere=false,moved=false,forgot=false,consent=false,gone=false,few=0,ended='',step=false,heard=[];
+const actions=[],looked={};let focus=null,fallback=false,again=false,answer='queued',early=false,elsewhere=false,moved=false,forgot=false,consent=false,gone=false,few=0,ended='',step=false,heard=[];
 const STEP='Shall I add “Dinner” to the “Work” calendar?',ASK=[`Ask this: <say>${STEP}</say>`],WRONG={status:'asked_wrong',question:STEP,readout:ASK,told:'Asked now.'},SCREEN={status:'approve_on_screen',on_screen:true,open:A,tell:'Say it is on the screen.',told:'Told.'};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -27,11 +27,11 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   const out={
    talk_status:()=>({ready:true,limit:600,warn:540}),
    talk_start:()=>a.old?{id:'0ld0ld0ld0ld0ld0',via:'signin',tools:[],instructions:'Old',limit:1800,warn:1740,main:true,notes:{}}
-    :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{next:' Then the next one: it is open already.',done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',failed:'Ask again in a minute.',again:'Ask again.',back:'Back: {title}',back_screen:'On the screen: {title}',back_todo:'In the to-do: {title}',back_unknown:'Not known: {title}'}},
+    :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{next:' Then the next one: it is open already.',done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',failed:'Ask again in a minute.',again:'Ask again.',back:'Back: {title}',back_screen:'On the screen: {title}',back_todo:'In the to-do: {title}',back_unknown:'Not known: {title}',signs:['Still looking{got}.','A little longer{got}.','One more place{got}.'],got:' and has "{title}"'}},
    talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true,...(gone?{why:USED_UP}:{}),...(again?(again=fallback=false,{again:true}):{})}:{sdp:'v=0\r\nanswer\r\n',...(few?{seconds:few,last:true}:{})},
    talk_focus:()=>{focus=a.suggestion_id;return {ok:true}},
    talk_line:()=>({ok:true}),talk_end:()=>({ok:true,...(a.closed&&ended?{why:ended}:{})}),talk_alive:()=>({moved,...(forgot?{gone:true}:{})}),
-   talk_tool:()=>({output:{title:cards.find(c=>c.id===focus)?.title,drafts:[]}}),
+   talk_tool:()=>looked[a.name]?{output:{...looked[a.name]}}:({output:{title:cards.find(c=>c.id===focus)?.title,drafts:[]}}),
    talk_heard:()=>heard.shift()||{ok:true},
    talk_ask_send:()=>step?{question:STEP,revision:'c1',does:true,readout:ASK}:({question:QUESTION,revision:'r1',readout:READOUT,note:'The app asks it.'}),
    talk_send:()=>early?(early=false,{status:'ask_again',over:true,say:'Again.'}):a.clock==null?{status:'not_asked'}:{status:answer,approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'},
@@ -358,6 +358,34 @@ try{
   await speak('assistant','Shall I do that one?',clock+400);await until(async()=>(await told2()).length===m+1,12000);await speak('assistant','Is that okay?',clock+400);
   await until(async()=>(await told2()).at(-1)===SCREEN.tell,12000);assert.ok(await page.evaluate(id=>location.hash==='#chat='+id&&!talk.asked&&!talk.reading,A));
   step=false;await page.evaluate(()=>talkEnd());
+  // A lookup that takes long: one short line of the voice's own after a good two seconds without a sound, once for a question, never the same twice in a row
+  await open();await begun();clock=1000;const signs=async()=>(await sent('session.instructions.append')).map(x=>x.content),hush=ms=>page.evaluate(ms=>{window.__skew+=ms},ms);
+  const look=async()=>say({type:'session.delegation.created',delegation:{id:'long'}},{type:'response.event',event:{type:'response.created',response:{id:'long'}}});
+  await speak('user','Is the invoice of the roof still open?');await rest();await look();await page.waitForTimeout(600);assert.deepEqual(await signs(),[],'not at once');
+  const startedAt=Date.now();await until(async()=>(await signs()).length===1);assert.ok(Date.now()-startedAt<2600);assert.deepEqual(await signs(),['Still looking.']);
+  await speak('assistant','Still on it.',clock+300);await hush(6000);await page.waitForTimeout(700);assert.equal((await signs()).length,1,'once for a question');
+  // With what it found by then: the to-do that the question is about, which opens with the answer
+  looked.look_up={found:[{about:'offsite',todos:[{id:B,title:NEXT_B.title}]}],open:B};await done();await speak('user','What about the offsite, and when is the lunch?',clock+400);await rest();await look();
+  const gave=await work('look_up',{about:['offsite','lunch']});assert.equal(focus,B);assert.equal(gave.opened.id,B);assert.ok(!('open' in gave));
+  await hush(3000);await until(async()=>(await signs()).length===2);assert.equal((await signs())[1],`A little longer and has "${NEXT_B.title}".`);
+  // Its answer is being written already, or they speak: nothing
+  await done();await speak('user','And who pays for the venue then?',clock+400);await rest();await look();await say({type:'response.event',event:{type:'response.output_text.delta',delta:'Noor'}});await hush(5000);await page.waitForTimeout(700);assert.equal((await signs()).length,2);
+  // Without work behind it a silence is the model's own
+  await done();await speak('user','Let me think about that one.',clock+400);await rest();await hush(9000);await page.waitForTimeout(700);assert.equal((await signs()).length,2);
+  // Under a question that waits for their yes, nothing else opens
+  await page.evaluate(()=>{talk.asked='r1';talk.askedAt=Date.now()});looked.open_record={id:'event:4',kind:'message',open:A};assert.ok(!('opened' in await work('open_record',{id:'event:4'})));assert.equal(focus,B);await done();
+  await page.evaluate(()=>{talk.asked=null});assert.equal((await work('open_record',{id:'event:4'})).opened.id,A);assert.equal(focus,A);await done();delete looked.look_up;delete looked.open_record;
+  // Misheard, and answered all the same: it stands in the chat before its answer, as what was written down, or as … when that is nothing. Never as a yes
+  const shown=()=>page.evaluate(()=>talkLog.filter(x=>x.role).map(x=>x.role[0]+': '+x.text));
+  await speak('assistant','That was all of it.',clock+1500);await rest();await speak('user','Quoi? ',clock+1500);await rest();assert.ok(!(await shown()).some(x=>/Quoi/.test(x)),'not yet answered');
+  await speak('assistant','You still pay the venue.',clock+900);await until(async()=>(await shown()).some(x=>x==='u: Quoi?'));let log=await shown();assert.ok(log.indexOf('u: Quoi?')<log.indexOf('a: You still pay the venue.'),log.join('|'));
+  await until(()=>actions.some(a=>a.action==='talk_line'&&a.args.text==='Quoi?'&&a.args.role==='user'&&a.args.sound===true));
+  await rest();await speak('user','음력',clock+1500);await rest();await speak('assistant','The one of Friday.',clock+900);await until(async()=>(await shown()).includes('u: …'));assert.ok(!(await shown()).some(x=>/음력/.test(x)));
+  // A cough while it talks on is no question, and neither is one before a note of ours
+  const dots=async()=>(await shown()).filter(x=>x==='u: …').length,was=await dots();await rest();await speak('assistant','The venue costs more than last year',clock+1500);const on=clock;await speak('user','음력',on-300);await speak('assistant',' because of the garden.',on);await rest();
+  await speak('user','음력',clock+1500);await rest();await page.evaluate(()=>talkTell(talk,'New: one','new'));await speak('assistant','Something new came in.',clock+900);await rest();assert.equal(await dots(),was);
+  await page.evaluate(()=>talkEnd());
+
   // Going through the list: what settles one also gives the next, opened, and how many are left. No new list, no open_todo
   cards.push({id:C,title:'Book the train to Ghent',body:'For Friday.',status:'pending',scope:'personal',created_at:'2026-01-01T00:00:00Z',event_ids:[3]});
   await open();await begun();clock=1000;const act=async args=>{const r=await work('todo_action',args);await done();return r};

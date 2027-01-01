@@ -7,7 +7,7 @@ function codexEvent(v,e){const type=CODEX_EVENTS[e.type];if(e.type==='input_tran
  if(type)gptEvent(v,{type,delta:e.item?.text,start_ms:e.start_ms,end_ms:e.end_ms});else if(e.type==='session.started'||e.type==='session.closed'||e.type==='error')gptEvent(v,e);
  if(e.type==='delegation.created')codexTurn(v);else if(e.type==='output_transcript.added')codexClaims(v)}
 // In order, as each is asked for: a draft's parts, then its question
-function codexSend(v,m){if(m.content)v.gaveAt=Date.now();if(m.content)v.saying=(v.saying||Promise.resolve()).then(()=>micPost('talk_say',{id:v.id,text:m.content})).then(r=>{if(r.gone)gptClosed(v)}).catch(()=>{})}
+function codexSend(v,m,what){if(m.content&&what!=='sign')v.gaveAt=Date.now();if(m.content)v.saying=(v.saying||Promise.resolve()).then(()=>micPost('talk_say',{id:v.id,text:m.content})).then(r=>{if(r.gone)gptClosed(v)}).catch(()=>{})}
 // It couldn't start: why, and typing goes on. Never another voice by itself
 function codexFail(v){if(v.words)talkLost(v);else talkFail(v,t(v.why||'Talking through Codex doesn’t work right now. Typing keeps working.'))}
 function codexTurn(v,typed){v.turnsLeft=(v.turnsLeft||0)+1;v.running=(v.running||Promise.resolve()).then(()=>talk===v&&!v.ending?codexAnswer(v,typed):0).catch(()=>gptSay(v,v.notes.failed,'failed')).then(()=>{if(!--v.turnsLeft)v.work=0;if(talk===v)talkDoing(v,'')})}
@@ -21,6 +21,8 @@ async function codexAnswer(v,typed){await gptSettle(v);let judged=false;
   if(CODEX_AGAIN.includes(out.status)&&v.askArgs){const args=v.askArgs;codexSays(v,{...await talkAskSend(v,{...args,...(out.status==='not_read'?{read:true}:{})}),args});return}
   if(!CODEX_ON.includes(out.status)){gptSay(v,out.tell||out.say||v.notes.failed,'tell');return}
   judged=true}
+ else if(v.unsaid&&v.unsaid.text!=='…')gptUnsaid(v);  // handed over, so the voice took it for words: Chat gets them, and takes them as what fits
+ await v.posting;
  const spoke=v.spoke,stopped=!!v.halted;v.halted=false;const done=talkLooks(v);const ask=more=>micPost('talk_turn',{id:v.id,judged,stopped,more}),say=x=>gptSay(v,v.notes.say.replace('{}',()=>x),'tell');v.given=1;let r;
  try{r=await ask(false);while(r.more&&talk===v){say(r.say);r=await ask(true)}}finally{v.given=0;done()}if(talk!==v)return;  // its first sentences at once
  v.off=!r.sid;if(r.sid)v.known.add(r.sid);if(r.sid&&r.sid!==v.sid)await talkFocus(v,r.sid);  // one they just added or brought back isn't announced as new

@@ -929,7 +929,7 @@ class Api(unittest.TestCase):
         self.assertEqual(self.gateway.calls[-1]['session_key'], t.SESSION_PREFIX + 'main')
         self.assertEqual((started['limit'], started['warn']), (1800, 1740))   # OpenAI allows 60 minutes
         self.assertEqual([x['name'] for x in started['tools']],
-                         ['list_todos', 'open_todo', 'todo_details', 'find_todos', 'search', 'open_record', 'calendar', 'recall', 'routines', 'read_around',
+                         ['list_todos', 'open_todo', 'todo_details', 'find_todos', 'look_up', 'search', 'open_record', 'calendar', 'recall', 'routines', 'read_around',
                           'filter_messages', 'machine_status',
                           'ask_chat', 'create_todo', 'do_it', 'todo_action', 'undo_last_action', 'ask_machine', 'read_draft',
                           'ask_to_send', 'ask_to_send_all', 'send_answer', 'send_status', 'undo_send', 'report_bug', 'pick_items', 'end_talk'])
@@ -1227,6 +1227,91 @@ class Api(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unknown tool'):
             self.act('talk_tool', {'id': own, 'name': 'recall', 'args': {'words': 'offsite'}})
         self.assertIn('recall with the topic', t.main_instructions('en', 'Thursday 29 October 2026, 10:00'))
+
+    def looks(self, places):
+        """A main conversation with two made-up to-dos; places: {(words, kind): (seconds it takes, its rows)}."""
+        with self.store.connect() as db:
+            for sid, title, body in (('1' * 16, 'Check the invoice of the pump repair', 'It is 340 euros, 90 more than the quote. Noor still has to pay it.'),
+                                     ('2' * 16, 'Lunch with Kim Vale on Thursday', 'At 12:30 at the Green Table.')):
+                db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES(?,?,?,?,'[7]','[]','pending','2026-10-28T09:00:00Z')", (sid, title, title, body))
+            db.execute("UPDATE suggestions SET event_ids='[8]' WHERE id=?", ('2' * 16,))
+        talk_id, running, most, lock = self.act('talk_start', {'main': True})['id'], [0], [0], threading.Lock()
+        real = self.app.talk_machine_tool
+
+        def machine(name, args, talk_id=None):
+            if name != 'search':
+                return real(name, args, talk_id)
+            seconds, rows = places.get((args['words'], args['kind']), (0, []))
+            with lock:
+                running[0] += 1
+                most[0] = max(most[0], running[0])
+            time.sleep(seconds)
+            with lock:
+                running[0] -= 1
+            if rows is None:
+                raise ValueError('away')
+            return {'found': [dict(r) for r in rows]}
+        for name, stand_in in (('talk_machine_tool', machine), ('talk_record', lambda rid, accounts: {'id': rid, 'kind': 'message', 'text': 'What it says.'})):
+            patcher = patch.object(self.app, name, stand_in)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+        def look(*about):
+            began = time.monotonic()
+            out = self.act('talk_tool', {'id': talk_id, 'name': 'look_up', 'args': {'about': list(about)}})['output']
+            return out, time.monotonic() - began
+        return look, most
+
+    def test_one_lookup_has_both_answers_and_waits_for_no_slow_place(self):
+        # Measured on a hosted Machine: nine lookups after each other were eight seconds of silence on the phone
+        slow = {(words, kind): (3, []) for words in ('lunch Kim', 'pump invoice') for kind in ('meeting', 'message')}
+        look, most = self.looks(slow)
+        out, took = look('lunch Kim', 'pump invoice')
+        self.assertLess(took, 1.4)
+        self.assertGreaterEqual(most[0], 4, 'the places are looked in at the same time')
+        lunch, pump = out['found']
+        self.assertIn('12:30', lunch['todos'][0]['text'])
+        self.assertIn('Noor', pump['todos'][0]['text'])
+        self.assertEqual(out['open'], '2' * 16)
+        self.assertEqual(len(out['not_looked']), 4)
+
+    def test_a_lookup_without_a_to_do_waits_for_the_first_place_that_has_it(self):
+        look, _ = self.looks({('boat', 'message'): (1.8, [{'id': 'event:9', 'title': 'The boat'}]), ('boat', 'meeting'): (4, []), ('boat', 'anything'): (0, None)})
+        out, took = look('boat')
+        self.assertLess(took, 3)
+        self.assertEqual(out['found'], [{'about': 'boat', 'messages': [{'id': 'event:9', 'title': 'The boat', 'text': 'What it says.'}]}])
+        self.assertNotIn('open', out)
+        self.assertEqual(out['not_looked'], ['meetings about "boat"', 'people about "boat"'], 'one that failed is said, and takes nothing along')
+
+    def test_nothing_anywhere_says_what_was_searched(self):
+        look, _ = self.looks({})
+        out, _ = look('zebra')
+        self.assertIn('zebra', out['searched'])
+        self.assertEqual(out['note'], t.NOTHING_NOTE)
+        self.assertIn('error', look(' ')[0])
+
+    def test_a_lookup_opens_the_to_do_it_is_about_and_never_for_just_a_name(self):
+        look, _ = self.looks({('kim', 'anything'): (0, [{'id': 'email:kim@home.example', 'name': 'Kim Vale'}]), ('pump', 'message'): (0, [{'id': 'event:7', 'title': 'Pump'}, {'id': 'event:6', 'title': 'Other'}])})
+        out, _ = look('pump')
+        self.assertEqual(out['open'], '1' * 16)
+        self.assertEqual([r['id'] for r in out['found'][0]['messages']], ['event:6'], 'its own message says what it says already')
+        self.assertNotIn('open', look('kim')[0], 'who is Kim is no question about the lunch')
+        self.assertNotIn('open', look('offsite')[0], 'two to-dos have it')
+
+    def test_a_message_of_a_to_do_opens_that_one(self):
+        look, _ = self.looks({})
+        self.assertEqual(self.app.look_todo_of('event:7'), '1' * 16)
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET event_ids='[7]' WHERE id=?", ('2' * 16,))
+        self.assertIsNone(self.app.look_todo_of('event:7'), 'in two of them: neither')
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='completed' WHERE id=?", ('2' * 16,))
+        self.assertEqual(self.app.look_todo_of('event:7'), '1' * 16, 'a closed one never counts')
+
+    def test_a_state_guessed_wrong_does_not_hide_a_to_do(self):
+        found = self.app.talk_tool(SID, 'find_todos', {'words': 'venue', 'state': 'snoozed'}, ids=True)['todos']
+        self.assertEqual([(r['id'], r['state']) for r in found], [('b' * 16, 'needs you')])
+        self.assertEqual(self.app.talk_tool(SID, 'find_todos', {'state': 'snoozed'}, ids=True)['todos'], [])
 
     def test_memory_search_runs_the_helper_with_a_short_timeout(self):
         calls = []

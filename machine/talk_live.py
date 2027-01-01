@@ -239,6 +239,15 @@ MAIN_TOOLS = [
     {**TOOL['todo_details'], 'description': ('Read the to-do that is open now: its title, the messages in it, the steps '
                                              'that are ready and what was sent already. To hear a draft, call read_draft.')},
     {**TOOL['find_todos'], 'description': TOOL['find_todos']['description'] + ' Each has an id for open_todo.'},
+    {'type': 'function', 'name': 'look_up',
+     'description': ('The first lookup for any question about something in their Machine: it looks in their to-dos, meetings, people and '
+                     'messages at the same time and gives what each says. One call for the whole question: two things asked are two in about. '
+                     'The to-do it is about is opened with it (opened). Answer as soon as what came back has the answer, without opening or '
+                     'searching again; not_looked only matters when it doesn’t.'),
+     'parameters': {'type': 'object', 'properties': {
+         'about': {'type': 'array', 'items': {'type': 'string'}, 'description': 'At most 3, each one thing they ask about in its one to three telling words, as they are '
+                   'likely written: "pump invoice", "lunch Kim". Never the question itself.'}},
+         'required': ['about'], 'additionalProperties': False}},
     # The rest of the Machine, read only and quick: what the dashboard's Graph, Events, Calendar, Promises and
     # Connections show. The to-do in focus stays the same.
     {'type': 'function', 'name': 'search',
@@ -389,7 +398,7 @@ def main_tools(private=False, ask=False, parts=()):
     return [t if t['name'] != 'recall' else {**t, 'parameters': {**t['parameters'], 'properties': {**t['parameters']['properties'], 'private': asks}}} for t in tools]
 
 
-MACHINE_TOOLS = ('search', 'open_record', 'calendar', 'recall', 'read_around', 'filter_messages', 'routines', 'ask')
+MACHINE_TOOLS = ('look_up', 'search', 'open_record', 'calendar', 'recall', 'read_around', 'filter_messages', 'routines', 'ask')
 # What the tools answer the voice (in English, for the model; the owner never sees these)
 ASK_NOTE = ('The chat is on it. Say one short line, like "Looking that up", and go on with the conversation; don’t check '
             'on it or say you will. When the chat is done, its answer comes to you as a message. Nothing goes to anyone '
@@ -1147,6 +1156,8 @@ def main_instructions(language, now_text=None, languages=None, zone=None, before
         'there is no draft, and ask if they want to check in with them or wait.',
         '- Then follow their lead: change the draft (ask_chat), snooze it, mark it done or not needed (todo_action), send '
         'it, or skip to the next one. When one is handled, move on to the next without being asked.',
+        '- A question about something in particular (an invoice, a lunch, a person): look_up, once, with everything they ask in it. It opens '
+        'the to-do it is about.',
         '- If they ask about another to-do, find it (list_todos, or find_todos by words or by state) and open it. Never '
         'say there is nothing before you’ve checked list_todos.',
         '- Done and dismissed ones: find_todos with state done or dismissed. To bring one back, todo_action reopen.',

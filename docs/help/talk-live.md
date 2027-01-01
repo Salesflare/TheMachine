@@ -35,6 +35,8 @@ A step it can't do by voice, like Keep or Cancel on subscriptions, a sign-in, or
 
 Ask about a person, organization, project, meeting or promise, and it looks it up and shows it. It can read what came just before and after a message, or list messages by who sent them and when. It can also dismiss, rename or reopen to-dos, also ones in **Done / dismissed**. For anything else, it hands the question to a new to-do's chat and tells you the answer.
 
+When the answer is about one of your to-dos, that to-do opens. You can switch language at any time with a full sentence.
+
 It remembers your earlier talks with it. Ask "what did I decide about the offsite?" and it tells you, and when you said it. Only Talk in Chat does this.
 
 Other pages are fine meanwhile: the bar stays at the bottom, and **Chat** brings you back. This conversation lasts up to 30 minutes. It keeps going in the background on computers and Android. On iPhone, it stops when the app leaves the screen.

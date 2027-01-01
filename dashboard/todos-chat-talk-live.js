@@ -326,7 +326,7 @@ function talkForeign(text,languages){const mine=new Set((languages||['en']).map(
 // A Talk from the watch (v.wear) shows both sides there too, in the phone app and on the watch only while it lasts. What
 // goes: the words, what was done, and which tool runs (its name; the watch has a fixed line for each). Never a draft being
 // read out: that it was read.
-function talkDoing(v,name,args){talkStep(v,name,args);if(v.wear&&(v.doing||'')!==name){v.doing=name;v.wear.step?.(name)}}
+function talkDoing(v,name,args){talkStep(v,name,args);if(v.wear&&(v.doing||'')!==name){v.doing=name;v.wear.step?.(name==='look_up'?'find_todos':name)}}
 function talkToWatch(v,role,text){if(!v.wear?.say)return;talkDoing(v,'');
  if(role==='assistant'&&talkAsking(v)){v.wear.say({did:'read'});text=text.match(/[^.!?…。！？]*[?？][^\p{L}]*$/u)?.[0]?.trim()||'';if(!text)return}
  v.wear.say({mine:role!=='assistant',...(role==='typed'?{typed:true}:{}),text})}
@@ -391,6 +391,8 @@ async function talkTool(v,e){let args={},output,day=talkDay();try{args=JSON.pars
   if(output.status==='queued')await talkNext(v,output,[id,...(v.sent?.items||[]).map(x=>x.suggestion_id)])}  // only named: Undo is still about what was sent
  else try{output=talkAsked(v,(await micPost('talk_tool',{id:v.id,name:e.name,args})).output);if(output.undid)v.known.add(output.id)}catch(err){output={error:err.message}}
  if(day&&output&&!output.error)output.today=day;
+ // What was asked is about a to-do (look_up, a message of it): it opens with the answer, without another step. Not under a question that waits for their yes
+ if(output?.open){const id=output.open;delete output.open;if(talk===v&&v.main&&!talkAsking(v)&&id!==v.sid){const got=await talkOpen(v,id);if(!got?.error)output.opened={id,...got}}}
  if(output?.card){const card=output.card;delete output.card;if(talk===v&&v.main){talkLog.push({record:card});talkViewPaint()}}  // open_record: shown in the transcript
  for(const o of [output,output?.opened])if(o?.steps||o?.screen||o?.on_screen)o.on_screen=!document.hidden&&(v.main?talkViewOn():chatOpen()?.id===v.sid);  // said only when it is true
  talkChatNew(v);if(talk!==v||v.dc?.readyState!=='open')return;

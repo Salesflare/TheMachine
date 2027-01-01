@@ -577,7 +577,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
   `machine/web/passkey_consent.py` (the consent page there, which takes a passkey instead of the dashboard's sign-in),
   `machine/web/consent_page.py` (the owner's consent page for a connecting AI, on the dashboard and at that address),
   `machine/app/cert_watch.py` (a certificate for that address this Machine didn't ask for, told to the owner),
-  `machine/app/talk.py` (`TalkApp`: Talk's view, actions, tools, drafts and sends), `machine/app/talk_codex.py` (`TalkCodex`: its part for Chat's voice through Codex), `machine/app/bot.py` (`BotApp`: the Slack bot's worker), `machine/app/siri.py` (`SiriApp`:
+  `machine/app/talk.py` (`TalkApp`: Talk's view, actions, tools, drafts and sends), `machine/app/talk_lookup.py` (`TalkLookup`: Talk's one lookup, in to-dos, meetings, people and messages at once),
+  `machine/app/talk_codex.py` (`TalkCodex`: its part for Chat's voice through Codex), `machine/app/bot.py` (`BotApp`: the Slack bot's worker), `machine/app/siri.py` (`SiriApp`:
   what the iPhone app's Siri shortcuts and the Android app's assistant functions ask, through the connected AIs' tools and
   Talk's send), `machine/app/fleet.py`
   (`FleetApp`: attaching the Fleet, its pings, notices, votes, shared learnings and connectors), follow-up and promise

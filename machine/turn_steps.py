@@ -31,7 +31,7 @@ OTHER = ('Working on it', 'think')
 TALK = {
     'look': ('Thinking…', 'think'), 'after': ('Going through the results', 'think'), 'other': OTHER,
     'find_todos': TOOLS['list_todos'], 'list_todos': TOOLS['list_todos'], 'todo_details': TOOLS['get_todo'], 'open_todo': TOOLS['get_todo'],
-    'search': TOOLS['search_graph'], 'open_record': TOOLS['search_graph'], 'filter_messages': TOOLS['search_messages'], 'read_around': TOOLS['read_thread'],
+    'look_up': TOOLS['search_graph'], 'search': TOOLS['search_graph'], 'open_record': TOOLS['search_graph'], 'filter_messages': TOOLS['search_messages'], 'read_around': TOOLS['read_thread'],
     'calendar': TOOLS['list_events'], 'promises': TOOLS['list_promises'], 'recall': ('Looking back at what you said before', 'read'), 'routines': TOOLS['list_routines'],
     'free_times': TOOLS['free_times'], 'show_rows': TOOLS['change_rows'], 'change_rows': TOOLS['change_rows'], 'machine_status': TOOLS['list_connections'], 'create_todo': TOOLS['create_todo'], 'todo_action': TOOLS['mark_done'], 'undo_last_action': TOOLS['mark_done']}
 # How many of what a round of tools came back with, by the list it is in

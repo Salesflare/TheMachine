@@ -24,6 +24,7 @@ from machine.actions import TALK_ACTIONS
 from machine.app import answer_parts, ask_owner, main_chat, main_chat_voice
 from machine.app.recall import recall
 from machine.app import talk_codex
+from machine.app.talk_lookup import TalkLookup
 from machine.app.talk_steps import TalkSteps
 from machine.cards import source_kind_shown, todo_state
 from machine.chat import chat_name, chat_person
@@ -113,7 +114,7 @@ def talk_audio_summary(raw):
     return out
 
 
-class TalkApp(TalkSteps, talk_codex.TalkCodex):
+class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {**dict.fromkeys(TALK_ACTIONS, 'talk_actions_action')}
 
@@ -382,7 +383,7 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
             with self.store.connect() as db:
                 self.talk.carry(db, after, started['id'])
         LOG.info('talk live start via=live main=%s surface=%s languages=%s%s', main, surface or 'page', ','.join(spoken), ' after=cut' if after else '')
-        return {**started, 'gpt': True, 'steps': turn_steps.talk(), 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
+        return {**started, 'gpt': True, 'steps': turn_steps.talk(), 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.notes(self.config),
                 **self.talk_after(),
                 'limit': limit, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
                 'time_zone': zone, 'main': main, 'ready': True}
@@ -398,7 +399,7 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
             raise
         main_chat_voice.begins(self, started['id'])
         LOG.info('talk live start via=codex surface=%s languages=%s', surface or 'page', ','.join(spoken))
-        return {**started, 'gpt': True, 'codex': True, 'steps': turn_steps.talk(), 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.NOTES, 'say': talk_codex.SAY, 'nothing': talk_codex.NOTHING}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
+        return {**started, 'gpt': True, 'codex': True, 'steps': turn_steps.talk(), 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.notes(self.config), 'say': talk_codex.SAY, 'nothing': talk_codex.NOTHING}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
                 'warn': talk_live.MAIN_WARN_SECONDS, 'time_zone': zone, 'main': True, 'ready': True}
 
     def talk_said(self, talk_id, out):
@@ -848,9 +849,8 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
                         "ORDER BY s.created_at DESC LIMIT 500")]
                     for r in rows:
                         r['state'] = todo_state(r, db)
-                if want:
-                    rows = [r for r in rows if r['state'] == want]
-                found = match(rows)
+                every, rows = rows, [r for r in rows if r['state'] == want] if want else rows
+                found = match(rows) or (match(every) if words and want else [])   # a state guessed wrong never hides the to-do
                 if not found and named and named not in talk_live.CLOSED:  # "anything preparing?": no title has the word, so the state it names
                     found = [r for r in rows if r['state'] == named]
                 found.sort(key=lambda r: known.index(r['state']))  # the dashboard's order: what needs the owner first
@@ -957,7 +957,11 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
                                **({'about': clamp(x, 160)} if (x := talk_about(h)) else {}),
                                **({'last': self.talk_when(h['last_at'])} if h.get('last_at') else {})} for h in hits]}
         if name == 'open_record':
-            return self.talk_record(str(args.get('id') or ''), accounts)
+            out = self.talk_record(str(args.get('id') or ''), accounts)
+            todo = self.look_todo_of(out['id']) if out.get('kind') == 'message' else None
+            return {**out, **({'open': todo} if todo else {})}   # the page opens it: what they hear is about that to-do
+        if name == 'look_up':
+            return self.talk_look_up(args)
         if name == 'recall':
             return self.talk_recall(' '.join(str(args.get('words') or '').split())[:200], args.get('about_owner') is True, private_matters.matters(args.get('private')), talk_id)
         if name in ('read_around', 'filter_messages'):
