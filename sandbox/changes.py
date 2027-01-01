@@ -46,8 +46,10 @@ def load(store, config, base, many=False):
         sid = findings.show(app, fid, 'change:' + fid, ahead=False)
         with store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            ids = findings.keep_parts(db, fid, [{'text': {'text': text}, 'sure': 'certain' if step else 'maybe', 'event_id': event, 'ref': None} for text, step in lines])
+            ids = findings.keep_parts(db, fid, [{'text': {k: v for k, v in text.items() if k in ('text', 'picks')} if isinstance(text, dict) else {'text': text}, 'sure': 'certain' if step else 'maybe', 'event_id': event, 'ref': None} for text, step in lines])
         steps = [revised(step(event) if callable(step) else step, part) for (_, step), part in zip(lines, ids) if step]
+        if not steps:
+            return fid
         store.code_draft(sid, {'kind': 'menu', 'actions': steps} if len(steps) > 1 else steps[0], line)
         return fid
 
@@ -74,12 +76,20 @@ def load(store, config, base, many=False):
                  write('work-gmail', 'mila@northwindanalytics.example', 'Mila', 'A bit later on the day', f'Hi Mila,\n\nI land late the evening before. Can we meet at 8:45 instead of 8:15 on {said(4)}?\n\nAlex')),
                 ('Home expects a call at 20:30.', whatsapp('Sam', 'I’m in the air until 23:40 now, so I’ll call you in the morning.'))]
         make('flight', 'work-gmail', 'work', 'Your flight to Lisbon now lands at 23:40', 'That is 4 hours later. This goes with it:', flight, [hotel, dinner, calendar, *more])
+        # And one that is canceled: nothing is sure, so each thing is a question with its own choices
+        from machine.routines import consequence_look
+        off = {'kind': 'booking_canceled', 'event_id': None, 'booking': {'type': 'flight', 'to': 'Porto'}, 'now': None}
+        make('canceled', 'home-gmail', 'personal', 'Your flight to Porto was canceled', 'This goes with it:',
+             mail('change:canceled', 20, 'home-gmail', 'Your flight is canceled', 'Example Air <bookings@air.example>', 'Your flight EX 30 to Porto is canceled. We can book you on another flight for free.'),
+             [(consequence_look.after_all(off, 'Example Air books you on another flight for free.'), None),
+              ({'text': f'Casa Douro is free to cancel until {day(9):%b} {day(9).day}. What should happen to it?', 'picks': consequence_look.choices({'what': 'booking'})}, None),
+              ({'text': f'Inês counts on {day(12):%b} {day(12).day}. What should she hear?', 'picks': consequence_look.choices({'what': 'told'})}, None)])
         return
     make('flight', 'work-gmail', 'work', 'Your flight to Lisbon now lands at 23:40', 'That is 4 hours later. This goes with it:', flight, [hotel, dinner, calendar, short_night])
     # The same flight at home: what it runs into there is a to-do of its own, which only the owner's dashboard says the flight of
-    home = make('dinner', 'home-gmail', 'personal', 'Something you planned no longer fits', 'Something else takes that time now:',
+    home = make('dinner', 'home-gmail', 'personal', 'Dinner with Nora no longer fits', 'Ask Nora for another evening.',
                 mail('change:dinner', 200, 'home-gmail', 'Dinner', 'Nora Lind <nora@family.example>', f'Dinner is at 21:30 on {said(3)}, we wait for you before we order!'),
-                [('Dinner with Nora at 21:30 no longer fits.', write('home-gmail', 'nora@family.example', 'Nora', 'Re: Dinner', f'Hi Nora,\n\nI can’t make dinner at 21:30 on {said(3)} after all. Does {said(4)} work for you?\n\nAlex'))])
+                [(f'Dinner with Nora, {day(3):%b} {day(3).day}, 21:30', write('home-gmail', 'nora@family.example', 'Nora', 'Re: Dinner', f'Hi Nora,\n\nI can’t make dinner at 21:30 on {said(3)} after all. Does {said(4)} work for you?\n\nAlex'))])
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         event = db.execute('SELECT id FROM events WHERE source_id=?', ('sandbox:' + flight['key'],)).fetchone()[0]

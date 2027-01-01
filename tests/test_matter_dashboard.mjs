@@ -47,6 +47,13 @@ try{
   await task.locator('[data-mt-to="open"]').click();await page.waitForFunction(()=>!document.querySelector('.mt-over'));
   await task.locator('[data-mt-to="done"]').click();await task.locator('.mt-over').waitFor();
   assert.deepEqual([calls[3][1].part,calls[3][1].to],[ids[3],'done']);
+  // A question with choices of its own: each is one press, and says which one it was
+  parts=[{id:ids[3],text:'Do you still want to go to Porto?',ask:true,state:'open',at:null,picks:[{label:'Rebook',to:'waiting'},{label:'Get a refund',to:'waiting'},{label:'It’s arranged',to:'done'}]}];actions=[];calls=[];
+  await page.reload();await lines.first().waitFor();
+  assert.deepEqual(await lines.first().locator('button').allTextContents(),['Rebook','Get a refund','It’s arranged']);assert.equal(await task.locator('button.primary').count(),0);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await lines.first().locator('button').nth(1).click();await page.waitForFunction(()=>!document.querySelector('[data-mt-pick]'));
+  assert.deepEqual([calls[0][1].to,calls[0][1].pick],['waiting',1]);
   await context.close();
  }
  assert.deepEqual(errors,[]);console.log('matter dashboard ok');

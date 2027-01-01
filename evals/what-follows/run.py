@@ -61,7 +61,7 @@ def ask(text, model, used, schema=None):
     with LOCK:
         used.update({k: said['usage'][k] for k in ('input_tokens', 'output_tokens')})
     text = ''.join(c.get('text', '') for o in said['output'] if o['type'] == 'message' for c in o['content'])
-    return text[text.index('{'):text.rindex('}') + 1]
+    return re.sub(r',(\s*[}\]])', r'\1', text[text.index('{'):text.rindex('}') + 1])  # the app's own call has the schema enforced, this one doesn't
 
 
 def one(case, model, used):

@@ -8,7 +8,7 @@ Affected.rows(change) gives at most MOST rows, each with what ties it to the cha
   time that evening when the owner is still on the way, where nobody said anything newer about it;
 - promise, todo: one still open on the same project or with the same people, around the old date, or that rests on the same message.
 
-{'what', 'why' (a code), 'sure', 'id' (the message or event that says it), 'ref' ('promise:12', 'todo:…', 'booking:…'), 'at'}. sure: the times collide, or a message
+{'what', 'why' (a code), 'sure', 'clash' (two times that are stored overlap), 'id' (the message or event that says it), 'ref' ('promise:12', 'todo:…', 'booking:…'), 'at'}. sure: the times collide, or a message
 names it; anything else is a maybe, a question at most. No rows: nobody hears of the change. Whoever the owner wrote since the change heard it already
 and is no row.
 
@@ -62,9 +62,9 @@ def _ends(b):
     return trip_notes._at(b.get('end') or '') or trip_notes._at(b['start'])
 
 
-def as_row(b, why, sure):
+def as_row(b, why, sure, clash=False):
     """One mail can hold several bookings, so each has a ref of its own; it stays when the booking's times are read again."""
-    return {'what': 'booking', 'why': why, 'sure': sure, 'id': b['event_id'], 'ref': 'booking:' + matter(trip_notes._ident(b)), 'at': b['start'], 'type': b['type'],
+    return {'what': 'booking', 'why': why, 'sure': sure, 'clash': clash, 'id': b['event_id'], 'ref': 'booking:' + matter(trip_notes._ident(b)), 'at': b['start'], 'type': b['type'],
             'name': b.get('name') or ' '.join(x for x in (b.get('number') or b.get('by'), b.get('to') and f"({b['to']})") if x)}
 
 
@@ -157,7 +157,8 @@ class Affected:
         for r in found:
             at = r.get('when') or _at(r.get('at')) if r['what'] in ('booking', 'event') or r.get('when') else None
             if at and 'T' in str(r.get('at')) and (was[1] < at if ride else was[1] <= at) and at <= now[1] + SMALL:
-                out.append({**r, 'sure': r['sure'] and (not ride or at < now[1] + TIGHT)})
+                sure = r['sure'] and (not ride or at < now[1] + TIGHT)
+                out.append({**r, 'sure': sure, 'clash': bool(sure and r.get('clash'))})
         return out
 
     def crossing(self, change, area):
@@ -200,7 +201,7 @@ class Affected:
         out = []
 
         def row(b, why, sure=True):
-            out.append(as_row(b, why, sure))
+            out.append(as_row(b, why, sure, bool(now) and what in trip_notes.RIDES and self.overlaps(b, why, was, now)))
         rest = [b for b in group if not b.get('changed') and _ends(b) >= at]
         if what in trip_notes.RIDES:
             for b in rest:
@@ -216,6 +217,15 @@ class Affected:
                 if b['type'] in trip_notes.RIDES and (_ends(b).date() == was[0].date() != now[0].date() or _at(b['start']).date() == was[1].date() != now[1].date()):
                     row(b, 'other_days')
         return out
+
+    def overlaps(self, b, why, was, now):
+        """Whether another booking and the ride's new times are in each other's way, by the two as they are stored: without the time a desk
+        or a change of trains takes, and no matter what suits."""
+        (_, came), (leaves, comes) = was, now
+        if b['type'] in trip_notes.STAYS or b['type'] == 'parking':
+            return why in ('night_unused', 'other_days')
+        start = _at(b['start'])
+        return start < comes if start >= came - dt.timedelta(hours=1) else _ends(b) > leaves
 
     def itself(self, change, b):
         """Whether a booking is the one that changed, as it is now (a ride that took its place has a number of its own)."""
@@ -268,14 +278,14 @@ class Affected:
             for t in tickets:
                 start = _at(t['start'])
                 if self.areas.get(t['account_id']) == change['area'] and 'T' in t['start'] and busy(start, start + dt.timedelta(hours=1), now) and not busy(start, start + dt.timedelta(hours=1), was):
-                    out.append(as_row(t, 'meanwhile', True))
+                    out.append(as_row(t, 'meanwhile', True, now[0] < start < now[1]))
         else:
             until = was[1] + dt.timedelta(days=1)
             there = [e for e in self.busy(change['area'], was[1], was[1] + dt.timedelta(days=14)) if trip_notes.same_place(e[4].get('location'), ride.get('to'))]
             hits = [(e, True) for e in there] + [(e, False) for e in self.busy(change['area'], was[1], until) if event_guests(e[4])]
         for (event_id, title, start, _, _), sure in hits:
             if not self.about_ride(title, ride):
-                out.append({'what': 'event', 'why': 'meanwhile' if now else 'there', 'sure': sure, 'id': event_id, 'at': start.isoformat(), 'name': title})
+                out.append({'what': 'event', 'why': 'meanwhile' if now else 'there', 'sure': sure, 'clash': bool(now) and sure, 'id': event_id, 'at': start.isoformat(), 'name': title})
         return out
 
     def about_ride(self, title, ride):
@@ -291,7 +301,7 @@ class Affected:
             for event_id, title, start, end, other in self.busy(change['area'], *now):
                 if event_id != change['event_id'] and not (m.get('ical_uid') and m['ical_uid'] == other.get('ical_uid')) and not (start < was[1] and end > was[0]) \
                         and (title.strip().casefold(), start) != (change['title'].strip().casefold(), now[0]):
-                    out.append({'what': 'event', 'why': 'same_time', 'sure': True, 'id': event_id, 'at': start.isoformat(), 'name': title})
+                    out.append({'what': 'event', 'why': 'same_time', 'sure': True, 'clash': True, 'id': event_id, 'at': start.isoformat(), 'name': title})
         guests = {g['email'] for g in change['guests']}
         if not now:  # what was only there for it: with the same people or about the same thing, that day or the one before
             for event_id, title, start, _, other in self.busy(change['area'], was[0] - dt.timedelta(days=1), was[1] + dt.timedelta(hours=12)):
@@ -313,7 +323,7 @@ class Affected:
                 why, sure = 'for_it', True
             else:
                 continue
-            out.append(as_row(b, why, sure))
+            out.append(as_row(b, why, sure, why == 'same_time'))
         return out
 
     # --- who was told, and what is open -------------------------------------------------------------------------------------
@@ -340,19 +350,20 @@ class Affected:
         if not was:
             return []
         at, day = utc(change['at']), was[0].date()
+        place = change.get('booking')
+        days = sorted({day, was[1].date()}) if place and place['type'] in trip_notes.RIDES else [day]  # a night train is there the next day
         since, before = (at - dt.timedelta(days=TOLD_DAYS)).isoformat(), at.isoformat()
         people, projects = self.around(change)
         near = self.about([*people, *projects], since, before)
-        named = set(said_days.on(self.db, day.isoformat(), self.accounts(change['area']), DAY_MOST))
+        named = {i for d in days for i in said_days.on(self.db, d.isoformat(), self.accounts(change['area']), DAY_MOST)}
         mine = {change['event_id'], *change.get('about', ())}
-        place = change.get('booking')
         if place:
             near |= self.name_it(place, change['area'])
         now = change['now'] and self.when(change, 'now')
         same_day, last = bool(now) and now[0].date() == day, {}
         late = (was[1] - OUT, now[1] + OUT) if now and place and place['type'] in trip_notes.RIDES and now[1] > was[1] and was[1].hour + was[1].minute else None
         if late:
-            named |= self.name_day(day, change['area'])
+            named |= {i for d in days for i in self.name_day(d, change['area'])}
         booked = {r[0] for r in self.db.execute('SELECT event_id FROM trip_bookings WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted((near | named) - mine)),))}
         for r in self.db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(:ids)) '
                                  'AND +account_id IN (SELECT value FROM json_each(:accounts)) AND +kind IN (SELECT value FROM json_each(:kinds)) AND +occurred_at>=:since AND +occurred_at<:before '
@@ -362,12 +373,12 @@ class Affected:
             if m.get('list_unsubscribe') or m.get('list_id') or mail_senders.automated(m) or mail_senders.bulk(mail_senders.header_address(m.get('from'))) or m.get('bookings'):
                 continue
             text = f"{r['title']}\n{r['body']}"
-            if r['id'] not in named and ('md', day.month, day.day) not in opportunities.dates_in(text):
+            if r['id'] not in named and not {('md', d.month, d.day) for d in days} & opportunities.dates_in(text):
                 continue
-            waits = late and self.says_time(text, day, *late)  # somebody counts on the owner while they now travel
+            waits = late and min((x for d in days if (x := self.says_time(text, d, *late))), default=None)  # somebody counts on the owner while they now travel
             if not waits and (r['id'] not in near or place and not self.says_place(text, place)):
                 continue
-            clock = bool(was[0].hour or was[0].minute) and any(c in text for c in (f'{was[0]:%H:%M}', f'{was[0]:%H.%M}', f'{was[0]:%Hh%M}'))
+            clock = any(c in text for x in (was if place else was[:1]) if x.hour or x.minute for c in (f'{x:%H:%M}', f'{x:%H.%M}', f'{x:%Hh%M}'))
             if same_day and not clock and not place:
                 continue  # the day still holds
             off = place and not now and place['type'] in trip_notes.RIDES  # they may still go, another way: nobody hears it is off on a guess

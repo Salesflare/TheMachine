@@ -112,6 +112,86 @@ class Step(base.Base):
         with self.store.connect() as db:
             self.assertNotIn(lines[1]['id'], matters.brief(db, row['id']))
 
+    def clash(self, meeting='2027-03-08T22:00:00+00:00', until='2027-03-08T23:00:00+00:00', **more):
+        """A dinner at home that is now while the work flight is in the air, and judges who would say no."""
+        event = self.event('2027-02-01T09:00:00+00:00', 'dinner', meeting, until, title='Dinner', attendees=[
+            {'email': 'sam@home.example', 'self': True, 'responseStatus': 'accepted'}, {'email': 'nora@sea.example', 'displayName': 'Nora Lind', 'responseStatus': 'accepted'}], **more)
+        self.gate = {'ok': False, 'reason': 'unsure'}
+        self.moved(account='work')
+        return event
+
+    def test_two_stored_times_that_overlap_need_no_judge_and_the_to_do_says_what_and_what_to_do(self):
+        self.clash()
+        self.assertEqual(self.turn(JUST_AFTER), 'shown')
+        row, (line,) = self.todo()
+        self.assertEqual((row['title'], row['body'], line['text']), ('Dinner with Nora no longer fits', 'Ask Nora for another evening.', 'Dinner with Nora, Mar 8, 23:00'))
+
+    def test_what_comes_close_or_was_only_said_still_goes_to_the_judges(self):
+        self.gate = {'ok': False, 'reason': 'unsure'}
+        self.moved(HOTEL)  # they arrive late, which is no overlap
+        self.assertEqual((self.turn(JUST_AFTER), self.todo()), ('gate unsure', None))
+
+    def test_a_time_somebody_only_wrote_is_for_the_judges_too(self):
+        self.gate = {'ok': False, 'reason': 'unsure'}
+        self.mail('2027-02-15T09:00:00+00:00', 'Dinner', 'Shall we say 20:30 on March 8 at Taberna?')
+        self.moved(account='work')
+        self.assertEqual((self.turn(JUST_AFTER), self.todo()), ('gate unsure', None))
+
+    # What stays as it is where the judges aren't asked
+
+    def test_proven_but_kept_private_shows_nothing(self):
+        event = self.clash()
+        with mock.patch.object(consequence_look.event_store, 'message_check', return_value=lambda row: 'It is kept private.' if row['id'] == event else None):
+            self.assertEqual((self.turn(JUST_AFTER), self.todo()), (None, None))
+
+    def test_proven_but_kept_private_before_it_is_shown_shows_nothing(self):
+        event = self.clash()
+        with pinned(JUST_AFTER):
+            change = self.app.consequences_next()
+            with self.store.connect() as db:
+                db.execute('UPDATE events SET deleted=1 WHERE id=?', (event,))
+            self.app._consequences(change)
+        self.assertIsNone(self.todo())
+
+    def test_proven_work_and_personal_stay_apart_and_what_is_shared_says_nothing_of_it(self):
+        event = self.clash()
+        self.turn(JUST_AFTER)
+        row, lines = self.todo()
+        with self.store.connect() as db:
+            found = dict(db.execute('SELECT * FROM findings').fetchone())
+        self.assertEqual((json.loads(row['event_ids']), json.loads(row['account_ids']), found['area']), ([event], ['homecal'], 'personal'))  # what sharing goes by
+        for words in (json.dumps(row), json.dumps(lines), found['text']):
+            self.assertNotRegex(words, '(?i)TP 617|Lisbon|flight|21:30|23:40|air.example|harbor')
+
+    def test_proven_once_is_one_to_do_also_when_there_is_one_on_it(self):
+        event = self.clash()
+        with pinned(JUST_AFTER):
+            there = self.store.suggest('there', 'Plan the dinner with Nora', 'She asked.', [event])['id']
+        self.assertEqual([self.turn(JUST_AFTER) for _ in range(3)], ['shown', 'nothing', None])  # nothing: the flight itself, which touches nothing at work
+        with self.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute('SELECT id FROM suggestions')], [there])
+
+    def test_proven_but_not_needed_does_not_come_back(self):
+        self.clash()
+        self.turn(JUST_AFTER)
+        with pinned(JUST_AFTER):
+            self.store.decide(self.todo()[0]['id'], 'reject', '', 'no', 'dashboard')
+        self.assertEqual([self.turn('2027-02-20T12:00:00+00:00') for _ in range(2)], ['nothing', None])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 1)
+
+    def test_proven_still_counts_for_the_two_a_day(self):
+        self.clash()
+        with mock.patch.object(findings, 'CHANGES_A_DAY', 0):
+            self.assertEqual((self.turn(JUST_AFTER), self.todo()), ('room', None))
+
+    def test_proven_but_over_shows_nothing(self):
+        self.clash()
+        with pinned(JUST_AFTER):
+            change = self.app.consequences_next()
+        with pinned('2027-03-10T09:00:00+00:00'):
+            self.assertEqual(self.app._consequences(change), 'gate date_over')
+
     def test_what_it_runs_into_on_the_other_side_never_hears_why(self):
         self.mail('2027-02-15T09:00:00+00:00', 'Dinner', 'Shall we say 20:30 on March 8 at Taberna?')
         self.moved(account='work')
@@ -124,7 +204,8 @@ class Step(base.Base):
             findings.part_state(db, line['id'], 'open')
             card = {'id': row['id'], 'status': 'pending'}
             matters.annotate(db, [card])
-        self.assertEqual((self.asked, line['text'], line['ask']), ([], '“Dinner” at 20:30: can you still be there?', True))
+        self.assertEqual((self.asked, line['text'], line['ask']), ([], 'Dinner, Mar 8, 20:30', True))
+        self.assertEqual((row['title'], row['body']), ('Can you still meet Ines at 20:30?', 'If not, ask Ines for another time.'))
         for text in (row['title'], row['body'], line['text'], brief):
             self.assertNotRegex(text, '(?i)work side|at work|personal|flight|Lisbon|617|21:30|23:40')
         self.assertEqual((card['clash']['title'], card['clash']['start']), ('TP 617, Lisbon', '2027-03-08T21:30'))  # the owner's own dashboard does
@@ -237,13 +318,41 @@ class Step(base.Base):
         self.booked('2027-02-20T09:00:00+00:00', self.flight(status='canceled'))
         self.says({'row': 1, 'event': car, 'quote': 'your car ready at 19:40', 'says': 'The car still waits at 19:40.', 'step': 'Tell them it is off.'})
         self.assertEqual(self.turn(JUST_AFTER), 'shown')
-        self.assertEqual([(x['text'], x['ask'], x['step']) for x in self.todo()[1]], [('Is “Your car in Lisbon” still on?', True, '')])
+        row, (trip, line) = self.todo()
+        self.assertEqual([(x['text'], x['ask'], x['step']) for x in (trip, line)], [('Do you still want to go to Lisbon?', True, ''), ('Ines counts on Mar 8, 19:40. What should they hear?', True, '')])
         self.assertIn('| maybe |', self.asked[0][1])
+        with self.store.connect() as db:
+            shown = matters.view(db, row['id'])['parts']
+        self.assertEqual([[p['label'] for p in x['picks']] for x in shown], [['Rebook', 'Get a refund', 'It’s arranged'], ['Still coming', 'Another day', 'Not coming']])
+        args = {'suggestion_id': row['id'], 'part': trip['id'], 'to': 'waiting'}
+        with pinned(JUST_AFTER):
+            for wrong in ({}, {'pick': 2}, {'pick': 9}, {'pick': '1'}):
+                with self.assertRaises(ValueError):
+                    self.app.matter_line('matter_line', {**args, **wrong}, True)
+            self.assertEqual(self.app.matter_line('matter_line', {**args, 'pick': 1}, True)['state'], 'waiting')
+        with self.store.connect() as db:
+            brief = matters.brief(db, row['id'])
+            self.assertEqual(db.execute("SELECT feedback FROM decisions WHERE choice='other'").fetchone()[0], 'Do you still want to go to Lisbon? Get a refund')
+        self.assertIn('Ask the company for the money back', brief)
+        self.assertNotIn(line['id'], brief)
 
-    def test_times_that_collide_need_no_judge(self):
+    def test_what_the_airline_offers_is_part_of_the_first_question_and_a_hotel_gets_its_own_choices(self):
+        self.booked('2027-01-10T09:00:00+00:00', self.flight(), HOTEL)
+        off = self.booked('2027-02-20T09:00:00+00:00', self.flight(status='canceled'))
+        self.says({'event': off, 'quote': 'Your booking', 'says': 'Example Air rebooks you for free until March 5.'},
+                  {'row': 1, 'sure': False, 'says': 'Hotel Alba is free to cancel until March 5. Do you want to keep it rather than cancel it?'})
+        with mock.patch.object(consequence_look.opportunities, 'dates_in', return_value=set()):
+            self.assertEqual(self.turn(JUST_AFTER), 'shown')
+        self.assertEqual([(x['text'], [p['label'] for p in x['picks']]) for x in self.todo()[1]], [
+            ('Example Air rebooks you for free until March 5. Do you still want to go to Lisbon?', ['Rebook', 'Get a refund', 'It’s arranged']),
+            ('Hotel Alba is free to cancel until March 5. What should happen to it?', ['Keep it', 'Change the dates', 'Cancel it'])])
+
+    def test_a_title_or_line_that_does_not_say_which_thing_is_not_kept(self):
         self.moved(HOTEL)
-        self.gate = {'ok': False, 'reason': 'not_both'}
-        self.assertEqual(self.turn(JUST_AFTER), 'shown')
+        self.says({'row': 1, 'says': 'Something you booked no longer fits.'}, title='Something changed')
+        self.turn(JUST_AFTER)
+        row, (line,) = self.todo()
+        self.assertEqual((row['title'], line['text']), ('Your flight to Lisbon now lands at 23:40', 'Hotel Alba: you arrive late now, at 23:40.'))
 
     def test_a_question_at_the_end_of_a_sure_line_goes_and_a_lead_is_finished_in_their_language(self):
         self.moved(HOTEL)

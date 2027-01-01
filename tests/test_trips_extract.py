@@ -42,6 +42,25 @@ def flight(number, dep, arr, start, end, code='K7PQ2M', **more):
             'number': number, 'by': 'Example Air', **more}
 
 
+class Files(unittest.TestCase):
+    def test_a_ticket_that_is_only_in_an_attached_file_is_read_with_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = machine_main.Store(Path(folder) / 'e.sqlite')
+            store.commit_page('home', {'cursor': '1'}, [{'account_id': 'home', 'source_id': 'm1', 'kind': 'gmail.message', 'occurred_at': AT, 'title': 'Your ticket', 'body': 'See the attachment.', 'deleted': False,
+                                                         'metadata': {'from': 'Rail <no-reply@rail.example>', 'labels': ['INBOX'], 'attachments': [{'name': 'ticket.pdf', 'mime': 'application/pdf', 'size': 9}]}}])
+            with store.connect() as db:
+                event = db.execute('SELECT id FROM events').fetchone()[0]
+                trip_notes.queue(db, event, 'home', AT)
+                read = lambda minutes, **more: [m['text'] for m in self.at(minutes, lambda: trip_notes.pending(db, 6, **more))]  # noqa: E731
+                self.assertEqual((read(5), read(5, files=True), read(200, files=True)), (['See the attachment.'], [], ['See the attachment.']))  # its file is still to be read, or never is
+                with mock.patch.object(trip_notes, '_file', return_value='IC 5, March 8, 20:15'):
+                    self.assertEqual(read(5, files=True), ['See the attachment.\nAttached file:\nIC 5, March 8, 20:15'])
+
+    def at(self, minutes, do):
+        with mock.patch.object(timeutil, 'clock', return_value=dt.datetime.fromisoformat(AT) + dt.timedelta(minutes=minutes)):
+            return do()
+
+
 class Looks(unittest.TestCase):
     def test_confirmations_without_structured_data_look_like_bookings_and_offers_dont(self):
         self.assertTrue(bookings.looks_booked('Reservation confirmed: Casa Lumen', 'Stays <stays@homes.example>', HOME_RENTAL))

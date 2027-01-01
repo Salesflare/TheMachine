@@ -44,6 +44,7 @@ from i18n import t
 from machine.learning import loop as learning_loop
 from machine.meetings import bookings as bookings_mail
 from machine.routines import mail_cleanup
+from machine.search import attachment_passages
 from machine.store import trip_line
 import timeutil
 from machine import mail_senders, todo_areas, todo_states
@@ -215,15 +216,29 @@ def _subject(title):
     return ' '.join(bookings_mail.FORWARD.sub('', re.sub(r'^\s*(re|aw|sv)\s*:\s*', '', str(title or ''), flags=re.I)).casefold().split())
 
 
-def pending(db, limit, skip=lambda event_id: False):
+FILE_WAIT = dt.timedelta(hours=2)  # a mail whose ticket is an attached file waits this long for the text of it
+
+
+def _file(db, r):
+    """The text of a mail's attached PDF or document as the search keeps it (attachment_passages): '' without one, None while it is still to be read."""
+    if not attachment_passages.listed(_meta(r['metadata'])) or not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='doc_passages'").fetchone():
+        return ''
+    found = '\n'.join(x['text'] for x in db.execute('SELECT text FROM doc_passages WHERE event_id=? ORDER BY seq LIMIT 20', (r['event_id'],)))
+    fresh = dt.datetime.fromisoformat(r['occurred_at']) > timeutil.clock() - FILE_WAIT
+    return found[:bookings_mail.MAIL_CHARS] or (None if fresh else '')
+
+
+def pending(db, limit, skip=lambda event_id: False, files=False):
     """The mails waiting for the model, newest first (a trip ahead matters more than one in last year's history):
     [{id, account_id, occurred_at, title, sender, text}]. A copy of one already read or waiting (the same sender and
-    subject the same day, like a boarding pass per passenger) is passed, without a call. skip: left for later."""
+    subject the same day, like a boarding pass per passenger) is passed, without a call. skip: left for later. files: with what its attached
+    files say, for a ticket that is only there (with `consequences`)."""
     out, seen = [], set()
     rows = db.execute('SELECT p.event_id,p.account_id,p.occurred_at,p.text,e.title,e.body,e.metadata FROM trip_pending p '
                       'JOIN events e ON e.id=p.event_id WHERE p.done_at IS NULL ORDER BY p.occurred_at DESC LIMIT ?', (limit * 4,)).fetchall()
     for r in rows:
-        if skip(r['event_id']):
+        file = _file(db, r) if files else ''
+        if skip(r['event_id']) or file is None:
             continue
         sender = str(_meta(r['metadata']).get('from') or '')
         same = (sender.casefold(), _subject(r['title']), r['occurred_at'][:10])
@@ -233,7 +248,7 @@ def pending(db, limit, skip=lambda event_id: False):
         seen.add(same)
         if len(out) < limit:
             out.append({'id': r['event_id'], 'account_id': r['account_id'], 'occurred_at': r['occurred_at'], 'title': str(r['title'] or ''),
-                        'sender': sender, 'text': r['text'] or str(r['body'] or '')})
+                        'sender': sender, 'text': (r['text'] or str(r['body'] or ''))[:bookings_mail.MAIL_CHARS // 3 if file else None] + (f'\nAttached file:\n{file}' if file else '')})
     return out
 
 

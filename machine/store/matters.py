@@ -32,15 +32,17 @@ def is_matter(db, suggestion_id):
 
 
 def view(db, suggestion_id, rows=None):
-    """What the to-do shows of its lines: [{id, text, ask, state, at}], or None for any other to-do. ask: a question to the owner, not a step."""
+    """What the to-do shows of its lines: [{id, text, ask, state, at, picks}], or None for any other to-do. ask: a question to the
+    owner, not a step; picks: what they can choose there, where that isn't It's fine or Change it."""
     rows = _lines(db, suggestion_id) if rows is None else rows
-    return {'parts': [{'id': r['item'], 'text': said.get('text') or '', 'ask': r['sure'] == 'maybe', 'state': r['state'], 'at': r['at']}
+    return {'parts': [{'id': r['item'], 'text': said.get('text') or '', 'ask': r['sure'] == 'maybe', 'state': r['state'], 'at': r['at'],
+                       **({'picks': [{'label': p['label'], 'to': p['to']} for p in said['picks']]} if said.get('picks') else {})}
                       for r in sorted(rows.values(), key=lambda r: r['n']) for said in [json.loads(r['text'] or '{}')]]} if rows else None
 
 
 def lines(db, suggestion_id):
     """[{'id', 'text', 'step', 'ask', 'state', 'ref'}] of this to-do, in their order."""
-    return [{'id': r['item'], 'text': said.get('text') or '', 'step': said.get('step') or '', 'ask': r['sure'] == 'maybe', 'state': r['state'], 'ref': r['ref'], 'apart': bool(said.get('apart'))}
+    return [{'id': r['item'], 'text': said.get('text') or '', 'step': said.get('step') or '', 'ask': r['sure'] == 'maybe', 'state': r['state'], 'ref': r['ref'], 'apart': bool(said.get('apart')), 'name': said.get('name') or '', 'picks': said.get('picks') or []}
             for r in sorted(_lines(db, suggestion_id).values(), key=lambda r: r['n']) for said in [json.loads(r['text'] or '{}')]]
 
 
@@ -179,9 +181,24 @@ def settle(db, suggestion_id, emptied=False):
     return True
 
 
-def answer(app, suggestion_id, part_id, to):
+def _chosen(db, part_id, pick):
+    """What they chose on a question, kept as what to prepare for it: their words for the chat."""
+    finding = db.execute('SELECT finding_id FROM finding_parts WHERE id=?', (part_id,)).fetchone()[0]
+    rows = [{**dict(r), 'text': json.loads(r['text'] or '{}')} for r in db.execute('SELECT id,text,sure,event_id,ref FROM finding_parts WHERE finding_id=? ORDER BY n', (finding,))]
+    mine = next(r for r in rows if r['id'] == part_id)['text']
+    picks = mine.get('picks')
+    if not picks:
+        return f"{mine.get('text') or ''} {i18n.t('Change it')}"
+    if type(pick) is not int or not 0 <= pick < len(picks) or picks[pick]['to'] != 'waiting':
+        raise ValueError('pick')
+    mine['step'] = picks[pick]['say']
+    findings.keep_parts(db, finding, rows)
+    return f"{mine['text']} {picks[pick]['label']}"
+
+
+def answer(app, suggestion_id, part_id, to, pick=None):
     """The owner's word on one line: 'skipped' (Not needed), 'done' (a question: it is fine as it is), 'waiting' (a question: prepare the change)
-    or 'open' (taken back).
+    or 'open' (taken back). pick: which of the line's own choices, when it has them.
     Cancels nothing that went out and approves nothing."""
     with app.store.connect() as db:
         line = _lines(db, suggestion_id).get(part_id)
@@ -194,6 +211,7 @@ def answer(app, suggestion_id, part_id, to):
         findings.skip_part(app, part_id)
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
+        said = {'said': _chosen(db, part_id, pick)} if to == 'waiting' else {}
         if to != 'skipped':
             findings.part_state(db, part_id, to)
-        return {'state': to, 'closed': settle(db, suggestion_id)}
+        return {'state': to, 'closed': settle(db, suggestion_id), **said}

@@ -886,13 +886,15 @@ are only counted so far: `assistant changes` gives the counts.
   name the old date where nobody said the new one yet, and open promises and to-dos on the same message, or on the same
   project or people around that date. At most 40 rows. Touching nothing, the change ends there.
 - **One side**: a change is in the area its message or calendar is in, Work or Personal, and only that area is read for its to-do.
-  When a ride now runs into a plan on the other side, that plan gets a to-do there. Neither that to-do, its look nor anything that
-  goes out says what it runs into. Only the owner's own dashboard does, on the "Clashes with" line.
+  When a ride now runs into a plan on the other side, that plan gets a to-do there. It names the plan and what to do ("Dinner with Nora no
+  longer fits", "Ask Nora for another evening."). Neither that to-do, its look nor anything that goes out says what it runs into. Only the
+  owner's own dashboard does, on the "Clashes with" line.
 - **The look** (`machine/routines/consequence_look.py`, `machine/app/consequences.py`): one run that only reads says per thing what
   it means and what to prepare. Code then keeps only what it can check: a row it found itself or words that are really in a
   message, and no day that nobody gave. Times that collide, or a message that says so, are sure and get a step. Anything else
   is a question to the owner, never a draft to somebody. Without our engine the lines come from code. The check above decides
-  whether it is worth a to-do. At most two new ones a day, and quiet unless it starts within 48 hours.
+  whether it is worth a to-do. Its two judges are left out for one question only: two times that are stored and overlap, like a meeting
+  during the flight. What is kept private, Work and Personal, doubles, Not needed and the limits count there too. At most two new ones a day, and quiet unless it starts within 48 hours.
 - **The to-do** (`machine/store/matters.py`): up to 8 lines, each with its own prepared message or calendar change and its own
   approval. One press sends one. Not needed puts one line aside. It closes once no line needs anything.
 - **Changed again**: the same to-do gets the new time. What wasn't sent is prepared again, and who already got the old time gets a
@@ -901,7 +903,10 @@ are only counted so far: `assistant changes` gives the counts.
   code or flight number of a booking still ahead is read, and any mail from the address that confirmed one. What such a mail leaves out
   comes from the one booking it can only be about; when two fit, it is neither.
 - **Canceled**: when a ride is off the trip may still go on, so what was booked around it is a question and never a message.
-- **Not seen**: a booking confirmed in words the reading doesn't know, tickets that are only in a PDF, bookings made in a chat, and restaurant bookings without a code.
+  Each has its own choices: Rebook, Get a refund or It's arranged for the ride, and to keep, change or cancel the rest. Choosing prepares
+  that one line; sending it is still its own approval.
+- **Tickets in a file**: with `consequences` on, a booking mail is read together with the text of its attached PDF, and waits up to two hours for that text.
+- **Not seen**: a booking confirmed in words the reading doesn't know, a scanned ticket without text, bookings made in a chat, and restaurant bookings without a code.
 
 ### Goals
 

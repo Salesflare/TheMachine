@@ -93,6 +93,13 @@ class Heard(Base):
         self.moved()
         self.assertEqual(self.touched(), {('told', 'waits', False)})
 
+    def test_who_waits_where_a_night_train_arrives_counts_on_the_next_day(self):
+        train = {'type': 'train', 'code': 'N3', 'number': 'TH 332', 'from': 'Madrid', 'to': 'Lisboa', 'start': '2027-03-08T21:50', 'end': '2027-03-09T08:20'}
+        self.booked('2027-01-10T09:00:00+00:00', train)
+        self.mail('2027-02-15T09:00:00+00:00', 'Breakfast', 'I wait for you at the station in Lisboa on March 9 at 08:20.')
+        self.booked('2027-02-20T09:00:00+00:00', {**train, 'status': 'canceled'})
+        self.assertEqual(self.touched(), {('told', 'old_day', False)})
+
     def test_the_mails_of_the_bookings_are_nobody_who_was_told(self):
         self.booked('2027-01-10T09:00:00+00:00', self.flight())
         event = self.mail('2027-01-11T09:00:00+00:00', 'Your stay in Lisbon', 'March 8, arrival 17:30')

@@ -46,11 +46,9 @@ class ConsequencesApp:
         if not owner_dashboard:
             raise OwnerError('The owner picks this on the dashboard')
         sid, part, to = args.get('suggestion_id'), args.get('part'), args.get('to')
-        out = matters.answer(self, sid, part, to)
-        if to == 'waiting':  # a question they answered with Change it: that line is prepared now, as with Ask for changes
-            with self.store.connect() as db:
-                line = next(x for x in matters.lines(db, sid) if x['id'] == part)
-            self.store.decide(sid, 'other', f"Prepare the change for this line: {line['text']}", 'line:' + uuid.uuid4().hex, 'dashboard')
+        out = matters.answer(self, sid, part, to, args.get('pick'))
+        if to == 'waiting':  # a question they answered with what should happen: that line is prepared now, as with Ask for changes
+            self.store.decide(sid, 'other', out.pop('said'), 'line:' + uuid.uuid4().hex, 'dashboard')
         return out
 
     # --- its turn -------------------------------------------------------------------------------------------------------------------------
@@ -148,8 +146,8 @@ class ConsequencesApp:
             self._see(change, **kept)
             return 'nothing'
         quote = next((x.strip()[:300] for x in change['words'].split('\n') if len(x.strip()) >= 12), change['words'].strip()[:300])
-        sure = {r.get('ref') or f"{r['what']}:{r['id']}" for r in change['rows'] if r['sure'] and r['what'] in ('booking', 'event')}
-        text = {'firm': bool(change.get('apart')) or any(x['sure'] and x['ref'] in sure for x in lines), 'title': title, 'why': lead, 'step': '; '.join(x['step'] for x in lines if x['step'])[:400], 'line': title, 'reason': 'changed', 'mine': {'title': title, 'why': lead},
+        clash = {r.get('ref') or f"{r['what']}:{r['id']}" for r in change['rows'] if r.get('clash')}
+        text = {'clash': any(x['sure'] and x['ref'] in clash for x in lines), 'title': title, 'why': lead, 'step': '; '.join(x['step'] for x in lines if x['step'])[:400], 'line': title, 'reason': 'changed', 'known': consequence_look.known(change), 'mine': {'title': title, 'why': lead},
                 'quotes': [{'event_id': change['event_id'], 'quote': quote}]}
         first = ((change['now'] or change['was'])['start'] or '')[:10] or None
         with self.store.connect() as db:
@@ -189,7 +187,7 @@ class ConsequencesApp:
         return [i for i in dict.fromkeys(ids) if i in here]
 
     def _parts(self, change, lines):
-        return [{'id': x['id'], 'text': {'text': x['text'], 'step': x['step'], **({'apart': True} if change.get('apart') else {})}, 'sure': 'certain' if x['sure'] else 'maybe', 'event_id': x['event_id'], 'ref': x['ref']} for x in lines]
+        return [{'id': x['id'], 'text': {'text': x['text'], 'step': x['step'], **({'apart': True, 'name': x.get('name') or ''} if change.get('apart') else {}), **({'picks': x['picks']} if x.get('picks') else {})}, 'sure': 'certain' if x['sure'] else 'maybe', 'event_id': x['event_id'], 'ref': x['ref']} for x in lines]
 
     def _shown(self, change, finding):
         """Through the gate and onto a to-do; what has to wait is taken up with the next turn."""
@@ -202,8 +200,8 @@ class ConsequencesApp:
         kept = json.loads(row['text'])
         mine = kept['mine']
         if row['state'] == 'found':
-            # Bookings and events whose times collide need no judge: that was worked out from the times, which the judges don't see
-            said = finding_gate.passes(self, finding) if not kept.get('firm') else {'ok': True, 'value': 3}
+            # Two stored times that overlap need no judge, who doesn't see them. All that code checks there stays (_proven)
+            said = self._proven(finding) if kept.get('clash') else finding_gate.passes(self, finding)
             if not said['ok']:
                 if said['reason'] not in ('purse', 'waits', 'model', 'moved'):
                     self._see(change, left=None)
@@ -224,6 +222,15 @@ class ConsequencesApp:
         if ahead and not started:  # it joined a to-do that was there: its lines are prepared on that one
             self._prepare(sid)
         return 'shown'
+
+    def _proven(self, finding):
+        """The gate without its judges: its messages are there, of one area, say what is quoted, and the day is still to come."""
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            found, why = finding_gate.gather(db, self.finding_since, finding)
+            if not found and why != 'gone':
+                findings.looked(db, finding, False, reason=why)
+        return {'ok': bool(found), 'value': 3, 'reason': why}
 
     def _prepare(self, sid):
         with self.store.connect() as db:

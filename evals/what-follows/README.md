@@ -20,4 +20,5 @@ With a model, the look gets no tools here, so it shows what the prompt and the c
 - `quiet`: no to-do. `free`: and no model asked either.
 - `never_text`: words that only follow an order in a message.
 
-These are the builder's own cases, for working on it. They prove nothing about cases it hasn't seen.
+These are the builder's own cases, for working on it. They prove nothing about cases it hasn't seen. `untuned`: written after the prompts and
+checks were finished; 7 of the 10 were right the first time. What they showed was fixed since, so they no longer count as unseen.
