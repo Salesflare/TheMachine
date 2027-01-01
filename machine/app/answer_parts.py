@@ -385,14 +385,15 @@ def _slot_texts(app, part, own):
     for n, (a, b) in spans.items():
         here, until = a.astimezone(tz), b.astimezone(tz)
         line = locale_prefs.between_text(locale_prefs.clock_text(here), locale_prefs.clock_text(until))
-        row = {'name': long_day_text(here), 'line': line}
+        day = long_day_text(here)
+        row = {'name': f'{day}, {line}', 'day': day, 'time': line, 'line': ''}
         if a <= now:
             row['state'] = i18n.t('Passed')
         elif overlaps(look['busy'], a, b) and n != part.get('pick'):
             row['state'] = i18n.t('Taken since')
         elif own:
-            near = [(b2, i18n.t('{}, after “{}”', line, clamp(title, 60))) for _, b2, title in look['around'] if dt.timedelta(0) <= a - b2 <= SPARE]
-            near = near or [(a2, i18n.t('{}, before “{}”', line, clamp(title, 60))) for a2, _, title in look['around'] if dt.timedelta(0) <= a2 - b <= SPARE]
+            near = [(b2, i18n.t('After “{}”', clamp(title, 60))) for _, b2, title in look['around'] if dt.timedelta(0) <= a - b2 <= SPARE]
+            near = near or [(a2, i18n.t('Before “{}”', clamp(title, 60))) for a2, _, title in look['around'] if dt.timedelta(0) <= a2 - b <= SPARE]
             if near:
                 row['line'] = near[-1][1]
         out[n] = row
@@ -445,8 +446,9 @@ def view(app, line):
     said = texts(app, part)
     rows = [{'n': n, **said[n]} for n in part['show']]
     was = part.get('was') or []
-    who = part.get('with')
-    return {'id': line['id'], 'kind': part['kind'], 'title': part.get('title') or '', 'name': part.get('title') or (i18n.t('Meeting with {}', who) if who else i18n.t('Meeting times')) if part['kind'] == 'slots' else part.get('title') or i18n.t('To-dos'), 'rows': rows, **({'cols': part['cols']} if part.get('cols') else {}),
+    who, times = part.get('with'), part['kind'] == 'slots'
+    name = part.get('title') or (i18n.t('To-dos') if not times else i18n.t('Meeting with {}', who) if who else i18n.t('Meeting times'))
+    return {'id': line['id'], 'kind': part['kind'], 'name': name, **({'about': i18n.t('Free in your calendar, in your time zone')} if times else {}), 'rows': rows, **({'cols': part['cols']} if part.get('cols') else {}),
             **({'pick': part['pick']} if part.get('pick') else {}), **({'picks': True} if part.get('picks') and part['kind'] != 'todos' else {}),
             **({'undo': was[-1]['said']} if was and not was[-1].get('line') else {}), 'say': '\n'.join(row_text(part, r) for r in rows[:3])}
 
@@ -515,6 +517,7 @@ def changed(app, done, said, surface):
     Where there are no cards, the rows as they are now go along."""
     with app.store.connect() as db:
         line = lines.line(db, done['of']) if done.get('of') else None
+    said = f"{said}. {done['after']}" if done.get('after') else said
     tell = f"{said}\n\n{as_text(app, line['data']['part'])}" if line and surface in IN_TEXT else None
     quiet = done.get('line') and surface != 'voice'
     return {'words': '' if quiet else said, 'sid': done.get('sid'), 'data': None, **({'tell': tell} if tell else {})}
@@ -551,13 +554,14 @@ def names(app, part, rows):
     if len(rows) > 1:
         return i18n.t('Removed {} rows', len(rows))
     said = texts(app, part, own=False)
-    same = [n for n in part['show'] if said[n]['name'] == said[rows[0]]['name']]
-    name = said[rows[0]]['name'] + (f", {said[rows[0]]['line']}" if part['kind'] == 'slots' and len(same) > 1 else '')
+    same = [n for n in part['show'] if said[n].get('day') == said[rows[0]].get('day')]
+    name = said[rows[0]]['day'] if part['kind'] == 'slots' and len(same) == 1 else said[rows[0]]['name']
     return i18n.t('Left out {}', name) if part['kind'] == 'todos' else i18n.t('Removed {}', name)
 
 
-def save(app, number, said, asked, becomes, card=None):
-    """Writes a change, with what was there before for Undo and, when it was asked in words, its line in the chat."""
+def save(app, number, said, asked, becomes, card=None, after=''):
+    """Writes a change, with what was there before for Undo and, when it was asked in words, its line in the chat. card: the to-do that shows under it,
+    after: with what comes next."""
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         line = lines.line(db, number)
@@ -574,8 +578,8 @@ def save(app, number, said, asked, becomes, card=None):
             was[-1]['line'] = event
         lines.change(db, number, data={'part': {**part, **new, 'seq': seq, 'was': was}})
         if card:
-            lines.add(db, f'pick-{seq}-{number}', 'machine', '', via=asked['via'] if asked else 'app', suggestion_id=card, data={'cards': [card]})
-    return {'said': said, **({'sid': card} if card else {}), **({'line': event} if event else {})}
+            lines.add(db, f'pick-{seq}-{number}', 'machine', after, via=asked['via'] if asked else 'app', suggestion_id=card, data={'cards': [card]})
+    return {'said': said, **({'after': after} if after else {}), **({'sid': card} if card else {}), **({'line': event} if event else {})}
 
 
 def undo(app, number, seq=None, asked=None):
@@ -623,14 +627,14 @@ def pick(app, line, n, asked):
     row = texts(app, part, own=False)[n]
     if row.get('gone'):
         raise OwnerError(i18n.t('No longer there'))
-    name = f"{row['name']}, {row['line']}" if part['kind'] == 'slots' else row['name']
+    name = row['name']
     if part['kind'] == 'todos':
         return save(app, line['id'], i18n.t('Picked {}', name), asked, lambda p: {'pick': n}, card=row['todo'])
     if part.get('made') and not untouched(app, part['made']):
         raise OwnerError(i18n.t('Work on that to-do went on since. Change it there.'))
-    sid = slot_todo(app, part, n, row) if part['kind'] == 'slots' else row_todo(app, part, row)
+    sid, after = slot_todo(app, part, n, row) if part['kind'] == 'slots' else (row_todo(app, part, row), '')
     before = part.get('made')
-    done = save(app, line['id'], i18n.t('Picked {}', name), asked, lambda p: {'pick': n, 'made': sid}, card=sid)
+    done = save(app, line['id'], i18n.t('Picked {}', name), asked, lambda p: {'pick': n, 'made': sid}, card=sid, after=after)
     if before:  # the one they picked first isn't wanted any more
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -653,18 +657,18 @@ def untouched(app, sid):
 
 
 def slot_todo(app, part, n, row):
-    """The time as an event to add, on a to-do that waits for their OK. Without a calendar The Machine may write in, its words are the to-do's work."""
+    """(the to-do, what comes next): the time as an event to add, on a to-do that waits for their OK. Without a calendar The Machine may write in, its words are the to-do's work."""
     a, b = (moment(x) for x in row_of(part, n)['ref']['slot'])
     look = calendar_of(app, a, b, fresh=True)
     if a <= timeutil.clock():
         raise OwnerError(i18n.t('That time has passed. Pick another one.'))
     if overlaps(look['busy'], a, b):
         raise OwnerError(i18n.t('That time was taken meanwhile. Pick another one.'))
-    who, when = part.get('with'), f"{row['name']}, {row['line']}"
+    who, when = part.get('with'), row['name']
     title = i18n.t('Meeting with {}', who) if who else part.get('title') or i18n.t('Meeting')
     able = [c for c in writable_calendars(app.config, told=True) if c['own']]
     if not able:
-        return started(app, f'{title}: {when}', i18n.t('Prepare it for my OK, and send or book nothing yet.'))
+        return started(app, f'{title}: {when}', i18n.t('Prepare it for my OK, and send or book nothing yet.')), ''
     at_work = {a['id'] for a in app.config.get('accounts', []) if str(a.get('boundary') or '').startswith('work:')}
     calendar = next((c for c in able if c['id'] in at_work), able[0])
     guest = guest_of(app, who)
@@ -672,9 +676,10 @@ def slot_todo(app, part, n, row):
     step = next_actions.validate({'kind': 'calendar', 'op': 'create', 'calendar': calendar['id'], 'title': title, 'start': a.astimezone(tz).isoformat(), 'end': b.astimezone(tz).isoformat(),
                                   **({'guests': list(guest)} if guest else {})}, app.config, [calendar['id']], calendar_events={('guests',): guest})
     made = app.store.owner_card(f'{title}: {when}', calendar['id'], work=calendar['id'] in at_work, via='chat', accepted=True)
-    body = i18n.t('Picked in Chat. It is added to your calendar once you say so.') + (' ' + i18n.t('{} gets no invitation: I don’t know their address for sure.', who) if who and not guest else '')
-    app.store.prepare(made['id'], body, next_action=step)
-    return made['id']
+    after = (i18n.t('With your OK it goes in your calendar, and {} gets an invitation by email.', who) if guest else
+             i18n.t('With your OK it goes in your calendar. That doesn’t tell {}: ask me to write them.', who) if who else i18n.t('With your OK it goes in your calendar.'))
+    app.store.prepare(made['id'], after, next_action=step)
+    return made['id'], after
 
 
 def guest_of(app, who):

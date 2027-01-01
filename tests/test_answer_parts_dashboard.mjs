@@ -10,11 +10,11 @@ let lines,calls,n,refuse,was;
 const at=new Date().toISOString(),line=x=>({id:++n,ident:'line-'+n,at,via:'app',text:'',...x});
 const reset=()=>{n=0;calls=[];refuse='';was=[];lines=[];
  lines.push(line({who:'owner',text:'Compare the quotes'}),line({who:'machine',text:'Birch is cheapest.'}));
- lines[1].part={id:2,kind:'table',title:'Quotes',name:'Quotes',cols:['Who','Price','Design'],picks:true,rows:[[1,'Aster Print and Packaging Cooperative of the Northern Provinces','€1,180','Included'],[2,'Birch','€990','']].map(([k,name,...cells])=>({n:k,name,line:'',event:k,cells})),say:''};
+ lines[1].part={id:2,kind:'table',name:'Quotes',cols:['Who','Price','Design'],picks:true,rows:[[1,'Aster Print and Packaging Cooperative of the Northern Provinces','€1,180','Included'],[2,'Birch','€990','']].map(([k,name,...cells])=>({n:k,name,line:'',event:k,cells})),say:''};
  lines.push(line({who:'owner',text:'When can I meet Robin?'}),line({who:'machine',text:'These fit.'}));
- lines[3].part={id:4,kind:'slots',name:'Meeting times',picks:true,rows:DAYS.map((name,i)=>({n:i+1,name,line:'10:00 to 10:30'})),say:''};
+ lines[3].part={id:4,kind:'slots',name:'Meeting times',about:'Free in your calendar, in your time zone',picks:true,rows:DAYS.map((name,i)=>({n:i+1,name:name+', 10:00 to 10:30',day:name,time:'10:00 to 10:30',line:''})),say:''};
  lines.push(line({who:'owner',text:'What first?'}),line({who:'machine',text:'In this order.'}));
- lines[5].part={id:6,kind:'todos',title:'Today',name:'Today',rows:Array.from({length:7},(_,i)=>({n:i+1,name:'To-do '+(i+1),line:'',todo:'d'.repeat(15)+i,...(i===1?{state:'Done'}:{})})),say:''}};
+ lines[5].part={id:6,kind:'todos',name:'Today',rows:Array.from({length:7},(_,i)=>({n:i+1,name:'To-do '+(i+1),line:'',todo:'d'.repeat(15)+i,...(i===1?{state:'Done'}:{})})),say:''}};
 reset();
 const change=a=>{const p=lines.find(l=>l.id===a.id).part;
  if(a.do==='undo'){Object.assign(p,was.pop());if(was.length)p.undo='Removed';else delete p.undo;return}

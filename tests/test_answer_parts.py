@@ -85,7 +85,7 @@ class Parts(test_main_chat.MainChat):
         self.times()
         part = self.part()
         self.assertEqual([(r['n'], r['name'], r['line']) for r in part['rows']], [
-            (1, 'Tuesday, January 5', '10:00 AM to 10:30 AM'), (2, 'Wednesday, January 6', '2:00 PM to 2:30 PM'), (3, 'Thursday, January 7', '9:30 AM to 10:00 AM, before “Dentist”')])
+            (1, 'Tuesday, January 5, 10:00 AM to 10:30 AM', ''), (2, 'Wednesday, January 6, 2:00 PM to 2:30 PM', ''), (3, 'Thursday, January 7, 9:30 AM to 10:00 AM', 'Before “Dentist”')])
         self.assertTrue(part['picks'])
         self.read(('Board', '2027-01-06T13:00+01:00', 120))
         self.assertEqual(self.part()['rows'][1]['state'], 'Taken since')
@@ -186,6 +186,7 @@ class Parts(test_main_chat.MainChat):
         self.assertEqual(row[:2], ('Meeting with Robin Vale: Tuesday, January 5, 10:00 AM to 10:30 AM', 'prepared'))
         self.assertEqual((step['kind'], step['op'], step['start'], step['end'], step.get('guests')), ('calendar', 'create', '2027-01-05T10:00:00+01:00', '2027-01-05T10:30:00+01:00', None))
         self.assertEqual(self.part()['pick'], 1)
+        self.assertIn('doesn’t tell Robin Vale', seen['lines'][-1]['text'])
         self.assertEqual(self.rows('SELECT count(*) FROM action_jobs'), [(0,)])
         # another one instead: the first to-do goes
         self.act('main_chat_part', id=self.part()['id'], do='pick', rows=[3])
@@ -231,13 +232,14 @@ class Parts(test_main_chat.MainChat):
         self.words('Go with Tuesday', do='pick', rows=[1])
         step = json.loads(self.rows('SELECT next_action FROM suggestions WHERE id=?', self.view()['lines'][-1]['cards'][0])[0][0])
         self.assertEqual(step['guests'], ['robin@vale.example'])
+        self.assertIn('Robin Vale gets an invitation', self.view()['lines'][-1]['text'])
         self.assertEqual(self.rows('SELECT count(*) FROM action_jobs'), [(0,)])
 
     def test_to_dos(self):
         ids = [self.app.new_card({'text': t, 'scope': 'work'})['id'] for t in ('Send the offer', 'Call the printer', 'Book the hall')]
         self.say('What first today?', {'is': 'question', 'answer': 'These three.', 'part': {'kind': 'todos', 'title': 'Today', 'rows': [{'id': i} for i in ids]}})
         part = self.part()
-        self.assertEqual(([r['name'] for r in part['rows']], part['title'], 'picks' in part), (['Send the offer', 'Call the printer', 'Book the hall'], 'Today', False))
+        self.assertEqual(([r['name'] for r in part['rows']], part['name'], 'picks' in part), (['Send the offer', 'Call the printer', 'Book the hall'], 'Today', False))
         self.assertEqual(self.words('Leave out the printer', do='remove', rows=[2])['lines'][-1]['text'], 'Left out Call the printer')
         self.assertEqual(self.rows('SELECT status FROM suggestions WHERE id=?', ids[1]), [('pending',)])  # only off this list
         with self.store.connect() as db:

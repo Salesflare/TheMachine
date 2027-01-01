@@ -29,12 +29,12 @@ It remembers what you said before, so you can just go on. When two to-dos fit, i
 
 This is open to some people while it's tried. Ask "When can I meet Sam next week?", "What should I do first today?" or "Compare those three quotes", and the answer comes with a short list of rows.
 
-- Say or type what to change: "remove the second", "only the mornings", "put the last one first", "put it back". Or press **Change** and use the arrow and the **×**.
+- Say or type what to change: "remove the second", "only the mornings", "put the last one first", "put it back". Or press **Edit** above the rows and use the arrow and the **×**.
 - Each row keeps its number, also when others are gone.
-- Press **Pick**, or say "go with the first". The Machine starts a to-do for it. Nothing is booked, sent or ordered until you say so there.
+- Press **Pick**, or say "go with the first". The Machine starts a to-do for it. Nothing is booked, sent or ordered until you say so there. For a meeting it says whether the other person gets an invitation by email with it.
 - **Undo** takes back the last change, and a pick as long as nothing happened to its to-do.
 
-Free times come from your own calendar. The Machine doesn't see when the other person is free. In Telegram and Slack you get the rows as text, and you change them with words.
+Free times come from your own calendar, in your time zone. The Machine doesn't see when the other person is free. In Telegram and Slack you get the rows as text, and you change them with words.
 
 ## React with an emoji
 
