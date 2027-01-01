@@ -69,11 +69,12 @@ def _name(value):
 
 
 class Looks:
-    def __init__(self, store, sees, search, screen=lambda rows: rows, ahead=None):
+    def __init__(self, store, sees, search, screen=lambda rows: rows, ahead=None, heard=None):
         """search(words, days): the messages the search finds, best first, as Ask's own. screen(rows): the same rows, without what no
         answer may repeat (a bank account that changed, machine/search/changed_accounts.py). ahead(first, last): what the calendars have on days
-        past what is stored (calendar_ahead.Found, and {'not_read': a sentence} when that isn't all)."""
-        self.ahead = ahead
+        past what is stored (calendar_ahead.Found, and {'not_read': a sentence} when that isn't all). heard(since, until, words): what was said
+        aloud, recorded or met about between two times of the owner's: (what the lines are, [(row, line)]) (machine/app/ask_heard.py)."""
+        self.ahead, self.heard = ahead, heard
         self.store, self.sees, self.search, self.screen = store, sees, search, screen
         self.rows, self.records, self.links = {}, {}, []
 
@@ -222,6 +223,15 @@ class Looks:
         before = sorted((r for r in beside if (r['occurred_at'], r['id']) < at), key=lambda r: (r['occurred_at'], r['id']))[-AROUND:]
         after = sorted((r for r in beside if (r['occurred_at'], r['id']) > at), key=lambda r: (r['occurred_at'], r['id']))[:AROUND]
         return [*self.lines(before), self.line(row, LONG), *self.lines(after)]
+
+    def said(self, since, until, words=''):
+        """What was said aloud, recorded or met about between two times, whatever its words."""
+        first, last = sorted(str(t)[:16] for t in (since, until))
+        last = dt.datetime.fromisoformat(last) + dt.timedelta(days=len(last) == 10)  # a day without a time: to its end
+        what, found = self.heard(dt.datetime.fromisoformat(first), last, ' '.join(str(words or '').split())[:200])
+        for row, _ in found:
+            self.rows[row['id']] = row
+        return [what, *(f"[{row['id']}] {line}" for row, line in found)]
 
     def days(self, since, until, written=()):
         """What is on some days: the calendar, what is due, and the messages that name one of them: in digits, or as `written` (the ways one of

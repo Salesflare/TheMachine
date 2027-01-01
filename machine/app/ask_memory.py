@@ -12,7 +12,7 @@ Only what matches the question goes in, and nothing when nothing matches: the pr
   fact about no one, like one about the owner themselves, is still found.
 - records: the person's summary lines of the area in view, a project's stage and next step, an organization's role.
 - meetings: the meeting notes the search found for the question (Ask kept only messages of what it found), or the
-  ones the Graph has that person on.
+  ones the Graph has that person on. For a question about what was said or recorded, all of its time (heard, ask_heard.py).
 - documents: the parts of the area's notes and documents that answer it (machine/search/passages.py).
 - results: the parts of earlier Do it results (machine/search/result_search.py) of to-dos in the area in view, those on its records
   first, each said to be what an AI concluded, not a source or the owner's word.
@@ -38,13 +38,13 @@ from machine.learning import memory_use, private_matters
 from machine.search import passages
 from machine.people import person_summary
 from machine import kinds
-from machine.app import admin as app_admin, ask_owner, ask_todos, retained_facts
+from machine.app import admin as app_admin, ask_heard, ask_owner, ask_todos, retained_facts
 from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
 from machine.store import row_sides
 from machine.store.promise_aside import NOT_ASIDE
 from machine.store.promises import promise_card, promise_state, who_named
 from machine.text import shown_body
-from timeutil import now
+from timeutil import local_tz, now
 
 LOG = logging.getLogger('personal-assistant')
 
@@ -475,8 +475,34 @@ def records(app, about, room):
     return _block(*_lines(found, room, line_of))
 
 
+def heard(app, about, room):
+    """What was said aloud, recorded or met about in the time asked about, or of the question's subject without one (ask_heard.py)."""
+    when, words, tz = about['heard']['when'], about['heard']['words'], local_tz()
+    accounts = [a for a in app.config.get('accounts', []) if a.get('id') in about['accounts']]
+    found, calls, left = ask_heard.conversations(app.store, accounts, about['keep'], when, words, about['hits'], dt.datetime.fromisoformat(now()))
+    part = getattr(app, 'sees_part', False)
+    if part:  # who was there is for that connection's own tools to say
+        found = [{**c, 'people': []} for c in found]
+    about['heard']['found'] = len(found)
+    name = next((s['name'] for s in about['subjects'] if s.get('scoped')), '')
+    head = lambda more: ask_heard.head(found, when, tz, more, calls, name, words, part)
+    room = min(room, ask_heard.CHARS) - len(head(True)) - 20
+    lines, left_out = ask_heard.shown(found, calls, room, tz, words, about['starts'])
+
+    def line_of(n, item):
+        r, text = item
+        tag, title, kind, at = f'M{n}', _data(r['title'])[:160], r['kind'], str(r.get('at') or r.get('occurred_at') or '')[:32]
+        line = f'[{tag}] {text}'
+        note = lambda: memory_use.note('signal', r['id'], line, 'about', source='signal', at=at)
+        return note, tag, line, {'type': 'meeting', 'id': r['id'], 'title': title, 'from': '', 'at': at, 'kind': kind}
+    lines, entries = _lines(lines, room, line_of)
+    return _block([head(left or left_out), *lines], entries)
+
+
 def meetings(app, about, room):
     """The meeting notes the search found for the question, else the newest ones the Graph has its person on."""
+    if about.get('heard') and about['accounts']:
+        return heard(app, about, room)
     accounts, hits = about['accounts'], about['hits']
     if not accounts:
         return _block([], [])
@@ -612,7 +638,8 @@ def read(memory, about, budget):
     parts, entries, used, most = [], {}, len(INTRO) + 1 + (len(ask_owner.HEAD) + 1 if about.get('own') is not None else 0), about['chars']
     for name in about['blocks']:
         try:
-            room = most + (about.get('more') or {}).get(name, 0)
+            own = (about.get('more') or {}).get(name, 0)
+            room = most + own
             text = memory.fit(name, used, budget - room, about, room - used)
         except (sqlite3.Error, ValueError, KeyError, TypeError, json.JSONDecodeError) as error:  # one block never costs the answer
             LOG.warning('ask memory block=%s error=%s', name, type(error).__name__)
@@ -621,6 +648,7 @@ def read(memory, about, budget):
         if text:
             parts.append(text)
             used += len(text) + 1
+            most += min(own, len(text) + 1)  # the others keep the room they had
             entries.update({e['tag']: e for e in text.entries})
     return ('\n'.join([INTRO, *([ask_owner.HEAD] if about.get('own') is not None else []), *parts]), entries) if parts else ('', {})
 

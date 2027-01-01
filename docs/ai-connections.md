@@ -434,6 +434,10 @@ nobody looked in the mail, so it never says that nothing is from them.
 Of the to-dos and promises about who or what is asked, the open ones come first, and two places stay for finished ones
 (`ask_seen._open_first`). To-dos never take the room the promises need (`ask_seen.CHARS`, `TODO_CHARS`).
 
+A question about what was said, recorded or met about in a time gets the notes of that time's meetings (`machine/app/ask_heard.py`), under the
+rules of [Meeting notes](#meeting-notes): never a transcript, nor a recording that fits no meeting. With none left it says there is nothing
+"that this connection may see".
+
 It reads only what this connection may see. `machine/app/ask_seen.py` gives Ask a view of the app (`Seen`) in place of the app, so
 every read goes through it, not only the finished answer:
 

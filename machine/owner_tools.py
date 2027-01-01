@@ -65,7 +65,7 @@ LOOK = {'name': 'look_in_file', 'description': (
     'inputSchema': {'type': 'object', 'properties': {'file': {'type': 'string', 'description': 'Its name.'}, 'words': {'type': 'array', 'items': {'type': 'string'}, 'description':
         "As the file writes them, in the file's own language: a name, a number, the start of a date. In a text also other words for the same. Empty for all rows of a table."}}, 'required': ['file', 'words']}}
 ASK = {'name': 'ask', 'description': (
-    'Answers a question about people, what was said, asked or decided, and when or where something is or was, from their messages, '
+    'Answers a question about people, what was said, asked or decided, also out loud (their recordings, meetings and transcripts, by when they were), and when or where something is or was, from their messages, '
     'meeting notes, promises, open to-dos and Graph together. It knows people by name and by what they are to the owner (my brother, my doctor, our accountant). '
     'The first choice for any such question, also who someone is and what they know about something. Not for a list of their to-dos, nor to change anything.'),
     'inputSchema': {'type': 'object', 'properties': {'question': {'type': 'string', 'description':
@@ -359,7 +359,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
             'Who waits for their answer: the to-dos that are to reply to, answer or confirm something to someone, and no others. ' + 'What waits on others or is older only when they ask for it. Any other long list: how many there are, and the first five.',
         'Their message is their go-ahead: when it is clear what they mean, also from what was said before, change it with the tools at once and say that it is done. '
         'Marking a to-do done needs no second yes here, as they can undo it; any other confirmation a tool asks for stays. Ask back when more than one thing could be meant.',
-        f'Answer in the language of their message. Now is {now:%A} {now:%Y-%m-%d %H:%M} in the owner\'s time zone ({zone}); '
+        f'Answer in the language of their message. Now is {now:%A} {now:%Y-%m-%d %H:%M} in the owner\'s time zone ({zone}); last night is yesterday evening to this morning, and a tool\'s "before" day is left out itself; '
         f'their app language is {locale_prefs.language_of(config)}.',
         *(['', *first[1], 'Your first reply also has these keys: ' + first[0] + '.'] if first and not rounds else []),
         *(['', 'They asked before, oldest first: ' + ' | '.join(before)] if before else []),

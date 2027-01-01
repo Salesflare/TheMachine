@@ -6,10 +6,11 @@ import time
 
 from machine import feature_flags, message_seal, owner_name
 from machine.graph import core as graph
+from machine.app import ask_heard
 from machine.search import ask as search_ask, changed_accounts, embeddings, languages, loop, looks
 from machine.sources.calendar_ahead import is_ahead
 from machine.store import row_sides
-from timeutil import local_tz
+from timeutil import local_tz, now
 
 LOG = logging.getLogger('assistant')
 FLAG = 'ask_further'
@@ -76,8 +77,17 @@ def answer(app, question, area, run, rows, first='', hint='', before=(), later=l
         start, end = (dt.datetime.combine(d, dt.time(), local_tz()) for d in (first, last + dt.timedelta(days=1)))
         found = app.calendar_ahead(start, end, only=(sees or owner_sees(app, area)).accounts)
         return found, app.calendar_past_end(first, (last - first).days + 1, found=found, named=True)
+
+    def heard(since, until, words):
+        """What was said between two times of the owner's: (what the lines are, [(row, its line)])."""
+        when, accounts = (since.replace(tzinfo=local_tz()), until.replace(tzinfo=local_tz())), set(look.sees.accounts)
+        found, calls, left = ask_heard.conversations(app.store, [a for a in app.config.get('accounts', []) if a.get('id') in accounts], lambda rows: screen(look.sees.keep(rows)), when, words,
+                                                     now=dt.datetime.fromisoformat(now()))
+        lines, out = ask_heard.shown(found, calls, loop.LINES_CHARS - 400, local_tz(), words)
+        what = 'Recorded conversations, meetings and calls' if found else 'No recording, meeting notes or transcript'
+        return f"{what} {ask_heard.between(when, local_tz())}" + (' (more than fit here)' if left or out else '') + ':', [(ask_heard.row(c), line) for c, line in lines]
     began = time.monotonic()
-    look = looks.Looks(app.store, sees or owner_sees(app, area), lambda words, days: app.search_ask_rows(words, area, days, pages=False), screen, ahead)
+    look = looks.Looks(app.store, sees or owner_sees(app, area), lambda words, days: app.search_ask_rows(words, area, days, pages=False), screen, ahead, heard)
     got = loop.further(question, run, look, app.search_ask_today(), owner_name.full_name(app.config) or '', first, look.read([r['id'] for r in rows]), before, later,
                        languages.named(languages.of_area(app, (area or 'all', look.sees.accounts, area))), hint)
     LOG.info('ask further looks=%s answered=%s missing=%s left_out=%s seconds=%.1f', len((got or {}).get('steps') or ()), bool((got or {}).get('answer')), bool((got or {}).get('missing')),

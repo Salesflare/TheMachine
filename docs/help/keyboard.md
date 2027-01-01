@@ -44,6 +44,8 @@ An address you haven't connected, it says so: add it in Connections. A mailbox t
 
 Ask about a time the way you'd say it. “What did Sam want for Christmas?” also looks in the weeks before Christmas, and “what time do we leave on Saturday?” also finds a message that names that day and came earlier. When an answer comes from another time than you asked about, it says the date.
 
+Ask what was said out loud, like “what did I discuss last night?” or “summarize my recordings of Tuesday”. It reads your recordings, meeting notes, transcripts and calls of that time, whatever words are in them. A night runs on until the morning. Ask about one conversation and it reads what was really said there. When there is nothing, it says which hours it looked at.
+
 In a chat, the answer often stands a line below the question. So it reads the few messages right around one it finds too.
 
 It also reads what the Machine already keeps on the question: promises (open, or closed in the last 30 days), what it learned, the summary of the person, project or organization you ask about, meeting notes, docs, earlier AI results and open to-dos about it.

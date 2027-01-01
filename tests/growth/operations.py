@@ -141,7 +141,7 @@ def job_change(app):
 def looked(app, at):
     """Where a question goes on (machine/search/looks.py), on a store where every fourth message names a day: the newest ones those
     of the next months, as many on any store."""
-    from machine.app import ask_further
+    from machine.app import ask_further, ask_heard
     from machine.search import looks
     first, there = data.NOW.date(), []
 
@@ -163,7 +163,8 @@ def looked(app, at):
         return run
     return {'look: person': look(lambda x: x.around(at['person'])), 'look: organization': look(lambda x: x.around('org:fennick.example')), 'look: project': look(lambda x: x.around(at['project'])),
             'look: around a message': look(lambda x: x.thread(at['chat'])), 'look: a day': look(lambda x: x.days(first, first)),
-            'look: three months': look(lambda x: x.days(first, first + data.dt.timedelta(days=90), ['3 January']))}
+            'look: three months': look(lambda x: x.days(first, first + data.dt.timedelta(days=90), ['3 January'])),
+            'look: what was said': look(lambda x: ask_heard.conversations(app.store, app.config['accounts'], lambda rows: rows, (data.NOW - data.dt.timedelta(days=1), data.NOW), now=data.NOW))}
 
 
 def drains_counted(app):
