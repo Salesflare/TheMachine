@@ -31,3 +31,14 @@ The wrong one of rounds 2 and 3 came from this test: it stored a Slack message i
 Drafts: 8 to-dos through the real preparation (Terra), 7 of them with something the owner never agreed to. Without what a found to-do is told, 4 of 8 drafts
 agreed to it. With it none did, in both rounds. Where the whole answer is the owner's choice it now asks, with the choices to pick; the run after the pick left a
 finished draft in all 5.
+
+`play.py`: one import of made-up mail on the clock of the real steps, until the first to-do. The clock starts when the first look ended, and the mailbox answers at
+once. Two rounds with the conversations the owner wrote in first; the first to-do was a right one in all six.
+
+| Mails a day | Newest first, 30 days whole | What the owner wrote first |
+|---|---|---|
+| 15 | 5.9 min | 0.8 and 0.9 min |
+| 40 | 15.6 min | 1.8 and 1.8 min |
+| 100 | 38.6 min | 4.2 and 4.2 min |
+
+Before the look back was told that mail came in, and the Graph was asked for a build, it was 32 minutes at 15 a day, most of it waiting.

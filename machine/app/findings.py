@@ -126,7 +126,7 @@ class FindingsApp:
 
     def look_further_early(self, side, state):
         """While the import goes on: what the stretch before gave is checked and shown now, not after a year of messages is in. None when that is over."""
-        over = next((d for d in reversed(look_further.STRETCHES) if d < state['days']), None)
+        over = look_further.STRETCHES[0] if 'seen' in state else next((d for d in reversed(look_further.STRETCHES) if d < state['days']), None)
         if over is None or state.get('began'):
             return None
         with self.store.connect() as db:
@@ -134,8 +134,29 @@ class FindingsApp:
             named, waiting = findings.best(db, look_further.MAKER, 'found'), findings.best(db, look_further.MAKER)
             room = findings.room(db, look_further.MAKER, timeutil.now()) if out < look_further.EARLY.get(over, findings.OPEN_MOST) else 0
         if named and checks < min(look_further.CHECKS, look_further.EARLY_CHECKS * (look_further.STRETCHES.index(over) + 1)):
+            if 'seen' in state and not self.look_further_asked_them(side, state, named[:look_further.EARLY_CHECKS]):
+                return None
             return self.look_further_think(lambda: self.look_further_check(named[0]), 'checked')
         return self.look_further_show(waiting[0]) if waiting and room else None
+
+    def look_further_asked_them(self, side, state, named):
+        """Before the gate judges what came out of the owner's own conversations, while the rest of those days isn't in: whether all their people sent since is
+        here, in another conversation too, and the Graph knows it. It asks the history for it, once (App.history_lead)."""
+        mailboxes, coming = [a['id'] for a in self.finding_sides().get(side, ())], []
+        with self.store.connect() as db:
+            for a in mailboxes:
+                row = history.get(db, a)
+                if row and not row['done_at'] and row['state'].get('lead'):
+                    coming.append(a)
+            if 'asked' not in state:
+                people = findings.addresses_of(db, named, self.store.review_own_addresses(db))
+                db.execute('BEGIN IMMEDIATE')
+                for a in coming if people else ():
+                    findings.set_state(db, look_further.MAKER, 'wants:' + a, json.dumps({'people': people}))
+                state.update(asked=True, here={})
+                self.look_further_put(db, side, state)
+        with self.store.connect() as db:
+            return not any(findings.state(db, look_further.MAKER, 'wants:' + a) for a in coming) and self.look_further_built(db, side, state, 'asked')
 
     def look_further_week(self, side, state):
         """Begins the week's look where the last one stopped, seven days after that one began; `state` is then the new one."""
@@ -169,11 +190,13 @@ class FindingsApp:
     def look_further_put(self, db, side, state):
         findings.set_state(db, look_further.MAKER, 'at:' + side, json.dumps(state))
 
-    def look_further_here(self, db, account, begin):
-        """Whether all of a connection since then is here."""
+    def look_further_here(self, db, account, begin, led=False):
+        """Whether all of a connection since then is here; led: the conversations the owner wrote in."""
         if account['id'] not in {a['id'] for a in self.history_accounts()}:
             return True  # only what came in live, and that is here
         row = history.get(db, account['id'])
+        if led:
+            return bool(row and row['state'].get('lead', {}).get('over'))
         through = (row or {}).get('state', {}).get('through') if account.get('service') == 'imap' else (row or {}).get('oldest')
         if (row and not row['done_at'] and not (through and through <= begin) or not row and history.depth(self.config, account)) and not look_back.whole(db, account['id'], begin):
             return False
@@ -204,6 +227,17 @@ class FindingsApp:
                 self.graph_dirty.set()
         return False
 
+    def look_further_leads(self, accounts, state, days, keep):
+        """{'led': True, and 'left'} where a mailbox brings in the conversations the owner wrote in before the rest of these days: a look at those first."""
+        if 'seen' in state:
+            return {'seen': state['seen']}
+        if not keep.get('early') or days != look_further.STRETCHES[0]:
+            return {}
+        with self.store.connect() as db:
+            rows = {a['id']: history.get(db, a['id']) for a in accounts if a['id'] in keep['known']}
+            led = [i for i, r in rows.items() if r and not r['done_at'] and r['state'].get('lead') is not None and not look_back.whole(db, i, (_moment() - dt.timedelta(days=days)).isoformat())]
+        return {'led': led} if led else {}
+
     def look_further_look(self, side, days, state):
         """One step of plain code over the stretch, in a process of its own; at its end the conversations to read are chosen."""
         now, accounts = _moment(), [a for a in self.finding_sides()[side] if a['id'] in state.get('only', (a['id'],))]
@@ -216,10 +250,13 @@ class FindingsApp:
             if 'known' not in keep:  # the very first one. Somebody whose import goes on gets what is found as it comes in
                 keep = {'known': self.look_further_has(accounts), 'early': self.look_further_importing(accounts)}
             state = {**keep, 'days': days, 'began': now.isoformat(), 'end': state.get('begin') or day(earlier[-1] if earlier else look_further.RECENT_DAYS),
+                     **self.look_further_leads(accounts, state, days, keep),
                      'begin': day(days), 'left': [i for i in self.look_further_has(accounts) if i in keep['known']], 'picked': [], 'until': state.get('until') or day(look_further.RECENT_DAYS)}
+            if state.get('led'):
+                state['left'] = state['led']
         with self.store.connect() as db:
             left = [a for a in accounts if a['id'] in state['left']]
-            account = next((a for a in left if self.look_further_here(db, a, state['begin'])), None)  # a slow import holds up no other
+            account = next((a for a in left if self.look_further_here(db, a, state['begin'], state.get('led'))), None)  # a slow import holds up no other
             if left and not account:
                 return None
             if account and (state.get('early') and not self.look_further_built(db, side, state, account['id']) or not self.look_further_in_graph(db, state['begin'])):
@@ -238,7 +275,8 @@ class FindingsApp:
         state['left'] = [i for i in state['left'] if i in {a['id'] for a in accounts}]  # one that was disconnected meanwhile
         if not state['left']:
             most = max(1, (look_further.WEEK_MOST if days == look_further.WEEK else look_further.MOST[days]) // len(self.finding_sides()))
-            state = self.look_further_next({**state, 'read': look_further.choose(state['picked'], most, len(accounts))})
+            seen = set(state.get('seen') or ())  # read already, among the owner's own conversations
+            state = self.look_further_next({**state, 'read': look_further.choose([p for p in state['picked'] if p[3][-1] not in seen], max(1, most - len(seen)), len(accounts))})
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             self.look_further_put(db, side, state)
@@ -248,6 +286,9 @@ class FindingsApp:
     def look_further_next(state):
         """The state after a stretch: what is still to read stays, and nothing is left to look at once the last one is over."""
         days = state['days']
+        if state.get('led'):  # the same days once more when all of them are in, without what was read now
+            return {**{k: state[k] for k in ('only', 'known', 'early') if k in state}, 'read': state['read'], 'last': state['began'], 'until': state['until'], 'days': days,
+                    'seen': [ids[-1] for _, ids in state['read']]}
         after = [d for d in look_further.STRETCHES if d > days and days != look_further.WEEK]
         kept = {**{k: state[k] for k in ('only', 'known', 'early') if k in state}, 'read': state['read'], 'last': state['began'], 'begin': state['begin'], 'until': state['until']}
         return {**kept, 'days': after[0]} if after else {**kept, 'days': days, 'over': True, **({'done': True} if not state['read'] else {})}

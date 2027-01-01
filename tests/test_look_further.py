@@ -311,6 +311,46 @@ class Whole(Base):
             db.execute("UPDATE graph_state SET built_at='2026-10-19T09:05:00+00:00'")
         self.assertEqual(self.app().look_further_step(), 'shown')
 
+    def test_the_owners_own_conversations_first_and_their_people_before_the_gate(self):
+        """What the owner wrote in is here, the rest of those days is not: read at once, but judged only with all those people sent since."""
+        self.mail('hi', '2026-09-20', 't', sent=True)
+        self.mail('ask', '2026-09-22', 't')
+        self.build()
+        self.importing('2026-10-10T00:00:00+00:00')
+
+        def lead(over):
+            with self.store.connect() as db:
+                db.execute("UPDATE history_backfill SET state=?", (json.dumps({'lead': {'begin': '2026-09-19T09:00:00+00:00', 'over': over}}),))
+
+        def built(at):
+            with self.store.connect() as db:
+                db.execute('UPDATE graph_state SET built_at=?', (at,))
+        self.at('2026-10-19T09:00:00+00:00')
+        lead(False)
+        self.assertIsNone(self.app().look_further_step())  # not in yet
+        lead(True)
+        self.assertIsNone(self.app().look_further_step())  # the Graph doesn't know them yet
+        built('2026-10-19T09:05:00+00:00')
+        self.at('2026-10-19T09:10:00+00:00')
+        self.assertEqual(self.app().look_further_step(), 'read')
+        self.assertEqual((len(self.read), self.judged), (1, []))
+        with self.store.connect() as db:
+            self.assertEqual(json.loads(findings.state(db, look_further.MAKER, 'wants:work'))['people'], ['sam@client.example'])
+        built('2026-10-19T09:15:00+00:00')
+        self.assertIsNone(self.app().look_further_step())  # their mails were not read yet
+        with self.store.connect() as db:
+            findings.set_state(db, look_further.MAKER, 'wants:work', None)
+        self.at('2026-10-19T09:20:00+00:00')
+        self.assertIsNone(self.app().look_further_step())  # and now the Graph has to know those
+        built('2026-10-19T09:25:00+00:00')
+        self.assertEqual(self.app().look_further_step(), 'shown')
+        self.importing('2026-09-18T00:00:00+00:00')  # all of those days: nothing is read twice
+        built('2026-10-19T09:45:00+00:00')
+        self.at('2026-10-19T09:40:00+00:00')
+        for _ in range(4):
+            self.app().look_further_step()
+        self.assertEqual(len(self.read), 1)
+
     def test_a_whole_stretch_gives_it_its_turn_at_once(self):
         self.at('2026-10-19T09:00:00+00:00')
         for before, after, done, due in ((None, '2026-10-01', False, False), ('2026-10-01', '2026-09-18', False, True), ('2026-09-18', '2026-09-01', False, False), ('2026-09-01', None, True, True)):

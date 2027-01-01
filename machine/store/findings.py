@@ -24,11 +24,13 @@ import datetime as dt
 import hashlib
 import json
 import logging
+import re
 import sqlite3
 import uuid
 
 import timeutil
 from machine import todo_states
+from machine.mail_senders import addresses
 from machine.store import thread_rows
 from machine.store.newer_messages import ROWS
 
@@ -406,6 +408,16 @@ def people_of(db, event_ids, most=8):
     return [r[0] for r in db.execute("SELECT n.id FROM graph_nodes n WHERE n.kind='person' AND n.id IN (SELECT node_id FROM graph_events WHERE direct=1 AND event_id IN (SELECT value FROM json_each(?)) "
                                      'UNION SELECT node_id FROM graph_history_events WHERE direct=1 AND event_id IN (SELECT value FROM json_each(?))) ORDER BY n.strength DESC,n.id LIMIT ?',
                                      (asked, asked, most))]
+
+
+def addresses_of(db, finding_ids, own, most=20):
+    """The mail addresses these findings' messages are from and to, without the owner's own."""
+    out = {}
+    for (meta,) in db.execute('SELECT e.metadata FROM json_each(?) f JOIN finding_events x ON x.finding_id=f.value JOIN events e ON e.id=x.event_id ORDER BY f.key,e.occurred_at DESC',
+                              (json.dumps(list(finding_ids)),)):
+        meta = json.loads(meta or '{}')
+        out.update({a.lower(): 1 for key in ('from', 'to') for _, a in addresses(meta.get(key)) if re.fullmatch(r'[^\s{}()"]+@[^\s{}()"]+', a)})
+    return [a for a in out if a not in {str(o).lower() for o in own}][:most]
 
 
 def beside(db, area, finding_id, people, most=8):
