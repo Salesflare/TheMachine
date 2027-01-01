@@ -233,7 +233,7 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
                 if says.endswith('?') and row and row['sure']:
                     continue  # code says it better
                 sure = not says.endswith('?')
-            if not sure and not says.endswith('?'):
+            if not sure and '?' not in says:
                 continue  # said as if it were certain, which it isn't
             if row:
                 covered.add(x['row'])

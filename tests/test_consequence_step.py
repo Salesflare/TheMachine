@@ -105,7 +105,7 @@ class Step(base.Base):
         self.moved(HOTEL)
         note = self.mail('2027-02-15T09:00:00+00:00', 'Dinner', 'Dinner on March 8?')
         self.says({'row': 1, 'says': 'Hotel Alba closes its desk at 22:00. You land at 23:40.'},
-                  {'event': note, 'quote': 'Dinner on March 8?', 'sure': False, 'says': 'Ines asked about dinner that day. Still fine?', 'step': 'Cancel it.'})
+                  {'event': note, 'quote': 'Dinner on March 8?', 'sure': False, 'says': 'Is dinner with Ines still fine? She has no answer yet.', 'step': 'Cancel it.'})
         self.turn(JUST_AFTER)
         row, lines = self.todo()
         self.assertEqual([(x['ask'], x['step']) for x in lines], [(False, 'Ask them.'), (True, '')])
