@@ -2,7 +2,7 @@
 // needed (dashboard_parts.LAZY): starting a conversation loads it first. Everything here runs only while one is open.
 const talkFresh=given=>({state:'start',muted:false,secs:0,before:0,limit:600,warn:540,per_use:false,said:new Set(),posting:Promise.resolve(),queue:[],relay:null,heard:{},responding:false,tell:[],wire:[],pending:new Set(),dropped:new Set(),respFor:{},after:{},prep:new Set(),sent:null,last:null,told:new Set(),lastUser:'',...given});
 async function talkStart(main,first=null,wear=null,here=false,agreed=false){const s=main?null:wear&&first?state.suggestions?.find(x=>x.id===first)||{id:first}:chatOpen();if(talk||!main&&!s||main&&!wear&&!talkOk())return;talkToastClear();micCancel();
- const v=talk=talkFresh({here,agreed,main:!!main,sid:s?.id||null,wear,known:new Set(talkNeeds().map(x=>x.id))});talkPaint();talkSide();talkViewPaint();
+ const v=talk=talkFresh({here,agreed,main:!!main,sid:s?.id||null,wear,known:new Set(talkNeeds().map(x=>x.id))});talkPaint();talkSide();talkViewPaint();if(main&&wear?.say&&state?.main_chat)talkEarlier(v);
  try{v.stream=wear?await wear.mic():(await lazyPart('voice'),await micStream(()=>talk!==v))}
  catch(e){if(talk!==v)return;const d=self.micTrouble?await micTrouble(e):{msg:e.message};if(talk!==v)return;if(!d){talkEnd();return}v.settings=!!d.settings;talkFail(v,d.msg);return}
  if(talk!==v){v.stream.getTracks().forEach(x=>x.stop());return}
@@ -33,7 +33,7 @@ document.addEventListener('click',e=>{const v=talk;if(v?.other&&e.target.closest
 function talkAlive(v){if(Date.now()-(v.aliveAt||0)<1e4)return;v.aliveAt=Date.now();const id=v.id;
  micPost('talk_alive',{id,...(v.wire.length?{sent:v.wire.splice(0)}:{})}).then(r=>{if(r.moved&&talk===v&&v.state!=='error'){const why=t('Talk went on somewhere else.');if(v.wear)talkFail(v,why);else{talkEnd();toast(why)}}else if(r.closed&&talk===v)gptClosed(v);else if(r.gone&&v.id===id&&v.state==='live')talkLost(v)}).catch(()=>{})}
 // The voice's own setup: this page's instructions and tools (never the Gateway's agent), and what the owner says written down
-function talkReady(v){if(talk!==v)return;v.state='live';v.t0=Date.now()-v.before;v.day=talkDay();if(!v.wear){talkWake(v);talkMedia(v)}
+function talkReady(v){if(talk!==v)return;v.state='live';v.liveAt=Date.now();v.t0=v.liveAt-v.before;if(v.liveAt-v.lostAt<2e3)v.liveAt=0;v.day=talkDay();if(!v.wear){talkWake(v);talkMedia(v)}
  if(v.gpt){v.bye=()=>gptBye(v);v.tick=setInterval(()=>{gptTick(v);talkTick(v)},250);v.ear=setInterval(()=>gptHear(v),60);if(v.from)gptBackAt(v);talkPaint();return}
  const s=m=>v.dc.send(JSON.stringify({type:'session.update',session:{type:'realtime',...m}}));
  s({instructions:v.instructions,tools:v.tools,tool_choice:'auto',audio:{input:{transcription:v.transcription||{model:'gpt-4o-mini-transcribe'},...(v.noise?{noise_reduction:v.noise}:{}),...(v.turn?{turn_detection:v.turn}:{})},output:{...(v.voice?{voice:v.voice}:{}),...(v.speed?{speed:v.speed}:{})}}});
@@ -330,6 +330,9 @@ function talkDoing(v,name,args){talkStep(v,name,args);if(v.wear&&(v.doing||'')!=
 function talkToWatch(v,role,text){if(!v.wear?.say)return;talkDoing(v,'');
  if(role==='assistant'&&talkAsking(v)){v.wear.say({did:'read'});text=text.match(/[^.!?…。！？]*[?？][^\p{L}]*$/u)?.[0]?.trim()||'';if(!text)return}
  v.wear.say({mine:role!=='assistant',...(role==='typed'?{typed:true}:{}),text})}
+// The end of Chat stands above it there, wherever it was said: read once, as it starts. The key (e and the line's number) says to the
+// watch that a line is from before; the phone's app hands keys on as they are, an older one too.
+async function talkEarlier(v){try{const r=await sharePost('main_chat_view',{});if(talk===v)for(const l of r.lines.filter(l=>l.who!=='event'&&l.text).slice(-8))v.wear.say({k:'e'+l.id,mine:l.who==='owner',text:talkPlain(l.text).trim().replace(/^([^]{399})[^]{2,}/,'$1…')})}catch{}}  // Talk goes on without them
 // Typed on the watch's keyboard: the voice answers it aloud. While a question waits for a spoken yes it isn't passed on
 // (the voice once said a typed yes was sent, when nothing was): the watch says to say yes aloud. It is kept as typed,
 // which the Machine never judges as a yes (talk_live.ROLES).
@@ -345,10 +348,10 @@ async function talkTyped(v,said,most=300){const text=String(said||'').replace(/\
 const talkNoDash=text=>String(text||'').replace(/\s*\u2014\s*|\s+\u2013\s+/g,', ').replace(/,\s*([.,!?])/g,'$1').replace(/^,\s*/,'');
 function talkLine(v,role,text,item,span,mark){text=talkNoDash(String(text||'').trim());  // spoken style: no dashes, either side
  const key=role+':'+(item||text),own=span?'':crypto.randomUUID();if(!text||v.said.has(key))return;v.said.add(key);
- v.posting=Promise.all([v.posting,micPost('talk_line',{id:v.id,role,text,...(span?{from:span.from,to:span.to,turn:span.turn.from}:{key:own}),...(mark?{sound:true}:{})}).catch(()=>{})]);  // kept before the Machine judges an answer
+ v.posting=Promise.all([v.posting,micPost('talk_line',{id:v.id,role,text,...(span?{from:span.from,to:span.to,turn:span.turn.from,at:self.mcNow?.(span.turn.at)}:{key:own}),...(mark?{sound:true}:{})}).catch(()=>{})]);  // kept before the Machine judges an answer
  if(!span)talkToWatch(v,role,text);
  (v.recent||=[]).push((role==='assistant'?'Talk: ':'Owner: ')+text.slice(0,300));v.recent=v.recent.slice(-8);
- if(v.main&&!span){talkLog.push({role:role==='assistant'?role:'user',text,ident:`talk-${v.id}-${own}`,at:new Date().toISOString()});talkViewPaint()}
+ if(v.main&&!span){talkLog.push({role:role==='assistant'?role:'user',text,ident:`talk-${v.id}-${own}`,at:Date.now()});talkViewPaint()}
  if(chat&&chatOpen()?.id===v.sid){const items=chat.items||[],kind=role==='assistant'?'reply':'you',turn=span?.turn,same=turn&&items.find(i=>i.turn===turn);
   chat={...chat,items:same?items.map(i=>i===same?{...i,text:turn.text}:i):[...items,{kind,text:turn?.text||text,via:'live',at:Date.now(),turn}]};paintChat();chatToEnd()}}
 // Before anything that changes something: the owner's latest words must be words. A noise dropped after their last line,

@@ -5,14 +5,14 @@ import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The robot's short poses in a live talk (moodPose, dashboard/todos-moods.js; robot_moods): thumbs up when the owner's yes was taken and the step still waits,
-// a wrench when a to-do they asked for starts, a check when what they asked for is finished. Each comes from what happened, ends by itself, and never shows for
+// a wrench while a to-do they asked for does something (never while it looks something up or thinks, or once the talk is about another one), a check when what they asked for is finished. Each comes from what happened, ends by itself, and never shows for
 // what failed, was stopped or was canceled; listening and speaking go before it, and nothing else on the page moves. Made-up data. SHOT_DIR=<folder> saves pictures.
 const raw=await dashboardPage(process.env.PAGE),ID='d0d0d0d0d0d0d0d0',SCOPE='a1'.repeat(16),SHOTS=process.env.SHOT_DIR;
 const step={kind:'email',label:'Send email',to:['dana@example.com'],to_name:'Dana Reed',from:'pat@acme.example',account_id:'work',subject:'Offsite',body:'Hi Dana,\n\nThursday works.',revision:'r1'};
 const fresh=()=>({id:ID,title:'Book the room for the offsite',body:'Twelve people, on Thursday.',status:'pending',preparation_status:'',scope:'work',created_at:new Date(Date.now()-6e4).toISOString(),event_ids:[1],next_actions:[]});
 const LINES=[['owner','Is the room for the offsite booked?'],['machine','Not yet. There is a to-do for it: twelve people, on Thursday.'],['owner','Go ahead and book it.']].map(([who,text],i)=>({id:i+1,ident:'line-'+i,at:new Date(Date.now()-6e4+i*9000).toISOString(),who,via:'voice',text}));
-let flag,codex,card,asked,refuse,answer,sent,undone,turn;
-const reset=()=>{flag=true;codex=false;card=fresh();asked=[];refuse=false;answer={status:'queued',sent:[{suggestion_id:ID,approval_id:'voice:1',to:'Dana',kind:'email'}],undo_ms:3000};sent={state:'sending'};undone=0;turn={}};
+let flag,codex,card,asked,steps,refuse,answer,sent,undone,turn;
+const reset=()=>{flag=true;codex=false;card=fresh();asked=[];steps=[];refuse=false;answer={status:'queued',sent:[{suggestion_id:ID,approval_id:'voice:1',to:'Dana',kind:'email'}],undo_ms:3000};sent={state:'sending'};undone=0;turn={}};
 const did={main_chat_view:()=>({lines:LINES,older:false,todos:{},thinking:false,working:null,mark:'m'}),talk_status:()=>({ready:true}),
  talk_start:()=>({id:'feedfeedfeed0001',gpt:codex,codex,voice:'cedar',per_use:false,limit:1800,warn:1740,tools:[],main:true,languages:['en'],notes:{say:'Tell them: {}'},instructions:'x'}),talk_offer:()=>({sdp:'v=0\r\nanswer\r\n'}),
  talk_ask_send:()=>({question:'Send this to Dana?',revision:'r1'}),talk_send:()=>answer,talk_undo:()=>{undone++;return {ok:true}},talk_tool:a=>({output:a.name==='send_status'?sent:{}}),talk_turn:()=>turn,
@@ -21,6 +21,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(raw.replace('__CSRF__','').replaceAll('__UI_VERSION__','v1').replace('__BASE__','/').replace('__CACHE_SCOPE__',SCOPE));return}
  if(url.pathname==='/api/session'){res.end(JSON.stringify({csrf:'c'.repeat(64),cache_scope:SCOPE}));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({main_chat:true,talk_ready:true,robot_at_work:true,...(flag?{robot_moods:true}:{}),first_name:'Pat',suggestions:[card],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
+ if(url.pathname==='/api/progress'){res.end(JSON.stringify({status:'running',steps}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}');try{res.end(JSON.stringify(await did[r.action]?.(r.args||{})||{ok:true}))}catch(e){res.statusCode=400;res.end(JSON.stringify({error:e.message}))}return}
  if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){asked.push(url.pathname);try{const f=await readFile(brandFile(url.pathname==='/brand/avatar.png'?'/brand/app-icon-192.png':url.pathname));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
  res.end('{}')});
@@ -46,6 +47,8 @@ const talkIn=async(more={},set=()=>{})=>{reset();set();const context=await brows
  const t={page,context,seen:()=>page.evaluate(()=>__seen.map(x=>x[0])),clear:()=>page.evaluate(()=>{__seen.length=0}),
   say:type=>page.evaluate(type=>__say({type}),type),
   calls:(name,args={})=>page.evaluate(([name,a])=>__say({type:'response.function_call_arguments.done',name,call_id:'c',arguments:JSON.stringify(a)}),[name,args]),
+  // Do it, and the voice has said that it is on it
+  doIt:async()=>{await t.calls('do_it',{id:ID});await page.waitForFunction(()=>talk.begun?.size===1);await page.evaluate(()=>talkStep(talk,''))},
   // the to-do as the Machine has it now
   todo:async x=>{Object.assign(card,x);await page.evaluate(()=>refresh())},
   shows:(x,ms=6000)=>page.waitForFunction(x=>document.querySelector('.mood-robot').dataset.now===x,POSE[x]||x,{timeout:ms}).catch(async()=>assert.fail(`no ${x}: ${await t.seen()}`)),
@@ -67,10 +70,16 @@ try{
  for(const colorScheme of SHOTS?['light','dark']:['light']){const t=await talkIn({colorScheme}),{page}=t;await focus(t);
   const places=()=>page.evaluate(()=>['.mood-talk','.mood-robot','.talk','.talk-step','.chat-compose','.talk-keys','.chat-box','#mc-log'].map(q=>{const r=document.querySelector('#main-chat '+q).getBoundingClientRect();return [q,r.x,r.y,r.width,r.height].join()}).join('\n')),
    words=()=>page.evaluate(()=>document.querySelector('#main-chat').innerText.replace(/\s+/g,' ')),was=await places();
-  await t.calls('do_it',{id:ID});await page.waitForFunction(()=>talk.pose?.is==='on');assert.ok(!(await t.seen()).includes(POSE.on),'asked for, but nothing runs yet');
-  await t.todo(RUNS);await t.shows('on');assert.equal(await places(),was,'on it moves nothing');await t.shot('on-it-'+colorScheme);
-  await t.over('on');const on=await t.long('on');assert.ok(on>=2200&&on<4000,`on it for ${on} ms`);await page.evaluate(()=>talkStep(talk,''));await page.waitForFunction(()=>document.querySelector('.mood-robot').dataset.now.startsWith('work-'),null,{timeout:6000});
+  await t.calls('do_it',{id:ID});await page.waitForFunction(()=>talk.begun?.size);assert.ok(!(await t.seen()).includes(POSE.on),'asked for, but nothing runs yet');
+  await t.todo(RUNS);await page.evaluate(()=>talkStep(talk,''));await t.shows('on');assert.equal(await places(),was,'on it moves nothing');
+  // He and the pill say the same: a look-up, something it does, thinking; and an answer to them goes first
+  const says=async(title,look,does,pose)=>{steps=[{title,look,...(does?{does:true}:{})}];await page.waitForFunction(title=>document.querySelector('.talk-step.on .ts-band')?.lastChild.textContent===title,title,{timeout:9000});await page.waitForFunction(p=>document.querySelector('.mood-robot').dataset.now.startsWith(p),pose,{timeout:5000});assert.equal(await places(),was,title+' moves nothing')};
+  await says('Reading the messages','read',false,'work-read');await t.shot('reading-'+colorScheme);await says('Thinking','think',false,'work-think');await says('Working on the page','type',true,'mood-did0');const since=await page.evaluate(()=>Date.now());await page.waitForFunction(since=>Date.now()-since>3200,since);
+  assert.equal(await page.evaluate(()=>document.querySelector('.mood-robot').dataset.now),POSE.on,'for as long as it does it');await t.shot('on-it-'+colorScheme);
+  await page.evaluate(()=>talkStep(talk,{title:'Thinking…',look:'think'}));await page.waitForFunction(()=>document.querySelector('.ts-band').lastChild.textContent==='Thinking…'&&document.querySelector('.mood-robot').dataset.now.startsWith('work-think'));await t.shot('thinking-'+colorScheme);
+  assert.ok(await page.evaluate(()=>document.querySelector('.mood-robot').dataset.now.startsWith('work-think')));await page.evaluate(()=>talkStep(talk,''));await t.shows('on');
   await t.clear();await t.todo(DONE);await page.evaluate(()=>talkStep(talk,''));await t.shows('done');assert.equal(await places(),was,'done moves nothing');const said=await words();await t.shot('done-'+colorScheme);
+  if(SHOTS){await page.evaluate(async()=>{await lazyPart('whatsnew');const d=document.createElement('div');d.id='art';d.className='wn-art';d.style.cssText='position:fixed;inset:0;z-index:99;background:var(--surface);display:grid;place-items:center';document.body.append(d);setHTML(d,html`<div id="whats-new"><div class="wn-arts"><div class="wn-art on" style="width:352px"><svg viewBox="0 0 440 180">${raw(WN_ART.moods())}</svg></div></div></div>`)});await t.shot('art-'+colorScheme);await page.evaluate(()=>document.querySelector('#art').remove())}
   await t.over('done');const done=await t.long('done');assert.ok(done>=1700&&done<3500,`done for ${done} ms`);await t.settled();assert.equal(await words(),said,'no words of its own');
   await t.looked();assert.equal((await t.seen()).filter(x=>x===POSE.done).length,1);await t.context.close()}
 
@@ -78,14 +87,17 @@ try{
  {const t=await talkIn();await focus(t);const ends={error:{status:'accepted',preparation_status:'blocked',preparation_error:'no_result',preparation_reason:'The page didn’t load.'},stopped:{status:'accepted',preparation_status:'blocked',preparation_error:'stopped'},
    canceled:{status:'pending',preparation_status:'cancelled',outcome:JSON.stringify({state:'done'})},asks:{status:'prepared',preparation_status:'done',outcome:JSON.stringify({state:'needs_you',needs:'Which room?'})},draft:{...DONE,next_actions:[step]},
    answered:{...DONE,outcome:JSON.stringify({state:'answered'})},closed:{...DONE,status:'rejected'}};
-  for(const [why,x] of Object.entries(ends)){card=fresh();await t.todo({});await t.calls('do_it',{id:ID});await t.page.waitForFunction(()=>talk.begun?.size===1);await t.todo(RUNS);await t.shows('on');await t.clear();
+  for(const [why,x] of Object.entries(ends)){card=fresh();await t.todo({});await t.doIt();await t.todo(RUNS);await t.shows('on');await t.clear();
    await t.todo(x);await t.page.waitForFunction(()=>!talk.begun.size);await t.never(why,'done','on')}
   // It couldn't start
   card=fresh();await t.todo({});refuse=true;await t.page.evaluate(()=>{talk.pose=null});await t.clear();await t.calls('do_it',{id:ID});await t.never('refused','on','done','yes');
   // Nor marked done when that was refused
   await t.calls('todo_action',{id:ID,action:'mark_done'});await t.never('not marked','done');refuse=false;
   // One that ran already wasn't started by this
-  await t.todo(RUNS);await t.clear();await t.calls('do_it',{id:ID});await t.never('ran already','on');await t.context.close()}
+  await t.todo(RUNS);await t.clear();await t.calls('do_it',{id:ID});await t.never('ran already','on');
+  // The talk goes on about another to-do: its run is no longer here, until they talk about it again
+  card=fresh();steps=[{title:'Working on the page',look:'type',does:true}];await t.todo({});await t.doIt();await t.todo(RUNS);await t.shows('on');
+  await t.page.evaluate(()=>{talk.sid='e1'.repeat(8)});await t.over('on');await t.page.waitForFunction(()=>!document.querySelector('.talk-step.on'));await t.clear();await t.never('not by itself','on');await t.page.evaluate(id=>{talk.sid=id},ID);await t.shows('on');await t.todo(DONE);await t.shows('done');await t.context.close()}
 
  // Something that is finished at once; and taken back, no check
  {const t=await talkIn();await focus(t);await t.calls('todo_action',{id:ID,action:'rename',title:'Book the big room'});await t.shows('done');await t.over('done');await t.settled();
@@ -115,7 +127,7 @@ try{
  {const t=await talkIn({},()=>{codex=true});let at=1000;const speak=async x=>{turn=x;at+=5000;await t.page.evaluate(at=>{__say({type:'input_transcript.added',start_ms:at,end_ms:at+400,item:{type:'x',text:'Do that one please.'}});__say({type:'delegation.created',item:{type:'delegation'}})},at);await t.page.waitForFunction(()=>talk.turnsLeft>0);await t.page.waitForFunction(()=>!talk.turnsLeft,null,{timeout:9000})};
   await speak({say:'I marked it done.',did:true});await t.shows('done');await t.over('done');await t.settled();await t.clear();
   await speak({say:'Nothing changed.'});await t.never('only an answer','done','on','yes');
-  Object.assign(card,RUNS);await speak({say:'On it',sid:ID,follow:[ID]});await t.shows('on');await t.over('on');await t.clear();await t.todo(DONE);await t.shows('done');await t.context.close()}
+  Object.assign(card,RUNS);await speak({say:'On it',sid:ID,follow:[ID]});await t.shows('on');await t.clear();await t.todo(DONE);await t.shows('done');await t.context.close()}
 
  // Reduced motion: one still, and it ends too
  {const t=await talkIn({reducedMotion:'reduce'});await t.calls('create_todo',{title:'Buy name tags'});await t.shows('done');await t.page.evaluate(()=>talkStep(talk,''));await t.over('done');

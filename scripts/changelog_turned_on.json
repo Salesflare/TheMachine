@@ -2,6 +2,16 @@
  "turned_on": [
   {
    "date": "2027-01-01",
+   "flag": "robot_moods",
+   "who": "everyone",
+   "line": "The robot shows what’s going on: in Talk he listens, speaks, picks up his wrench and shows a check when it’s done, and on a to-do he asks when I need you",
+   "refs": [
+    "o3970"
+   ],
+   "help": "talk-live"
+  },
+  {
+   "date": "2027-01-01",
    "flag": "voice_codex",
    "who": "own-computer",
    "line": "On your own computer, talk out loud in Chat on the ChatGPT plan you already pay for, with nothing to pay per minute",

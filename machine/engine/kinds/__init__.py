@@ -144,7 +144,7 @@ KINDS = {kind.name: kind for kind in (
     # A new connector, asked for on a hosted Machine's Connectors page (machine/app/connector_builds.py)
     Kind('connector', 'agent:main:assistant-review-connector-', ('code_read', 'code_find', 'code_write', 'code_edit', 'add_texts', 'check', 'connector_result', 'web_search', 'web_fetch'),
          CONNECTOR_WRITER, ('docs/submitting-a-connector.md', 'docs/adding-a-source.md'), seconds=3600, rounds=90, last=CONNECTOR_LAST, fold=CONNECTOR_FOLD,
-         ends_with=('connector_result',), must_end=CONNECTOR_OPEN, tokens=(5_000_000, 7_000_000), skills=False,
+         ends_with=('connector_result',), must_end=CONNECTOR_OPEN, tokens=(1_200_000, 1_600_000), skills=False,
          cut_off='The Machine started again during this step, so it may or may not be done. Look at how the file is now, then do it again if needed.'),
     # A question with its whole context in it (once.py): no session, no gate, one call, never folded
     Kind('once', '', (), 'Current model identity: {ref}. If asked what model you are, answer with this value for the current run.', rounds=1, last='', fold=''),

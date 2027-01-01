@@ -40,6 +40,8 @@ The watch matches these in its own language. Tap a to-do in the answer to open i
 
 Tap **Talk** on the main screen or the **Talk** tile, or ask the long-press assistant something else, to start the same Talk as in [Chat](main-chat.md#talk-with-it).
 
+The last lines of Chat stand above it in a quieter look, also what you wrote in the app, Slack or Telegram: turn the crown to read them. They're read as Talk starts, so what comes in elsewhere during a Talk shows the next time. When Talk ends, the words stay until you close it. A Talk about one to-do starts without them.
+
 It goes through **For you** one by one, reads and changes drafts, snoozes, marks done, adds to-dos, looks up people, projects, meetings and promises, remembers earlier talks, and supports "do it" and "report a bug". See [Talk live](talk-live.md#on-your-watch).
 
 When another app opens The Machine, Talk waits for your tap on **Talk**.
@@ -47,6 +49,8 @@ When another app opens The Machine, Talk waits for your tap on **Talk**.
 Open any to-do on the watch and tap **Talk** to talk about that to-do alone (up to 10 minutes; Talk about everything lasts up to 30 minutes, with a last-minute countdown).
 
 Audio uses the watch mic and speaker, or connected Bluetooth earbuds when present, streaming through your paired Android phone. Talk over it to interrupt. The watch mic is on only while **Live** and unmuted, and audio is never stored. An ongoing activity keeps Talk going with the screen off, and saying goodbye ends it.
+
+The robot shows whose turn it is: he listens while you speak, speaks when The Machine answers and reads while it looks something up.
 
 If the link to your phone drops for a moment, or the voice service ends the call, the watch shows **Reconnecting…** and picks the same Talk back up. If a draft was waiting for your OK when the call ended, it opens on the watch with its **Send** button. If Talk is already open on your computer, the watch offers **End it and start here**.
 

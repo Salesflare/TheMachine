@@ -354,7 +354,7 @@ private fun TalkRow(line: TalkLine, w: Int) {
             Row(
                 Modifier.widthIn(max = (w * 0.74f).dp)
                     .clip(RoundedCornerShape(15.dp))
-                    .background(if (line.mine) Color(0xFF3B4831) else WearColors.Surface)
+                    .background(if (line.earlier) (if (line.mine) Color(0xFF1F261B) else Color(0xFF131618)) else if (line.mine) Color(0xFF3B4831) else WearColors.Surface)
                     .padding(horizontal = 11.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -362,7 +362,7 @@ private fun TalkRow(line: TalkLine, w: Int) {
                     Icon(painterResource(R.drawable.ic_keyboard), contentDescription = stringResource(R.string.talk_typed), tint = WearColors.Primary, modifier = Modifier.size(13.dp))
                     Spacer(Modifier.width(5.dp))
                 }
-                Text(line.text, color = WearColors.OnSurface, fontSize = 14.sp, lineHeight = 18.sp)
+                Text(line.text, color = if (line.earlier) WearColors.OnSurfaceDim else WearColors.OnSurface, fontSize = 14.sp, lineHeight = 18.sp)
             }
         }
         is TalkLine.Did -> didText(line)?.let { (icon, text) ->

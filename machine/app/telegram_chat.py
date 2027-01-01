@@ -267,7 +267,7 @@ def turn(app, key, text, given, files, reply, nod):
     if found.get('problem'):
         return found['problem']
     if 'work' in found:
-        return carry_out(app, key, text, given, files, found['work'])
+        return carry_out(app, key, text, given, files, found['work'], title=found.get('title', ''), ask=found.get('ask', ''))
     if found.get('go'):
         return carry_out(app, key, text, given, files, {'id': found['go']}, go=True)
     if not found.get('answer'):
@@ -297,9 +297,9 @@ def card_of(db, before, reply):
     return dict(row) if row and row['status'] not in todo_states.CLOSED else None
 
 
-def carry_out(app, key, text, given, files, card, go=False):
+def carry_out(app, key, text, given, files, card, go=False, **said):
     """New to-do and Do it, or the owner's next words in the chat of the to-do under way. go: Do it on a to-do that is there already."""
-    sid, held = owner_turn.start(app, 'telegram', key, text, attached(files, given), card, go)
+    sid, held = owner_turn.start(app, 'telegram', key, text, attached(files, given), card, go, **said)
     if not sid:
         return i18n.t('This to-do is gone.')
     finish(app, key, owner_turn.under_way(held), sid)
