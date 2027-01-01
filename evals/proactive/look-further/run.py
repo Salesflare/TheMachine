@@ -28,6 +28,7 @@ import timeutil  # noqa: E402
 NOW = dt.datetime(2026, 12, 15, 8, tzinfo=dt.timezone.utc)
 PRICE = {'gpt-6-luna': (0.10, 0.50), 'gpt-6.1-terra': (1.00, 5.00)}  # dollars per million tokens, in and out, list price
 ME = 'U0ROBIN0001'
+DESK_ME = '501'  # the owner in the support inbox
 GOOD = ('right', 'conflict')
 
 
@@ -67,7 +68,9 @@ def accounts(cases):
             {'id': 'p', 'service': 'gmail', 'boundary': 'personal', 'scope': 'personal', 'email': cases.HOME},
             {'id': 'sl', 'service': 'slack', 'boundary': 'work:Lintworks', 'scope': 'work', 'user_id': ME},
             {'id': 'li', 'service': 'linkedin', 'boundary': 'work:Lintworks', 'scope': 'work'},
-            {'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal', 'scope': 'personal'}]
+            {'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal', 'scope': 'personal'},
+            {'id': 'ww', 'service': 'whatsapp', 'boundary': 'work:Lintworks', 'scope': 'work'},
+            {'id': 'ic', 'service': 'intercom', 'boundary': 'work:Lintworks', 'scope': 'work', 'workspace_id': 'x1', 'admin_id': DESK_ME}]
 
 
 def events(cases):
@@ -79,11 +82,17 @@ def events(cases):
         name = who.split(' <')[0]
         mine = by == 'me'
         base = {'source_id': key, 'occurred_at': when, 'title': '', 'body': text, 'deleted': False}
-        if channel == 'mail':
+        if channel in ('mail', 'notice'):
             own = cases.WORK if side == 'work' else cases.HOME
             me = f'{cases.OWNER} <{own}>'
             return {**base, 'account_id': 'w' if side == 'work' else 'p', 'kind': 'gmail.message', 'title': subject,
-                    'metadata': {'from': me if mine else who, 'to': who if mine else me, 'thread_id': thread, 'labels': ['SENT'] if mine else ['INBOX'], 'message-id': f'<{key}@x>'}}
+                    'metadata': {'from': me if mine else who, 'to': who if mine else me, 'thread_id': thread, 'labels': ['SENT'] if mine else ['INBOX'], 'message-id': f'<{key}@x>', **({'precedence': 'bulk'} if channel == 'notice' else {}), **({'in-reply-to': '<earlier@x>'} if n and not mine else {})}}
+        if channel == 'channel':  # a word to everybody, outside any thread
+            return {**base, 'account_id': 'sl', 'kind': 'slack.message', 'metadata': {'channel_id': 'C0' + subject.upper(), 'channel_name': subject, 'conversation_type': 'channel', 'user_id': ME if mine else 'U0TEAM',
+                                                                                      'sender_display': name, 'message_ts': f'{dt.datetime.fromisoformat(when).timestamp():.6f}'}}
+        if channel == 'group':
+            return {**base, 'account_id': 'wa', 'kind': 'whatsapp.message', 'metadata': {'chat_id': f'{abs(hash(subject)) % 10**9}@g.us', 'chat_kind': 'group', 'chat_name': subject, 'from': cases.OWNER if mine else name,
+                                                                                         'sender_name': name, 'from_me': mine, 'message_id': key}}
         number = numbers.setdefault(name, len(numbers) + 1)
         if channel == 'slack':
             return {**base, 'account_id': 'sl', 'kind': 'slack.message',
@@ -91,20 +100,39 @@ def events(cases):
                                  'message_ts': f'{dt.datetime.fromisoformat(when).timestamp():.6f}'}}
         if channel == 'linkedin':
             return {**base, 'account_id': 'li', 'kind': 'linkedin.message', 'metadata': {'conversation_id': f'li-{number}', 'chat_name': name, 'from': cases.OWNER if mine else name, 'from_me': mine}}
-        return {**base, 'account_id': 'wa', 'kind': 'whatsapp.message',
+        return {**base, 'account_id': 'ww' if channel == 'whatsapp-work' else 'wa', 'kind': 'whatsapp.message',
                 'metadata': {'chat_id': f'3247000{number:04}@s.whatsapp.net', 'chat_name': name, 'from': cases.OWNER if mine else name, 'sender_name': name, 'from_me': mine, 'message_id': key}}
+
+    def desk(cid, who, subject, said, taken=None, closed=False):
+        """A support conversation: one row, as connectors/intercom.py stores it."""
+        name, address = who.rstrip('>').split(' <')
+        at = [int((NOW - dt.timedelta(days=d) + dt.timedelta(minutes=n)).timestamp()) for n, (d, *_) in enumerate(said)]
+        parts = [f'{s} · {cases.OWNER if by == "me" else name} · comment: {text}' for s, (_, by, text) in zip(at, said)]
+        theirs, mine = ([s for s, (_, by, _) in zip(at, said) if (by == 'me') is own] for own in (False, True))
+        last = 'admin' if said[-1][1] == 'me' else 'user'
+        return {'account_id': 'ic', 'source_id': f'{cid}:0', 'kind': 'intercom.conversation', 'occurred_at': dt.datetime.fromtimestamp(at[-1], dt.timezone.utc).isoformat(), 'title': subject,
+                'body': '\n'.join([said[0][2], *parts[1:]]), 'deleted': False,
+                'metadata': {'conversation_id': cid, 'state': 'closed' if closed else 'open', 'from': address, 'from_name': name, 'contact_email': address, 'contact_name': name, 'created_at': at[0], 'updated_at': at[-1],
+                             'admin_assignee_id': '777' if taken else None, 'assignee_name': taken, 'assignee_email': 'colleague@team.example' if taken else None, 'admin_emails': {}, 'last_author_type': last,
+                             'last_admin_id': DESK_ME if last == 'admin' else '', 'customer_at': theirs[-1] if theirs else None, 'team_reply': {'at': mine[-1], 'admin_id': DESK_ME, 'name': cases.OWNER} if mine else None,
+                             'team_closed': {'at': at[-1] + 60, 'admin_id': '777', 'name': 'A colleague'} if closed else None, 'author_roles': {name: 'customer', cases.OWNER: 'team'},
+                             'delivered_as': 'customer_initiated', 'parts_returned': len(said), 'parts_reported': len(said)}}
 
     out = []
     for cid, _, side, channel, _, who, subject, said, more in cases.CASES:
+        if channel == 'intercom':
+            out.append((cid, desk(cid, who, subject, said, more.get('taken'), more.get('closed', False))))
+            said = ()
         cc = ', '.join(f'Member {n} <member{n}@group.example>' for n in range(more.get('group', 0)))
         for n, (day, by, text) in enumerate(said):
             out.append((cid, one(cid, f'{cid}:{n}', side, channel, who, subject, 't-' + cid, day, by, text, n)))
             if cc:
                 out[-1][1]['metadata']['cc'] = cc
-        out[-1][1]['metadata']['attachments'] = [{'name': f} for f in more.get('files', ())]
+        if said:
+            out[-1][1]['metadata']['attachments'] = [{'name': f} for f in more.get('files', ())]
         for n, (day, by, text, *other) in enumerate(more.get('before', ())):
             out.append((cid + ':before', one(cid, f'{cid}:b{n}', side, channel, other[0] if other else who, 'Re: earlier', f't-{cid}-b', day, by, text, n)))
-        for m, (where, title, talk, *other) in enumerate(more.get('since', ())):
+        for m, (where, title, talk, *other) in enumerate((*more.get('since', ()), *more.get('beside', ()))):
             for n, (day, by, text) in enumerate(talk):
                 out.append((cid + ':since', one(cid, f'{cid}:s{m}.{n}', side, where, other[0] if other and other[0] else who, title, f't-{cid}-s{m}', day, by, text, n)))
                 out[-1][1]['metadata']['attachments'] = [{'name': f} for f in (other[1] if other[1:] else ())]
@@ -112,7 +140,7 @@ def events(cases):
 
 
 class Machine:
-    def __init__(self, path, cases):
+    def __init__(self, path, cases, crowd=None):
         import machine.main as main
         from machine import steps_apart
         from machine.graph import core as graph, doubles
@@ -122,6 +150,7 @@ class Machine:
         store = self.store = main.Store(path)
         store.accounts, store.owner_user_ids = self.accounts, {ME}
         found, numbers = events(cases)
+        found += crowd or []
         for a in self.accounts:
             rows = [{**e, 'account_id': a['id']} for _, e in found if e['account_id'] == a['id']]
             store.commit_page(a['id'], None, rows, record_sync=False, history=True)
@@ -147,10 +176,12 @@ class Machine:
                     with store.connect() as db:
                         doubles.merge_people(db, first, other, 'owner', NOW.isoformat())
         with store.connect() as db:
-            self.case_of = {db.execute('SELECT id FROM events WHERE source_id=?', (e['source_id'],)).fetchone()[0]: cid for cid, e in found}
+            at = dict(db.execute('SELECT source_id,id FROM events').fetchall())
+            self.case_of = {at[e['source_id']]: cid for cid, e in found}
         self.app = app = object.__new__(main.App)
         app.store, app.fleet = store, None
         app.config = {'accounts': self.accounts, 'owner_name': cases.OWNER, 'openclaw_config': '/nowhere'}
+        store.config = app.config
         app.look_further_waits, app.background_pause = lambda: False, lambda **_: None
 
         def finder(of, name, *given):  # its child process is no matter of this eval, and the fence lets none start
@@ -178,8 +209,13 @@ class Machine:
             for f in db.execute('SELECT * FROM findings ORDER BY found_at').fetchall():
                 ids = [r[0] for r in db.execute('SELECT event_id FROM finding_events WHERE finding_id=?', (f['id'],))]
                 text = json.loads(f['text'] or '{}')
-                cid = self.case_of[db.execute('SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC LIMIT 1', (json.dumps(ids),)).fetchone()[0]] if ids else f['id']
-                out[cid] = {'state': f['state'], 'reason': f['reason'], 'value': f['value'], 'todo': f['suggestion_id'],
+                mine = [self.case_of.get(i) for i in sorted(ids, reverse=True)]
+                cid = next((c for c in mine if c and ':' not in c), None) or next((c.split(':')[0] for c in mine if c), None) or f'crowd-{f["id"]}'
+                if cid in out and out[cid]['state'] in ('waiting', 'shown'):
+                    if f['state'] not in ('waiting', 'shown'):
+                        continue
+                    cid += ':twice'
+                out[cid] = {'state': f['state'], 'ids': {self.case_of.get(i) for i in ids}, 'reason': f['reason'], 'value': f['value'], 'todo': f['suggestion_id'],
                             **{k: text.get(k) for k in ('title', 'why', 'step', 'line')}}
         return out
 
@@ -196,18 +232,20 @@ def grade(cases, results, read, named):
         good = what in GOOD
         words = ' '.join(str(r[k] or '') for k in ('title', 'why', 'step', 'line')) if r else ''
         wrong = [w for w in more.get('never', ()) if r and w in f"{r['title']} {r['step']} {r['line']}"]  # "after you disputed the 64" is right
+        half = passed and more.get('both') and cid + ':since' not in r['ids']
+        total['half right'] += bool(half)
         missing = passed and more.get('open') and more['open'].replace('.', '') not in words.replace(',', '').replace('.', '')
         total[f'{what} {"passed" if passed else "left out"}'] += 1
         total[f"with the caps: {'right' if good else 'wrong'} to-dos"] += bool(r and r['state'] == 'shown')
         total['wrong fact'] += bool(passed and wrong)
         total['open point not named'] += bool(missing)
-        mark = 'ok ' if passed == good and not (passed and (wrong or missing)) else 'BAD'
+        mark = 'ok ' if passed == good and not (passed and (wrong or missing or half)) else 'BAD'
         where = 'passed' if passed else f"gate: {r['reason'] or r['state']}" if r else 'code on the reader' if cid in named else 'reader' if cid in read else 'finder'
         if good:
             total['right'] += 1
             lost[('no room' if r['state'] == 'waiting' else 'shown') if passed else where if not r else 'second judge' if r['reason'] in SECOND else 'code on the words' if r['reason'] in ('words', 'made_up_day') else 'first judge'] += 1
         lines.append(f'{mark} {cid:22} {channel:8} {language} {where}' + (f"\n      {r['title']}\n      {r['why']}\n      {r['step']}" if passed else '')
-                     + (f'\n      WRONG FACT {wrong}' if passed and wrong else '') + ('\n      OPEN POINT NOT NAMED' if missing else ''))
+                     + (f'\n      WRONG FACT {wrong}' if passed and wrong else '') + ('\n      OPEN POINT NOT NAMED' if missing else '') + ('\n      HALF: the other conversation is not in its evidence' if half else ''))
     for cid, r in results.items():  # a finding from what was said before or since: nothing planted there
         if r['state'] in ('waiting', 'shown'):
             total['unplanted passed'] += 1
@@ -231,6 +269,7 @@ def main():
     p.add_argument('--spend', type=float, default=0.5)
     p.add_argument('--cases', default=str(HERE / 'cases.py'))
     p.add_argument('--out')
+    p.add_argument('--crowd', type=int, help='a made-up year of other messages around them, from this seed (year.py)')
     a = p.parse_args()
     spec = importlib.util.spec_from_file_location('cases', a.cases)
     cases = importlib.util.module_from_spec(spec)
@@ -247,7 +286,10 @@ def main():
         return asked(a.judge, text)
     with tempfile.TemporaryDirectory() as temp:
         began = time.monotonic()
-        m = Machine(Path(temp) / 'eval.sqlite', cases)
+        import random
+
+        import year
+        m = Machine(Path(temp) / 'eval.sqlite', cases, year.year(cases, random.Random(a.crowd)) if a.crowd else None)
         did = m.go(read, judge)
         took = time.monotonic() - began
         shown = {cid for i, cid in m.case_of.items() if any(f'\nE{i} |' in t for t in seen)}

@@ -443,6 +443,12 @@ def best(db, maker=None, state='waiting'):
                                      'sure DESC,newest_at DESC,id', (maker, soon, state))]
 
 
+def part_of_another(db, finding_id):
+    """Whether one of its messages already belongs to another matter that waits or is shown."""
+    return bool(db.execute("SELECT 1 FROM finding_events x JOIN finding_events y ON y.event_id=x.event_id JOIN findings f ON f.id=y.finding_id JOIN findings own ON own.id=x.finding_id "
+                           "WHERE x.finding_id=? AND f.id<>own.id AND f.maker=own.maker AND f.state IN ('waiting','shown') LIMIT 1", (finding_id,)).fetchone())
+
+
 def people_of(db, event_ids, most=8):
     """The graph people these messages are directly with, the closest first."""
     asked = json.dumps(list(event_ids))

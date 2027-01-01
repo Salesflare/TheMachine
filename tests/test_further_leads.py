@@ -8,7 +8,7 @@ from unittest import mock
 import test_look_further as base
 from machine.admin import papers
 from machine.projects import stall, success
-from machine.routines import further_leads, look_further, subscriptions, what_changed
+from machine.routines import further_leads, look_further, subscriptions
 from machine.store import findings
 
 OWNER = base.OWNER
@@ -88,18 +88,6 @@ class Leads(base.Base):
             self.leads(begin='2026-09-19T00:00:00+00:00')
             asked.assert_not_called()
 
-    def test_a_message_out_of_the_archive_beside_an_older_one(self):
-        self.mail('old', '2026-02-01', 'a', title='Warehouse lease', body='The warehouse lease costs 900 a month and starts in spring.')
-        self.mail('new', '2026-08-01', 'b', title='Warehouse lease', body='The warehouse lease is canceled, the owner sold the building yesterday.', who='lena@estate.example')
-        self.build()
-        with self.store.connect() as db:
-            db.execute("UPDATE events SET side='work'")  # which the app sets by itself (machine/store/row_sides.py)
-            own = {'owner@example.com'}
-            self.assertEqual(what_changed.pairs(db, ['work'], 'work', own, set(), dt.datetime.fromisoformat(base.END))[1], [])  # its own weekly look: live messages only
-        found = [f for f in self.leads() if f[4] == 'changed']
-        self.assertEqual([f[3] for f in found], [[self.id('old'), self.id('new')]])
-        self.assertEqual([f for f in self.leads(side='personal')], [])
-
     def answer(self, lead, rows, **said):
         a = {'reason': 'changed', 'message': f"E{rows[0][0]['id']}", 'quote': 'charged you €12.00', 'due': None, 'value': 2, **said}
         return look_further.answers(json.dumps({'C1': a}), [rows], base.TODAY, (), leads={1: lead} if lead else None)
@@ -109,8 +97,8 @@ class Leads(base.Base):
             self.contract(name, '2026-09-09')
         with self.store.connect() as db:
             rows = [(dict(r), json.loads(r['metadata'])) for r in db.execute('SELECT * FROM events ORDER BY id')]
-            self.assertEqual(self.answer(None, rows), [])
-            self.assertEqual(self.answer('project', rows), [])
+            self.assertEqual(self.answer(None, rows[:1]), [])
+            self.assertEqual(self.answer('project', rows[:1]), [])
             self.assertEqual(self.answer('twice', rows), [])  # without the other one
             found = self.answer('twice', rows, **{'with': f"E{rows[1][0]['id']}"})[0][1]
             fid = look_further.keep(db, 'work', rows, found)

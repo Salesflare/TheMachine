@@ -1,0 +1,92 @@
+"""What stands beside a conversation in the owner's other ones: with the same people, or about the same name, amount or number, on any channel, a
+channel's or a group's news too. The look back (machine/routines/look_further.py) gives it to its reader, and the gate to its judges: a matter is often
+in two places, and what ends or changes it in a third. Plain code, reads only, one area only."""
+from __future__ import annotations
+
+import datetime as dt
+import itertools
+import json
+import re
+
+from machine.routines import opportunities, what_changed
+from machine.store import findings
+from machine.store.newer_messages import NEWER_KINDS
+
+KINDS = (*NEWER_KINDS, 'intercom.conversation')
+DAYS = 60                # before the conversation's first message; after it, everything
+PEOPLE, WORDS = 3, 3     # conversations of each of the two
+TERMS, HITS, COMMON = 12, 60, 150  # a word in more messages than that tells nothing
+RARE = 12                # and one in so few tells much by itself
+FIELDS = 'id,account_id,kind,occurred_at,title,body,metadata,side'
+NUMBER = re.compile(r'\b\d[\d.,-]{2,}\d\b|[€$£]\s?\d+|\b\d{2,}\s?(?:€|euros?|EUR|USD)\b')
+NAMED = re.compile(r'(?<![.!?:\n]\s)(?<!^)\b[^\W\d_a-z][^\W\d_]{3,}', re.M)  # a name inside a sentence
+WITH_THEM = (f'SELECT {FIELDS} FROM (SELECT event_id,at FROM graph_events WHERE direct=1 AND node_id IN (SELECT value FROM json_each(:people)) AND at>:since UNION '
+             'SELECT event_id,at FROM graph_history_events WHERE direct=1 AND node_id IN (SELECT value FROM json_each(:people)) AND at>:since ORDER BY 2 DESC LIMIT 120) g '
+             'CROSS JOIN events e ON e.id=g.event_id WHERE +e.deleted=0 AND (e.side IS NULL OR e.side=:area) AND +e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY g.at DESC')
+SAME_NAME = ("SELECT o.id FROM graph_nodes n JOIN graph_nodes o ON o.name=n.name COLLATE NOCASE WHERE n.id IN (SELECT value FROM json_each(?)) AND instr(n.name,' ') AND o.kind='person' LIMIT 12")
+SEEN = 'SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)'
+ABOUT = (f'SELECT {FIELDS} FROM (SELECT rowid AS r,rank FROM event_search WHERE event_search MATCH :match ORDER BY rank LIMIT 300) s CROSS JOIN events e ON e.id=s.r '
+         'WHERE e.deleted=0 AND e.occurred_at>:since AND (e.side IS NULL OR e.side=:area) AND e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY s.rank LIMIT :most')
+
+
+def place(event, meta):
+    """The conversation of a message: its mail thread, its channel thread or chat; a word to a whole channel stands by itself."""
+    if event['kind'] == 'gmail.message':
+        return event['account_id'], meta.get('thread_id') or event['id']
+    if event['kind'] == 'slack.message' and not str(meta.get('channel_id') or '').startswith('D'):
+        return event['account_id'], meta.get('channel_id'), meta.get('thread_ts') or meta.get('ts') or event['id']
+    return event['account_id'], meta.get('chat_id') or meta.get('conversation_id') or meta.get('channel_id') or event['id']
+
+
+def _told(text):
+    """(its telling words, the names and numbers among them)."""
+    marked = {w.casefold() for w in NAMED.findall(text)} - set(opportunities.MONTHS) | {re.sub(r'\D', '', n) for n in NUMBER.findall(text)} - {''}
+    words = {w for w in opportunities.WORD.findall(text.casefold()) if not w.isdigit() and w not in opportunities.STOP and opportunities.terms(w) and w not in opportunities.MONTHS}
+    return words | marked, marked
+
+
+def _query(db, words, marked):
+    """({a word that tells it from others: in how many messages it is}, a search for any two of the rarest together, or a long rare one alone).
+    A word nobody else wrote, or everybody, tells nothing."""
+    seen = {w: db.execute(SEEN, (what_changed.phrase(db, w), COMMON + 1)).fetchone()[0] for w in sorted(words, key=lambda w: (w not in marked, -len(w), w))[:40]}
+    telling = sorted((w for w, n in seen.items() if 1 < n <= COMMON), key=lambda w: (seen[w], w))
+    alone = [what_changed.phrase(db, w) for w in telling[:TERMS] if seen[w] <= RARE and len(w) > 7]
+    return {w: seen[w] for w in telling}, ' OR '.join([*alone, *('(' + ' AND '.join(what_changed.phrase(db, w) for w in pair) + ')' for pair in itertools.combinations(telling[:TERMS], 2))])
+
+
+def _shared(words, here):
+    """Which of the words are there, a longer form of one too."""
+    return [w for w in words if w in here or len(w) > 4 and any(h.startswith(w[:max(5, len(w) - 2)]) for h in here)]
+
+
+def find(db, area, events, text_of):
+    """[(message, metadata)], oldest first: of each other conversation the one that says most about it. events: one conversation's messages, as rows with
+    `metadata`. text_of(event): all a message says."""
+    metas = [json.loads(e['metadata'] or '{}') for e in events]
+    own, ids = {place(e, m) for e, m in zip(events, metas)}, {e['id'] for e in events}
+    since = (dt.datetime.fromisoformat(events[0]['occurred_at']) - dt.timedelta(days=DAYS)).isoformat()
+    given = {'since': since, 'area': area, 'kinds': json.dumps(KINDS)}
+    text = '\n'.join(text_of(e) for e in events[-3:])
+    (words, query), days = _query(db, *_told(text)), opportunities.dates_in(text)
+    out = {}
+
+    def take(rows, most, enough):
+        there = {}
+        for e in rows:
+            m = json.loads(e['metadata'] or '{}')
+            at = place(e, m)
+            if e['id'] in ids or at in own or at in out or m.get('list_unsubscribe') or m.get('list_id'):
+                continue
+            there_too = _shared(words, _told(text_of(e))[0])
+            score = len(there_too) + bool(days & opportunities.dates_in(text_of(e)))
+            if score >= enough - any(words[w] <= RARE for w in there_too) and (at not in there or score > there[at][0]):
+                there[at] = (score, dict(e), m)
+        for at in sorted(there, key=lambda k: (-there[k][0], -there[k][1]['id']))[:most]:
+            out[at] = there[at][1:]
+    people = findings.people_of(db, list(ids), 3)
+    if people:
+        people = sorted({*people, *(r[0] for r in db.execute(SAME_NAME, (json.dumps(people),)))})  # the same full name on another channel
+        take(db.execute(WITH_THEM, {**given, 'people': json.dumps(people)}).fetchall(), PEOPLE, 0)
+    if query:
+        take(db.execute(ABOUT, {**given, 'match': query, 'most': HITS}).fetchall(), WORDS, 3)
+    return sorted(out.values(), key=lambda x: (x[0]['occurred_at'], x[0]['id']))

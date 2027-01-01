@@ -170,19 +170,18 @@ def excluded(db, area):
     return set().union(*history_notes.removed_events(db, notes).values())
 
 
-def pairs(db, accounts, area, own, slack, current, since=None):
+def pairs(db, accounts, area, own, slack, current):
     """Two shared terms before judging. Even the first pass starts at a live message, never the archive. accounts: the
-    connection ids read; each gives at most SEEDS new conversations, so a busy channel never crowds out the others.
-    since: the look back's (machine/routines/further_leads.py), whose newer message is one between then and `current`, also out of the archive."""
-    blocked, archive = excluded(db, area), since is not None
-    since = since or (current - dt.timedelta(days=RECENT)).isoformat()
+    connection ids read; each gives at most SEEDS new conversations, so a busy channel never crowds out the others."""
+    blocked = excluded(db, area)
+    since = (current - dt.timedelta(days=RECENT)).isoformat()
     until = (current - dt.timedelta(days=dots.WINDOW_DAYS)).isoformat()
     kinds, ids = json.dumps(KINDS), json.dumps(sorted(accounts))
     found, matched = {}, []
     for account in accounts:
-        rows = db.execute(f"SELECT {FIELDS} FROM events WHERE account_id=? AND deleted=0 AND (history=0 OR ?) AND side=? "
+        rows = db.execute(f"SELECT {FIELDS} FROM events WHERE account_id=? AND deleted=0 AND history=0 AND side=? "
                           "AND kind IN (SELECT value FROM json_each(?)) AND occurred_at BETWEEN ? AND ? ORDER BY occurred_at DESC LIMIT ?",
-                          (account, archive, area, kinds, since, current.isoformat(), SEEDS * 4)).fetchall()
+                          (account, area, kinds, since, current.isoformat(), SEEDS * 4)).fetchall()
         convs = set()
         for row in rows:
             if len(convs) >= SEEDS:
@@ -200,8 +199,7 @@ def pairs(db, accounts, area, own, slack, current, since=None):
             hits = db.execute(f"SELECT {FIELDS},s.rank FROM events JOIN (SELECT rowid AS r,rank FROM event_search WHERE event_search MATCH ? "
                               "ORDER BY rank LIMIT 200) s ON events.id=s.r WHERE account_id IN (SELECT value FROM json_each(?)) AND side=? "
                               "AND kind IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at<? ORDER BY s.rank LIMIT 12",
-                              (query, ids, area, kinds, until if not archive else
-                               (dt.datetime.fromisoformat(row['occurred_at']) - dt.timedelta(days=dots.WINDOW_DAYS)).isoformat())).fetchall()
+                              (query, ids, area, kinds, until)).fetchall()
             stems = set(dots.terms(' '.join(terms)))
             for hit in hits:
                 old = thread(db, hit, area, own, slack)

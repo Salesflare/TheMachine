@@ -13,11 +13,12 @@ from machine import abilities, kinds, locale_prefs, steps_apart
 from machine.admin import cost, pace
 from machine.app.promise_checks import activity_since
 from machine.graph import core as graph
-from machine.routines import finding_gate, finding_run, look_further, subscriptions, unused
+from machine.routines import beside as beside_it, finding_gate, finding_run, look_further, subscriptions, unused
 from machine.sources import browser_history
 from machine.sources.calendar import company_domains
 from machine.sources.slack import slack_named
 from machine.store import events as event_store, findings, first_look, graph_history, history, look_back
+from machine.store.review import intercom_admin_ids
 from machine.todos import refunds
 from machine.work_or_personal import account_side
 import timeutil
@@ -264,7 +265,7 @@ class FindingsApp:
                 return None
             if account and (state.get('early') and not self.look_further_built(db, side, state, account['id']) or not self.look_further_in_graph(db, state['begin'])):
                 return None
-            owner = {'addresses': sorted(self.store.review_own_addresses(db)), 'slack': sorted(self.store.owner_user_ids or ())}
+            owner = {'addresses': sorted(self.store.review_own_addresses(db)), 'slack': sorted(self.store.owner_user_ids or ()), 'desk': sorted(intercom_admin_ids(self.config.get('accounts') or ()))}
         if account:
             found = steps_apart.finder(self.store, look_further.FLAG, account['id'], side, state['begin'], state['end'], state.get('before'), owner, now.date().isoformat())
             if found is None:
@@ -282,7 +283,7 @@ class FindingsApp:
             if kept is None:
                 return None
             state['picked'] = [*state['picked'], *kept['picked']]
-            most = max(1, (look_further.WEEK_MOST if days == look_further.WEEK else look_further.MOST[days]) // len(self.finding_sides()))
+            most = look_further.WEEK_MOST if days == look_further.WEEK else look_further.MOST[days]
             seen = set(state.get('seen') or ())  # read already, among the owner's own conversations
             state = self.look_further_next({**state, 'read': look_further.choose([p for p in state['picked'] if p[3][-1] not in seen], max(1, most - len(seen)), len(accounts))})
         with self.store.connect() as db:
@@ -346,17 +347,19 @@ class FindingsApp:
                 (json.dumps([i for _, ids, *_ in group for i in ids]),))}
         whole = [(found, lead[0] if lead else None) for _, ids, *lead in group if (found := [rows[i] for i in ids if i in rows])]
         talks, leads = [t for t, _ in whole], {n: lead for n, (_, lead) in enumerate(whole, 1) if lead}
-        today, named = _moment().date(), []
+        today, named, beside = _moment().date(), [], {}
         if talks:
-            owner = {'addresses': addresses, 'slack': set(owner_ids)}
+            owner = {'addresses': addresses, 'slack': set(owner_ids), 'desk': intercom_admin_ids(self.config.get('accounts') or ())}
             groups = {n for n, t in enumerate(talks, 1) if n not in leads and look_further.said_to_many(*t[-1], owner)}
             with self.store.connect() as db:  # a Slack member by name, never by id
                 named_talks = [[(e, json.loads(e['metadata'] or '{}')) for e in slack_named(db, [e for e, _ in t])] for t in talks]
-            text = look_further.ask(named_talks, today, lambda e: look_further.own(e, owner), groups, leads)
+                beside = {n: [(e, json.loads(e['metadata'] or '{}')) for e in slack_named(db, [e for e, _ in found])]
+                          for n, t in enumerate(talks, 1) if (found := beside_it.find(db, side, [e for e, _ in t], finding_gate.all_of))}
+            text = look_further.ask(named_talks, today, lambda e: look_further.own(e, owner), groups, leads, beside)
             said, _, why = finding_gate.turn(self, text, model, thinking, reading=True)
             if why:
                 return False
-            named = look_further.answers(said, talks, today, groups, lambda e: look_further.own(e, owner), leads)
+            named = look_further.answers(said, talks, today, groups, lambda e: look_further.own(e, owner), leads, beside)
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             tries = state.get('tries', 0) + 1
@@ -459,6 +462,11 @@ class FindingsApp:
         return self.look_further_think(lambda: self.look_further_check(finding), 'checked') if stale else 'passed'
 
     def look_further_check(self, finding):
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if findings.part_of_another(db, finding):  # the other half of a matter that passed
+                findings.looked(db, finding, False, reason='has_todo')
+                return True
         out = finding_gate.passes(self, finding)
         further = out['reason'] not in ('purse', 'waits', 'model', 'moved')
         if further:
