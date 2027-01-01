@@ -62,7 +62,7 @@ from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
 from machine.sources import browser_history, groups, slack_emoji
-from machine.store import event_counts, message_delivery, open_drafts, own_cards
+from machine.store import event_counts, findings, message_delivery, open_drafts, own_cards
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -1158,11 +1158,12 @@ class ViewsStore(ConversationStore):
         stamp = now()
         gaps = gap_note.Lines(db, [a.get('service', 'gmail') for a in getattr(self, 'accounts', None) or []],
                               lambda e: own_message(e, self.owner_user_ids), stamp)
+        found = findings.made(db, [c['id'] for c in cards])
         for suggestion in cards:
             if suggestion['status'] in gap_note.OPEN_STATUSES and suggestion.get('people'):
                 try:  # one short line on what isn't known about them, only where it helps (gap_note.card_gap)
                     gap = gaps.of(suggestion['people'])
-                    if gap:
+                    if gap and (suggestion['id'] not in found or gap.get('unsynced')):  # a found one says itself how long it was quiet
                         suggestion['gap'] = gap
                 except (sqlite3.Error, ValueError, TypeError, KeyError):
                     pass

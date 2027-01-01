@@ -32,7 +32,7 @@ from machine.mail_senders import recipients, to_people
 from machine.app import message_reads, start_message
 from machine.shared_graph.private import with_fleet
 from machine.sources import browser_history
-from machine.store import browsing_refs
+from machine.store import browsing_refs, findings
 from machine.store.decisions import owner_area_open
 from machine.store.review import local_when
 from machine.text import clamp, encoded
@@ -142,6 +142,12 @@ def thread_chars(db, ids):
     return chars if chars > READ_ALL else 0
 
 
+FOUND = """The Machine found this in older messages; the owner has not asked for it and may not remember it. So the draft agrees to nothing for them:
+- No yes to a price, a date, a time, a condition or an offer, and no promise, unless the owner's own messages, facts or note to you give it. That it seems likely, small or usual is not enough, and this goes before giving the more likely answer.
+- What the other side asked and the owner never answered stays open in the draft: leave it out, or ask about it. Times free in the owner's calendar may be proposed as a question, never confirmed.
+- Name what is open in the note to the owner, with the amount or the day ("They asked €120; the draft does not answer that")."""
+
+
 def source_ids(db, row):
     """A to-do's own messages as its brief lists them: its event ids, never the owner's browsing (browsing_refs.kept)."""
     try:
@@ -181,7 +187,7 @@ def review_brief(db, suggestion_id):
     if len(text) > BRIEF_CHARS:
         text = text[:BRIEF_CHARS].rsplit('\n', 1)[0]
     return ('\n\nWhat the review found when it made this to-do (no need to look it up again):\n' + text + '\n' + (READ_BUDGET_LONG.format(chars=f'{long:,}') if (long := thread_chars(db, own)) else READ_BUDGET)
-            + ('\n' + WEB_FIND if web else ''))
+            + ('\n' + WEB_FIND if web else '') + ('\n' + FOUND if findings.made(db, [suggestion_id]) else ''))
 
 
 def inline_accounts(config, row):

@@ -54,6 +54,34 @@ class Off(unittest.TestCase):
             self.assertTrue(callable(getattr(machine_main.App, name)), name)
 
 
+class OnTheTodo(Base):
+    def test_only_a_to_do_made_from_a_finding_is_told_to_agree_to_nothing(self):
+        from machine.app import prep_reads
+        with self.store.connect() as db:
+            event = self.message(db, 1)
+        with self.store.connect() as db:
+            ids = [self.store.suggest(f'k{n}', f'Answer {n}', 'They asked', [event], _db=db, match=False)['id'] for n in range(2)]
+            self.finding(db, 'f', 'shown', event)
+            db.execute("UPDATE findings SET suggestion_id=?,shown_at=? WHERE id='f'", (ids[0], AT))
+        with self.store.connect() as db:
+            self.assertEqual(findings.made(db, ids), {ids[0]})
+            self.assertEqual([prep_reads.FOUND in prep_reads.review_brief(db, i) for i in ids], [True, False])
+            db.execute("UPDATE findings SET shown_at=NULL")  # it only joined a to-do that was there
+            self.assertEqual(findings.made(db, ids), set())
+
+    def test_it_says_itself_how_long_it_was_quiet(self):
+        from machine.todos import gap_note
+        for unsynced, kept in (([], {'other'}), (['WhatsApp'], {'found', 'other'})):
+            cards = [{'id': i, 'status': 'prepared', 'people': [{'id': 'p'}]} for i in ('found', 'other')]
+            lines = mock.Mock()
+            lines.of.return_value = {'days': 38, 'channel': 'email', 'unsynced': unsynced}
+            with self.subTest(unsynced=unsynced), self.store.connect() as db, mock.patch.object(gap_note, 'Lines', return_value=lines), \
+                    mock.patch.object(findings, 'made', return_value={'found'}), mock.patch('machine.store.views.recurring.annotate'), \
+                    mock.patch('machine.store.views.still_needed.annotate'):
+                self.store._card_clock(db, cards)
+            self.assertEqual({c['id'] for c in cards if 'gap' in c}, kept)
+
+
 class Deleting(Base):
     def test_a_message_that_goes_takes_what_rested_on_it(self):
         for how in ('UPDATE events SET deleted=1 WHERE id=?', 'DELETE FROM events WHERE id=?'):

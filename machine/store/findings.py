@@ -442,6 +442,12 @@ def _of(db, suggestion_id):
     return db.execute("SELECT * FROM findings WHERE suggestion_id=? ORDER BY found_at DESC LIMIT 1", (suggestion_id,)).fetchone()
 
 
+def made(db, suggestion_ids):
+    """Which of these to-dos `show` made: their own words say what was last said and when, and nobody asked the owner yet."""
+    return {r[0] for r in db.execute('SELECT suggestion_id FROM findings WHERE shown_at IS NOT NULL AND suggestion_id IN (SELECT value FROM json_each(?))',
+                                     (json.dumps(list(suggestion_ids)),))}
+
+
 def parts(db, suggestion_id):
     """[{'id', 'n', 'text', 'sure', 'state'}] in their order, [] for a to-do without. Keep the id, never the place: a new look can change it."""
     return [{**dict(r), 'text': json.loads(r['text'] or 'null')} for r in db.execute(
