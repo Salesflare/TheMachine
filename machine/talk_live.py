@@ -308,7 +308,7 @@ MAIN_TOOLS = [
          'sent_by': {'type': 'string', 'enum': ['owner', 'others']},
          'after': {'type': 'string', 'description': 'From this day on, YYYY-MM-DD.'},
          'before': {'type': 'string', 'description': 'Before this day, YYYY-MM-DD.'},
-         'channel': {'type': 'string', 'description': 'Only this channel: email, slack, whatsapp, telegram, signal, linkedin, intercom or x.'},
+         'channel': {'type': 'string', 'description': 'Only this channel: email, slack, whatsapp, telegram, signal, linkedin, intercom, teams, imessage or x.'},
          'same_conversation_as': {'type': 'string', 'description': 'A message’s id, event:…: only its conversation.'},
          'words': {'type': 'string', 'description': 'Words that must all be in them.'},
          'order': {'type': 'string', 'enum': ['newest', 'oldest']}},
@@ -369,17 +369,27 @@ NOTHING_NOTE = ('Nothing came back. Tell the owner plainly what you searched (se
                 'Don’t guess why (syncing, indexing, a display mismatch, a connection): offer to look another way instead.')
 # Talk's tools the Machine answers itself (talk_tool, main conversation only), read-only but for routines; machine_status and ask_machine are
 # the dashboard's own. recall is only here: earlier conversations can't be cut to one to-do's area (knowledge.recall)
-def main_tools(private=False):
-    """MAIN_TOOLS; private: with the owner's private matters in `recall`, only for what they ask about themselves (machine/learning/private_matters.py)."""
+# With all_data: a question one search doesn't answer, over everything The Machine keeps (machine/app/ai_ask.py)
+ASK = {'type': 'function', 'name': 'ask', 'description': (
+    'Answers one whole question from everything the owner keeps here together: messages, meetings and recordings, promises, notes and documents, tasks, what they bought and pay for, the pages and searches of '
+    'their own browser, and their chats with other AIs (ChatGPT, Claude, Codex). The choice for what they bought, pay or looked up, what they asked another AI, and whatever search, calendar or recall '
+    'didn’t find. It takes 5 to 15 seconds: say one short line first, like "Let me look". Not for the to-dos, nor to change anything.'),
+    'parameters': {'type': 'object', 'properties': {'question': {'type': 'string', 'description': 'Their question in their own words and language, complete by itself.'}},
+                   'required': ['question'], 'additionalProperties': False}}
+
+
+def main_tools(private=False, ask=False):
+    """MAIN_TOOLS; ask: with ASK. private: with the owner's private matters in `recall`, only for what they ask about themselves (machine/learning/private_matters.py)."""
+    tools = [*MAIN_TOOLS, ASK] if ask else MAIN_TOOLS
     if not private:
-        return MAIN_TOOLS
+        return tools
     asks = {'type': 'array', 'items': {'type': 'string', 'enum': ['health', 'money', 'faith', 'love']}, 'description': (
         'Only when they ask in so many words about their own or their closest family’s health, money, faith or love life: which. Never for work, for a message or a draft '
         'to someone, or because it might play a part.')}
-    return [t if t['name'] != 'recall' else {**t, 'parameters': {**t['parameters'], 'properties': {**t['parameters']['properties'], 'private': asks}}} for t in MAIN_TOOLS]
+    return [t if t['name'] != 'recall' else {**t, 'parameters': {**t['parameters'], 'properties': {**t['parameters']['properties'], 'private': asks}}} for t in tools]
 
 
-MACHINE_TOOLS = ('search', 'open_record', 'calendar', 'recall', 'read_around', 'filter_messages', 'routines')
+MACHINE_TOOLS = ('search', 'open_record', 'calendar', 'recall', 'read_around', 'filter_messages', 'routines', 'ask')
 # What the tools answer the voice (in English, for the model; the owner never sees these)
 ASK_NOTE = ('The chat is on it. Say one short line, like "Looking that up", and go on with the conversation; don’t check '
             'on it or say you will. When the chat is done, its answer comes to you as a message. Nothing goes to anyone '

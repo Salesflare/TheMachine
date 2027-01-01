@@ -659,7 +659,7 @@ PREPARING_OTHER = 'Working on it'
 PREPARING_CONNECTED = 'Checking a connected app'  # a tool of an app the owner connected (named <app>__<tool>), service_lookup or owner_notes
 PREPARING_TOOLS = {'read': 'Reading a file', 'write': 'Writing notes', 'edit': 'Writing notes', 'web_search': 'Searching the web',
                    'web_fetch': 'Reading a web page', 'memory_search': 'Searching memory', 'memory_get': 'Searching memory',
-                   'service_lookup': PREPARING_CONNECTED, 'owner_notes': PREPARING_CONNECTED,
+                   'service_lookup': PREPARING_CONNECTED, 'owner_notes': PREPARING_CONNECTED, 'own_records': 'Searching memory',
                    'pdf': 'Reading the PDF', 'view_image': 'Looking at a picture',
                    'image': 'Looking at a picture',
                    # waiting on its own earlier step, reading its own instructions, finding a tool

@@ -85,6 +85,7 @@ from machine.experiments.app import ExperimentsApp
 from machine.app.imessage import ImessageApp
 from machine.app.try_next import TryNextApp
 from machine.app.obsidian import ObsidianApp
+from machine.app.own_records import OwnRecordsApp
 from machine.app.page_watch import PageWatchApp
 from machine.app.message_reads import MessageReadsApp
 from machine.app.done_checks import DoneChecksApp
@@ -240,6 +241,7 @@ APP_MIXINS += (SiriApp,)
 APP_MIXINS += (PhoneNotificationsApp,)
 APP_MIXINS += (BrowserHistoryApp,)
 APP_MIXINS += (ObsidianApp,)
+APP_MIXINS += (OwnRecordsApp,)
 APP_MIXINS += (ImessageApp,)
 APP_MIXINS += (ExperimentsApp,)
 APP_MIXINS += (MessageReadsApp,)

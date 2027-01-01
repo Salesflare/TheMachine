@@ -23,12 +23,18 @@ from machine.store import coverage_spans, events
 from machine.chat_stores.telegram_store import SEARCH_COVERAGE as TELEGRAM_COVERAGE
 
 READABLE = {**follow_ups.READ_CHANNELS, **dict.fromkeys(ai_meetings.KINDS, ai_meetings.CHANNEL)}
+OWN_READABLE = {**follow_ups.OWN_READ_CHANNELS, **READABLE}  # what the owner's own chats read: also Teams and iMessage
 SNIPPET_CHARS, FILE_PARTS, WEAK = 300, 4, 3
 FILTERS = ('person', 'from', 'to', 'participant')
 ADDRESS = re.compile(r'[\w.+%-]+@[\w-]+(?:\.[\w-]+)+')
 QUOTES = re.compile(r'"([^"]*)"|“([^”]*)”')
 SEALED_CHAT_IDS = {'tg': 'telegram.message', 'sig': 'signal.message', 'x': 'x.dm'}
 mark = ai_access.untrusted
+
+
+def readable(connection):
+    """The kinds this connection's messages are of: a connected AI gets those it always had."""
+    return OWN_READABLE if connection.get('owner_surface') else READABLE
 
 
 def gate(app, db, want, owner, accounts, graph_owner=None):
@@ -52,7 +58,7 @@ def account_scope(app, connection, args, kinds):
     accounts = ai_connections.own(app, app.ai_accounts(connection)[0])
     services = {KINDS[k]['service'] for k in kinds} | (ai_gaps.MAIL if 'gmail.message' in kinds else set())
     # Calendar accounts also hold the notes added directly to their meetings.
-    if ai_meetings.CHANNEL in {READABLE[k] for k in kinds}:
+    if ai_meetings.CHANNEL in {OWN_READABLE[k] for k in kinds}:
         services |= ai_gaps.CALENDARS
     shown = [a for a in accounts if a['id'] in ids and names.account_service(a) in services]
     if value := args.get('account'):
@@ -134,7 +140,7 @@ def header_people(kind, m, owner):
     to = {'email:' + address for _, address in graph.addresses([graph.mail_senders.to_people(m), m.get('cc')])}
     if kind == 'intercom.conversation':
         sender.update('email:' + a for _, a in graph.addresses(m.get('contact_email')))
-    elif kind in follow_ups.READ_CHANNELS and follow_ups.READ_CHANNELS[kind] != 'email':
+    elif kind in follow_ups.OWN_READ_CHANNELS and follow_ups.OWN_READ_CHANNELS[kind] != 'email':
         # Graph already knows the other person in a direct chat, or the sender in groups.
         for identifier, _, _, role in graph.touches(kind, m, owner, set()):
             (to if role == 'owner' else sender).add(identifier)
@@ -156,6 +162,8 @@ def _side_sql(name, headers):
                      f"OR {h} GLOB '* @*' OR {h} GLOB '*@ *'))" for h in headers)
            # Intercom can have a real sender (contact_email) behind a relay, both read from the opened metadata.
            + " OR (:NAME_mail<>'[]' AND e.kind='intercom.conversation')"
+           # Teams keeps the address in from_email, or only with the others of a chat it was sent to
+           " OR (:NAME_mail<>'[]' AND e.kind='teams.message')"
            # A group's sender or a DM's partner can be kept in the sealed part, even when the chat ID is in the clear.
            " OR e.kind IN (SELECT value FROM json_each(:NAME_sealed))"
            # Slack supplies a sender ID in every channel. In a DM, the partner can also be in its sealed name.
@@ -354,13 +362,13 @@ def email_files(db, accounts, query, kinds, days, only, visible, hidden, quotes=
     return out, carriers
 
 
-def coverage(db, accounts, phone, all_accounts, channel):
+def coverage(db, accounts, phone, all_accounts, channel, readable=READABLE):
     oldest = coverage_spans.oldest(db, [a['id'] for a in accounts])
     items = []
     for account in accounts:
         service = names.account_service(account)
         at = coverage_spans.when(oldest.get(account['id']))
-        channels = [c for c in dict.fromkeys(READABLE.values()) if service in ai_gaps.channel_services(c)]
+        channels = [c for c in dict.fromkeys(readable.values()) if service in ai_gaps.channel_services(c)]
         if service in ai_gaps.CALENDARS or any(KINDS[k]['service'] == service for k in ai_meetings.KINDS):
             channels.append(ai_meetings.CHANNEL)
         items.append({'account': ai_connections.called(account, all_accounts), 'source': names.service_name(service),
@@ -396,7 +404,7 @@ def snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, 
         only = None
         if person and not person.get('literal'):
             only = graph.timeline(db, person['id'], only_events='messages')
-            if ai_meetings.CHANNEL in {READABLE[k] for k in kinds}:
+            if ai_meetings.CHANNEL in {OWN_READABLE[k] for k in kinds}:
                 only.update(ai_meetings.with_person(db, person['id'], limit=None))
         elif person:
             filters['person'] = person
@@ -432,7 +440,7 @@ def snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, 
                   'thread': shared_graph.thread_of(r['kind'], r['metadata'], r['id']),
                   **({'match': reasons[r['id']]} if query else {})} for r in rows]
         files, carriers = email_files(db, accounts, query, kinds, days, only, visible, hidden, quotes)
-        covered = coverage(db, sources, phone, labels, channel)
+        covered = coverage(db, sources, phone, labels, channel, readable(connection))
         if days:
             covered['window'] = {k: args[k] for k in ('after', 'before') if args.get(k)}
         if offset + len(order) >= events.RUN_SIGNAL_BUDGET:
@@ -445,9 +453,10 @@ def snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, 
 def search(app, connection, args, limit, untrusted):
     query = ' '.join(str(args.get('query') or '').split())[:120]
     channel = args.get('channel') or None
-    if channel is not None and channel not in ai_access.CHANNELS:
-        raise ValueError('channel is ' + ', '.join(ai_access.CHANNELS))
-    kinds = [k for k, c in READABLE.items() if not channel or c == channel]
+    channels = ai_access.channels(connection)
+    if channel is not None and channel not in channels:
+        raise ValueError('channel is ' + ', '.join(channels))
+    kinds = [k for k, c in readable(connection).items() if not channel or c == channel]
     days, quotes = dates(args), quote_parts(query)
     settings = embeddings.settings(app.config)
     try_meaning = settings and passages.fold(query) and not quotes

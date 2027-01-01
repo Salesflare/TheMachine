@@ -72,6 +72,8 @@ ASK = {'name': 'ask', 'description': (
     'The first choice for any such question, also who someone is and what they know about something. Not for a list of their to-dos, nor to change anything.'),
     'inputSchema': {'type': 'object', 'properties': {'question': {'type': 'string', 'description':
         'Their question as they wrote it. When it leans on what was said before, completed so that it stands alone.'}}, 'required': ['question']}}
+ALSO = ('It also reads their chats with other AIs (ChatGPT, Claude, Codex), the web pages and searches of their own browser, their notes, documents and tasks, '
+        'and what they bought or pay for, where The Machine has those.')  # with all_data
 MARKED = re.compile(r'(<untrusted source="[a-z_.-]*">)(.*)(</untrusted>)', re.S)
 TOOL_NAME = re.compile(r'\b[a-z]+(?:_[a-z]+)+\b')
 
@@ -92,7 +94,8 @@ def connection(surface):
 def listed(config):
     """The tools these surfaces run, as tools/list describes them to a connected AI (the flags on here decide, as there)."""
     tools = ai_access.tool_list(learnings=ai_learnings.on(config), flags=ai_access.flags_on(config))
-    return [ASK, *(placed(t) if t['name'] == 'create_todo' else t for t in tools if t['name'] not in (ASK['name'], *EXCLUDED))]  # ask as told for these surfaces
+    ask = {**ASK, 'description': f"{ASK['description']} {ALSO}"} if feature_flags.on(config, feature_flags.ALL_DATA) else ASK
+    return [ask, *(placed(t) if t['name'] == 'create_todo' else {**t, 'inputSchema': ai_access.own_search(t['inputSchema'])} if t['name'] == 'search_messages' else t for t in tools if t['name'] not in (ASK['name'], *EXCLUDED))]  # ask as told for these surfaces
 
 
 def placed(tool):
@@ -239,7 +242,7 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
         except Exception as error:  # noqa: BLE001 - the other tools may still answer
             LOG.warning('owner ask failed error=%s', type(error).__name__)
             return {'error': 'This tool failed just now'}
-    args, wrong = ai_access.check_args(name, args)
+    args, wrong = ai_access.check_args(name, args, own=True)
     wrong = wrong or sure and sure(name, args)
     if wrong:
         return {'error': wrong}
