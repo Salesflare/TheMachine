@@ -248,7 +248,7 @@ object TodoLink {
             lead = TodoLead.entries.firstOrNull { it.name.equals(lead.optString("kind"), ignoreCase = true) } ?: TodoLead.PHONE,
             leadLabel = lead.optString("label"), drafts = objects(o, "drafts").map(::draft),
             snooze = objects(o, "snooze").map { it.optString("option") to it.optString("label") },
-            done = o.optBoolean("done"), reject = o.optString("reject"), look = working.optString("look"), step = working.optString("step"),
+            done = o.optBoolean("done"), reject = o.optString("reject"), look = working.optString("sees").ifEmpty { working.optString("look") }, step = working.optString("step"),
             question = o.optString("question"), sending = sending.optString("state"), sendingWhy = sending.optString("why"),
             writes = lead.optBoolean("writes"), add = working.optString("add"), phoneFor = lead.optString("what"), mood = o.optString("mood"),
         )

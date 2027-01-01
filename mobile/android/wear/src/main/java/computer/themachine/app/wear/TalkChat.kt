@@ -1,8 +1,5 @@
 package computer.themachine.app.wear
 
-import android.provider.Settings
-import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,18 +22,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -61,15 +52,6 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.Text
-
-/** What the robot does under the words. */
-internal enum class TalkPose(val picture: Int) {
-    LISTENS(R.drawable.robot_calm), TALKS(R.drawable.robot_talks), LOOKS_UP(R.drawable.robot_laptop),
-    /** With a to-do that stopped or asks something: still, as [LISTENS]. */
-    NEEDS(R.drawable.robot_needs), SORRY(R.drawable.robot_sorry);
-
-    val sways: Boolean get() = this == TALKS || this == LOOKS_UP
-}
 
 @Composable
 internal fun RoundIcon(icon: Int, name: String, size: Int, onClick: () -> Unit, modifier: Modifier = Modifier, container: Color = WearColors.SurfaceRaised, tint: Color = WearColors.OnSurface) {
@@ -124,11 +106,6 @@ internal fun TalkChatScreen(
     val undo = live?.undo
     val counting = undo?.kind == TalkUndoKind.UNDO
     val doing = if (live == null || talking || live.reconnecting) "" else words.doing
-    val pose = when {
-        doing.isNotEmpty() -> TalkPose.LOOKS_UP
-        talking && live != null -> TalkPose.TALKS
-        else -> TalkPose.LISTENS
-    }
     val (status, statusColor) = when {
         live == null -> "" to WearColors.OnSurfaceDim
         live.reconnecting -> stringResource(R.string.talk_reconnecting) to WearColors.OfflineAmber
@@ -232,44 +209,11 @@ internal fun TalkChatScreen(
                 }
             }
             val place = Modifier.testTag("robot").align(Alignment.BottomCenter).padding(bottom = (w * 0.02f).dp)
-            var moods by remember { mutableStateOf(false) } // the same robot once Talk ended
-            if (live != null && live.moods != moods) moods = live.moods
-            if (moods) MoodRobot(TalkMood.of(live, talking, doing), moves = live != null && look == WordsLook.FULL, place.size((w * 0.236f).dp, (w * 0.224f).dp))
-            else TalkRobot(pose, moves = live != null && look == WordsLook.FULL, place.size((w * 0.27f).dp, (w * 0.224f).dp))
+            val robot = talkRobotNow(live, talking, words, doing)
+            Robot(robot.pose, place.size((w * 0.236f).dp, (w * 0.224f).dp), moves = live != null && look == WordsLook.FULL, look = robot.look, small = true)
         }
     }
 }
-
-/** The robot under the words: he sways a little while he talks or looks something up, and stands still while he listens. */
-@Composable
-internal fun TalkRobot(pose: TalkPose, moves: Boolean, modifier: Modifier) {
-    val resolver = LocalContext.current.contentResolver
-    val animated = remember { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
-    var phase by remember { mutableFloatStateOf(0f) }
-    if (moves && animated && pose.sways) {
-        LaunchedEffect(pose) {
-            val start = withInfiniteAnimationFrameMillis { it }
-            var last = start
-            while (true) withInfiniteAnimationFrameMillis { now -> // a frame clock: none comes while the screen is off
-                if (now - last >= FRAME_MS) {
-                    last = now
-                    phase = ((now - start) % 1200L) / 1200f
-                }
-            }
-        }
-    }
-    val swing = if (moves && animated && pose.sways) kotlin.math.sin(phase * 2f * Math.PI.toFloat()) else 0f
-    Image(
-        painterResource(pose.picture), contentDescription = null,
-        modifier = modifier.graphicsLayer {
-            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
-            rotationZ = if (pose == TalkPose.TALKS) swing * 2.5f else 0f
-            scaleY = 1f + swing * 0.015f
-        },
-    )
-}
-
-private const val FRAME_MS = 66L // 15 a second is enough for a sway
 
 /** The time of day, for the always-on screen: read again every ten seconds of the Talk. */
 @Composable
@@ -336,8 +280,8 @@ private fun stepText(doing: String): String = stringResource(
     when (doing) {
         "calendar" -> R.string.talk_step_calendar
         "messages" -> R.string.talk_step_messages
-        "todos" -> R.string.talk_step_todos
-        "ask" -> R.string.talk_step_ask
+        "todos", "write" -> R.string.talk_step_todos
+        "ask", "make" -> R.string.talk_step_ask
         else -> R.string.talk_step_look
     },
 )

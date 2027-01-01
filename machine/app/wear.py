@@ -353,7 +353,10 @@ class WearApp(WearTodo):
             steps = self.preparation_progress(suggestion_id)['steps']
         except OwnerError:  # a coding agent's job has no run of its own
             steps = []
-        return {'look': {'search': 'read'}.get(steps[-1]['look'], steps[-1]['look']), 'step': i18n.t(steps[-1]['title'])} if steps else {'look': 'think'}
+        if not steps:
+            return {'look': 'think'}
+        look = steps[-1]['look']  # an older watch has no picture for searching: as reading, and sees says the rest
+        return {'look': 'read' if look == 'search' else look, **({'sees': look} if look == 'search' else {}), 'step': i18n.t(steps[-1]['title'])}
 
     def wear_wake_step(self):
         """A run started, ended or hangs, and the watch doesn't know: the phone asks again now. A run that ends without a

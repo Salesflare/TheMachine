@@ -35,7 +35,7 @@
   const STEPS = {
     calendar: 'calendar', search: 'messages', filter_messages: 'messages', read_around: 'messages', recall: 'messages',
     open_record: 'messages', list_todos: 'todos', find_todos: 'todos', todo_details: 'todos', open_todo: 'todos',
-    create_todo: 'todos', todo_action: 'todos', undo_last_action: 'todos', do_it: 'ask', ask_chat: 'ask', ask_machine: 'ask',
+    create_todo: 'write', todo_action: 'write', undo_last_action: 'write', do_it: 'make', ask_chat: 'ask', ask_machine: 'ask',
   };
   // The jitter buffer and histograms live in wear-talk-audio.js, injected ahead of this script (and run in the
   // page's AudioWorklet); FADE matches its 10 ms fades.
