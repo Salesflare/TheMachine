@@ -71,7 +71,7 @@ def accounts(cases):
 
 
 def events(cases):
-    """[(case id, event)] of every message, its own conversation and what the same people said elsewhere."""
+    """[(case id, event)] of every message, its own conversation and what the same people said elsewhere; and {name: its number}."""
     numbers = {}
 
     def one(case, key, side, channel, who, subject, thread, day, by, text, n):
@@ -87,7 +87,8 @@ def events(cases):
         number = numbers.setdefault(name, len(numbers) + 1)
         if channel == 'slack':
             return {**base, 'account_id': 'sl', 'kind': 'slack.message',
-                    'metadata': {'channel_id': f'D0CHAT{number:04}', 'channel_name': name, 'conversation_type': 'dm', 'user_id': ME if mine else f'U0OTHER{number:04}', 'ts': f'{1700000000 + day}.{n:06}'}}
+                    'metadata': {'channel_id': f'D0CHAT{number:04}', 'channel_name': f'DM U0OTHER{number:04}', 'conversation_type': 'dm', 'user_id': ME if mine else f'U0OTHER{number:04}',
+                                 'message_ts': f'{dt.datetime.fromisoformat(when).timestamp():.6f}'}}
         if channel == 'linkedin':
             return {**base, 'account_id': 'li', 'kind': 'linkedin.message', 'metadata': {'conversation_id': f'li-{number}', 'chat_name': name, 'from': cases.OWNER if mine else name, 'from_me': mine}}
         return {**base, 'account_id': 'wa', 'kind': 'whatsapp.message',
@@ -105,7 +106,7 @@ def events(cases):
         for m, (where, title, talk, *other) in enumerate(more.get('since', ())):
             for n, (day, by, text) in enumerate(talk):
                 out.append((cid + ':since', one(cid, f'{cid}:s{m}.{n}', side, where, other[0] if other else who, title, f't-{cid}-s{m}', day, by, text, n)))
-    return out
+    return out, numbers
 
 
 class Machine:
@@ -118,12 +119,12 @@ class Machine:
         timeutil.pin(NOW)
         store = self.store = main.Store(path)
         store.accounts, store.owner_user_ids = self.accounts, {ME}
-        found = events(cases)
+        found, numbers = events(cases)
         for a in self.accounts:
             rows = [{**e, 'account_id': a['id']} for _, e in found if e['account_id'] == a['id']]
             store.commit_page(a['id'], None, rows, record_sync=False, history=True)
         with store.connect() as db:
-            names = {e['metadata']['user_id']: e['metadata']['channel_name'] for _, e in found if e['kind'] == 'slack.message' and e['metadata']['user_id'] != ME}
+            names = {f'U0OTHER{n:04}': name for name, n in numbers.items()}
             db.executemany('INSERT OR REPLACE INTO identity_names(identifier,name,checked_at) VALUES(?,?,?)', [('slack:' + i, n, NOW.isoformat()) for i, n in names.items()])
             for a in self.accounts:
                 first_look.note_first_import(db, a['id'], {'mode': 'incremental'})
@@ -188,7 +189,7 @@ def grade(cases, results, read):
         passed = bool(r and r['state'] in ('waiting', 'shown'))
         good = what in GOOD
         words = ' '.join(str(r[k] or '') for k in ('title', 'why', 'step', 'line')) if r else ''
-        wrong = [w for w in more.get('never', ()) if w in words]
+        wrong = [w for w in more.get('never', ()) if r and w in f"{r['title']} {r['step']} {r['line']}"]  # "after you disputed the 64" is right
         missing = passed and more.get('open') and more['open'].replace('.', '') not in words.replace(',', '').replace('.', '')
         total[f'{what} {"passed" if passed else "left out"}'] += 1
         total[f"with the caps: {'right' if good else 'wrong'} to-dos"] += bool(r and r['state'] == 'shown')
