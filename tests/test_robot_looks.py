@@ -18,6 +18,15 @@ class RobotLooks(unittest.TestCase):
         code = (ROOT / 'dashboard/robot-eyes.js').read_text(encoding='utf-8')
         self.assertEqual(json.loads(re.search(r'^const ROBOT_LOOKS=(\{.*?\});$', code, re.S | re.M)[1]), LOOKS)
 
+    def test_the_desktop_app_has_the_same_robot(self):
+        ui = ROOT / 'desktop/ui'
+        self.assertEqual((ui / 'robot-eyes.js').read_bytes(), (ROOT / 'dashboard/robot-eyes.js').read_bytes(), 'copy it again')
+        poses = set(re.findall(r"'(\w+)'", re.search(r'him\.pose\((.*?)\) && tries', (ui / 'robot.js').read_text(encoding='utf-8'))[1]))
+        self.assertEqual(poses, {'hand', 'think', 'calm'})
+        pictures = {p[0] for name in poses for p in (LOOKS['poses'][name]['picture'], LOOKS['poses'][name].get('way')) if p}
+        for picture in {'robot-eyes', 'mood-ways', *pictures}:
+            self.assertEqual((ui / f'img/{picture}.webp').read_bytes(), (ROOT / f'brand/{picture}.webp').read_bytes(), picture)
+
     def test_every_picture_of_a_pose_is_served(self):
         for name, pose in LOOKS['poses'].items():
             for picture, *_ in filter(None, (pose['picture'], pose.get('way'))):

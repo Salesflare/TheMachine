@@ -200,7 +200,8 @@ pub fn web(app: &AppHandle, url: &Url) {
 pub fn open(app: &AppHandle, todo: &str) -> tauri::Result<()> {
     let shared = app.state::<Shared>();
     let Some(machine) = shared.machine().filter(|_| windows::box_open(app)) else { return Ok(()) };
-    let Ok(url) = Url::parse(&format!("{}?compact=1#card={todo}", machine.url)) else { return Ok(()) };
+    let hand = shared.hand.lock().unwrap().take().is_some_and(|of| of == todo); // Chat, about it
+    let Ok(url) = Url::parse(&format!("{}?compact=1#card={todo}{}", machine.url, if hand { "&hand" } else { "" })) else { return Ok(()) };
     let was = std::mem::take(&mut *shared.card.lock().unwrap()).loaded;
     let drawn = was.as_ref() == Some(&url);
     *shared.card.lock().unwrap() = Card { todo: Some(todo.into()), drawn, loaded: Some(url.clone()), place: None, tall: 0.0 };
@@ -388,7 +389,7 @@ mod tests {
     #[test]
     fn it_stays_on_its_page() {
         let at = |u: &str| own(OWN, &u.parse().unwrap());
-        for yes in ["?compact=1#card=aa01", "?compact=1", "?compact=1&x=2#chat=aa01"] {
+        for yes in ["?compact=1#card=aa01", "?compact=1#card=aa01&hand", "?compact=1", "?compact=1&x=2#chat=aa01"] {
             assert!(at(&format!("{OWN}{yes}")), "{yes}");
         }
         assert!(at("about:blank") && at("about:srcdoc"));

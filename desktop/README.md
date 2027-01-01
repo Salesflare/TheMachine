@@ -7,7 +7,7 @@ The dashboard, the phone app and the Machine don't change for it. Off means not 
 Machine's releases (**Install it**).
 
 It never sends or approves anything itself. A to-do opens as the dashboard shows it, where its draft is read first. It starts with
-nothing of its own: no start at login unless you turn that on, no hotkey. On Windows it has an icon by the clock while it runs, with the same dot
+nothing of its own: no start at login unless you turn that on, and one pair of keys, for a screenshot (see [Keys for a screenshot](#keys-for-a-screenshot)). On Windows it has an icon by the clock while it runs, with the same dot
 (Windows may put it behind the arrow there), and on a Mac one in the menu bar.
 
 It is also an app with the dashboard in a window of its own, and the robot is a setting of it (**The window**).
@@ -118,7 +118,7 @@ minimized or closed it; else on the main one. Dragged, it stays where you put it
 monitor isn't there. On Wayland's layer shell (Hyprland, Sway, KDE) a window can't tell where it is, so there it is the
 main one. The box comes above it, below it where that fits better, or else beside it.
 On Windows all of it grows with your Text size (Settings, Accessibility), as far as the screen has room. Right-click it, or **...** in the box, for where you are signed in, **Open dashboard**,
-**Hide**, **Sign out** and **Quit**. For a key of your own, bind it to the program with `--toggle`.
+**Hide**, **Sign out** and **Quit**. For a key of your own, bind it to the program with `--toggle` (the box) or `--screenshot`.
 
 A hidden robot never goes away altogether: it looks over the bottom edge of the screen, dot and all. Click it and it is
 back where it stood; so do a click on its icon by the clock (Windows), **Show robot** in its menu bar menu (Mac) and
@@ -210,6 +210,25 @@ Always and Never).
   change, and when a bubble showed. Times are UTC. No titles, text or addresses, and it stays under 100 KB.
 
 A Machine without this part gives nothing to say, and nothing changes.
+
+### It raises its hand
+
+For work you asked for, a Machine with `robot_invites` on has the robot raise its hand instead of the notification
+(`machine/delivery/hand.py`): the bubble says what was found, with **Show me** and **Later**. **Show me**, or a press on the
+robot, opens the to-do in the box on Chat about it. Everything above holds for it too, and:
+
+- **Got is seen**, not shown: the robot says it got one once the mouse or the keys are touched, or a button is pressed. Until
+  then the Machine still has it, and after 90 seconds sends the usual notification; the hand goes down with the next look.
+- **Which computer:** with each look the robot says whether it can raise a hand, and whether the mouse or the keys were
+  touched in the last 40 seconds. Only that yes or no, never what was touched. Where the system doesn't tell (see above) it is no,
+  and the usual notification comes.
+
+## Keys for a screenshot
+
+**Ctrl+Shift+9** (Command+Shift+9 on a Mac) is **Screenshot to The Machine** from anywhere (`src/shortcut.rs`). On Windows, a Mac
+and X11 it is on, and **Settings** turns it off; when another program has these keys they stay that program's. On Wayland no
+program may take keys by itself, so there it is off until you turn it on in Settings, and your desktop then asks you (the
+GlobalShortcuts portal). Where the desktop has no such thing, bind `--screenshot` to a key of your own.
 
 ## Opening a to-do
 
@@ -524,10 +543,15 @@ Tauri 2: a small Rust program and the system's own web view. Three parts, each r
 | A to-do in the box | `src/card.rs` | Which page it may be, and where its links go. |
 | Pages | `ui/` | What is in them. `robot.js` only clicks and drags; `box.js` asks `native.js` for everything. |
 | The Machine | `src/machine.rs`, `src/signin.rs`, `src/address.rs`, `src/here.rs`, `src/saved.rs` | The same requests and address rules as the phone app (`mobile/`). |
-| A screenshot | `src/snip.rs` | The system's own tool. |
+| A screenshot | `src/snip.rs`, `src/shortcut.rs` | The system's own tool, and the keys for it. |
 | The dot | `src/seen.rs` | What was there when the person last looked. |
 | Speaking up | `src/speak.rs`, `ui/bubble.js` | What waits to be said, and whether the system says not to disturb. |
 | The installed app | `src/webapp.rs`, `src/front.rs` | Where it is, how it is started, whether it is in front. |
+
+The robot's face is the dashboard's: `ui/robot-eyes.js` is `dashboard/robot-eyes.js` as it is, with its pictures in `ui/img/`; when
+one changes, copy it again (`tests/test_robot_looks.py` compares them). `ui/robot.js` says what he does: a raised hand, thinking
+while a to-do is being prepared, a small hop on a press, and a look at the mouse when it comes to him, for a second and at most once a
+minute. With reduced motion he stays still. Only the mouse over his own window is known to him, never where it is elsewhere.
 
 `ui/for-you.js` is `dashboard/todos-for-you.js` as it is, and `ui/list.js` the few names it needs. When the dashboard's file
 changes, copy it again: `tests/test_for_you_rules_dashboard.mjs` compares both, and the two lists for every state.
@@ -536,8 +560,8 @@ changes, copy it again: `tests/test_for_you_rules_dashboard.mjs` compares both, 
 pages load nothing from elsewhere (`tauri.conf.json`, `csp`). The address and a hosted Machine's session are in one file only
 its owner can read (`app.json` in the folder above).
 
-To a Machine it sends `GET manifest.webmanifest`, `api/session`, `api/status` (with a random name for this robot and whether
-it may speak), `api/fleet` and `api/notice`, the page of a to-do open in the box, and the actions
+To a Machine it sends `GET manifest.webmanifest`, `api/session`, `api/status` (with a random name for this robot, whether
+it may speak, can raise its hand, and somebody is there), `api/fleet` and `api/notice`, the page of a to-do open in the box, and the actions
 `card_new`, `chat_upload`, `chat_file_remove`, `search_ask` and `decide` (as a notification's buttons do, and Undo), and with
 a vault picked `obsidian_connect`, `obsidian_known`, `obsidian_notes` and `obsidian_writes` ([Obsidian](#obsidian)), with the dashboard's own
 token and Origin. No others.
@@ -569,7 +593,7 @@ CI also uses the Windows and the Mac build, with real mouse and keys against a m
 `smoke/updates.py` the installer and an update; on Ubuntu an older sandbox AppImage that puts a newer one in its place),
 and keeps the screenshots with the run. On Windows also each start's own log (`app-NN.log`: a sandbox build says when it
 looks, lists, opens the box and loads a page) and, by a failed step, `hangs.log`. They move the mouse and
-change the screen, so they are for a throwaway computer. `smoke/linux.sh` runs `window.py` on a screen that isn't there,
+change the screen, so they are for a throwaway computer. `smoke/hand.py` his raised hand on Linux. `smoke/linux.sh` runs `window.py` on a screen that isn't there,
 with a home of its own: nothing of the desktop it is started on is seen or touched. Also over https, as a hosted Machine: with a certificate made for that run
 (`smoke/certificate.sh`), which only a sandbox build and that computer trust, until it ends.
 
@@ -601,7 +625,6 @@ of it while the first of them is made, before anything shows: the installer take
 
 - The box as a page of the Machine's, so its words come from the catalogs (`i18n/`); `native.js` is the seam.
 - A check of the whole hosted sign-in.
-- A hotkey for who wants one.
 - Talk and dictation: the dashboard has no address that opens Talk yet.
 
 The robot's images come from `brand/` ([TRADEMARKS.md](../TRADEMARKS.md)). The font is Inter (`ui/fonts/Inter-OFL.txt`).

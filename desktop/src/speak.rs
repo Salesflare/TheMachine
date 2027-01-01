@@ -18,6 +18,8 @@ const FRESH: Duration = Duration::from_secs(5);
 /// The bubble's page that hasn't shown it by then, or hasn't said it is there since, is made again.
 const SLOW: Duration = Duration::from_secs(10);
 const DEAD: Duration = Duration::from_secs(90);
+/// Somebody is at this computer: a look and a little more.
+const THERE: Duration = Duration::from_secs(40);
 
 /// A meeting about to start, for the page to put in words.
 #[derive(Clone, Serialize, Debug, Default, PartialEq)]
@@ -42,6 +44,8 @@ pub struct Say {
     pub quick: Vec<Quick>,
     /// What Snooze offers: each with its name, as the dashboard's.
     pub snooze: Vec<(String, String)>,
+    /// Work the person asked for: the robot raises its hand, and it opens Chat (the Machine's machine/delivery/hand.py).
+    pub hand: bool,
     pub meeting: Option<Meeting>,
     /// A meeting going on now that it offers to record (record.rs): Record, Dismiss.
     pub record: Option<crate::record::Call>,
@@ -70,6 +74,9 @@ pub struct Speaking {
     alive: Option<Instant>,
     /// The mouse or the keys were touched since: it stays its time from then.
     touched: bool,
+    /// Since when the mouse and the keys are watched for the Machine (there), and when they were last touched.
+    watch: Option<crate::touched::Watch>,
+    last: Option<Instant>,
     /// When the Machine last said what it offers.
     asked: Option<Instant>,
     /// Why it may not speak, as it was last noted.
@@ -165,6 +172,12 @@ impl Speaking {
         (fresh, before - self.queue.len())
     }
 
+    /// A raised hand nobody has seen yet that the Machine no longer offers: the notification goes its usual way.
+    fn withdrawn(&self, notices: &Value) -> bool {
+        let offered = |key: &Option<String>| notices.as_array().into_iter().flatten().any(|n| n["key"].as_str() == key.as_deref());
+        !self.touched && self.now.as_ref().is_some_and(|say| say.hand && !offered(&say.key))
+    }
+
     fn room(&self) -> usize {
         QUEUE.saturating_sub(self.queue.len())
     }
@@ -252,11 +265,15 @@ pub fn came(app: &AppHandle, machine: &Machine, notices: &Value, meeting: &Value
     }
     let (shared, may) = (app.state::<Shared>(), up(app));
     let about = about(meeting);
-    let (fresh, lost, room, stuck) = {
+    let (fresh, lost, room, stuck, withdrawn) = {
         let (mut speaking, at) = (shared.speaking.lock().unwrap(), Instant::now());
         let (fresh, lost) = speaking.offered(notices, about.as_ref().and_then(|m| m.told.as_deref()), at);
-        (fresh, lost, speaking.room(), speaking.stuck(at))
+        (fresh, lost, speaking.room(), speaking.stuck(at), speaking.withdrawn(notices))
     };
+    if withdrawn {
+        note(&shared, "its hand went down: nobody saw it in time, and the notification goes its usual way");
+        return later(app, |app| hush(app, false));
+    }
     if lost > 0 {
         note(&shared, "a waiting one went: the Machine no longer offers it here (the browser's after 90 seconds, or replaced)");
     }
@@ -389,11 +406,17 @@ pub fn shown(app: &AppHandle) {
         let mut speaking = shared.speaking.lock().unwrap();
         speaking.alive = Some(Instant::now());
         let Some(say) = speaking.now.clone().filter(|_| !std::mem::replace(&mut speaking.shown, true)) else { return };
-        speaking.had(&say);
+        if !say.hand {
+            speaking.had(&say);
+        }
         say
     };
-    note(&shared, if first.meeting.is_some() { "showed a bubble, of a meeting" } else { "showed a bubble" });
-    shared.look_soon(); // the Machine hears so right away: then the browser doesn't get it too
+    note(&shared, if first.hand { "raised its hand" } else if first.meeting.is_some() { "showed a bubble, of a meeting" } else { "showed a bubble" });
+    if first.hand {
+        let _ = app.emit_to("robot", "hand", true); // got once somebody is there to see it (seen)
+    } else {
+        shared.look_soon(); // the Machine hears so right away: then the browser doesn't get it too
+    }
     let app = app.clone();
     std::thread::spawn(move || attend(&app, &first));
 }
@@ -426,9 +449,46 @@ fn attend(app: &AppHandle, say: &Say) {
                 continue;
             }
             shared.speaking.lock().unwrap().touched = true;
+            seen(&shared);
             let _ = app.emit_to("bubble", "touched", ());
         }
     }
+}
+
+/// Somebody saw its raised hand, or pressed a button of it: the Machine hears so right away.
+pub fn seen(shared: &Shared) {
+    let first = {
+        let mut speaking = shared.speaking.lock().unwrap();
+        let Some(say) = speaking.now.clone().filter(|say| say.hand) else { return };
+        speaking.touched = true;
+        let before = speaking.got.len();
+        speaking.had(&say);
+        speaking.got.len() > before
+    };
+    if first {
+        shared.look_soon();
+    }
+}
+
+/// The to-do its hand is up for.
+pub fn raised(shared: &Shared) -> Option<String> {
+    let speaking = shared.speaking.lock().unwrap();
+    speaking.now.as_ref().filter(|say| say.hand && speaking.shown).map(|say| say.id.clone())
+}
+
+/// Whether somebody touched the mouse or the keys in the last THERE, for the Machine to know which computer is in use. Only that; not
+/// on the main thread.
+pub fn there(shared: &Shared) -> bool {
+    let (watch, last) = {
+        let mut speaking = shared.speaking.lock().unwrap();
+        (speaking.watch.take(), speaking.last)
+    };
+    let touched = watch.is_some_and(|mut watch| watch.there());
+    let watch = crate::touched::Watch::new();
+    let mut speaking = shared.speaking.lock().unwrap();
+    speaking.last = if touched { Some(Instant::now()) } else { last };
+    speaking.watch = Some(watch);
+    speaking.last.is_some_and(|at| at.elapsed() < THERE)
 }
 
 pub fn touched(shared: &Shared) -> bool {
@@ -480,6 +540,7 @@ pub fn hold(shared: &Shared) {
 /// The bubble's done; another may wait.
 pub fn done(app: &AppHandle) {
     if app.state::<Shared>().speaking.lock().unwrap().now.take().is_some() {
+        let _ = app.emit_to("robot", "hand", false);
         windows::close_bubble(app);
         let app = app.clone();
         std::thread::spawn(move || {
@@ -505,6 +566,7 @@ pub fn hush(app: &AppHandle, all: bool) {
         note(&shared, "a waiting one is the Machine's again: the robot went");
     }
     if there {
+        let _ = app.emit_to("robot", "hand", false);
         windows::close_bubble(app);
     }
 }
@@ -800,6 +862,20 @@ mod tests {
         assert!(s.pop(at + FRESH).is_none(), "the box closed a while after the look: another look first");
         assert_eq!(s.pop(at).unwrap().id, "y");
         assert!(s.got.is_empty());
+    }
+
+    #[test]
+    fn a_raised_hand_is_got_once_somebody_saw_it_and_goes_when_it_is_no_longer_offered() {
+        let (mut s, at) = (Speaking::default(), Instant::now());
+        let offered = json!([{"key": "a1", "id": "x"}]);
+        s.offered(&offered, None, at);
+        s.add(Say { hand: true, ..say("x", "a1") });
+        s.pop(at);
+        assert!(!s.withdrawn(&offered) && s.withdrawn(&json!([])), "nobody saw it: the notification goes its usual way");
+        s.touched = true;
+        assert!(!s.withdrawn(&json!([])), "seen: it stays its time");
+        (s.now, s.touched) = (Some(say("y", "b2")), false);
+        assert!(!s.withdrawn(&json!([])), "an ordinary one is got as it shows");
     }
 
     #[test]

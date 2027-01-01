@@ -24,6 +24,7 @@ cc = "1" # the native audio callbacks and SDK availability checks (record/mac_ca
 [dependencies]
 tauri = { version = "2.13", features = ["custom-protocol"] } # the pages are in the program; 2.13: GTK's bindings with glib 0.22
 tauri-plugin-deep-link = "2.6"
+tauri-plugin-global-shortcut = "2" # the keys for a screenshot (shortcut.rs); not on Wayland
 tauri-plugin-opener = "2.7"
 tauri-plugin-single-instance = "2.5"
 serde = { version = "1", features = ["derive"] }

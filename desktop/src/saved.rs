@@ -33,6 +33,8 @@ pub struct Saved {
     /// Settings: no robot, closing the window quits, and without a robot the system's own notifications.
     pub no_robot: bool,
     pub quits: bool,
+    /// The keys for a screenshot (shortcut.rs); None: as they are where nothing has to be asked.
+    pub shot_keys: Option<bool>,
     pub notify: Option<bool>,
     /// The person said no browser with notifications on is on this computer, for those there then (the Machine's number
     /// of them); and for which it was asked in a notification.

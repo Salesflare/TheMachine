@@ -18,6 +18,7 @@ from windows_tools import (  # noqa: F401 (window.py's)
 
 SYSTEM, VERSION = 'windows', 'Windows ' + '.'.join(map(str, sys.getwindowsversion()[:3]))
 DOWNLOADS = pathlib.Path.home() / 'Downloads'
+SPEAKS = pathlib.Path(os.environ['APPDATA'], ID, 'speaks.log')
 KEYS = {'close': 'W', 'find': 'F', 'reload': 'R', 'save': 'S', 'all': 'A', 'copy': 'C', 'paste': 'V', 'undo': 'Z', 'zoom none': '0', 'zoom in': 0xBB, 'zoom out': 0xBD, 'settings': 0xBC}
 resolution(1920, 1080)
 
@@ -112,7 +113,7 @@ def here(app, selector, name='app'):
             break
         time.sleep(0.5)
     need(at, f'it shows {selector}')
-    r = {'app': app.window, 'settings': app.settings, 'box': app.box, 'card': app.card}[name]()
+    r = {'app': app.window, 'settings': app.settings, 'box': app.box, 'card': app.card, 'bubble': lambda: app.bubble() and Rect(app.bubble())}[name]()
     need(r, f'the window is there: {name}')
     point = w.POINT(0, 0)
     user.ClientToScreen(r.hwnd, ctypes.byref(point))
