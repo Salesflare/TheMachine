@@ -55,7 +55,7 @@ function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loadin
  const known=new Set(d.lines.map(l=>l.ident)),aloud=mcAloud(known),rows=[...mc.older,...d.lines.map(l=>aloud[l.ident]?{...l,text:aloud[l.ident].text}:l),...[...mc.mine,...Object.values(aloud)].filter(m=>!known.has(m.ident)).sort((a,b)=>a.at<b.at?-1:1)],out=[],at={};
  if(!rows.length&&!talk?.main)return html`<div class="mc-hello"><img class="sticker" src="brand/wave.webp" data-look="brand/wave-look.webp" data-hand="brand/wave-hand.webp" alt=""><h3>${state.first_name?t('Hi {}, what are we tackling?',state.first_name):t('Hi, what are we tackling?')}</h3><p>${t('Ask me anything, or tell me what to do. Type it or say it.')}</p></div>`;
  rows.forEach((l,i)=>{for(const id of l.cards||[])at[id]=i});
- if(d.lines.length)out.push(html`<div class="mc-top">${mc.more??d.older?html`<button type="button" data-mc-older>${t('Earlier messages')}</button>`:''}<button type="button" data-mc-clear>${t('Delete this chat')}</button></div>`);
+ if(d.lines.length)out.push(html`<div class="mc-start">${mc.more??d.older?html`<button type="button" data-mc-older>${t('Earlier messages')}</button>`:''}<button type="button" data-mc-clear>${t('Delete this chat')}</button></div>`);
  let day='';
  rows.forEach((l,i)=>{const dd=chatDayOf(Date.parse(l.at));if(dd!==day){day=dd;out.push(html`<div class="chat-day">${t(dd)}</div>`)}
   const on=l.id&&l.id===mc.pick?' picked':'';
