@@ -569,7 +569,7 @@ class Api(unittest.TestCase):
         self.app.store, self.app.token, self.app.stop = self.store, TOKEN, threading.Event()
         self.app.graph_dirty = threading.Event()
         self.app.owner_token = 'owner-key'
-        self.app.config = {'accounts': [], 'tailscale_owner': 'owner@example.com', 'database': str(Path(temp.name) / 'events.sqlite'),
+        self.app.config = {'accounts': [], 'voice_codex': False, 'tailscale_owner': 'owner@example.com', 'database': str(Path(temp.name) / 'events.sqlite'),
                            'dashboard_host': 'machine.example:8443', 'port': 0, 'http_timeout': 1}
         self.app._voice_openai = (time.monotonic() + 600, False)
         self.app._voice_oa = NoOpenAIWorker()   # the CLI path, unless a test says otherwise
