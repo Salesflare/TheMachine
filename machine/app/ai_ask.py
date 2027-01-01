@@ -33,5 +33,5 @@ def answer(app, question, *, refers='', over=lambda: None, before=None, via=Fals
     rests += [{'type': m['type'], 'id': m['id'], 'who': m.get('from'), 'at': m.get('at'), 'title': m.get('title'), 'line': m.get('line'), 'learned': m.get('learned')} for m in found.get('memory') or ()]
     sources = [{k: ai_access.untrusted(v, 'messages') if k in ('who', 'title', 'line', 'learned') else v for k, v in {**s, 'read': READ.get(s['type'])}.items() if v} for s in rests[:SOURCES]]
     near = [{'id': s['id'], 'who': ai_access.untrusted(s['from'], 'messages'), 'title': ai_access.untrusted(s['title'], 'messages'), 'at': s['at'], 'read': READ['message']} for s in found.get('closest') or ()] if via and not sources else []
-    return {'answer': ai_access.untrusted(ai_access.readable(found['answer']), 'messages'), **({'closest': near} if near else {}), **({'which': True} if found.get('which') else {}),
+    return {'answer': ai_access.untrusted(ai_access.readable(found['answer']), 'messages'), **({'closest': near} if near else {}), **({'partly': True} if via and found.get('partly') else {}), **({'which': True} if found.get('which') else {}),
             **({} if sources or found.get('which') else {'missing': NEAR if near else 'Nothing in their messages, notes and Graph answers it'}), 'sources': sources}

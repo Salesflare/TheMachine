@@ -62,7 +62,7 @@ WORDS = (
     'them, "" for what they don\'t say.',
     '{"kind": "chart", "title", "rows": [{"from", "cells": [YYYY-MM, a date or a name, amount]}]}: 3 to 24 amounts in one unit: how something went over time.',
     '{"kind": "messages", "rows": [{"id", "quote": a few of its exact words}]}: where it says so.',
-    '{"kind": "differences", "title", "rows": [{"id"}]}: what changed in a text: search_messages for it, then what_changed.',
+    '{"kind": "differences", "title", "rows": [{"id"}]}: what changed in a text, or between two: what_changed first.',
     'A message that changes [rows ...] under an earlier answer is change_rows alone, a question.')
 LISTED = ('Then a "todos" part with the five that matter most by urgency, date and what they are about, and after your sentence a link to all_of_them. ', 'Any other long list: how many there are, and the rows.')
 FREE = {'name': 'free_times', 'description': 'When the owner is free to meet, in work hours. Not when the other can: ask knows what they said.',
@@ -119,6 +119,13 @@ class Turn:
             return {'said': self.changed['said']}
         except (OwnerError, ValueError) as error:
             return {'error': str(error)}
+
+    def looked(self, found, rows):
+        """(what Ask gave, whether the turn goes on with it). rows: a part is made of it."""
+        if not (rows or found.get('closest') or found.get('partly')):
+            return found, False
+        found = answer_shown.with_words(self.app, found)
+        return found, rows or bool(found.get('partly')) and any(s.get('earlier') for s in found.get('sources') or ())
 
     def check(self, value, results, said=''):
         """(the part, None), or (None, what is wrong with it, for the model). results: what the tools gave in this turn."""
@@ -231,7 +238,7 @@ def _chart(app, value, rows, results, said):
     why = why or answer_shown.chart(made['rows']) or answer_shown.mixed_up(app, made['rows'])
     if why:
         return None, why
-    rows, unit = answer_shown.dated(made['rows'])
+    rows, unit = answer_shown.dated(answer_shown.by_month(app, made['rows']))
     return {'rows': rows, **({'unit': unit} if unit else {})}, None
 
 

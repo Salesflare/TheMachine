@@ -897,6 +897,8 @@ def parse(answer, found, memory=None, scope=None, further=None, most=ANSWER_CHAR
             out['closest'] = [{k: s[k] for k in ('id', 'kind', 'title', 'from', 'at')} for s in near[:CLOSEST]]
     if SHORT in text:  # what it read doesn't answer it all (machine/app/search_ask.py may look once more)
         out['short'] = True
+        if picked:
+            out['partly'] = True  # it says something, and that the rest isn't there
         if further is not None:
             out['sure'], out['look'] = sure(text, found, memory, further), looked_for(look)
     if who:  # who it may be, to ask: places in scope['maybe'] (A is 1), and the question in their words

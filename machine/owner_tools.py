@@ -534,6 +534,12 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             got = [result for result, _ in ran]
             if ahead and not ahead.used and ASK['name'] in names and all(c.get('tool') in reads and empty(r) for c, r in zip(wanted, got)) and (found := ahead.found()):
                 wanted, got, ran = [*wanted, {'tool': ASK['name'], 'args': {'question': text}}], [*got, found], [*ran, (found, 0)]
+            goes_on = False  # whether an answer of Ask goes back to the turn
+            if parts:
+                for i, c in enumerate(wanted):
+                    if c.get('tool') == ASK['name'] and isinstance(got[i], dict):
+                        got[i], more = parts.looked(got[i], isinstance(c.get('args'), dict) and c['args'].get('rows') is True)
+                        goes_on = goes_on or more
             took += [(c['tool'] if c.get('tool') in names else 'unknown', seconds) for c, (_, seconds) in zip(wanted, ran)]
             tool_ms += int((time.monotonic() - at) * 1000)
             gave += [(c.get('tool'), r) for c, r in zip(wanted, got)]
@@ -544,7 +550,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             if all(isinstance(r, dict) and r.get('said') for r in got):  # done, and said by the tool itself
                 outcome = 'done'
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': ' '.join(r['said'] for r in got)}
-            if [c.get('tool') for c in wanted] == [ASK['name']] and answered(got[0]) and not (parts and isinstance(wanted[0].get('args'), dict) and wanted[0]['args'].get('rows') is True):  # answered: nothing to add to it
+            if [c.get('tool') for c in wanted] == [ASK['name']] and answered(got[0]) and not goes_on:  # answered: nothing to add to it
                 outcome = 'asked'
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(got[0]['answer']), **({'rests': stands} if stands else {})}
             nothing = got[0].get('answer') if len(wanted) == 1 and wanted[0].get('tool') == ASK['name'] and not answered(got[0]) and not got[0].get('closest') else None  # answered: rows are being made of it; the closest: it may open them
