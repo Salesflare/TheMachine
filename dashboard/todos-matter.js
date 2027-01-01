@@ -15,7 +15,7 @@ function mtLine(s,p,a,lead){const st=a?.state||{},busy=['queued','sending'].incl
   :p.state==='done'?html`<span class="mt-end">${t('Done')}</span>`
   :p.ask&&p.state==='open'?picks()
   :html`${a?mtStep(s,a,lead):''}${p.id?say('skipped','Not needed'):''}`;
- return html`<li class="mt-line${p.picks&&p.ask&&p.state==='open'?' mt-wide':''}${went||['skipped','done'].includes(p.state)?' mt-over':''}"><p class="mt-what" translate="no">${p.text}${!went&&!busy&&st.error?html`<span class="mt-bad" role="alert">${st.error}</span>`:''}</p><div class="mt-acts">${end}</div></li>`}
+ return html`<li class="mt-line${p.picks?.length>2&&p.ask&&p.state==='open'?' mt-wide':''}${went||['skipped','done'].includes(p.state)?' mt-over':''}"><p class="mt-what" translate="no">${p.text}${!went&&!busy&&st.error?html`<span class="mt-bad" role="alert">${st.error}</span>`:''}</p><div class="mt-acts">${end}</div></li>`}
 function matterBox(s){if(closed(s))return '';
  const steps=taskActions(s),of=id=>steps.find(a=>a.part===id),lines=[...s.matter.parts.map(p=>[p,of(p.id)]),...steps.filter(a=>!a.part).map(a=>[{text:a.label,state:'open'},a])];
  const free=([p,a])=>a&&a.kind!=='open'&&!(p.ask&&p.state==='open')&&['open','waiting'].includes(p.state)&&!['queued','sending','sent'].includes(a.state?.status),lead=lines.find(free),over=([p])=>['sent','done','skipped'].includes(p.state);
