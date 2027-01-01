@@ -5,7 +5,7 @@ summary: Veja o desempenho dos seus sites na Pesquisa Google com o Google Search
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: 74fa8cfe6952f7c2
+translated: bb720ee1c56fd8ce
 ---
 ## O que ela consulta
 
@@ -23,22 +23,27 @@ Nada no Search Console. Ela só consulta dados e nunca altera seus sites, sitema
 
 Permissão para consultar os dados do Search Console na Conta do Google que você escolher. Esse login é separado: o que essa conta já faz aqui, como gerenciar e-mails e agenda, continua igual.
 
-No seu próprio computador, ela usa seu próprio app do Google quando o Gmail ou o Google Agenda está conectado a ele. Caso contrário, aparece **Entrar com o Google**, inclusive quando a Machine é hospedada por nós.
+Isso é **Entrar com o Google**, tanto nas Machines hospedadas por nós quanto no seu próprio computador, depois que ele for [pareado à sua conta](friends.md#a-machine-on-your-own-computer). Você volta automaticamente. Um computador que não está pareado usa seu próprio app do Google.
 
 ## Conectar
 
-1. No painel: **Conexões**, **Análises**, Google Search Console. No seu próprio computador, `assistant connect search_console` faz o mesmo.
-2. Mantenha **Trabalho** (ou escolha **Pessoal**) e pressione **Conectar**.
-3. Escolha a Conta do Google que você usa para abrir o Search Console, pressione **Abrir o Google** e permita o acesso nessa página. Com **Entrar com o Google**, você escolhe a conta na página do Google.
-4. Marque os sites que quer acompanhar, quantos quiser, e pressione **Acompanhar**. Os que tiveram cliques nos últimos 28 dias já vêm marcados. Se houver apenas um site, ele será acompanhado automaticamente.
+1. No painel: **Conexões**, **Análises**, Google Search Console.
+2. Pressione **Entrar com o Google**, escolha a Conta do Google que você usa para acessar o Search Console e permita o acesso.
+3. Marque os sites que quer acompanhar, quantos quiser, e pressione **Acompanhar**. Os sites que tiveram cliques nos últimos 28 dias já vêm marcados. Só é possível acompanhar um site por vez.
 
 Uma **Propriedade de domínio** inclui um domínio inteiro e todos os endereços dele. Um **Prefixo do URL** inclui apenas os endereços que começam exatamente com aquele endereço. Um endereço dentro de um domínio da sua lista aparece logo abaixo dele, desmarcado. Os números do domínio já incluem as visitas a esse endereço. Marque-o também para ver os números dele separadamente. Cada um mantém seus próprios números, então não some os valores.
 
-Com **Entrar com o Google**, você volta automaticamente e a lista de sites é aberta. Fechou a página? No Search Console em **Conexões**, aparece **Escolher sites**. Nenhum dado é recebido até você escolher os sites.
+A lista de sites abre automaticamente depois que você entra. Fechou a lista? No Search Console em **Conexões**, pressione **Escolher sites**. Nenhum dado chega até você escolher os sites.
 
-Com seu próprio app do Google, faça isso no app da The Machine, no celular ou no computador. O processo continua automaticamente depois que você permite o acesso. O mesmo vale para um navegador no computador da própria Machine.
+Já conectou usando seu próprio app do Google? Ele continua funcionando. **Reconectar** muda para **Entrar com o Google**, mantendo seus sites e números, quando você escolhe a mesma Conta do Google.
 
-Em outro navegador, pressione **Abrir no app da The Machine**: a configuração continua por lá, e a página que você deixou continua automaticamente. Não tem o app neste dispositivo? Pressione **Baixar o app** ou **Colar um endereço**: permita o acesso, copie o endereço da página que não abrir e cole no painel.
+## Com seu próprio app do Google
+
+Disponível apenas em um computador que não esteja pareado a uma conta. `assistant connect search_console` também faz isso. Mantenha **Trabalho** ou escolha **Pessoal**, pressione **Conectar**, escolha a Conta do Google, pressione **Abrir o Google** e permita o acesso por lá.
+
+Faça isso no app da The Machine, no celular ou computador: depois que você permitir o acesso, tudo continua automaticamente. O mesmo acontece em um navegador no computador da própria Machine.
+
+Em outro navegador, pressione **Abrir no app da The Machine**: a configuração continua por lá, e a página que você deixou aberta prossegue automaticamente. Sem o app, faça tudo ali mesmo: permita o acesso, copie o endereço da página que não abrir e cole no painel. Se o app não abrir, a página mostra estas etapas automaticamente.
 
 Fechou a página do Google ou voltou depois? A configuração continua aberta: pressione **Abrir o Google de novo**.
 

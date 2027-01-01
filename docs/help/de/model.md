@@ -5,7 +5,7 @@ summary: Welches KI-Modell für dich antwortet, wie intensiv es nachdenkt und wi
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 58ae9ce2b02f6250
+translated: b46207be5546003d
 ---
 Unter **Einstellungen**, **Modell** siehst du, welche KI-Modelle deine Aufgaben erledigen und wie du angemeldet bist, zum Beispiel bei ChatGPT. In der Zeile jedes Modells steht, wofür es verwendet wird: **Lesen und Aufgaben**, **Entwürfe** oder **Lesen, Aufgaben und Entwürfe**, wenn ein Modell alles übernimmt. Wenn dein ChatGPT- oder Claude-Tarif das ausgewählte Modell nicht umfasst, übernimmt das nächstkleinere Modell deines Tarifs die Arbeit. In der Zeile steht dann, welches Modell das ist.
 
@@ -73,7 +73,9 @@ Deine Frage und die Nachrichten, die zum Beantworten nötig sind, werden an Open
 
 Die Anmeldung erfolgt auf der eigenen Seite von ChatGPT. In der App von The Machine, auf deinem Handy oder Computer und auf dem Computer, auf dem deine Machine läuft, bist du danach automatisch angemeldet.
 
-In einem anderen Browser tippst du auf **In der App von The Machine öffnen** und meldest dich dort an. Gibt es auf diesem Gerät keine App? Tippe auf **Stattdessen eine Adresse einfügen**. Nachdem du zugestimmt hast, wird eine Seite angezeigt, die sich nicht öffnet. Kopiere ihre Adresse und füge sie in das dafür geöffnete Fenster ein. Schon geschlossen? Unter **Einstellungen**, **Modell** öffnet **Anzeigen** die Seite erneut.
+Öffne in einem anderen Browser **In der App von The Machine öffnen** und melde dich dort an. Ohne die App meldest du dich direkt dort an: Nachdem du zugestimmt hast, wird eine Seite angezeigt, die sich nicht öffnen lässt. Kopiere ihre Adresse und füge sie innerhalb von 30 Minuten in das wartende Fenster ein. Wenn mehr Zeit vergangen ist, melde dich noch einmal an, um einen neuen Link zu erhalten. Wenn sich die App nicht öffnet, zeigt das Fenster diese Schritte von selbst an.
+
+Hast du das Fenster geschlossen? Unter **Einstellungen**, **Modell** kannst du es mit **Anzeigen** wieder öffnen.
 
 Die Anmeldung wird ausschließlich auf dem Computer oder Server gespeichert, auf dem deine Machine läuft. Sobald du angemeldet bist, kannst du sie auf jedem Gerät sehen und dich abmelden.
 

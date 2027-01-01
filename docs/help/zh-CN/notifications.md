@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: d6c3a77bb45ebede
+translated: 12cdf27617cb2ed0
 ---
 想减少通知，或者换一种通知方式？点击“设置”>“通知”，选择每类通知的接收方式：
 
@@ -78,7 +78,7 @@ translated: d6c3a77bb45ebede
 
 邮件中会有**打开**链接（等待处理的事项还会有**稍后处理**链接）。这些链接只会打开控制面板。
 
-点击通知，或点击邮件、Telegram中的**打开**，会在待办列表中突出显示该待办，无论它现在位于哪个视图：**刚刚完成**、**已完成**、**稍后回来**或其他视图。它不会打开聊天。如果页面尚未更新，等页面同步后就会显示该待办。
+点击通知，或点击邮件或Telegram中的“打开”，会在待办列表中突出显示该待办，无论它当前位于哪个视图：**刚刚完成**、**已完成**、**稍后回来**或其他视图。不会打开聊天。如果页面尚未更新，更新后会自动定位到该待办。关于其他内容的通知会打开相应页面，例如已备好的页面、例行程序，或需要重新登录的连接。
 
 ## 早间摘要
 

@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: bb5e35784aa3b44d
+translated: 077f55a8fc4e364a
 ---
 Die Wear OS-Begleit-App ist in [The Machine für Android](mobile-app.md) bei Google Play enthalten (Wear OS 4 und höher). Sie nutzt die Anmeldung deiner gekoppelten Android-Uhr, du musst die Uhr also nicht separat koppeln oder dich dort anmelden.
 
@@ -41,6 +41,8 @@ Die Uhr erkennt diese Fragen in ihrer eigenen Sprache. Tippe auf eine Aufgabe in
 
 Tippe auf dem Hauptbildschirm oder auf der Kachel auf **Talk**. Du kannst auch der Assistentin, die du per langem Tastendruck öffnest, eine andere Frage stellen. So startest du denselben Talk wie in [Chat](main-chat.md#talk-with-it).
 
+Die letzten Zeilen des Chats stehen darüber in dezenterer Darstellung, auch das, was du in der App, in Slack oder Telegram geschrieben hast. Dreh an der Krone, um sie zu lesen. Beim Start des Sprachchats werden sie vorgelesen. Was während eines Sprachchats anderswo dazukommt, erscheint beim nächsten Mal. Wenn der Sprachchat endet, bleiben die Zeilen sichtbar, bis du ihn schließt. Ein Sprachchat zu einer einzelnen Aufgabe startet ohne diese Zeilen.
+
 Die Assistentin geht die Aufgaben unter **Für dich** nacheinander durch, liest und bearbeitet Entwürfe, stellt Aufgaben zurück, markiert sie als erledigt, fügt Aufgaben hinzu, sucht Personen, Projekte, Meetings und Versprechen heraus und erinnert sich an frühere Gespräche. Außerdem unterstützt sie die Befehle „Ausführen“ und „Fehler melden“. Weitere Informationen findest du unter [Live sprechen](talk-live.md#on-your-watch).
 
 Wenn eine andere App The Machine öffnet, wartet Talk darauf, dass du auf **Talk** tippst.
@@ -48,6 +50,8 @@ Wenn eine andere App The Machine öffnet, wartet Talk darauf, dass du auf **Talk
 Öffne auf der Uhr eine beliebige Aufgabe und tippe auf **Talk**, um nur über diese Aufgabe zu sprechen (bis zu 10 Minuten; der Sprachchat über alles dauert bis zu 30 Minuten und hat in der letzten Minute einen Countdown).
 
 Für die Audioübertragung nutzt die Uhr ihr Mikrofon und ihren Lautsprecher oder, falls verbunden, Bluetooth-Kopfhörer. Die Übertragung läuft über dein gekoppeltes Android-Handy. Sprich einfach dazwischen, um zu unterbrechen. Das Mikrofon der Uhr ist nur eingeschaltet, wenn **Live** aktiv und die Stummschaltung aus ist. Audio wird niemals gespeichert. Eine laufende Aktivität hält Talk bei ausgeschaltetem Bildschirm aktiv. Wenn du dich verabschiedest, wird Talk beendet.
+
+Der Roboter zeigt, wer gerade dran ist: Er hört zu, während du sprichst, spricht bei Antworten von The Machine und liest, während er etwas nachschlägt.
 
 Wenn die Verbindung zu deinem Handy kurz abbricht oder der Sprachdienst den Anruf beendet, zeigt die Uhr **Verbindung wird wiederhergestellt…** an und setzt denselben Talk fort. Wartet beim Ende des Anrufs noch ein Entwurf auf dein Okay, wird er auf der Uhr mit der Schaltfläche **Senden** geöffnet. Wenn Talk auf deinem Computer bereits geöffnet ist, bietet die Uhr **Dort beenden und hier starten** an.
 
