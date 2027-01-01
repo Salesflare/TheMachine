@@ -161,7 +161,7 @@ def _unknown(db, row, meta):
     twice = (db.execute('SELECT count(*) FROM (SELECT y.event_id FROM graph_history_events x CROSS JOIN graph_history_events y ON y.node_id=x.node_id WHERE x.event_id=?1 AND x.direct=1 AND y.direct=1 '
                         'UNION SELECT y.event_id FROM graph_events x CROSS JOIN graph_events y ON y.node_id=x.node_id WHERE x.event_id=?1 AND x.direct=1 AND y.direct=1 LIMIT 2)', (row['id'],)).fetchone()[0] > 1)
     personal = person_shaped(sender[0]) and not shared_address(sender[1])
-    return max(-3, -3 + answer * 2 + twice + personal - bool(mass_mail(meta, sender[1], sender[0], None, ())))
+    return min(0, max(-3, -3 + answer * 2 + twice + personal - bool(mass_mail(meta, sender[1], sender[0], None, ()))))
 
 
 def _knows(db, row, meta, place, owner, wrote):

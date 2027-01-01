@@ -85,7 +85,7 @@ class Picks(Base):
         found = self.look()
         by = {name: p for name, p in zip(self.names(found), found['picked'])}
         self.assertEqual({n: p[3:] for n, p in by.items()}, {'hi': [], 'known': [], 'once': ['unknown'], 'first': ['unknown'], 'again': ['unknown']})
-        self.assertGreater(by['known'][0], by['again'][0])
+        self.assertGreaterEqual(by['known'][0], by['again'][0])
         self.assertGreater(by['again'][0], by['once'][0])
         rows = [[({'id': 1, 'kind': 'gmail.message', 'occurred_at': '2026-09-02T08:00:00+00:00', 'title': 'Hi', 'body': 'Hello', 'metadata': '{}'}, {})]]
         self.assertIn('C1 (the owner never wrote to this sender', look_further.ask(rows, TODAY, lambda _: False, (), {1: 'unknown'}))
