@@ -1349,6 +1349,18 @@ class Pages(unittest.TestCase):
         self.assertIn('tabs are gone', self.do('snapshot'))
         self.assertIn('# Plain page', self.open('/plain'))
 
+    def test_a_tab_that_closes_while_the_browser_is_joined_again(self):
+        self.open('/plain')
+        self.b.chrome.over, attach = True, browser_chrome.Chrome.attach
+
+        def closing(chrome, target, name=None):
+            browser_start.browser_cdp.close_tab(self.place.base, target)
+            while any(t['targetId'] == target for t in chrome.targets()):
+                pass
+            return attach(chrome, target, name)
+        with mock.patch.object(browser_chrome.Chrome, 'attach', closing):
+            self.assertIn('tabs are gone', self.do('snapshot'))
+
 
 class Gateway(threading.Thread):
     """A made-up one: says hello, lets the made-up token in, and gives `answer` to who asks for control (None: nothing at all)."""
