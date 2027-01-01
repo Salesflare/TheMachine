@@ -35,15 +35,17 @@ class TodoKind:
     reads: SQL reading its items for a list of to-dos at once (json_each of their ids), and read_as: the keyword its
       view takes them by; read_dict: each row as a dict (else the row).
     keyed: its to-dos are known by their own key (dedupe_key starts with its module's TODO_KEY), not by a row in table.
-    notes: a function (db, cards) that adds what only the owner's own dashboard shows on them."""
+    notes: a function (db, cards) that adds what only the owner's own dashboard shows on them.
+    by_line: its to-do shows a line for each step, not their texts: a step goes out only from where the owner read all of it. Its module has
+      saw(db, suggestion_id, revision, shown), which notes that (saw())."""
 
     def __init__(self, key, module, *, test=None, view='view', metas=True, table=None, quiet=False, reading=False,
                  close_only=False, refused=None, hands_off=False, chat=False, reads=None, read_as=None, read_dict=False,
-                 keyed=False, notes=None):
+                 keyed=False, notes=None, by_line=False):
         self.key, self.module, self.test_name, self.view_name, self.metas = key, module, test, view, metas
         self.table, self.quiet, self.reading, self.close_only, self.refused = table, quiet, reading, close_only, refused
         self.hands_off, self.chat = hands_off, chat
-        self.reads, self.read_as, self.read_dict, self.keyed, self.notes = reads, read_as, read_dict, keyed, notes
+        self.reads, self.read_as, self.read_dict, self.keyed, self.notes, self.by_line = reads, read_as, read_dict, keyed, notes, by_line
 
     def code(self):
         return importlib.import_module(self.module)
@@ -97,7 +99,7 @@ KINDS = (
     # dashboard. Its Telegram card has no step buttons: one button there can't say which line it approves.
     TodoKind('matter', 'machine.store.matters', test='is_matter', metas=False, table='finding_parts', close_only=True,
              reads=('SELECT f.suggestion_id,p.id AS item,p.n,p.text,p.sure,p.state,p.at,p.ref FROM findings f CROSS JOIN finding_parts p ON p.finding_id=f.id '
-                    'WHERE f.suggestion_id IN (SELECT value FROM json_each(?)) ORDER BY p.n'), read_as='rows', read_dict=True, notes='annotate'),
+                    'WHERE f.suggestion_id IN (SELECT value FROM json_each(?)) ORDER BY p.n'), read_as='rows', read_dict=True, notes='annotate', by_line=True),
     # A Notion heads-up (machine/todos/notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
     TodoKind('notion_heads_up', 'machine.todos.notion_heads_up', test='is_heads_up', table='events', quiet=True),
 )
@@ -148,6 +150,18 @@ def moving(db, suggestion_id, to):
     for k in KINDS:
         if k.hands_off and k.test(db, suggestion_id):
             k.code().moved(db, suggestion_id, to)
+
+
+def by_line(db, suggestion_id):
+    """Does its to-do show only a line for each step? Then nothing of it may go out from its chat."""
+    return any(k.test(db, suggestion_id) for k in KINDS if k.by_line)
+
+
+def saw(db, suggestion_id, revision, shown):
+    """The owner's own screen showed a step of it: shown is all it showed."""
+    for k in KINDS:
+        if k.by_line and k.test(db, suggestion_id):
+            k.code().saw(db, suggestion_id, revision, shown)
 
 
 def restored(db):
