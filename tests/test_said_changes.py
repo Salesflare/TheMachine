@@ -128,6 +128,32 @@ class Said(base.Setup):
         with self.store.connect() as db:
             self.assertIsNone(findings.state(db, 'consequences', 'reading'))
 
+    def test_on_a_machine_that_knows_each_message_is_work_it_shows(self):
+        """A built Graph writes a message's side (work), while a change goes by its company (work:Harbor)."""
+        self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
+        self.slips()
+        with self.store.connect() as db:
+            db.execute("UPDATE events SET side='work'")
+        change, areas = self.turned(), []
+        ask, self.app.finding_ask = self.app.finding_ask, lambda area, *more: areas.append(area) or ask(area, *more)
+        with pinned(AFTER):
+            self.assertEqual(self.app._consequences(change), 'shown')
+        self.assertEqual((change['area'], areas), ('work:Harbor', ['work']))
+        with self.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute('SELECT area FROM findings')], ['work'])
+
+    def test_a_promise_to_somebody_else_about_something_else_is_not_touched(self):
+        first = self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'), what='Make the CSV export live')
+        self.promise(self.wrote('2027-02-02T09:00:00+00:00', 'ben@bold.example', 'Training', 'I will run the training day on February 26.'), who='Ben Bold', what='Run the training day for the team')
+        self.promise(self.wrote('2027-02-03T09:00:00+00:00', 'dora@delta.example', 'Tool', 'I will send you the import tool live.'), who='Dora', what='Send the import tool, live')
+        self.found = []
+        news = self.slips()
+        with pinned('2027-02-20T09:05:00+00:00'):  # as the review gives it: the messages, as event_ids
+            self.store.promise({'id': first, 'due': '2027-03-09', 'reason': 'It moves to March 9', 'event_ids': [news]})
+        change = self.turned()
+        self.assertEqual((change['kind'], change['event_id']), ('promise_moved', news))
+        self.assertEqual([r['who'] for r in change['rows'] if r['why'] == 'promised'], ['Ada Acker <ada@acme.example>'])
+
     def test_an_edited_or_deleted_message_says_nothing_any_more(self):
         self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
         news = self.slips()

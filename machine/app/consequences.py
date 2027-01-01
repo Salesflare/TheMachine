@@ -189,7 +189,7 @@ class ConsequencesApp:
         first = ((change['now'] or change['was'])['start'] or '')[:10] or None
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            made = findings.add(db, FLAG, change['kind'], change['area'], text, list(dict.fromkeys([*self._evidence(db, change, lines), says[0]])), 3, True, matter=change['key'], due=first)
+            made = findings.add(db, FLAG, change['kind'], said_changes.side(change['area']), text, list(dict.fromkeys([*self._evidence(db, change, lines), says[0]])), 3, True, matter=change['key'], due=first)
             if made:
                 findings.keep_parts(db, made, self._parts(change, lines))
         if not made:
@@ -202,7 +202,7 @@ class ConsequencesApp:
         """(title, lead, lines), or why not now. On the other side code says it all: a model might tell what it runs into."""
         if change.get('apart') or consequence_look.only_asks(change):
             return consequence_look.lines(change, None, had=had)
-        got = self.finding_ask(change['area'], consequence_look.prompt(change, had, timeutil.clock(timeutil.local_tz()).strftime('%A, %Y-%m-%d')), consequence_look.SCHEMA)
+        got = self.finding_ask(said_changes.side(change['area']), consequence_look.prompt(change, had, timeutil.clock(timeutil.local_tz()).strftime('%A, %Y-%m-%d')), consequence_look.SCHEMA)
         if got['reason'] in ('waits', 'purse'):
             return got['reason']
         if not got['ok'] and got['reason'] != 'no_engine' and (was.get('tries') or 0) + 1 < TRIES:
@@ -214,7 +214,7 @@ class ConsequencesApp:
         """A message the look found itself, as its words; None when it isn't of this area or may not be read today."""
         with self.store.connect() as db:
             row = db.execute('SELECT id,account_id,kind,title,body,metadata,side FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
-            if not row or row['kind'] in kinds.BROWSING or row['side'] not in (None, change['area']) or event_store.message_check(db, self.config, change['area'])(row):
+            if not row or row['kind'] in kinds.BROWSING or row['side'] not in (None, said_changes.side(change['area'])) or event_store.message_check(db, self.config, said_changes.side(change['area']))(row):
                 return None
             return f"{row['title'] or ''}\n{row['body'] or ''}"
 
@@ -222,7 +222,7 @@ class ConsequencesApp:
         said = {x['event_id'] for x in lines if x['event_id']}
         whose = {consequence_look._address(r['who']) for r in change['rows'] if r.get('id') in said} - {''}  # a line for somebody rests on all they wrote about it
         ids = [change['event_id'], *(x['event_id'] for x in lines if x['event_id']), *(r['id'] for r in change['rows'] if r.get('id') and consequence_look._address(r['who']) in whose)]
-        here = {r[0] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND (side IS NULL OR side=?) AND id IN (SELECT value FROM json_each(?))', (change['area'], json.dumps(ids)))}
+        here = {r[0] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND (side IS NULL OR side=?) AND id IN (SELECT value FROM json_each(?))', (said_changes.side(change['area']), json.dumps(ids)))}
         return [i for i in dict.fromkeys(ids) if i in here]
 
     def _parts(self, change, lines):

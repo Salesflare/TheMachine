@@ -124,7 +124,7 @@ def one(case, model, used):
                 end += f", there {app._consequences(there)}"
             with store.connect() as db:
                 rows = {r['area']: r for r in db.execute('SELECT s.id,s.title,s.body,f.area FROM suggestions s JOIN findings f ON f.suggestion_id=s.id')}
-                row = rows.pop(change['area'], None) if change else None
+                row = rows.pop(change['area'].partition(':')[0], None) if change else None
                 lines = matters.lines(db, row['id']) if row else []
                 other = [{'title': r['title'], 'lead': r['body'], 'lines': matters.lines(db, r['id'])} for r in rows.values()]
         return {'other': other, 'end': end, 'title': row and row['title'], 'lead': row and row['body'], 'asked': len(asked), 'lines': lines, 'raw': raw,

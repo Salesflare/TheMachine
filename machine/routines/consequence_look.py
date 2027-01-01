@@ -39,7 +39,7 @@ SCHEMA = {
 def told(db, config, change, rows):
     """The change and its rows with the words they rest on, by today's rules: None when the change's own message may not be read, and a row whose
     message may not be is left out."""
-    held = event_store.message_check(db, config, change['area'])
+    held = event_store.message_check(db, config, said_changes.side(change['area']))
     ids = [change['event_id'], *(r['id'] for r in rows if r.get('id'))]
     events = {e['id']: dict(e) for e in db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
     mine = events.get(change['event_id'])

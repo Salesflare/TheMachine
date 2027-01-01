@@ -39,6 +39,11 @@ KINDS = {
 SPEAK = tuple(f'said_{k}' for k, row in KINDS.items() if row['on'])
 
 
+def side(area):
+    """'work' or 'personal': how a finding, a message (events.side) and a look name it. A change goes by its company's own ('work:Acme')."""
+    return area.partition(':')[0]
+
+
 def text_of(event):
     return f"{event['title'] or ''}\n{event['body'] or ''}"
 
@@ -62,7 +67,7 @@ def unread(db, config, since, read, areas, message_kinds):
     for r in db.execute(GROUND, ((since - dt.timedelta(days=WITHIN)).isoformat(),)).fetchall():
         ground.setdefault(areas.get(r['account_id']), {}).setdefault(r['node_id'], []).append(dict(r))
     for area, nodes in sorted((a, n) for a, n in ground.items() if a):
-        held = event_store.message_check(db, config, area)
+        held = event_store.message_check(db, config, side(area))
         accounts = [a for a, of in areas.items() if of == area]
         promises = {p['event_id']: p for of in nodes.values() for p in of}
         out = []

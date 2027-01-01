@@ -360,12 +360,13 @@ class Affected:
     def by_topic(self, change):
         """Who was promised it or told the old value, what depends on it, and the documents and calendar entries about it. Sure: an open promise of
         the owner's, or words that name the old value. Only the topic: a question, for the look to settle."""
-        topic = sorted(opportunities._words(change['topic']), key=len, reverse=True)[:4]
+        topic = sorted((w.casefold() for w in {*opportunities.WORD.findall(change['topic'])} if w.casefold() in opportunities._words(change['topic']) and (len(w) > 3 or w.isupper() or any(c.isdigit() for c in w))), key=len, reverse=True)[:4]  # "CSV", never "the"
         if not topic:
             return []
         at, (was, now) = utc(change['at']), (_at(change[k]['start']) if change[k] and change[k]['start'] else None for k in ('was', 'now'))
         since, before, area = (at - dt.timedelta(days=TOLD_DAYS)).isoformat(), at.isoformat(), change['area']
-        about = lambda text: any(t in text or len(t) > 6 and t[:6] in text for t in topic)  # noqa: E731
+        shared = lambda text: sum(bool(re.search(rf'\b{re.escape(t[:6] if len(t) > 6 else t)}', text)) for t in topic)  # noqa: E731
+        about, same = lambda text: shared(text) > 0, lambda text: shared(text) >= min(2, len(topic))  # one word in common is another thing that was promised
         kind, spoken = said_changes.KINDS.get(change['kind'].removeprefix('said_')) or {}, [w for w in re.findall(r'\w+', change['old'].casefold()) if len(w) > 3 or any(c.isdigit() for c in w)]
         named = lambda text: self.names_day(text, was, now) if was else bool(spoken) and all(re.search(rf'\b{re.escape(w)}\b', text) for w in spoken)  # noqa: E731
         people, projects = self.around(change)
@@ -374,7 +375,7 @@ class Affected:
         own = self.db.execute('SELECT id,account_id,metadata FROM events WHERE id=?', (change['event_id'],)).fetchone()
         there, firms = own and self.conversation(own, meta(own)), {a.partition('@')[2] for a in self.own} if area != 'personal' else set()
         promised = {r['event_id']: r for r in self.db.execute("SELECT id,event_id,account_id,direction,who,what,due FROM promises WHERE status IN ('open','carded') AND created_at>=? AND created_at<?", (since, before))
-                    if self.areas.get(r['account_id']) == area and r['direction'] == 'mine' and (r['id'] == change.get('promise') or about(str(r['what']).casefold()))}
+                    if self.areas.get(r['account_id']) == area and r['direction'] == 'mine' and (r['id'] == change.get('promise') or same(str(r['what']).casefold()))}
         out, last = [], {}
         for r in self.db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(:ids)) AND +account_id IN (SELECT value FROM json_each(:accounts)) '
                                  'AND +kind IN (SELECT value FROM json_each(:kinds)) AND +occurred_at>=:since AND +occurred_at<:before ORDER BY occurred_at',
