@@ -19,6 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), str(HERE.parent), str(HERE.parents[1] / 'tests')]
 import fence  # noqa: E402
+import timeutil  # noqa: E402
 
 CONFIG = {'consequences': True, 'accounts': [
     {'id': 'home', 'email': 'sam@home.example', 'service': 'gmail', 'boundary': 'personal'}, {'id': 'homecal', 'email': 'sam@home.example', 'service': 'calendar', 'boundary': 'personal'},
@@ -66,10 +67,8 @@ def ask(text, model, used, schema=None):
 
 def one(case, model, used):
     """What became of a case: {'end', 'title', 'lead', 'lines', 'asked', 'raw'}."""
-    import locale_prefs
     import machine.main as machine_main
-    import timeutil
-    from machine import steps_apart
+    from machine import locale_prefs, steps_apart
     from machine.knowledge import trip_notes
     from machine.routines import consequences
     from machine.store import matters
