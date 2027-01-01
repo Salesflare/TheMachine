@@ -25,9 +25,10 @@ internal class RobotLooks(json: String) {
     val blinkOver = all.num("blink_over")
     val blinkEvery = all.getJSONArray("blink_every").floats().map { it.toLong() }
     val stepMs = all.getLong("step_ms")
-    val fadeMs = all.getLong("fade_ms")
     val hopMs = all.getJSONObject("hop").getLong("ms")
     val hopUp = all.getJSONObject("hop").num("up")
+    val dipMs = all.getJSONObject("dip").getLong("ms")
+    val squash = all.getJSONObject("dip").num("squash")
     val searchMs = all.getJSONObject("search").getLong("ms")
     val lineMs = all.getJSONObject("search").getLong("line_ms")
     val across = all.getJSONObject("search").getJSONArray("across").floats()
@@ -50,8 +51,8 @@ internal class RobotLooks(json: String) {
 /** One picture of him: [index] in [sheet], and his face over it looking at [x], [y] (-1 to 1), eyes open (0), half (1) or shut (2). */
 internal data class RobotPicture(val sheet: String, val index: Int, val face: RobotLooks.Face?, val x: Float = 0f, val y: Float = 0f, val lid: Int = 0)
 
-/** What to draw now: [to], over [from] for the part [share] on the way from one to the other; [hop]: how far up he is, as a part of his height. */
-internal data class RobotDrawn(val to: RobotPicture, val from: RobotPicture? = null, val share: Float = 1f, val hop: Float = 0f)
+/** What to draw now; [hop]: how far up he is, and [dip]: how much lower he is on his feet, as parts of his height. */
+internal data class RobotDrawn(val to: RobotPicture, val hop: Float = 0f, val dip: Float = 0f)
 
 /**
  * The robot as somebody who is there, as the dashboard has him (dashboard/robot-eyes.js): he looks at things, and goes from
@@ -76,9 +77,8 @@ internal class RobotActor(private val looks: RobotLooks, private val has: (Strin
     private var began = LONG_AGO
     private var shut = LONG_AGO
     private var hopped = LONG_AGO
-    private var before: RobotPicture? = null
-    private var fadeAt = 0L
-    private var fading = 0L
+    private var dipped = LONG_AGO
+    private var hid = false // his eyes are closing for a pose without pictures of a way
     private var stepAt: Long? = null
     private var workAt: Long? = null
     private var work = 0
@@ -114,7 +114,7 @@ internal class RobotActor(private val looks: RobotLooks, private val has: (Strin
         if (now != SPEAK) return
         want = CALM
         deep = minOf(deep, way(SPEAK))
-        poses.getValue(SPEAK).way?.let { show(it.sheet, it.first + deep - 1, null, 0, time) }
+        poses.getValue(SPEAK).way?.let { show(it.sheet, it.first + deep - 1, null) }
         stepAt = time + looks.stepMs
     }
 
@@ -137,15 +137,17 @@ internal class RobotActor(private val looks: RobotLooks, private val has: (Strin
     }
 
     /** Something moves from one picture of the screen to the next; else nothing does until [next]. */
-    fun moving(time: Long) = time - began < looks.lookMs || time - shut <= looks.blinkMs[2] || time - fadeAt < fading || time - hopped < looks.hopMs
+    fun moving(time: Long) = time - began < looks.lookMs || time - shut <= looks.blinkMs[2] || time - dipped < looks.dipMs || time - hopped < looks.hopMs
 
     /** When something is due, if nobody asks for anything before. */
     fun next(): Long? = listOfNotNull(stepAt, workAt, blinkAt).minOrNull()
 
-    fun drawn(time: Long): RobotDrawn {
-        val share = if (fading > 0) ((time - fadeAt).toFloat() / fading).coerceIn(0f, 1f) else 1f
-        val h = ((time - hopped).toFloat() / looks.hopMs).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-        return RobotDrawn(picture(time), if (share < 1f) before else null, share, (if (h < .5f) 2 * h else 2 - 2 * h) * looks.hopUp / 100f)
+    fun drawn(time: Long) = RobotDrawn(picture(time), swing(time - hopped, looks.hopMs) * looks.hopUp / 100f, swing(time - dipped, looks.dipMs) * looks.squash)
+
+    /** There and back: 0, 1 halfway, and 0 again. */
+    private fun swing(since: Long, ms: Long): Float {
+        val h = (since.toFloat() / ms).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+        return if (h < .5f) 2 * h else 2 - 2 * h
     }
 
     private fun picture(time: Long): RobotPicture {
@@ -155,12 +157,7 @@ internal class RobotActor(private val looks: RobotLooks, private val has: (Strin
         return RobotPicture(sheet, index, face, x, y, if (b < 0 || b > end) 0 else if (b < half || b > open) 1 else 2)
     }
 
-    private fun show(sheet: String, index: Int, face: RobotLooks.Face?, ms: Long, time: Long) {
-        before = picture(time)
-        fading = ms
-        fadeAt = time
-        this.sheet = sheet; this.index = index; this.face = face
-    }
+    private fun show(sheet: String, index: Int, face: RobotLooks.Face?) { this.sheet = sheet; this.index = index; this.face = face }
 
     /** A large change of look comes with a blink, as people do. */
     private fun turn(a: Float, b: Float, time: Long) {
@@ -171,56 +168,55 @@ internal class RobotActor(private val looks: RobotLooks, private val has: (Strin
         began = time
     }
 
-    /** Whether his eyes are on their way back to the middle: that goes before he leaves a pose. */
-    private fun eyesBack(time: Long): Boolean {
-        if (x == 0f && y == 0f) return false
-        if (toX != 0f || toY != 0f) turn(0f, 0f, time).also { toX = 0f; toY = 0f }
-        stepAt = time + 40
-        return true
-    }
+    /** A small dip on his feet while his arms go to another pose. */
+    private fun dip(time: Long) { if (time - dipped >= looks.dipMs && time - hopped >= looks.hopMs) dipped = time }
 
-    /** One step on the way from pose to pose: out of the one he is in by its pictures, through calm, and in by the other's. */
+    /**
+     * One step on the way from pose to pose: out of the one he is in by its pictures, through calm, and in by the other's.
+     * Always one whole picture of him, never two through each other: an arm would be there twice. A pose without pictures
+     * of a way comes and goes behind a blink, and a pose that moves goes on with its next picture.
+     */
     private fun step(time: Long) {
         val p = poses.getValue(now)
-        val out = if (p.way != null) looks.stepMs else looks.fadeMs
-        var wait = 0L
-        if (want != now) {
-            if (full() && sameWay(p, poses.getValue(want))) {
-                if (toX != 0f || toY != 0f) turn(0f, 0f, time)
-                now = want; frame = 0
-                val q = poses.getValue(now)
-                show(q.picture.sheet, q.picture.first, q.face, looks.fadeMs, time)
-                wait = q.picture.ms
-                workAt = null; work = 0; working(time)
-            } else {
-                if (full() && p.face != null || now == CALM || deep == 0) { if (eyesBack(time)) return }
-                if (now == CALM || deep == 0) { now = want; deep = if (now == CALM) 0 else 1; frame = 0 }
-                else if (--deep == 0) now = CALM
-                wait = place(if (now == CALM) out else looks.stepMs, time)
+        val q = poses.getValue(want)
+        val wait = when {
+            want == now && now != CALM && !full() -> { deep++; place(time) }
+            want == now && p.picture.count > 1 -> {
+                frame = (frame + 1) % p.picture.count
+                show(p.picture.sheet, p.picture.first + frame, null)
+                p.picture.ms
             }
-        } else if (now != CALM && !full()) {
-            deep++
-            wait = place(looks.stepMs, time)
-        } else if (p.picture.count > 1) {
-            frame = (frame + 1) % p.picture.count
-            show(p.picture.sheet, p.picture.first + frame, null, 0, time)
-            wait = p.picture.ms
+            want == now -> 0L
+            (full() || now == CALM) && p.face != null && (x != 0f || y != 0f) -> { // his eyes go back first
+                if (toX != 0f || toY != 0f) { turn(0f, 0f, time); toX = 0f; toY = 0f }
+                40L
+            }
+            full() && sameWay(p, q) -> { now = want; dip(time); place(time) }
+            now == CALM && q.way == null && !hid -> { hid = true; shut = time; (looks.blinkMs[0] + looks.blinkMs[1]) / 2 }
+            else -> {
+                if (now == CALM || full()) dip(time)
+                if (now == CALM) { now = want; deep = 1; hid = false }
+                else if (--deep == 0) { now = CALM; if (p.way == null) shut = time - looks.blinkMs[0] }
+                place(time)
+            }
         }
         if (wait > 0) stepAt = time + wait else aim(time)
     }
 
     private fun sameWay(a: RobotLooks.Pose, b: RobotLooks.Pose) = a.way != null && b.way != null && a.way.sheet == b.way.sheet && a.way.first == b.way.first && a.way.count == b.way.count
 
-    private fun place(ms: Long, time: Long): Long {
+    private fun place(time: Long): Long {
         val p = poses.getValue(now)
-        val long = if (now != CALM && p.way == null) looks.fadeMs else ms
-        if (now == CALM || full()) {
+        workAt = null
+        if (now == CALM) show(p.picture.sheet, p.picture.first, p.face)
+        else if (full()) {
             frame = 0
-            show(p.picture.sheet, p.picture.first, p.face, long, time)
-            workAt = null; work = 0
+            show(p.picture.sheet, p.picture.first, p.face)
+            work = 0
             working(time)
-        } else p.way?.let { show(it.sheet, it.first + deep - 1, null, long, time) }
-        return long
+            if (p.picture.ms > 0) return p.picture.ms
+        } else p.way?.let { show(it.sheet, it.first + deep - 1, null) }
+        return looks.stepMs
     }
 
     /** Searching: along the lines, a few words at a time. Comparing: left, and then right. */
