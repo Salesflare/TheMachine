@@ -144,6 +144,8 @@ class BrowsingPreparation(unittest.TestCase):
             db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('chat-talk-made-up',?,'change','Take the stoneware one I looked at','dashboard',?)", (sid, NOW))
         self.app.config['all_data'] = True
         self.assertEqual({r['title'] for r in self.rows(self.prompt(sid, 'chat-talk-made-up'))}, {TITLE, 'Stoneware vases'})
+        self.assertIn('as a question they can say yes to', self.prompt(sid, 'chat-talk-made-up'))  # never in the draft by itself
+        self.assertNotIn('as a question', self.prompt(sid))
         self.assertFalse(self.rows(self.prompt(sid, 'ai-accept:made-up')))  # what a connected AI asked for
         self.assertFalse(self.rows(self.prompt(self.todo('Porcelain work', work=True), 'chat-talk-made-up')))
 
