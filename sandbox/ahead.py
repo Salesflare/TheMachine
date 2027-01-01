@@ -347,7 +347,7 @@ def load_look_back(store, config, base):
     app = object.__new__(App)
     app.store, app.config, app.fleet, app.background_pause = store, config, None, lambda **_: None
     for m in older(base)[:LOOK_BACK]:
-        app.finding_model = lambda _config, _prompt, m=m: json.dumps({'open': True, 'sure': True, **{k: m[k] for k in ('value', 'title', 'why', 'step', 'line')}})
+        app.finding_model = lambda _config, _prompt, m=m: json.dumps({'open': True, 'sure': True, 'right': True, **{k: m[k] for k in ('value', 'title', 'why', 'step', 'line')}})
         said = finding_gate.passes(app, first[m['key']])
         made = said['ok'] and findings.show(app, first[m['key']], 'look_further:' + m['key'])
         if not made:

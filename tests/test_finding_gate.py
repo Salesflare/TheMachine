@@ -8,7 +8,7 @@ from unittest import mock
 import machine.main as machine_main
 import test_findings_history as history
 import test_handled_first as handled
-from machine.routines import finding_gate
+from machine.routines import finding_gate, opportunities
 from machine.store import findings
 
 YES = {'open': True, 'value': 3, 'sure': True, 'title': 'Send Sam the contract', 'why': 'Sam asked for the contract on April 10. Nothing was sent since.',
@@ -66,16 +66,24 @@ class Gate(history.Base):
     def test_words_the_second_judge_finds_wrong_are_never_shown(self):
         for said in ({**RIGHT, 'right': False}, YES):  # one that says nothing of the words didn't check them
             self.older(f'wrong{len(said)}', '2026-04-10T09:00:00+00:00', f'hw{len(said)}')
-            self.asked, self.says = [], [YES, said]
+            self.asked, self.says = [], [YES, said, YES, said]
             fid = self.finding(self.event(f'wrong{len(said)}'))
             self.assertEqual(finding_gate.passes(self.app, fid)['reason'], 'wrong_words')
-            self.assertEqual(self.state(fid), ('dropped', 'wrong_words', False, 1))
+            self.assertEqual((len(self.asked), self.state(fid)), (4, ('dropped', 'wrong_words', False, 1)))
+
+    def test_words_the_second_judge_refuses_are_written_once_more_and_judged_by_both_again(self):
+        fid, new = self.finding(), {**YES, 'title': 'Send Sam the signed contract'}
+        self.says = [YES, {**RIGHT, 'right': False, 'wrong': 'nobody said it is signed'}, new, RIGHT]
+        self.assertTrue(finding_gate.passes(self.app, fid)['ok'])
+        self.assertIn('<<<nobody said it is signed>>>', self.asked[2])
+        self.assertIn('<<<Send Sam the signed contract>>>', self.asked[3])
+        self.assertNotIn('nobody said', self.asked[3])  # the second judge judges, whatever was said before
 
     def test_words_code_finds_wrong_are_written_once_more_and_then_checked(self):
         fid = self.finding()
         self.says = [{**YES, 'why': 'Sam asked on April 11.'}, YES, RIGHT]
         self.assertTrue(finding_gate.passes(self.app, fid)['ok'])
-        self.assertEqual((self.asked[0] == self.asked[1], f"<<<{YES['why']}>>>" in self.asked[2]), (True, True))
+        self.assertEqual(('<<<the messages do not name April 11>>>' in self.asked[1], f"<<<{YES['why']}>>>" in self.asked[2]), (True, True))
 
     def test_words_their_maker_wrote_are_what_both_judges_decide_on(self):
         fid, mine = self.finding(), {'title': 'Tell Sam about the contract', 'why': 'Sam asked for it.', 'step': '', 'line': ''}
@@ -128,12 +136,30 @@ class Gate(history.Base):
         self.assertEqual(finding_gate.passes(self.app, second)['reason'], 'has_todo')
         self.assertIn('[open] <<<' + YES['title'], self.asked[-1])
 
+    def test_a_day_is_known_however_it_is_written(self):
+        for said in ('entro il 20 dicembre', 'до 20 декабря', '12月20日までに', '12월 20일까지', 'bis 20.12.', 'bis 20.12.2026', 'voor 20-12-2026', 'Quote until 20 Dec.pdf'):
+            self.assertIn(('md', 12, 20), opportunities.dates_in(said), said)
+        for no in ('version 4.12.3', '20.13.', 'room 20.12', '1-2-3'):
+            self.assertEqual(opportunities.dates_in(no), set(), no)
+
+    def test_mail_since_with_an_office_address_is_found_in_any_conversation(self):
+        for name, at, sent in (('office', '2026-04-12T09:00:00+00:00', False), ('reply', '2026-04-14T09:00:00+00:00', True)):
+            self.older(name, at, 'o-' + name, who='office@heating.example', sent=sent, body='Could you send the contract?' if not sent else 'The contract is attached.')
+            if sent:
+                with self.store.connect() as db:
+                    db.execute("UPDATE events SET metadata=json_set(metadata,'$.to','office@heating.example') WHERE source_id='reply'")
+        self.build()
+        fid = self.finding(self.event('office'))
+        finding_gate.passes(self.app, fid)
+        self.assertIn('The contract is attached.', self.asked[0])
+
     def test_an_amount_before_a_month_is_no_day(self):
         found = {'text': {}, 'now': dt.datetime(2026, 5, 1, tzinfo=dt.timezone.utc), 'events': [], 'since': []}
         self.assertIsNone(finding_gate._wording({**YES, 'why': 'They charged you.', 'step': 'Ask for the €39.00 November fee back.'}, found)[1])
         self.assertIsNone(finding_gate._wording({**YES, 'why': 'They charged you.', 'step': 'Ask for a refund of the March gym fee.'}, found)[1])
         self.assertEqual(finding_gate._wording({**YES, 'why': 'They charged you.', 'step': 'Send it in March.'}, found)[1], 'date_over')
         self.assertEqual(finding_gate._wording({**YES, 'why': 'They charged you.', 'step': 'Ask for it on November 9.'}, found)[1], 'made_up_day')
+        self.assertIn('November 30', finding_gate._wording({**YES, 'why': 'They charged you.', 'step': 'Ask for it on November 30.'}, found)[2])
 
     def test_it_is_ready_only_when_both_say_so(self):
         for n, (one, two, ready) in enumerate(((True, True, True), (True, False, False), (True, None, False))):

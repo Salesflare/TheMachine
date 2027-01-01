@@ -102,7 +102,7 @@ class Leads(base.Base):
 
     def answer(self, lead, rows, **said):
         a = {'reason': 'changed', 'message': f"E{rows[0][0]['id']}", 'quote': 'charged you €12.00', 'due': None, 'value': 2, **said}
-        return look_further.answers(json.dumps({'C1': a}), [rows], base.TODAY, (), {1: lead} if lead else None)
+        return look_further.answers(json.dumps({'C1': a}), [rows], base.TODAY, (), leads={1: lead} if lead else None)
 
     def test_changed_is_a_reason_only_beside_another_message(self):
         for name in ('Scribble', 'Inkwell', 'Third'):

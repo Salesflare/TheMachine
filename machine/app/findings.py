@@ -287,6 +287,12 @@ class FindingsApp:
             state = self.look_further_next({**state, 'read': look_further.choose([p for p in state['picked'] if p[3][-1] not in seen], max(1, most - len(seen)), len(accounts))})
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            if not state.get('began') and days == look_further.WEEK:  # what was said to be for later and has its time now
+                later = json.loads(findings.state(db, look_further.MAKER, 'later:' + side) or '[]')
+                state['read'] += [[None, ids] for due, ids in later if due <= now.date().isoformat()]
+                if state['read']:
+                    state.pop('done', None)
+                findings.set_state(db, look_further.MAKER, 'later:' + side, json.dumps([x for x in later if x[0] > now.date().isoformat()]))
             self.look_further_put(db, side, state)
         return 'looked'
 
@@ -350,15 +356,20 @@ class FindingsApp:
             said, _, why = finding_gate.turn(self, text, model, thinking, reading=True)
             if why:
                 return False
-            named = look_further.answers(said, talks, today, groups, leads)
+            named = look_further.answers(said, talks, today, groups, lambda e: look_further.own(e, owner), leads)
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             tries = state.get('tries', 0) + 1
             if named is None and tries < 2:  # no answer: these once more, and then they are passed by
                 self.look_further_put(db, side, {**state, 'tries': tries})
                 return False
+            later = json.loads(findings.state(db, look_further.MAKER, 'later:' + side) or '[]')
             for n, found in named or ():
-                look_further.keep(db, side, talks[n - 1], found)
+                if found.get('later'):
+                    later.append([found['due'], [e['id'] for e, _ in talks[n - 1]]])
+                else:
+                    look_further.keep(db, side, talks[n - 1], found)
+            findings.set_state(db, look_further.MAKER, 'later:' + side, json.dumps(sorted(later)[:look_further.LATER_MOST]))
             state = {**{k: v for k, v in state.items() if k != 'tries'}, 'read': state['read'][len(group):]}
             if state.get('over') and not state['read']:
                 state['done'] = True
