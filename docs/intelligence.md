@@ -247,6 +247,8 @@ window read never pushes the real contact aside once the owner has dealt with th
   names more than two accounts (a bank, an invoicing service) passes on others', so there only the address counts.
   With no earlier account to compare with (a notice of a change is all there is, or a first invoice), the turn judges by what the sender says: a changed one is not given, an ordinary invoice's is.
 - With Personal picked, Ask leaves out threads the review judged to be with a client or the team, as with Work those of the owner's own life (`search_ask_keep`).
+- What was said aloud is found by its time, not its words (`machine/app/ask_heard.py`): the first turn says by meaning that a question is about
+  that (`heard`) and of which hours. Notes of all of it, the transcript of the one or few it is about, and the hours looked at when there is nothing.
 - Beside what the search finds for the question's subject, Ask reads at most four messages that only the question as they typed it, or the
   subject in another language, finds (`search_ask_typed`). They have places of their own, so nothing the subject found gives way.
 - Of someone nobody has as their "What they are to you" ("the roofer"), Ask passes on what a message says of them only beside the sentence that it

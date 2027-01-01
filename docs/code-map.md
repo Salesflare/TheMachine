@@ -367,7 +367,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     just before the subject was named in one of their chats, and their newest, with what stands right beside the best of them.
   - `machine/app/ask_time.py`: the weeks before a feast or birthday a question asks for, and the messages that name the day it asks about (`search_time`).
   - `machine/app/ask_further.py`: a question one search falls short of, looked into further (`ask_further`): when, for whom and what it may see.
-    `machine/search/loop.py` has the turns, `machine/search/looks.py` the four looks (around a record, by words, on days, around a message),
+    `machine/search/loop.py` has the turns, `machine/search/looks.py` the five looks (around a record, by words, on days, what was said between two times, around a message),
     `machine/search/claims.py` what of an answer may stand, and `machine/store/said_days.py` which days messages name in digits.
   - `machine/app/ask_joined.py`: one question asked twice at once (the search box and the results page) is made once, and
     one typed over since stops.
@@ -398,6 +398,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
   - `machine/app/ask_memory.py`: what Ask reads besides messages, as blocks on the `ask` recall: promises, facts,
     the asked-about record's summary, meeting notes and more that match the question, cited as what they are. The open to-dos:
     `machine/app/ask_todos.py`.
+  - `machine/app/ask_heard.py`: what was said aloud, recorded or met about in a stretch of time: recordings, every meeting app's notes and
+    transcripts, and calls, by when they were. For Ask's first turn (`heard`, `hours`) and as a further look.
   - `machine/app/ask_owner.py`: a question about its own owner ("who am I"; the first turn says so): who they are, their own facts
     by fit and weight, and where each one was learned. What an answer in the bot rested on is kept with it (`owner_tools.rests`).
   - `machine/app/recall.py` (`recall(app, purpose, about, budget)`): the one way a prompt reads memory. The review,

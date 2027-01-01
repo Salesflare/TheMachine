@@ -31,6 +31,7 @@ A look is one of:
 {{"around": "a name or id"}}: a person, company or project and what hangs on it: its people, projects, how people are related, open promises and to-dos both ways, documents, meetings, latest messages. A company includes its people's.
 {{"search": "a few words that would be in the message", "who"?: "a name", "since"?: "YYYY-MM-DD", "until"?: "YYYY-MM-DD"}}: messages with these words. Words only find their own language: search in each language their messages are in, the ones named below and any other you see in the lines, with the word somebody writing in it would use.
 {{"days": ["YYYY-MM-DD", "YYYY-MM-DD"], "written"?: ["2 December", "Dec 2", "2 décembre", ...]}}: the calendar of those days, what is due, and the messages that name one of them. Weeks at once show which trips and meetings there are; then the days of each. "written": how those days would be written in the languages their messages are in, for at most 7 days that matter most.
+{{"heard": ["YYYY-MM-DDTHH:MM", "YYYY-MM-DDTHH:MM"], "words"?: "a few words"}}: what was said aloud between two times: recorded conversations, meetings' notes and transcripts, calls. Nobody there says "party" or "meeting": look by the time. "words": the transcript around them.
 {{"thread": 123}}: the messages around message 123 in its conversation, with more of its text.
 
 A sentence is {{"text": "...", "from": [the numbers in [ ] and the ids of the records it rests on], "names": [every person and company it names], "days": ["YYYY-MM-DD", every day it names], "meeting"?: number, "there"?: [names]}}. "meeting" and "there" whenever it says somebody is invited to, was or will be at a meeting or event: its number in the calendar and who. Only who is on its invitation: someone who writes about a meeting isn't in it because of that. And the calendar says who is invited, not who came or will come: say "invited", unless a message says they were there.
@@ -122,6 +123,8 @@ def one(looks, look):
         if look.get('days'):
             days = look['days'] if isinstance(look['days'], list) else [look['days']]
             return looks.days(days[0], days[-1], look.get('written') if isinstance(look.get('written'), list) else ())
+        if look.get('heard') and looks.heard:
+            return looks.said(*look['heard'][:2], look.get('words'))
         if look.get('thread'):
             return looks.thread(str(look['thread']).strip('[]'))
         if look.get('search'):

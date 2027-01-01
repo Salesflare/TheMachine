@@ -30,7 +30,7 @@ from machine.help import search as help_search
 import i18n
 from machine import locale_prefs
 import timeutil
-from machine.app import ai_ask, ask_connections, ask_further, ask_joined, ask_memory, ask_people, ask_time
+from machine.app import ai_ask, ask_connections, ask_further, ask_heard, ask_joined, ask_memory, ask_people, ask_time
 from machine.app.recall import recall
 from machine.text import shown_body
 from machine.learning import memory_use, private_matters
@@ -1083,6 +1083,16 @@ class SearchAskApp:
         with self.store.connect() as db:
             return graph_labels.grouped(db, question)
 
+    def search_ask_heard(self, read):
+        """The first turn's plan for a question about what was said or recorded. Nobody here by that name ("the people at the party") is no one
+        to look for: those who were there are in no recording by name."""
+        if read['person'] and not read['labels']:
+            with self.store.connect() as db:
+                known = not read['relation'] and self.search_ask_people(db, read['person'])
+            if not known:
+                read = {**read, 'person': '', 'relation': False, 'said_by': 'both', 'signs': [], 'words': list(dict.fromkeys([*read['words'], read['person']]))[:search_ask.WORDS]}
+        return read
+
     def search_ask_model(self):
         """(model, thinking) for the turn: the lighter model background work uses, at a low thinking level where the
         sign-in's model list says which levels it has; None for OpenClaw's own."""
@@ -1167,12 +1177,15 @@ class SearchAskApp:
                     with self.store.connect() as db:
                         private = own and area != 'work' and private_matters.has(db)
                     read = search_ask.plan(question, first_turn, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), spoken, self.admin_on(),
-                                           counted=self.search_ask_counted, owner=asker, private=private)
+                                           counted=self.search_ask_counted, owner=asker, private=private,
+                                           clock=at.strftime('%H:%M') if (at := dt.datetime.fromisoformat(now()).astimezone(timeutil.local_tz())).hour < 6 else '')
                 counted = True
                 if ask_further.on(self) and read:
                     read = ask_further.all_of_them(read, listed)
             if read is not None and not read['question']:
                 return {'none': True}
+            if read and read.get('heard'):
+                read = self.search_ask_heard(read)
             if read and read.get('labels'):
                 read = self.search_ask_labeled(read, groups, question, area)
             if read and read.get('which'):  # asking is better than naming the wrong one
@@ -1229,16 +1242,26 @@ class SearchAskApp:
                     about['looked'] = ((read or {}).get('about') or '', *((read or {}).get('words') or ()))
                     about['whose'] = (read['person'], *read['signs']) if (read or {}).get('relation') and read.get('signs') else ()
                     about['private'] = (read or {}).get('private') if own else ()
+                    if (read or {}).get('heard') and ((when := ask_heard.stretch(read, timeutil.local_tz(), dt.datetime.fromisoformat(now()))) or not (scope or {}).get('node')):
+                        about.update(heard={'when': when, 'words': ' '.join(dict.fromkeys([read['about'], *read['words']])).strip()}, more={**about['more'], 'meetings': ask_heard.CHARS})
                     if (read or {}).get('bought'):  # only with `admin` on (machine/app/admin.py)
                         about.update(bought=read['bought'], bought_days=(read.get('start'), read.get('end')) if read.get('start') else None)
+                if about.get('heard'):
+                    memory.budget += ask_heard.CHARS
                 with timing.phase('ask_recall'):
-                    kept, tags = ask_memory.read(memory, about, search_ask.PROMPT_CHARS)
+                    kept, tags = ask_memory.read(memory, about, memory.budget)
+            heard = (about or {}).get('heard') or {}
+            whole = bool(heard.get('when')) and not (read['about'] or read['person'])  # all that was said then
+            if mailbox and whole:  # which older mail doesn't have
+                mailbox = mailbox['stop'].set()
+            if whole and heard.get('found'):  # of the messages of that time, mail and news are no conversation
+                rows = [r for r in rows or () if event_kinds.KINDS[r['kind']]['family'] == event_kinds.CHAT]
             over()
             with timing.phase('ask_bank_accounts'):
                 held, first_known = self.search_ask_accounts_held(rows or [], area, mine)
             further = ask_further.on(self) and ask_further.fits(scope) and not ask_further.came_up_empty(scope)
             found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, first=first_known, scope=scope, counted=counted, mine=mine,
-                                memory=kept, kept=tags, before=before, refers=refers, **({'further': [w for w in dict.fromkeys([(read or {}).get('about') or '', *((read or {}).get('words') or ())]) if w] or ['']} if further else {}))
+                                memory=kept, kept=tags, before=before, refers=refers, **({'heard': min(ask_heard.CHARS, len(kept))} if heard else {}), **({'further': [w for w in dict.fromkeys([(read or {}).get('about') or '', *((read or {}).get('words') or ())]) if w] or ['']} if further else {}))
             if not further and ask_further.on(self) and ask_further.nobody(self, scope, found, area):  # none of the people it might be: maybe a company, or a word for a group
                 further = True
                 found['short'], found['look'] = True, scope.get('unknown') or question
@@ -1293,14 +1316,15 @@ class SearchAskApp:
                     then = about and ask_memory.earlier(self, about)  # what held earlier, for one that names no days
                     if then:
                         memory = recall(self, 'ask', {'question': question}, search_ask.PROMPT_CHARS)
-                        kept, tags = ask_memory.read(memory, then, search_ask.PROMPT_CHARS)
+                        memory.budget += ask_heard.CHARS if heard else 0
+                        kept, tags = ask_memory.read(memory, then, memory.budget)
                     if more or then:  # older mail its own mailbox search found, or what held earlier: answered again, that mail first
                         if more:
                             scope = scope and {**scope, 'none': False, 'empty': False, 'newest': False}
                         rows = more + list(rows or [])
                         held, first_known = self.search_ask_accounts_held(rows, area, mine)
                         found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, first=first_known, scope=scope, counted=True, mine=mine,
-                                            memory=kept, kept=tags, before=before, refers=refers)
+                                            memory=kept, kept=tags, before=before, refers=refers, **({'heard': min(ask_heard.CHARS, len(kept))} if heard else {}))
                         if found:
                             found.pop('short', None)
                 self.search_ask_used(memory)

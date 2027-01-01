@@ -221,7 +221,7 @@ If more than one connection uses the same email address, search includes all of 
 
 Search says where it looked and how far back the account was read, when known. Phone notifications aren't searched. Telegram leaves out bots and channels, and only reads muted or archived chats if you opted them in.
 
-Meeting notes are the ones you added to a meeting, the ones The Machine wrote, and those from Zoom, Google Meet, Teams, Granola, Fireflies or Notion. What you paste under **Notes** counts as notes. A transcript never goes out, and neither do the notes of a meeting the AI may not see.
+Meeting notes are the ones you added to a meeting, the ones The Machine wrote, and those from Zoom, Google Meet, Teams, Granola, Fireflies or Notion. What you paste under **Notes** counts as notes. A transcript never goes out, and neither do the notes of a meeting the AI may not see, or of a recording that belongs to no meeting in your calendar.
 
 It reads only messages in its area. Some never go out: one-time codes and sign-in links, threads linked to an **Only you** board or project, threads The Machine judged sensitive (deals, HR, legal, health, money), threads you kept private, and deleted messages. A deleted doc, or one no longer shared with you, is gone too.
 

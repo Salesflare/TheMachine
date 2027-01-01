@@ -110,6 +110,8 @@ The watch keeps only voice: sound with the pitch of someone talking, a pitch tha
 
 The rest is kept quietly as conversations: pieces a few minutes apart or less join one conversation, with one transcript and one set of notes. They feed search, your Graph and memory like your other sources, but don't make a "Notes from your recording" to-do. Only a real follow-up becomes a to-do, such as something you promised or someone asked of you, with the conversation as its source.
 
+Ask [Chat](main-chat.md) “what did I talk about last night?” and it sums them up.
+
 Quiet, noise like rustling, steps or traffic, a steady hum like a fan or a fridge, and short sounds never leave the watch. Neither does a piece with only a little voice in it, nor music that hardly pauses, like a lot of pop. Talk on a TV, or with music playing softly behind it, is kept; talk over music almost as loud may not be. Each piece's audio is deleted from the watch and the phone once your Machine has it.
 
 After an app update, a restart of the watch, or the watch stopping it to save memory, Android doesn't let an app turn the mic back on by itself. The watch then shows **Listening stopped after an update** (or after a restart) on the watch face and in notifications. One tap starts listening again. If you paused or stopped it, it stays that way and nothing is shown.
