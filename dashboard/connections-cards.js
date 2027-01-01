@@ -381,7 +381,7 @@ function hostedPoll(){clearTimeout(signinTimer);const s=connectSignin;if(!s?.hos
     answered:now,mark,moved:mark===s.mark?s.moved||s.began:now}}
   if(HOSTED_GOING.includes(connectSignin.state)&&hostedStalled(connectSignin,now)){const at=connectSignin;connectSignin={...at,state:'stalled'};
    try{throw Object.assign(new Error(`${at.provider}: ${at.phase||at.state}`),{name:'ConnectStalled'})}catch(e){errReport(e,'ConnectStalled')}}
-  $('#connect-add').dataset.sig='';renderConnectSignin();if(connectSignin.state==='done'&&s.state!=='done')connectionsSettle(()=>{$('#connect-add').dataset.sig='';if(connectSignin?.state==='done'){renderConnectSignin();picksDue(connectSignin.source)}});hostedPoll()},s.state==='checking'?0:2500)}
+  $('#connect-add').dataset.sig='';renderConnectSignin();if(connectSignin.state==='done'&&s.state!=='done')connectionsSettle(()=>{$('#connect-add').dataset.sig='';if(connectSignin?.state==='done'){renderConnectSignin();signinEnds()}});hostedPoll()},s.state==='checking'?0:2500)}
 const ON_DASHBOARD=['github','whatsapp','android','codex'];
 function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paired=connectList?.paired;
  const back=html`<button type="button" data-connect-back>Back</button>`;let body;
@@ -408,9 +408,13 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
  const have=s.another&&s.state==='intro'&&!s.email&&!s.account?connectHaveNote(connectList?.sources.find(v=>v.name===s.source)):s.state==='intro'&&s.email?html`<p class="muted">${s.email}</p>`:'';  // which account is signed in again
  const panel=html`<div class="connect-run connect-signin"><h3>${copy.title||s.label}</h3>${have}${body}${paste}${off&&!paste?html`<div class="actions">${back}</div>`:''}</div>`;
  const sig=JSON.stringify(['signin',s.state,s.source,s.name,s.error,s.replies,paired,s.hosted,s.code,s.until,s.pending,s.phone,s.off,s.phase,!!connectCard({account:s.made})]);if(box.dataset.sig===sig)return;box.dataset.sig=sig;connectDraw(box,'signin',panel)}
+// Signed in and its card is there: its choice of sites, else that card, as after any other setup (connectFollow)
+function signinEnds(){const s=connectSignin;if(s?.state!=='done')return;picksDue(s.source);
+ const c=connectCard({account:s.made||s.account})||s.name&&(state.connectors||[]).find(c=>c.service===s.source&&[c.email,c.card_title,c.display_name].includes(s.name));
+ if(!c||c.picks&&!c.picks.n||$('#health').hidden)return;toast(t('Connected.'));cardShow(c.id,true);if(c.boundary_by==='guess')scopeOpen(c.id)}
 function signinPoll(){clearTimeout(signinTimer);if(!connectSignin||!['started','connecting'].includes(connectSignin.state))return;
  signinTimer=setTimeout(async()=>{try{const r=await connectPost('connect_signin_state',{name:connectSignin.start||connectSignin.source});if(!connectSignin)return;
-  if(r.state!=='none')connectSignin={...connectSignin,...r};renderConnectSignin();if(r.state==='done')connectionsSettle(()=>connectSignin?.state==='done'&&picksDue(connectSignin.source))}catch{}signinPoll()},2500)}
+  if(r.state!=='none')connectSignin={...connectSignin,...r};renderConnectSignin();if(r.state==='done')connectionsSettle(signinEnds)}catch{}signinPoll()},2500)}
 async function signinGo(way,b){const s=connectSignin;if(!s)return;
  // Try again: Work or Personal first
  if(s.hosted){if(s.state==='intro')return hostedSigninGo(s,way,b);connectSignin={...s,state:'intro',error:''};$('#connect-add').dataset.sig='';return renderConnectSignin()}

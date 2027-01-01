@@ -136,7 +136,7 @@ On a hosted Machine, **Pick your AI** lets you paste a new key, and **Use Includ
 
 For other limits, a hosted Machine that offers Included AI asks once the limit is reached: "Your ChatGPT limit is reached. Continue on Included AI until it resets?" **Use Included AI** lets your work go on right away. Under **AI** you also read "Your sign-in works. The limit resets at 16:30." You don't need to sign in again for a limit.
 
-After you signed in to ChatGPT or Claude again, **AI** tests it with one short question. It says "It works", or what's wrong. After a ChatGPT sign-in your Machine first starts up again, which takes about a minute.
+After you signed in to ChatGPT or Claude again, **AI** tests it with one short question. When it works, the window closes by itself and a short line says what does the work now. When it doesn't, the window stays and says what's wrong. After a ChatGPT sign-in your Machine first starts up again, which takes about a minute.
 
 Your own model stays your main one: Included AI only stands in while the limit lasts, and the dashboard says "Using Included AI until your ChatGPT limit resets at 18:30." After the reset, your own model takes over again by itself. Once the month's included use is gone, the limit waits as before.
 
