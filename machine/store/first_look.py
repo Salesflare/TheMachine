@@ -462,7 +462,11 @@ class FirstLookStore:
                 return None
             # A ready to-do (its draft prepared) before one still to decide or preparing; within each, the longest wait
             best, own = None, None
+            # What they or the other promised long ago (machine/routines/look_further.py): nobody waits for the owner's reply there
+            others = {r[0] for r in db.execute("SELECT suggestion_id FROM findings WHERE suggestion_id IS NOT NULL AND vein<>'asked'")}
             for card in db.execute('SELECT id,status,event_ids FROM suggestions WHERE ' + activity.SHOWN, (now(),)).fetchall():
+                if card['id'] in others:
+                    continue
                 own = self.review_own_addresses(db) if own is None else own  # once, not per to-do
                 found = self.greeting_wait(db, card, own)
                 m = found and found[1]['metadata']

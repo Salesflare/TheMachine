@@ -322,7 +322,7 @@ def load_look_back(store, config, base):
     from load import insert_events
     from machine.main import App
     from machine.routines import finding_gate, look_further
-    from machine.store import findings
+    from machine.store import decisions, findings
     matters, first = {}, {}
     with store.connect() as db:
         for m in older(base)[:LOOK_BACK]:
@@ -360,7 +360,8 @@ def load_look_back(store, config, base):
         else:
             action.update(kind='linkedin', conversation_id='li-older-' + m['key'])
         with store.connect() as db:
-            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps(action), made))
+            db.execute("UPDATE suggestions SET status='prepared',body=?,next_action=? WHERE id=?", (m['why'], json.dumps(action), made))  # as its run leaves it
+            decisions.preparation_saved(db, made, base.isoformat())
 
 
 LOADERS = {'school_days': load_school, 'chat_plans': load_plan, 'spam_auto': load_spam, 'detail_sources': load_details, 'admin': load_admin, 'morning_story': load_story, 'look_further': load_look_back}
