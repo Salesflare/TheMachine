@@ -797,9 +797,8 @@ class StoreCore:
             doc_meaning.ensure(db)
             from machine.routines import drains  # noqa: PLC0415 - it reads this store
             drains.ensure(db)  # what the owner does again and again, counted: new tables, empty
-            from machine.routines import consequences, takeover  # noqa: PLC0415 - as drains
+            from machine.routines import takeover  # noqa: PLC0415 - as drains
             findings.ensure(db)  # what the proactive work found before it is a to-do (machine/store/findings.py): new tables, empty
-            consequences.ensure(db)  # and what a change affects, one row each: a new table, empty
             takeover.ensure(db)  # and which kind of work each counted time is: new tables, empty
             passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
             attachment_passages.ensure(db)  # email files' parts (machine/search/attachment_passages.py): new tables, filled in history's gaps

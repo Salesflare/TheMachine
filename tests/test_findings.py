@@ -60,7 +60,7 @@ class Deleting(Base):
                 self.finding(db, 'shown', 'shown', one, two)
                 self.finding(db, 'alone', 'shown', one)
                 self.finding(db, 'other', 'waiting', two)
-                db.executemany("INSERT INTO finding_parts(finding_id,n,text,sure,event_id,at) VALUES('shown',?,'x','certain',?,?)", [(1, one, AT), (2, two, AT)])
+                db.executemany("INSERT INTO finding_parts(id,finding_id,n,text,sure,event_id,at) VALUES(?,'shown',?,'x','certain',?,?)", [('a', 1, one, AT), ('b', 2, two, AT)])
                 db.execute(how, (one,))
                 self.assertEqual(self.rows(db, 'SELECT id,text FROM findings ORDER BY id'), [('other', '{}'), ('shown', None)])
                 self.assertEqual(self.rows(db, 'SELECT finding_id,event_id FROM finding_events ORDER BY finding_id'), [('other', two), ('shown', two)])
@@ -89,6 +89,9 @@ class Agreed(Base):
         with self.store.connect() as db:
             self.assertEqual((findings.known(db, 'work', [1]), findings.add(db, 'look_further', 'asked', 'work', {}, [1], 2, True),
                               findings.room(db, 'look_further', AT), findings.left(db, {}), findings.spend(db, {}, 1, 1, 'x')), ([], None, 0, 0.0, 0.0))
+            self.assertEqual((findings.keep_parts(db, 'x', []), findings.part_state(db, 'x', 'sent'), findings.parts(db, 'x'), findings.line(db, 'x'),
+                              findings.unasked(db, 'x')), ([], False, [], None, False))
+        self.assertFalse(findings.skip_part(None, 'x'))
         self.assertIsNone(findings.show(None, 'x', 'key'))
         self.assertFalse(finding_gate.passes(None, 'x')['ok'])
 

@@ -6,6 +6,7 @@ REASONS = ('promised', 'asked', 'intended', 'changed')  # the only four there ar
 
 
 def passes(app, finding, second=True):
-    """{'ok', 'value', 'sure', 'step', 'reason'}: whether this finding (its id) may become a to-do. reason: why not, a code. second: a
-    second judge, who doesn't see the first one's answer, has to agree."""
-    return {'ok': False, 'value': None, 'sure': False, 'step': None, 'reason': 'not_built'}
+    """{'ok', 'value', 'sure', 'step', 'line', 'reason'}: whether this finding (its id) may become a to-do. reason: why not, a code. line:
+    one sentence of at most 140 characters that says the finding, in the owner's language (findings.line). second: a second judge, who
+    doesn't see the first one's answer, has to agree."""
+    return {'ok': False, 'value': None, 'sure': False, 'step': None, 'line': None, 'reason': 'not_built'}
