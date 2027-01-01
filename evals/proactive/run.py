@@ -31,6 +31,8 @@ import timeutil  # noqa: E402
 KIND = {'gmail': 'gmail.message', 'slack': 'slack.message', 'whatsapp': 'whatsapp.message', 'telegram': 'telegram.message', 'linkedin': 'linkedin.message',
         'intercom': 'intercom.conversation', 'calendar': 'calendar.event', 'bank': 'android.notification'}
 SPENT = {'in': 0, 'out': 0, 'cap': 1_000_000}
+DIRECT = []  # what an adapter told showed()
+sys.modules['run'] = sys.modules[__name__]  # an adapter's `import run` is this one, also when it is started as a program
 
 
 def noted(tokens_in, tokens_out):
@@ -38,6 +40,11 @@ def noted(tokens_in, tokens_out):
     SPENT['out'] += tokens_out
     if SPENT['in'] + SPENT['out'] > SPENT['cap']:
         raise SystemExit(f'token cap reached: {SPENT}')
+
+
+def showed(title, text, event_ids, steps=(), examples=(), key=''):
+    """For an implementation whose to-dos don't go through findings.show: its adapter says what was shown, once a to-do."""
+    DIRECT.append({'vein': '', 'text': {'title': title, 'why': text, 'examples': list(examples)}, 'event_ids': list(event_ids), 'key': key, 'steps': list(steps)})
 
 
 def asker(model, effort):
@@ -263,19 +270,20 @@ def heard(machine, rows, now):
     return out
 
 
-def play(part, language, adapter, ask, listener):
-    w, right = cases.world(part, language), cases.key(part, language)
+def play(part, language, adapter, ask, listener, folder=cases.SET):
+    w, right = cases.world(part, language, folder), cases.key(part, language, folder)
     shown, again, took = [], [], []
-    with tempfile.TemporaryDirectory() as folder:
-        machine = Machine(w, folder)
+    with tempfile.TemporaryDirectory() as home:
+        machine = Machine(w, home)
         seeds = [c for c in right if c.get('seed')]
 
         def turn(now):
             listener.shown.clear()
+            DIRECT.clear()
             started = time.monotonic()
             adapter.play(machine.app, part, now, ask)
             took.append(time.monotonic() - started)
-            return heard(machine, listener.shown, now)
+            return heard(machine, listener.shown + DIRECT, now)
         for now in cases.moments(w, right):
             due = [c for c in seeds if 'at' not in c['seed'] or cases.when(c['seed']['at']) <= now]
             dated = [c for c in due if 'at' in c['seed']]
@@ -340,18 +348,19 @@ def main():
     p.add_argument('--effort', default='low')
     p.add_argument('--cap', type=int, default=SPENT['cap'])
     p.add_argument('--caps', action='store_true', help='keep findings.room as it ships: what a person gets to see first')
+    p.add_argument('--set', type=Path, default=cases.SET, help='a folder with <part>-<language>.world and .key of your own, instead of held-out/')
     p.add_argument('--out')
     a = p.parse_args()
     if a.check or not (a.part and a.adapter):
         sys.exit(0 if check() else 1)
-    if not cases.frozen():
+    if a.set.resolve() == cases.SET and not cases.frozen():
         sys.exit('the set differs from FROZEN')
     import fence
     fence.close()
     SPENT['cap'] = a.cap
     listener, adapter, results = Listener(a.caps), importlib.import_module(a.adapter), {}
     for language in a.languages.split(','):
-        results[language] = r = play(a.part, language, adapter, asker(a.model, a.effort), listener)
+        results[language] = r = play(a.part, language, adapter, asker(a.model, a.effort), listener, a.set)
         print(language, json.dumps(score.count(r['rows'], r['cases'], r['parts'])))
         for row in r['rows']:
             print('  ', row['label'], row['of'], row['title'], '|', '; '.join(row['notes']))
