@@ -45,8 +45,9 @@ It is a turn the owner waits on, not background work: it runs at normal priority
 never pauses for them and never holds them up (no fast mode, no queue slot, no background spacing)."""
 from __future__ import annotations
 
+import collections
 import datetime as dt
-from machine import folding, kinds, locale_prefs, mail_senders, model_reply, turn_steps
+from machine import folding, kinds, locale_prefs, mail_senders, model_reply, said_dates, turn_steps
 import re
 import threading
 import time
@@ -58,6 +59,7 @@ from machine.search import changed_accounts, claims, passed_on
 QUESTION_CHARS = 300
 SOURCES = 8                 # messages that go in, best first
 SCOPED_SOURCES = 30         # one person's or one time's messages: more of them, as they are often short chat lines
+SERIES = 10                 # beside those, the rest of a series of mails
 SOURCE_CHARS = 700          # of each message's text
 FIGURE_CHARS = 2800         # of a service's own numbers: a month by day, with the competitors
 RECORD_CHARS = 200        # of a task, a deal or a meeting in the calendar, in places of their own after the messages
@@ -65,7 +67,9 @@ BROWSING = 4                # pages and searches from Browser history that go in
 WEB_SOURCES = 36            # of those, for a question about their web searches or pages themselves (WEB)
 BROWSING_CHARS = 200        # of a page's address
 TIMES = 4                   # times a repeated page or search says when it was, at most
+MAIL = frozenset(kinds.of(family=kinds.MAIL))
 MESSAGES = frozenset(kinds.of(family=kinds.MAIL) + kinds.of(family=kinds.CHAT))
+CLOSEST = 3                 # messages that are about it, given along when none answers it
 WEB = ('searches', 'pages')  # what a question about their own browsing asks for (the first turn's "web")
 BROWSER_LABELS = {'visit': 'web page they opened', 'search': 'web search they made'}  # Browser history's, by kind after "browser."
 
@@ -383,6 +387,21 @@ def _who(meta):
     return ' '.join(((m[1] if m and m[1].strip() else said) or '').split())[:80]
 
 
+def series(row):
+    """What a mail has in common with the others of its series (a bill every month, a weekly report): who sent it and its subject without numbers and months. None for what is no mail."""
+    if row.get('kind') not in MAIL:
+        return None
+    meta = row.get('metadata') if isinstance(row.get('metadata'), dict) else {}
+    title = ' '.join(w for w in re.findall(r'[^\W\d_]+', str(row.get('title') or '').casefold()) if w not in said_dates.MONTHS)
+    return (str(meta.get('from') or '').casefold(), title) if title and meta.get('from') else None
+
+
+def more_of(read, left):
+    """Of what the search found beyond the places there are, the rest of a series that two or more of those are of: half a series is a wrong total, and a wrong "since then"."""
+    count = collections.Counter(filter(None, map(series, read)))
+    return [r for r in left if count[series(r)] > 1][:SERIES]
+
+
 def sources(rows, body=lambda text: text, limit=SOURCES, mine=None, browsing=BROWSING):
     """The messages as the answer cites them: {'id', 'kind', 'title', 'from', 'at', 'text'}. body(text) is how a stored
     body reads (machine.text.shown_body), so quoted history and markers stay out. mine(meta): whether the owner wrote
@@ -397,7 +416,7 @@ def sources(rows, body=lambda text: text, limit=SOURCES, mine=None, browsing=BRO
     for n, r in enumerate(read):  # what was said right around one has no place of its own to lose
         near += bool(r.get('near'))
         if n - near >= limit:
-            read = read[:n]
+            read = read[:n] + more_of(read[:n], read[n:])
             break
     for r in read + typed + pages:
         meta, to = r.get('metadata') if isinstance(r.get('metadata'), dict) else {}, ''
@@ -872,6 +891,10 @@ def parse(answer, found, memory=None, scope=None, further=None, most=ANSWER_CHAR
         shown, cited, text = f'{said} {shown}', [by], text.replace(SHORT, '')
     picked = [found[n - 1] for n in cited]
     out = {'answer': shown, 'sources': [{k: s[k] for k in ('id', 'kind', 'title', 'from', 'at')} for s in picked]}
+    if not picked and not kept and about:  # nothing in them answers it, and these are about it: to open, or to compare
+        near = [found[int(n) - 1] for n in dict.fromkeys(re.findall(r'(?<![A-Z\d])\d{1,2}', about[1])) if 1 <= int(n) <= len(found)]
+        if near:
+            out['closest'] = [{k: s[k] for k in ('id', 'kind', 'title', 'from', 'at')} for s in near[:CLOSEST]]
     if SHORT in text:  # what it read doesn't answer it all (machine/app/search_ask.py may look once more)
         out['short'] = True
         if further is not None:

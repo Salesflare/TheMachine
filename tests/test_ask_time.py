@@ -42,6 +42,15 @@ class Around(unittest.TestCase):
         self.assertIn('feast', search_ask.plan_prompt('q', TODAY, feasts=True))
 
 
+class ThatMonth(unittest.TestCase):
+    def test_what_is_about_a_month_comes_after_it(self):
+        row = lambda title, at: {'title': title, 'body': '', 'occurred_at': at + 'T09:00:00+00:00'}
+        rows = [row('Bill August', '2026-09-01'), row('Bill Oktober', '2025-11-01'), row('Bill October', '2026-11-01'), row('10月の請求', '2026-11-02'), row('Bill', '2026-11-01')]
+        first = lambda start, end: [rows.index(r) for r in ask_time.about_then(rows, dt.date.fromisoformat(start), dt.date.fromisoformat(end))]
+        self.assertEqual(first('2026-10-01', '2026-10-31'), [2, 3, 0, 1, 4], 'not the one of a year before')
+        self.assertEqual(first('2026-10-12', '2026-10-14'), [0, 1, 2, 3, 4], 'no month was asked about')
+
+
 class Cases(unittest.TestCase):
     FILE = 'cases-6.json'
     setUpClass = classmethod(lambda cls: tp.start(cls, cls.FILE))

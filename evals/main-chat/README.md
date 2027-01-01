@@ -38,3 +38,7 @@ message, each change with both texts. `--off` asks the same without the flag, to
 2027-01-02, Terra, $1.44 in three runs: no amount that isn't in its source or rightly worked out, no marked sentence that isn't in its message, and no chart for a single amount; but 21 of 35 right, where 90% is the bar. Charts 7 of 9, a
 changed chart 3 of 3, one amount 5 of 8 (three weren't found), marked words 5 of 8, what changed 1 of 7. After the fixes of that night, only part of it asked again: charts 7 of 9, marked words 4 of 8, what changed 2 of 5. What is still wrong: the
 head start looks up "what changed" as it was asked, finds nothing and gives no message to compare; and "where does it say" is often answered in words that name the message.
+
+Those runs were then replayed without a model: what the model had written was put back in, to see which messages reached it. The misses were the lookup's, and the same with the flag off: a month's bill comes in the next month, outside the
+days asked about; a question with a time didn't use the subject's words in the other languages; a series of bills was cut after eight messages; an empty list of purchases ended the turn while Ask already had the answer; and "nothing says what
+changed" gave no message to compare. Each has its own test. Those 35 are for practice now. The 20 under `--only unseen` are about other messages and were never replayed or tuned on.

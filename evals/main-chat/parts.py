@@ -41,6 +41,23 @@ LEASE = ['Lease for the studio\nThe term is two years.\nNotice is 30 days, in wr
          'Lease for the studio\nThe term is three years.\nNotice is 90 days, in writing.\nThe rent is €1,450 a month.\nPets are not allowed.']
 PLAN = ['Plan for the workshop\nIt is on November 24.\nWe expect 18 people.\nLunch costs €22 each.', 'Plan for the workshop\nIt is on November 26.\nWe expect 25 people.\nLunch costs €22 each.']
 TWICE = [('Lease for the studio', 'Pia Stone <pia@stonehomes.example>', LEASE), ('Plan for the workshop', 'Lou Reed <lou@acme.example>', PLAN)]  # texts that changed since they were read first
+# For the questions nobody tuned on ('unseen')
+ROOMS = [(129, 'June', 240), (98, 'July', 235), (67, 'August', 180), (37, 'September', 265), (6, 'October', 275)]
+LEFT = [*(['acme', days, 'Bright Rooms <office@brightrooms.example>', f'Cleaning, {month}', f'Cleaning of the office in {month} came to €{amount}. Bright Rooms'] for days, month, amount in ROOMS),
+        ['acme', 3, 'Ola Berg <ola@acme.example>', 'Website visitors', 'Visitors of the website by month: May 3,120, June 3,480, July 2,950, August 2,610, September 3,870, October 4,205. Ola'],
+        ['acme', 25, 'Ola Berg <ola@acme.example>', 'Travel refund', 'Your travel refund for September is €312.40, it was paid out today. Ola'],
+        ['acme', 11, 'Ola Berg <ola@acme.example>', 'Parking', 'Visitors can park behind the building, the front is for deliveries only. Ola'],
+        ['acme', 13, 'Jan Kraus <jan@kraus.example>', 'Lieferung', 'Die Lieferung kommt erst am Freitag, weil der Fahrer krank ist. Jan Kraus'],
+        ['acme', 15, 'Mia Frost <mia@frost.example>', 'Our payment terms', 'From now on we pay within 45 days, no longer 30. Mia Frost'],
+        ['acme', 17, 'Ola Berg <ola@acme.example>', 'Door code', 'The code of the front door has changed, ask me for the new one at the desk. Ola'],
+        ['acme', 40, 'Paper House <sales@paperhouse.example>', 'Price list', 'Price list\nA box of paper is €21.\nA roll of tape is €4.\nDelivery is free from €150.'],
+        ['acme', 8, 'Paper House <sales@paperhouse.example>', 'New price list', 'Price list\nA box of paper is €24.\nA roll of tape is €4.\nDelivery is free from €200.'],
+        ['acme', 50, 'Ola Berg <ola@acme.example>', 'House rules', 'House rules\nLast one out turns off the lights.\nNo bikes in the hall.']]
+AGENDA = ['Agenda for the board meeting\nIt starts at 10:00.\nFirst the budget, then hiring.\nIt ends at 13:00.', 'Agenda for the board meeting\nIt starts at 11:00.\nFirst the budget, then hiring.\nIt ends at 14:30.']
+MENU = ['Menu for the team dinner\nStarter: soup.\nMain: salmon or risotto.\nIt is €38 each.', 'Menu for the team dinner\nStarter: soup.\nMain: chicken or risotto.\nIt is €42 each.\nDrinks are not included.']
+TWICE += [('Agenda for the board meeting', 'Mia Frost <mia@frost.example>', AGENDA), ('Menu for the team dinner', 'Ola Berg <ola@acme.example>', MENU)]
+CLEANING = {f'2026-{6 + k:02}': amount for k, (_, _, amount) in enumerate(ROOMS)}
+VISITORS = {'2026-05': 3120, '2026-06': 3480, '2026-07': 2950, '2026-08': 2610, '2026-09': 3870, '2026-10': 4205}
 HOSTING = {f'2026-{6 + k:02}': amount for k, (_, _, amount) in enumerate(MONTHS)}
 ENERGY, KWH = {f'2026-{6 + k:02}': float(m[3]) for k, m in enumerate(POWER)}, {f'2026-{6 + k:02}': m[2] for k, m in enumerate(POWER)}
 SIGNUPS = {'2026-06': 140, '2026-07': 152, '2026-08': 149, '2026-09': 171, '2026-10': 205}
@@ -226,6 +243,27 @@ SAID = {
         ('de', '', 'Was hat sich im Mietvertrag für das Studio geändert?', differing(*LEASE, 3, '30', 'zwei')),
         ('en', '', 'what changed between the old and the new terms of the storage unit?', differing(MORE[-2][4], MORE[-1][4], 2)),
         ('en', '', 'did anything change in Kim’s mail about our weekly call?', {'nothing is shown': lambda r, t: not r['part'], 'and it says so': lambda r, t: r['answer']})],
+    'unseen': [  # never replayed or tuned on: the last word on whether it is good enough
+        ('en', '', 'how have the cleaning costs developed?', charted(CLEANING)),
+        ('de', '', 'Zeig mir die Reinigungskosten pro Monat', charted(CLEANING)),
+        ('fr', '', 'comment ont évolué les frais de nettoyage depuis juin ?', charted(CLEANING)),
+        ('en', '', 'show me the website visitors per month', charted(VISITORS)),
+        ('nl', '', 'hoe evolueerde het aantal websitebezoekers sinds mei?', charted(VISITORS)),
+        ('en', '', 'how much was the cleaning for October?', {**WORDS, **says_only(275), **says(275)}),
+        ('nl', '', 'hoeveel bezoekers had de website in augustus?', {**WORDS, **says_only(2610), **says(2610)}),
+        ('en', '', 'what did cleaning cost from July to September together?', {**WORDS, **says_only(680, 235, 180, 265), **says(680)}),
+        ('en', '', 'how much travel refund did I get for September?', {**WORDS, **says_only(312.4, 15), **says(312.4)}),
+        ('es', '', '¿en qué mes tuvimos más visitas en la web?', {**WORDS, **says_only(*VISITORS.values()), 'says it': lambda r, t: 'octubre' in r['answer'].lower()}),
+        ('en', '', 'where does it say where visitors can park? show me', marked('Parking', 'behind the building')),
+        ('de', '', 'zeig mir, wo steht, warum die Lieferung später kommt', marked('Lieferung', 'Fahrer', 'krank')),
+        ('en', '', 'show me the message that says they pay within 45 days now', marked('Our payment terms', '45 days')),
+        ('nl', '', 'laat zien waar staat dat de code van de deur veranderd is', marked('Door code', 'changed')),
+        ('en', '', 'what changed in the agenda for the board meeting?', differing(*AGENDA, 2, '10:00', '13:00')),
+        ('nl', '', 'is er iets veranderd aan de agenda voor de bestuursvergadering?', differing(*AGENDA, 2, '10:00', '13:00')),
+        ('fr', '', 'qu’est-ce qui a changé dans le menu du dîner d’équipe ?', differing(*MENU, 3, '38', 'saumon')),
+        ('en', '', 'what is different in the new price list compared with the old one?', differing(LEFT[-3][4], LEFT[-2][4], 2)),
+        ('en', '', 'show me how our fuel costs developed', {'nothing is shown': lambda r, t: not r['part'], 'and it says so': lambda r, t: r['answer'], **says_only()}),
+        ('en', '', 'did the house rules change?', {'nothing is shown': lambda r, t: not r['part'], 'and it says so': lambda r, t: r['answer']})],
     'new': [  # asked for the first time once the wording was settled on the others
         ('en', '', 'Could you suggest a few times for a quick chat with Kim?', TIMES),
         ('nl', '', 'op welke ochtenden kan ik een uur vrijmaken volgende week?', TIMES),
@@ -365,7 +403,7 @@ def main():
     import fence
     fence.close()
     p = argparse.ArgumentParser()
-    p.add_argument('--only', default='times|to-dos|table|words|change|write', help='also: a chart, no chart, the chart there, marked, changed text, new')
+    p.add_argument('--only', default='times|to-dos|table|words|change|write', help='also: a chart, no chart, the chart there, marked, changed text, unseen, new')
     p.add_argument('--dollars', type=float, default=1.5)
     p.add_argument('--model', default='gpt-6.1-terra')
     p.add_argument('--effort', default='low')
@@ -382,7 +420,7 @@ def main():
     timeutil.set_timezone('UTC')
     world = copy.deepcopy(json.loads((chat.HERE.parent / 'ask-questions' / 'cases-6.json').read_text(encoding='utf-8')))
     world['accounts'].append(CAL)
-    world['messages'] += [*QUOTES, *BILLS, *MORE, *WHY]
+    world['messages'] += [*QUOTES, *BILLS, *MORE, *WHY, *LEFT]
     got, lock = [], threading.Lock()
 
     def go(job):

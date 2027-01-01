@@ -12,6 +12,9 @@ READ = {'message': 'read_thread', 'meeting': 'read_thread', 'document': 'get_not
 NOTE = "Answered by The Machine from the owner's own messages and records. Open a source with its `read` tool and id for the rest."
 
 
+NEAR = 'None of it says the answer outright. The closest are about it: open or compare them when that may answer it, before you say there is nothing'
+
+
 def _first_words(app):
     """Who shows or says the answer before it is whole gets its first words, as the whole one gives them."""
     tell = turn_steps.telling() if feature_flags.on(app.config, FIRST_WORDS) else None
@@ -29,5 +32,6 @@ def answer(app, question, *, refers='', over=lambda: None, before=None, via=Fals
     rests = [{'type': 'message', 'id': s['id'], 'who': s['from'], 'at': s['at'], 'title': s['title'], **({'via': ask_owner.message(s['kind'], '')} if via else {})} for s in found.get('sources') or ()]
     rests += [{'type': m['type'], 'id': m['id'], 'who': m.get('from'), 'at': m.get('at'), 'title': m.get('title'), 'line': m.get('line'), 'learned': m.get('learned')} for m in found.get('memory') or ()]
     sources = [{k: ai_access.untrusted(v, 'messages') if k in ('who', 'title', 'line', 'learned') else v for k, v in {**s, 'read': READ.get(s['type'])}.items() if v} for s in rests[:SOURCES]]
-    return {'answer': ai_access.untrusted(ai_access.readable(found['answer']), 'messages'), **({'which': True} if found.get('which') else {}),
-            **({} if sources or found.get('which') else {'missing': 'Nothing in their messages, notes and Graph answers it'}), 'sources': sources}
+    near = [{'id': s['id'], 'who': ai_access.untrusted(s['from'], 'messages'), 'title': ai_access.untrusted(s['title'], 'messages'), 'at': s['at'], 'read': READ['message']} for s in found.get('closest') or ()] if via and not sources else []
+    return {'answer': ai_access.untrusted(ai_access.readable(found['answer']), 'messages'), **({'closest': near} if near else {}), **({'which': True} if found.get('which') else {}),
+            **({} if sources or found.get('which') else {'missing': NEAR if near else 'Nothing in their messages, notes and Graph answers it'}), 'sources': sources}

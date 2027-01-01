@@ -9,6 +9,7 @@
   wrong guess of the days (search_ask.py)."""
 import datetime as dt
 import json
+import re
 
 from machine import message_seal
 import timeutil
@@ -22,6 +23,7 @@ BEFORE, AFTER = 21, 2   # days around a feast or birthday that a message about i
 AHEAD = 60              # days: a birthday this soon is as likely the one meant as the last one
 NAMED_DAYS = 3          # most days a question may ask for, for messages that name them to be looked for
 NAMED = 6               # of those, at most
+YEAR, NAMES_IT = 12, 700  # months a question may ask for, and how much of a message is looked at, for the ones that are about those months but came later
 OUTSIDE = 3             # and of the best from another time
 LOOKED, TOLD = 1000, 10  # of those weeks' chat messages, the newest whose length is compared, and the longest that go in
 # The newest by the index alone, and only those are read: the rows of those weeks are many, and slow from a disk
@@ -70,6 +72,20 @@ def telling(db, accounts, since, until):
     the places of what is looked at."""
     asked = {'accounts': json.dumps(list(accounts)), 'kinds': json.dumps(list(ask_people.CHATS)), 'since': since, 'until': until}
     return embeddings.seen_first(db, lambda most: [r[0] for r in db.execute(TELLING, {**asked, 'looked': LOOKED * most // TOLD, 'limit': most})], TOLD)
+
+
+def about_then(rows, start, end):
+    """Messages from another time than the days asked about, those first that name a month of them and came after it began: the bill, the report or the
+    overview of a month is sent when it is over. For whole months only, at most YEAR of them; else as they were."""
+    if not start or not end or (end + dt.timedelta(days=1)).day != 1 and (end - start).days < 27:
+        return rows
+    months = {(start.year + (start.month - 1 + n) // 12, (start.month - 1 + n) % 12 + 1) for n in range(min(YEAR, (end.year - start.year) * 12 + end.month - start.month + 1))}
+
+    def then(row):
+        said = {said_dates.MONTHS.get(w) for w in re.findall(r'[^\W\d_]+', f"{row['title']} {row['body'][:NAMES_IT]}".casefold())} | {int(n) for n in re.findall(r'(\d{1,2})\s?[月월]', f"{row['title']} {row['body'][:NAMES_IT]}")}
+        sent = str(row['occurred_at'])[:10]
+        return any(month in said and f'{year}-{month:02}' <= sent[:7] <= f'{year + (month + 2) // 12}-{(month + 2) % 12 + 1:02}' for year, month in months)
+    return sorted(rows, key=lambda r: not then(r))
 
 
 def naming(db, accounts, start, end, only=None):
