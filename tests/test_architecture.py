@@ -460,6 +460,7 @@ OTHER_WRITERS = {
     'graph_links': {'machine/graph/publish.py', 'machine/graph/show.py', 'machine/projects/split.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up members and projects; graph_show: an edit on its page before the next build (machine/graph/core.py is at its line budget); project_split: a person taken off a project it splits up
     'graph_names': {'machine/people/crm.py', 'machine/people/crm_import.py'},
     'graph_nodes': {'evals/job-moves/run.py',  # its made-up people
+                    'evals/calendar-guests/run.py',  # the people its owner knows
                     'machine/people/crm.py', 'machine/people/crm_fields.py', 'machine/graph/publish.py', 'machine/graph/show.py',
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
                     'evals/learning-older/run.py',  # the eval's made-up Machine: the people its owner knows
@@ -499,7 +500,8 @@ OTHER_WRITERS = {
     'person_profiles': {'machine/people/bounces.py', 'machine/sources/enrichment.py'},
     'photo_asks': {'telegram_mirror.py'},
     'preparation_calls': {'retention.py'},
-    'preparation_runs': {'assistant.py', 'machine/app/action_runs.py', 'machine/app/preparation.py'},
+    'preparation_runs': {'evals/calendar-guests/run.py',  # its made-up Machine: a run that is over
+                         'assistant.py', 'machine/app/action_runs.py', 'machine/app/preparation.py'},
     'preparations': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                      'machine/runs/preparation_state.py'},
     'profile_runs': {'machine/fleet/learnings.py', 'machine/learning/loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
@@ -524,6 +526,7 @@ OTHER_WRITERS = {
                     'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'machine/app/skills.py',
                     'machine/work_removal.py', 'evals/dismissals/run.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
     'sync_activity': {'retention.py', 'sandbox/load.py'},
+    'talk_lines': {'evals/calendar-guests/run.py'},  # what its owner said aloud
     'team_learning_prefs': {'machine/security_levels.py'},
     'thread_snoozes': {'machine/app/action_runs.py', 'machine/app/workers.py'},
     'voices': {'machine/learning/loop.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: how its owner writes

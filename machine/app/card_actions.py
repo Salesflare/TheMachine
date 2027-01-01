@@ -48,6 +48,7 @@ import next_actions
 from machine.store import after_doc, calendar_steps, decision_rows, done_checks, message_view, outcomes, send_later
 from machine.store.action_effects import ready_steps
 from machine.store.core import checkpoint as core_checkpoint
+from machine.store.facts import suggestion_scope
 from machine import own_addresses
 from machine.engine import sessions as own_sessions
 from machine.todos import recurring
@@ -734,7 +735,8 @@ class CardActionsApp:
         drive_context=drive_writes.context(self.config,load_connector('docs'),CONNECTOR_HELPERS,args.get('next_actions',args.get('next_action')),area)
         with self.store.connect() as db:  # guests: each one certain, or the owner is asked (machine/sending/calendar_guests.py)
             calendar_events[('guests',)]=calendar_guests.check(db,args.get('suggestion_id') or '',row['event_ids'],args.get('next_actions',args.get('next_action')),calendar_events,self.owner_emails(),talk_live.BY_TALK,
-                                                               self.owner_said_words(self.owner_said()) if hasattr(self,'owner_said_words') else '')
+                                                               self.owner_said_words(self.owner_said()) if hasattr(self,'owner_said_words') else '',
+                                                               graph.closeness,suggestion_scope(row['account_ids'],self.config.get('accounts',[]),pin[0] if pin else None)=='personal')
         calendar_events={**calendar_events,**other_calendars.for_writes(self.config,args.get('next_actions',args.get('next_action')),area,self.owner_emails())}
         action=next_actions.validate(args.get('next_actions',args.get('next_action')),self.config,json.loads(row['account_ids']),options,threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,docs,senders,replied,telegram_chats,doc_context,spots,signal_chats,linear_context,teams_chats,imessage_chats,drive_context)
         return args,action,spots

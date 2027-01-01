@@ -24,6 +24,7 @@ from machine import ai_access, feature_flags, locale_prefs, owner_name, owner_to
 from machine.app import answer_shown, owner_turn
 from machine.config import LOG
 from machine.fleet import friends, meet
+from machine.graph import core as graph
 from machine.meetings import calendar_busy
 from machine.owner_error import OwnerError
 from machine.sending import calendar_guests
@@ -741,16 +742,13 @@ def called(app, who):
 
 
 def guest_of(app, who):
-    """{address: name} of who it is with, when the owner named them in this chat and the Graph knows one person by that name, with one address."""
+    """{address: name} of who it is with, when the owner named them in this chat and it is beyond doubt who that is (calendar_guests.py)."""
     if not who:
         return {}
-    wanted = ' '.join(who.split()).casefold()
     try:
         with app.store.connect() as db:
             said = ' \n'.join(r['text'] for r in lines.page(db)[0] if r['who'] == 'owner')
-            people = [r['id'] for r in db.execute("SELECT id,name FROM graph_nodes WHERE kind='person'") if wanted in (r['name'].casefold(), r['name'].split(' ')[0].casefold())]
-            found = {r[0][6:] for r in db.execute("SELECT identifier FROM graph_identifiers WHERE node_id IN (SELECT value FROM json_each(?)) AND identifier LIKE 'email:%'", (json.dumps(people),))} if len(people) == 1 else ()
-            return calendar_guests.certain(db, '[]', list(found), aloud=said) if len(found) == 1 else {}
+            return calendar_guests.certain(db, '[]', [who], aloud=said, close=graph.closeness, mine=app.owner_emails())
     except (ValueError, LookupError):
         return {}
     except Exception as error:  # noqa: BLE001 - no Graph yet: the event goes without them, and the to-do says so

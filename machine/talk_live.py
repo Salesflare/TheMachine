@@ -1060,7 +1060,7 @@ def instructions(title, language, now_text=None, languages=None, zone=None):
         'or reopen it, call todo_action and say what it returns in a few words. Never hand that to the chat. A correction '
         'right after ("no, not done") is undo_last_action.',
         '- When the owner wants something done in this to-do (a reply drafted or changed) or looked '
-        'up (opening hours, an address, anything on the web), call ask_chat with a clean instruction (what to do, with the details they gave). Say one short line, like '
+        'up (opening hours, an address, anything on the web), call ask_chat with a clean instruction (what to do, with the details they gave; people by the name they used, never ask for an email address yourself). Say one short line, like '
         '"Looking that up", then keep talking about anything else; never poll or say you will check. The chat’s answer '
         'comes to you as a message when it is done: tell the owner then.',
         '- When the chat’s answer comes, say what is new in it once, in a sentence or two. If you already said it, or it '
@@ -1185,7 +1185,7 @@ def main_instructions(language, now_text=None, languages=None, zone=None, before
         '- todo_action does what a to-do’s buttons do: mark done, dismiss, snooze, unsnooze, reopen, rename; do_it presses '
         'its Do it. Use them when they clearly ask, then say it in a few words. Nothing you do goes to anyone else.',
         '- When the owner wants something else done in this to-do (a reply drafted or changed) or looked '
-        'up (opening hours, an address, anything on the web), call ask_chat with a clean instruction (what to do, with the details they gave). Say one short line, like '
+        'up (opening hours, an address, anything on the web), call ask_chat with a clean instruction (what to do, with the details they gave; people by the name they used, never ask for an email address yourself). Say one short line, like '
         '"Looking that up", then keep talking about anything else; never poll or say you will check. The chat’s answer '
         'comes to you as a message when it is done: tell the owner then.',
         '- When the chat’s answer comes, say what is new in it once, in a sentence or two. If you already said it, or it '

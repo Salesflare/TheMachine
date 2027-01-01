@@ -259,7 +259,7 @@ class Parts(test_main_chat.MainChat):
         self.times()
         self.assertEqual(ap.guest_of(self.app, 'Robin Vale'), {'robin@vale.example': 'Robin Vale'})
         self.say('And Kim Oak and Sam Reed?', {'is': 'question', 'answer': 'Who of them?'})
-        self.assertEqual(ap.guest_of(self.app, 'Kim Oak'), {}, 'two addresses')
+        self.assertEqual(list(ap.guest_of(self.app, 'Kim Oak').values()), ['Kim Oak'], 'two addresses: one of them is picked')
         self.assertEqual(ap.guest_of(self.app, 'Sam Reed'), {}, 'two people')
         self.words('Go with Tuesday', do='pick', rows=[1])
         step = json.loads(self.rows('SELECT next_action FROM suggestions WHERE id=?', self.view()['lines'][-1]['cards'][0])[0][0])
