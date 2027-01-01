@@ -1,12 +1,346 @@
 """What follows from a change (flag `consequences`, off): a flight that moved, an appointment that changed, a date somebody was promised.
 
 The change itself is a finding of maker `consequences` and what it affects are that finding's parts, both kept by machine/store/findings.py
-(keep_parts, part_state): this module has no table of its own."""
+(keep_parts, part_state): this module has no table of its own.
+
+So far it only looks, in plain code, and says nothing: `assistant changes` counts what it would have had to say.
+
+What changed (changes) is read from what is kept already, each with what it was before, so nothing has to be noted as it happens and the
+past can be looked at too:
+- a booking that moved or was canceled: the mails about it, one after the other (trip_bookings);
+- an event that moved, was canceled or was declined: its earlier readings (event_versions);
+- a promise with another date: the value the new one replaced (change_log);
+- a to-do whose plan a newer message overturned: the decision that closed it (Store.plan_changed).
+A fact that no longer holds and a price that went up are not read yet.
+
+Left out, each counted: small (under 30 minutes), over (both moments had passed), ours (a step the owner approved here made it), twin (the same
+change told twice: the airline's mail and the flight in the calendar, or one meeting on two calendars).
+
+What it touches is machine/routines/affected.py. A change that touches nothing ends there: no model is asked and nobody hears of it. Each
+change stays in the one area its message or calendar is in, and only that area's rows are looked at."""
 from __future__ import annotations
 
+import collections
+import datetime as dt
+import hashlib
+import json
+
+from machine.knowledge import trip_notes
+from machine.meetings import calendar_busy
+from machine.sources.calendar import all_day_span, calendar_owned, event_guests
+from machine.store import event_versions
+
 FLAG = 'consequences'
+KINDS = ('booking_moved', 'booking_canceled', 'event_moved', 'event_canceled', 'event_declined', 'promise_moved', 'plan_dropped')
+LEFT = ('small', 'over', 'ours', 'twin')
+SMALL = dt.timedelta(minutes=30)
+TOGETHER = dt.timedelta(days=1)  # what changes more than once within a day is one change, from what it was first to what it is last
+INSTEAD = dt.timedelta(days=3)   # a ride on the same route this close to a canceled one takes its place
+OURS = dt.timedelta(hours=1)     # the calendar says so within this long after the step that did it
+TWO_A_DAY = 2                    # new matters a day the owner hears of, at most
+
+
+def utc(value):
+    """An aware moment in UTC, or None."""
+    try:
+        at = dt.datetime.fromisoformat(str(value or '').replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return (at if at.tzinfo else at.replace(tzinfo=dt.timezone.utc)).astimezone(dt.timezone.utc)
+
+
+def meta(row):
+    try:
+        found = json.loads(row['metadata'] or '{}')
+    except (TypeError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def matter(*parts):
+    """A change's own key: the same booking, event or promise that changes again is the same matter."""
+    return hashlib.sha256('|'.join(map(str, parts)).encode()).hexdigest()[:24]
+
+
+def _days(was, now):
+    """Whether two booking times differ enough to count: another day, or SMALL on the same one when both give a time of day."""
+    a, b = trip_notes._at(was or ''), trip_notes._at(now or '')
+    if not a or not b:
+        return False
+    return abs(b - a) >= SMALL if 'T' in was and 'T' in now else a.date() != b.date()
+
+
+# --- bookings ---------------------------------------------------------------------------------------------------------------
+
+def _booking_key(b):
+    """A booking over its mails; a ride also by its route, as one code and number can be a way out and back."""
+    route = tuple(sorted(trip_notes._spot(b.get(k))) for k in ('from', 'to')) if b['type'] in (*trip_notes.RIDES, 'taxi') else ''
+    return f'{trip_notes._same(b)}|{route}'
+
+
+def booking_steps(db):
+    """Each booking with its readings in the order their mails came: {key: [(mail's time, event id, account, booking, on)]}. on: False for a
+    cancellation. Left out: what is for someone else, and a booking one mail gives two times for (a ticket for several rides)."""
+    found, several = collections.defaultdict(list), set()
+    for r in db.execute('SELECT event_id,account_id,occurred_at,rows FROM trip_bookings ORDER BY occurred_at,event_id'):
+        try:
+            rows = json.loads(r['rows'])
+        except (TypeError, ValueError):
+            continue
+        here = {}
+        for b in rows if isinstance(rows, list) else ():
+            if not isinstance(b, dict) or b.get('type') not in trip_notes.TRAVEL or b.get('others'):
+                continue
+            off = b.get('status') == 'canceled'
+            if off and b.get('code') and not trip_notes._at(b.get('start')):  # names only the code: every booking of that type under it
+                for key, steps in found.items():
+                    last = steps[-1]
+                    if last[4] and last[3]['type'] == b['type'] and last[3].get('code', '').upper() == b['code'].upper():
+                        here[key] = [(r['occurred_at'], r['event_id'], r['account_id'], last[3], False)]
+                continue
+            if trip_notes._at(b.get('start')):
+                here.setdefault(_booking_key(b), []).append((r['occurred_at'], r['event_id'], r['account_id'], b, not off))
+        for key, steps in here.items():
+            if len({s[3]['start'] for s in steps if s[4]}) > 1:
+                several.add(key)
+            found[key] += sorted(steps, key=lambda s: s[4])  # one mail that cancels a ride and gives its new time: canceled first
+    return {key: steps for key, steps in found.items() if key not in several}
+
+
+def _span(b):
+    return {'start': b['start'], 'end': b.get('end') or ''}
+
+
+def _booking(key, kind, step, was, now):
+    at, event_id, account, b, _ = step
+    return {'kind': kind, 'key': matter('booking', key), 'at': utc(at).isoformat(), 'account_id': account, 'event_id': event_id, 'was': _span(was), 'now': now and _span(now),
+            'booking': {k: v for k, v in (now or was).items() if k in ('type', 'code', 'number', 'from', 'to', 'where', 'name', 'by')}, 'guests': []}
+
+
+def booking_changes(db, since):
+    """What mail said since then that moved or canceled a booking, with what it was."""
+    steps, out, off = booking_steps(db), [], []
+    for key, seen in steps.items():
+        known = None  # as it stood after the last mail that had it
+        for step in seen:
+            at, b, on = utc(step[0]), step[3], step[4]
+            if at and at >= since and known:
+                if not on and known[1]:
+                    off.append((key, step, known[0]))
+                elif on and _days(known[0]['start'], b['start']):
+                    off = [x for x in off if x[0] != key]
+                    out = [x for x in out if x['key'] != matter('booking', key) or at - utc(x['at']) > TOGETHER]
+                    out.append(_booking(key, 'booking_moved', step, known[0], b))
+                elif on:
+                    off = [x for x in off if x[0] != key]  # it goes on after all
+            known = ({**(known[0] if known and known[0]['start'][:10] == b['start'][:10] else {}), **b}, on)
+    last = {key: seen[-1] for key, seen in steps.items()}
+    for key, step, was in off:
+        new = next((x for k, x in last.items() if k != key and x[4] and x[3]['type'] == was['type'] and was['type'] in trip_notes.RIDES
+                    and all(trip_notes.same_place(x[3].get(p), was.get(p)) for p in ('from', 'to')) and utc(x[0]) >= utc(step[0]) - TOGETHER
+                    and abs(trip_notes._at(x[3]['start']) - trip_notes._at(was['start'])) <= INSTEAD), None)
+        out.append(_booking(key, 'booking_moved' if new else 'booking_canceled', step, was, new and new[3]))
+    return out
+
+
+# --- calendar ---------------------------------------------------------------------------------------------------------------
+
+def _reading(r):
+    """What one reading of an event says that can change something: its times, whether it is on, and who said no."""
+    m = meta(r)
+    span = all_day_span(m)
+    start, end = utc(r['occurred_at']), utc(m.get('end_at'))
+    others = [a for a in m.get('attendees') or () if isinstance(a, dict) and not a.get('self') and not a.get('resource')]
+    return {'start': start, 'end': end, 'day': span and span[0], 'on': not r['deleted'] and m.get('status') != 'cancelled', 'meta': m, 'title': r['title'] or '',
+            'no': not calendar_busy.mine({**m, 'status': ''}) or bool(others) and all(a.get('responseStatus') == 'declined' for a in others)}
+
+
+def _event_kind(a, b):
+    if not a['on'] or a['no'] and b['no']:
+        return None
+    if not b['on']:
+        return 'event_canceled'
+    if b['no']:
+        return 'event_declined'
+    if a['day'] or b['day']:
+        return 'event_moved' if (a['day'], a['end']) != (b['day'], b['end']) else None
+    return 'event_moved' if a['start'] != b['start'] or a['end'] != b['end'] else None
+
+
+def _moments(reading):
+    """An event's times as a change keeps them: an all-day one's first day and last."""
+    if reading['day']:
+        last = dt.date.fromisoformat(all_day_span(reading['meta'])[1]) - dt.timedelta(days=1)
+        return {'start': reading['day'], 'end': last.isoformat()}
+    return {'start': reading['start'].isoformat(), 'end': reading['end'].isoformat() if reading['end'] else ''}
+
+
+def _ours(db, source_id, at):
+    return bool(db.execute("SELECT 1 FROM action_effects WHERE kind='calendar' AND provider_id=? AND at>=? AND at<=?",
+                           ('calendar:' + source_id, (at - OURS).isoformat(), (at + OURS).isoformat())).fetchone())
+
+
+def event_changes(db, since, owned):
+    """What the calendars say differently since then, with what they said before: one per event, and one for a series that changed as one."""
+    out, series = [], {}
+    for row, readings in event_versions.events_changed(db, since.isoformat(timespec='seconds')):
+        read = [(r['replaced_at'], _reading(r)) for r in readings if r['state'] != 'gap' and r['occurred_at']]
+        if not read or not read[-1][1]['start'] or not owned(read[-1][1]['meta']) or read[-1][1]['meta'].get('event_type'):
+            continue
+        n = 0
+        while n < len(read) - 1:
+            began, first = utc(read[n][0]), read[n][1]
+            last = n + 1
+            while last < len(read) - 1 and utc(read[last][0]) - began <= TOGETHER:
+                last += 1
+            n, now = last, read[last][1]
+            kind = first['start'] and now['start'] and _event_kind(first, now)
+            if not kind or began < since:
+                continue
+            m = now['meta']
+            uid = m.get('ical_uid') or f"{row['account_id']}:{m.get('recurring_event_id') or row['source_id']}"
+            change = {'kind': kind, 'key': matter('event', uid, json.dumps(m.get('original_start'), sort_keys=True) if m.get('recurring_event_id') else ''), 'at': began.isoformat(),
+                      'account_id': row['account_id'], 'event_id': row['id'], 'was': _moments(first), 'now': _moments(now) if kind == 'event_moved' else None,
+                      'title': now['title'] or first['title'], 'guests': event_guests(m), 'ours': _ours(db, row['source_id'], began)}
+            held = series.get((uid, kind))
+            if m.get('recurring_event_id') and held and abs(utc(held['at']) - began) <= TOGETHER:  # a whole series: the first of it that is still to come
+                if (change['was']['start'] >= began.isoformat()) and change['was']['start'] < held['was']['start']:
+                    held.update(change, key=matter('event', uid))
+                else:
+                    held['key'] = matter('event', uid)
+                continue
+            series[uid, kind] = change
+            out.append(change)
+    return out
+
+
+# --- promises and to-dos ----------------------------------------------------------------------------------------------------
+
+def promise_changes(db, since):
+    out = []
+    for r in db.execute("SELECT c.at,c.old,c.new,c.event_id AS said,p.id,p.event_id,p.account_id FROM changes c JOIN promises p ON 'promise:'||p.id=c.node_id "
+                        "WHERE c.tbl='promises' AND c.field='due' AND c.at>=? ORDER BY c.id", (since.isoformat(timespec='seconds'),)).fetchall():
+        if not r['old'] or not r['new']:
+            continue  # a first date is no change
+        key = matter('promise', r['id'])
+        held = next((x for x in out if x['key'] == key and utc(r['at']) - utc(x['at']) <= TOGETHER), None)
+        if held:
+            held.update(now={'start': r['new'], 'end': ''}, event_id=r['said'] or held['event_id'])
+            continue
+        out.append({'kind': 'promise_moved', 'key': key, 'at': utc(r['at']).isoformat(), 'account_id': r['account_id'], 'event_id': r['said'] or r['event_id'], 'about': [r['event_id']],
+                    'promise': r['id'], 'was': {'start': r['old'], 'end': ''}, 'now': {'start': r['new'], 'end': ''}, 'guests': []})
+    return out
+
+
+def plan_changes(db, since):
+    """To-dos a newer message closed because their plan was overturned."""
+    out = []
+    for r in db.execute("SELECT d.created_at,s.id,s.due,s.event_ids,s.account_ids FROM decisions d JOIN suggestions s ON s.id=d.suggestion_id "
+                        "WHERE d.id>='plan-changed:' AND d.id<'plan-changed;' AND d.created_at>=?", (since.isoformat(timespec='seconds'),)).fetchall():
+        events, accounts = json.loads(r['event_ids'] or '[]'), json.loads(r['account_ids'] or '[]')
+        if events and accounts:
+            out.append({'kind': 'plan_dropped', 'key': matter('todo', r['id']), 'at': utc(r['created_at']).isoformat(), 'account_id': accounts[0], 'event_id': max(events), 'about': events,
+                        'todo': r['id'], 'was': {'start': r['due'] or '', 'end': ''}, 'now': None, 'guests': []})
+    return out
+
+
+# --- all of them ------------------------------------------------------------------------------------------------------------
+
+def _small(c):
+    if not c['now']:
+        return False
+    return not any(_days(c['was'][k], c['now'][k]) for k in ('start', 'end') if c['was'][k] and c['now'][k])
+
+
+def _over(c, zone):
+    """Whether what it was and what it is had both passed when it changed. Bookings have the clock of the place they are in."""
+    at, last = utc(c['at']).astimezone(zone).replace(tzinfo=None), ''
+    for span in filter(None, (c['was'], c['now'])):
+        value = span['end'] or span['start']
+        if value and len(value) > 10 and utc(value) and ('+' in value[10:] or value.endswith('Z')):
+            value = utc(value).astimezone(zone).replace(tzinfo=None).isoformat()
+        last = max(last, value if len(value) > 10 else value and value + 'T23:59')
+    return bool(last) and last < at.isoformat()
+
+
+def _twin(c, kept):
+    """Whether one that is kept is this same change told another way."""
+    if not c['kind'].startswith('event_'):
+        return False
+    for other in kept:
+        if abs(utc(other['at']) - utc(c['at'])) > INSTEAD:
+            continue
+        if other['key'] == c['key']:  # the same meeting on two calendars
+            return True
+        ride = other.get('booking')
+        if ride and other['was']['start'][:10] == c['was']['start'][:10] and (
+                trip_notes.same_place(c['title'], ride.get('to')) or trip_notes.same_place(c['title'], ride.get('name'))
+                or ride.get('number') and ride['number'].replace(' ', '').casefold() in c['title'].replace(' ', '').casefold()):
+            return True
+    return False
+
+
+def changes(db, since, areas, zone, owner=()):
+    """(the changes since then that matter, oldest first, and how many were left out by kind and why: {(kind, reason): n}).
+    areas: {account id: 'work:…' or 'personal'}; what came in on no account of these is not looked at."""
+    found = [*booking_changes(db, since), *event_changes(db, since, lambda m: calendar_owned(m, owner)), *promise_changes(db, since), *plan_changes(db, since)]
+    kept, left = [], collections.Counter()
+    for c in sorted((c for c in found if c['account_id'] in areas), key=lambda c: (not c['kind'].startswith('booking'), areas[c['account_id']] == 'personal', c['at'])):
+        why = 'ours' if c.pop('ours', False) else 'small' if _small(c) else 'over' if _over(c, zone) else 'twin' if _twin(c, kept) else None
+        if why:
+            left[c['kind'], why] += 1
+        else:
+            kept.append({**c, 'area': areas[c['account_id']]})
+    return sorted(kept, key=lambda c: c['at']), left
 
 
 def look(db, *given):
     """What is worked out by plain code in a process that only reads (machine/steps_apart.py finder)."""
     return {}
+
+
+# --- assistant changes ------------------------------------------------------------------------------------------------------
+
+def report(db, config, now, zone, days=30):
+    """Counts only, of the last days: {'days', 'kinds': {kind: {'changed', 'touching', 'sure', LEFT...}}, 'touched': {what: n}, 'said': how many
+    matters the owner would have heard of, 'held': how many the limit of TWO_A_DAY kept back, 'weeks': {its Monday: said}, 'most': on one day}."""
+    from machine.routines import affected
+    areas = affected.areas_of(config)
+    found, left = changes(db, now.astimezone(dt.timezone.utc) - dt.timedelta(days=days), areas, zone, affected.owners(config))
+    kinds = {kind: collections.Counter() for kind in KINDS}
+    for (kind, why), n in left.items():
+        kinds[kind].update({'changed': n, why: n})
+    touched, by_day, weeks, held, it = collections.Counter(), collections.Counter(), collections.Counter(), 0, affected.Affected(db, config, zone)
+    for c in found:
+        rows = it.rows(c)
+        sure = any(r['sure'] for r in rows)
+        kinds[c['kind']].update({'changed': 1, 'touching': int(bool(rows)), 'sure': int(sure)})
+        touched.update(r['what'] for r in rows)
+        if not rows:
+            continue
+        day = utc(c['at']).astimezone(zone).date()
+        if by_day[day] >= TWO_A_DAY:
+            held += 1
+            continue
+        by_day[day] += 1
+        weeks[(day - dt.timedelta(days=day.weekday())).isoformat()] += 1
+    return {'days': days, 'kinds': {k: dict(+c) for k, c in kinds.items() if c}, 'touched': dict(touched.most_common()), 'said': sum(by_day.values()), 'held': held,
+            'weeks': dict(sorted(weeks.items())), 'most': max(by_day.values(), default=0)}
+
+
+SAID = {'booking_moved': 'Bookings that moved', 'booking_canceled': 'Bookings canceled', 'event_moved': 'Events that moved', 'event_canceled': 'Events canceled',
+        'event_declined': 'Events declined', 'promise_moved': 'Promises with another date', 'plan_dropped': 'To-dos whose plan was dropped'}
+TOUCHED = {'booking': 'bookings', 'event': 'calendar events', 'told': 'conversations that name the old date', 'promise': 'open promises', 'todo': 'open to-dos'}
+WHY = {'small': 'under 30 minutes', 'over': 'over already', 'ours': 'done from here', 'twin': 'told twice'}
+
+
+def lines(found):
+    if not found['kinds']:
+        return [f"No changes found in the last {found['days']} days."]
+    out = [f"The last {found['days']} days, counts only. Nothing of this is shown or sent anywhere.", '']
+    for kind, c in found['kinds'].items():
+        aside = ', '.join(f'{c[w]} {WHY[w]}' for w in LEFT if c.get(w))
+        out.append(f"{SAID[kind]}: {c['changed']}" + (f' (left out: {aside})' if aside else '') + f". Touching something else: {c.get('touching', 0)}, {c.get('sure', 0)} of them for sure")
+    out += ['', 'What they touched: ' + (', '.join(f'{n} {TOUCHED[w]}' for w, n in found['touched'].items()) or 'nothing'),
+            f"It would have looked into {found['said']}, at most {found['most']} on one day" + (f", and left {found['held']} because of the limit of {TWO_A_DAY} a day" if found['held'] else '')]
+    return out + [f'  week of {week}: {n}' for week, n in found['weeks'].items()]

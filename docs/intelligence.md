@@ -862,6 +862,20 @@ rests on), `finding_state` (how far each connection was looked at, the month's p
 `time_drains` is; its name and how you do it are sealed). A message that goes takes along every finding not shown yet
 that rested on it, and the words of a shown one. What was learned about a kind of work from it goes too.
 
+### What follows from a change
+
+`machine/routines/consequences.py` finds what changed, and `machine/routines/affected.py` what that touches. Plain code, no model,
+and for now nothing is shown, kept or sent: `assistant changes` gives the counts.
+
+- **What changed** is read from what each source keeps already, with what it was before: a booking that moved or was
+  canceled (the mails about it), a calendar event that moved, was canceled or declined ([Earlier readings](#earlier-readings)),
+  a promise with another date ([Changes kept](#changes-kept)), and a to-do closed because its plan was overturned.
+- **Left out**: under 30 minutes, over already, done by a step you approved here, and the same change told twice.
+- **What it touches**: other bookings of the same journey that no longer fit, events at the new time, conversations that
+  name the old date where nobody said the new one yet, and open promises and to-dos on the same message, or on the same
+  project or people around that date. At most 40 rows. Touching nothing, the change ends there.
+- **One side**: a change is in the area its message or calendar is in, Work or Personal, and only that area is read.
+
 ### Goals
 
 `machine/routines/goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. On by default.
