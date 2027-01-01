@@ -6,8 +6,8 @@ import time
 import unittest
 from unittest import mock
 
-from machine import config, stickers
-from machine.app import main_chat_voice, sticker_back, telegram_chat as chat, telegram_taps as taps
+from machine import config, feature_flags, stickers
+from machine.app import main_chat_voice, sticker_back, telegram_chat as chat, telegram_taps as taps, workers
 from machine.delivery import telegram_bot as bot
 import test_main_chat
 import test_telegram_chat
@@ -79,7 +79,7 @@ class InTelegram(test_telegram_chat.Chat):
         self.sends(sticker('🤔', set_name=stickers.PACK))
         self.assertEqual([(r['who'], r['via'], r['text'], r['sticker']) for r in self.lines()], [
             ('owner', 'telegram', '💙', {}), ('machine', 'telegram', '❤️', {'file': 'sticker-love.webp', 'name': 'Heart'}),
-            ('owner', 'telegram', '🤔', {'file': 'thinking.webp', 'name': 'Thinking'}), ('machine', 'telegram', '🤔', {'file': 'thinking.webp', 'name': 'Thinking'})])
+            ('owner', 'telegram', '🤔', {'file': 'thinking.webp', 'name': 'Thinking'}), ('machine', 'telegram', '💡', {'file': 'sticker-idea.webp', 'name': 'Idea'})])
         with self.store.connect() as db:
             self.assertEqual([json.loads(r['data']) for r in db.execute('SELECT data FROM main_chat ORDER BY id')][:2], [{'sticker': True}, {'sticker': 'love'}])
 
@@ -255,6 +255,36 @@ class InChat(test_main_chat.MainChat):
         self.assertNotIn('sticker', self.say('❤️', {'is': 'question', 'answer': 'Press Send.'})['lines'][-1])
         self.assertNotIn(sticker_back.NOD, self.prompts[-1])
         self.assertEqual(self.rows('SELECT count(*) FROM action_jobs'), [(0,)])
+
+    def pick(self, name, *replies):
+        self.replies = list(replies)
+        self.app.action('main_chat_say', {'id': f'pick-{len(self.prompts)}-{name}-{time.monotonic_ns()}', 'sticker': name}, True)
+        self.until_quiet()
+        return self.view()['lines']
+
+    def test_one_picked_behind_the_plus(self):
+        with self.assertRaises(ValueError):  # off
+            self.pick('sad')
+        self.app.config[stickers.PICK] = True
+        for bad in ('nope', ['sad'], 7):
+            with self.assertRaises((ValueError, TypeError)):
+                self.pick(bad)
+        lines = self.pick('sad')
+        self.assertEqual([(r['who'], r['text'], r['sticker']['file']) for r in lines], [('owner', '😢', 'sad.webp'), ('machine', '❤️', 'sticker-love.webp')])
+        self.assertEqual(self.prompts, [])
+
+    def test_a_picked_one_is_no_yes(self):
+        self.app.config[stickers.PICK] = True
+        before = self.rows('SELECT count(*) FROM suggestions')
+        self.say('Dinner on Friday', {'is': 'question', 'answer': 'Shall I add it?'})
+        lines = self.pick('thumbs-up', {'is': 'work', 'calls': [{'tool': 'create_todo', 'args': {'text': 'Dinner on Friday'}}]}, {'answer': 'Shall I? Write yes.'})
+        self.assertEqual(([r['text'] for r in lines][-2:], self.rows('SELECT count(*) FROM suggestions')), (['👍', 'Shall I? Write yes.'], before))
+        self.assertIn('Nothing changed.', self.prompts[-1])
+
+    def test_which_one_comes_back(self):
+        self.assertEqual({n: stickers.back(n) for n in stickers.STICKERS if stickers.back(n) != n}, {'sad': 'love', 'thinking': 'idea', 'idea': 'thumbs-up', 'working': 'thumbs-up'})
+        self.assertFalse(feature_flags.on({}, stickers.PICK))
+        self.assertIn(stickers.PICK, workers.LIVE_ENGINE)
 
     def test_not_with_the_voice_on(self):
         with mock.patch.object(main_chat_voice, 'open_one', return_value=('t', {'chat': True})):
