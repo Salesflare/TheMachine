@@ -74,6 +74,6 @@ The to-do's own chat gets a short line, like "Made shorter, as you asked in Chat
 
 Your chat is kept until you delete it. It is stored encrypted on your Machine, and it is part of an [export](knowledge-export.md).
 
-- To copy a message, tap or click it, then press **Copy text**.
-- To delete one message, tap or click it, then press **Delete message**. That also goes for what you said out loud.
+- To copy a message, tap or click it, then press **Copy**.
+- To delete one message, tap or click it, then press **Delete**. That also goes for what you said out loud.
 - To delete everything, press **Delete this chat** at the top of the chat. What changed on your to-dos stays, and so do the messages in Telegram and Slack themselves.

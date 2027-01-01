@@ -43,7 +43,7 @@ try{for(const [width,colorScheme] of shots?[[390,'light'],[390,'dark'],[1440,'li
   press=async n=>{const b=page.locator(`#mc-log [data-line="${n}"] .bubble`);await(phone?b.tap():b.click())},shut=()=>page.waitForFunction(()=>!document.querySelector('.rx-menu'));
  await page.waitForSelector('#mc-log .rx-open',{state:'attached'});
  // A press on one of their own: only the time, Copy and Delete. The first and the last line too, whole on the screen and never over the line itself
- for(const [n,emojis] of [[1,0],[6,5],[4,5]]){await press(n);await page.waitForSelector('.rx-menu');assert.deepEqual(await box(),{emojis,inside:true,below:true,row:['time','Copy text','Delete message']},'line '+n);assert.ok(await clear(n),'line '+n+' stays in sight');
+ for(const [n,emojis] of [[1,0],[6,5],[4,5]]){await press(n);await page.waitForSelector('.rx-menu');assert.deepEqual(await box(),{emojis,inside:true,below:true,row:['time','Copy','Delete']},'line '+n);assert.ok(await clear(n),'line '+n+' stays in sight');
   if(shots&&n===1)await page.screenshot({path:`${shots}/chat-${width}-${colorScheme}-own.png`});await page.keyboard.press('Escape');await shut()}
  // A point at a line opens nothing by itself; a second click, or one elsewhere, shuts it
  if(!phone){await page.hover('#mc-log [data-line="6"] .bubble');await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await page.locator('.rx-menu').count(),0);await press(6);await press(6);await shut();await press(6)}else await press(6);
@@ -77,7 +77,7 @@ try{for(const [width,colorScheme] of shots?[[390,'light'],[390,'dark'],[1440,'li
  for(const [n,words] of [[4,LINES[3].text.replaceAll('**','')],[2,LINES[1].text]]){await press(n);await(phone?page.tap('[data-rx-copy]'):page.click('[data-rx-copy]'));await page.locator('#toast',{hasText:'Copied.'}).waitFor();await shut();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),words)}
  // Off: no reactions, and the box has only the time, Copy and Delete. With the keyboard alone, and the box for words has the focus after it
  on=false;rev++;await page.evaluate(()=>mcPoll());await page.waitForFunction(()=>!document.querySelector('#mc-log [data-rx-badge]'));
- await press(6);{const {emojis,row}=await box();assert.deepEqual([emojis,row],[0,['time','Copy text','Delete message']])}if(shots)await page.screenshot({path:`${shots}/chat-${width}-${colorScheme}-off.png`});await page.keyboard.press('Escape');await shut();
+ await press(6);{const {emojis,row}=await box();assert.deepEqual([emojis,row],[0,['time','Copy','Delete']])}if(shots)await page.screenshot({path:`${shots}/chat-${width}-${colorScheme}-off.png`});await page.keyboard.press('Escape');await shut();
  await page.focus('#mc-log [data-line="6"] .rx-open');await page.keyboard.press('Enter');await page.waitForSelector('.rx-menu [data-rx-copy]:focus');await page.keyboard.press('Enter');await page.waitForSelector('#mc-log [data-line="6"] .rx-open:focus');assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),LINES[5].text);
  await page.keyboard.press('Enter');await page.waitForSelector('.rx-menu [data-rx-copy]:focus');await page.keyboard.press('Tab');await page.waitForSelector('.rx-menu [data-rx-delete]:focus');await page.keyboard.press('Enter');
  await page.waitForFunction(()=>!document.querySelector('#mc-log [data-line="6"]'));assert.equal(await page.evaluate(()=>document.activeElement.id),'mc-input');

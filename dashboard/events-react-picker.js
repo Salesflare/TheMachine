@@ -18,7 +18,7 @@ function rxRender(o){const people=[...o.rx||[]].filter(([k])=>k!=='owner').map((
  const selected=local&&local.at>=observed?local.own:[...own],data={people,own:selected,counts,mode};
  return html`${rxDetails(people,selected,counts)}${mode&&!(mode==='mail'&&selected.length)?html`<button class="rx-open" type="button" data-rx-event="${o.event_id}" data-rx="${JSON.stringify(data)}" aria-label="${t(o.line?'More options':'React to message')}" aria-haspopup="dialog" aria-expanded="false">${mode==='line'?'⋯':'☺︎'}</button><span class="rx-error" role="status"></span>`:''}`
 }
-// Chat (main-chat.js): the badge on a line and the button for its box. One of The Machine's has the emojis, every one has its time, Copy text (where it has words) and Delete message. Also one taken back says when, or what was picked here would stay over it
+// Chat (main-chat.js): the badge on a line and the button for its box. One of The Machine's has the emojis, every one has its time, Copy (where it has words) and Delete. Also one taken back says when, or what was picked here would stay over it
 function mcReact(l){const [emoji,at]=l.react||[],his=l.who==='machine';return rxRender({line:1,event_id:'c'+l.id,reactMode:his&&mc.d.reactions?'replace':'line',
  ...his?{rxCounts:emoji?[[emoji,1,true]]:[],rxObservedAt:at}:emoji&&{rx:new Map([['',['The Machine',emoji]]])}})}
 const rxLine=b=>b?.dataset.rxEvent[0]==='c'&&+b.dataset.rxEvent.slice(1);
@@ -37,7 +37,7 @@ function rxShow(b,focus=false,more=false){
  rxMenu=make('div',{class:'rx-menu',role:'dialog','aria-label':t(l?'More options':'Message reactions'),popover:'manual'});
  setHTML(rxMenu,html`${data.mode==='line'?'':html`${choices.map(([e,label])=>html`<button type="button" data-emoji="${e}" aria-label="${label?t(label):e}" aria-pressed="${own.includes(e)}">${e}</button>`)}
   <button type="button" data-more="${more?'':1}" aria-label="${t(more?'Fewer reactions':'More reactions')}">${more?'‹':'⋯'}</button>
-  ${own.map(e=>html`<button type="button" class="rx-back" data-emoji="${e}">${t('Remove reaction')}${own.length>1?' '+e:''}</button>`)}`}${l?html`<div class="rx-line"><time datetime="${l.at}">${fmtHM(l.at)}</time>${l.text&&!l.sticker?html`<button type="button" data-rx-copy>${t('Copy text')}</button>`:''}<button type="button" data-rx-delete>${t('Delete message')}</button></div>`:''}`);
+  ${own.map(e=>html`<button type="button" class="rx-back" data-emoji="${e}">${t('Remove reaction')}${own.length>1?' '+e:''}</button>`)}`}${l?html`<div class="rx-line"><time datetime="${l.at}">${fmtHM(l.at)}</time>${l.text&&!l.sticker?html`<button type="button" data-rx-copy>${t('Copy')}</button>`:''}<button type="button" data-rx-delete>${t('Delete')}</button></div>`:''}`);
  (b.closest('dialog')||document.body).append(rxMenu);rxMenu.showPopover?.();
  const p=b.parentElement.getBoundingClientRect();if(!l||data.mode!=='line')rxMenu.style.width=Math.min(l?224:p.width,224,innerWidth-12)+'px';
  const width=rxMenu.offsetWidth,height=rxMenu.offsetHeight,left=Math.max(6,Math.min(l&&!b.closest('.you')?p.left:p.right-width,innerWidth-width-6)),above=p.top-height-4;
