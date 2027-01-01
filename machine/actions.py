@@ -349,6 +349,7 @@ OWNER_ACTIONS |= TALK_ACTIONS
 # Chat (machine/app/main_chat.py): the one conversation with the owner, from their dashboard only
 MAIN_CHAT_ACTIONS = {
     'main_chat_clear',
+    'main_chat_part',
     'main_chat_react',
     'main_chat_remove',
     'main_chat_say',

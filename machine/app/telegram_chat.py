@@ -247,13 +247,14 @@ def joined(app, key, text, given, files, reply, nod):
     found = main_chat.respond(app, [line], text, attached(files, given), given, surface='telegram', about=card and card['id'], nod=nod)
     if found.get('problem'):
         return found['problem']
-    words = found['words'] or owner_turn.under_way(False)
+    tell, words = found.pop('tell', None), found['words']
+    words = words if words or tell else owner_turn.under_way(False)
     if found.get('react') and not chat_reactions.to_telegram(app, key, found['react']):
         del found['react']
     main_chat.finish(app, [line], **{**found, 'words': words})
     if found.get('react') and found['react']['only']:
         return only_reacted(app, key)
-    finish(app, key, words, found.get('sid'))
+    finish(app, key, tell or words, found.get('sid'))
 
 
 def turn(app, key, text, given, files, reply, nod):

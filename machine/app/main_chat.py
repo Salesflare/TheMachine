@@ -45,7 +45,7 @@ def on(config):
 
 
 class MainChatApp:
-    ACTIONS = dict.fromkeys(('main_chat_view', 'main_chat_say', 'main_chat_undo', 'main_chat_react', 'main_chat_remove', 'main_chat_clear', 'main_chat_stop'), 'main_chat_action')
+    ACTIONS = dict.fromkeys(('main_chat_view', 'main_chat_say', 'main_chat_undo', 'main_chat_react', 'main_chat_remove', 'main_chat_clear', 'main_chat_stop', 'main_chat_part'), 'main_chat_action')
 
     def main_chat_action(self, name, args, owner_dashboard):
         if not owner_dashboard:
@@ -54,6 +54,7 @@ class MainChatApp:
             raise OwnerError('Chat is off on this Machine')
         return {'main_chat_view': self.main_chat_view, 'main_chat_say': self.main_chat_say, 'main_chat_undo': self.main_chat_undo,
                 'main_chat_remove': self.main_chat_remove, 'main_chat_clear': self.main_chat_clear, 'main_chat_stop': self.main_chat_stop,
+                'main_chat_part': lambda args: answer_parts.tapped(self, args),
                 'main_chat_react': lambda args: chat_reactions.in_app(self, args)}[name](args)
 
     # ------------------------------------------------------------------ the page
@@ -79,12 +80,13 @@ class MainChatApp:
         teams, lone = {r['ident']: r['data']['team'] for r in rows if r['data'].get('team')}, slack_emoji.only_team(self.config)
         emoji = {r['id']: slack_emoji.used(self.config, teams.get(re.sub('^(?:answer|came)-', '', r['ident'])) or lone, r['text'])
                  for r in rows if r['via'] == 'slack' and r['who'] != 'event'}
+        parts = answer_parts.in_view(self, rows) if answer_parts.on(self.config) else {}
         out = {'lines': [{'id': r['id'], 'ident': r['ident'], 'at': r['at'], 'who': r['who'], 'via': r['via'], 'text': r['text'],
                           **({'todo': r['suggestion_id']} if r['suggestion_id'] else {}), **({'cards': r['data']['cards']} if r['data'].get('cards') else {}),
                           **({'files': r['data']['files']} if r['data'].get('files') else {}),
                           **({'react': [chat_reactions.shown(r), r['data']['react']['at']]} if reacts and r['data'].get('react') else {}),
                           **({'record': r['data']['record']} if r['data'].get('record') else {}), **({'sticker': stickers.shown(r['data']['sticker']) or {}} if r['data'].get('sticker') else {}), **({'emoji': emoji[r['id']]} if emoji.get(r['id']) else {}),
-                          **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') or r['data'].get('back') else {})} for r in rows],
+                          **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') or r['data'].get('back') else {}), **parts.get(r['id'], {})} for r in rows],
                'older': older, **({'reactions': True} if reacts else {}), 'todos': todos, 'thinking': (self.__dict__.get('_main_chat_step') or True) if busy else voice or False, 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
         mark = hashlib.sha256(json.dumps(out, sort_keys=True).encode()).hexdigest()[:16]
         now = {'mark': mark, 'now': timeutil.now()}  # the page's own clock may be off: what it shows before it is kept here stands by this one
@@ -124,7 +126,10 @@ class MainChatApp:
         """Undo on a line: what it changed goes back, with Undo's own checks (App.ai_undo)."""
         with self.store.connect() as db:
             line = lines.line(db, args.get('id'))
-        if not line or not line['data'].get('write') and not line['data'].get('back'):
+        if line and line['data'].get('rows') and not line['data'].get('undone'):
+            answer_parts.undo(self, line['data']['rows']['of'], line['data']['rows']['seq'])
+            return {'ok': True}
+        if not line or not line['data'].get('write') and not line['data'].get('back') and not line['data'].get('rows'):
             raise OwnerError(i18n.t('This change is gone'))
         if line['data'].get('undone'):
             return {'ok': True}
@@ -270,6 +275,8 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
         here = [*here, *(chat_reactions.about(db, rows) + chat_reactions.further_back(db, before, rows[0]['id']) if seen else [])]
     here = [*where(app, card, old, surface == 'voice'), *here]
     may = reacts and not nod and chat_reactions.may(app, rows, surface)
+    parts = answer_parts.Turn(app, rows, surface) if answer_parts.on(app.config) and not nod else None
+    under = answer_parts.told(app, before) if parts else {}
     earlier = [words for t in before if t['asked'] for words in t['asked']['data'].get('read') or ()]
     did = [] if did is None else did
 
@@ -285,9 +292,9 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
         except OwnerError as error:
             return {'error': str(error)}
     try:
-        found = owner_turn.answer(app, surface, text, card=card, waits=waits, before=[told(t, seen) for t in before], given=read, files=earlier + read,
+        found = owner_turn.answer(app, surface, text, card=card, waits=waits, before=[told(t, seen, under) for t in before], given=read, files=earlier + read,
                                   keys=NOTE_KEY + (chat_reactions.KEYS if may else ''), lines=[NOTE_LINE, *(chat_reactions.LINES if may else ())],
-                                  about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look), UNDO['name']: (UNDO, undo), **(own or {})}, did=did, nod=nod)
+                                  about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look), UNDO['name']: (UNDO, undo), **(parts.tools() if parts else {}), **(own or {})}, did=did, nod=nod, **({'parts': parts} if parts else {}))
     finally:
         changed = events(app, last, did)
     note = short(found.get('note'))
@@ -298,6 +305,8 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
                     lines.change(db, number, data={'note': note})
     if found.get('problem'):
         return {'problem': found['problem']}
+    if parts and parts.changed and found.get('answer'):
+        return answer_parts.changed(app, parts.changed, found['answer'], surface)
     if 'work' in found or found.get('go'):
         go = {'id': found['go']} if found.get('go') else None
         if found.get('work') and (meant := about_todo.meant(text, found.get('ask', ''))):
@@ -310,11 +319,13 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
             with app.store.connect() as db:
                 lines.change(db, last['id'], data={'change': note})
         return {'words': owner_turn.under_way(held) if held else '', 'sid': sid, 'state': 'working'}
+    part = found.get('part')
     on = about_todo.subject(app, found, text) if surface == 'voice' else None  # a call goes on about the to-do they just asked about
     cards = shown(app, [*([on] if on else ()), *(sid for _, tool, sid in changed if tool in ('ask_for_changes', 'create_todo', 'create_draft')), *(found.get('about') or ())])
-    data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'cards': cards} if cards else {})}
+    data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'cards': cards} if cards and not part else {}), **({'part': part} if part else {})}
     react = chat_reactions.given(found, data or changed) if may else None
-    return {'words': found.get('answer') or (react['emoji'] if react else help_text()), 'sid': cards[0] if len(cards) == 1 or cards and cards[0] == on else None, 'data': data or None, **({'react': react} if react else {})}
+    return {'words': found.get('answer') or (react['emoji'] if react else help_text()), 'sid': cards[0] if len(cards) == 1 or cards and cards[0] == on else None, 'data': data or None, **({'react': react} if react else {}),
+            **({'tell': found['answer'] + '\n\n' + answer_parts.as_text(app, part)} if part and surface in answer_parts.IN_TEXT else {})}
 
 
 def elsewhere(app, via, ident, text, *, files=(), read=(), fleet=None, team=None, sticker=None):
@@ -362,14 +373,14 @@ def where(app, card, old, aloud=False):
                'or other work on it, is "more": you can\'t send, and never say that it went.'])]
 
 
-def told(t, seen=False):
-    """An earlier turn as the model reads it. What others wrote stays marked, also in an answer. seen: with the reactions on it."""
+def told(t, seen=False, under={}):  # noqa: B006 - only read
+    """An earlier turn as the model reads it. What others wrote stays marked, also in an answer. seen: with the reactions on it. under: the rows under its answers (answer_parts.told)."""
     mark = chat_reactions.told if seen else lambda line: ''
     asked, said = t['asked'], []
     for r in t['answers']:
         ids = [i for i in r['data'].get('cards') or () if i] or ([r['suggestion_id']] if r['suggestion_id'] else [])
         said.append(('changed: ' if r['who'] == 'event' else '') + (r['text'] or (r['data'].get('record') or {}).get('title', ''))[:lines.ANSWER_CHARS] + (' (undone since)' if r['data'].get('undone') else f" [change {r['id']}]" if r['data'].get('write') or r['data'].get('back') else '')
-                    + (f" [to-do {', '.join(ids)}]" if ids else '') + mark(r))
+                    + (f" [to-do {', '.join(ids)}]" if ids else '') + under.get(r['id'], '') + mark(r))
     along = ''.join(' [sent along: ' + ai_access.untrusted(str(w)[:lines.ANSWER_CHARS], 'chat') + ']' for w in asked['data'].get('read') or ())
     rests = [x for r in t['answers'] for x in r['data'].get('rests') or ()]
     return f"{asked['text']}{' (their reaction to your message)' if asked['data'].get('reacted') else ''}{along}" + (f" (you answered: {ai_access.untrusted(' | '.join(said), 'chat')})" if said else '') + mark(asked) + owner_tools.rested(rests)
@@ -474,4 +485,4 @@ def in_todo(db, sid):
     return [(at, i18n.t('{}, as you asked in Chat', note)) for at, note in lines.changed(db, sid)]
 
 
-from machine.app import main_chat_voice, sticker_back, chat_reactions  # noqa: E402 - they build on what is above
+from machine.app import answer_parts, main_chat_voice, sticker_back, chat_reactions  # noqa: E402 - they build on what is above

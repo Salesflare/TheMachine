@@ -21,7 +21,7 @@ from machine.knowledge import core as knowledge
 from machine import locale_prefs
 from machine.learning import memory_use, private_matters
 from machine.actions import TALK_ACTIONS
-from machine.app import ask_owner, main_chat_voice
+from machine.app import answer_parts, ask_owner, main_chat, main_chat_voice
 from machine.app.recall import recall
 from machine.app import talk_codex
 from machine.app.talk_steps import TalkSteps
@@ -883,8 +883,10 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
                 return self.routine_ask(self.routine_do(args), args)
             except ValueError as error:
                 return {'error': str(error)}
+        if ids and name in answer_parts.LIVE and answer_parts.on(self.config):
+            return answer_parts.in_talk(self, name, args, talk_id)
         if name in talk_live.MACHINE_TOOLS and ids:  # the main conversation's own: the rest of the Machine, read only
-            return self.talk_machine_tool(name, args, talk_id)
+            return answer_parts.heard(self, talk_id, name, self.talk_machine_tool(name, args, talk_id))
         raise ValueError('Unknown tool')
 
     def talk_when(self, value):
@@ -993,7 +995,8 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
 
     def talk_main_tools(self):
         with self.store.connect() as db:
-            return talk_live.main_tools(private_matters.has(db), feature_flags.on(self.config, feature_flags.ALL_DATA))
+            return talk_live.main_tools(private_matters.has(db), feature_flags.on(self.config, feature_flags.ALL_DATA),
+                                        answer_parts.live_tools() if answer_parts.on(self.config) and main_chat.on(self.config) else ())
 
     def talk_private(self, wanted, words, talk_id):
         """What they said of a private matter they ask about in this talk, which then is kept out of every other run's memory search."""

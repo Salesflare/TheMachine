@@ -1,0 +1,38 @@
+// A lazy part (dashboard_parts.LAZY 'parts'): the rows under an answer in Chat that they can change (machine/app/answer_parts.py): meeting times,
+// to-dos, a table. mcLog leaves a place for each (.rw) and mcPaint has it drawn here, in the same element all along, so a row folds away in its place
+// and the focus stays. What a row says comes ready from the Machine.
+const RW_FIRST=5,RW_EASE={duration:180,easing:'cubic-bezier(.2,0,0,1)'},rwOpen={};  // {a part: {edit, all}} of this page
+const RW_UP=raw('<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9"/></svg>'),RW_X=raw('<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg>');
+const rwStill=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rwName=(p,r)=>p.kind==='slots'?r.name+', '+r.line:r.name;
+function rwRow(p,r,i,o){const who=rwName(p,r),off=r.gone||r.state,table=p.kind==='table',on=p.pick===r.n;
+ const name=r.todo?html`<a href="#chat=${r.todo}">${r.name}</a>`:r.event?html`<button type="button" class="rw-src" data-rw-open="${r.event}">${r.name}</button>`:r.name;
+ const act=o.edit?html`<button type="button" class="rw-ico" data-rw-do="order" ${i?'':'disabled'} aria-label="${t('Move {} up',who)}" title="${t('Move up')}">${RW_UP}</button><button type="button" class="rw-ico" data-rw-do="remove" aria-label="${t('Remove {}',who)}" title="${t('Remove')}">${RW_X}</button>`
+  :on?html`<span class="rw-on">${p.picks?t('Picked'):''}</span>`:off?html`<span class="rw-state">${r.state||''}</span>`:p.picks?html`<button type="button" class="rw-pick" data-rw-do="pick" aria-label="${t('Pick {}',who)}">${t('Pick')}</button>`:'';
+ return html`<div class="rw-row${off?' off':''}${on?' on':''}" role="${table?'row':'listitem'}" data-n="${r.n}"><span class="rw-n" role="${table?'cell':'none'}">${r.n}</span><span class="rw-name" role="${table?'rowheader':'none'}" translate="no">${name}${r.line?html`<small>${r.line}</small>`:''}</span>${(r.cells||[]).map((c,j)=>html`<span class="rw-c${p.num[j]?' num':''}" role="cell" translate="no"><i aria-hidden="true">${p.cols[j+1]}</i>${c}</span>`)}<span class="rw-act" role="${table?'cell':'none'}">${act}</span></div>`}
+function rwHtml(p,o){const table=p.kind==='table',rows=o.all?p.rows:p.rows.slice(0,RW_FIRST),more=p.rows.length-rows.length;
+ p.num=(p.cols||[]).slice(1).map((_,j)=>p.rows.every(r=>!r.cells[j]||/^[^\p{L}\d]{0,3}(\p{Lu}{3} ?)?\d[^\p{L}]*(\p{L}{1,3})?$/u.test(r.cells[j])));
+ return html`${p.title?html`<div class="rw-title" translate="no">${p.title}</div>`:''}<div class="rw-rows${table?' rw-t':''}" role="${table?'table':'list'}" aria-label="${p.name}" data-cols="${(p.cols||[]).length}">${table?html`<div class="rw-head" role="row"><span role="columnheader" aria-label="${t('Number')}"></span>${p.cols.map((c,j)=>html`<span role="columnheader" class="${j&&p.num[j-1]?'num':''}" translate="no">${c}</span>`)}<span role="columnheader"></span></div>`:''}${rows.map((r,i)=>rwRow(p,r,i,o))}</div>
+ ${p.rows.length?'':html`<p class="rw-none">${t('Nothing left here.')}</p>`}<div class="rw-foot"><span role="status">${p.undo?html`<span>${p.undo}</span>`:''}</span>${p.undo?html`<button type="button" data-rw-do="undo">${t('Undo')}</button>`:''}<span class="grow"></span>${more>0?html`<button type="button" data-rw-all>${t('Show all {}',p.rows.length)}</button>`:''}${p.rows.length>1||o.edit?html`<button type="button" data-rw-edit aria-pressed="${!!o.edit}">${o.edit?t('Done'):t('Change')}</button>`:''}</div>`}
+const rwRows=el=>[...el.querySelectorAll('.rw-row')],rwWhich=b=>b&&(b.dataset.rwDo||Object.keys(b.dataset)[0]);
+// Drawn anew with what is there now: a row that stays glides to its place, one that is back unfolds, and the focus goes to the same button, else the next row's, else Undo
+function rwFill(el,p){const was=new Map(rwRows(el).map(r=>[+r.dataset.n,r.offsetTop])),a=el.contains(document.activeElement)?document.activeElement:null,which=rwWhich(a),n=+a?.closest('.rw-row')?.dataset.n,at=a?[...was.keys()].indexOf(n):-1,o=rwOpen[p.id]??={};
+ const all=o.was===o.all;o.was=o.all;el.p=p;setHTML(el,rwHtml(p,o));const rows=rwRows(el);
+ if(was.size&&!rwStill())for(const r of rows){const y=was.get(+r.dataset.n);if(y===undefined){if(all)r.animate([{height:0,paddingBlock:0,opacity:0,overflow:'hidden'},{height:r.offsetHeight+'px',opacity:1,overflow:'hidden'}],RW_EASE)}
+  else if(y!==r.offsetTop)r.animate([{transform:`translateY(${y-r.offsetTop}px)`},{}],RW_EASE)}
+ if(a){const row=rows.find(r=>+r.dataset.n===n)||rows[Math.min(at,rows.length-1)],sel=a.dataset.rwDo?`[data-rw-do="${which}"]`:'[data-rw-edit]';
+  ((at<0?el:row)?.querySelector(sel+':not([disabled])')||row?.querySelector('.rw-act button:not([disabled])')||el.querySelector('[data-rw-do="undo"],.rw-foot button'))?.focus({preventScroll:true})}}
+// The rows that went fold away first, in their place; the rest closes up with them
+function rwDraw(el,p){const key=JSON.stringify([p,rwOpen[p.id]]);if(el.key===key||el.busy)return;const there=new Set(p.rows.map(r=>r.n)),gone=el.p?.id===p.id&&!rwStill()?rwRows(el).filter(r=>!there.has(+r.dataset.n)):[];el.key=key;
+ if(!gone.length)return rwFill(el,p);el.busy=true;
+ Promise.allSettled(gone.map(r=>{r.style.overflow='hidden';r.style.minHeight=0;return r.animate([{height:r.offsetHeight+'px',opacity:1},{height:0,paddingBlock:0,opacity:0}],{...RW_EASE,fill:'forwards'}).finished})).then(()=>{el.busy=false;rwFill(el,p);rwPaint()})}
+function rwPaint(){for(const el of document.querySelectorAll('#mc-log .rw')){const p=mc.parts?.[el.dataset.rw];if(!p||el.wait)continue;el.isEqualNode=n=>n.dataset?.rw===el.dataset.rw;el.onclick=rwClick;rwDraw(el,p)}}
+async function rwClick(e){const el=this,b=e.target.closest('button'),x=b?.dataset,p=el.p,o=rwOpen[p.id];if(!b||el.wait||el.busy)return;
+ if(x.rwOpen)return openEvent(x.rwOpen,b.textContent);
+ if('rwAll' in x){o.all=true;return rwDraw(el,p)}
+ if('rwEdit' in x){o.edit=!o.edit;return rwDraw(el,p)}
+ const n=+b.closest('.rw-row')?.dataset.n,i=p.rows.findIndex(r=>r.n===n);let rows=[...p.rows],what=x.rwDo,args=[n];
+ if(what==='remove')rows.splice(i,1);else if(what==='order'){rows.splice(i-1,0,...rows.splice(i,1));args=rows.map(r=>r.n)}
+ el.wait=true;el.setAttribute('aria-busy','true');if(what==='remove'||what==='order')rwDraw(el,{...p,rows,undo:''});else b.disabled=true;
+ try{await sharePost('main_chat_part',{id:p.id,do:what,...(what==='undo'?{}:{rows:args})});if(what==='pick'||p.pick)await refresh();await mcPoll()}catch(err){errCaught(err);toast(err.message,true);el.key=''}
+ el.wait=false;el.removeAttribute('aria-busy');b.disabled=false;rwPaint()}

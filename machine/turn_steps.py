@@ -22,7 +22,7 @@ TOOLS = {
     'search_notes': ('Searching your notes', 'read'), 'get_note': ('Reading a note', 'read'),
     'list_routines': ('Checking your routines', 'read'), 'get_spoken_brief': ('Reading your brief', 'read'), 'get_team_brief': ('Reading the team brief', 'read'),
     'look_in_file': ('Looking through the files', 'read'), 'look_in_chat': ('Looking back in this chat', 'read'),
-    'list_connections': ('Checking your connections', 'read'),
+    'list_connections': ('Checking your connections', 'read'), 'free_times': ('Looking for free time', 'read'), 'change_rows': ('Changing the list', 'type'),
     'create_todo': ('Adding a to-do', 'type'), 'create_draft': ('Writing the draft', 'type'), 'ask_for_changes': ('Changing the draft', 'type'),
     **dict.fromkeys(('mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo', 'add_todo_context', 'answer_todo_question'), ('Changing the to-do', 'type'))}
 OTHER = ('Working on it', 'think')
@@ -32,7 +32,7 @@ TALK = {
     'find_todos': TOOLS['list_todos'], 'list_todos': TOOLS['list_todos'], 'todo_details': TOOLS['get_todo'], 'open_todo': TOOLS['get_todo'],
     'search': TOOLS['search_graph'], 'open_record': TOOLS['search_graph'], 'filter_messages': TOOLS['search_messages'], 'read_around': TOOLS['read_thread'],
     'calendar': TOOLS['list_events'], 'promises': TOOLS['list_promises'], 'recall': ('Looking back at what you said before', 'read'), 'routines': TOOLS['list_routines'],
-    'machine_status': TOOLS['list_connections'], 'create_todo': TOOLS['create_todo'], 'todo_action': TOOLS['mark_done'], 'undo_last_action': TOOLS['mark_done']}
+    'free_times': TOOLS['free_times'], 'show_rows': TOOLS['change_rows'], 'change_rows': TOOLS['change_rows'], 'machine_status': TOOLS['list_connections'], 'create_todo': TOOLS['create_todo'], 'todo_action': TOOLS['mark_done'], 'undo_last_action': TOOLS['mark_done']}
 # How many of what a round of tools came back with, by the list it is in
 FOUND = {'todos': '{} to-dos', 'events': '{} events', 'promises': '{} promises', 'messages': '{} messages', 'notes': '{} notes'}
 
