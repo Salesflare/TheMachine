@@ -19,6 +19,9 @@ from pathlib import Path
 
 import run as chat
 
+sys.path.insert(0, str(chat.HERE.parents[1]))
+import timeutil  # noqa: E402
+
 CAL = {'id': 'cal', 'service': 'calendar', 'email': 'sam@acme.example', 'scope': 'work', 'boundary': 'work:acme', 'transport': 'gog', 'client': 'default'}
 QUOTES = [['acme', 3, 'Ann Aster <ann@aster.example>', 'Quote for the boxes', 'Our offer for 5,000 boxes is €1,180. Delivery takes 12 days. The design is included. Ann, Aster Print'],
           ['acme', 2, 'Bo Birch <bo@birch.example>', 'Quote for your boxes', 'Our offer for 5,000 boxes is €990, delivered in 21 days. Bo, Birch & Co'],
@@ -150,8 +153,6 @@ class Talk(chat.Talk):
         self.monday = (base.NOW + dt.timedelta(days=7 - base.NOW.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
         rows = [self.event(title, self.at(day, clock), minutes) for title, day, clock, minutes in MEETINGS]
         self.app.store.commit_page('cal', {'mode': 'incremental', 'read_from': (base.NOW - dt.timedelta(days=90)).isoformat(), 'read_until': (base.NOW + dt.timedelta(days=90)).isoformat()}, rows)
-        with self.app.store.connect() as db:
-            db.execute("UPDATE checkpoints SET last_success=? WHERE account_id='cal'", (base.NOW.isoformat(),))
         if there:
             self.rows(there)
 
@@ -171,8 +172,7 @@ class Talk(chat.Talk):
         from machine.store import main_chat
         results = ()
         if there == 'table':
-            with self.app.store.connect() as db:
-                ids = [db.execute('SELECT id FROM events WHERE title=?', (q[3],)).fetchone()[0] for q in QUOTES]
+            ids = self.ids_of(QUOTES)
             cells = [('Aster Print', '€1,180', '12 days', 'Included'), ('Birch & Co', '€990', '21 days', ''), ('Cedar Works', '€1,240', '9 days', 'Included')]
             results = [('search_messages', {'messages': [{'id': i, 'text': q[4]} for i, q in zip(ids, QUOTES)]})]
             asked, said, part = 'Compare the quotes for the boxes', 'Birch is cheapest, Cedar is fastest.', {
@@ -203,6 +203,11 @@ class Talk(chat.Talk):
         self.told.append(said)
         return said
 
+    def ids_of(self, mails):
+        with self.app.store.connect() as db:
+            by_title = {r['title']: r['id'] for r in db.execute('SELECT id,title FROM events')}
+        return [by_title[m[3]] for m in mails]
+
     def part(self):
         return [r['part'] for r in self.app.action('main_chat_view', {}, True)['lines'] if r.get('part')][-1]
 
@@ -217,7 +222,7 @@ class Talk(chat.Talk):
 
     def part_made(self):
         with self.app.store.connect() as db:
-            return next(json.loads(r[0])['part'].get('made') for r in db.execute("SELECT data FROM main_chat WHERE data LIKE '%\"part\"%'"))
+            return next(part.get('made') for r in db.execute('SELECT data FROM main_chat ORDER BY rowid') if (part := json.loads(r[0] or '{}').get('part')))
 
     def say(self, text):
         r = super().say(text)
@@ -243,7 +248,6 @@ def main():
     time.tzset()
     sys.modules.pop('run')  # ask-questions' own run.py
     import run as base
-    import timeutil
     timeutil.set_timezone('UTC')
     world = copy.deepcopy(json.loads((chat.HERE.parent / 'ask-questions' / 'cases-6.json').read_text(encoding='utf-8')))
     world['accounts'].append(CAL)
