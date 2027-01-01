@@ -112,7 +112,6 @@ def main():
         store.commit_page('w', {'mode': 'incremental'}, week, record_sync=False)
         with store.connect() as db:
             graph_history.ensure(db)
-            db.execute("UPDATE events SET analyzed_version=version")
             for name in ('tracking_since', 'first_page:w', 'first_import:w', 'first_dig', 'first_dig_done'):
                 db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, run.NOW.isoformat(), 'cards' if name == 'first_dig_done' else None))
         now, at, next_build, log, last = 0.0, {'step': 0.0, 'look': 120.0}, 0.0, [], None
@@ -143,8 +142,6 @@ def main():
                         graph.build(db, app.config, timeutil.now(), history=True)
                 _, seconds = took(build)
                 last = (now, seconds)
-                with store.connect() as db:
-                    db.execute('UPDATE graph_state SET built_at=?', ((run.NOW + dt.timedelta(seconds=now + seconds)).isoformat(),))
                 timeutil.pin(run.NOW + dt.timedelta(seconds=now + seconds + 1))
                 next_build = now + (60 if app.history_graph_step() else BUILD)
             if now >= at['look'] or app.__dict__.pop('_look_further_due', False):
