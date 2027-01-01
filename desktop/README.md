@@ -548,6 +548,11 @@ Tauri 2: a small Rust program and the system's own web view. Three parts, each r
 | Speaking up | `src/speak.rs`, `ui/bubble.js` | What waits to be said, and whether the system says not to disturb. |
 | The installed app | `src/webapp.rs`, `src/front.rs` | Where it is, how it is started, whether it is in front. |
 
+The robot's face is the dashboard's: `ui/robot-eyes.js` is `dashboard/robot-eyes.js` as it is, with its pictures in `ui/img/`; when
+one changes, copy it again (`tests/test_robot_looks.py` compares them). `ui/robot.js` says what he does: a raised hand, thinking
+while a to-do is being prepared, a small hop on a press, and a look at the mouse when it comes to him, for a second and at most once a
+minute. With reduced motion he stays still. Only the mouse over his own window is known to him, never where it is elsewhere.
+
 `ui/for-you.js` is `dashboard/todos-for-you.js` as it is, and `ui/list.js` the few names it needs. When the dashboard's file
 changes, copy it again: `tests/test_for_you_rules_dashboard.mjs` compares both, and the two lists for every state.
 
