@@ -131,8 +131,8 @@ class WatchProtocolTest {
 
     @Test
     fun theRobotAtWorkThinksForALookThisAppDoesNotKnow() {
-        assertEquals(WorkLook.READ, WorkLook.of("read"))
-        assertEquals(WorkLook.TYPE, WorkLook.of("type"))
-        assertEquals(WorkLook.THINK, WorkLook.of("juggle"))
+        assertEquals("read", RobotPose.work("read"))
+        assertEquals("type", RobotPose.work("type"))
+        assertEquals("think", RobotPose.work("juggle"))
     }
 }

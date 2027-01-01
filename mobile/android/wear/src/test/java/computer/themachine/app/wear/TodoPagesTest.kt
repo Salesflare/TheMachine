@@ -280,9 +280,9 @@ abstract class TodoPagesTest(private val size: String) {
     fun aFailedRunLooksSorry() {
         show("16-sorry") { Page(open(STOPPED.copy(question = "I couldn\u2019t finish this. You can try again or change the request.", mood = "sorry", lead = TodoLead.RETRY, leadLabel = "Try again", phoneFor = ""))) }
         wholeButton("Try again")
-        assertEquals(TalkPose.SORRY, stoppedPose("sorry"))
-        assertEquals(TalkPose.NEEDS, stoppedPose("needs"))
-        assertNull(stoppedPose(""))
+        assertEquals("sorry", RobotPose.stopped("sorry"))
+        assertEquals("needs", RobotPose.stopped("needs"))
+        assertNull(RobotPose.stopped(""))
     }
 
     @Test
