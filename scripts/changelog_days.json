@@ -1,4 +1,128 @@
 {
+ "2026-12-31": {
+  "added": [
+   {
+    "text": "Admin, everything you bought and pay for on one page, worked out from your email",
+    "refs": [
+     "o4015"
+    ],
+    "help": "admin"
+   },
+   {
+    "text": "ChatGPT, Claude and other connected AIs can look up your purchases, subscriptions and bills",
+    "refs": [
+     "o4015"
+    ],
+    "help": "ai-connections"
+   },
+   {
+    "text": "Chat, one ongoing conversation with The Machine about everything, typed or out loud",
+    "refs": [
+     "o4013"
+    ],
+    "help": "main-chat"
+   },
+   {
+    "text": "Take a screenshot from the desktop app's menu and it stands in a new to-do",
+    "refs": [
+     "o4006"
+    ],
+    "help": "desktop-app"
+   }
+  ],
+  "improved": [
+   {
+    "text": "The Calendar shows what’s in it more than a month ahead",
+    "refs": [
+     "o4015"
+    ],
+    "app": "calendar"
+   },
+   {
+    "text": "Add The Machine to Slack, turn on checks and ask for a source without leaving the app",
+    "refs": [
+     "o4015"
+    ]
+   },
+   {
+    "text": "Admin finds the amount on bills that name more than one",
+    "refs": [
+     "o4013"
+    ]
+   },
+   {
+    "text": "The Machine answers with a bit more character, and the morning message is two short lines",
+    "refs": [
+     "o4011"
+    ]
+   },
+   {
+    "text": "Ask a question in Search, Telegram or Slack, and the answer also uses your open to-dos, like the new times for an appointment that has to move",
+    "refs": [
+     "o4009"
+    ]
+   },
+   {
+    "text": "Talk understands the languages you write in, also when your phone is only in English",
+    "refs": [
+     "o4009"
+    ]
+   },
+   {
+    "text": "The first look shows how far it got and one short line, nothing more",
+    "refs": [
+     "o4009"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "The first to-do list after an update is there in seconds",
+    "refs": [
+     "o4011"
+    ]
+   },
+   {
+    "text": "Many more PDFs are read, such as tickets, invoices and pages printed from Chrome",
+    "refs": [
+     "o4009"
+    ]
+   },
+   {
+    "text": "Your to-dos are there within seconds after an update",
+    "refs": [
+     "o4009"
+    ]
+   },
+   {
+    "text": "The menu in a to-do's chat closes when you tap beside it",
+    "refs": [
+     "o4009"
+    ]
+   },
+   {
+    "text": "New to-do says what it sees in a picture without a to-do in it",
+    "refs": [
+     "o4009"
+    ]
+   },
+   {
+    "text": "A draft stays when your to-do is prepared again, and a sent email shows once, with its files",
+    "refs": [
+     "o4006"
+    ]
+   },
+   {
+    "text": "The back arrow of a to-do's chat brings you back to your to-dos, where you were",
+    "refs": [
+     "o4006"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "a516c4a092a3b239d7125663eb546d3413404113",
+  "release": "release-20261231-2234"
+ },
  "2026-12-30": {
   "improved": [
    {
