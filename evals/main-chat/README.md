@@ -31,3 +31,10 @@ were first asked when the wording was settled. The Machine has a calendar and th
 2027-01-01, GPT-6.1 Terra at low thinking: 55 of 57 right, and 16 of the 18 new ones. Before the wording changed, 49 of 57; the first runs had no table at all, as "compare the quotes" started a to-do, and searched the messages for the exact
 words of another language. What was still wrong: rows under "how many to-dos are open?", "only the mornings" without the one at eleven, and quotes that the search didn't find in Spanish. GPT-6 Luna, which Included AI goes on with past 80% of
 its month: 40 of 57. It changes rows well (17 of 18) but gives them seldom: it says the times in words, and starts a to-do for a comparison. A run costs $0.92 at list price on Terra and $0.09 on Luna.
+
+What is looked at (`--only 'chart|marked|changed'`): 35 messages about a chart, one amount (no chart), a message with its words marked and a text that changed. Each amount is compared with the message it rests on, each marked sentence with the
+message, each change with both texts. `--off` asks the same without the flag, to compare the tokens.
+
+2027-01-02, Terra, $1.44 in three runs: no amount that isn't in its source or rightly worked out, no marked sentence that isn't in its message, and no chart for a single amount; but 21 of 35 right, where 90% is the bar. Charts 7 of 9, a
+changed chart 3 of 3, one amount 5 of 8 (three weren't found), marked words 5 of 8, what changed 1 of 7. After the fixes of that night, only part of it asked again: charts 7 of 9, marked words 4 of 8, what changed 2 of 5. What is still wrong: the
+head start looks up "what changed" as it was asked, finds nothing and gives no message to compare; and "where does it say" is often answered in words that name the message.

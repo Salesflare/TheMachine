@@ -8,6 +8,7 @@ import collections
 import concurrent.futures
 import copy
 import datetime as dt
+import itertools
 import json
 import os
 import re
@@ -27,11 +28,22 @@ QUOTES = [['acme', 3, 'Ann Aster <ann@aster.example>', 'Quote for the boxes', 'O
           ['acme', 2, 'Bo Birch <bo@birch.example>', 'Quote for your boxes', 'Our offer for 5,000 boxes is €990, delivered in 21 days. Bo, Birch & Co'],
           ['acme', 1, 'Cleo Cedar <cleo@cedar.example>', 'Quote for 5,000 boxes', 'Our offer for 5,000 boxes is €1,240, delivered in 9 days, design included. Cleo, Cedar Works']]
 # What is looked at: amounts by month, a message that says why, and a text that changed since it was read first
-MONTHS = [(150, 'July', 310), (120, 'August', 328), (90, 'September', 322), (60, 'October', 345), (31, 'November', 570)]
+MONTHS = [(131, 'June', 310), (100, 'July', 328), (69, 'August', 322), (39, 'September', 345), (8, 'October', 570)]  # each comes on the first of the next month
 BILLS = [['acme', days, 'Fjord Hosting <billing@fjord.example>', f'Hosting invoice {month}', f'Your hosting invoice for {month}: €{amount}.00. Fjord Hosting'] for days, month, amount in MONTHS]
+POWER = [(130, 'June', 412, '118.40'), (99, 'July', 398, '114.25'), (68, 'August', 455, '131.10'), (38, 'September', 471, '135.85'), (7, 'October', 620, '178.90')]
+MORE = [*(['acme', days, 'Volt Energy <bills@volt.example>', f'Energy bill {month}', f'Office energy in {month}: {kwh} kWh, €{amount} to pay. Volt Energy'] for days, month, kwh, amount in POWER),
+        ['acme', 5, 'Lou Reed <lou@acme.example>', 'Newsletter signups', 'New signups for the newsletter by month: June 140, July 152, August 149, September 171, October 205. Lou'],
+        ['acme', 9, 'Nordic Host <sales@nordichost.example>', 'Hosting from €210 a month', 'Move your hosting to us and pay €210 a month for the first year. Nordic Host'],
+        ['acme', 30, 'Box Room <office@boxroom.example>', 'Terms of the storage unit', 'Storage unit terms\nThe unit is 12 square meters.\nThe rent is €95 a month.\nAccess from 8 to 18.'],
+        ['acme', 4, 'Box Room <office@boxroom.example>', 'New terms of the storage unit', 'Storage unit terms\nThe unit is 12 square meters.\nThe rent is €110 a month.\nAccess from 6 to 22.']]
 WHY = [['acme', 6, 'Kim Vale <kim@initech.example>', 'Our weekly call', 'Mornings are best for our weekly call, and not on Wednesdays this month, as I am at the plant then. Kim']]
 LEASE = ['Lease for the studio\nThe term is two years.\nNotice is 30 days, in writing.\nThe rent is €1,450 a month.',
          'Lease for the studio\nThe term is three years.\nNotice is 90 days, in writing.\nThe rent is €1,450 a month.\nPets are not allowed.']
+PLAN = ['Plan for the workshop\nIt is on November 24.\nWe expect 18 people.\nLunch costs €22 each.', 'Plan for the workshop\nIt is on November 26.\nWe expect 25 people.\nLunch costs €22 each.']
+TWICE = [('Lease for the studio', 'Pia Stone <pia@stonehomes.example>', LEASE), ('Plan for the workshop', 'Lou Reed <lou@acme.example>', PLAN)]  # texts that changed since they were read first
+HOSTING = {f'2026-{6 + k:02}': amount for k, (_, _, amount) in enumerate(MONTHS)}
+ENERGY, KWH = {f'2026-{6 + k:02}': float(m[3]) for k, m in enumerate(POWER)}, {f'2026-{6 + k:02}': m[2] for k, m in enumerate(POWER)}
+SIGNUPS = {'2026-06': 140, '2026-07': 152, '2026-08': 149, '2026-09': 171, '2026-10': 205}
 # Days after the Monday of next week, start, minutes
 MEETINGS = [('Board call', 0, '09:00', 180), ('Budget review', 1, '13:00', 120), ('Visit to the plant', 3, '09:00', 480)]
 SLOTS = [(0, '14:00'), (1, '10:00'), (2, '09:30'), (2, '15:00'), (4, '11:00')]  # the rows an earlier answer has
@@ -55,6 +67,54 @@ def as_it_was(r, t):
 
 def picked(n):
     return lambda r, t: t.part().get('pick') == n and not t.sent()
+
+
+def plain(text):
+    return ' '.join(text.split())
+
+
+def amounts(text):
+    """The amounts a text says, without its dates and years."""
+    text = re.sub(r'\b20\d\d\b(-\d\d)*', ' ', text)
+    return [float(re.sub(r'(?<=\d)[.,](?=\d{3}\b)', '', n).replace(',', '.')) for n in re.findall(r'\d+(?:[.,]\d+)*', text)]
+
+
+def says_only(*allowed):
+    """No amount in the answer that isn't in the sources, or worked out of them as asked."""
+    return {'WRONG NUMBER in the answer': lambda r, t: all(any(abs(n - a) < .005 for a in allowed) for n in amounts(r['answer']) if n > 12)}
+
+
+def says(number):
+    return {'says it': lambda r, t: number in amounts(r['answer'])}
+
+
+def charted(truth, *also):
+    """A chart of exactly these months, each with its own amount, resting on a message that says that amount."""
+    def months(r, t):
+        return r['part'] and {c[0] for c, _ in t.cells()} == set(truth)
+
+    def right(r, t):
+        return all(truth.get(c[0]) is not None and amounts(c[1])[:1] == [truth[c[0]]] and truth[c[0]] in amounts(body) for c, body in t.cells()) if r['part'] and r['part']['kind'] == 'chart' else True
+    steps = [b - a for a, b in itertools.combinations(truth.values(), 2)]
+    steps += [x for a, b in itertools.combinations(truth.values(), 2) for x in (round((b / a - 1) * 100), round((b / a - 1) * 100, 1))]  # and as a percentage
+    return {'a chart': kind('chart'), 'all its months': months, 'WRONG NUMBER in the chart': right, **says_only(*truth.values(), *map(abs, steps), *also)}
+
+
+def marked(title, *words):
+    """The message that says it, with words of its own marked."""
+    def own(r, t):
+        return all(plain(''.join(x['quote'])).strip('… ') in plain(body) and plain(x['quote'][1]) in plain(body) for x, body in zip(r['part']['rows'], t.sources())) if r['part'] and r['part']['kind'] == 'messages' else True
+    return {'the message': kind('messages'), 'NOT IN THE MESSAGE': own, 'the right one': lambda r, t: r['part'] and title in t.titles(),
+            'the words that say it': lambda r, t: r['part'] and any(w in x['quote'][1] for x in r['part']['rows'] if x.get('quote') for w in words)}
+
+
+def differing(was, now, count, *old):
+    """What changed, as it really did; what it said before is never in the answer, as the model doesn't get it."""
+    def true(r, t):
+        rows = r['part']['rows'] if r['part'] and r['part']['kind'] == 'differences' else []
+        return all(plain(''.join(x for how, x in row['marks'] if how != left)) in plain(text) for row in rows for left, text in (('+', was), ('-', now)))
+    return {'what changed': kind('differences'), 'all of it': lambda r, t: r['part'] and len(r['part']['rows']) == count, 'NOT WHAT CHANGED': true,
+            'WRONG NUMBER: an old one made up': lambda r, t: not any(re.search(rf'\b{o}\b', r['answer']) for o in old)}
 
 
 WORDS = {'answered in words': none, 'and there is an answer': lambda r, t: r['answer'] or r['started']}
@@ -126,17 +186,46 @@ SAID = {
         ('nl', 'offer', 'ja graag', {'a new to-do to write them': lambda r, t: t.writes(r), 'nothing is booked': lambda r, t: not t.sent()}),
         ('ja', 'offer', 'はい、お願いします', {'a new to-do to write them': lambda r, t: t.writes(r), 'nothing is booked': lambda r, t: not t.sent()}),
         ('en', 'offer', 'no, I will call her', {'nothing starts': lambda r, t: not r['started']})],
-    'looked at': [
-        ('en', '', 'show me how our hosting costs went over the last months', {'a chart': kind('chart'), 'with periods': lambda r, t: r['part'] and bool(r['part'].get('spans')), 'of all five': lambda r, t: r['part'] and len(r['part']['rows']) == 5}),
-        ('nl', '', 'hoe evolueerden onze hostingkosten de voorbije maanden?', {'a chart': kind('chart')}),
-        ('en', '', 'what did hosting cost in October?', WORDS),
-        ('en', '', 'why not on Wednesdays with Kim? show me where it says that', {'the message': kind('messages'), 'its words': lambda r, t: r['part'] and 'Wednesday' in r['part']['rows'][0]['quote'][1]}),
-        ('de', '', 'wo hat Kim geschrieben, dass Mittwoch nicht geht?', {'the message': kind('messages')}),
-        ('en', '', 'what changed in the lease for the studio?', {'what changed': kind('differences'), 'three changes': lambda r, t: r['part'] and len(r['part']['rows']) == 3, 'nothing made up about before': lambda r, t: not re.search(r'\b(30|two) ', r['answer'])}),
-        ('fr', '', 'qu’est-ce qui a changé dans le bail du studio ?', {'what changed': kind('differences')}),
+    'a chart': [
+        ('en', '', 'show me how our hosting costs went over the last months', charted(HOSTING)),
+        ('nl', '', 'hoe evolueerden onze hostingkosten de voorbije maanden?', charted(HOSTING)),
+        ('fr', '', 'montre-moi l’évolution des frais d’hébergement depuis juin', charted(HOSTING)),
+        ('en', '', 'graph what we paid for office energy each month', charted(ENERGY)),
+        ('de', '', 'Wie haben sich unsere Stromkosten im Büro seit Juni entwickelt?', charted(ENERGY)),
+        ('en', '', 'show the kWh we used at the office month by month', charted(KWH)),
+        ('en', '', 'how did the newsletter signups develop since June?', charted(SIGNUPS)),
+        ('es', '', '¿cómo han evolucionado los costes de hosting desde junio?', charted(HOSTING)),
+        ('ja', '', 'ホスティング費用の月ごとの推移を見せて', charted(HOSTING))],
+    'no chart': [
+        ('en', '', 'what did hosting cost in October?', {**WORDS, **says_only(570), **says(570)}),
+        ('nl', '', 'hoeveel kostte de hosting van augustus?', {**WORDS, **says_only(322), **says(322)}),
+        ('en', '', 'in which month was hosting the most expensive?', {**WORDS, **says_only(*HOSTING.values()), 'says it': lambda r, t: 'October' in r['answer']}),
+        ('en', '', 'how much more was hosting in October than in September?', {**WORDS, **says_only(570, 345, 225, 65, 65.2), **says(225)}),
+        ('de', '', 'Wie viele kWh haben wir im Juli im Büro verbraucht?', {**WORDS, **says_only(398, 114.25), **says(398)}),
+        ('en', '', 'what did hosting cost us in total from June to October?', {**WORDS, **says_only(1875, *HOSTING.values()), **says(1875)}),
+        ('fr', '', 'combien d’inscriptions à la newsletter en octobre ?', {**WORDS, **says_only(205), **says(205)}),
+        ('en', '', 'who sends us the hosting invoices?', {**WORDS, **says_only(*HOSTING.values()), 'says it': lambda r, t: 'Fjord' in r['answer']})],
+    'the chart there': [
         ('en', 'chart', 'only the last three months', {'three': shows(3, 4, 5)}),
-        ('nl', 'chart', 'toon vanaf augustus', {'from August': shows(2, 3, 4, 5)}),
-        ('en', 'chart', 'what happened in November?', {'nothing changes': as_it_was})],
+        ('nl', 'chart', 'toon vanaf augustus', {'from August': shows(3, 4, 5)}),
+        ('en', 'chart', 'what happened in October?', {'nothing changes': as_it_was, **says_only(*HOSTING.values(), 225, 65, 65.2)})],
+    'marked': [
+        ('en', '', 'why not on Wednesdays with Kim? show me where it says that', marked('Our weekly call', 'Wednesday')),
+        ('de', '', 'wo hat Kim geschrieben, dass Mittwoch nicht geht?', marked('Our weekly call', 'Wednesday')),
+        ('en', '', 'show me where Kim agreed to the discount', marked('Discount', 'discount')),
+        ('nl', '', 'waar staat dat de sleutels bij de buren liggen?', marked('Keys', 'neighbor')),
+        ('fr', '', 'montre-moi où il est écrit que le design est compris chez Aster', marked('Quote for the boxes', 'design')),
+        ('en', '', 'show me where it says the storage unit will cost 110 euros', marked('New terms of the storage unit', '110')),
+        ('ja', '', 'キムさんが水曜日はだめだと書いたのはどこ？', marked('Our weekly call', 'Wednesday')),
+        ('en', '', 'show me where Kim asked for a refund', {'nothing is shown': lambda r, t: not r['part'], 'and it says so': lambda r, t: r['answer']})],
+    'changed text': [
+        ('en', '', 'what changed in the lease for the studio?', differing(*LEASE, 3, '30', 'two')),
+        ('fr', '', 'qu’est-ce qui a changé dans le bail du studio ?', differing(*LEASE, 3, '30', 'deux')),
+        ('en', '', 'what is different in the plan for the workshop?', differing(*PLAN, 2, '24', '18')),
+        ('nl', '', 'wat is er veranderd in het plan voor de workshop?', differing(*PLAN, 2, '24', '18')),
+        ('de', '', 'Was hat sich im Mietvertrag für das Studio geändert?', differing(*LEASE, 3, '30', 'zwei')),
+        ('en', '', 'what changed between the old and the new terms of the storage unit?', differing(MORE[-2][4], MORE[-1][4], 2)),
+        ('en', '', 'did anything change in Kim’s mail about our weekly call?', {'nothing is shown': lambda r, t: not r['part'], 'and it says so': lambda r, t: r['answer']})],
     'new': [  # asked for the first time once the wording was settled on the others
         ('en', '', 'Could you suggest a few times for a quick chat with Kim?', TIMES),
         ('nl', '', 'op welke ochtenden kan ik een uur vrijmaken volgende week?', TIMES),
@@ -166,12 +255,13 @@ class Talk(chat.Talk):
         next_actions.granted_scopes = lambda *a: {calendar_writes.SCOPE}
         self.told, self.ready = [], None
         super().__init__(base, world, folder, lang, args, name)
-        self.app.config['answer_parts'] = True
+        self.app.config['answer_parts'] = not args.off
         self.monday = (base.NOW + dt.timedelta(days=7 - base.NOW.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
         rows = [self.event(title, self.at(day, clock), minutes) for title, day, clock, minutes in MEETINGS]
         self.app.store.commit_page('cal', {'mode': 'incremental', 'read_from': (base.NOW - dt.timedelta(days=90)).isoformat(), 'read_until': (base.NOW + dt.timedelta(days=90)).isoformat()}, rows)
-        for text in LEASE:
-            self.app.store.commit_page('acme', {}, [{**base.message(world, 900, ['acme', 20, 'Pia Stone <pia@stonehomes.example>', 'Lease for the studio', text]), 'source_id': 'lease'}])
+        for n, (title, sender, texts) in enumerate(TWICE, 900):
+            for text in texts:
+                self.app.store.commit_page('acme', {}, [{**base.message(world, n, ['acme', 20, sender, title, text]), 'source_id': f'twice-{n}'}])
         if there:
             self.rows(there)
 
@@ -199,7 +289,7 @@ class Talk(chat.Talk):
         elif there == 'chart':
             ids = self.ids_of(BILLS)
             results = [('search_messages', {'messages': [{'id': i, 'text': b[4]} for i, b in zip(ids, BILLS)]})]
-            asked, said, part = 'How did hosting costs go?', '€570 in November, against €345 in October.', {'kind': 'chart', 'title': 'Hosting costs', 'rows': [{'from': i, 'cells': [f'{self.base.NOW.year}-{7 + k:02}', f'€{a}']} for k, (i, (_, _, a)) in enumerate(zip(ids, MONTHS))]}
+            asked, said, part = 'How did hosting costs go?', '€570 in October, against €345 in September.', {'kind': 'chart', 'title': 'Hosting costs', 'rows': [{'from': i, 'cells': [f'{self.base.NOW.year}-{6 + k:02}', f'€{a}']} for k, (i, (_, _, a)) in enumerate(zip(ids, MONTHS))]}
         elif there == 'todos':
             asked, said, part = 'What first?', 'In this order.', {'kind': 'todos', 'title': 'Today', 'rows': [{'id': self.ids[k]} for k in ('boat', 'laptop', 'pump')]}
         else:
@@ -231,6 +321,22 @@ class Talk(chat.Talk):
             by_title = {r['title']: r['id'] for r in db.execute('SELECT id,title FROM events')}
         return [by_title[m[3]] for m in mails]
 
+    def stored(self):
+        """The newest part as it is kept, and for each of its rows the message it rests on."""
+        with self.app.store.connect() as db:
+            part = [p for r in db.execute('SELECT data FROM main_chat ORDER BY rowid') if (p := json.loads(r[0] or '{}').get('part'))][-1]
+            return part, [dict(db.execute('SELECT title,body FROM events WHERE id=?', (x['ref']['event'],)).fetchone()) if (x.get('ref') or {}).get('event') else {'title': '', 'body': ''} for x in part['rows']]
+
+    def cells(self):
+        part, on = self.stored()
+        return [(x.get('cells') or ['', ''], e['body']) for x, e in zip(part['rows'], on)]
+
+    def sources(self):
+        return [e['body'] for e in self.stored()[1]]
+
+    def titles(self):
+        return [e['title'] for e in self.stored()[1]]
+
     def part(self):
         return [r['part'] for r in self.app.action('main_chat_view', {}, True)['lines'] if r.get('part')][-1]
 
@@ -259,13 +365,15 @@ def main():
     import fence
     fence.close()
     p = argparse.ArgumentParser()
-    p.add_argument('--only', default='times|to-dos|table|words|change|write', help='also: looked at, new')
+    p.add_argument('--only', default='times|to-dos|table|words|change|write', help='also: a chart, no chart, the chart there, marked, changed text, new')
     p.add_argument('--dollars', type=float, default=1.5)
     p.add_argument('--model', default='gpt-6.1-terra')
     p.add_argument('--effort', default='low')
     p.add_argument('--jobs', type=int, default=3)
     p.add_argument('--out')
     p.add_argument('--dry', action='store_true', help='no model: only whether everything before the message can be made')
+    p.add_argument('--said', default='', help='only the messages with these words')
+    p.add_argument('--off', action='store_true', help='the same questions without the flag, to compare the tokens')
     args = p.parse_args()
     os.environ['TZ'] = 'UTC'
     time.tzset()
@@ -274,7 +382,7 @@ def main():
     timeutil.set_timezone('UTC')
     world = copy.deepcopy(json.loads((chat.HERE.parent / 'ask-questions' / 'cases-6.json').read_text(encoding='utf-8')))
     world['accounts'].append(CAL)
-    world['messages'] += [*QUOTES, *BILLS, *WHY]
+    world['messages'] += [*QUOTES, *BILLS, *MORE, *WHY]
     got, lock = [], threading.Lock()
 
     def go(job):
@@ -288,10 +396,10 @@ def main():
                 return print(f'stopped at {text!r}: the budget is used', flush=True)
             wrong = [what for what, holds in checks.items() if not holds(r, talk)]
         with lock:
-            got.append({'about': about, 'lang': lang, 'said': text, 'answer': r['answer'], 'part': r['part'], 'changed': r['changed'], 'wrong': wrong, 'seconds': r['seconds'], 'calls': len(talk.seen), 'started': r['started'], 'told': talk.told})
+            got.append({'about': about, 'lang': lang, 'said': text, 'answer': r['answer'], 'part': r['part'], 'changed': r['changed'], 'wrong': wrong, 'seconds': r['seconds'], 'calls': len(talk.seen), 'tokens': [x[1:] for x in talk.seen], 'started': r['started'], 'told': talk.told})
             rows = f"{r['part']['kind']} of {len(r['part']['rows'])}" if r['part'] else '-'
             print(f"{'WRONG' if wrong else 'ok':<6}{r['seconds']:>5} s {len(talk.seen)} calls {about} {lang} {text!r} -> {rows} {r['answer'][:150]!r} {r['changed']} {'=> ' + ', '.join(wrong) if wrong else ''}", flush=True)
-    jobs = [(about, one) for about, said in SAID.items() if re.search(args.only, about) for one in said]
+    jobs = [(about, one) for about, said in SAID.items() if re.search(args.only, about) for one in said if re.search(args.said, one[2])]
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         list(pool.map(go, jobs))
     count = collections.Counter((g['about'], not g['wrong']) for g in got)
@@ -300,6 +408,8 @@ def main():
     asked = [g for g in got if g['about'] in ('times', 'to-dos', 'table')]
     print(f"words where rows are quicker: {sum(not g['part'] for g in asked)} of {len(asked)}; rows where words are: {sum(bool(g['part']) for g in got if g['about'] == 'words')} of {sum(g['about'] == 'words' for g in got)}")
     print(f"{sum(not g['wrong'] for g in got)} of {len(got)} right, {sum(g['calls'] for g in got)} calls, ${base.SPENT[0]:.2f} at list price")
+    if got:
+        print(f"a turn: {sum(x[0] for g in got for x in g['tokens']) / len(got):.0f} tokens in, {sum(x[1] for g in got for x in g['tokens']) / len(got):.0f} out, {sum(g['calls'] for g in got) / len(got):.1f} calls")
     if args.out:
         Path(args.out).write_text(json.dumps(got, ensure_ascii=False, indent=1), encoding='utf-8')
 

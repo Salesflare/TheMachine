@@ -75,6 +75,14 @@ class Shown(test_answer_parts.Parts):
             with self.assertRaises(ValueError):
                 ap.change(self.app, number, 'period', rows)
 
+    def test_an_amount_at_the_wrong_bar(self):
+        ids = [self.mail(f'Invoice for {m}: {v}', source=m) for m, v in MONTHS]
+        rows = [{'from': str(i), 'cells': [m, v]} for i, (m, v) in zip(ids, MONTHS)]
+        found = [(i, v) for i, (_, v) in zip(ids, MONTHS)]
+        self.assertIsNone(self.check({'kind': 'chart', 'rows': rows}, *found)[1])
+        rows[0]['cells'][1], rows[1]['cells'][1] = rows[1]['cells'][1], rows[0]['cells'][1]
+        self.assertIn('rests on', self.check({'kind': 'chart', 'rows': rows}, *found)[1])
+
     def test_what_the_bars_stand_for(self):
         rows = lambda *dates: [{'cells': [d, '1']} for d in dates]  # noqa: E731
         for dates, unit in ((('2024', '2025', '2026'), 'year'), (('2027-01-04', '2027-01-11', '2027-01-25'), 'week'), (('2027-01-04', '2027-01-05'), 'day'), (('Aster', 'Birch', 'Cedar'), None),

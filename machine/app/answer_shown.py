@@ -61,6 +61,20 @@ def chart(rows):
     return None
 
 
+def mixed_up(app, rows):
+    """Why an amount is at the wrong bar, or None: the message it rests on doesn't say it, and another bar's does. One that none of them says may be in an attachment."""
+    from machine.app.answer_parts import numbers, same
+    with app.store.connect() as db:
+        said = {i: [way for _, ways in numbers(r['body'] or '') for way in ways] for i in {r['ref']['event'] for r in rows if r['ref'].get('event')}
+                if (r := db.execute('SELECT body FROM events WHERE id=? AND deleted=0', (i,)).fetchone())}
+    for r in rows:
+        own, found = r['ref'].get('event'), numbers(r['cells'][1])
+        says = lambda i: any(same(text, way, other) for text, ways in found for way in ways for other in said[i])  # noqa: E731, B023
+        if own in said and not says(own) and any(says(i) for i in said if i != own):
+            return f'{r["cells"][1]} is not in message {own}, which "{r["cells"][0]}" rests on: give each its own amount and message'
+    return None
+
+
 def dated(rows):
     """(the rows, oldest first, what one of them stands for): 'year', 'month', 'week' or 'day' when each is called by its date, else as they are."""
     texts = [r['cells'][0] for r in rows]

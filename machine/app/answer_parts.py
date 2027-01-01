@@ -54,15 +54,15 @@ NUMBER = re.compile(r"\d+(?:[.,'’\u00a0\u202f ]\d{3})*(?:[.,]\d+)?")
 
 # What the prompt says while the flag is on: always the same words, so it stays in the part that is kept (owner_tools.FIXED_FIRST)
 WORDS = (
-    '"part": rows under your answer that they can change or pick from. Only for several things to choose from, compare or go through, never for what a sentence says as quickly. Comparing what they have, finding times to '
-    'meet and ordering to-dos are questions to answer now, never "work". Your answer is then one short sentence, without the rows. One of:',
+    '"part": rows under your answer that they can change or pick from. Only for several things to choose from or compare, never for what a sentence says as quickly. Comparing what they have, finding times to '
+    'meet and ordering to-dos are questions to answer now, never "work". Your answer is then one short sentence, without the rows. For a table, a chart or messages, look with ask and rows true, never search_messages, also when list_purchases has nothing. One of:',
     '{"kind": "slots", "minutes": number, "with": name or null, "rows": [{"start"}]}: three to five of free_times.',
     '{"kind": "todos", "title", "rows": [{"id"}]}: the most important first, also for what to do first.',
     '{"kind": "table", "title", "cols": [string], "rows": [{"from": id of the message, purchase or to-do, "cells": [string]}], "pick": true to choose one}: two to five columns, the name first; numbers as the results have '
-    'them, "" for what they don\'t say. Messages for it: ask with rows, never search_messages.',
-    '{"kind": "chart", "title", "rows": [{"from", "cells": [YYYY-MM, a date or a name, amount]}]}: 3 to 24 amounts in one unit. Look up as for a table.',
-    '{"kind": "messages", "rows": [{"id", "quote": a few of its exact words}]}: why, or where it says so.',
-    '{"kind": "differences", "title", "rows": [{"id"}]}: after what_changed.',
+    'them, "" for what they don\'t say.',
+    '{"kind": "chart", "title", "rows": [{"from", "cells": [YYYY-MM, a date or a name, amount]}]}: 3 to 24 amounts in one unit: how something went over time.',
+    '{"kind": "messages", "rows": [{"id", "quote": a few of its exact words}]}: where it says so.',
+    '{"kind": "differences", "title", "rows": [{"id"}]}: what changed in a text: search_messages for it, then what_changed.',
     'A message that changes [rows ...] under an earlier answer is change_rows alone, a question.')
 LISTED = ('Then a "todos" part with the five that matter most by urgency, date and what they are about, and after your sentence a link to all_of_them. ', 'Any other long list: how many there are, and the rows.')
 FREE = {'name': 'free_times', 'description': 'When the owner is free to meet, in work hours. Not when the other can: ask knows what they said.',
@@ -228,7 +228,7 @@ def _table(app, value, rows, results, said):
 
 def _chart(app, value, rows, results, said):
     made, why = _table(app, {**value, 'cols': ['', ''], 'pick': False}, rows, results, said)
-    why = why or answer_shown.chart(made['rows'])
+    why = why or answer_shown.chart(made['rows']) or answer_shown.mixed_up(app, made['rows'])
     if why:
         return None, why
     rows, unit = answer_shown.dated(made['rows'])

@@ -528,7 +528,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             if [c.get('tool') for c in wanted] == [ASK['name']] and answered(got[0]) and not (parts and isinstance(wanted[0].get('args'), dict) and wanted[0]['args'].get('rows') is True):  # answered: nothing to add to it
                 outcome = 'asked'
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(got[0]['answer']), **({'rests': stands} if stands else {})}
-            nothing = got[0].get('answer') if len(wanted) == 1 and wanted[0].get('tool') == ASK['name'] else None
+            nothing = got[0].get('answer') if len(wanted) == 1 and wanted[0].get('tool') == ASK['name'] and not answered(got[0]) else None  # answered: rows are being made of it
             room = ROUND_CHARS // len(wanted)
             fits = [fit(r, min(CALL_CHARS, room)) for r in got]
             rounds.append(([{'tool': c.get('tool'), 'args': c.get('args')} for c in wanted],
