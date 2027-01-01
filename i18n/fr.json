@@ -2461,6 +2461,7 @@
  "Edit: {}": "Modifier : {}",
  "Edited": "Modifié",
  "Edited by you": "Modifié par vous",
+ "Edited by you, {}": "Modifié par vous, {}",
  "Edited, not added.": "Modifié, pas ajouté.",
  "Edited, not sent.": "Modifié, non envoyé.",
  "Editing Sheets and Slides is not on for this Docs connection": "La modification de Sheets et Slides n’est pas activée pour cette connexion Docs",

@@ -8,6 +8,7 @@ import sqlite3
 
 from machine.learning import loop as learning_loop
 from machine.owner_error import OwnerError
+from timeutil import local_day_text
 
 KEY = 'facts_differ'
 
@@ -68,6 +69,16 @@ def settle(db, shown, other, keep):
         own_fact(db, kept)
         learning_loop.record(db, KEY, 'joined', json.dumps([{'into': kept, 'ids': [gone], 'confirmed_at': before, 'said': before}]), None, '1', '')
     return {'settled': True}
+
+
+def edited_on(db, facts):
+    """Each of these facts the owner rewrote says the day they last did ('edited_on', their own day), from what every edit keeps first (change_log)."""
+    facts = list(facts)
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='changes'").fetchone():  # a bare graph
+        return facts
+    at = dict(db.execute("SELECT node_id,max(at) FROM changes WHERE node_id IN (SELECT value FROM json_each(?)) AND tbl='facts' AND field='text' AND actor='owner' GROUP BY node_id",
+                         (json.dumps([f"fact:{f['id']}" for f in facts]),)).fetchall())
+    return [{**f, 'edited_on': local_day_text(at[key])} if (key := f"fact:{f['id']}") in at else f for f in facts]
 
 
 def said_in(row):

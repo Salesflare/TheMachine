@@ -2415,6 +2415,7 @@
  "Edit: {}": "수정: {}",
  "Edited": "수정됨",
  "Edited by you": "직접 수정함",
+ "Edited by you, {}": "직접 수정함, {}",
  "Edited, not added.": "수정했지만 추가하지 않았어요.",
  "Edited, not sent.": "수정했지만 보내지 않았어요.",
  "Editing Sheets and Slides is not on for this Docs connection": "이 Docs 연결에서는 Sheets 및 Slides 편집이 사용 설정되어 있지 않아요",

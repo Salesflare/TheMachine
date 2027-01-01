@@ -181,6 +181,15 @@ class FactLinks(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(self.store.link_named(db, fact['id'], 'Ann Example wants invoices as a PDF.'), (None, 'tied'))
 
+    def test_a_fact_the_owner_rewrote_says_the_day_they_did_on_learning_and_on_the_page(self):
+        plain, told = (self.store.fact_add(ANN, text)['id'] for text in ('Ann Example runs the pilot team.', 'Ann Example likes tea.'))
+        self.store.edit_fact(told, 'Ann Example likes green tea.')
+        with self.store.connect() as db:
+            page = {f['id']: f.get('edited_on') for f in graph.detail(db, ANN)['open']['known']}
+            day = timeutil.local_day_text(db.execute("SELECT max(at) FROM changes WHERE node_id=?", (f'fact:{told}',)).fetchone()[0])
+        learning = {f['id']: f.get('edited_on') for f in self.store.learned()}
+        self.assertEqual((page[told], learning[told], page[plain], learning[plain]), (day, day, None, None))
+
     def test_the_record_page_is_where_its_facts_live_add_edit_not_about_them_and_remove(self):
         app = machine_main.App.__new__(machine_main.App)
         app.store, app.config = self.store, self.app.config

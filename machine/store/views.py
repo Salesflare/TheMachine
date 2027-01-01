@@ -19,7 +19,7 @@ from machine.busy_threads import part
 from machine import chat_files
 from machine.todos import clear_pace
 from machine.sending import doc_writes, unclear_send
-from machine.people import fact_links
+from machine.people import fact_links, fact_pairs
 from machine.people import follow_ups
 from machine.people import linkedin_catch_up
 from machine.todos import gap_note
@@ -1241,10 +1241,10 @@ class ViewsStore(ConversationStore):
             node, them = now_ids.get(r['node_id']), about.setdefault(r['fact_id'], [])
             if node in names and node not in [t['id'] for t in them]:
                 them.append({'id': node, 'name': names[node]})
-        return [{**dict(r), 'merged': merged.get('fact:' + str(r['id']), 0), 'about': about.get(r['id'], [])} for r in
+        return fact_pairs.edited_on(db, [{**dict(r), 'merged': merged.get('fact:' + str(r['id']), 0), 'about': about.get(r['id'], [])} for r in
                 db.execute("SELECT id,text,suggestion_id,created_at,kind,fact_kind,valid_until,source,quote,kept_at,"
                            "CASE WHEN source LIKE 'history:%' THEN substr(decision_id,9,10) END said_on FROM facts WHERE removed_at IS NULL "
-                           'ORDER BY created_at DESC,id DESC')]
+                           'ORDER BY created_at DESC,id DESC')])
 
     def card_snapshot(self, suggestion_id):
         """What a to-do's own status reads (card_status): that card as the status shows it and its decisions, newest
