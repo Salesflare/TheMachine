@@ -84,7 +84,7 @@ document.addEventListener('visibilitychange',()=>{const v=talk;if(!v)return;
  if(['failed','closed','disconnected'].includes(v.pc?.connectionState)||v.dc&&v.dc.readyState!=='open'||mic?.readyState==='ended'){v.hiddenAt=1;talkLost(v);return}
  if(!talkDue(v)){talkWake(v);talkPaint()}});
 // Talk works on the to-do on screen: the one the voice opens, or the one the owner opens. A send question about another is dropped.
-function talkFocus(v,id){if(talk!==v||v.sid===id)return v.focusing;v.sid=id;v.asked=null;v.askedAt=0;v.queue=[];v.relay=null;talkEager(v,false);
+function talkFocus(v,id){v.about='';if(talk!==v||v.sid===id)return v.focusing;v.sid=id;v.asked=null;v.askedAt=0;v.queue=[];v.relay=null;talkEager(v,false);
  if(v.main)talkViewPaint();
  v.wear?.sync?.(v);
  return v.focusing=micPost('talk_focus',{id:v.id,suggestion_id:id}).catch(()=>{}).then(()=>talkChatNew(v))}
@@ -224,7 +224,7 @@ async function talkMachine(v,req){
  try{const made=await micPost('card_new',{text:req,scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null,due:null,due_at:null,about:[],attach:[]});v.known.add(made.id);
   v.wear?.say?.({did:'added',title:req.split('\n')[0].slice(0,120)});if(talk===v){talkLog.push({made:made.id,title:req.split('\n')[0].slice(0,200)});talkViewPaint()}
   const r=await decideOrWait(made.id,[{choice:'other',feedback:req,decision_id:'chat-voice-'+crypto.randomUUID()}],'other');
-  if(!r?.waiting)self.moodDid?.(v,made.id,'do_it');refresh().catch(()=>{});talkWatch(v,made.id,req);
+  if(!r?.waiting)self.moodDid?.(v,made.id,'do_it');v.about=made.id;refresh().catch(()=>{});talkWatch(v,made.id,req);  // the pill shows its run (moodRun); "it" in what they say next stays the to-do that is open
   return {ok:true,waiting:!!r?.waiting,note:v.note}}
  catch(err){return {error:err.message||'Couldn’t add the to-do.'}}}
 // Its answer is the chat's reply; a turn that ended without one, or never started in two minutes, says it stopped.
@@ -254,7 +254,7 @@ async function talkEvent(v,data){if(talk!==v)return;let e;try{e=JSON.parse(data)
    if(to&&v.pending.has(to)){(v.after[to]||=[]).push(keep);setTimeout(()=>talkHeard(v,{item_id:to,transcript:null}),4000)}else keep()}  // a reply to words not yet written down waits for them
   talkTellNext(v)}
  else if(e.type==='output_audio_buffer.started'){v.playing=true;talkStep(v,'')}
- else if(e.type==='output_audio_buffer.stopped'||e.type==='output_audio_buffer.cleared')v.playing=false;
+ else if(e.type==='output_audio_buffer.stopped'||e.type==='output_audio_buffer.cleared'){v.playing=false;if(v.speaking)self.moodCut?.()}
  else if(e.type==='response.function_call_arguments.done')talkTool(v,e);
  if(v.ending&&e.type==='output_audio_buffer.stopped')v.byeHeard=true;
  talkDue(v,false)}  // every event of the voice's: the goodbye heard, the limit (a waiting note goes on response.done)

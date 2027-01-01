@@ -78,7 +78,7 @@ Screen readers get Connecting, Live and Muted as words.
 - **GPT-Live and Realtime**: the page runs the tools itself, so it knows the step. `talk_start` sends the words of each tool along (`steps`, `turn_steps.TALK`).
 - **Through Codex**: Chat answers on the Machine. While the page waits for `talk_turn`, and only then, it asks `talk_alive` once a second for the step (`talkLooks`).
 - It starts with "Thinking…" when the voice hands a question over. Each step stays at least 1.2 seconds; one that goes by faster is left out. A name is in it only when the owner said it.
-- A to-do's own run shows only while that to-do is open or is what they talk about now (`moodRun`), after any step for the answer they wait for. Once they go on to something else it is on its own card.
+- A to-do's own run shows only while that to-do is open or is what they talk about now, also one the voice just made (`moodRun`), after any step for the answer they wait for. Once they go on to something else it is on its own card.
 - It goes when the answer is there, when the owner talks over it (the next step shows again), at an error, and at End.
 - With reduced motion a step replaces the one before without sliding, and a long one is cut with an ellipsis.
 - The watch keeps its own fixed lines (`v.wear.step`).

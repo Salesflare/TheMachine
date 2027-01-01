@@ -1,0 +1,45 @@
+"""What the robot can do, how far and how long: one plain list, brand/robot-looks.json, that every robot of his follows. The page
+has it in its own script (dashboard/robot-eyes.js); the desktop app's and the watch's copies come here too when they have one."""
+import json
+import re
+import unittest
+from pathlib import Path
+
+from machine import browser, feature_flags, turn_steps
+from machine.app import workers
+from machine.config import BRAND_ASSETS
+
+ROOT = Path(__file__).resolve().parents[1]
+LOOKS = json.loads((ROOT / 'brand/robot-looks.json').read_text(encoding='utf-8'))
+
+
+class RobotLooks(unittest.TestCase):
+    def test_the_page_has_the_same_list(self):
+        code = (ROOT / 'dashboard/robot-eyes.js').read_text(encoding='utf-8')
+        self.assertEqual(json.loads(re.search(r'^const ROBOT_LOOKS=(\{.*?\});$', code, re.S | re.M)[1]), LOOKS)
+
+    def test_every_picture_of_a_pose_is_served(self):
+        for name, pose in LOOKS['poses'].items():
+            for picture, *_ in filter(None, (pose['picture'], pose.get('way'))):
+                self.assertTrue(BRAND_ASSETS[f'/brand/{picture}.webp'].is_file(), f'{name}: {picture}')
+        self.assertTrue(BRAND_ASSETS['/brand/robot-eyes.webp'].is_file())
+
+    def test_every_look_of_a_step_is_a_pose(self):
+        looks = {look for _, look in (*turn_steps.TOOLS.values(), *turn_steps.TALK.values())} | set(browser.AT_WORK.values())
+        self.assertLessEqual(looks, set(LOOKS['poses']))
+        self.assertIn('search', looks)
+
+    def test_he_compares_only_with_several_things_in_front_of_him(self):
+        for found, look in (([{'todos': [1, 2]}], 'compare'), ([{'todos': [1]}, {'events': [1]}], 'compare'), ([{'todos': [1]}], 'think'), ([{}], 'think')):
+            seen = []
+            with turn_steps.showing(lambda words, look: seen.append(look)):
+                turn_steps.going_through(found)
+            self.assertEqual(seen, [look], found)
+
+    def test_off_until_switched_on_and_taken_without_a_restart(self):
+        self.assertFalse(feature_flags.on({}, 'robot_alive'))
+        self.assertIn('robot_alive', workers.LIVE_ENGINE)
+
+
+if __name__ == '__main__':
+    unittest.main()
