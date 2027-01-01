@@ -39,7 +39,7 @@ from machine.projects import success as project_success
 from machine.shared_graph import core as shared_graph
 from machine.fleet.shared_connectors import payment_accounts, received
 from timeutil import in_hours, is_work_day, local_tz, now
-from machine import answer_size, feature_flags, kinds, services, todo_states
+from machine import answer_size, feature_flags, kinds, reactions, services, todo_states
 from machine.owner_error import OwnerError
 import timeutil
 
@@ -1447,6 +1447,8 @@ class ReviewStore:
         who = 'the owner' if m.get('from_me') or m.get('user_id') in self.owner_user_ids else \
             (m.get('sender_display') or m.get('user_id') or '?')
         when = dt.datetime.fromisoformat(e['occurred_at']).astimezone(local_tz()).strftime('%a %H:%M')
+        if reacted := reactions.said_as(e.get('kind'), m, e['body']):
+            return f'{when} ({clamp(who, 160)} {clamp(reacted, 160)})', False
         text = ' '.join(message_view.chat_caption(e.get('kind'), e['body'], m).split())
         files = attachment_evidence(e.get('kind'), m)
         lead = ' · '.join(part for part in (clamp(text, 160), next(iter(files), '')) if part)

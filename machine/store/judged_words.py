@@ -3,7 +3,7 @@ message: the sender's own words, whole up to WORDS characters, else their start 
 says it is cut, and the files it came with, by name."""
 import json
 
-from machine import kinds
+from machine import kinds, reactions
 from machine.sources.slack import slack_ids_named
 from machine.store import message_view
 from machine.text import UNREADABLE, mail_people, own_part
@@ -28,8 +28,10 @@ def cut(text, limit=WORDS):
 
 def words(kind, meta, title, body):
     """A message's own words: an email's subject and its new part, any other message's text (a Slack title's
-    repeat of its first line is left out: graph.slack_title)."""
+    repeat of its first line is left out: graph.slack_title). A reaction is told as one, never as words of whoever put it."""
     title, body = str(title or ''), str(body or '')
+    if reacted := reactions.said_as(kind, meta, body):
+        return f'{title} — ({reacted})'
     if kinds.KINDS.get(kind, {}).get('family') == kinds.MAIL:
         return f"{title} — {own_part(body, title, mail_people(meta)) or UNREADABLE.get(meta.get('unreadable'), '')}"
     body = message_view.intercom_body(kind, meta, body)

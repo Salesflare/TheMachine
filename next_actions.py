@@ -1173,12 +1173,13 @@ def with_response_options(value, options):
     return value
 
 
-def revise(action, subject=None, body=None, *, exact_body=False, event=None, config=None):
-    """The owner's own edit of a ready draft: same recipients, account and attachments, new text and revision. event: of a calendar change.
+def revise(action, subject=None, body=None, *, exact_body=False, event=None, config=None, asked=None):
+    """The owner's own edit of a ready draft: same recipients, account and attachments, new text and revision. event: of a calendar change, asked: who
+    that invites besides (calendar_writes.revise).
     A final step (kind:finish) keeps its instructions and page; its message (or preview) becomes the edited
     text, marked edited so its Confirm run types exactly that."""
     if event is not None:
-        result = {**calendar_writes.revise(action, event, config), **{k: action[k] for k in ('done_when_met',) if action.get(k)}}
+        result = {**calendar_writes.revise(action, event, config, asked), **{k: action[k] for k in ('done_when_met',) if action.get(k)}}
         return {**result, 'revision': hashlib.sha256(canonical(result).encode()).hexdigest()[:12]}
     if action['kind'] == 'finish':
         field = finish_text_field(action)

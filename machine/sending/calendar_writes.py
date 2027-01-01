@@ -9,7 +9,7 @@ read-only here.
 How: every write is one the owner saw and tapped. A card offers it as a next action {kind: calendar} and its Add,
 Save or Delete runs only after their confirm; the Calendar tab's own form writes when they tap Add or Save. People are
 invited on the owner's own calendar only, to an event the owner organizes: the form or the card lists every guest above a
-button that says how many ("Add and invite 2"), and Google sends the invitations (sendUpdates all) only for that approval.
+button that says how many ("Add and invite Kim" for one, "Add and invite 2"), and Google sends the invitations (sendUpdates all) only for that approval.
 A card's guests are people calendar_guests.py is certain of. Every other write tells nobody (sendUpdates none).
 Nothing here asks for a new permission: a sign-in without calendar write access gets a plain refusal."""
 from __future__ import annotations
@@ -381,10 +381,10 @@ def _typed(value):
     return stamp if stamp.tzinfo else stamp.replace(tzinfo=local_tz())
 
 
-def revise(action, edit, config):
+def revise(action, edit, config, asked=None):
     """A prepared change as the owner edited it on its to-do, checked again as a new one: the change they saw (action) with only what they
     changed (edit) in it. Nothing is read: an event it changes stays the one they were shown (was), which the write checks. Guests only
-    leave: adding one takes the check of who is certain (calendar_guests.py)."""
+    leave, unless asked says who the owner picked or typed in the form, and whether they organize that event (calendar_guests.picked)."""
     if action['op'] == 'delete' or not isinstance(edit, dict) or set(edit) - EDITS:
         raise OwnerError(i18n.t('That can’t be changed here.'))
     new, was, there = action['op'] == 'create', action.get('was') or {}, action.get('google_calendar')
@@ -405,16 +405,17 @@ def revise(action, edit, config):
     if all_day and (action.get('busy') or 'busy' in action and was.get('all_day')):
         value['busy'] = action['busy']
     names = action.get('guest_names') or {}
-    if not isinstance(value.get('guests', []), list) or set(value.get('guests') or ()) - set(action.get('guests') or ()):
+    known = {**(asked or {}).get('names', {}), **{g: names.get(g, '') for g in action.get('guests') or ()}}
+    if not isinstance(value.get('guests', []), list) or {str(g).strip().lower() for g in value.get('guests') or ()} - set(known):
         raise OwnerError(i18n.t('Ask for changes to invite someone else.'))
-    events = {('guests',): {g: names.get(g, '') for g in action.get('guests') or ()}}
+    events = {('guests',): known}
     if new:
         value['calendar'] = edit.get('calendar') or there or action['account_id']
         if there and value['calendar'] == there:
             events['calendar', there] = {k: action[k] for k in ('account_id', 'google_calendar', 'calendar_name')}
     else:
         value.update(event=action['event'], **({'remove_guests': action['removed']} if action.get('removed') else {}))
-        event = {**was, 'account_id': action['account_id'], 'source_id': action['event_id'], 'organized': True,
+        event = {**was, 'account_id': action['account_id'], 'source_id': action['event_id'], 'organized': not asked or asked['organized'],
                  'people': [{'email': g, 'name': names.get(g, '')} for g in was.get('guests') or ()]}
         events[action['event']] = event
         if there:
@@ -424,7 +425,7 @@ def revise(action, edit, config):
     if not value.get('guests'):
         value.pop('guests', None)
     result = validate(value, config, events)
-    if len(result.get('guests') or ()) != len(value.get('guests') or ()):  # one is that calendar's own address
+    if len(result.get('guests') or ()) != len({g.strip().lower() for g in value.get('guests') or ()}):  # one is that calendar's own address
         raise OwnerError(i18n.t('Invites go out from your own calendar only. Add guests there.'))
     return result
 
@@ -439,7 +440,9 @@ def label(action):
     if action.get('removed') and not action.get('guests'):
         return 'Save guest list'
     if action.get('guests'):
-        return {'create': 'Add and invite ', 'update': 'Save and invite '}[action['op']] + str(len(action['guests']))
+        first = ((action.get('guest_names') or {}).get(action['guests'][0]) or '').split()[:1] if len(action['guests']) == 1 else []
+        who = (first[0] if len(first[0]) <= 16 else first[0][:15] + '…') if first else str(len(action['guests']))  # as the page's inviteWho
+        return {'create': 'Add and invite ', 'update': 'Save and invite '}[action['op']] + who
     return {'create': 'Add to calendar', 'update': 'Save event', 'delete': 'Delete event'}[action['op']]
 
 

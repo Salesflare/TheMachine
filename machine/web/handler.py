@@ -19,7 +19,7 @@ import urllib.request
 
 from machine import ai_access
 import browser_viewer
-from machine.sending import calendar_writes
+from machine.sending import calendar_guests, calendar_writes
 from machine import chat_files
 from machine.sources import chat_groups, slack_emoji
 from machine.people import crm
@@ -46,7 +46,7 @@ from machine.sources.calendar import company_domains, invite_people, team_people
 from machine.sources.connectors import writable_calendars
 from machine.sources import ai_chats, browser_history, gmail, phone_app
 from machine.store import message_delivery
-from machine.store import card_explanations, conversation, decision_rows, message_view
+from machine.store import card_explanations, conversation, decision_rows, message_view, row_sides
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, code_text, encoded, shown_body
@@ -865,8 +865,13 @@ def make_handler(app):
 
         def get_api_invitees(self, path):
             # the Calendar form's Invite: people from the owner's Graph
+            query = urllib.parse.parse_qs(path.query)
+            able = writable_calendars(app.config, told=True) if query.get('todo') else []  # may ask Google: before the database is opened
             with app.store.connect() as db:
-                query = urllib.parse.parse_qs(path.query)
+                if query.get('todo'):  # the form on a to-do opens: whether that event can have guests, and who the owner usually takes along
+                    self.output(200, calendar_guests.field(db, app.config, able, query['todo'][0], query.get('revision', [''])[0], query.get('calendar', [''])[0], app.owner_emails(),
+                                                           row_sides.todo_side(db, query['todo'][0], app.config.get('accounts', []))))
+                    return
                 typed = query.get('q', [''])[0][:200]
                 self.output(200, {'people': team_people(db, typed, app.owner_emails(), company_domains(app.config), app.teammate_addresses()) if query.get('team')
                                   else invite_people(db, typed, app.owner_emails())})

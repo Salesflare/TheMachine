@@ -77,6 +77,17 @@ def of(kind, meta, body=None):
     return None
 
 
+def said_as(kind, meta, body):
+    """What a model reads where a chat's lines have a reaction: 'put 👎 on “See you at 6”', so its text never passes for words of whoever
+    reacted ("Reacted 👎 to See you at 6" was quoted as the reason of a to-do). None when the message is no reaction."""
+    found = of(kind, meta, body)
+    if not found:
+        return None
+    on = WACLI.sub('', ' '.join(str(body or '').split()), count=1) if WACLI.match(str(body or '')) else ''
+    on = f'“{on}”' if on else 'a message'
+    return f"put {found['emoji']} on {on}" if found['emoji'] else f'took back a reaction on {on}'
+
+
 def silent(kind, meta, body=None):
     """A row that is something done to another message, never one of its own: a reaction, or a vote in a poll. It makes no
     to-do, never says who wrote last and waits for no answer."""

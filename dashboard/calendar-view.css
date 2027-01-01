@@ -115,9 +115,6 @@ a.cal-item:hover{background:var(--c-hover)}a.cal-item:hover+.cal-item::before,a.
 .cal-sug button:is(:hover,[aria-selected="true"]){background:var(--c-hover)}.cal-sug-osm{padding:4px 10px 2px;color:var(--c-text-3);font-size:.75rem;text-align:right}.cal-sug-osm a{color:inherit}
 .cal-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}.cal-chips:empty{display:none}
 /*@lazy*/
-.cal-guest{display:inline-flex;align-items:center;gap:2px;max-width:100%;padding:0 0 0 10px;border-radius:999px;background:var(--c-sunken);color:var(--text);font-size:.88rem;line-height:30px}
-.cal-guest span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#cal-dialog .cal-guest button{flex:none;width:30px;height:30px;min-height:0;margin:0;padding:0 0 2px;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--c-text-2);font-size:18px;line-height:1}
 #cal-f-fine.cal-inviting{color:var(--text)}
 /*@eager*/
 @media(min-width:1024px){body.m-week main{max-width:calc(1080px + 112px)}

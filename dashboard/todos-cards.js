@@ -612,8 +612,10 @@ const askQuestion=(s,smart,hint)=>{if(closed(s)||s.status==='snoozed'||hint)retu
 // (needs_owner). Not a step they do themselves (owner_step: Mark done leads). Same rule as result_ask() in machine/cards.py.
 const needsAsk=s=>{const o=outOf(s),q=String(o.needs||'').trim();return o.state==='needs_you'&&(/\?$/.test(q)&&o.needs_first!==false||s.needs_owner===q&&!o.owner_step&&!s.owner_step&&!withTeammate(s))?q:''};
 const doVerb=s=>s.do_label||'Do it';
+// Who a button invites: one guest by first name, cut off when long, else how many (calendar_writes.label says the same)
+const inviteWho=names=>{const one=names.length===1?[...(names[0]||'').trim().split(/\s/)[0]]:[];return one.length>16?one.slice(0,15).join('')+'…':one.join('')||names.length};
 // A draft's Send opens the preview first: the button says so.
-const sendLabel=(a,s)=>s&&a.kind==='calendar'&&calMany(s)&&calLeft(s).length&&lazyIn('calsteps')?calAll(calLeft(s)):a.kind==='linear'?(a.label||LIN_LABEL[a.op]):a.kind==='calendar'?a.guests?.length?t(a.op==='create'?'Add and invite':'Save and invite')+' '+a.guests.length:a.removed?.length?'Save guest list':CAL_LABEL[a.op]:a.kind==='doc_write'?DOC_LABEL[a.op]:a.kind==='doc_reply'?'Review and post':[...PERSON_SENDS,'email_demo'].includes(a.kind)&&/^Send\b/.test(a.label||'')?reviewSend(a.label):a.label;
+const sendLabel=(a,s)=>s&&a.kind==='calendar'&&calMany(s)&&calLeft(s).length&&lazyIn('calsteps')?calAll(calLeft(s)):a.kind==='linear'?(a.label||LIN_LABEL[a.op]):a.kind==='calendar'?a.guests?.length?t(a.op==='create'?'Add and invite {}':'Save and invite {}',inviteWho(a.guests.map(g=>a.guest_names?.[g]))):a.removed?.length?'Save guest list':CAL_LABEL[a.op]:a.kind==='doc_write'?DOC_LABEL[a.op]:a.kind==='doc_reply'?'Review and post':[...PERSON_SENDS,'email_demo'].includes(a.kind)&&/^Send\b/.test(a.label||'')?reviewSend(a.label):a.label;
 // A step only the owner can do (a visit, a pickup; the review's owner_step): Mark done leads, and Plan it is what The Machine
 // can do around it (a calendar slot, directions, a message if plans change). Never Do it. Same rule as controls() in assistant.py.
 const ownerStep=s=>!!s.owner_step&&!closed(s)&&s.status!=='snoozed';

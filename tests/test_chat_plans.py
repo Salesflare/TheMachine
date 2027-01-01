@@ -53,6 +53,22 @@ class ChatPlans(unittest.TestCase):
         other = said(2, '2027-03-09T18:05', 'Alex', 'Sounds good, count us in!')
         self.assertEqual(self.why(message=other), 'asked')  # two others in a group, the owner silent
 
+    def test_what_the_other_picked_in_between_is_what_the_yes_is_to(self):
+        ask, pick = said(1, '2027-03-09T18:00', 'Robin', 'Lunch on Friday? 12 or 1?'), said(2, '2027-03-09T18:05', 'owner', '1 please')
+        booked = said(3, '2027-03-09T18:07', 'Robin', 'Booked!')
+        words = {'time': '13:00', 'time_said': '1 please', 'asked': 'Lunch on Friday?', 'yes': 'Booked!'}
+        self.assertIsNone(self.why(booked, (ask, pick), **words))
+        self.assertEqual(self.why(booked, (ask,), **words), 'asked')  # only the one who asked
+
+    def test_an_open_choice_is_no_place_or_time(self):
+        ask = said(1, '2027-03-09T18:00', 'Robin', 'Dinner on Friday at 8 pm, the Mill or the Dairy?')
+        plan = lambda *more, **said_: chat_plans.checked({**ENTRY, 'asked': 'Dinner on Friday', 'yes': 'count us in', **said_}, [ask, *more, YES], at('2027-03-09T18:10'))[0]  # noqa: E731
+        choice = {'where': 'the Mill', 'open': 'the Mill or the Dairy?', 'time_said': 'at 8 pm'}
+        self.assertEqual([plan(**choice)[k] for k in ('time', 'where', 'open')], ['20:00', None, 'the Mill or the Dairy?'])
+        self.assertEqual(plan(**{**choice, 'time_said': None})['time'], None)  # nobody said it
+        self.assertEqual(plan(**{**choice, 'time_said': 'at nine'})['time'], None)
+        self.assertEqual(plan(said(2, '2027-03-09T18:01', 'Robin', 'Or no, the Mill'), **choice)['where'], 'the Mill')
+
     def test_a_day_that_is_past_never_counts(self):
         self.assertEqual(self.why(day='2027-03-05'), 'past')
         self.assertEqual(self.why(now='2027-03-12T21:00'), 'past')

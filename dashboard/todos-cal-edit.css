@@ -5,6 +5,6 @@
 #send-dialog #send-editor .cse-box textarea{min-height:76px}#send-dialog #send-editor .cse-box select:disabled{background-image:none;opacity:1}
 #send-dialog #send-editor .cse-box .ev-check{display:flex;align-items:center;gap:8px;width:max-content;min-height:32px;color:var(--text);font-size:.95rem;white-space:nowrap}#send-dialog #send-editor .cse-box .ev-check input{flex:none;width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:var(--mint)}
 .ev-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 8px}
-.ev-guests>span{color:var(--faint);font-size:.88rem}.ev-guests>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
-.ev-guest{display:inline-flex;align-items:center;max-width:100%;padding:0 0 0 12px;border-radius:999px;background:var(--sunken);color:var(--text);font-size:.9rem;line-height:34px}.ev-guest>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#send-dialog .ev-guest button{flex:none;width:34px;height:34px;min-height:0;margin:0;padding:0 0 2px;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--muted);font-size:18px;line-height:1}
+#send-dialog #send-editor .cse-invite .cal-sug{margin:6px 0 0}#send-dialog #send-editor .cse-invite .cal-chips{margin:8px 0 0}#send-dialog #send-editor .cse-invite .cal-chips:empty{display:none}
+.cal-usual{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}.cal-usual:empty{display:none}.cse-box .cse-none{margin:0}
+#send-dialog .cal-usual button{width:auto;min-height:32px;margin:0;padding:4px 0;border:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-size:.9rem;text-decoration:underline;text-underline-offset:3px}

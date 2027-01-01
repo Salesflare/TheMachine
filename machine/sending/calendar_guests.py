@@ -15,6 +15,8 @@ from machine.sending.calendar_writes import EMAIL
 
 HEADERS = ('from', 'to', 'cc')
 SPOKEN_MS = 10 * 60 * 1000   # what was said in Talk this long before a request made there
+USUAL, TIMES = 2, 2   # people offered with one press, and how often the owner invited someone to be one of them
+BACK, PAST, COMPANY = dt.timedelta(days=365), 3000, 8   # the past events that count; one with more guests says nothing of who they take along
 READ = 400   # of somebody's newest messages and meetings, for which address they use
 CLOSE = ('faint', 'occasional', 'regular', 'close')   # graph.closeness, from far to near
 TURNS = ('but', 'maar', 'aber', 'sondern', 'mais', 'pero', 'sino', 'mas', 'но')   # what comes after one of these has a yes or no of its own
@@ -529,3 +531,88 @@ def check(db, suggestion_id, event_ids, value, events, mine, by_talk, own='', cl
             if address in people and address not in given and (others := _namesakes(db, address, '', people)):
                 raise _ask_which(people[address][0] or address, [address, *others])
     return names
+
+
+def picked(db, action, edit):
+    """For calendar_writes.revise: the names of who the owner picked or typed in the event's form on the to-do, their own dashboard, as
+    the Calendar page takes them, and whether they organize the event it changes. None when the form invites nobody new."""
+    from machine.sources import calendar  # noqa: PLC0415 - it imports this package
+    asked = edit.get('guests') if isinstance(edit, dict) else None
+    new = [a for a in _addresses({'guests': asked}, 'guests') if EMAIL.fullmatch(a) and a not in (action.get('guests') or ())] if isinstance(asked, list) else []
+    if not new:
+        return None
+    nodes = {a: _person(db, a) for a in new}
+    there = calendar.calendar_write_events(db, [action['event']]).get(action['event'], {}) if action['op'] == 'update' and not action.get('google_calendar') else {}
+    return {'names': {a: _name(n[0]['name']) if len(n) == 1 else '' for a, n in nodes.items()}, 'organized': bool(there.get('organized'))}
+
+
+def field(db, config, able, suggestion_id, revision, calendar_id, owner=(), side=''):
+    """The Invite field of a to-do's event: {can: whether that event, on that calendar, can have guests added here, people: usual}.
+    able: the calendars that may be written to (connectors.writable_calendars). side: the to-do's (row_sides.todo_side)."""
+    import next_actions  # noqa: PLC0415 - it imports this package
+    from machine.sources import calendar  # noqa: PLC0415 - the same
+    nothing = {'can': False, 'people': []}
+    row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    action = next((a for a in next_actions.actions(row['next_action']) if a.get('revision') == revision and a['kind'] == 'calendar'), None) if row else None
+    if not action or action['op'] == 'delete':
+        return nothing
+    at = (calendar_id or action.get('google_calendar') or action['account_id']) if action['op'] == 'create' else action.get('google_calendar') or action['account_id']
+    if not any(c['id'] == at and c['invite'] for c in able):
+        return nothing
+    if action['op'] == 'update':
+        event = calendar.calendar_write_events(db, [action['event']]).get(action['event'])
+        if not event or not event['organized'] or event['people']:
+            return nothing
+    personal = {a['id'] for a in config.get('accounts', []) if work_or_personal.account_side(a) == 'personal'}
+    mine = at in personal and side == 'personal'
+    return {'can': True, 'people': usual(db, sorted(personal), owner) if mine else []}
+
+
+def usual(db, accounts, owner=(), stamp=None):
+    """Who the owner usually takes along to something of their own, at most USUAL, as [{email, name}]: their partner when they said themselves
+    who that is, then who they invited most, at least TIMES in the last year, to events they organized on these calendars; never somebody from
+    work. Which address is _People's choice, as for a guest named in words. Read from what is there; nothing is kept."""
+    from machine.sources import calendar  # noqa: PLC0415 - it imports this package
+    stamp, mine = stamp or timeutil.clock(), {str(a).lower() for a in owner}
+    everyone = _People(db, (), personal=True, mine=mine)
+    holders = {a: p for a, p in _holders(db, everyone).items() if p}
+    used, last, events = {}, {}, set()
+    for r in db.execute("SELECT id,occurred_at,metadata FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND occurred_at>=? AND occurred_at<? "
+                        "AND kind='calendar.event' AND deleted=0 ORDER BY occurred_at DESC LIMIT ?",
+                        (json.dumps(list(accounts)), (stamp - BACK).isoformat(), (stamp + BACK).isoformat(), PAST)):
+        m = json.loads(r['metadata'] or '{}')
+        same = m.get('recurring_event_id') or r['id']  # every Tuesday is one time
+        people = {p['email']: p['name'] for p in calendar.event_guests(m)}
+        if same in events or not (m.get('organizer') or {}).get('self') or m.get('status') == 'cancelled' or not 0 < len(people) <= COMPANY:
+            continue
+        events.add(same)
+        for who in {holders[a]['id'] if a in holders else a for a in people if EMAIL.fullmatch(a) and a not in mine and not mail_senders.bulk(a) and not mail_senders.relay(a)}:
+            used[who] = used.get(who, 0) + 1
+        last.update({a: n for a, n in people.items() if a not in last})
+    known = {p['id']: p for p in everyone.all}
+    found = sorted((who for who, times in used.items() if times >= TIMES and not _works(db, who)), key=lambda who: (-used[who], who))
+    if partner := _partner(db, everyone):
+        found = [partner, *(who for who in found if who != partner)]
+    return [{'email': everyone.address(known[who]), 'name': _name(known[who]['name'])} if who in known else {'email': who, 'name': _name(last.get(who))}
+            for who in found if who not in known or everyone.addresses(known[who])][:USUAL]
+
+
+def _holders(db, everyone):
+    """{address: the one person in the Graph who has it, None for more than one}."""
+    found, known = {}, {p['id']: p for p in everyone.all}
+    for identifier, node in db.execute("SELECT identifier,node_id FROM graph_identifiers WHERE identifier LIKE 'email:%'") if known else ():
+        if node in known:
+            found[identifier[6:].lower()] = None if identifier[6:].lower() in found else known[node]
+    return found
+
+
+def _works(db, node):
+    row = db.execute('SELECT info FROM graph_nodes WHERE id=?', (node,)).fetchone() if _has(db, 'graph_nodes') else None
+    return bool(row) and json.loads(row['info'] or '{}').get('side') == 'work'
+
+
+def _partner(db, everyone):
+    """The Graph's person who is the owner's partner by the owner's own words, or None: nobody, or more than one."""
+    found = [p['id'] for p in everyone.all if 'partner' in p['kinds'] and json.loads(
+        db.execute('SELECT info FROM graph_nodes WHERE id=?', (p['id'],)).fetchone()['info'] or '{}').get('role_by') == 'owner']
+    return found[0] if len(found) == 1 else None
