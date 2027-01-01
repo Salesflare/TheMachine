@@ -74,8 +74,14 @@ KINDS = {'connect': Connect}
 STARTS = ('connect', 'reconnect')
 
 
+OWN = {**ai_access.OWNERS, 'voice': 'Talk'}
+
+
 def live(db, connection_id, at):
-    """The AI's connection while it is on and not expired, else None."""
+    """The AI's connection while it is on and not expired, else None. What the owner asked for in Chat, Talk, Telegram or Slack is their own (owner_tools.connection)."""
+    if connection_id.startswith('owner:'):
+        name = OWN.get(connection_id.removeprefix('owner:'))
+        return {'id': connection_id, 'name': name, 'area': 'both', 'messages': 0} if name else None
     row = db.execute("SELECT * FROM ai_connections WHERE id=? AND level!='off' AND expires_at>?", (connection_id, at)).fetchone()
     return dict(row) if row else None
 

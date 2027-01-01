@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from machine import ai_access
+from machine import ai_access, owner_tools
 from machine.store import ai_asks
 import timeutil
 from test_ai_access import ISSUER, LISTED, Base
@@ -55,6 +55,16 @@ class ConnectSource(Base):
         page = self.app.action('ai_ask', {'id': out['url'][-32:]}, owner_dashboard=True)
         self.assertEqual((page['kind'], page['source']), ('connect', 'whatsapp'))
         self.assertEqual(self.activity()[-1]['tool'], 'connect_source')
+
+    def test_the_link_their_own_chat_gives_opens_and_works(self):
+        for surface in ('chat', 'voice', 'telegram', 'slack', 'siri', 'android'):
+            with self.subTest(surface=surface):
+                out = owner_tools.call(self.app, surface, 'connect_source', {'service': 'WhatsApp'}, {'connect_source'})
+                page = self.app.action('ai_ask', {'id': out['url'][-32:]}, owner_dashboard=True)
+                self.assertEqual((page['kind'], page['source']), ('connect', 'whatsapp'))
+                self.assertEqual(self.press(out), {'done': True})
+        with self.db() as db:
+            self.assertIsNone(ai_asks.live(db, 'owner:nobody', ai_asks.stamp(timeutil.clock())))
 
     def test_hosted_it_goes_through_the_accounts_sign_in(self):
         self.app.config['manage_url'] = 'https://app.example.org/setup'
