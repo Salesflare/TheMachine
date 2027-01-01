@@ -8,7 +8,8 @@ So far it only looks, in plain code, and says nothing: `assistant changes` count
 What changed (changes) is read from what is kept already, each with what it was before, so nothing has to be noted as it happens and the
 past can be looked at too:
 - a booking that moved or was canceled: the mails about it, one after the other (trip_bookings);
-- an event that moved, was canceled or was declined: its earlier readings (event_versions);
+- an event that moved, was canceled or was declined: its earlier readings, under today's rules (events.readings): one that is excluded,
+  kept private or from someone deleted permanently is not looked at, and of a canceled one only the earlier times are;
 - a promise with another date: the value the new one replaced (change_log);
 - a to-do whose plan a newer message overturned: the decision that closed it (Store.plan_changed).
 A fact that no longer holds and a price that went up are not read yet.
@@ -28,7 +29,7 @@ import json
 from machine.knowledge import trip_notes
 from machine.meetings import calendar_busy
 from machine.sources.calendar import all_day_span, calendar_owned, event_guests
-from machine.store import event_versions
+from machine.store import event_versions, events
 
 FLAG = 'consequences'
 KINDS = ('booking_moved', 'booking_canceled', 'event_moved', 'event_canceled', 'event_declined', 'promise_moved', 'plan_dropped')
@@ -180,13 +181,25 @@ def _ours(db, source_id, at):
                            ('calendar:' + source_id, (at - OURS).isoformat(), (at + OURS).isoformat())).fetchone())
 
 
-def event_changes(db, since, owned):
+def _times_only(r, now):
+    """A reading of an event that is off by now, of which only the times are left: as long as the last one was."""
+    start = utc(r['occurred_at'])
+    return {**now, 'start': start, 'end': start + (now['end'] - now['start']) if now['end'] else None, 'on': not r['deleted'], 'no': False}
+
+
+def event_changes(db, since, owned, config):
     """What the calendars say differently since then, with what they said before: one per event, and one for a series that changed as one."""
     out, series = [], {}
-    for row, readings in event_versions.events_changed(db, since.isoformat(timespec='seconds')):
-        read = [(r['replaced_at'], _reading(r)) for r in readings if r['state'] != 'gap' and r['occurred_at']]
-        if not read or not read[-1][1]['start'] or not owned(read[-1][1]['meta']) or read[-1][1]['meta'].get('event_type'):
+    from_then = since.isoformat(timespec='seconds')
+    changed = event_versions.events_changed(db, from_then)
+    said = events.readings(db, [row['id'] for row in changed], config)
+    for row in changed:
+        *before, last = said.get(row['id']) or [None]
+        now = last and not last['withheld'] and last['occurred_at'] and _reading(last)
+        if not now or not now['start'] or not owned(now['meta']) or now['meta'].get('event_type'):
             continue
+        read = [(r['replaced_at'], _times_only(r, now) if r['withheld'] else _reading(r)) for r in before
+                if r['replaced_at'] >= from_then and r['state'] != 'gap' and r['occurred_at'] and (not r['withheld'] or not now['on'])] + [(None, now)]
         n = 0
         while n < len(read) - 1:
             began, first = utc(read[n][0]), read[n][1]
@@ -280,10 +293,12 @@ def _twin(c, kept):
     return False
 
 
-def changes(db, since, areas, zone, owner=()):
+def changes(db, since, config, zone):
     """(the changes since then that matter, oldest first, and how many were left out by kind and why: {(kind, reason): n}).
-    areas: {account id: 'work:…' or 'personal'}; what came in on no account of these is not looked at."""
-    found = [*booking_changes(db, since), *event_changes(db, since, lambda m: calendar_owned(m, owner)), *promise_changes(db, since), *plan_changes(db, since)]
+    What came in on an account without an area, Work or Personal, is not looked at."""
+    from machine.routines import affected
+    areas, owner = affected.areas_of(config), affected.owners(config)
+    found = [*booking_changes(db, since), *event_changes(db, since, lambda m: calendar_owned(m, owner), config), *promise_changes(db, since), *plan_changes(db, since)]
     kept, left = [], collections.Counter()
     for c in sorted((c for c in found if c['account_id'] in areas), key=lambda c: (not c['kind'].startswith('booking'), areas[c['account_id']] == 'personal', c['at'])):
         why = 'ours' if c.pop('ours', False) else 'small' if _small(c) else 'over' if _over(c, zone) else 'twin' if _twin(c, kept) else None
@@ -305,8 +320,7 @@ def report(db, config, now, zone, days=30):
     """Counts only, of the last days: {'days', 'kinds': {kind: {'changed', 'touching', 'sure', LEFT...}}, 'touched': {what: n}, 'said': how many
     matters the owner would have heard of, 'held': how many the limit of TWO_A_DAY kept back, 'weeks': {its Monday: said}, 'most': on one day}."""
     from machine.routines import affected
-    areas = affected.areas_of(config)
-    found, left = changes(db, now.astimezone(dt.timezone.utc) - dt.timedelta(days=days), areas, zone, affected.owners(config))
+    found, left = changes(db, now.astimezone(dt.timezone.utc) - dt.timedelta(days=days), config, zone)
     kinds = {kind: collections.Counter() for kind in KINDS}
     for (kind, why), n in left.items():
         kinds[kind].update({'changed': n, why: n})

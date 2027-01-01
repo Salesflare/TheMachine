@@ -27,6 +27,7 @@ HOTEL = {'type': 'hotel', 'code': 'H1', 'name': 'Hotel Alba', 'where': 'Lisbon',
 
 class Base(unittest.TestCase):
     protect = False
+    config = {}
 
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -61,7 +62,7 @@ class Base(unittest.TestCase):
 
     def changed(self, since='2027-02-01T00:00:00+00:00'):
         with self.store.connect() as db:
-            self.found, self.left = consequences.changes(db, consequences.utc(since), affected.areas_of(CONFIG), TZ, affected.owners(CONFIG))
+            self.found, self.left = consequences.changes(db, consequences.utc(since), {**CONFIG, **self.config}, TZ)
         return self.found
 
     def touched(self, n=0):
@@ -105,6 +106,24 @@ class Changes(Base):
         self.booked('2027-02-20T12:00:00+00:00', self.flight('2027-03-09T07:30', '2027-03-09T09:40', number='TP 601'))
         one, = self.changed()
         self.assertEqual((one['kind'], one['now']['start']), ('booking_moved', '2027-03-09T07:30'))
+
+    def test_an_event_that_is_excluded_or_kept_private_by_now_is_not_looked_at(self):
+        for name, title in (('walk', 'Walk with Ann'), ('scan', 'Clinic visit')):
+            self.event('2027-01-10T09:00:00+00:00', name, '2027-03-02T10:00:00+01:00', '2027-03-02T11:00:00+01:00', title=title)
+            self.event('2027-02-20T09:00:00+00:00', name, '2027-03-03T10:00:00+01:00', '2027-03-03T11:00:00+01:00', title=title)
+        self.assertEqual(sorted(c['title'] for c in self.changed()), ['Clinic visit', 'Walk with Ann'])
+        held = lambda row: 'It is kept private.' if 'Clinic' in (row['title'] or '') else None  # noqa: E731
+        with mock.patch.object(consequences.events, 'message_check', return_value=held):
+            self.assertEqual([c['title'] for c in self.changed()], ['Walk with Ann'])
+
+    def test_an_event_moved_and_then_canceled_was_at_its_first_time(self):
+        self.event('2027-01-10T09:00:00+00:00', 'visit', '2027-03-02T10:00:00+01:00', '2027-03-02T11:00:00+01:00')
+        self.event('2027-02-20T09:00:00+00:00', 'visit', '2027-03-03T10:00:00+01:00', '2027-03-03T11:00:00+01:00')
+        self.event('2027-02-20T12:00:00+00:00', 'visit', '2027-03-03T10:00:00+01:00', '2027-03-03T11:00:00+01:00', status='cancelled')
+        change, = self.changed()
+        self.assertEqual((change['kind'], change['was']['start'], change['was']['end']), ('event_canceled', '2027-03-02T09:00:00+00:00', '2027-03-02T10:00:00+00:00'))
+        self.event('2027-02-27T12:00:00+00:00', 'visit', '2027-03-03T10:00:00+01:00', '2027-03-03T11:00:00+01:00', status='cancelled', title='visit, off')
+        self.assertEqual(self.changed('2027-02-26T00:00:00+00:00'), [])  # it was off already
 
     def test_one_mail_that_cancels_a_flight_and_gives_its_new_day(self):
         self.booked('2027-01-10T09:00:00+00:00', self.flight())
