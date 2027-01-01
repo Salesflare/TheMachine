@@ -28,13 +28,17 @@ def decision_of(surface, key):
     return DECISIONS[surface] + key
 
 
-def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), files=(), keys='', lines=(), **more):
+def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), files=(), keys='', lines=(), nod=False, **more):
     """{'answer': words, ...}, {'work': the to-do it goes on with or None}, {'go': a to-do to Do it on} or {'problem': why not, in words}.
-    keys, lines: what else the first reply says, and what it means. more: owner_tools.ask's own (about, here, own, did)."""
+    keys, lines: what else the first reply says, and what it means. nod: only an emoji or a sticker, which is never a yes (sticker_back.py):
+    it is answered, and starts and changes nothing. more: owner_tools.ask's own (about, here, own, did)."""
     asked, told = run.verdict_lines(card, waits, thread=False)
     told = [*told, *lines, 'With is "work" or "more", reply with ' + ('these keys' if keys else 'that key') + ' only: no calls and no answer. '
             'With "none", add what you say back as "answer", in a sentence.']
     turn = functools.partial(app.bot_turn, chat=True)
+    if nod:
+        found = owner_tools.ask(app, surface, text, turn, before=before, files=files, alone=True, **{**more, 'sure': sticker_back.no_yes, 'here': [*more.get('here', ()), sticker_back.NOD], 'own': {}})
+        return {'problem': found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.')} if found.get('error') else found
     sure = which_todo.Sure(app, text, card, before) if app.chat_model_small() else None
     common = {'before': before, 'given': given, 'files': files, 'hand': True, 'alone': True, 'sure': sure, **more}
     found = owner_tools.ask(app, surface, text or NO_WORDS, turn, first=(asked + keys, told), **common)
@@ -73,3 +77,6 @@ def start(app, surface, key, text, files, card=None, go=False):
 
 def under_way(held):
     return i18n.t('This starts once your AI’s usage limit resets.') if held else i18n.t('On it')
+
+
+from machine.app import sticker_back  # noqa: E402 - it builds on main_chat, which builds on this

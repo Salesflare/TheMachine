@@ -13,10 +13,12 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from pathlib import Path
 
 import i18n
-from machine import notify, openclaw_off, telegram_cache
+from machine import notify, openclaw_off, stickers, telegram_cache
+from machine.config import ROOT
 from machine.credentials.vault import write_private
 from machine.dashboard_link import dashboard_link
 from machine.model_usage import telegram_account, telegram_on
@@ -25,6 +27,7 @@ API = 'https://api.telegram.org'
 QUICK = 8     # seconds for an edit, or the answer to a tap
 SILENT = 20   # and how long nothing is asked after Telegram didn't answer
 _rest = {'until': 0.0}
+_had = {}     # (a bot's id, a sticker's name) -> its file_id at that bot, which has the picture from then on
 LIMIT = 4096  # characters of a message, as shown
 MOST = 20_000_000  # bytes of a file a bot may fetch
 own, own_file, TOKEN = telegram_cache.own_bot, telegram_cache.own_file, telegram_cache.TOKEN  # The Machine's own bot
@@ -166,8 +169,8 @@ def resting():
     return _rest['until'] > time.monotonic()
 
 
-def call(config, method, params, timeout=None):
-    """Telegram's answer to one call. Raises NotReached, Refused, or Unclear when it may have gone through. While Telegram
+def call(config, method, params, timeout=None, file=None):
+    """Telegram's answer to one call. file: (the field it is for, its name, its bytes), sent along. Raises NotReached, Refused, or Unclear when it may have gone through. While Telegram
     asked for a rest, or right after it didn't answer, nothing is asked: Refused at once, so nothing else waits for it."""
     if (left := _rest['until'] - time.monotonic()) > 0:
         raise Refused(429, 'resting', left)
@@ -181,8 +184,32 @@ def call(config, method, params, timeout=None):
                 _rest['until'] = time.monotonic() + (getattr(error, 'wait', 0) or SILENT)
             raise
     timeout = timeout or (30 if method == 'sendMessage' else QUICK)
-    request = urllib.request.Request(f'{API}/bot{token(config)}/{method}', data=json.dumps(params).encode(), headers={'Content-Type': 'application/json'})
+    body, kind = (json.dumps(params).encode(), 'application/json') if not file else _form(params, *file)
+    request = urllib.request.Request(f'{API}/bot{token(config)}/{method}', data=body, headers={'Content-Type': kind})
     return json.loads(_answer(request, timeout))['result']
+
+
+def _form(params, field, name, data):
+    """multipart/form-data: how Telegram takes a file."""
+    edge = uuid.uuid4().hex
+    fields = ''.join(f'--{edge}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k, v in params.items())
+    head = f'{fields}--{edge}\r\nContent-Disposition: form-data; name="{field}"; filename="{name}"\r\nContent-Type: image/webp\r\n\r\n'
+    return head.encode() + data + f'\r\n--{edge}--\r\n'.encode(), f'multipart/form-data; boundary={edge}'
+
+
+def sticker(config, name):
+    """One of the robot's stickers (machine/stickers.py), to the owner's chat. Raises as call() does. Its picture goes to the bot once, until the app
+    starts again. The shared bot has them itself: our cloud only gets the name."""
+    to, file = {'chat_id': str(config['telegram_owner'])}, stickers.STICKERS[name][0]
+    if ours(config).get('shared'):
+        return call(config, 'sendSticker', {**to, 'sticker': name})
+    at = token(config).partition(':')[0], name
+    if at in _had:
+        return call(config, 'sendSticker', {**to, 'sticker': _had[at]})
+    sent = call(config, 'sendSticker', to, 30, ('sticker', file, (ROOT / 'brand' / file).read_bytes()))
+    if found := (sent.get('sticker') or {}).get('file_id'):
+        _had[at] = found
+    return sent
 
 
 def _answer(request, timeout):

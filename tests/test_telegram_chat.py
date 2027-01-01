@@ -202,9 +202,9 @@ class Chat(own.Own):
         self.assertIn('write it in words', self.write({'sticker': {'file_id': 's'}})[0]['text'])
 
     def test_a_sticker_is_what_it_says(self):
-        back = self.write({'sticker': {'file_id': 's', 'emoji': '🎉', 'is_animated': True}})
+        back = self.write({'sticker': {'file_id': 's', 'emoji': '🔥', 'is_animated': True}})  # one the robot has none for: tests/test_stickers.py
         self.assertEqual(back[-1]['text'], 'Nothing today.')
-        self.assertIn('🎉', self.prompts[-1])
+        self.assertIn('🔥', self.prompts[-1])
 
     def test_a_sticker_never_answers_a_to_dos_question(self):
         with mock.patch.object(self.app, 'action', wraps=self.app.action) as action:
