@@ -14,6 +14,7 @@ What is on a to-do already never comes here (findings.add). The month's purse an
 decided and the finding keeps its place. A no is kept as a code, its words go (findings.looked)."""
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 import json
 import logging
@@ -226,7 +227,7 @@ def _wording(data, found):
     # "the €39.00 November fee" names no day
     days = {d for d in opportunities.dates_in(AMOUNT.sub(' ', ' '.join(words.values()))) if d[0] == 'md'}
     if days - given:
-        return None, 'made_up_day', 'the messages do not name ' + ', '.join(f'{dt.date(2000, m, d):%B} {d}' for _, m, d in sorted(days - given) if 0 < m < 13 and 0 < d < 30)
+        return None, 'made_up_day', 'the messages do not name ' + ', '.join(f'{calendar.month_name[m]} {d}' for _, m, d in sorted(days - given) if 0 < m < 13)
     if opportunities.past_timing(words['title'] + '. ' + words['step'], found['now']):
         return None, 'date_over', '"title" or "step" plans for a day that is over; say what to do now'
     return words, None, None

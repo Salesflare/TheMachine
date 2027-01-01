@@ -157,6 +157,7 @@ class Gate(history.Base):
         found = {'text': {}, 'now': dt.datetime(2026, 5, 1, tzinfo=dt.timezone.utc), 'events': [], 'since': []}
         self.assertIsNone(finding_gate._wording({**YES, 'why': 'They charged you.', 'step': 'Ask for the €39.00 November fee back.'}, found)[1])
         self.assertEqual(finding_gate._wording({**YES, 'why': 'They charged you.', 'step': 'Ask for it on November 9.'}, found)[1], 'made_up_day')
+        self.assertIn('November 30', finding_gate._wording({**YES, 'why': 'They charged you.', 'step': 'Ask for it on November 30.'}, found)[2])
 
     def test_it_is_ready_only_when_both_say_so(self):
         for n, (one, two, ready) in enumerate(((True, True, True), (True, False, False), (True, None, False))):
