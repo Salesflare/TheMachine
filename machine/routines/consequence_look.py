@@ -120,7 +120,7 @@ def _first(who):
 
 def named(row):
     """What to call it, so the owner knows which one: "Hotel Alba", "Dinner with Nora"."""
-    name, first = ' '.join(str(row['name']).split())[:60], _first(row.get('who'))
+    name, first = re.sub(r'^(?:(?:re|fwd?|aw|wg|sv|tr|rv|antw|doorst)\s*:\s*)+', '', ' '.join(str(row['name']).split()), flags=re.I)[:60], _first(row.get('who'))
     if row['what'] == 'booking':
         return name or _own(row.get('type'))
     if row['what'] != 'event':
@@ -162,7 +162,7 @@ def _apart(change):
     who, late = _first(row.get('who')), (_hour(_at(row)) or '00') >= '17'
     if not sure:
         title = i18n.t('Can you still meet {} at {}?', who, _hour(_at(row))) if who and _hour(_at(row)) else i18n.t('Can you still make {}?', named(row))
-        return title[:TITLE], i18n.t('If not, ask {} for another time.', who) if who else i18n.t('If not, ask for another time.')
+        return title[:TITLE], i18n.t('If not, let {} know in time.', who) if who else i18n.t('If not, let them know in time.')
     title = i18n.t('{} no longer fits', named(row)) if len(sure) == 1 else i18n.t('{} and {} more no longer fit', named(row), len(sure) - 1)
     if len(sure) > 1 or not who:
         return title[:TITLE], i18n.t('Ask them for another evening.') if late and len(sure) == 1 else i18n.t('Ask them for another time.')
@@ -247,7 +247,7 @@ def _fact(change, row):
     if why in ('for_it', 'before_arrival', 'long_wait', 'wrong_time', 'returned_late', 'other_days'):
         return i18n.t('{}: {} no longer fits.', name, _when(row['at'])), 'Ask them for a time that fits the new one.'
     if why == 'missed_connection':
-        return i18n.t('{}: you can’t be there in time.', name), 'Look for a later one and what changing costs, with the link.'
+        return i18n.t('{}: you can’t be there in time.', name), 'Look for the next one, or another way there when this was the last, and what changing costs, with the link.'
     if why == 'no_stay':
         place = change['booking'].get('where') or change['booking'].get('to')
         return i18n.t('You no longer have a place to stay in {}.', place) if place else i18n.t('You no longer have a place to stay on {}.', _when(change['was']['start'][:10])), 'Look for a place to stay, with links.'
@@ -298,17 +298,56 @@ def _off(change, row):
     return f"{i18n.t('{} counts on {}.', who, _old(change)) if row['what'] == 'told' else f'{named(row)}, {_when(row["at"])}.'} {_asks(row)}"
 
 
+def _span(s):
+    """In digits, which the gate reads in every language."""
+    def clock(v):
+        return v.replace('T', ' ') if len(v) <= 16 else f'{trip_notes._at(v).astimezone(timeutil.local_tz()):%Y-%m-%d %H:%M}'
+    a, b = clock(s['start']), clock(s['end']) if s.get('end') else ''
+    return f"{a} to {b[11:] if b[:10] == a[:10] and len(b) > 10 else b}" if b else a
+
+
 def known(change, lines=()):
     """What the judges can't see in the messages: that an appointment changed, which no message says, or, on the other side, that the owner can't be
     there any more, never why or until when."""
     if not change.get('apart'):  # in code's own words, never the model's
-        refs, was = {x['ref'] for x in lines}, f" It was on {_old(change)}." if 'title' in change else ''
-        was += ' The owner booked the stay for it, after it was planned: in the same town, around that day.' if any(r.get('for') and r.get('ref') in refs for r in change['rows']) else ''
-        touched = [f"{named(r)}{f' ({who})' if (who := str(r.get('who') or '').split(' <')[0][:40]) and who not in named(r) else ''}" for r in change['rows'] if (r.get('ref') or f"{r['what']}:{r['id']}") in refs]
-        return f"{heading(change)[0]}.{was} That is certain, and nobody did anything about it yet. It touches: {' / '.join(touched)}"[:300] if touched else None
+        refs, was = {x['ref'] for x in lines}, f" Before: {_span(change['was'])}. Now: {_span(change['now']) if change['now'] else 'canceled'}."
+        was += f" From {change['booking']['from']}."[:40] if (change.get('booking') or {}).get('from') else ''
+        was += ' The owner booked the stay for it, in the same town.' if any(r.get('for') and r.get('ref') in refs for r in change['rows']) else ''
+        was += ' That leaves too little time to change over.' if any(r['why'] == 'missed_connection' and (r.get('ref') or f"{r['what']}:{r['id']}") in refs for r in change['rows']) else ''
+        touched = [f"{named(r)}{', ' + r['at'][:10] if r['what'] in ('booking', 'event') and r.get('at') else ''}{f' ({who})' if (who := str(r.get('who') or '').split(' <')[0][:40]) and who not in named(r) else ''}" for r in change['rows'] if (r.get('ref') or f"{r['what']}:{r['id']}") in refs]
+        whole = str(change.get('who') or '').split(' <')[0][:60] if 'title' in change else ''  # the title has the first name only
+        was += f' It is with {whole}.' if ' ' in whole else ''
+        bare = {d for r in change['rows'] for d in _bare(change, r['words'])} & {d for x in lines for d in opportunities.dates_in(x['text'])}
+        was += ''.join(f' "The {d}" in them is {trip_notes._at(change["was"]["start"]).year}-{m:02}-{d:02}.' for _, m, d in sorted(bare))
+        return f"{heading(change)[0]}.{was} Certain, and nobody acted on it yet. It touches: {' / '.join(touched)}"[:300] if touched else None
     if not change['rows']:
         return None
-    return f"Since these messages the owner can no longer be there at the time of this plan ({_at(change['rows'][0])}), and the others don't know it yet. What the owner said before about coming then no longer holds."
+    at = _at(change['rows'][0])
+    if not any(r['sure'] for r in change['rows']):  # the to-do asks it, so this may not say the answer
+        return f"Since these messages something else of the owner's came close to the time of this plan ({at}). Only the owner knows if they can still be there, and the others don't know it yet."
+    return f"Since these messages the owner can no longer be there at the time of this plan ({at}), and the others don't know it yet. What the owner said before about coming then no longer holds."
+
+
+NUMBER = re.compile(r'\b(?:the|de|den|der|dem|le|el|il|al|am)\s+(\d{1,2})(?:st|nd|rd|th|e|er|\.)?(?![\w:])', re.I)
+
+
+def _bare(change, words):
+    """Days a message gives without their month ("by the 14th"): in the month the change was about, unless it names that day's month too."""
+    at, named_days = trip_notes._at(change['was']['start']), {d[2] for d in opportunities.dates_in(words) if d[0] == 'md'}
+    return {('md', at.month, int(n)) for n in NUMBER.findall(words) if 0 < int(n) <= 31 and int(n) not in named_days} if at else set()
+
+
+def judged(change, lines, known):
+    """The lines as the judges read them under the title, as many as fit: those are what the owner would see. One with a day the gate can't find in
+    the messages ("by the 14th") is left to what code checked already."""
+    given, out = opportunities.dates_in(known or ''), ''
+    for text in (change['words'], *(f"{r['name']} {r['words']}" for r in change['rows'])):
+        given |= opportunities.dates_in(text)
+    for x in sorted(lines, key=lambda x: x['ref'] == 'again'):  # what an appointment touches, then code's own question about the whole
+        both = f"{out} {x['text']}".strip()
+        if len(both) <= STEP and not {d for d in opportunities.dates_in(x['text']) if d[0] == 'md'} - given:
+            out = both
+    return out
 
 
 def after_all(change, said=''):
@@ -382,7 +421,7 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
     given = {('md', d.month, d.day) for span in (change['was'], change['now']) if span for v in (span['start'], span.get('end')) if v and (d := trip_notes._at(v))}
     given |= {('md', d.month, d.day) for d in (trip_notes._at(r.get('at') or '') for r in rows if r['what'] in ('booking', 'event')) if d}
     for text in (change['words'], *(f"{r['name']} {r['words']} {(r.get('at') or '')[:10]}" for r in rows)):
-        given |= opportunities.dates_in(text)
+        given |= opportunities.dates_in(text) | _bare(change, text)
     made_up = lambda text, more=(): bool({d for d in opportunities.dates_in(text) if d[0] == 'md'} - given - set(more))  # noqa: E731
     off, offer = is_off(change), ''
     out, covered, open_ids = [], set(), {x['id'] for x in had if x['state'] in ('open', 'waiting')}
@@ -453,7 +492,8 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
             out.append({'text': i18n.t('{}: you asked for another time.', name)[:SAYS], 'step': 'Tell them the first time works after all, in the same conversation.', 'sure': True, 'event_id': None, 'ref': ref, 'id': None, 'name': name})
         else:
             out.append({'text': i18n.t('This went out with the old time: “{}”', x['text'][:90]), 'step': 'Tell them the new time, in the same conversation.', 'sure': True, 'event_id': None, 'ref': ref, 'id': None})
-    if off and out and ('title' not in change or change['guests'] and not change.get('mine') and not change.get('no')):
+    # Somebody's own occasion (a christening) isn't the owner's to plan again; a meeting for work is
+    if off and out and ('title' not in change or change['area'] == 'work' and change['guests'] and not change.get('mine') and not change.get('no')):
         first = after_all(change, offer)
         if first['ref'] not in settled:
             out.insert(0, first)

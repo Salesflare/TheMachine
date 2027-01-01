@@ -150,7 +150,8 @@ class ConsequencesApp:
             says = next(((r['id'], r['words']) for r in change['rows'] if r.get('id') and r.get('words')), says)
         quote = next((x.strip()[:300] for x in says[1].split('\n') if len(x.strip()) >= 12), says[1].strip()[:300])
         clash = {r.get('ref') or f"{r['what']}:{r['id']}" for r in change['rows'] if r.get('clash')}
-        text = {'clash': any(x['sure'] and x['ref'] in clash for x in lines), 'title': title, 'why': lead, 'step': '; '.join(x['step'] for x in lines if x['step'])[:400], 'line': title, 'reason': 'changed', 'known': consequence_look.known(change, lines), 'mine': {'title': title, 'why': lead},
+        known = consequence_look.known(change, lines)
+        text = {'clash': any(x['sure'] and x['ref'] in clash for x in lines), 'title': title, 'why': lead, 'step': '; '.join(x['step'] for x in lines if x['step'])[:400], 'line': title, 'reason': 'changed', 'known': known, 'mine': {'title': title, 'why': lead}, 'judged': consequence_look.judged(change, lines, known),
                 'quotes': [{'event_id': says[0], 'quote': quote}]}
         first = ((change['now'] or change['was'])['start'] or '')[:10] or None
         with self.store.connect() as db:
@@ -204,15 +205,14 @@ class ConsequencesApp:
         mine = kept['mine']
         if row['state'] == 'found':
             # Two stored times that overlap need no judge, who doesn't see them. All that code checks there stays (_proven)
-            said = self._proven(finding) if kept.get('clash') else finding_gate.passes(self, finding, words={**mine, 'step': '', 'line': ''})
+            said = self._proven(finding) if kept.get('clash') else finding_gate.passes(self, finding, words={**mine, 'step': kept.get('judged') or '', 'line': ''})
             if not said['ok']:
                 if said['reason'] not in ('purse', 'waits', 'model', 'moved'):
                     self._see(change, left=None)
                 return 'gate ' + said['reason']
-            if kept.get('clash'):
-                with self.store.connect() as db:
-                    db.execute('BEGIN IMMEDIATE')
-                    findings.looked(db, finding, True, said['value'], True, text={**mine, 'step': ''})  # the to-do says what changed, its lines what to do
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                findings.looked(db, finding, True, said['value'], True, text={**mine, 'step': ''})  # the to-do says what changed, its lines what to do
         begins = utc((change['now'] or change['was'])['start'])
         sid = findings.show(self, finding, f'change:{finding}:{mark(change)}', quiet=not begins or begins - timeutil.clock() > SOON, ahead=ahead)
         if not sid:

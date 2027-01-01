@@ -5,6 +5,7 @@ import unittest
 
 import test_consequence_step as base
 from machine import todo_states
+from machine.routines import consequence_look as look
 from machine.store import findings, matters
 from pinned import pinned
 
@@ -67,9 +68,24 @@ class Appointments(base.Setup):
         row, lines = self.todo()
         self.assertEqual(row['title'], 'Trade fair with Priya was canceled')
         self.assertEqual([(x['text'], x['ask'], [p['label'] for p in x['picks']]) for x in lines], [
-            ('Should Trade fair with Priya get another date?', True, ['Ask for another date', 'Let it go']),
             ('Hotel Alba, Mar 8. What should happen to it?', True, ['Keep it', 'Change the dates', 'Cancel it'])])
         self.assertEqual(row['status'], 'pending')  # nothing is prepared before they choose
+
+    def test_somebodys_own_occasion_is_not_the_owners_to_plan_again_and_a_day_without_its_month_is_known(self):
+        row = {'what': 'booking', 'why': 'for_it', 'for': True, 'sure': False, 'id': 5, 'ref': 'b', 'type': 'hotel', 'name': 'The Rowan', 'who': '', 'at': '2027-04-17',
+               'words': 'We kept the blue room for you, April 17 to 18. Let us know by the 14th.'}
+        change = {'kind': 'event_canceled', 'key': 'k', 'area': 'personal', 'title': 'Christening', 'who': 'Eva <eva@claes.example>', 'guests': ['eva@claes.example'], 'event_id': 9, 'words': 'Christening',
+                  'was': {'start': '2027-04-17T11:00', 'end': '2027-04-17T15:00'}, 'now': None, 'rows': [row]}
+        says = lambda text: {'title': '', 'lead': '', 'aside': [], 'more': 0, 'lines': [{'row': 1, 'line': 0, 'event': 5, 'quote': 'Let us know by the 14th.', 'sure': False, 'says': text, 'step': ''}]}  # noqa: E731
+        given = look.lines(change, says('The Rowan wants to know by April 14. Was the room for the christening?'), lambda i: row['words'])[2]
+        self.assertEqual([x['text'][:36] for x in given], ['The Rowan wants to know by April 14.'])
+        known = look.known(change, given)
+        self.assertIn('"The 14" in them is 2027-04-14.', known)
+        self.assertIn('April 14', look.judged(change, given, known))
+        wrong = look.lines(change, says('The Rowan wants to know by April 13. Was the room for the christening?'), lambda i: row['words'])[2]
+        self.assertNotIn('April 13', wrong[0]['text'])
+        self.assertEqual([(x['text'], [p['label'] for p in x['picks']]) for x in look.lines({**change, 'area': 'work'}, None)[2]],  # a meeting for work may get another date
+                         [('Should Christening with Eva get another date?', ['Ask for another date', 'Let it go']), ('The Rowan, Apr 17. What should happen to it?', ['Keep it', 'Change the dates', 'Cancel it'])])
 
     def test_a_stay_is_for_a_canceled_event_only_when_booked_after_it_in_its_town_and_a_day_around_it(self):
         self.event(BEFORE, 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', **FAIR)
@@ -118,7 +134,7 @@ class Appointments(base.Setup):
         self.gate = {'ok': False, 'reason': 'waits'}
         self.assertEqual(self.turn(AFTER), 'gate waits')
         with self.store.connect() as db:
-            self.assertIn('It was on Mar 3, 10:00', json.loads(db.execute('SELECT text FROM findings').fetchone()[0])['known'])
+            self.assertIn('Before: 2027-03-03 10:00 to 11:00. Now: 2027-03-04 14:00 to 15:00.', json.loads(db.execute('SELECT text FROM findings').fetchone()[0])['known'])
 
     def test_it_moves_again(self):
         self.at('call', 4, 14, title='Pricing call', attendees=[SAM, MILA])

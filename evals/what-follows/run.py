@@ -91,7 +91,7 @@ def one(case, model, used):
             return {'ok': True, 'answer': answer, 'reason': None}
 
         def gate(config, text):
-            raw.append(ask(text, model, used) if model else json.dumps({'open': True, 'value': 3, 'sure': True, 'title': 't', 'why': 'w', 'step': 's', 'line': 'l'}))
+            raw.append(ask(text, model, used) if model else json.dumps({'open': True, 'value': 3, 'sure': True, 'right': True, 'title': 't', 'why': 'w', 'step': 's', 'line': 'l'}))
             return raw[-1]
         app.finding_ask, app.finding_model, app.background_pause = look, gate, lambda **more: None
         steps_apart.finder = lambda store, name, *given: _look(store, consequences, given)

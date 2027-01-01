@@ -41,7 +41,9 @@ class Setup(base.Base):
         return self.answer
 
     def passed(self, finding, words):
-        self.assertEqual((bool(words['title'] and words['why']), words['step'], words['line']), (True, '', ''))  # the judges get what is shown
+        with self.store.connect() as db:  # the judges get what is shown: the title, the sentence under it and the lines
+            said = [x['text'] for x in db.execute('SELECT text FROM finding_parts WHERE finding_id=? ORDER BY n', (finding,))]
+        self.assertTrue(words['title'] and words['why'] and len(words['step']) <= 220 and (not said or words['step'] and json.loads(said[0])['text'] in words['step']), words)
         if self.gate['ok']:
             with self.store.connect() as db:
                 findings.looked(db, finding, True, 3, True, text=words)
@@ -208,7 +210,7 @@ class Step(Setup):
             card = {'id': row['id'], 'status': 'pending'}
             matters.annotate(db, [card])
         self.assertEqual((self.asked, line['text'], line['ask']), ([], 'Dinner, Mar 8, 20:30', True))
-        self.assertEqual((row['title'], row['body']), ('Can you still meet Ines at 20:30?', 'If not, ask Ines for another time.'))
+        self.assertEqual((row['title'], row['body']), ('Can you still meet Ines at 20:30?', 'If not, let Ines know in time.'))
         for text in (row['title'], row['body'], line['text'], brief):
             self.assertNotRegex(text, '(?i)work side|at work|personal|flight|Lisbon|617|21:30|23:40')
         self.assertEqual((card['clash']['title'], card['clash']['start']), ('TP 617, Lisbon', '2027-03-08T21:30'))  # the owner's own dashboard does
