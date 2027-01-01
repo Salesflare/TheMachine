@@ -57,7 +57,7 @@ function asDialog(){let d=$('#ai-sheet');if(!d){d=make('dialog',{id:'ai-sheet','
 const asHeld=()=>(state.suggestions||[]).filter(s=>s.preparation_hold?.why==='signin').length,asLapsed=()=>!!state.chatgpt_own?.dead||(state.needs_you||[]).some(i=>/-signed-out$/.test(i.id));
 // It worked: the window goes, they are back where they were, and one line says what is different now, and that what waited goes on.
 // Still on the provider's page then: the line waits for them. A window stays only with something to do or to decide, in its title
-const asSay=(text,held)=>{const say=()=>{toast(text+(held?' '+t(['The to-do that waited goes on now.','The {} to-dos that waited go on now.'],held):''));toastFor(8e3)};
+const asSay=(text,held)=>{const say=()=>{toast(text+(held?' '+(held>1?t(['The {} to-do that waited goes on now.','The {} to-dos that waited go on now.'],held):t('The to-do that waited goes on now.')):''));toastFor(8e3)};
  document.hidden?document.addEventListener('visibilitychange',say,{once:true}):say()};
 const asWorks=(name,again)=>again?t('{} does the work again.',name):t('{} does the work from now on.',name);
 function asEnd(s,text,held){if(aiSi!==s)return;s.gone=1;asKept(null);clearTimeout(s.timer);const d=$('#ai-sheet');aiSi=null;if(d?.open){d.close();if(s.from?.isConnected)s.from.focus()}if(text)asSay(text,held&&s.held);needsYouPlace()}

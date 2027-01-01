@@ -9541,6 +9541,7 @@
  "The text of your Google Docs, with your Google sign-in.": "The text of your Google Docs, with your Google sign-in.",
  "The to-do": "The to-do",
  "The to-do stays open for the work this promises.": "The to-do stays open for the work this promises.",
+ "The to-do that waited goes on now.": "The to-do that waited goes on now.",
  "The topics above were drawn by lot. The others stay as they are, to compare: {}.": "The topics above were drawn by lot. The others stay as they are, to compare: {}.",
  "The transcript couldn’t load.": "The transcript couldn’t load.",
  "The update has not run: the computer may be off or asleep at night, or the update is switched off.": "The update has not run: the computer may be off or asleep at night, or the update is switched off.",
@@ -9559,7 +9560,7 @@
  "The whole search on {}": "The whole search on {}",
  "The {} refund came in": "The {} refund came in",
  "The {} to-dos that waited go on now.": {
-  "one": "The to-do that waited goes on now.",
+  "one": "The {} to-do that waited goes on now.",
   "other": "The {} to-dos that waited go on now."
  },
  "The {} voice changed since. Edit it in Settings instead": "The {} voice changed since. Edit it in Settings instead",

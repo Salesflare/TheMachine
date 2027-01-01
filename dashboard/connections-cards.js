@@ -411,7 +411,7 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
 // Signed in and its card is there: its choice of sites, else that card, as after any other setup (connectFollow)
 function signinEnds(){const s=connectSignin;if(s?.state!=='done')return;picksDue(s.source);
  const c=connectCard({account:s.made||s.account})||s.name&&(state.connectors||[]).find(c=>c.service===s.source&&[c.email,c.card_title,c.display_name].includes(s.name));
- if(!c||c.picks&&!c.picks.n||$('#health').hidden)return;toast(t('Connected.'));cardShow(c.id,true);if(c.boundary_by==='guess')scopeOpen(c.id)}
+ if(!c||c.picks&&!c.picks.n||$('#health').hidden)return;const g=c.boundary_by==='guess';toast(t('Connected.')+(g?' '+guessSaid(c.boundary,c):''));cardShow(c.id,true);if(g){toastFor(8e3);scopeOpen(c.id)}}
 function signinPoll(){clearTimeout(signinTimer);if(!connectSignin||!['started','connecting'].includes(connectSignin.state))return;
  signinTimer=setTimeout(async()=>{try{const r=await connectPost('connect_signin_state',{name:connectSignin.start||connectSignin.source});if(!connectSignin)return;
   if(r.state!=='none')connectSignin={...connectSignin,...r};renderConnectSignin();if(r.state==='done')connectionsSettle(signinEnds)}catch{}signinPoll()},2500)}
@@ -483,7 +483,8 @@ function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.questi
 // After a source is added the running service reads it at once (live), or restarts to: wait until it answers with the new account,
 // then move to that account's card, which shows how its first sync goes (the + Add pane says so until then).
 // Slack goes by its workspace, Stripe by its account's name
-const guessLine=(side,c)=>html`<p class="fine connect-guess">${t(c&&(!c.email||c.service==='slack')?'Set to {}.':'Set to {} from its address.',scopeLabel(side))}${c?html` <button type="button" class="link" data-connect-scope="${c.id}">${t('Change')}</button>`:''}</p>`;
+const guessSaid=(side,c)=>t(c&&(!c.email||c.service==='slack')?'Set to {}.':'Set to {} from its address.',scopeLabel(side));
+const guessLine=(side,c)=>html`<p class="fine connect-guess">${guessSaid(side,c)}${c?html` <button type="button" class="link" data-connect-scope="${c.id}">${t('Change')}</button>`:''}</p>`;
 const connectCard=r=>r?.account&&(state.connectors||[]).find(c=>c.id===r.account)||null;
 // the setup gives way to its card
 function cardShow(id,flash){const c=(state.connectors||[]).find(x=>x.id===id);if(!c)return;connOpened.add(id);connClosed.delete(id);if(connFlowCat()&&connectRun?.state!=='running'){connectRun=null;connectSignin=null;connectForm=null;connectGbrain=null;const box=$('#connect-add');box.dataset.sig='';box.dataset.view='grid';setHTML(box,html``)}showHealthPane(healthGroup(c));
