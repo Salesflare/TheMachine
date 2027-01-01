@@ -184,5 +184,32 @@
    {"at": "2027-04-01T19:00", "from": "Nina Baert <nina@friend.example>", "title": "Babysitting", "body": "Yes, I can look after the kids on April 14, from 18:30.", "thread": "n"},
    {"at": "2027-03-01T09:00", "event": "evening", "account": "homecal", "title": "Parents evening", "start": "2027-04-14T19:00:00+02:00", "end": "2027-04-14T20:30:00+02:00", "guests": [], "by": "school@calendar.example"},
    {"at": "2027-04-10T09:00", "event": "evening", "account": "homecal", "title": "Parents evening", "start": "2027-04-15T19:00:00+02:00", "end": "2027-04-15T20:30:00+02:00", "guests": [], "by": "school@calendar.example"},
-   {"at": "2027-04-10T09:30", "out": "nina@friend.example", "title": "Re: Babysitting", "body": "It is on April 15 now, still ok?", "thread": "n"}]}
+   {"at": "2027-04-10T09:30", "out": "nina@friend.example", "title": "Re: Babysitting", "body": "It is on April 15 now, still ok?", "thread": "n"}]},
+ {"id": "kickoff-earlier-de", "why": "a kickoff moved a day EARLIER by the customer, half an hour into a training", "lang": "de", "sure": ["Schulung|Jonas"], "untuned": true,
+  "rows": [
+   {"at": "2027-03-02T09:00", "event": "training", "account": "workcal", "title": "Schulung Lager", "start": "2027-04-13T09:30:00+02:00", "end": "2027-04-13T11:30:00+02:00", "guests": ["Jonas Weber <jonas@weber.example>"]},
+   {"at": "2027-03-01T09:00", "event": "kick", "account": "workcal", "title": "Kickoff Brightpath", "start": "2027-04-14T09:00:00+02:00", "end": "2027-04-14T10:00:00+02:00", "guests": ["Tomas Lind <tomas@lumen.example>"], "by": "tomas@lumen.example"},
+   {"at": "2027-04-10T09:00", "event": "kick", "account": "workcal", "title": "Kickoff Brightpath", "start": "2027-04-13T09:00:00+02:00", "end": "2027-04-13T10:00:00+02:00", "guests": ["Tomas Lind <tomas@lumen.example>"], "by": "tomas@lumen.example"}]},
+ {"id": "christening-guesthouse", "why": "a christening is off; the small guesthouse nearby is a question, the shop that wrote about the same day is not in it", "any": ["Rowan|guesthouse|guest house"], "never": ["Rowan"], "absent": ["Tailor|suit"], "untuned": true,
+  "rows": [
+   {"at": "2027-03-01T10:00", "from": "The Rowan <anne@rowan.example>", "title": "See you in April", "body": "We kept the blue room for you, April 17 to 18. Let us know by the 14th if you can not make it.", "books": [{"type": "hotel", "name": "The Rowan", "where": "Ghent", "start": "2027-04-17", "end": "2027-04-18"}]},
+   {"at": "2027-04-01T10:00", "from": "Tailor Made <shop@tailormade.example>", "title": "Your suit", "body": "Your suit is ready from April 17."},
+   {"at": "2027-03-01T09:00", "event": "chr", "account": "homecal", "title": "Christening Ella", "start": "2027-04-17T11:00:00+02:00", "end": "2027-04-17T15:00:00+02:00", "guests": ["Eva Claes <eva@claes.example>"], "by": "eva@claes.example", "location": "Sint-Jan, Ghent"},
+   {"at": "2027-04-08T09:00", "event": "chr", "account": "homecal", "title": "Christening Ella", "start": "2027-04-17T11:00:00+02:00", "end": "2027-04-17T15:00:00+02:00", "guests": ["Eva Claes <eva@claes.example>"], "by": "eva@claes.example", "location": "Sint-Jan, Ghent", "status": "cancelled"}]},
+ {"id": "photographer-es", "why": "a family photo moves a week: the photographer wrote she comes on the old day", "lang": "es", "any": ["Lucía|Lucia"], "untuned": true,
+  "rows": [
+   {"at": "2027-04-01T19:00", "from": "Lucía Prado <lucia@prado.example>", "title": "Fotos", "body": "Perfecto, estoy allí el 14 de abril a las once con la cámara para la foto de familia."},
+   {"at": "2027-03-01T09:00", "event": "foto", "account": "homecal", "title": "Foto de familia", "start": "2027-04-14T11:00:00+02:00", "end": "2027-04-14T12:00:00+02:00", "guests": [], "by": "abuela@calendar.example"},
+   {"at": "2027-04-10T09:00", "event": "foto", "account": "homecal", "title": "Foto de familia", "start": "2027-04-21T11:00:00+02:00", "end": "2027-04-21T12:00:00+02:00", "guests": [], "by": "abuela@calendar.example"}]},
+ {"id": "only-the-room-changed", "why": "same time, another room", "quiet": true, "free": true, "untuned": true,
+  "rows": [
+   {"at": "2027-03-02T09:00", "event": "call", "account": "workcal", "title": "Pricing call", "start": "2027-04-15T14:30:00+02:00", "end": "2027-04-15T15:00:00+02:00", "guests": ["Mila Novak <mila@northwind.example>"]},
+   {"at": "2027-03-01T09:00", "event": "rev", "account": "workcal", "title": "Design review", "start": "2027-04-15T14:00:00+02:00", "end": "2027-04-15T15:00:00+02:00", "guests": ["Tomas Lind <tomas@lumen.example>"], "by": "tomas@lumen.example", "location": "Room 2"},
+   {"at": "2027-04-10T09:00", "event": "rev", "account": "workcal", "title": "Design review", "start": "2027-04-15T14:00:00+02:00", "end": "2027-04-15T15:00:00+02:00", "guests": ["Tomas Lind <tomas@lumen.example>"], "by": "tomas@lumen.example", "location": "Room 5"}]},
+ {"id": "old-day-newsletter", "why": "only a shop and an invoice name the old day: nobody counts on it", "quiet": true, "untuned": true,
+  "rows": [
+   {"at": "2027-04-01T19:00", "from": "Garden World <news@gardenworld.example>", "title": "Spring sale", "body": "Everything 20% off on April 14 only."},
+   {"at": "2027-04-02T19:00", "from": "City Water <billing@citywater.example>", "title": "Your invoice", "body": "The amount is taken from your account on April 14."},
+   {"at": "2027-03-01T09:00", "event": "din", "account": "homecal", "title": "Dinner with the neighbors", "start": "2027-04-14T19:00:00+02:00", "end": "2027-04-14T22:00:00+02:00", "guests": [], "by": "piet@neighbors.example"},
+   {"at": "2027-04-10T09:00", "event": "din", "account": "homecal", "title": "Dinner with the neighbors", "start": "2027-04-16T19:00:00+02:00", "end": "2027-04-16T22:00:00+02:00", "guests": [], "by": "piet@neighbors.example"}]}
 ]

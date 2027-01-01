@@ -278,11 +278,12 @@ def _off(change, row):
 
 def known(change, lines=()):
     """What the judges can't see in the messages: that an appointment changed, which no message says, or, on the other side, that the owner can't be
-    there any more, never why or until when. None for a booking, whose own mail says it."""
-    if 'title' in change:
-        touched = ' / '.join(x['text'] for x in lines if x['ref'] != 'again')
-        return f"{heading(change)[0]}. It was on {_old(change)}. That is certain, and nobody did anything about it yet. It touches: {touched}"[:300]
-    if not change.get('apart') or not change['rows']:
+    there any more, never why or until when."""
+    if not change.get('apart'):  # in code's own words, never the model's
+        refs, was = {x['ref'] for x in lines}, f" It was on {_old(change)}." if 'title' in change else ''
+        touched = [f"{named(r)}{f' ({who})' if (who := str(r.get('who') or '').split(' <')[0][:40]) and who not in named(r) else ''}" for r in change['rows'] if (r.get('ref') or f"{r['what']}:{r['id']}") in refs]
+        return f"{heading(change)[0]}.{was} That is certain, and nobody did anything about it yet. It touches: {' / '.join(touched)}"[:300] if touched else None
+    if not change['rows']:
         return None
     return f"Since these messages the owner can no longer be there at the time of this plan ({_at(change['rows'][0])}), and the others don't know it yet. What the owner said before about coming then no longer holds."
 

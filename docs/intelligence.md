@@ -875,8 +875,8 @@ out of one purse a month: $2 of Included AI, $1.50 on a key paid per use; on a p
 ### What follows from a change
 
 `machine/routines/consequences.py` finds what changed, and `machine/routines/affected.py` what that touches, in plain code. With
-`consequences` on, a booking that moved or was canceled becomes one to-do with a line for each thing it touches. The other kinds
-are only counted so far: `assistant changes` gives the counts.
+`consequences` on, a booking, an appointment or a plan from a chat that moved or is off becomes one to-do with a line for each thing
+it touches. The other kinds are only counted so far: `assistant changes` gives the counts.
 
 - **What changed** is read from what each source keeps already, with what it was before: a booking that moved or was
   canceled (the mails about it), a calendar event that moved, was canceled or declined ([Earlier readings](#earlier-readings)),
@@ -902,6 +902,14 @@ are only counted so far: `assistant changes` gives the counts.
 - **Noticed**: an airline's "new time" mail has none of the words of a booking. With `consequences` on, a program's mail that gives the
   code or flight number of a booking still ahead is read, and any mail from the address that confirmed one. What such a mail leaves out
   comes from the one booking it can only be about; when two fit, it is neither.
+- **Appointments**: a meeting somebody else moved onto another one with guests gives that one a line to ask for another time. When you moved
+  it yourself you saw what was there, so that says nothing. A hotel for it is a line when the day changed and nothing else is there on
+  those days, else a question. People who named the old day to you, other than its guests, are questions too, with Write to them and Not needed.
+  An appointment that is off asks whether it should get another date, and what happens to what was booked for it. An offered plan counts
+  once its chat settled on another time ([plan_later.py](../machine/app/plan_later.py)); a time that was only suggested doesn't.
+  Overlaps between Work and Personal stay with the calendar clashes.
+- **Until it is answered**: when a message that went out asked something, the to-do waits for the answer instead of closing, and comes back
+  when none comes, like any other message you sent.
 - **Canceled**: when a ride is off the trip may still go on, so what was booked around it is a question and never a message.
   Each has its own choices: Rebook, Get a refund or It's arranged for the ride, and to keep, change or cancel the rest. Choosing prepares
   that one line; sending it is still its own approval.
