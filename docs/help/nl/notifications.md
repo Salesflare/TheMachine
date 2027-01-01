@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: d6c3a77bb45ebede
+translated: 12cdf27617cb2ed0
 ---
 Wil je minder meldingen of andere meldingen ontvangen? Kies in **Instellingen** bij **Meldingen** waar je elke soort wilt ontvangen:
 
@@ -78,7 +78,7 @@ In de telefoonapp moet je eerst ontgrendelen voordat je **Snoozen** of **Als ged
 
 E-mails bevatten links om iets te openen (en een link om te snoozen voor zaken waarop je wacht). Ze openen alleen het dashboard.
 
-Als je op een melding tikt of **Openen** kiest in een e-mail of op Telegram, wordt de to-do gemarkeerd weergegeven in je lijst, waar die nu ook staat: **Net gedaan**, **Gedaan**, **Komt later terug** of een andere weergave. De chat wordt nooit geopend. Is de pagina nog niet bijgewerkt, dan volgt de melding de to-do zodra dat wel zo is.
+Als je op een melding tikt, of op **Openen** in een e-mail of op Telegram, zie je de to-do gemarkeerd in je lijst, in de weergave waar die op dat moment staat: **Net gedaan**, **Gedaan**, **Komt later terug** of een andere weergave. De chat wordt nooit geopend. Was de pagina nog niet bijgewerkt, dan wordt de to-do gevolgd zodra dat wel zo is. Een melding over iets anders opent dat item: een pagina die klaarstaat, een routine of een koppeling waarop je opnieuw moet inloggen.
 
 ## Het ochtendoverzicht
 

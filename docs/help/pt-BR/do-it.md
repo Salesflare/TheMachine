@@ -5,7 +5,7 @@ summary: Fazer prepara o trabalho. Nada é enviado, pago ou alterado até você 
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: 5f2025094684ae8a
+translated: f0e9ce0406ead846
 ---
 ## O que Fazer faz
 
@@ -75,7 +75,7 @@ Ela pode enviar um e-mail, uma mensagem direta no Slack ou uma mensagem pelo Wha
 - Se a tarefa travar porque a execução falhou, sua Machine tenta executá-la mais uma vez por conta própria depois de atualizar.
 - Ela tenta novamente uma execução que falhou no máximo duas vezes por conta própria. Depois disso, aguarda algo novo, como uma mensagem nova ou uma mensagem sua no chat da tarefa, ou que você toque em **Tentar de novo**.
 - Se o serviço de IA estiver sobrecarregado ou parar de responder por um instante, a tarefa avisa e continua usando uma alternativa funcional que você configurou. Se não houver uma alternativa, ela tenta novamente em alguns segundos e, depois, em intervalos maiores por até seis horas, sem usar as tentativas habituais. Se ainda assim não conseguir continuar, toque em **Tentar de novo**.
-- Enquanto prepara o trabalho, a tarefa mostra em uma frase simples o que sua Machine está fazendo, como "Lendo o e-mail", "Lendo o PDF", "Pensando" ou "Escrevendo o rascunho". O robô ao lado faz o mesmo: lê, digita ou pensa. Ele fica parado se o dispositivo estiver configurado para reduzir animações. As etapas detalhadas ficam no chat da tarefa.
+- Enquanto prepara a tarefa, sua Machine informa em uma linha simples o que está fazendo, como “Lendo o e-mail”, “Lendo o PDF”, “Pensando” ou “Escrevendo o rascunho”. O robô ao lado faz o mesmo: lê, digita ou pensa. Quando precisa de algo de você, ele fica ao lado da pergunta com um ponto de exclamação. Quando algo dá errado, ele parece arrependido ao lado do motivo. Se o dispositivo pedir menos movimento, o robô fica parado. As etapas detalhadas ficam no chat da tarefa.
 - Enquanto ela escreve uma mensagem, você vê o rascunho surgir na tarefa e no chat dela. Os botões para enviá-lo aparecem depois que ela o confere e salva. O texto final pode ser um pouco diferente do que você viu.
 - Uma tarefa marcada como **Preparando…** começa em alguns segundos. Se precisar esperar, ela explica o motivo e dá uma previsão aproximada, como "Começa depois da tarefa atual".
 - Sua Machine mantém prontas em **Para você** as tarefas elegíveis prioritárias, conforme o uso permite. Quando você abre o painel, ela prepara mais rascunhos na ordem da lista. Os rascunhos aguardam enquanto você usa **Fazer** ou pede algo no chat de uma tarefa. Nada é enviado sem sua aprovação.

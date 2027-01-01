@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: e76f1e61f50812b2
+translated: 8305496c6c675b37
 ---
 ## Lancer une conversation
 
@@ -17,6 +17,8 @@ Elle connaît cette tâche : ses messages, son brouillon et son chat. Elle peut 
 Elle écoute dans la langue de l’application, celles répertoriées par votre navigateur et celles dans lesquelles vous écrivez vos messages, trois au maximum. Sur une Machine hébergée chez nous avec la nouvelle voix, elle parle une seule langue : celle définie dans **Saisie vocale** ou, à défaut, celle de l’application. Demandez-lui de passer à une autre langue et elle change. Les toux, le bruit et les autres langues n’obtiennent aucune réponse et ne figurent pas dans la transcription.
 
 Pendant qu’elle effectue une recherche, une petite pastille sous l’icône du robot indique ce qu’elle fait, par exemple « Recherche dans vos messages ». Elle disparaît quand la réponse arrive. La même pastille indique qu’elle se connecte, qu’elle attend votre confirmation ou que le temps est presque écoulé.
+
+Le robot l’indique aussi. Il écoute pendant que vous parlez, parle quand The Machine vous répond, et lit ou réfléchit pendant qu’elle fait une recherche. Il lève le pouce quand il a entendu votre oui, tient une clé à molette quand il s’occupe d’une tâche que vous lui avez confiée, et montre une coche quand c’est terminé. Il reste immobile si votre appareil demande moins d’animations.
 
 À côté de la zone de message, le micro permet de couper le son et **×** met fin à la conversation. Si vous y mettez fin pendant qu’elle effectue une recherche avec votre forfait ChatGPT, la réponse apparaît dans le chat sous forme de texte. Dites au revoir pour mettre fin à la conversation. Elle dure jusqu’à 10 minutes, avec un compte à rebours pendant la dernière minute. Relancez une conversation pour reprendre.
 

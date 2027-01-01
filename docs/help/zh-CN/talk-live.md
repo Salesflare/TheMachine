@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: e76f1e61f50812b2
+translated: 8305496c6c675b37
 ---
 ## 开始对话
 
@@ -17,6 +17,8 @@ translated: e76f1e61f50812b2
 它会听懂应用使用的语言、浏览器列出的语言，以及你写消息时使用的语言，最多三种。托管的Machine使用新版语音时，只会说一种语言，即“语音输入”中设置的语言；如果没有设置，则使用应用的语言。你让它改说其他语言时，它就会切换。咳嗽声、噪音和其他语言不会得到回应，也不会出现在转录文本中。
 
 它查找信息时，机器人下方会显示一个小标签，说明它正在做什么，例如“正在搜索你的消息”。找到答案后，标签会消失。连接中、等待你同意或剩余时间不多时，也会显示相同的标签。
+
+机器人也会显示这些状态。你说话时，它会听；The Machine回答时，它会说话；查找信息时，它会阅读或思考。听到你同意后，它会竖起大拇指；处理你要求的待办时，它会拿着扳手；完成后，它会举起对勾。如果你的设备设置为减少动态效果，它就会保持静止。
 
 消息框旁的麦克风可以静音，点击**×**即可结束对话。如果它还在使用你的ChatGPT套餐查找信息时你就结束对话，答案会以文字形式出现在聊天中。说再见即可自动结束。每段对话最长10分钟，最后一分钟会显示倒计时。重新开始即可继续。
 

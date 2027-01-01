@@ -4,7 +4,7 @@ area: graph
 summary: Tutte le persone con cui sei in contatto, dalla più vicina: la loro pagina, il riepilogo e la cronologia, e come aggiungere, modificare, unire o eliminare qualcuno.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 20670566004d8c30
+translated: 2e73fb79d8a2d995
 ---
 Tutte le persone con cui sei in contatto, dalle più vicine in poi, in base ai tuoi messaggi e alle tue riunioni. Newsletter, ricevute e altre comunicazioni non aggiungono nessuno finché non rispondi. Le trovi sotto Mittenti nascosti, in fondo all’elenco: **Mostra come persona** ne aggiunge una. Campi, tag e importazione funzionano allo stesso modo in tutte e tre le liste, e ognuna ha i propri filtri: vedi [Il Graph](graph.md).
 
@@ -20,7 +20,7 @@ Il link in alto ti riporta al punto da cui hai aperto la pagina: **Posta in arri
 
 In alto trovi la foto, il nome, il titolo, l’organizzazione e il luogo della persona, oltre a una riga che riassume i vostri contatti ("Parlate ogni giorno · ultimo contatto ieri · prossima riunione mar 27 ott"). Il contatto recente viene indicato con formule come "proprio ora", "3 ore fa", "ieri" o "3 giorni fa"; per i contatti più lontani viene mostrata una data. Passaci sopra con il puntatore per vedere la data esatta. Più sotto:
 
-- **Contatto**: numeri di telefono e indirizzi email. Tocca un numero o un indirizzo per chiamare o scrivere, oppure **Copia**. Qui trovi anche il **Compleanno**, con l’indicazione della fonte (Google Contacts, Google Calendar, Facebook, le tue note o tu): vedi [Il Graph](graph.md#birthday).
+- **Contatto**: i numeri di telefono e gli indirizzi email. Tocca un numero per chiamare o un indirizzo per scrivere, oppure seleziona **Copia**. Se ci sono più di tre numeri di telefono, **Mostra tutto** visualizza gli altri. Qui trovi anche il **Compleanno**, con la relativa fonte (Contatti Google, Google Calendar, Facebook, le tue note o tu): vedi [Il Graph](graph.md#birthday).
 - **Con te**: il ruolo della persona per te, come contatto di Lavoro o Personale, e la tua Fleet di famiglia o Fleet di lavoro, con **Vedi in Fleet**.
 - **Network** (sotto **Con te**): se non viene trovata una Machine, **Invita su The Machine** ti permette di preparare un invito. Sul telefono, il pulsante per invitare si trova sotto lo stato.
 - **Documenti**: i file e i link che vi siete scambiati, oltre ai documenti e alle note della persona o che la riguardano, dal più recente. Vedi [Documenti](docs.md#on-people-and-projects).
@@ -139,7 +139,7 @@ La persona che aggiungi resta nell’elenco anche se non ha ancora messaggi. Il 
 
 Sul computer, se un nome lungo nell’intestazione di modifica non entra, viene troncato con i puntini di sospensione. Passaci sopra con il puntatore oppure guarda il campo **Nome** per leggerlo per intero.
 
-I campi di modifica usano tutta la larghezza della pagina. Le righe di telefono ed email lasciano spazio al pulsante di rimozione.
+I campi di modifica occupano tutta la larghezza del contenuto della pagina. **Modifica** elenca tutti i numeri di telefono presenti nella pagina della persona, indicando per ciascuno la fonte. Rimuoverne uno elimina solo quel numero; aggiungerne uno lascia invariati gli altri.
 
 In **Contatto**, il link LinkedIn mostra il nome pubblico, se disponibile. Altrimenti è indicato come **Profilo LinkedIn**. Entrambi aprono il profilo salvato.
 

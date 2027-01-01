@@ -5,7 +5,7 @@ summary: Welk AI-model je antwoorden geeft, hoeveel denktijd het gebruikt en hoe
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 58ae9ce2b02f6250
+translated: b46207be5546003d
 ---
 **Instellingen**, **Model** laat zien welke AI-modellen je werk doen en hoe je bent ingelogd, bijvoorbeeld met ChatGPT. Bij elk model staat waarvoor het wordt gebruikt: **Lezen en to-do's**, **Concepten** of **Lezen, to-do's en concepten** als één model alles doet. Als je ChatGPT- of Claude-abonnement het gekozen model niet bevat, doet het eerstvolgende kleinere model van je abonnement het werk. Daarbij staat welk model dat is.
 
@@ -73,7 +73,9 @@ Je vraag en de berichten die nodig zijn om die te beantwoorden, gaan naar OpenAI
 
 Inloggen gebeurt op de eigen pagina van ChatGPT. In de app van The Machine, op je telefoon of computer, en op de computer waarop je Machine draait, ben je daarna automatisch ingelogd.
 
-Gebruik je een andere browser? Tik op **Openen in de app van The Machine** en log daar in. Staat de app niet op dit apparaat? Kies **In plaats daarvan een adres plakken**. Nadat je akkoord bent gegaan, verschijnt er een pagina die niet vanzelf opent. Kopieer het adres en plak het in het venster dat erop wacht. Heb je dat venster gesloten? Met **Tonen** onder **Instellingen**, **Model** open je het weer.
+Open in een andere browser **Openen in de app van The Machine** en log daar in. Zonder de app log je meteen daar in. Nadat je akkoord bent gegaan, verschijnt er een pagina die niet vanzelf opent. Kopieer het adres en plak het binnen 30 minuten in het venster dat erop wacht. Duurt het langer? Log dan opnieuw in voor een nieuwe link. Opent de app niet, dan toont het venster deze stappen vanzelf.
+
+Venster gesloten? Met **Tonen** onder **Instellingen**, **Model** open je het weer.
 
 Je login wordt alleen bewaard op de computer of server waarop je Machine draait. Nergens anders. Als je eenmaal bent ingelogd, kun je het op elk apparaat zien en uitloggen.
 
