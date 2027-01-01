@@ -15,7 +15,7 @@ def load(store, config, base, many=False):
     from machine.sending import calendar_writes
     from machine.store import findings
     config['consequences'] = True
-    findings.CHANGES_A_DAY = 9  # all three at once, where a Machine shows two a day
+    findings.CHANGES_A_DAY = findings.CHANGES_OPEN = 9  # all at once, where a Machine shows two a day and four open
     app = types.SimpleNamespace(store=store, config=config)
     day = lambda n: (base + dt.timedelta(days=n)).astimezone().date()
     said = lambda n: f'{day(n):%A}'

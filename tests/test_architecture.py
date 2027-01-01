@@ -454,12 +454,14 @@ OTHER_WRITERS = {
     'fleet_rules': {'machine/fleet/requests.py'},
     'graph_edits': {'machine/stamps.py', 'machine/graph/publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
     'graph_events': {'evals/job-moves/run.py',  # its made-up people
+                     'evals/what-follows/run.py',  # the eval's made-up Machine: the project its messages are about
                      'machine/graph/publish.py',  # a build's publish, as the changes only (machine/graph/core.py is at its line budget)
                      'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: which messages are whose
     'graph_imports': {'machine/people/crm_import.py'},
     'graph_links': {'machine/graph/publish.py', 'machine/graph/show.py', 'machine/projects/split.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up members and projects; graph_show: an edit on its page before the next build (machine/graph/core.py is at its line budget); project_split: a person taken off a project it splits up
     'graph_names': {'machine/people/crm.py', 'machine/people/crm_import.py'},
     'graph_nodes': {'evals/job-moves/run.py',  # its made-up people
+                    'evals/what-follows/run.py',  # the eval's made-up Machine: the project its messages are about
                     'machine/people/crm.py', 'machine/people/crm_fields.py', 'machine/graph/publish.py', 'machine/graph/show.py',
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
                     'evals/learning-older/run.py',  # the eval's made-up Machine: the people its owner knows
@@ -508,6 +510,7 @@ OTHER_WRITERS = {
     'project_people': {'machine/projects/split.py'},  # Split up moves people between projects (machine/graph/core.py is at its line budget)
     'projects': {'machine/people/crm.py', 'machine/people/crm_import.py', 'machine/people/follow_ups.py', 'machine/graph/board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (machine/graph/core.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
     'promises': {'machine/graph/core.py', 'machine/app/mail.py', 'machine/app/promise_checks.py', 'sandbox/load.py',
+                 'evals/what-follows/run.py',  # the eval's made-up Machine: what its owner promised before something changed
                  'evals/priority/run.py'},  # the eval's made-up promise of the owner's on an item (its set has no reply to record one from)
     'push_subscriptions': {'machine/app/notifications.py', 'machine/delivery/push.py', 'machine/export/hold.py'},
     'recap_items': {'machine/app/recap.py'},

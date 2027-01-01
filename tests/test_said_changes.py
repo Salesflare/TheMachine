@@ -3,6 +3,7 @@ stand-in, everything is made up, nothing is sent."""
 import json
 import re
 import unittest
+from unittest import mock
 
 import test_consequence_step as base
 from machine.routines import consequence_look, consequences, said_changes
@@ -107,6 +108,25 @@ class Said(base.Setup):
         with self.store.connect() as db:
             kept = findings.state(db, 'consequences', 'said')
         self.assertNotIn('export', kept.casefold())
+
+    def test_a_document_with_the_old_date_gets_a_line_and_a_team_mate_who_talks_about_it_none(self):
+        self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
+        page = self.on(self.mail('2027-02-02T09:00:00+00:00', 'Plan for the CSV export', 'Live on February 26.', 'work'), '2027-02-02T09:00:00+00:00')
+        with self.store.connect() as db:
+            db.execute("UPDATE events SET kind='docs.page' WHERE id=?", (page,))
+        self.on(self.mail('2027-02-03T09:00:00+00:00', 'Work', 'I build the CSV export.', 'work', **{'from': 'Kim <kim@harbor.example>'}), '2027-02-03T09:00:00+00:00')
+        self.slips()
+        self.assertEqual([(r['what'], r['why'], r['id'] == page) for r in self.turned()['rows']], [('told', 'promised', False), ('doc', 'old_value', True)])
+
+    def test_without_a_small_model_nothing_is_read(self):
+        self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
+        self.slips()
+        self.app.finding_model = None
+        with pinned(AFTER), mock.patch('machine.app.consequences.models.small_model', return_value=None):
+            self.app.consequences_next()
+            self.assertEqual(self.app.consequences_read(self.app._consequences_unread), 0)
+        with self.store.connect() as db:
+            self.assertIsNone(findings.state(db, 'consequences', 'reading'))
 
     def test_an_edited_or_deleted_message_says_nothing_any_more(self):
         self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))

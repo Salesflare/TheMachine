@@ -46,7 +46,7 @@ LOOSE = 6                            # private messages that only name the day o
 AROUND = dt.timedelta(days=3)        # of a promise or a to-do to the old date
 MESSAGES = kinds.of(family=kinds.MAIL) + kinds.of(family=kinds.CHAT)
 STARTS = {'booking': 0, 'event': 1, 'promise': 2, 'todo': 3, 'told': 4, 'doc': 5}
-DOCS = ('docs.page', 'notion.page', 'obsidian.note')
+DOCS = kinds.of(flag='notes')
 AHEAD = dt.timedelta(days=120)       # an announcement in the calendar this far ahead may still be about a release that moved
 
 
