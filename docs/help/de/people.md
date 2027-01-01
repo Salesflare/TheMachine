@@ -4,7 +4,7 @@ area: graph
 summary: Alle, mit denen du Kontakt hast: ihre Seite, Zusammenfassung und ihr Verlauf sowie das Hinzufügen, Bearbeiten, Zusammenführen und Löschen von Personen.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 20670566004d8c30
+translated: 2e73fb79d8a2d995
 ---
 Alle, mit denen du Kontakt hast, nach Nähe sortiert, aus deinen Nachrichten und Besprechungen. Newsletter, Belege und andere Mailings fügen niemanden hinzu, bis du antwortest. Sie stehen unter „Ausgeblendete Absender“ unter der Liste: Über **Als Person anzeigen** kannst du jemanden hinzufügen. Felder, Tags und Import funktionieren in allen drei Listen gleich. Jede Liste hat eigene Filter: siehe [Der Graph](graph.md).
 
@@ -20,7 +20,7 @@ Der Link oben führt zurück dorthin, wo du die Seite geöffnet hast: **Posteing
 
 Oben stehen Foto, Name, Titel, Organisation und Ort sowie eine Zeile dazu, wie ihr in Kontakt seid („Täglicher Austausch · zuletzt gestern · nächstes Treffen Di., 27. Okt.“). Der letzte Kontakt wird als „gerade eben“, „vor 3 Stunden“, „gestern“ oder „vor 3 Tagen“ angezeigt. Liegt der Kontakt länger zurück, erscheint ein Datum. Zeige darauf, um das genaue Datum zu sehen. Darunter findest du:
 
-- **Kontakt**: Telefonnummern und E-Mail-Adressen. Tippe auf eine Nummer, um anzurufen, oder auf eine Adresse, um zu schreiben. Mit **Kopieren** kannst du sie kopieren. Hier steht auch der **Geburtstag**, mit der Quelle (Google Kontakte, Google Kalender, Facebook, deine Notizen oder du selbst): siehe [Der Graph](graph.md#birthday).
+- **Kontakt**: Telefonnummern und E-Mail-Adressen. Tippe auf eine davon, um anzurufen oder eine Nachricht zu schreiben, oder wähle **Kopieren**. Bei mehr als drei Telefonnummern kannst du über **Alle anzeigen** die übrigen einblenden. Auch der **Geburtstag** wird hier angezeigt, zusammen mit seiner Quelle (Google Kontakte, Google Kalender, Facebook, deine Notizen oder von dir): siehe [Der Graph](graph.md#birthday).
 - **Mit dir**: welche Rolle die Person für dich hat, ob sie ein Arbeits- oder Privatkontakt ist und zu welcher Family oder Fleet sie gehört, mit **In Fleet ansehen**.
 - **Network** (unter **Mit dir**): Wenn keine Machine gefunden wird, kannst du über **Zu The Machine einladen** einen Einladungsentwurf erstellen. Auf dem Handy steht die Einladen-Schaltfläche unter dem Status.
 - **Dokumente**: Dateien und Links, die ihr euch geschickt habt, sowie Dokumente und Notizen, die der Person gehören oder sie betreffen, neueste zuerst. Siehe [Dokumente](docs.md#on-people-and-projects).
@@ -139,7 +139,7 @@ Eine Person, die du hinzufügst, bleibt erhalten, auch wenn es noch keine Nachri
 
 Auf einem Computer wird ein langer Name im Bearbeitungskopf mit Auslassungspunkten gekürzt. Zeige darauf oder prüfe das Feld **Name**, um den vollständigen Namen zu sehen.
 
-Die Bearbeitungsfelder nutzen die gesamte Breite des Seiteninhalts. Bei den Zeilen für Telefonnummern und E-Mail-Adressen bleibt Platz für eine Entfernen-Schaltfläche.
+Die Felder im Bearbeitungsmodus nutzen die gesamte Breite des Seiteninhalts. Unter **Bearbeiten** werden alle Telefonnummern auf der Seite angezeigt, jeweils mit ihrer Quelle. Wenn du eine entfernst, wird nur diese entfernt. Wenn du eine hinzufügst, bleiben die anderen unverändert.
 
 Unter **Kontakt** wird, falls verfügbar, der öffentliche LinkedIn-Name angezeigt. Andernfalls steht dort **LinkedIn-Profil**. Beide öffnen das gespeicherte Profil.
 

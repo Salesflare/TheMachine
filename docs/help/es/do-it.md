@@ -5,7 +5,7 @@ summary: Hazlo prepara el trabajo. No se envía, paga ni cambia nada hasta que a
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: 5f2025094684ae8a
+translated: f0e9ce0406ead846
 ---
 ## Qué hace Hazlo
 
@@ -75,7 +75,7 @@ Puede enviar un correo, un mensaje directo de Slack o un mensaje de WhatsApp, Te
 - ¿Se ha atascado porque ha fallado la propia ejecución? Después de actualizarse, tu Machine vuelve a intentar esa tarea una vez por su cuenta.
 - Si una ejecución falla, lo intenta de nuevo por su cuenta como máximo dos veces. Después, espera a que ocurra algo nuevo, como un mensaje nuevo o algo que escribas en su chat, o a que pulses **Reintentar**.
 - Si el servicio de IA está saturado o deja de responder por un momento, la tarea te lo indica y continúa con una alternativa que hayas configurado. Si no hay ninguna, vuelve a intentarlo en unos segundos y, después, a intervalos cada vez más largos durante un máximo de seis horas, sin usar sus reintentos habituales. Si aún no puede continuar, pulsa **Reintentar**.
-- Mientras prepara el trabajo, la tarea muestra en una frase sencilla qué está haciendo tu Machine, como «Leyendo el correo», «Leyendo el PDF», «Pensando» o «Redactando el borrador». El robot que aparece a su lado hace lo mismo: lee, escribe o piensa. Se queda quieto si tu dispositivo tiene activada la opción de reducir el movimiento. Los pasos detallados aparecen en el chat de la tarea.
+- Mientras prepara la tarea, indica en una línea sencilla qué está haciendo tu Machine, por ejemplo: «Leyendo el correo», «Leyendo el PDF», «Razonando» o «Redactando el borrador». El robot que aparece a su lado hace lo mismo: lee, escribe o piensa. Cuando necesita algo de ti, se queda junto a la pregunta con un signo de exclamación. Si algo no funciona, aparece con cara de pena junto al motivo. Se queda quieto si tu dispositivo tiene activada la opción de reducir el movimiento. Los pasos detallados siguen en el chat de la tarea.
 - Cuando redacta un mensaje, verás cómo crece el borrador, tanto en la tarea como en su chat. Los botones para enviarlo aparecen cuando lo ha revisado y guardado. El texto final puede diferir un poco de lo que viste.
 - Una tarea marcada como **Preparando…** empieza en unos segundos. Si tiene que esperar, explica el motivo y más o menos cuándo empezará, por ejemplo, «Empezará cuando termine la tarea actual».
 - Tu Machine mantiene listas las tareas que pueden empezar y tienen mayor prioridad en **Para ti**, siempre que el uso lo permita. Cuando abres el panel, prepara más borradores siguiendo el orden de la lista. Los borradores esperan mientras usas **Hazlo** o pides algo en el chat de una tarea. No se envía nada sin tu aprobación.

@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: bb5e35784aa3b44d
+translated: 077f55a8fc4e364a
 ---
 La app complementaria para Wear OS viene incluida con [The Machine para Android](mobile-app.md) en Google Play (Wear OS 4 y versiones posteriores). Funciona con la sesión iniciada que ya tienes en tu teléfono Android emparejado. No hace falta emparejar ni iniciar sesión por separado en el reloj.
 
@@ -41,6 +41,8 @@ El reloj reconoce estas preguntas en su propio idioma. Toca una tarea de la resp
 
 Toca **Hablar** en la pantalla principal o en el mosaico **Hablar**, o haz otra pregunta al asistente manteniendo pulsado el botón, para iniciar la misma conversación por voz que en [Chat](main-chat.md#talk-with-it).
 
+Las últimas líneas del chat aparecen con un estilo más discreto, también lo que escribiste en la app, Slack o Telegram: gira la corona para leerlas. Se leen al iniciar **Hablar**, así que lo que llegue por otro sitio durante una conversación por voz aparecerá la próxima vez. Cuando termina **Hablar**, las palabras siguen ahí hasta que cierres la conversación. Una conversación por voz sobre una tarea empieza sin ellas.
+
 Va recorriendo **Para ti** tarea por tarea, lee y edita borradores, pospone tareas, las marca como hechas, añade tareas, busca personas, proyectos, reuniones y promesas, recuerda conversaciones anteriores y admite las órdenes «hazlo» y «notifica un error». Consulta [Hablar en directo](talk-live.md#on-your-watch).
 
 Si otra app abre The Machine, la conversación queda a la espera de que pulses **Hablar**.
@@ -48,6 +50,8 @@ Si otra app abre The Machine, la conversación queda a la espera de que pulses *
 Abre cualquier tarea en el reloj y pulsa **Hablar** para hablar solo de esa tarea (hasta 10 minutos; la conversación por voz general dura hasta 30 minutos, con una cuenta atrás durante el último minuto).
 
 El audio usa el micrófono y el altavoz del reloj o, si hay auriculares Bluetooth conectados, esos auriculares. Se transmite a través del teléfono Android emparejado. Habla para interrumpir. El micrófono del reloj solo está activo cuando la conversación está **En marcha** y no está silenciado, y el audio nunca se guarda. La actividad en curso mantiene la conversación activa aunque la pantalla esté apagada. Di adiós para terminarla.
+
+El robot indica de quién es el turno: escucha mientras hablas, habla cuando responde The Machine y lee mientras busca algo.
 
 Si se interrumpe por un momento la conexión con el móvil o el servicio de voz termina la llamada, el reloj muestra **Reconectando…** y reanuda la misma conversación por voz. Si al terminar la llamada había un borrador pendiente de tu visto bueno, se abre en el reloj con el botón **Enviar**. Si ya tienes abierta la conversación por voz en el ordenador, el reloj te ofrece **Terminarlo y empezar aquí**.
 

@@ -5,7 +5,7 @@ summary: Qual modelo de IA responde por você, quanto ele raciocina e quanto dos
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 58ae9ce2b02f6250
+translated: b46207be5546003d
 ---
 Em **Configurações**, **Modelo** mostra quais modelos de IA fazem o seu trabalho e como você entrou na conta, por exemplo, com o ChatGPT. A linha de cada modelo informa para que ele é usado: **Leitura e tarefas**, **Rascunhos** ou **Leitura, tarefas e rascunhos**, quando um só modelo faz tudo. Se o modelo escolhido não estiver incluído no seu plano do ChatGPT ou Claude, o próximo modelo mais simples disponível no seu plano faz o trabalho, e a linha informa qual é.
 
@@ -73,7 +73,9 @@ Sua pergunta e as mensagens necessárias para respondê-la são enviadas à Open
 
 A entrada na conta acontece na própria página do ChatGPT. No app da The Machine, no celular ou computador, e no computador em que sua Machine funciona, você volta com a sessão iniciada automaticamente.
 
-Em outro navegador, toque em **Abrir no app da The Machine** e entre por lá. Não tem o app neste dispositivo? **Colar um endereço**: depois que você confirmar, será exibida uma página que não abre. Copie o endereço e cole na janela que está aguardando. Fechou a janela? **Mostrar**, em **Configurações**, **Modelo**, abre novamente.
+Em outro navegador, clique em **Abrir no app da The Machine** e entre por lá. Sem o app, entre ali mesmo: depois de confirmar, aparece uma página que não abre. Copie o endereço dela e cole na janela que está aguardando, em até 30 minutos. Depois disso, entre novamente para receber um novo link. Se o app não abrir, a própria janela mostra estas etapas.
+
+Fechou a janela? **Mostrar**, em **Configurações**, **Modelo**, abre ela de novo.
 
 O acesso fica salvo somente no computador ou servidor em que sua Machine funciona. Depois que você entrar, poderá ver esse acesso e sair da conta em qualquer dispositivo.
 

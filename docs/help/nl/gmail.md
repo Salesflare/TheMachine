@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: 473390dd6407e16a
+translated: 4cde9009485b2e34
 ---
 ## Wat er wordt gelezen
 
@@ -63,7 +63,7 @@ Liever niet koppelen? Gebruik je eigen Google OAuth-client: open daar **Je eigen
 
 In de app van The Machine op je telefoon of computer, en in een browser op de computer waarop je Machine draait, gaat de installatie vanzelf verder zodra je toegang hebt gegeven.
 
-Druk in een andere browser op **Openen in de app van The Machine**. De installatie gaat daar verder en de pagina die je hebt achtergelaten wordt vanzelf bijgewerkt. Staat de app niet op dit apparaat? Druk op **Download de app** of **In plaats daarvan een adres plakken**. Geef toegang en kopieer daarna het adres van de pagina die niet opent. Plak dat in het dashboard.
+Open je dit in een andere browser, druk dan op **Openen in de app van The Machine**. De installatie gaat daar verder en de pagina die je had geopend, gaat automatisch mee. Zonder de app doe je dit meteen daar: geef toegang, kopieer daarna het adres van de pagina die niet wordt geopend en plak het in het dashboard. Als de app niet wordt geopend, toont de pagina deze stappen vanzelf.
 
 Heb je de Google-pagina gesloten of ben je pas later teruggekomen? De installatie staat nog open: druk op **Google opnieuw openen**.
 

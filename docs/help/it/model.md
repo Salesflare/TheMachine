@@ -5,7 +5,7 @@ summary: Quale modello di IA ti risponde, quanto ragiona e quanto ha consumato d
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 58ae9ce2b02f6250
+translated: b46207be5546003d
 ---
 In **Impostazioni**, **Modello** vedi quali modelli di IA svolgono il tuo lavoro e come hai effettuato l’accesso, per esempio con ChatGPT. La riga di ogni modello indica a cosa serve: **Lettura e attività**, **Bozze** oppure **Lettura, attività e bozze** se un modello fa tutto. Se il tuo piano ChatGPT o Claude non include il modello scelto, il lavoro viene svolto dal modello successivo più piccolo incluso nel piano. La riga indica quale.
 
@@ -73,7 +73,9 @@ La tua domanda e i messaggi necessari per rispondere vengono inviati a OpenAI. Q
 
 L’accesso avviene sulla pagina di ChatGPT. Nell’app di The Machine, sul telefono o sul computer, e sul computer su cui gira la tua Machine, l’accesso viene ripristinato automaticamente.
 
-In un altro browser, premi **Apri nell’app di The Machine** e accedi lì. Non hai l’app su questo dispositivo? Premi **Incolla un indirizzo invece**: dopo aver confermato, viene mostrata una pagina che non si apre. Copia il suo indirizzo e incollalo nella finestra in attesa. L’hai chiusa? **Mostra**, in **Impostazioni**, **Modello**, la riapre.
+In un altro browser, premi **Apri nell’app di The Machine** e accedi da lì. Se non hai l’app, accedi direttamente da quel browser: dopo aver dato conferma, compare una pagina che non si apre. Copia l’indirizzo e incollalo nella finestra in attesa, entro 30 minuti. Se aspetti più a lungo, accedi di nuovo per ricevere un nuovo link. Se l’app non si apre, la finestra mostra da sola questi passaggi.
+
+Hai chiuso la finestra? **Mostra**, sotto **Impostazioni**, **Modello**, la riapre.
 
 L’accesso viene conservato solo sul computer o sul server su cui gira la tua Machine, in nessun altro posto. Una volta effettuato l’accesso, puoi vederlo e uscire da qualsiasi dispositivo.
 

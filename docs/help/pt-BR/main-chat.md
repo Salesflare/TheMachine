@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Um chat contínuo com The Machine para perguntar qualquer coisa ou delegar trabalho em todas as suas tarefas.
 covers: main-chat
-code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: d971b70aaf322cbd
+translated: 06af53843e1973e8
 ---
 ## Abrir
 
@@ -16,12 +16,21 @@ Selecione **Chat** no menu. Ele abre de onde você parou, no celular e no comput
 Digite ou toque no microfone e fale. Você pode adicionar fotos e arquivos: veja [Adicionar arquivos](card-chat.md#add-files). Uma foto enviada durante uma conversa por voz ao vivo recebe uma resposta por escrito, e a conversa continua.
 
 - “O que devo fazer agora?” ou “Quem ainda está esperando por mim?”: a resposta leva em conta suas tarefas, mensagens e agenda.
+- “Quando é a inspeção da caldeira?” também encontra tarefas, negócios no CRM, comentários em documentos e eventos da sua agenda. “O que a Kim me escreveu no Teams?” busca no Teams. O iMessage funciona da mesma forma.
 - “Adie até sexta-feira” ou “marque a segunda como feita”: a ação acontece na hora, com **Desfazer** logo abaixo.
 - “Escreva para Sam que sexta-feira está ótimo”: isso vira uma tarefa, e The Machine começa a trabalhar nela. O resultado aparece no chat.
 
 Enquanto prepara uma resposta, você vê o que ela está fazendo, como “Conferindo suas tarefas” ou “Lendo 14 mensagens”, e há quanto tempo está trabalhando nisso.
 
+Envie só um emoji, como ❤️, 😂 ou 🎉, e a assistente responde com uma figurinha. Quando ela está aguardando uma resposta ou um rascunho fica pronto, seu emoji vale como resposta, como se você tivesse escrito por extenso.
+
 Ela se lembra do que você disse antes, então é só continuar. Quando duas tarefas podem ser o que você quer dizer, ela pergunta qual delas.
+
+## Reagir com emoji
+
+O recurso está disponível para algumas pessoas durante os testes. Clique em uma mensagem da The Machine ou toque nela no celular e escolha um emoji. Escolha o mesmo emoji de novo para removê-lo. Se a mensagem fizer uma pergunta, sua reação vale como resposta uma única vez. Se você mudar a reação depois, isso não desfaz nada. A reação não envia uma mensagem.
+
+A The Machine também reage às suas mensagens, às vezes em vez de responder por escrito, como com um coração quando você agradece. Isso não acontece durante a conversa por voz.
 
 ## Conversar por voz
 
@@ -53,5 +62,6 @@ O chat da tarefa mostra uma linha curta, como “Resumido, como você pediu no c
 
 Seu chat fica salvo até você excluí-lo. Ele é armazenado com criptografia na sua Machine e faz parte de uma [exportação](knowledge-export.md).
 
-- Para excluir uma mensagem, passe o cursor sobre ela ou toque nela e depois toque em **Excluir**. Isso também vale para o que você disse em voz alta.
-- Para excluir tudo, toque em **Excluir este chat** ao lado do chat. As alterações nas tarefas continuam, assim como as mensagens no próprio Telegram e Slack.
+- Para copiar uma mensagem, toque ou clique nela e depois pressione **Copiar**.
+- Para excluir uma mensagem, toque ou clique nela e depois pressione **Excluir**. Isso também vale para o que você disse em voz alta.
+- Para excluir tudo, pressione **Excluir este chat** na parte de cima do chat. O que mudou nas suas tarefas continua salvo, assim como as próprias mensagens no Telegram e no Slack.
