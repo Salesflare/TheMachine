@@ -86,8 +86,9 @@ def year(cases, rng):
         most = {'wa': 60, 'sl': 60, 'li': 8}[account]
         for _ in range(rng.randint(3, most)):  # a few lines, days or weeks apart
             mine = rng.random() < 0.5
+            began = when(day)
             for k, line in enumerate(rng.choice(CHAT)):
-                at = when(day) + dt.timedelta(minutes=10 * k)
+                at = began + dt.timedelta(minutes=10 * k)
                 text = said(rng, line)
                 if account == 'wa':
                     add(account, 'whatsapp.message', at, '', text, {'chat_id': f'3248{n:07}@s.whatsapp.net', 'chat_name': name, 'from': cases.OWNER if mine else name, 'sender_name': name, 'from_me': mine})

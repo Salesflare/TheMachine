@@ -176,6 +176,7 @@ class Answers(Base):
         with self.store.connect() as db:
             talks = [[(dict(e), json.loads(e['metadata']))] for e in db.execute('SELECT * FROM events ORDER BY id')]
         news = talks.pop()[0]
+        news[1]['from'] = 'Ann <ann@other.example>'
         one, old = (t[0][0]['id'] for t in talks)
         said = lambda **a: json.dumps({'C1': {'reason': 'asked', 'message': f'E{one}', 'quote': 'Could you send the contract?', 'due': '2026-09-09', 'value': 2, **a}})  # noqa: E731
         good = look_further.answers('Sure: ' + said(), talks, TODAY)

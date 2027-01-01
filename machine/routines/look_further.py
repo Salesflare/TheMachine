@@ -320,6 +320,11 @@ def _meant(quote, text):
     return quoted_in(best, text) if same and re.findall(r'\d+', best) == re.findall(r'\d+', quote) else None
 
 
+def _with(event, meta, mine):
+    """Who a message is with: addresses and names."""
+    return {x.casefold() for pair in addresses(meta.get('to' if mine else 'from')) for x in pair if x} | ({str(meta.get('chat_name') or meta.get('sender_name') or '').casefold()} - {''})
+
+
 def _translated(quote, text):
     """A short message's own words, where the small model put them in another language. Its numbers have to be there."""
     numbers = set(re.findall(r'\d+', quote)) if isinstance(quote, str) and quote.strip() else {None}
@@ -344,8 +349,12 @@ def answers(said, conversations, today, groups=(), mine=lambda e: True, leads=No
         e = all_there.get(str(a.get('message')).strip().upper())
         if n in groups and (a['reason'] != 'promised' or e is not rows[-1][0]):
             continue
-        if not e or a['reason'] != 'changed' and not any(o is e for o, _ in rows):
-            continue  # about something beside it, which gets its own turn
+        if not e:
+            continue
+        if a['reason'] != 'changed' and not any(o is e for o, _ in rows):
+            there = next(m for o, m in beside[n] if o is e)
+            if not any(_with(o, m, mine(o)) & _with(e, there, mine(e)) for o, m in rows):
+                continue  # about something beside it, with somebody else: that gets its own turn
         quote = quoted_in(a.get('quote'), all_of(e)) or _meant(a.get('quote'), all_of(e)) or _translated(a.get('quote'), all_of(e))
         if not quote:
             continue

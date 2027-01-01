@@ -144,7 +144,7 @@ class Machine:
         import machine.main as main
         from machine import steps_apart
         from machine.graph import core as graph, doubles
-        from machine.store import first_look, graph_history, history
+        from machine.store import findings, first_look, graph_history, history
         self.cases, self.accounts = cases, accounts(cases)
         timeutil.pin(NOW)
         store = self.store = main.Store(path)
@@ -182,6 +182,7 @@ class Machine:
         app.store, app.fleet = store, None
         app.config = {'accounts': self.accounts, 'owner_name': cases.OWNER, 'openclaw_config': '/nowhere'}
         store.config = app.config
+        findings._purse = lambda config: None  # this config names no model, and an unknown one counts as the dearest: what it really costs is counted by Asked
         app.look_further_waits, app.background_pause = lambda: False, lambda **_: None
 
         def finder(of, name, *given):  # its child process is no matter of this eval, and the fence lets none start
@@ -198,7 +199,7 @@ class Machine:
             word = self.app.look_further_step()
             still = 0 if word else still + 1
             did[word or 'nothing'] += 1
-            at += dt.timedelta(minutes=30)
+            at += dt.timedelta(minutes=10)  # as finding_steps.py
         timeutil.pin(None)
         return did
 

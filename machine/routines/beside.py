@@ -16,7 +16,8 @@ KINDS = (*NEWER_KINDS, 'intercom.conversation')
 DAYS = 60                # before the conversation's first message; after it, everything
 PEOPLE, WORDS = 3, 3     # conversations of each of the two
 TERMS, HITS, COMMON = 12, 60, 150  # a word in more messages than that tells nothing
-RARE = 12                # and one in so few tells much by itself
+RARE = 12                # and one in so few tells twice as much
+ENOUGH = 3               # to stand beside it: a rare word and another, or the same day
 FIELDS = 'id,account_id,kind,occurred_at,title,body,metadata,side'
 NUMBER = re.compile(r'\b\d[\d.,-]{2,}\d\b|[€$£]\s?\d+|\b\d{2,}\s?(?:€|euros?|EUR|USD)\b')
 NAMED = re.compile(r'(?<![.!?:\n]\s)(?<!^)\b[^\W\d_a-z][^\W\d_]{3,}', re.M)  # a name inside a sentence
@@ -78,8 +79,8 @@ def find(db, area, events, text_of):
             if e['id'] in ids or at in own or at in out or m.get('list_unsubscribe') or m.get('list_id'):
                 continue
             there_too = _shared(words, _told(text_of(e))[0])
-            score = len(there_too) + bool(days & opportunities.dates_in(text_of(e)))
-            if score >= enough - any(words[w] <= RARE for w in there_too) and (at not in there or score > there[at][0]):
+            score = sum(2 if words[w] <= RARE else 1 for w in there_too) + bool(days & opportunities.dates_in(text_of(e)))
+            if score >= enough and (at not in there or score > there[at][0]):
                 there[at] = (score, dict(e), m)
         for at in sorted(there, key=lambda k: (-there[k][0], -there[k][1]['id']))[:most]:
             out[at] = there[at][1:]
@@ -88,5 +89,5 @@ def find(db, area, events, text_of):
         people = sorted({*people, *(r[0] for r in db.execute(SAME_NAME, (json.dumps(people),)))})  # the same full name on another channel
         take(db.execute(WITH_THEM, {**given, 'people': json.dumps(people)}).fetchall(), PEOPLE, 0)
     if query:
-        take(db.execute(ABOUT, {**given, 'match': query, 'most': HITS}).fetchall(), WORDS, 3)
+        take(db.execute(ABOUT, {**given, 'match': query, 'most': HITS}).fetchall(), WORDS, ENOUGH)
     return sorted(out.values(), key=lambda x: (x[0]['occurred_at'], x[0]['id']))
