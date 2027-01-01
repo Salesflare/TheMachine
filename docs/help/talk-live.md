@@ -3,7 +3,7 @@ title: Talk live
 area: cards
 summary: A spoken conversation with The Machine about a to-do, with OpenAI's voice. It works in the to-do's chat, and sends a draft only after you say yes to it.
 covers: talk-live
-code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
+code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
 ---
@@ -65,7 +65,7 @@ To send a draft, say so. The Machine reads it out (who it goes to, with every Cc
 - Events and issues go by voice with the newest voice. An event somewhere with its own time zone waits on the screen. Any other is said in your time.
 - For an event or an issue, it asks one full question: what, when, where, the note and who. If it asks that in other words, it asks once more. Then it says "Please approve this one on the screen" and opens it there.
 - Say "send all the ready ones" and it names everyone in one question. One yes sends them all.
-- After a yes, Talk shows **Undo** with a countdown. Tap it, or say "undo" or "wait". It says "Canceled" once that is certain, or that it was too late.
+- After a yes, Talk shows **Undo** with a countdown. Tap it, or say "undo", "wait" or "please don't send it". In doubt, it cancels. It says "Canceled" once that is certain, or that it was too late.
 - If the call ends before Talk knows whether something went out, it says so. The to-do shows it.
 - Once sent, Talk says "Sent." and the to-do shows **Sent to** that person with the time. If it failed, Talk says why. Ask "is it sent?" any time: it checks, never guesses.
 
@@ -97,6 +97,15 @@ On your own computer, your Machine needs one of these:
 
 **Settings**, **General**, **Voice input** shows whether Talk live is ready. Without OpenAI, the wave doesn't show. After a restart or a new sign-in it can take a minute or two to come back. Your audio goes from your browser straight to OpenAI, or to Microsoft Azure for the included minutes.
 
+## Talk on your ChatGPT plan
+
+New, and not on every Machine yet. On your own computer, the voice in [Chat](main-chat.md#talk-with-it) can run on the plan you have, through OpenAI's Codex, with nothing to pay per minute.
+
+1. Tap the wave. The first time, press **Download** (about 100 MB).
+2. Press **Start talking**, or **Open ChatGPT** if Codex isn't signed in there yet.
+
+It speaks as **Cedar** or Marin, and takes a few seconds longer to answer than with an OpenAI key. When the plan has nothing left for talking, it says so, and typing keeps working.
+
 ## When it doesn't work
 
 - **The microphone is blocked**: allow the microphone for this site in your browser's settings.
@@ -105,5 +114,6 @@ On your own computer, your Machine needs one of these:
 - **Talk live couldn’t start**: check your ChatGPT sign-in or OpenAI key and try again.
 - **Talk took too long to start**, or the AI on your Machine **isn’t answering**: try again in a minute.
 - **Talk ended by itself**: the voice service ended the call, which it sometimes does at harmless words. Usually Talk goes on after a moment at the same to-do, and a draft it was reading waits on your screen to send. When it can’t go on, you hear two short notes, and Talk says whether anything still goes out. Start again to go on.
+- **Talking through Codex doesn’t work right now**: OpenAI may have changed something. Typing keeps working, and an update of The Machine can bring it back.
 - **Talk live lost its connection**: start again. What was said stays in the chat.
 - It says it can't make out your words: check your microphone, or type in the chat.

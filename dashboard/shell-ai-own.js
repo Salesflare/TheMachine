@@ -5,7 +5,7 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 // The Machine's own ChatGPT sign-in: ChatGPT's page comes back by itself where The Machine's app or the Machine's own computer hears it, else its address is pasted here
 // start: a first sign-in that makes ChatGPT the main AI (a hosted Machine without OpenClaw): what it means is said before the press
 // Another browser offers The Machine's app first, and the address behind a link (handApp)
-function asOwn(){const c=state.chatgpt_own||{},store=cgPastes()&&!aiSi.paste&&handApp(),bad=aiSi.bad&&html`<p role="alert">${aiSi.bad}</p>`,other=c.start?asLink('account',t('Use another AI')):'',quit=aiSi.setup?'':asLink('close',t('Not now'));  // back to the choice on their account
+function asOwn(){const c=state.chatgpt_own||{},store=cgPastes()&&!aiSi.paste&&handApp(),bad=aiSi.bad&&html`<p role="alert">${aiSi.bad}</p>`,other=c.start?asLink(aiSi.setup?'account':'choose',t('Use another AI')):'',quit=aiSi.setup?'':asLink('close',t('Not now'));  // back to the choice on their account
  // Signed in is not in use yet: the Machine asks the plan a short question first (taking), and says why when it stays as it was
  if(c.signed_in&&c.plan&&!c.waiting&&c.start)return c.taking?asWait(t('Trying it with a short question. This can take a minute.')):html`${c.not_taken?html`<p role="alert">${t(c.not_taken)}</p><p>${t('Try again, or use another AI.')}</p>`:html`<p>${cgWhy(c)[1]}</p>`}${asGo('plan',c.not_taken?t('Try again'):t('Use ChatGPT'))}<div class="as-more">${other}${quit}</div>`;
  if(aiSi.setup&&asuWorks(c))return asuDone();

@@ -17,6 +17,8 @@ import urllib.error
 import urllib.request
 
 import chat_model
+from machine import chatgpt_plan
+from machine.credentials import own_chatgpt
 from machine.models import claude_print
 from machine.help import chat as help_chat
 from machine.models import direct as model_direct
@@ -200,6 +202,45 @@ def ask_key(config, ref, opener=None):
         return None if error.code >= 500 else (False, f'HTTP {error.code}: {words}')
     except (OSError, ValueError):
         return None
+
+
+def ask_plan(config, ref, opener=None):
+    """(ok, the reason) of one short question that only the owner's ChatGPT plan can answer: their sign-in to this app, else the one
+    OpenClaw keeps, named in the question so that OpenClaw takes no key for it."""
+    model = str(ref).split('@', 1)[0].partition('/')[2]
+    if own_chatgpt.status(config).get('signed_in'):
+        try:
+            return bool(chatgpt_plan.run(config, model_fallback.PROMPT, f'openai/{model}', timeout=model_fallback.TIMEOUT, purpose='model_check')), None
+        except chatgpt_plan.Down as down:
+            return False, chatgpt_plan.NOT_ON_PLAN if chatgpt_plan.missing(config, f'openai/{model}') else 'ChatGPT is not signed in.' if str(down) == 'signed_out' else WORDS.get(str(down), 'The provider gave no answer.')
+        except help_chat.Unavailable as error:
+            return False, 'Its usage limit is reached.' if chatgpt_plan.limited(config) else str(error)
+    profiles = ((routes.settings(config).get('auth') or {}).get('profiles') or {}).items()
+    name = next((name for name, row in profiles if isinstance(row, dict) and row.get('provider') == 'openai' and row.get('mode') == 'oauth'), None)
+    if not name or not routes.signs_in_there(config):
+        return False, 'ChatGPT is not signed in.'
+    way = routes.through_openclaw(config, model)
+    if not way:
+        return False, 'The provider gave no answer.'
+    asked = {'model': f'{model}@{name}', 'stream': True, 'input': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': model_fallback.PROMPT}]}]}
+    call = urllib.request.Request(way.base_url + '/responses', json.dumps(asked).encode(), {'Authorization': 'Bearer ' + way.key, 'Content-Type': 'application/json'})
+    try:
+        with (opener or urllib.request.build_opener(urllib.request.ProxyHandler({})).open)(call, timeout=model_fallback.TIMEOUT) as answer:
+            said = answer.read(1_000_000).decode(errors='replace')
+    except urllib.error.HTTPError as error:
+        with error:
+            return False, f'HTTP {error.code}: ' + error.read(4000).decode(errors='replace')
+    except (OSError, ValueError):
+        return False, 'The provider gave no answer.'
+    return ('response.output_text.delta' in said and 'response.failed' not in said), None if 'response.failed' not in said else said[-2000:]
+
+
+def ask_by(config, ref, by):
+    """(ok, the reason) of a short question answered by what the owner chose, their ChatGPT 'plan' or their 'key', never by the other one."""
+    chosen = {**config, 'openai_by': by}
+    if by == 'plan':
+        return ask_plan(chosen, ref)
+    return ask_key(chosen, ref) or (False, 'The provider gave no answer.')
 
 
 def check(config, model=None, ask=None):

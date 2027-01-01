@@ -330,15 +330,18 @@ TALK_ACTIONS = {
     'draft_seen',
     'talk_alive',
     'talk_ask_send',
+    'talk_codex',
     'talk_end',
     'talk_focus',
     'talk_heard',
     'talk_line',
     'talk_offer',
+    'talk_say',
     'talk_send',
     'talk_start',
     'talk_status',
     'talk_tool',
+    'talk_turn',
     'talk_undo',
 }
 OWNER_ACTIONS |= TALK_ACTIONS

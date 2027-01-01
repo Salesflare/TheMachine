@@ -50,7 +50,7 @@ said in its Slack goes with it (`main_chat.left`).
 ## Talking in it
 
 The menu's Talk is the voice of this chat (`machine/app/main_chat_voice.py`, [Talk live](talk-live.md)): the same thread, on the newer voice or the older one, whichever the
-Machine has. Without a voice, Chat has no voice button. A to-do's own Talk stays in that to-do.
+Machine has. With `voice_codex` it is [Codex's voice](talk-live.md#through-codex), and what is said is answered by this chat itself. Without a voice, Chat has no voice button. A to-do's own Talk stays in that to-do.
 
 - What both sides say is a line (`via`: `voice`), one for each turn, under an id the page has for it too, so it shows while it is said and stands there once. `talk_lines` keeps
   its own record of it: a spoken yes is judged by that alone, as before. `talk_live.lines` leaves it out of the to-do's own chat.

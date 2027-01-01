@@ -44,7 +44,7 @@ def item(found, manage_step):
     """Needs you's line for it, with the one step that helps: the AI step of the account's page, else Settings."""
     if found['why'] in WAITS:
         return {'id': 'ai-silent', 'text': LIMIT_TEXT, 'url': '#settings/model', 'action': 'Show', 'stay': True}
-    return {'id': 'ai-silent', 'text': TEXT, 'url': manage_step or '#settings/model', 'action': 'Fix it' if manage_step else 'Show', 'stay': True}
+    return {'id': 'ai-silent', 'text': TEXT, 'url': manage_step or '#settings/model', 'action': 'Fix it' if manage_step else 'Show', **({'sheet': 'pick'} if manage_step else {}), 'stay': True}
 
 
 class SilentApp:

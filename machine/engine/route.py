@@ -178,15 +178,17 @@ def secret(config, found, key):
     return environment(config, found).get(name[1] or name[2] or name[3], '') if name else '' if '$' in key or key.startswith('secretref') else key
 
 
-def stored(config, found, provider, names):
+def stored(config, found, provider, names, chosen=False):
     """The owner's key for a provider OpenClaw knows itself: from its key store, or a variable when that has nothing for it.
-    '' with a sign-in there, or with more than one key: then none is billed without the owner's choice, and OpenClaw knows which.
+    '' with a sign-in there (unless the owner chose the key: `chosen`), or with more than one key: then none is billed without the owner's choice, and OpenClaw knows which.
     In our own file (machine/engine/own_ai.py) it stands with the provider."""
     if openclaw_off.ours(config):
         return secret(config, found, (((found.get('models') or {}).get('providers') or {}).get(provider) or {}).get('apiKey'))
     named = ((found.get('auth') or {}).get('profiles') or {}).values()
     kinds = {str(p.get('mode')) for p in named if isinstance(p, dict) and p.get('provider') == provider}
     kinds |= {kind for of, kind, _ in openclaw_side.profile_routes(config) if of == provider}
+    if chosen and 'api_key' in kinds:
+        kinds = {'api_key'}
     if not kinds:
         known = environment(config, found)
         return next((known[name] for name in names if known.get(name)), '')
@@ -354,10 +356,11 @@ def way_to(config, provider=None, model=None, background=True, asked=None):
     if provider == 'ollama':  # on this computer, without settings of its own
         way, address, _ = PROVIDERS[provider]
         return Route(address, '', model, provider, AT_HOME, thinking.effort(config, provider, model, asked, way), way, sized=False)
-    own = signed_in(config, model, background, asked=asked) if provider == 'openai' else None
-    own = own or (through_openclaw(config, model, asked) if provider == 'openai' and not pinned else None)  # the route can't say which sign-in
+    by = models.openai_by(config) if provider == 'openai' else None  # what the owner chose: the other one never stands in for it
+    own = signed_in(config, model, background, asked=asked) if provider == 'openai' and by != 'key' else None
+    own = own or (through_openclaw(config, model, asked) if provider == 'openai' and by != 'key' and not pinned else None)  # the route can't say which sign-in
     way, address, names = PROVIDERS[provider]
-    key = '' if own else stored(config, found, provider, names)
+    key = '' if own or by == 'plan' else stored(config, found, provider, names, chosen=by == 'key')
     if key and provider == 'anthropic':
         model = claude_plan.there(config, model, key) or model  # another one while its account can't have it
     return own or (Route(address, key, model, provider, room(config, found, provider, model), thinking.effort(config, provider, model, asked, way), way) if key else None)

@@ -122,6 +122,9 @@ try{
   assert.equal((await sent('session.instructions.append')).at(-1).content,'Say it goes out.');
   assert.equal(actions.findLast(a=>a.action==='talk_send').args.clock,at);
   await page.waitForSelector('[data-talk-undo]');await shot('g3-sending');
+  // "Don't", wherever it stands: canceled from the words, before the voice or its backend does anything. Its own undo_send finds it done
+  const undos=()=>actions.filter(a=>a.action==='talk_undo').length;assert.equal(undos(),0);await speak('user','Oh, please don’t send it.',clock+500);await until(()=>undos()===1);
+  await until(async()=>(await sent('session.commentary.append')).some(x=>x.content.startsWith('Canceled.')));assert.equal((await work('undo_send')).canceled,1);await done();assert.equal(undos(),1);
 
   // It stops halfway without being told to: the question isn't asked, since the draft wasn't read to its end
   await page.waitForFunction(()=>!talk.reading&&!talk.asked);const parts=(await sent('session.instructions.append')).length;

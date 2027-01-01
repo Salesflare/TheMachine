@@ -107,7 +107,7 @@ class VoiceApp:
     def voice_action(self, name, args):
         """Settings, Voice input, and the mic in the dashboard's message boxes. A clip is only ever in memory here, and the
         log has only its length (machine/voice/voice_input.py)."""
-        if 'talk_voice' in args and gpt_live.settings(self.config):   # Settings shows GPT-Live's voices then (talk_view): kept apart
+        if 'talk_voice' in args and (gpt_live.settings(self.config) or self.talk_codex_first()):   # Settings shows GPT-Live's voices then (talk_view): kept apart
             args = {**{k: v for k, v in args.items() if k != 'talk_voice'}, 'talk_voice_live': args['talk_voice']}
         with self.store.connect() as db:
             prefs = (voice_input.set_prefs(db, args, (self.voice_openai() or self.voice_openai(True, wait=True, owner=True)) if args.get('engine') == 'openai' else False)

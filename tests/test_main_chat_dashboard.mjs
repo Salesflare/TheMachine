@@ -36,6 +36,7 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  on=true;await open();await page.waitForSelector('#side-mchat:not([hidden])',{state:'attached'});if(phone)await press('#drawer-open');await press('#side-mchat');
  await page.waitForSelector('.mc-hello');
  assert.match(await page.textContent('.mc-hello'),/Hi Pat, what are we tackling\?/);assert.equal(await page.locator('#mc-picks button').count(),3);
+ if(phone)await page.waitForFunction(()=>document.querySelector('#topbar').contains(document.elementFromPoint(innerWidth/2,26)));  // the menu has slid away
  if(phone)assert.deepEqual(await page.evaluate(()=>{const b=document.querySelector('#topbar'),r=b.getBoundingClientRect(),l=document.querySelector('#mc-log').getBoundingClientRect();return [r.top,r.width===innerWidth,l.top>=r.bottom-1,b.contains(document.elementFromPoint(innerWidth/2,26))]}),[0,true,true,true],'the usual top bar, and the thread starts under it');
  assert.equal(await page.getAttribute('#side-mchat','aria-current'),'page');assert.equal(await page.evaluate(()=>location.hash),'#chat');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=0,true,'nothing is wider than the screen');

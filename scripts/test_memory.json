@@ -1,7 +1,8 @@
 {
  "test_account_dashboard.mjs": 764,
  "test_activity_dashboard.mjs": 787,
- "test_admin_dashboard.mjs": 1998,
+ "test_admin_actions_dashboard.mjs": 1148,
+ "test_admin_dashboard.mjs": 834,
  "test_agent_jobs_dashboard.mjs": 873,
  "test_ai_claude_directory_dashboard.mjs": 820,
  "test_app_push_nudge_dashboard.mjs": 950,

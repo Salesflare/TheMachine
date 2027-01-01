@@ -35,7 +35,7 @@ try{
  await page.keyboard.press('ControlOrMeta+k');await page.locator('#palette').waitFor();await page.keyboard.type('contract');
  const msgs=()=>page.evaluate(()=>[...document.querySelectorAll('#pal-list .pal-item')].map(o=>o.querySelector('.pal-label').textContent).filter(l=>!/See all results/.test(l)));
  const subs=()=>page.evaluate(()=>[...document.querySelectorAll('#pal-list .pal-item small')].map(s=>s.textContent).filter(s=>/Sam/.test(s)));
- const owners=list=>list.every(s=>/ · (Today|Yesterday|[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}) \d\d:\d\d$/.test(s));  // Fri 2 Jan 11:00
+ const owners=list=>list.every(s=>/ · (Today|Yesterday|[A-Z][a-z]{2},? \d{1,2} [A-Z][a-z]{2}( \d{4})?) \d\d:\d\d$/.test(s));  // Fri 2 Jan 11:00, in a later year Fri, 2 Jan 2026 11:00
  // The keyword matches wait for the owner's date format: nothing drawn in the US one before the status is in
  await page.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>/words=1/.test(e.name)&&e.responseEnd>0));
  await page.evaluate(()=>new Promise(r=>setTimeout(r,200)));

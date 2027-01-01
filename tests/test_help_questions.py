@@ -6,7 +6,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'scripts')]
+import translate  # noqa: E402
 from machine.help import chat as help_chat  # noqa: E402
 from machine.help import search as help_search  # noqa: E402
 
@@ -15,8 +16,14 @@ run = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(run)
 CASES = run.load()
 # Found at the first search when this was written: 318 of all 399, 132 of the 161 English ones. A few less is fine (an
-# article edited, its translation a day behind); never lower the floor for a change that finds less.
+# article edited); never lower the floor for a change that finds less. A miss doesn't count while every page it wants has
+# an out-of-date translation (or none): the daily translator writes those after the merge, and then it counts again.
 FLOOR, ENGLISH = 310, 128
+
+
+def waits_for_translation(case):
+    pages = {want.split('#')[0] for want in case['want']}
+    return case['lang'] != 'en' and all(translate.help_state(case['lang'], translate.HELP / f'{page}.md') != 'current' for page in pages)
 
 
 class Questions(unittest.TestCase):
@@ -27,7 +34,7 @@ class Questions(unittest.TestCase):
             if lang not in helps:
                 helps[lang] = help_search.Help(help_chat.help_sections(lang=lang), lang)
             found = {s['slug'] + ('#' + s['anchor'] if s['anchor'] else '') for _, s, _, _ in help_chat.fitting(helps[lang].search(case['q']))}
-            if not found & set(case['want']):
+            if not found & set(case['want']) and not waits_for_translation(case):
                 missed['en' if lang == 'en' else 'other'].append(case['id'])
         english = sum(c['lang'] == 'en' for c in CASES)
         self.assertGreaterEqual(english - len(missed['en']), ENGLISH, missed['en'])

@@ -132,7 +132,7 @@ class ModelSignIn(unittest.TestCase):
         self.assertEqual((payload['title'], payload['body'], payload['_body']), ('Your AI is signed out', BODY, BODY))
         self.assertEqual(self.mail.call_args.args[2], 'Your AI is signed out')
         self.assertEqual(self.mail.call_args.args[3].split('\n\n'),
-                         ['Your AI is signed out', BODY, 'Sign in again: ' + MANAGE + '?step=model#model', OFF])
+                         ['Your AI is signed out', BODY, 'Sign in again: ' + MANAGE.rsplit('/setup', 1)[0] + '/open#signin-ai=pick', OFF])
 
     def test_an_api_key_error_and_an_old_models_lapse_do_not_notify(self):
         with pinned(AT), patch.object(self.app.store, 'record_error') as faults:

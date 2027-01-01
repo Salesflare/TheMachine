@@ -391,6 +391,17 @@ class Moving(Home):
             self.assertEqual((way.kind(), way.key, models.included(self.now()), models.included_beside(self.now())), ('included', OTHER, main[0] == 'i', main[0] != 'i'))
             self.back()
 
+    def test_the_plan_or_the_key_is_kept_once_it_answered(self):
+        path = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'config.json'
+        for before, provider, signed_in, after in ((None, 'openai', False, None), (None, 'openai', True, 'key'), ('key', 'chatgpt', True, 'plan'),
+                                                   ('plan', 'openai', True, 'key'), ('plan', 'anthropic', True, 'plan')):
+            config = {'openai_by': before} if before else {}
+            path.write_text(json.dumps(config))
+            with self.subTest(before=before, provider=provider), mock.patch.object(own_move.own_ai, 'choose'), mock.patch.object(own_move.openclaw_off, 'takes_over', return_value=False), \
+                    mock.patch.object(own_move.own_chatgpt, 'status', return_value={'signed_in': signed_in}):
+                own_move.choose(path, config, provider, 'made-up')
+                self.assertEqual((config.get('openai_by'), json.loads(path.read_text()).get('openai_by')), (after, after))
+
     def test_the_owner_chooses_another_ai_afterward_in_the_machine(self):
         self.unused()
         app = OwnAiApp()

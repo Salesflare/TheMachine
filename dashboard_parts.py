@@ -208,7 +208,7 @@ LAZY = {
     'older': ('todos-older.css', 'todos-older.js'),
     'recap': ('todos-recap.css', 'todos-recap.js'),
     'areadigest': ('todos-area-digest.css', 'todos-area-digest.js'),
-    'talk': ('todos-chat-talk-view.js', 'todos-chat-talk-live.js', 'todos-chat-talk-gpt.js'),
+    'talk': ('todos-chat-talk-view.js', 'todos-chat-talk-live.js', 'todos-chat-talk-gpt.js', 'todos-chat-talk-stop.js', 'todos-chat-talk-codex.js'),
     'mainchat': ('main-chat.css', 'main-chat.js'),  # Chat, the one ongoing conversation (main_chat)
     'during': ('todos-chat-during.css', 'todos-chat-during.js'),  # a message sent while The Machine works on the to-do (steering)
     'atwork': ('todos-at-work.css', 'todos-at-work.js'),  # the robot next to a running to-do's step and in Talk (robot_at_work)
@@ -225,6 +225,7 @@ LAZY = {
     'chatgptask': ('shell-chatgpt-ask.js',),  # the card that asks to sign in with ChatGPT again (setupRender), and how a sign-in starts
     'chatgptown': ('settings-chatgpt.js',),  # Settings, Model's own ChatGPT sign-in, only where the Machine offers it
     'aisheet': ('shell-ai-signin.js',),  # signing in to ChatGPT, Claude or Codex, in one sheet (aiSheet)
+    'aipick': ('shell-ai-pick.js',),  # that window for choosing which AI does the work: Included AI, a plan or an API key
     'aiswitch': ('shell-ai-switch.js',),  # that sheet after a sign-in while Included AI does the work; not in 'aisheet', which is at its budget
     'aiown': ('shell-ai-own.js',),  # that sheet for The Machine's own ChatGPT sign-in: its steps and the pasted address
     'aisetup': ('shell-ai-setup.js',),  # that sheet as a step of a hosted Machine's setup, in setup's look
@@ -334,6 +335,7 @@ LAZY_WITH = {
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry
     'leftwork': ('learning',),  # draws only into What I've learned once Learning drew it (keptDraw)
     'chatgptown': ('settings', 'chatgptask'),  # asked for only once Settings is in (renderModelUsage)
+    'aipick': ('aisheet',),
     'aiswitch': ('aisheet',),  # asked for only by the sheet's asTest
     'aisheet': ('chatgptask', 'chatgptown', 'aiown', 'aisetup'),  # only for The Machine's own ChatGPT sign-in: aiSheet('own') waits for all three before it draws
     'aisetup': ('aisheet',),  # asked for only by aiSheet('own'), once those are in

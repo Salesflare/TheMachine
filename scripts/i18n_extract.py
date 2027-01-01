@@ -478,6 +478,8 @@ SERVER_TEXT = {
     'machine/app/secondhand.py': ['WALL_TEXT'],  # a Second-hand finds to-do: why a site stopped its search
     'machine/sending/doc_writes.py': ['FORMATS'],  # a doc edit's formatting change: what it does (todos-docwrite.js)
     'machine/gpt_live.py': ['CONSENT', 'WHY', 'ENDED', 'ON_KEY'],  # Talk on a hosted Machine: before the first one, and why none starts
+    'machine/app/talk_codex.py': ['PLAN'],  # what talking uses, in Settings
+    'machine/voice/codex_voice.py': ['USED_UP', 'REFUSED', 'BROKEN', 'SIGNED_OUT', 'UNFINISHED', 'NO_CODES'],  # why talking through Codex can't start or go on
     'machine/talk_live.py': ['START_FAILED'],  # why Talk live couldn't start, and what to do
     'machine/browser_control.py': ['BROWSE_WITH'],  # Browse with, on a browser's row of its card
 }

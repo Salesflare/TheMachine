@@ -1517,6 +1517,8 @@ class Talk:
                     found['sound'] = sound
         if found and hasattr(found['held'], 'seen'):
             found['held'].seen()   # gpt_live.Kept
+        if found and getattr(found['held'], 'ended', ''):   # codex_voice.Call: the page asks why (end, closed)
+            return {'moved': False, 'closed': True}
         with self.lock:
             return {'moved': not found and talk_id in self.moved, **({} if found or talk_id in self.moved else {'gone': True})}   # gone: the app restarted since
 

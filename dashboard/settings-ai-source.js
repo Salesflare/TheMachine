@@ -1,13 +1,13 @@
 // Settings, Model, AI: Included AI (the hosted account's own, no sign-in needed) or the owner's own sign-in (docs/models.md).
 // The control plane's view (`ai` in /_machine/account, read by settings-upkeep.js) and the switch, through the owner's
-// sign-in on this very host (POST /_machine/ai, a change only from this page). The own sign-in is the
-// account's AI step (a hop, to=ai). Nothing shows without that view: a self-hosted Machine, or a control plane that doesn't offer it, keeps
+// sign-in on this very host (POST /_machine/ai, a change only from this page). Another AI is
+// picked in the app's own window (shell-ai-pick.js). Nothing shows without that view: a self-hosted Machine, or a control plane that doesn't offer it, keeps
 // the panel as it was.
 // aiSrc.busy: the pick on its way ({want}), shown before the account answers.
 // aiSrc.said: this box says the own plan's limit, or Included AI used up (not the limit of the plan that then does the work), so the panel below and the banner above it don't again.
 var aiSrc={};
 document.head.append(Object.assign(document.createElement('style'),{textContent:`#ai-source{margin-bottom:var(--sp-3)}.ai-other{margin-top:4px;color:var(--muted);font-size:var(--fs-sm)}`}));
-const aiHop=(d,label,cls)=>d.hop?html`<form method="post" action="/_machine/account-hop" class="inline"><input type="hidden" name="to" value="ai"><button class="${cls}">${label}</button></form>`:'';
+const aiHop=(d,label,cls)=>d.hop?html`<button type="button" class="${cls}" data-ai-sheet="pick">${label}</button>`:'';
 // The own sign-in as the Machine sees it: its name, and whether it ended (Needs you's line, machine/app/status.py)
 const aiOwn=()=>{const m=state.model_status||{};return{name:m.chatgpt?'ChatGPT':m.claude_plan?'Claude':'',ended:(state.needs_you||[]).some(i=>/-signed-out$/.test(i.id))}},
  aiAgain=n=>n?t('Sign in to {} again',n):t('Sign in again');

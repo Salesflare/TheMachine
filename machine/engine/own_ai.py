@@ -12,6 +12,7 @@ from pathlib import Path
 
 from machine.help import chat as help_chat
 import model_fallback
+import models as ai_models
 from machine import chatgpt_plan, openclaw_off
 from machine.credentials import own_chatgpt
 from machine.credentials.vault import write_private
@@ -21,6 +22,7 @@ NAMES = {'chatgpt': 'ChatGPT', 'claude': 'Claude', 'anthropic': 'Anthropic', 'op
 KEYS = {'anthropic': 'https://platform.claude.com/settings/keys', 'openai': 'https://platform.openai.com/api-keys', 'google': 'https://aistudio.google.com/apikey',
         'mistral': 'https://console.mistral.ai/api-keys', 'openrouter': 'https://openrouter.ai/settings/keys'}  # with a key: where the owner makes one
 API = {'messages': 'anthropic-messages', 'responses': 'openai-responses'}  # by route.PROVIDERS' way; the others speak OpenAI's older format
+BY = {'chatgpt': 'plan', 'openai': 'key'}  # models.openai_by, for the two that have the same models
 TRYING = ('trying.json', 'trying.key')  # a choice while it is tried, beside the one in use
 KEY = re.compile(r'[\x21-\x7e]{16,500}')
 CLAUDE, GPT = r'claude-(?:sonnet-|\d[\d.-]*-sonnet)', r'gpt-[\d.]+-sol$'
@@ -52,7 +54,8 @@ def chosen(config):
 def uses(config):
     """Which of NAMES that is; None when nothing is chosen."""
     provider = (chosen(config) or '').partition('/')[0]
-    if provider == 'openai' and 'openai' not in ((route.settings(config).get('models') or {}).get('providers') or {}):
+    by = ai_models.openai_by(config) if provider == 'openai' else None
+    if by == 'plan' or provider == 'openai' and not by and 'openai' not in ((route.settings(config).get('models') or {}).get('providers') or {}):
         return 'chatgpt'
     return {'claude-cli': 'claude'}.get(provider, provider) or None
 
@@ -172,7 +175,7 @@ def choose(config, provider, key=None, model=None, check=answers, models=offered
             write_private(file, key.encode())
         for model in options if provider == 'chatgpt' else (model,):
             save(trying, file)
-            tried = {**config, openclaw_off.AI: str(trying)}
+            tried = {**config, openclaw_off.AI: str(trying), **({'openai_by': BY[provider]} if provider in BY else {})}  # answered by this one, not by the other
             done, why = check(tried, provider)
             if done or provider != 'chatgpt' or not chatgpt_plan.missing(tried, f'openai/{model}'):
                 break
