@@ -226,7 +226,7 @@ ENTRIES = [
      'text': 'A payment, booking or event your Machine already did from another to-do now says Already done before you confirm it again.',
      'art': 'ticks'},
     {'id': 'private-todo-files', 'date': '2026-12-19', 'weight': 1, 'title': 'Private files on a to-do',
-     'text': 'Ask a connected AI to save a screenshot, or choose Add private file in the to-do’s chat. It stays out of outgoing email.',
+     'text': 'Ask a connected AI to save a screenshot to a to-do. It stays out of outgoing email.',
      'art': 'files'},
     {'id': 'zzz-night-sky', 'date': '2026-12-19', 'weight': 2, 'title': 'Catch the Zzz under the stars',
      'text': 'When you’re all caught up, poke the sleeping robot and play Catch the Zzz under a night sky.',

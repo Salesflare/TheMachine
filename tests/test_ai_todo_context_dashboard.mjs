@@ -59,10 +59,8 @@ try{
   assert.equal(await bubble.locator('a,img').count(),0);
   assert.ok(await page.locator('#chat-log').evaluate(e=>e.scrollWidth<=e.clientWidth));
   if(shots){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:prefix+'.png'})}
-  await page.locator('#chat-menu summary').click();
-  const picker=page.waitForEvent('filechooser');
-  await page.locator('[data-private-add]').click();
-  await (await picker).setFiles({name:'Preview.png',mimeType:'image/png',buffer:await readFile('brand/app-icon-192.png')});
+  // A private file, as a connected AI saves one: shown with its note, and it can be taken away
+  await page.evaluate(async data=>{await chatUpload({suggestion_id:chatId,private:true},'Preview.png','data:image/png;base64,'+data);chat.cursor=null;await chatPoll()},(await readFile('brand/app-icon-192.png')).toString('base64'));
   const remove=bubble.locator('[data-private-remove]');
   await remove.waitFor({timeout:5000});
   await bubble.locator('img').evaluate(img=>img.decode());

@@ -71,7 +71,7 @@ function paintChat(){const log=$('#chat-log'),s=chatOpen();if(!log||!s)return;
  if(!lazyIn('msgmedia')&&chat?.items?.some(i=>i.attachments))lazyRun('msgmedia',paintChat);
  if(chat?.steering&&!lazyIn('during'))lazyRun('during',paintChat);
  chatKeepPlace(()=>chatPatch(log,chatLog(s)));
- const st=$('#chat-status'),sh=chatStatus(s);if(st&&st.innerHTML!==String(sh))setHTML(st,sh);const menu=$('#chat-menu');if(menu&&!menu.open){const p=chatParts(s);menu.toggleAttribute('data-empty',!p.rest&&!p.no&&!fileOn(s));setHTML(menu.querySelector('.chat-menu-list'),chatMenuIn(p))}
+ const st=$('#chat-status'),sh=chatStatus(s);if(st&&st.innerHTML!==String(sh))setHTML(st,sh);const menu=$('#chat-menu');if(menu&&!menu.open){const p=chatParts(s);menu.toggleAttribute('data-empty',!p.rest&&!p.no);setHTML(menu.querySelector('.chat-menu-list'),chatMenuIn(p))}
  const picks=$('#chat-picks');if(picks){const ph=chatPicks(s);if(picks.innerHTML!==String(ph))setHTML(picks,ph);picks.hidden=!chatPicksShown()}
  chatSendState();chatFades();chatPreviews();cmPaint('chat');self.keptBoxes?.()}
 // The chat this device kept for the card: shown at once while the live one loads (that one replaces it in place)
@@ -126,7 +126,7 @@ const m=/^#chat=([a-f0-9]{16})$/.exec(location.hash),id=m&&state.suggestions.som
  // Only a link or a step back closes the chat on screen, never a refresh (a sent message, a job that starts or moves the
  // to-do to another list): an address that lost the chat's link on the way gets it back
  if(refreshed&&!location.hash&&chatId&&!$('#inbox').hidden&&chatOpen()){history.replaceState(history.state,'',chatUrl('#chat='+chatId));return}
- if(id===chatId){chatCame=true;return}chatOpened(id);if(id)toastNotAbout(id);const was=chatId;if(id&&!was)chatSpot={id,top:document.getElementById('task-'+id)?.getBoundingClientRect().top};chatId=id;chat=null;chatFails=0;if(talk?.main){if(id&&talk.sid!==id)talkFocus(talk,id)}else if(talk&&talk.sid!==id)talkEnd();if(id)talkLoad();chatDrawer=false;chatFilesSwap(was,id);chatOpenSet.clear();clearTimeout(chatTimer);if(!id)chatPushed=false;
+ if(id===chatId){chatCame=true;return}chatOpened(id);if(id)toastNotAbout(id);const was=chatId;if(id&&!was)chatSpot={id,top:document.getElementById('task-'+id)?.getBoundingClientRect().top};chatId=id;chat=null;chatFails=0;if(talk?.main){if(id&&talk.sid!==id)talkFocus(talk,id)}else if(talk&&talk.sid!==id)talkEnd();if(id)talkLoad();chatFilesSwap(was,id);chatOpenSet.clear();clearTimeout(chatTimer);if(!id)chatPushed=false;
  if(id){document.querySelector('nav [data-tab="inbox"]').click();render('view');scrollTo(0,0);chatKept(id);chatDraftBack(id);chatTray();chatPoll();if(kbKeyed()&&matchMedia('(pointer:fine)').matches)$('#chat-input')?.focus({preventScroll:true})}else{if(was)linkedCardId=was;render('view');const c=was&&document.getElementById('task-'+was);if(c){for(let d=c.parentElement;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;chatSpotBack(c);const a=document.activeElement;if(!a||a===document.body||!a.isConnected)kbFocus(c)}}}
 // A chat opens on a tap, not at the end of a drag. The tap that stops a fling gets no click from the browser at all,
 // so a tap is never judged by how recently the page scrolled: a phone's glide sends scroll events well after it looks
@@ -187,8 +187,6 @@ async function chatSend(id,text,sending,mine){const s=cardOf(id),open=()=>chatId
   chatSaves.delete(mine);if(open()&&chat)chat={...chat,active:true,cursor:null};changing.delete(id);await refresh();if(open()){paintChat();chatToEnd();chatPoll()}}
  catch(err){errCaught(err);drop();await chatDraftReturn(id,text);if(open()){chatPending=[...sending,...chatPending];chatTray()}else if(sending.length)chatHeld.set(id,[...sending,...chatHeld.get(id)||[]]);toast(err.message,true)}}
 $('#suggestions').addEventListener('click',async e=>{if(!chatId)return;
- const layout=e.target.closest('.chat-layout');if(e.target===layout&&chatDrawer){chatDrawer=false;layout.classList.remove('drawer');return}
- if(e.target.closest('[data-chat-drawer]')){e.target.closest('details')?.removeAttribute('open');drawerOpen();return}
  if(e.target.closest('.chat-menu-list button:not([data-mm-open],[data-mm-back])'))setTimeout(()=>$('#chat-menu')?.removeAttribute('open'));
  const scope=e.target.closest('.chat-side [data-scope]');if(scope){e.stopPropagation();scopeSet(scope.dataset.scope);return}
  const lg=e.target.closest('[data-learned-go],[data-learned-edit]');if(lg?.dataset.learnedNode){e.stopPropagation();recordFactShow(lg.dataset.learnedNode,Number(lg.dataset.learnedEdit)||null);return}if(lg){e.stopPropagation();const v=lg.dataset.learnedGo;lazyRun('learning',()=>lazyRun('learnfacts',()=>lg.dataset.learnedEdit?learnedShow(Number(lg.dataset.learnedEdit),'fact',true):learnedShow(Number(v)||null,lg.dataset.what)));return}
@@ -198,23 +196,11 @@ $('#suggestions').addEventListener('click',async e=>{if(!chatId)return;
  const b=e.target.closest('button');const input=$('#chat-input');
  // A suggestion fills the message box, under what was typed there. A quick pick answers its question in the Needs you block (askLine), as on the to-do.
  if(b&&b.dataset.chatSay!=null&&input){e.stopPropagation();const had=input.value.trim().split('\n');if([...b.parentNode.children].some(x=>x.dataset.chatSay===had.at(-1)))had.pop();input.value=[...had,b.dataset.chatSay].join('\n').trim();chatGrow(input);chatDraftKeep(chatId,input.value);input.focus();return}
- const remove=e.target.closest('[data-private-remove]');
- if(remove||e.target.closest('[data-private-add]')){
-  e.stopPropagation();const suggestion_id=chatId;
-  const update=async file=>{
-   try{
-    if(remove)await sharePost('chat_file_remove',{suggestion_id,private:true,id:remove.dataset.privateRemove});
-    else{
-     const name=chatFileName(file),why=chatFileProblem(file,name);
-     if(why){toast(why,true);return}
-     await chatUpload({suggestion_id,private:true},name,await chatDataUrl(file));
-    }
-    if(chatId===suggestion_id){if(chat)chat.cursor=null;await chatPoll()}
-   }catch(err){errCaught(err);toast(err.message,true)}
-  };
-  if(remove)await update();
-  else{const picker=document.createElement('input');picker.type='file';picker.accept=CHAT_ACCEPT;
-   picker.onchange=()=>{if(picker.files.length)update(picker.files[0])};picker.click()}
+ const remove=e.target.closest('[data-private-remove]');  // a private file: a connected AI added it, or its own button did once
+ if(remove){e.stopPropagation();const suggestion_id=chatId;
+  try{await sharePost('chat_file_remove',{suggestion_id,private:true,id:remove.dataset.privateRemove});
+   if(chatId===suggestion_id){if(chat)chat.cursor=null;await chatPoll()}
+  }catch(err){errCaught(err);toast(err.message,true)}
   return}
  const clip=e.target.closest('[data-chat-attach]');if(clip){e.stopPropagation();attachOpen(clip,$('#chat-file'),chatAddFiles,()=>chatPending.length);return}
  const rm=e.target.closest('[data-att-remove]');if(rm){e.stopPropagation();const f=chatPending.find(x=>x.key===rm.dataset.attRemove);chatPending=chatPending.filter(x=>x!==f);
