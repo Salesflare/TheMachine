@@ -198,7 +198,7 @@ def _kept(store, finding, out, tokens=0, words=None):
 
 def model_of(config):
     import models
-    return '/'.join(models.backgroundmodel_of(config) or ()) or models.openclawmodel_of(config)
+    return '/'.join(models.background_model(config) or ()) or models.openclaw_model(config)
 
 
 def affords(config, room, text, model):
