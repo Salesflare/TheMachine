@@ -649,7 +649,7 @@ mod tests {
 
     #[test]
     fn asked_of_an_address() {
-        let says = |m: &Machine| (m.status(None, "d", false, &[], 0).unwrap_err(), m.check().unwrap_err());
+        let says = |m: &Machine| (m.status(None, "d", false, &[], 0, true, false).unwrap_err(), m.check().unwrap_err());
         let paused = answers(&[("/api/", SENT, ""), ("/manifest.webmanifest", "404 Not Found", "")]);
         assert_eq!(says(&paused), (OFF.into(), OFF.into()));
         let starting = answers(&[("/api/", SENT, ""), ("/manifest.webmanifest", "502 Bad Gateway", "")]);
@@ -680,9 +680,9 @@ mod tests {
         // deploy/Caddyfile's answer once the service stayed closed for 15 s
         const CADDY: &str = r#"{"error":"The Machine is restarting. Trying again in a moment.","restarting":true}"#;
         let restarting = answers(&[("/api/", "503 Service Unavailable\r\nContent-Type: application/json", CADDY)]);
-        assert_eq!(restarting.status(None, "d", false, &[], 0).unwrap_err(), RESTARTING);
+        assert_eq!(restarting.status(None, "d", false, &[], 0, true, false).unwrap_err(), RESTARTING);
         let other = answers(&[("/api/", "503 Service Unavailable", r#"{"error":"x"}"#)]);
-        assert_eq!(other.status(None, "d", false, &[], 0).unwrap_err(), OFF, "any other 503 is a Machine that is off");
+        assert_eq!(other.status(None, "d", false, &[], 0, true, false).unwrap_err(), OFF, "any other 503 is a Machine that is off");
     }
 
     #[test]
