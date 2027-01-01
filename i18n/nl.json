@@ -2168,6 +2168,7 @@
  "Delete the whole chat? What changed on your to-dos stays.": "De hele chat verwijderen? Wat er met je to-do's is veranderd, blijft staan.",
  "Delete these {0} events from the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}": "deze {0} afspraken verwijderen uit de agenda “{1}”: de eerste is “{2}”, {3}, de laatste is “{4}”, {5}",
  "Delete this chat": "Deze chat verwijderen",
+ "Delete this conversation with its notes and transcript?": "Dit gesprek verwijderen, met de notities en het transcript?",
  "Delete this event?": "Deze afspraak verwijderen?",
  "Delete this sequence? Nobody in it gets anything more.": "Deze reeks verwijderen? Niemand erin krijgt hierna nog iets.",
  "Delete this skill? Your Machine stops using it.": "Deze skill verwijderen? Je Machine gebruikt hem dan niet meer.",
@@ -5989,6 +5990,7 @@
  "Only the owner connects iMessage, from The Machine desktop app on their Mac": "Alleen de eigenaar kan iMessage koppelen, vanuit de desktopapp van The Machine op de Mac van de eigenaar",
  "Only the owner copies an account number, on the dashboard": "Alleen de eigenaar kan op het dashboard een rekeningnummer kopiëren",
  "Only the owner decides this, on the dashboard": "Alleen de eigenaar beslist dit, op het dashboard",
+ "Only the owner deletes a conversation, in the dashboard": "Alleen de eigenaar verwijdert een gesprek, in het dashboard",
  "Only the owner deletes data, from the dashboard": "Alleen de eigenaar kan gegevens verwijderen via het dashboard",
  "Only the owner deletes someone permanently, on their page in the dashboard": "Alleen de eigenaar verwijdert iemand definitief, op de pagina van die persoon in het dashboard",
  "Only the owner does this, on the dashboard": "Alleen de eigenaar kan dit op het dashboard doen",
@@ -8882,6 +8884,7 @@
  "That connection has no history to change here": "De geschiedenis van deze koppeling kun je hier niet aanpassen",
  "That connection is gone": "Die koppeling bestaat niet meer",
  "That connector cannot be checked here": "Die connector kan hier niet gecontroleerd worden",
+ "That conversation is not there anymore": "Dat gesprek is er niet meer",
  "That could not be read from Drive, so it can’t be offered": "Dat kon niet uit Drive worden gelezen en kan daarom niet worden aangeboden",
  "That could not be saved. Try again.": "Dit kon niet worden opgeslagen. Probeer het opnieuw.",
  "That day isn’t in that month": "Die dag bestaat niet in die maand",
@@ -12286,6 +12289,10 @@
   "other": "{} contacten niet bijgewerkt: Salesforce weigerde de wijziging"
  },
  "{} conversations": {
+  "one": "{} gesprek",
+  "other": "{} gesprekken"
+ },
+ "{} conversations (a recording)": {
   "one": "{} gesprek",
   "other": "{} gesprekken"
  },

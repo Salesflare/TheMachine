@@ -2128,6 +2128,7 @@
  "Delete the whole chat? What changed on your to-dos stays.": "채팅 전체를 삭제할까요? 할 일에 반영된 변경 사항은 그대로 남아요.",
  "Delete these {0} events from the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}": "이 일정 {0}개를 “{1}” 캘린더에서 삭제: 첫 번째는 “{2}”, {3}, 마지막은 “{4}”, {5}",
  "Delete this chat": "이 채팅 삭제",
+ "Delete this conversation with its notes and transcript?": "이 대화를 메모, 녹취록과 함께 삭제할까요?",
  "Delete this event?": "이 일정을 삭제할까요?",
  "Delete this sequence? Nobody in it gets anything more.": "이 시퀀스를 삭제할까요? 포함된 사람은 더 이상 아무것도 받지 않아요.",
  "Delete this skill? Your Machine stops using it.": "이 스킬을 삭제할까요? 내 Machine은 더 이상 이 스킬을 사용하지 않아요.",
@@ -5872,6 +5873,7 @@
  "Only the owner connects iMessage, from The Machine desktop app on their Mac": "소유자만 Mac의 The Machine 데스크톱 앱에서 iMessage를 연결할 수 있어요",
  "Only the owner copies an account number, on the dashboard": "대시보드에서 계좌번호를 복사할 수 있는 건 소유자뿐이에요",
  "Only the owner decides this, on the dashboard": "대시보드에서 소유자만 결정할 수 있어요.",
+ "Only the owner deletes a conversation, in the dashboard": "대화는 소유자만 대시보드에서 삭제할 수 있어요",
  "Only the owner deletes data, from the dashboard": "대시보드에서 소유자만 데이터를 삭제할 수 있어요.",
  "Only the owner deletes someone permanently, on their page in the dashboard": "소유자만 대시보드에서 해당 페이지를 열어 사람을 영구 삭제할 수 있어요.",
  "Only the owner does this, on the dashboard": "대시보드에서 이 작업을 할 수 있는 건 소유자뿐이에요.",
@@ -8729,6 +8731,7 @@
  "That connection has no history to change here": "이 연결에는 여기서 변경할 기록이 없어요.",
  "That connection is gone": "해당 연결은 사라졌어요",
  "That connector cannot be checked here": "여기서는 해당 커넥터를 확인할 수 없어요",
+ "That conversation is not there anymore": "대화가 더 이상 없어요",
  "That could not be read from Drive, so it can’t be offered": "Drive에서 읽을 수 없어 제공할 수 없어요.",
  "That could not be saved. Try again.": "저장할 수 없어요. 다시 시도해 주세요.",
  "That day isn’t in that month": "해당 날짜는 그달에 없어요",
@@ -12093,6 +12096,9 @@
   "other": "업데이트되지 않은 연락처 {}개: Salesforce에서 변경을 거부했어요"
  },
  "{} conversations": {
+  "other": "{}개 대화"
+ },
+ "{} conversations (a recording)": {
   "other": "{}개 대화"
  },
  "{} could not be decided.": "{}을(를) 결정하지 못했어요.",

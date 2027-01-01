@@ -2168,6 +2168,7 @@
  "Delete the whole chat? What changed on your to-dos stays.": "Delete the whole chat? What changed on your to-dos stays.",
  "Delete these {0} events from the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}": "Delete these {0} events from the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}",
  "Delete this chat": "Delete this chat",
+ "Delete this conversation with its notes and transcript?": "Delete this conversation with its notes and transcript?",
  "Delete this event?": "Delete this event?",
  "Delete this sequence? Nobody in it gets anything more.": "Delete this sequence? Nobody in it gets anything more.",
  "Delete this skill? Your Machine stops using it.": "Delete this skill? Your Machine stops using it.",
@@ -5989,6 +5990,7 @@
  "Only the owner connects iMessage, from The Machine desktop app on their Mac": "Only the owner connects iMessage, from The Machine desktop app on their Mac",
  "Only the owner copies an account number, on the dashboard": "Only the owner copies an account number, on the dashboard",
  "Only the owner decides this, on the dashboard": "Only the owner decides this, on the dashboard",
+ "Only the owner deletes a conversation, in the dashboard": "Only the owner deletes a conversation, in the dashboard",
  "Only the owner deletes data, from the dashboard": "Only the owner deletes data, from the dashboard",
  "Only the owner deletes someone permanently, on their page in the dashboard": "Only the owner deletes someone permanently, on their page in the dashboard",
  "Only the owner does this, on the dashboard": "Only the owner does this, on the dashboard",
@@ -8882,6 +8884,7 @@
  "That connection has no history to change here": "That connection has no history to change here",
  "That connection is gone": "That connection is gone",
  "That connector cannot be checked here": "That connector cannot be checked here",
+ "That conversation is not there anymore": "That conversation is not there anymore",
  "That could not be read from Drive, so it can’t be offered": "That could not be read from Drive, so it can’t be offered",
  "That could not be saved. Try again.": "That could not be saved. Try again.",
  "That day isn’t in that month": "That day isn’t in that month",
@@ -12286,6 +12289,10 @@
   "other": "{} contacts not updated: Salesforce refused the change"
  },
  "{} conversations": {
+  "one": "{} conversation",
+  "other": "{} conversations"
+ },
+ "{} conversations (a recording)": {
   "one": "{} conversation",
   "other": "{} conversations"
  },

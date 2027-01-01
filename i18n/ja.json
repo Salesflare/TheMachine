@@ -1907,7 +1907,7 @@
  "Contracted power": "契約電力",
  "Control+B": "Control+B",
  "Conversation": "会話",
- "Conversation ({})": "会話（{}件）",
+ "Conversation ({})": "会話（{}）",
  "Conversation info": "会話情報",
  "Conversation not found.": "会話が見つかりません。",
  "Conversation snoozed until {}": "会話を{}までスヌーズしました",
@@ -2128,6 +2128,7 @@
  "Delete the whole chat? What changed on your to-dos stays.": "チャット全体を削除しますか？ToDoに加えた変更は残ります。",
  "Delete these {0} events from the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}": "この{0}件の予定をカレンダー「{1}」から削除：最初は「{2}」、{3}、最後は「{4}」、{5}",
  "Delete this chat": "このチャットを削除",
+ "Delete this conversation with its notes and transcript?": "この会話をメモと文字起こしごと削除しますか？",
  "Delete this event?": "この予定を削除しますか？",
  "Delete this sequence? Nobody in it gets anything more.": "このシーケンスを削除しますか？登録者にはこれ以上何も送信されません。",
  "Delete this skill? Your Machine stops using it.": "このスキルを削除しますか？Machineはこのスキルを使わなくなります。",
@@ -5872,6 +5873,7 @@
  "Only the owner connects iMessage, from The Machine desktop app on their Mac": "iMessageに接続できるのはオーナーのみです。MacのThe Machineデスクトップアプリから接続してください",
  "Only the owner copies an account number, on the dashboard": "ダッシュボードで口座番号をコピーできるのはオーナーだけです",
  "Only the owner decides this, on the dashboard": "これはオーナーだけがダッシュボードで決定できます",
+ "Only the owner deletes a conversation, in the dashboard": "会話を削除できるのは、ダッシュボードを使うオーナーだけです",
  "Only the owner deletes data, from the dashboard": "オーナーのみダッシュボードからデータを削除できます",
  "Only the owner deletes someone permanently, on their page in the dashboard": "オーナーのみがダッシュボードのその人のページから、相手を完全に削除できます。",
  "Only the owner does this, on the dashboard": "ダッシュボード上でこれを行えるのは、オーナーだけです",
@@ -8729,6 +8731,7 @@
  "That connection has no history to change here": "この接続には変更できる履歴がありません",
  "That connection is gone": "その接続はもうありません",
  "That connector cannot be checked here": "そのコネクターはここでは確認できません",
+ "That conversation is not there anymore": "その会話はもうありません",
  "That could not be read from Drive, so it can’t be offered": "Driveから読み取れなかったため、提案できません",
  "That could not be saved. Try again.": "保存できませんでした。もう一度お試しください。",
  "That day isn’t in that month": "その月にその日はありません",
@@ -12093,6 +12096,9 @@
   "other": "{}件の連絡先を更新できませんでした：Salesforceで変更が拒否されました"
  },
  "{} conversations": {
+  "other": "{}件の会話"
+ },
+ "{} conversations (a recording)": {
   "other": "{}件の会話"
  },
  "{} could not be decided.": "{}は決定できませんでした。",

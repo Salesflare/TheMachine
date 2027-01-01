@@ -443,6 +443,9 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     no table.
   - `machine/sources/calendar_ahead.py`: the days past what the calendars are read in, read live and kept in memory; no table.
   - `machine/meetings/video_links.py`: which video call service a link belongs to, and the link in a text that joins a call.
+  - `machine/meetings/conversations.py`: recordings on no meeting (the watch's Listen all day, and one that matched none), read from
+    their transcript and notes for the Calendar only: `/api/calendar` gives them as `talks`, apart from `meetings`, so nothing counts
+    them as an event. `CalendarApp.conversation_delete` deletes both halves. Drawn by the lazy part `dashboard/calendar-conversations.js`.
   - `machine/meetings/calendar_clashes.py` with `machine/app/calendar_clashes.py` (`CalendarClashesApp`): a work meeting overlapping a
     personal event, found by plain code (`pairs`), one to-do per event (`grouped`) that names only its own side, raised
     once; later overlaps join it (`plan`). A block that only frames the day never clashes (`mark_frames`). The owner's

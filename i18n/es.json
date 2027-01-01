@@ -2168,6 +2168,7 @@
  "Delete the whole chat? What changed on your to-dos stays.": "¿Eliminar todo el chat? Lo que haya cambiado en tus tareas se conserva.",
  "Delete these {0} events from the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}": "Elimino estos {0} eventos del calendario “{1}”: el primero es “{2}”, {3}, el último es “{4}”, {5}",
  "Delete this chat": "Eliminar este chat",
+ "Delete this conversation with its notes and transcript?": "¿Eliminar esta conversación con sus notas y su transcripción?",
  "Delete this event?": "¿Eliminar este evento?",
  "Delete this sequence? Nobody in it gets anything more.": "¿Eliminar esta secuencia? No se enviará nada más a nadie que esté en ella.",
  "Delete this skill? Your Machine stops using it.": "¿Eliminar esta habilidad? Tu Machine deja de usarla.",
@@ -5989,6 +5990,7 @@
  "Only the owner connects iMessage, from The Machine desktop app on their Mac": "Solo el propietario conecta iMessage, desde la app de escritorio de The Machine en su Mac",
  "Only the owner copies an account number, on the dashboard": "Solo el propietario puede copiar un número de cuenta desde el panel",
  "Only the owner decides this, on the dashboard": "Solo el propietario decide esto, en el panel",
+ "Only the owner deletes a conversation, in the dashboard": "Solo el propietario elimina una conversación, en el panel",
  "Only the owner deletes data, from the dashboard": "Solo el propietario puede eliminar datos desde el panel",
  "Only the owner deletes someone permanently, on their page in the dashboard": "Solo el propietario elimina a alguien para siempre, en su página del panel",
  "Only the owner does this, on the dashboard": "Solo el propietario puede hacerlo desde el panel",
@@ -8882,6 +8884,7 @@
  "That connection has no history to change here": "Esta conexión no tiene historial que puedas cambiar aquí",
  "That connection is gone": "Esa conexión ya no existe",
  "That connector cannot be checked here": "Ese conector no se puede comprobar aquí",
+ "That conversation is not there anymore": "Esa conversación ya no está",
  "That could not be read from Drive, so it can’t be offered": "Eso no se pudo leer desde Drive, así que no se puede ofrecer",
  "That could not be saved. Try again.": "No se ha podido guardar. Inténtalo de nuevo.",
  "That day isn’t in that month": "Ese día no existe en ese mes",
@@ -12286,6 +12289,10 @@
   "other": "{} contactos sin actualizar: Salesforce rechazó el cambio"
  },
  "{} conversations": {
+  "one": "{} conversación",
+  "other": "{} conversaciones"
+ },
+ "{} conversations (a recording)": {
   "one": "{} conversación",
   "other": "{} conversaciones"
  },

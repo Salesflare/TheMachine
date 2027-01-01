@@ -827,6 +827,8 @@ def make_handler(app):
                 self.output(200, {'meetings': meetings, 'ahead': ahead,
                                   'notes': [*app.calendar_notes(args.get('from', ''), args.get('to', '')),  # trips as bands, and school days
                                             *app.school_calendar(args.get('from', ''), args.get('to', ''))],
+                                  # recordings on no meeting, apart from the meetings; most people have none
+                                  **({'talks': talks} if (talks := app.calendar_conversations(args.get('from', ''), args.get('to', ''))) else {}),
                                   'calendars': writable, 'starts': app.calendar_starts(),  # where its meetings begin: the line at the edge
                                   'ends': app.calendar_ends(),  # and up to where it is read: no "Nothing planned" past it
                                   **({'checking': True} if calendar_writes.checking() else {})})  # ask again for the Edit buttons
