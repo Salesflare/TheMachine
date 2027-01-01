@@ -562,6 +562,7 @@ class MailHistory(Base):
         at = lambda day: dt.datetime.fromisoformat(day).timestamp()
         begin = {'upper': '2026-10-30T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00', 'token': None}
         self.imap_history({**begin, 'uncut': True}, 0)
+        self.app.config['look_further'] = True
         with self.store.connect() as db:
             db.execute("UPDATE history_backfill SET done_at=NULL")
         FakeGmail.messages = {m: mail(int(m[1]), day) for m, day in dates.items()}
@@ -587,6 +588,25 @@ class MailHistory(Base):
         with self.store.connect() as db:
             self.assertTrue(history.get(db, 'work')['done_at'])
         self.assertEqual(len(here), 5)
+
+    def test_without_the_look_back_an_imap_mailbox_is_read_as_before(self):
+        begin = {'upper': '2026-10-30T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00'}
+        whole = ' '.join(f'{word}:{int(dt.datetime.fromisoformat(begin[key]).timestamp())}' for word, key in (('after', 'target'), ('before', 'upper')))
+        for state in ({'token': None}, {'token': 'p9', 'stretch': ['2026-09-30T09:00:00+00:00', begin['upper']]}):  # the second: switched off halfway
+            self.imap_history({**begin, 'uncut': True, **state}, 0)
+            with self.store.connect() as db:
+                db.execute('UPDATE history_backfill SET done_at=NULL')
+            get, asked = FakeGmail.get, []
+
+            def noted(source, resource, params=None):
+                if resource == 'messages':
+                    asked.append((params['q'], params.get('pageToken')))
+                return get(source, resource, params)
+            with mock.patch.object(FakeGmail, 'get', noted), mock.patch.object(self.app, 'history_bookings', return_value=False):
+                self.steps()
+            self.assertEqual([(q.startswith(whole), token) for q, token in asked], [(True, None), (True, 'p2')])
+            with self.store.connect() as db:
+                self.assertFalse({'stretch', 'through'} & set(history.get(db, 'work')['state']))
 
     def test_outlook_reads_the_same_window(self):
         calls = []
