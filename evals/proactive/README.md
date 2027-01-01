@@ -35,7 +35,7 @@ through `findings.add` and `findings.show`. It reads `text` as `{title, why, ste
 (the replay), and `steps` as `[{to, text, sure, event_ids, not_before}]`. What isn't given isn't scored against, but a to-do without
 `examples` has no replay to check. H and W are asked once, C after every change; W once more five weeks after "Not interested" on all.
 The runner lifts `findings.room`, as eight matters are right on one Machine and a person gets three at a time; `--caps` keeps it.
-Right when it was written: the real finders didn't exist yet, so only `selftest.py` has gone through the runner.
+No real finder existed when this was written: only `selftest.py` has gone through the runner (tests/test_proactive_cases.py).
 
 **Scored by code**: right among shown, found, traps and solved ones shown, doubles, Work and Personal mixed, certain called maybe and the
 other way around, wrong people written to, said too much, count right, savings made up, later knowledge in a replay, tokens, seconds,
