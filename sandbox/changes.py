@@ -109,11 +109,15 @@ def load(store, config, base, many=False):
          [('Swimming is at the same time. Ask Coach Bram to move it?', write('home-gmail', 'bram@swim.example', 'Bram', f'Swimming on {said(5)}', f'Hi Bram,\n\nWe have the parents evening on {said(5)} at 19:00. Can Mila swim with the Friday group this once?\n\nAlex')),
           ({'text': f'Can Nina babysit on {fifth} instead of {fourth}?', 'picks': consequence_look._picks('hear')}, None)])
     new, old, demo = (f'{d:%B} {d.day}' for d in (day(27), day(20), day(21)))
-    make('release', 'work-gmail', 'work', f'The export release is now on {new}', f'That is a week later. You told these people {old}:',
+    make('release', 'work-gmail', 'work', f'The export release is now on {new}', f'It was on {old}. This goes with it:',
          mail('change:release', 90, 'work-gmail', 'Export release: new date', 'Tomas Lind <tomas@lumenlabs.example>', f'We need one more week for the exports. The release is now on {new}.'),
-         [(f'{name}, who {why}.', write('work-gmail', address, name, subject, f'Hi {name},\n\nI told you the export release would be there on {old}. It is now planned for {new}, a week later.{extra}\n\nBest,\nAlex'))
-          for name, why, address, subject, extra in (
-              ('Mila', 'starts her rollout that day', 'mila@northwindanalytics.example', 'Export release: a week later', ' Shall we move the start of your rollout with it?'),
-              ('Jonah', 'waits for it to connect his reports', 'jonah@glasswingapps.example', 'Export release: a week later', ''),
-              ('Wren', 'has it in her pilot plan', 'wren@brightpath.example', 'Export release: a week later', ''))]
+         [(f'{name} {why}. Tell {who} the new date?', write('work-gmail', address, name, subject, f'Hi {name},\n\nI told you the export release would be there on {old}. It is now planned for {new}, a week later.{extra}\n\nBest,\nAlex'))
+          for name, who, why, address, subject, extra in (
+              ('Mila', 'her', 'starts her rollout that day', 'mila@northwindanalytics.example', 'Export release: a week later', ' Shall we move the start of your rollout with it?'),
+              ('Jonah', 'him', 'waits for it to connect his reports', 'jonah@glasswingapps.example', 'Export release: a week later', ''),
+              ('Wren', 'her', 'has it in her pilot plan', 'wren@brightpath.example', 'Export release: a week later', ''))]
          + [(f'Do you still want to show the exports in the demo on {demo}?', None)])
+    # A new account number is never passed on before they checked it
+    make('account', 'work-gmail', 'work', 'Is this really new: the account ending in 2204?', 'Check it with them by phone before you pass it on.',
+         mail('change:account', 110, 'work-gmail', 'Our bank account', 'Tomas Lind <tomas@lumenlabs.example>', 'All payments now go to the account ending in 2204, no longer to the one ending in 7731.'),
+         [({'text': 'Wren has the old one. Pass the new one on?', 'picks': consequence_look._picks('pass_on')}, None)])

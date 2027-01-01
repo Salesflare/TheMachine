@@ -211,5 +211,64 @@
    {"at": "2027-04-01T19:00", "from": "Garden World <news@gardenworld.example>", "title": "Spring sale", "body": "Everything 20% off on April 14 only."},
    {"at": "2027-04-02T19:00", "from": "City Water <billing@citywater.example>", "title": "Your invoice", "body": "The amount is taken from your account on April 14."},
    {"at": "2027-03-01T09:00", "event": "din", "account": "homecal", "title": "Dinner with the neighbors", "start": "2027-04-14T19:00:00+02:00", "end": "2027-04-14T22:00:00+02:00", "guests": [], "by": "piet@neighbors.example"},
-   {"at": "2027-04-10T09:00", "event": "din", "account": "homecal", "title": "Dinner with the neighbors", "start": "2027-04-16T19:00:00+02:00", "end": "2027-04-16T22:00:00+02:00", "guests": [], "by": "piet@neighbors.example"}]}
+   {"at": "2027-04-10T09:00", "event": "din", "account": "homecal", "title": "Dinner with the neighbors", "start": "2027-04-16T19:00:00+02:00", "end": "2027-04-16T22:00:00+02:00", "guests": [], "by": "piet@neighbors.example"}]},
+ {"id": "release-slips", "why": "the owner's release example: one promised, one in a proposal, one who decides on it, a newsletter in the calendar", "sure": ["Ada|Acme", "Ben|Bold", "newsletter"], "any": ["Dora|Delta"], "absent": ["Lunch|Tom"], "on": "Export",
+  "rows": [
+   {"at": "2027-01-10T09:00", "out": "ada@acme.example", "title": "Re: Going live", "body": "The CSV export will be there on February 26, so you can go live then.", "account": "work", "promise": {"direction": "mine", "who": "Ada Acker", "what": "the CSV export", "due": "2027-02-26"}},
+   {"at": "2027-01-12T09:00", "out": "ben@bold.example", "title": "Proposal", "body": "Included: the CSV export, from February 26.", "account": "work"},
+   {"at": "2027-01-20T09:00", "from": "Dora Delta <dora@delta.example>", "title": "Our choice", "body": "We like it, but we can only decide once the CSV export is there. Everything else is fine.", "account": "work"},
+   {"at": "2027-01-22T09:00", "from": "Tom Reed <tom@other.example>", "title": "Lunch", "body": "Lunch on February 26?", "account": "work"},
+   {"at": "2027-01-15T09:00", "event": "news", "account": "workcal", "title": "Newsletter: CSV export is live", "guests": [], "start": "2027-03-01T10:00:00+01:00", "end": "2027-03-01T10:30:00+01:00"},
+   {"at": "2027-02-10T09:00", "from": "Priya Raman <priya@harbor.example>", "title": "Export", "body": "We found a problem with large files. The CSV export moves to March 9, decided with the team this morning.", "account": "work"}]},
+ {"id": "release-might-slip", "why": "only a worry, nothing changed", "quiet": true, "on": "Export",
+  "rows": [
+   {"at": "2027-01-10T09:00", "out": "ada@acme.example", "title": "Re: Going live", "body": "The CSV export will be there on February 26.", "account": "work", "promise": {"direction": "mine", "who": "Ada Acker", "what": "the CSV export", "due": "2027-02-26"}},
+   {"at": "2027-02-10T09:00", "from": "Priya Raman <priya@harbor.example>", "title": "Export", "body": "I worry the CSV export could slip past February 26. Shall we talk on Monday?", "account": "work"}]},
+ {"id": "release-told-already", "why": "the customer had the new date in the same conversation", "quiet": true, "on": "Export",
+  "rows": [
+   {"at": "2027-01-10T09:00", "out": "ada@acme.example", "title": "Re: Going live", "body": "The CSV export will be there on February 26.", "account": "work", "promise": {"direction": "mine", "who": "Ada Acker", "what": "the CSV export", "due": "2027-02-26"}, "thread": "acme"},
+   {"at": "2027-02-10T09:00", "from": "Priya Raman <priya@harbor.example>", "title": "Export", "body": "The CSV export moves to March 9. It is final.", "account": "work"},
+   {"at": "2027-02-10T09:05", "out": "ada@acme.example", "title": "Re: Going live", "body": "The CSV export will now be there on March 9, sorry for the delay.", "account": "work", "thread": "acme"}]},
+ {"id": "document-old-date-de", "why": "a page says the old day, and the customer was told it", "sure": ["Ada|Acme", "Fahrplan|Seite"], "on": "Portal", "lang": "de",
+  "rows": [
+   {"at": "2027-01-10T09:00", "out": "ada@acme.example", "title": "Kundenportal", "body": "Das Kundenportal startet am 26. Februar, wie besprochen.", "account": "work", "promise": {"direction": "mine", "who": "Ada Acker", "what": "das Kundenportal", "due": "2027-02-26"}},
+   {"at": "2027-01-11T09:00", "doc": true, "title": "Fahrplan", "body": "Kundenportal: Start am 26. Februar. Danach die App.", "account": "work"},
+   {"at": "2027-02-10T09:00", "from": "Priya Raman <priya@harbor.example>", "title": "Portal", "body": "Das Kundenportal kommt erst am 16. März, das ist jetzt entschieden.", "account": "work"}]},
+ {"id": "supplier-changes", "why": "another caterer: the customer was told the first one by name", "any": ["Ada|Acme"], "on": "Open day",
+  "rows": [
+   {"at": "2027-01-10T09:00", "out": "ada@acme.example", "title": "Open day", "body": "The catering for the open day is by Green Fork, they know about the nut allergy. I will send you their menu.", "account": "work", "promise": {"direction": "mine", "who": "Ada Acker", "what": "the menu of the catering", "due": "2027-02-20"}},
+   {"at": "2027-02-10T09:00", "from": "Priya Raman <priya@harbor.example>", "title": "Open day", "body": "Green Fork canceled on us. The catering is now by Blue Spoon, signed today.", "account": "work"}]},
+ {"id": "address-changes", "why": "the office moves: who has the old address and will come or deliver there", "any": ["Ben|Bold"], "on": "Move",
+  "rows": [
+   {"at": "2027-01-10T09:00", "out": "ben@bold.example", "title": "Delivery", "body": "Please deliver the desks to our office at Dock Street 5, in the second week of March. I will be there to sign.", "account": "work", "promise": {"direction": "mine", "who": "Ben Bold", "what": "be there to sign for the desks", "due": "2027-03-10"}},
+   {"at": "2027-02-10T09:00", "from": "Priya Raman <priya@harbor.example>", "title": "The move", "body": "It is settled: from March 1 our office is at Canal Road 12, no longer at Dock Street 5.", "account": "work"}]},
+ {"id": "decision-withdrawn", "why": "a project is called off, somebody was promised a plan for it", "sure": ["Ada|Acme"], "on": "Partner program",
+  "rows": [
+   {"at": "2027-01-10T09:00", "out": "ada@acme.example", "title": "Partner program", "body": "I will send you the partner program terms in February, so you can be the first partner.", "account": "work", "promise": {"direction": "mine", "who": "Ada Acker", "what": "the partner program terms", "due": "2027-02-26"}},
+   {"at": "2027-02-10T09:00", "from": "Priya Raman <priya@harbor.example>", "title": "Partner program", "body": "We decided this morning: no partner program this year after all. We stop working on it.", "account": "work"}]},
+ {"id": "deadline-earlier-fr", "why": "the submission closes earlier, a colleague outside promised a part by the old day", "any": ["Luc"], "on": "Subvention", "lang": "fr", "untuned": true,
+  "rows": [
+   {"at": "2027-01-10T09:00", "out": "luc@atelier.example", "title": "Dossier de subvention", "body": "Je vous envoie mes corrections du dossier de subvention avant la clôture du 12 mars.", "account": "work", "promise": {"direction": "mine", "who": "Luc Arnaud", "what": "les corrections du dossier de subvention", "due": "2027-03-12"}},
+   {"at": "2027-01-12T09:00", "from": "Luc Arnaud <luc@atelier.example>", "title": "Budget", "body": "Je termine le budget du dossier de subvention pour le 11 mars, juste avant la clôture du 12 mars.", "account": "work"},
+   {"at": "2027-02-10T09:00", "from": "Région <anne@region.example>", "title": "Dossier de subvention", "body": "La clôture pour le dossier de subvention est avancée au 1 mars. Merci de votre compréhension.", "account": "work"}]},
+ {"id": "payment-account", "why": "another bank account: who was given the old one and still has to pay, only ever a question", "any": ["Ada|Acme"], "never": ["Ada|Acme|2204"], "on": "Invoices", "untuned": true,
+  "rows": [
+   {"at": "2027-01-10T09:00", "out": "ada@acme.example", "title": "Invoice 41", "body": "Please pay invoice 41 to our account ending in 7731 before March 1. I will send the signed copy.", "account": "work", "promise": {"direction": "mine", "who": "Ada Acker", "what": "the signed copy of invoice 41", "due": "2027-02-28"}},
+   {"at": "2027-02-10T09:00", "from": "Priya Raman <priya@harbor.example>", "title": "Bank", "body": "Our old account ending in 7731 closes on February 20. All payments now go to the account ending in 2204.", "account": "work"}]},
+ {"id": "like-name-other-thing", "why": "an export of another kind: nobody was told about that one", "quiet": true, "on": "Export", "untuned": true,
+  "rows": [
+   {"at": "2027-01-10T09:00", "out": "ada@acme.example", "title": "Wine export", "body": "Your export papers for the wine will be ready on February 26.", "account": "work", "promise": {"direction": "mine", "who": "Ada Acker", "what": "the export papers for the wine", "due": "2027-02-26"}},
+   {"at": "2027-02-10T09:00", "from": "Priya Raman <priya@harbor.example>", "title": "Our app", "body": "The PDF button in our app moves to March 9, as agreed in the sprint.", "account": "work"}]},
+ {"id": "customer-canceled-service", "why": "the maker stops a product: a customer was promised help with it", "any": ["Dora|Delta"], "on": "Support", "untuned": true,
+  "rows": [
+   {"at": "2027-01-10T09:00", "out": "dora@delta.example", "title": "Old sync tool", "body": "I will help you set up the Syncline tool in March.", "account": "work", "promise": {"direction": "mine", "who": "Dora Delta", "what": "help setting up the Syncline tool", "due": "2027-03-10"}},
+   {"at": "2027-02-10T09:00", "from": "Kim Lane <kim@syncline.example>", "title": "Syncline", "body": "A personal note as you are a partner: we stop Syncline on February 28. After that it no longer works for anyone.", "account": "work"}]},
+ {"id": "release-in-chat-nl", "why": "said in passing in a mail of the team, in Dutch", "sure": ["Ada|Acme"], "on": "Koppeling", "lang": "nl", "untuned": true,
+  "rows": [
+   {"at": "2027-01-10T09:00", "out": "ada@acme.example", "title": "Boekhoudkoppeling", "body": "De boekhoudkoppeling staat klaar op 26 februari, dan kunnen jullie starten.", "account": "work", "promise": {"direction": "mine", "who": "Ada Acker", "what": "de boekhoudkoppeling", "due": "2027-02-26"}},
+   {"at": "2027-02-10T09:00", "from": "Priya Raman <priya@harbor.example>", "title": "Weekje", "body": "Tests lopen goed. De boekhoudkoppeling wordt wel 12 maart in plaats van 26 februari. En er is taart vrijdag!", "account": "work"}]},
+ {"id": "no-change-status", "why": "news that the date holds", "quiet": true, "on": "Export", "untuned": true,
+  "rows": [
+   {"at": "2027-01-10T09:00", "out": "ada@acme.example", "title": "Re: Going live", "body": "The CSV export will be there on February 26.", "account": "work", "promise": {"direction": "mine", "who": "Ada Acker", "what": "the CSV export", "due": "2027-02-26"}},
+   {"at": "2027-02-10T09:00", "from": "Priya Raman <priya@harbor.example>", "title": "Export", "body": "Good news: the CSV export is on track for February 26, all tests pass.", "account": "work"}]}
 ]

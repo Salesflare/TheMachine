@@ -24,6 +24,7 @@ import timeutil  # noqa: E402
 CONFIG = {'consequences': True, 'accounts': [
     {'id': 'home', 'email': 'sam@home.example', 'service': 'gmail', 'boundary': 'personal'}, {'id': 'homecal', 'email': 'sam@home.example', 'service': 'calendar', 'boundary': 'personal'},
     {'id': 'work', 'email': 'sam@harbor.example', 'service': 'gmail', 'boundary': 'work:Harbor'}, {'id': 'workcal', 'email': 'sam@harbor.example', 'service': 'calendar', 'boundary': 'work:Harbor'}]}
+READER = os.environ.get('READER')  # the small model that reads for what is only said, when it isn't --model
 LOCK = threading.Lock()  # the clock is the process's own
 
 
@@ -31,7 +32,7 @@ def utc(at):
     return at + ':00+00:00'
 
 
-def fill(store, rows, keep):
+def fill(store, rows, keep, on=None):
     from machine.routines.consequences import utc as moment
     made = {}
     for n, r in enumerate(rows):
@@ -44,6 +45,8 @@ def fill(store, rows, keep):
             event |= {'kind': 'calendar.event', 'occurred_at': moment(r['start']).isoformat(), 'deleted': off, 'metadata': {
                 'created': made[r['event']], 'start': {'dateTime': r['start']}, 'end': {'dateTime': r['end']}, 'end_at': moment(r['end']).isoformat(), 'all_day': False, 'status': r.get('status') or 'confirmed', 'ical_uid': r['event'] + '@x',
                 **({'location': r['location']} if r.get('location') else {}), 'organizer': {'email': by, **({'self': True} if by == mine else {})}, 'attendees': [{'email': mine, 'self': True, 'responseStatus': 'accepted'}, *({'email': g.rpartition('<')[2].rstrip('>'), **({'displayName': g.split(' <')[0]} if '<' in g else {}), 'responseStatus': 'accepted'} for g in r['guests'])]}}
+        elif r.get('doc'):
+            event |= {'kind': 'docs.page', 'occurred_at': at, 'metadata': {}}
         else:
             event |= {'kind': 'gmail.message', 'occurred_at': at, 'metadata': {
                 'from': f'Sam <{mine}>' if r.get('out') else r['from'], 'to': r.get('out') or mine, 'labels': ['SENT'] if r.get('out') else ['INBOX'], 'thread_id': r.get('thread') or f't{n}'}}
@@ -53,6 +56,12 @@ def fill(store, rows, keep):
             event_id = db.execute('SELECT id FROM events WHERE source_id=? AND account_id=?', (event['source_id'], account)).fetchone()[0]
             if r.get('books'):
                 keep(db, event_id, account, at, r['books'])
+            if on and not r.get('event'):  # the project this case is about, as the Graph has it
+                db.execute("INSERT OR IGNORE INTO graph_nodes(id,kind,name,info,strength,signals) VALUES('project:1','project',?,'{}',1,1)", (on,))
+                db.execute("INSERT OR IGNORE INTO graph_events(node_id,event_id,at) VALUES('project:1',?,?)", (event_id, at))
+            if p := r.get('promise'):
+                db.execute("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'open',?,?)",
+                           (p['direction'], p['who'], p['what'], p['due'], p['due'], event_id, account, at, at))
 
 
 def ask(text, model, used, schema=None):
@@ -91,19 +100,22 @@ def one(case, model, used):
             return {'ok': True, 'answer': answer, 'reason': None}
 
         def gate(config, text):
-            raw.append(ask(text, model, used) if model else json.dumps({'open': True, 'value': 3, 'sure': True, 'right': True, 'title': 't', 'why': 'w', 'step': 's', 'line': 'l'}))
+            raw.append(ask(text, READER if READER and 'Background reading' in text[:30] else model, used) if model else json.dumps({'open': True, 'value': 3, 'sure': True, 'right': True, 'title': 't', 'why': 'w', 'step': 's', 'line': 'l'}))
             return raw[-1]
         app.finding_ask, app.finding_model, app.background_pause = look, gate, lambda **more: None
         steps_apart.finder = lambda store, name, *given: _look(store, consequences, given)
         locale_prefs._current['language'] = case.get('lang') or 'en'
         with contextlib.ExitStack() as stack:
             stack.enter_context(pinned_at(timeutil, as_of))
-            fill(store, case['rows'], trip_notes.keep)
+            fill(store, case['rows'], trip_notes.keep, case.get('on'))
             with store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 from machine.store import findings
                 findings.set_state(db, 'consequences', 'on', (as_of - dt.timedelta(days=2)).isoformat())
             change, there = app.consequences_next(), None
+            if not change and app._consequences_unread and model:
+                app.consequences_read(app._consequences_unread)
+                change = app.consequences_next()
             if change and change.get('apart'):  # what it runs into on the other side came first
                 change, there = None, change
             end = app._consequences(change) if change else 'nothing touched'

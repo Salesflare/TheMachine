@@ -17,10 +17,11 @@ import logging
 import threading
 import uuid
 
+import models
 import timeutil
 from machine import kinds, steps_apart
 from machine.owner_error import OwnerError
-from machine.routines import consequence_look, finding_gate
+from machine.routines import consequence_look, finding_gate, opportunities, said_changes
 from machine.routines.consequences import FLAG, utc
 from machine.store import events as event_store, findings, matters
 
@@ -59,8 +60,9 @@ class ConsequencesApp:
         if going and going.is_alive():
             return
         change = self.consequences_next()
-        if change:
-            self._consequences_thread = threading.Thread(target=self.consequences_go, args=(change,), name='consequences', daemon=True)
+        unread = self.__dict__.pop('_consequences_unread', None)
+        if change or unread:
+            self._consequences_thread = threading.Thread(target=self.consequences_go if change else self.consequences_read, args=(change or unread,), name='consequences', daemon=True)
             self._consequences_thread.start()
 
     def consequences_next(self):
@@ -81,6 +83,7 @@ class ConsequencesApp:
                 told.setdefault(v['of'], v['was'])
         since = max(utc(on), now - dt.timedelta(days=DAYS)).isoformat()
         found = steps_apart.finder(self.store, FLAG, self.config, since, str(timeutil.local_tz()), told)
+        self._consequences_unread = (found or {}).get('unread')
         today = now.date().isoformat()
         for change in (found or {}).get('changes') or ():
             was = seen.get(change['key']) or {}
@@ -91,6 +94,36 @@ class ConsequencesApp:
                 continue
             return change
         return None
+
+    def consequences_read(self, unread):
+        """The small model reads what may say that something changed (said_changes.py), at most READ_A_DAY messages a day. Kept is only where in a
+        message that stands. Gives how many were read."""
+        small = models.small_model(self.config)
+        today = timeutil.clock().date().isoformat()
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            day = json.loads(findings.state(db, FLAG, 'reading') or '{}')
+            had = day.get('n', 0) if day.get('day') == today else 0
+            messages = unread['messages'][:said_changes.READ_A_DAY - had] if small or getattr(self, 'finding_model', None) else []
+            if not messages:
+                return 0
+            findings.set_state(db, FLAG, 'reading', json.dumps({'day': today, 'n': had + len(messages)}))  # counted before it is asked: what fails is no reason to ask all day
+        said, _, why = finding_gate._turn(self, said_changes.prompt(messages), small[0] if small else None)
+        if why:
+            return 0
+        answer = opportunities.answers(said)
+        if 'changes' not in answer:
+            return 0
+        read = said_changes.parse(answer, messages)
+        now = timeutil.clock()
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            kept = json.loads(findings.state(db, FLAG, 'said') or '{}')
+            kept |= {str(k): {**v, 'at': now.isoformat()} for k, v in read.items()}
+            until = (now - dt.timedelta(days=KEEP_DAYS)).isoformat()
+            findings.set_state(db, FLAG, 'said', json.dumps({k: v for k, v in kept.items() if v['at'] >= until}))
+        LOG.info('consequences read=%d changes=%d', len(read), sum(len(v['changes']) for v in read.values()))
+        return len(read)
 
     def _seen(self, db):
         return json.loads(findings.state(db, FLAG, 'seen') or '{}')
@@ -167,7 +200,7 @@ class ConsequencesApp:
 
     def _look(self, change, had, was):
         """(title, lead, lines), or why not now. On the other side code says it all: a model might tell what it runs into."""
-        if change.get('apart'):
+        if change.get('apart') or consequence_look.only_asks(change):
             return consequence_look.lines(change, None, had=had)
         got = self.finding_ask(change['area'], consequence_look.prompt(change, had, timeutil.clock(timeutil.local_tz()).strftime('%A, %Y-%m-%d')), consequence_look.SCHEMA)
         if got['reason'] in ('waits', 'purse'):
@@ -186,7 +219,9 @@ class ConsequencesApp:
             return f"{row['title'] or ''}\n{row['body'] or ''}"
 
     def _evidence(self, db, change, lines):
-        ids = [change['event_id'], *(x['event_id'] for x in lines if x['event_id'])]
+        said = {x['event_id'] for x in lines if x['event_id']}
+        whose = {consequence_look._address(r['who']) for r in change['rows'] if r.get('id') in said} - {''}  # a line for somebody rests on all they wrote about it
+        ids = [change['event_id'], *(x['event_id'] for x in lines if x['event_id']), *(r['id'] for r in change['rows'] if r.get('id') and consequence_look._address(r['who']) in whose)]
         here = {r[0] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND (side IS NULL OR side=?) AND id IN (SELECT value FROM json_each(?))', (change['area'], json.dumps(ids)))}
         return [i for i in dict.fromkeys(ids) if i in here]
 

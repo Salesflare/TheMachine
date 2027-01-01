@@ -14,7 +14,8 @@ past can be looked at too:
 - a plan offered for the calendar that the same chat then settled for another time (the offer's `later`, machine/app/plan_later.py);
 - a promise with another date: the value the new one replaced (change_log);
 - a to-do whose plan a newer message overturned: the decision that closed it (Store.plan_changed).
-A fact that no longer holds and a price that went up are not read yet.
+- what only a message says: a release, a supplier, an address or a decision that changed (machine/routines/said_changes.py), and a contract with
+  another price or that ended, as Admin keeps it.
 
 Left out, each counted: small (under 30 minutes, with nothing that starts within that time after it), over (both moments had passed), ours (a step the owner approved here made it), twin (the same
 change told twice: the airline's mail and the flight in the calendar, or one meeting on two calendars).
@@ -34,13 +35,14 @@ import next_actions
 from machine import todo_states
 from machine.knowledge import trip_notes
 from machine.meetings import calendar_busy
+from machine.routines import said_changes
 from machine.sources.calendar import all_day_span, calendar_owned, event_guests
 from machine.store import event_versions, events
 
 FLAG = 'consequences'
-KINDS = ('booking_moved', 'booking_canceled', 'event_moved', 'event_canceled', 'event_declined', 'plan_moved', 'promise_moved', 'plan_dropped')
+KINDS = ('booking_moved', 'booking_canceled', 'event_moved', 'event_canceled', 'event_declined', 'plan_moved', 'promise_moved', 'plan_dropped', *(f'said_{k}' for k in said_changes.KINDS))
 EVENTS = ('event_moved', 'event_canceled', 'event_declined')
-SPEAK = ('booking_moved', 'booking_canceled', *EVENTS, 'plan_moved')  # what a to-do is made of so far; the others are only counted
+SPEAK = ('booking_moved', 'booking_canceled', *EVENTS, 'plan_moved', 'promise_moved', *said_changes.SPEAK)  # what a to-do is made of so far; the others are only counted
 LEFT = ('small', 'over', 'ours', 'twin')
 SMALL = dt.timedelta(minutes=30)  # a shift under this counts only when something starts within this long after it
 LEAST = dt.timedelta(minutes=5)
@@ -318,7 +320,7 @@ def plan_moves(db, since):
 
 def promise_changes(db, since):
     out = []
-    for r in db.execute("SELECT c.at,c.old,c.new,c.event_id AS said,p.id,p.event_id,p.account_id FROM changes c JOIN promises p ON 'promise:'||p.id=c.node_id "
+    for r in db.execute("SELECT c.at,c.old,c.new,c.event_id AS said,p.id,p.event_id,p.account_id,p.what FROM changes c JOIN promises p ON 'promise:'||p.id=c.node_id "
                         "WHERE c.tbl='promises' AND c.field='due' AND c.at>=? ORDER BY c.id", (since.isoformat(timespec='seconds'),)).fetchall():
         if not r['old'] or not r['new']:
             continue  # a first date is no change
@@ -328,7 +330,7 @@ def promise_changes(db, since):
             held.update(now={'start': r['new'], 'end': ''}, event_id=r['said'] or held['event_id'])
             continue
         out.append({'kind': 'promise_moved', 'key': key, 'at': utc(r['at']).isoformat(), 'account_id': r['account_id'], 'event_id': r['said'] or r['event_id'], 'about': [r['event_id']],
-                    'promise': r['id'], 'was': {'start': r['old'], 'end': ''}, 'now': {'start': r['new'], 'end': ''}, 'guests': []})
+                    'promise': r['id'], 'topic': r['what'][:said_changes.SHORT], 'old': '', 'new': '', 'was': {'start': r['old'], 'end': ''}, 'now': {'start': r['new'], 'end': ''}, 'guests': []})
     return out
 
 
@@ -346,8 +348,14 @@ def plan_changes(db, since):
 
 # --- all of them ------------------------------------------------------------------------------------------------------------
 
+def heard(db):
+    """What was read in the messages so far (machine/app/consequences.py, consequences_read)."""
+    from machine.store import findings
+    return json.loads(findings.state(db, FLAG, 'said') or '{}')
+
+
 def _small(c):
-    if not c['now']:
+    if not c['now'] or c['kind'].startswith('said_'):
         return False
     return not any(_days(c['was'][k], c['now'][k]) for k in ('start', 'end') if c['was'][k] and c['now'][k])
 
@@ -365,6 +373,8 @@ def _over(c, zone):
 
 def _twin(c, kept):
     """Whether one that is kept is this same change told another way."""
+    if c['kind'].startswith('said_'):
+        return any(other['key'] == c['key'] and other['now'] == c['now'] for other in kept)
     if not c['kind'].startswith('event_'):
         return False
     for other in kept:
@@ -385,7 +395,8 @@ def changes(db, since, config, zone, told=()):
     What came in on an account without an area, Work or Personal, is not looked at."""
     from machine.routines import affected
     areas, owner = affected.areas_of(config), affected.owners(config)
-    found = [*booking_changes(db, since, told), *event_changes(db, since, lambda m: calendar_owned(m, owner), config), *plan_moves(db, since), *promise_changes(db, since), *plan_changes(db, since)]
+    found = [*booking_changes(db, since, told), *event_changes(db, since, lambda m: calendar_owned(m, owner), config), *plan_moves(db, since), *promise_changes(db, since), *plan_changes(db, since),
+             *said_changes.changes(db, since, heard(db), matter), *said_changes.contract_changes(db, since, matter)]
     kept, left, it = [], collections.Counter(), None
     for c in sorted((c for c in found if c['account_id'] in areas), key=lambda c: (not c['kind'].startswith('booking'), areas[c['account_id']] == 'personal', c['at'])):
         c['area'], small = areas[c['account_id']], _small(c)
@@ -404,6 +415,7 @@ def changes(db, since, config, zone, told=()):
 def look(db, config=None, since=None, zone=None, told=None):
     """What changed since then and touches something, with what it touches and the words that rests on, oldest first: {'changes': [...]}. Plain code,
     in a process that only reads (machine/steps_apart.py finder). Only the kinds that speak (SPEAK).
+    With `unread`: the messages the small model is to read for a change that is only said (said_changes.unread).
     told: {a matter there was a to-do of: what it was before all of it}. What it touches is seen from there, and it is given too when it touches
     nothing any more, as it may have moved back."""
     if config is None:
@@ -428,7 +440,9 @@ def look(db, config=None, since=None, zone=None, told=None):
             given = consequence_look.told(db, config, there, over) if over else None
             if given and given['rows'] or key in told:
                 out.append(given or {**there, 'event_id': None, 'words': '', 'rows': []})  # it runs into nothing any more
-    return {'changes': out}
+    from machine import kinds
+    unread = said_changes.unread(db, config, utc(since), {int(i) for i in heard(db)}, it.areas, [*kinds.of(family=kinds.MAIL), *kinds.of(family=kinds.CHAT)])
+    return {'changes': out, **({'unread': unread} if unread else {})}
 
 
 # --- assistant changes ------------------------------------------------------------------------------------------------------
@@ -460,8 +474,10 @@ def report(db, config, now, zone, days=30):
 
 
 SAID = {'booking_moved': 'Bookings that moved', 'booking_canceled': 'Bookings canceled', 'event_moved': 'Events that moved', 'event_canceled': 'Events canceled',
-        'event_declined': 'Events declined', 'plan_moved': 'Plans from a chat with another time', 'promise_moved': 'Promises with another date', 'plan_dropped': 'To-dos whose plan was dropped'}
-TOUCHED = {'booking': 'bookings', 'event': 'calendar events', 'told': 'conversations that name the old date', 'promise': 'open promises', 'todo': 'open to-dos'}
+        'event_declined': 'Events declined', 'plan_moved': 'Plans from a chat with another time', 'promise_moved': 'Promises with another date', 'plan_dropped': 'To-dos whose plan was dropped',
+        'said_date': 'Dates somebody said moved', 'said_deadline': 'Deadlines that moved', 'said_decision': 'Decisions taken back', 'said_supplier': 'Other suppliers', 'said_address': 'New addresses',
+        'said_payment': 'Other ways to pay', 'said_service': 'Services that end', 'said_price': 'Prices that changed'}
+TOUCHED = {'booking': 'bookings', 'event': 'calendar events', 'told': 'conversations that name the old date', 'doc': 'documents', 'promise': 'open promises', 'todo': 'open to-dos'}
 WHY = {'small': 'under 30 minutes', 'over': 'over already', 'ours': 'done from here', 'twin': 'told twice'}
 
 

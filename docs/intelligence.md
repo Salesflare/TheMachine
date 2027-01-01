@@ -879,11 +879,21 @@ taken from before it starts and settled after: $2 of Included AI, $1.50 on a key
 
 `machine/routines/consequences.py` finds what changed, and `machine/routines/affected.py` what that touches, in plain code. With
 `consequences` on, a booking, an appointment or a plan from a chat that moved or is off becomes one to-do with a line for each thing
-it touches. The other kinds are only counted so far: `assistant changes` gives the counts.
+it touches. So does something with a name that changed: a release, a deadline, a supplier, an address, a price, a service, a decision.
+`assistant changes` counts all of it.
 
 - **What changed** is read from what each source keeps already, with what it was before: a booking that moved or was
   canceled (the mails about it), a calendar event that moved, was canceled or declined ([Earlier readings](#earlier-readings)),
   a promise with another date ([Changes kept](#changes-kept)), and a to-do closed because its plan was overturned.
+- **Only said** (`machine/routines/said_changes.py`): a release has no value of its own that can be compared with the one before; somebody
+  writes that it slips. The small model reads for that, at most 20 messages a day, and only messages on a project or with a person that an
+  open promise is about. A worry, a question or a proposal is no change. What it finds has to be in the message word for word, and only
+  the places of those words are kept, never the words. `KINDS` there has each kind in one table. A contract with another price or that ended comes from Admin.
+- **What a name touches**: open promises of the owner about it, messages that name the old date or value, somebody whose own words wait for it
+  ("we decide once it is there", a question unless they say so), documents that still have the old date, and calendar entries that announce it.
+  Who has the new date already is left out. Each gets their own message. It gives the new date and not the reason the team gave among themselves, and names no other customer.
+- **A new account or card is only ever a question**: a false mail says the same. The to-do asks to check it by phone, in code's own words,
+  and nothing is prepared before the owner picks I checked it.
 - **Left out**: under 30 minutes when nothing starts or leaves within that time after it, over already, done by a step you approved here, and the same change told twice.
 - **What it touches**: other bookings of the same journey that no longer fit, events at the new time, conversations that
   name the old date where nobody said the new one yet, and open promises and to-dos on the same message, or on the same
@@ -925,6 +935,7 @@ it touches. The other kinds are only counted so far: `assistant changes` gives t
   that one line; sending it is still its own approval.
 - **Tickets in a file**: with `consequences` on, a booking mail is read together with the text of its attached PDF, and waits up to two hours for that text.
 - **Not seen**: a booking confirmed in words the reading doesn't know, a scanned ticket without text, bookings made in a chat, and restaurant bookings without a code.
+  Of what is only said: anything nobody was promised something about, and a card or account the old messages don't name.
 
 ### Goals
 

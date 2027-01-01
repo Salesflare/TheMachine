@@ -24,7 +24,7 @@ from machine import kinds, mail_senders, message_seal, todo_areas, todo_states
 from machine.knowledge import event_notes, trip_notes
 from machine.meetings import calendar_busy
 from machine.meetings.calendar_clashes import firm
-from machine.routines import opportunities
+from machine.routines import opportunities, said_changes
 from machine.routines.consequences import SMALL, matter, meta, utc
 from machine.sources.calendar import calendar_owned, event_guests
 from machine.store import graph_identifiers, said_days
@@ -45,7 +45,9 @@ TIMES = re.compile(r'(?<![\d:.])([01]?\d|2[0-3])[:.hH]([0-5]\d)(?![\d:.]\d)')
 LOOSE = 6                            # private messages that only name the day of an appointment, at most: somebody who would babysit says nothing of why
 AROUND = dt.timedelta(days=3)        # of a promise or a to-do to the old date
 MESSAGES = kinds.of(family=kinds.MAIL) + kinds.of(family=kinds.CHAT)
-STARTS = {'booking': 0, 'event': 1, 'promise': 2, 'todo': 3, 'told': 4}
+STARTS = {'booking': 0, 'event': 1, 'promise': 2, 'todo': 3, 'told': 4, 'doc': 5}
+DOCS = ('docs.page', 'notion.page', 'obsidian.note')
+AHEAD = dt.timedelta(days=120)       # an announcement in the calendar this far ahead may still be about a release that moved
 
 
 def areas_of(config):
@@ -147,7 +149,7 @@ class Affected:
     # --- the rows -----------------------------------------------------------------------------------------------------------
 
     def rows(self, change):
-        found = [*(self.by_booking(change) if change.get('booking') else self.by_event(change) if 'title' in change else ()),
+        found = [*self.by_topic(change), *({**r, 'sure': False} for r in self.open(change) if r['what'] == 'todo')] if change.get('topic') else [*(self.by_booking(change) if change.get('booking') else self.by_event(change) if 'title' in change else ()),
                  *self.told(change), *self.open(change)]
         if change.get('small'):
             found = self.right_after(change, found)
@@ -352,6 +354,93 @@ class Affected:
         """Whether something else during a stay is in the same town, so the stay isn't only for what changed."""
         return any(event_id != change['event_id'] and trip_notes.same_place(other.get('location'), b.get('where') or b.get('to'))
                    for event_id, _, _, _, other in self.busy(change['area'], start, end + dt.timedelta(days=1)))
+
+    # --- something with a name: a release, a supplier, an address ------------------------------------------------------------
+
+    def by_topic(self, change):
+        """Who was promised it or told the old value, what depends on it, and the documents and calendar entries about it. Sure: an open promise of
+        the owner's, or words that name the old value. Only the topic: a question, for the look to settle."""
+        topic = sorted(opportunities._words(change['topic']), key=len, reverse=True)[:4]
+        if not topic:
+            return []
+        at, (was, now) = utc(change['at']), (_at(change[k]['start']) if change[k] and change[k]['start'] else None for k in ('was', 'now'))
+        since, before, area = (at - dt.timedelta(days=TOLD_DAYS)).isoformat(), at.isoformat(), change['area']
+        about = lambda text: any(t in text or len(t) > 6 and t[:6] in text for t in topic)  # noqa: E731
+        kind, spoken = said_changes.KINDS.get(change['kind'].removeprefix('said_')) or {}, [w for w in re.findall(r'\w+', change['old'].casefold()) if len(w) > 3 or any(c.isdigit() for c in w)]
+        named = lambda text: self.names_day(text, was, now) if was else bool(spoken) and all(re.search(rf'\b{re.escape(w)}\b', text) for w in spoken)  # noqa: E731
+        people, projects = self.around(change)
+        near = self.about([*people, *projects], since, before)
+        ids = near | self.with_words(topic[:2], area) | (self.with_words(spoken[:5], area) if spoken else set())
+        own = self.db.execute('SELECT id,account_id,metadata FROM events WHERE id=?', (change['event_id'],)).fetchone()
+        there, firms = own and self.conversation(own, meta(own)), {a.partition('@')[2] for a in self.own} if area != 'personal' else set()
+        promised = {r['event_id']: r for r in self.db.execute("SELECT id,event_id,account_id,direction,who,what,due FROM promises WHERE status IN ('open','carded') AND created_at>=? AND created_at<?", (since, before))
+                    if self.areas.get(r['account_id']) == area and r['direction'] == 'mine' and (r['id'] == change.get('promise') or about(str(r['what']).casefold()))}
+        out, last = [], {}
+        for r in self.db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(:ids)) AND +account_id IN (SELECT value FROM json_each(:accounts)) '
+                                 'AND +kind IN (SELECT value FROM json_each(:kinds)) AND +occurred_at>=:since AND +occurred_at<:before ORDER BY occurred_at',
+                                 {'ids': json.dumps(sorted((ids | set(promised)) - {change['event_id']})), 'accounts': json.dumps(self.accounts(area)), 'kinds': json.dumps([*MESSAGES, *DOCS]), 'since': since, 'before': before}):
+            m, text = meta(r), f"{r['title']}\n{r['body']}".casefold()
+            old, promise = bool(named(text)), promised.get(r['id'])
+            if r['kind'] in DOCS:
+                if old and about(text):
+                    out.append({'what': 'doc', 'why': 'old_value', 'sure': not kind.get('asks'), 'id': r['id'], 'at': r['occurred_at']})
+                continue
+            key = self.conversation(r, m)
+            if key == there or not promise and (not about(text) and not (old and kind.get('names')) or kind.get('names') and not old):
+                continue
+            sender = mail_senders.header_address(m.get('from'))
+            if not promise and not kind.get('names') and (m.get('list_unsubscribe') or m.get('list_id') or mail_senders.automated(m) or mail_senders.bulk(sender)):
+                continue
+            to = sender if sender not in self.own else next((a for _, a in mail_senders.addresses(m.get('to'))), '')
+            if not promise and not old and to.partition('@')[2] in firms:
+                continue  # a colleague who only talks about it
+            before_it = last.get(key)
+            sure = bool(promise or old) and not kind.get('asks')
+            if not before_it or sure >= before_it['sure']:
+                last[key] = {'what': 'told', 'why': 'promised' if promise else 'old_value' if old else 'depends', 'sure': sure, 'id': r['id'], 'at': r['occurred_at'], 'to': to, **({'whom': promise['who']} if promise else {})}
+        seen = {}
+        for key, r in sorted(last.items(), key=lambda x: (x[1]['why'] != 'promised', not x[1]['sure'], x[1]['at'])):
+            to = r.pop('to')
+            # One line for each person; what they wrote themselves about it goes along once, for the look to read with it
+            if to and (to in seen and (r['why'] != 'depends' and r['why'] in seen[to] or len(seen[to]) > 1)) or self.heard_new(key, r, now, change['new']):
+                continue
+            if to in seen:
+                r['sure'] = False
+            seen.setdefault(to, []).append(r['why'])
+            out.append(r)
+        return [*self.entries(change, about, was, now, at), *out[:TOLD_MOST + 4]]
+
+    def names_day(self, text, was, now):
+        """Whether it names that day, or its month by name when the new one is in another."""
+        days = opportunities.dates_in(text)
+        if ('md', was.month, was.day) in days:
+            return True
+        months = {opportunities.MONTHS[w] for w in re.findall(r'[^\W\d_]{4,}', text) if w in opportunities.MONTHS}
+        return was.month in months and not any(d[0] == 'md' and d[1] == was.month for d in days) and (not now or now.month != was.month)
+
+    def heard_new(self, key, r, now, new):
+        """Whether that conversation has the new value already."""
+        account, name, value = key
+        words = re.findall(r'\w{2,}', new.casefold())
+        if name == 'id' or not now and not words:
+            return False
+        for later in self.db.execute(self.LATER[name], {'key': value, 'account': account, 'at': r['at']}):
+            text = f"{later['title']}\n{later['body']}".casefold()
+            if later['occurred_at'] > r['at'] and (('md', now.month, now.day) in opportunities.dates_in(text) if now else all(w in text for w in words)):
+                return True
+        return False
+
+    def entries(self, change, about, was, now, at):
+        """Calendar entries ahead about it, also those of a whole day: an announcement, a newsletter, a launch."""
+        out = []
+        for r in self.db.execute("SELECT id,title,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=? AND occurred_at<? AND +account_id IN (SELECT value FROM json_each(?)) "
+                                 'ORDER BY occurred_at', (at.isoformat(), (at + AHEAD).isoformat(), json.dumps(self.accounts(change['area'])))):
+            m = meta(r)
+            if r['id'] == change['event_id'] or not about(str(r['title']).casefold()) or not calendar_busy.mine(m) and not calendar_owned(m, self.own):
+                continue
+            day = self.clock(r['occurred_at'], m)
+            out.append({'what': 'event', 'why': 'announces', 'sure': bool(was and day and was.date() <= day.date() and (not now or day.date() < now.date())), 'id': r['id'], 'at': r['occurred_at'] if m.get('all_day') is not True else r['occurred_at'][:10]})
+        return out[:TOLD_MOST]
 
     # --- who was told, and what is open -------------------------------------------------------------------------------------
 
