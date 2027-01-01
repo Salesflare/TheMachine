@@ -50,7 +50,7 @@ try{
   reset();let page=await open('#card='+ID+'&hand',{width,height});await there(page,'cold start at '+width);assert.deepEqual(shown(),[ID]);
   if(shots)await page.screenshot({path:`${shots}/chat-${width}x${height}.png`});
   // Pressed again with the dashboard open on something else, and with Chat already on the screen
-  await page.evaluate(()=>{location.hash='calendar'});await page.waitForFunction(()=>document.querySelector('#main-chat').hidden);
+  await page.evaluate(()=>{location.hash='calendar'});await page.waitForFunction(()=>document.querySelector('#main-chat').hidden&&location.hash.startsWith('#calendar?'));  // it writes its own address once it is there
   await page.evaluate(id=>{location.hash='card='+id+'&hand'},ID);await there(page,'from another page at '+width);
   await page.evaluate(id=>{location.hash='card='+id+'&hand'},ID);await page.waitForFunction(()=>location.hash==='#chat');await there(page,'from Chat itself at '+width);
   assert.equal(lines.filter(l=>l.suggestion_id===ID).length,1,'said once');await page.context().close()}
