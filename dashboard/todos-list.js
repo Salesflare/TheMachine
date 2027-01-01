@@ -39,8 +39,6 @@ const movedLine=(a,to)=>{const x=(to||a?.to||[]).map(v=>String(v).toLowerCase())
 // Someone who left that organization (machine/people/departures.py): the same quiet line on their page, a draft and the send sheet
 const leftLine=x=>{const y=x.last_day,now=localDay(new Date());return y?t(y>now?'Leaves {}, last day {}':'Left {}, last day {}',x.organization,localeDate(new Date(y+'T12:00'),DL,{day:'numeric',month:'short',...(y.slice(0,4)===now.slice(0,4)?{}:{year:'numeric'})})):t('Left {}',x.organization)};
 const leftNote=(a,to)=>{const all=to||a?.to||[],x=all.map(v=>a?.left?.[String(v).toLowerCase()]).find(Boolean),w=x?.write_to_instead?.[0];return x?[all.length>1?x.address:'',leftLine(x),w?t('Write to {} instead',w.name&&w.email?`${w.name} (${w.email})`:w.name||w.email):''].filter(Boolean).join(' · '):''};
-// A recipient whose address bounced: the sheet says so above the email; Send stays, the owner decides.
-const sendBounced=(to,draft)=>{const el=$('#send-bounce'),hit=(to||[]).map(a=>draft?.bounced?.[String(a).toLowerCase()]).find(Boolean),moved=!hit&&movedLine(draft,to),left=leftNote(draft,to);el.hidden=!hit&&!moved&&!left&&!draft?.earlier_reply;el.classList.toggle('quiet',!hit&&!moved&&!draft?.earlier_reply);const note=hit?t(to.length>1?'An address here bounced on {}':'This address bounced on {}',bounceDay(hit)):moved||'',parts=[note,left,earlierReply(draft)].filter(Boolean);setHTML(el,html`${parts.map((x,i)=>html`${i?html`<br>`:''}${x}`)}`)};
 // A follow-up held because its address bounced (follow_ups.BOUNCED_HELD) reads in the owner's language like the other holds
 const heldLine=e=>{const m=/^Not sent: (\S+@\S+) bounced\.$/.exec(e||'');return m?t('Not sent: {} bounced.',m[1]):t(e)};
 // The send dialog is the lazy 'compose' part (todos-send.js): these open it once it's in, at once when it already is.
@@ -85,13 +83,6 @@ $('#toast').addEventListener('click',e=>{const b=e.target.closest('[data-toast-o
 // notification can't ask for an unlock first, so it opens here and this does it, with Undo. The button comes from the
 // worker only, once: a #quick= link from anywhere else does nothing. A to-do handled meanwhile opens as it is now.
 const QUICK_RUN={snooze2h:['snooze','2h'],snooze:['snooze','tomorrow'],done:['complete'],prepare:['accept']};let quickBusy=false;
-// When a snooze comes back (in this device's time zone; the owner's day starts at 03:00, as Tomorrow means it) and how, said honestly: the server's channels (state.reminders: Telegram, devices with notifications)
-// plus this browser's own subscription. With neither it waits here, and this device is offered notifications when it
-// can have them (iPhone outside the app: Add to Home Screen first, as the device nudge says).
-function remindBack(until){const r=state.reminders||{},tg=!!r.telegram,push=(r.push||0)>0||pushOn(),at=new Date(until||NaN),day=v=>new Date(v-108e5).setHours(0,0,0,0),days=Math.round((day(at)-day(Date.now()))/864e5);
- const hm=isNaN(at)?'':fmtHM(at),when=todoSnoozed(!hm||days===1?hm:(days?localeDate(at,DL,days<7?{weekday:'long'}:{day:'numeric',month:'short'})+' ':'')+hm,days===1);
- return {line:when+' '+t(tg?push?'I’ll remind you on Telegram and as a notification.':'I’ll remind you on Telegram.':push?'I’ll send you a notification.':'It’ll be back here then.'),
-  act:tg||push?null:pushOK&&devicePush.perm!=='denied'?{label:'Turn on notifications',id:'push-on'}:DEV.ios&&!inApp()?{label:'Add to Home Screen',id:'install-app'}:null}}
 function openQuickLink(){const m=/^#quick=(k_[a-f0-9]{16})$/.exec(location.hash);if(!m||!state?.suggestions||quickBusy)return;history.replaceState(null,'',location.pathname+location.search);if(!navigator.serviceWorker)return;quickBusy=true;
  navigator.serviceWorker.ready.then(r=>new Promise((ok,no)=>{const ch=new MessageChannel();ch.port1.onmessage=e=>ok(e.data);setTimeout(()=>no(Error('timeout')),15000);
   (navigator.serviceWorker.controller||r.active).postMessage({quick:m[1]},[ch.port2])})).then(d=>d&&quickRun(d.tag,d.action,d.approval)).catch(e=>{errCaught(e);toast(e.message,true)}).finally(()=>{quickBusy=false})}

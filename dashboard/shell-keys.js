@@ -7,7 +7,6 @@
 const KB_MAC=SIDE_MAC,KB_PAL=KB_MAC?'⌘K':'Ctrl K',ACTIONS=[];
 function actionAdd(...list){for(const a of list){const i=ACTIONS.findIndex(x=>x.id===a.id);if(i>=0)ACTIONS[i]=a;else ACTIONS.push(a)}}
 const kbPart=k=>k==='mod'?(KB_MAC?'⌘':'Ctrl'):k==='enter'?'Enter':k==='esc'?'Esc':k.length===1?k.toUpperCase():k;
-const kbKeys=keys=>keys?keys.split(' ').map((k,i,all)=>(k.startsWith('mod+')?`<kbd>${KB_MAC?'⌘':'Ctrl'}</kbd><kbd>${esc(kbPart(k.slice(4)))}</kbd>`:`<kbd>${esc(kbPart(k))}</kbd>`)+(i<all.length-1&&all[0]==='g'?'<span class="then">then</span>':'')).join(''):'';
 const kbText=keys=>keys?keys.split(' ').map(k=>k.startsWith('mod+')?(KB_MAC?'⌘':'Ctrl+')+kbPart(k.slice(4)):kbPart(k)).join(keys.startsWith('g ')?' then ':' '):'';
 const kbAria=keys=>keys?keys.split(' ').map(k=>k.startsWith('mod+')?(KB_MAC?'Meta+':'Control+')+k.slice(4).toUpperCase():k===','?'Comma':k.length===1?k.toUpperCase():k).join(' '):'';
 const kbHas=el=>!!el&&!el.hidden;
@@ -20,7 +19,6 @@ function kbCtx(){kbLive();const open=chatId&&!$('#inbox').hidden?cardOf(chatId):
  return {card,id:card?.id||'',chat:!!open}}
 const kbBtn=(c,sel)=>c.id?document.querySelector(`#suggestions [data-id="${CSS.escape(c.id)}"]${sel}`):null;
 function actsFor(ctx,keyed){const out=[];for(const a of ACTIONS){if(a.alias&&!keyed)continue;try{if(a.each){for(const x of a.each(ctx)||[])out.push({group:a.group,...x})}else if(!a.when||a.when(ctx))out.push(a)}catch{}}return out}
-const actLabel=(a,ctx)=>typeof a.label==='function'?a.label(ctx):a.label;
 function actRun(a,ctx){if(typeof drawerClose==='function')drawerClose();try{const r=a.run(ctx);if(r?.catch)r.catch(e=>toast(e.message,true))}catch(e){errCaught(e);toast(e.message||'That didn’t work',true)}}
 // Go to
 const kbNav=sel=>()=>{const el=$(sel);if(!el)return;if(chatId&&el.dataset.tab==='inbox'&&!$('#inbox').hidden){history.replaceState(null,'',location.pathname+location.search);chatPushed=false;openChatLink();scrollTo(0,0);return}el.click()};

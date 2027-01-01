@@ -205,3 +205,5 @@ $('#routines-view').addEventListener('click',e=>{if(e.target.closest('[data-rt-c
  else if(what==='cap')rtOpen(card,'when',undefined,'cap');
  else if(what==='stop'&&!b.dataset.sure){e.stopPropagation();b.dataset.sure='1';b.textContent=t('Stop for good?');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=t('Stop')}},4000)}
  else rtDo('routine_state',{id,to:what},b,what==='stop'?t('Routine stopped'):'')});
+// The Nth workday as a rhythm, as todos-repeat.js says it on a to-do
+const REPEAT_WORKDAY_OPTION={1:'Monthly on the 1st workday',2:'Monthly on the 2nd workday',3:'Monthly on the 3rd workday',4:'Monthly on the 4th workday',5:'Monthly on the 5th workday','-1':'Monthly on the last workday'};
