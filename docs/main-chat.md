@@ -69,7 +69,9 @@ connection it waits on the page and goes once there is one. It has the rules of 
 Asked for one in words ("send me a sticker", "another one", "a party one"), the turn that writes the answer also says `sticker`: its name, by what they mean, in any language (`sticker_back.KEY`). In Chat and in
 Telegram it goes before the words, as a line of its own, or alone when the model has nothing to add. Not with the voice on. Slack gets none from us: the answer says so. When Telegram doesn't take it, the words go and say that the sticker didn't. Nobody gets one beside an answer without asking.
 
-Which comes back for an emoji or a sticker is a fixed table (`BACK`): a heart for a sad one, an idea for a thinking one, a thumbs up for an idea or a working one, else the same.
+Which comes back for an emoji or a sticker is picked at random from the two to four that fit it (`BACK`): never the same picture, nor the one he sent last in this chat (`lately`). Asked for just a sticker, the model says
+`any` and the same rule picks. He looks at it for 1.5 to 2.5 seconds first (`LOOKS`): typing in Telegram, thinking in Chat. Another sticker in that time joins it, for one answer; words end it, so they never wait. A restart in
+that time loses nothing: it goes after the start, once. After three in a row within half an hour a short line comes instead, then a reaction (`chat_reactions`; off: a line), until they write words. A sad one never gets the line.
 
 A line keeps the sticker's name (`sticker` in its data) and its emoji as text, never a picture. The owner's own sticker from another pack shows as its emoji, large. A bot of the
 owner's own gets each picture once per start of the app and then its `file_id`, which only that bot can use; the bot that is everybody's has them in our cloud and gets the name.

@@ -1,6 +1,7 @@
-"""The robot's stickers, and which emoji gets which one back, by what it means: a heart for a heart. Only ever an answer to an emoji or a
+"""The robot's stickers, and which ones an emoji gets back, by what it means: one that fits, never the same picture. Only ever an answer to an emoji or a
 sticker of the owner's (machine/app/sticker_back.py), never in an ordinary message, a notice, a briefing or a to-do. An emoji that isn't
 here goes to the chat as before. Chat keeps a sticker by its name, never its picture, so a name here stays."""
+import random
 import re
 
 import i18n
@@ -23,8 +24,11 @@ STICKERS = {
     'working': ('sticker-working.webp', '💻', '💻🔧🛠⚙🔨🧰👷'),
     'unicorn': ('sticker-unicorn.webp', '🦄', '🦄'),
 }
-# What comes back where the same one would sound odd; else the same
-BACK = {'sad': 'love', 'thinking': 'idea', 'idea': 'thumbs-up', 'working': 'thumbs-up'}
+# What can come back for each, never itself
+BACK = {'love': ('wave', 'party', 'unicorn'), 'laugh': ('love', 'party', 'unicorn'), 'thumbs-up': ('party', 'love', 'wave'), 'party': ('love', 'thumbs-up', 'wave', 'unicorn'), 'sad': ('love', 'wave'),
+        'sleepy': ('wave', 'love'), 'thinking': ('idea', 'working', 'wave'), 'idea': ('thumbs-up', 'party', 'love', 'unicorn'), 'wave': ('love', 'thumbs-up', 'unicorn'),
+        'working': ('thumbs-up', 'love', 'unicorn'), 'unicorn': ('love', 'party', 'laugh')}
+ANY = ('love', 'laugh', 'thumbs-up', 'party', 'idea', 'wave', 'unicorn')  # when they ask for one, whichever
 MEANS = {letter: name for name, (_, _, letters) in STICKERS.items() for letter in letters}
 # What only dresses an emoji up: how it is drawn, a skin tone, who does it (a person at a laptop), a heart on fire
 DRESS = re.compile('\u200d[🔥🩹♀♂]|[\ufe0f\u200d\U0001f3fb-\U0001f3ff👨👩🧑\\s]')
@@ -38,8 +42,14 @@ def meant(text):
     return means.pop() if len(means) == 1 else None
 
 
-def back(name):
-    return BACK.get(name, name)
+def back(names, last=None):
+    """One for those they sent, the newest last: not the one that was sent last."""
+    fits = [n for n in BACK[names[-1]] if n != last]
+    return random.choice([n for n in fits if n not in names] or fits)
+
+
+def some(last=None):
+    return random.choice([n for n in ANY if n != last])
 
 
 def emoji(name):

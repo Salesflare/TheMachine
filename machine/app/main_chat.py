@@ -236,7 +236,7 @@ def turn(app, rows):
     """Answers these messages, or does what they ask. Returns why it couldn't, in words, or None."""
     stuck = sticker_back.picked(rows)  # beside words a sticker isn't in the message: it would read as their word
     text = '\n'.join(r['text'] for r in rows if r['text'] and (stuck or not r['data'].get('sticker')))
-    if not any(r['data'].get('reacted') for r in rows) and sticker_back.in_chat(app, rows, text):
+    if not any(r['data'].get('reacted') for r in rows) and sticker_back.in_chat(app, rows):
         return None
     if not any(r['data'].get('ids') for r in rows) and (quick := run.quick(text, help_text())):
         return finish(app, rows, quick, react=chat_reactions.thanks(app, rows, text))
@@ -318,7 +318,7 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     on = about_todo.subject(app, found, text) if surface == 'voice' else None  # a call goes on about the to-do they just asked about
     cards = shown(app, [*([on] if on else ()), *(sid for _, tool, sid in changed if tool in ('ask_for_changes', 'create_todo', 'create_draft')), *(found.get('about') or ())])
     data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'cards': cards} if cards else {})}
-    sticker = sticker_back.wanted(found) if sticks else None
+    sticker = sticker_back.wanted(found, sticker_back.lately(app)[0]) if sticks else None
     react = chat_reactions.given(found, data or changed or sticker) if may else None
     return {'words': found.get('answer') or (react['emoji'] if react else '' if sticker else help_text()), 'sid': cards[0] if len(cards) == 1 or cards and cards[0] == on else None, 'data': data or None, **({'react': react} if react else {}), **({'sticker': sticker} if sticker else {})}
 

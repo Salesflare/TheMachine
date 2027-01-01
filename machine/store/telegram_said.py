@@ -78,9 +78,9 @@ def to_tell(db, ident):
     return db.execute("SELECT machine_wrote,suggestion_id,owner_wrote,state FROM telegram_said WHERE id=? AND state IN ('owed','cut')", (ident,)).fetchone()
 
 
-def before(db, ident):
-    """The turns before this one, oldest first: (asked, answered, the to-do it became)."""
-    rows = db.execute('SELECT owner_wrote,machine_wrote,suggestion_id FROM telegram_said WHERE id<>? AND machine_wrote IS NOT NULL ORDER BY rowid DESC LIMIT ?', (ident, TURNS * 5)).fetchall()
+def before(db, ident, hours=None):
+    """The turns before this one, oldest first: (asked, answered, the to-do it became). hours: only those of the last ones."""
+    rows = db.execute('SELECT owner_wrote,machine_wrote,suggestion_id FROM telegram_said WHERE id<>? AND machine_wrote IS NOT NULL AND at>=? ORDER BY rowid DESC LIMIT ?', (ident, _ago(hours=hours) if hours else '', TURNS * 5)).fetchall()
     return [tuple(r) for r in rows if r[0]][:TURNS][::-1]
 
 

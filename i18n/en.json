@@ -4019,6 +4019,7 @@
  "I’ll vote on learnings from other Machines.": "I’ll vote on learnings from other Machines.",
  "I’m counting sheep. Electric ones.": "I’m counting sheep. Electric ones.",
  "I’m in": "I’m in",
+ "I’m nearly out of stickers. They don’t grow on motherboards.": "I’m nearly out of stickers. They don’t grow on motherboards.",
  "I’m not lazy, I’m in energy-saving mode.": "I’m not lazy, I’m in energy-saving mode.",
  "I’m on it": "I’m on it",
  "I’m still looking…": "I’m still looking…",
@@ -9144,6 +9145,7 @@
  "That was before the handoff came; only what the owner did after it counts": "That was before the handoff came; only what the owner did after it counts",
  "That was edited since. Change it under What I’ve learned instead": "That was edited since. Change it under What I’ve learned instead",
  "That was too short. Talk a little longer.": "That was too short. Talk a little longer.",
+ "That’s a lot of stickers. My circuits are blushing.": "That’s a lot of stickers. My circuits are blushing.",
  "That’s About you: your own record is never shared, so there’s nothing to keep private": "That’s About you: your own record is never shared, so there’s nothing to keep private",
  "That’s a free email domain, not your company’s": "That’s a free email domain, not your company’s",
  "That’s a lot of questions for one hour. Try again a bit later.": "That’s a lot of questions for one hour. Try again a bit later.",
@@ -11145,6 +11147,7 @@
   "other": "You were away: {} to-dos can wait until {}."
  },
  "You were away: {} to-dos can’t wait until {}.": {
+ "You win this one. My sticker arm needs a rest.": "You win this one. My sticker arm needs a rest.",
   "one": "You were away: {} to-do can’t wait until {}.",
   "other": "You were away: {} to-dos can’t wait until {}."
  },
