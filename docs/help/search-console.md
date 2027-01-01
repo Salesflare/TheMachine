@@ -22,20 +22,25 @@ Nothing in Search Console. It only reads, and never changes your sites, sitemaps
 
 Permission to view Search Console data, on the Google account you pick. This is a sign-in of its own: what that account already does here, like mail and calendar, stays as it is.
 
-On your own computer it uses your own Google app when Gmail or Google Calendar is connected with it. Otherwise it is **Sign in with Google**, on Machines we host too.
+That is **Sign in with Google**, on Machines we host and on your own computer once it's [paired with your account](friends.md#a-machine-on-your-own-computer). You come back by yourself. A computer that isn't paired uses your own Google app.
 
 ## Connect it
 
-1. In the dashboard: **Connections**, **Analytics**, Google Search Console. On your own computer, `assistant connect search_console` does the same.
-2. Keep **Work** (or pick **Personal**) and press **Connect**.
-3. Pick the Google account you open Search Console with, press **Open Google** and allow access there. With **Sign in with Google** you pick it on Google's page.
-4. Tick the sites to follow, as many as you like, and press **Follow**. The ones with clicks in the last 28 days are ticked already. An only site is followed at once.
+1. In the dashboard: **Connections**, **Analytics**, Google Search Console.
+2. Press **Sign in with Google**, pick the Google account you open Search Console with, and allow access.
+3. Tick the sites to follow, as many as you like, and press **Follow**. The ones with clicks in the last 28 days are ticked already. An only site is followed at once.
 
 A **Domain property** is a whole domain with all its addresses. A **URL prefix** is only what starts with that exact address. An address inside a domain in your list stands below it, unticked: the domain's numbers count its visits already. Tick it too to also see it by itself. Each keeps its own numbers, so don't add them up.
 
-With **Sign in with Google** you come back by yourself, and the list of sites opens. Closed it? Search Console in **Connections** has **Choose sites**, and nothing comes in until you've chosen.
+The list of sites opens by itself once you've signed in. Closed it? Search Console in **Connections** has **Choose sites**, and nothing comes in until you've chosen.
 
-With your own Google app, do this in The Machine's app, on your phone or computer: it goes on by itself once you've allowed access. So does a browser on the Machine's own computer.
+Connected with your own Google app before? That keeps working. **Reconnect** moves it to **Sign in with Google**, with your sites and numbers as they are, when you pick the same Google account.
+
+## With your own Google app
+
+Only on a computer that isn't paired with an account. `assistant connect search_console` does it too. Keep **Work** (or pick **Personal**), press **Connect**, pick the Google account, press **Open Google** and allow access there.
+
+Do this in The Machine's app, on your phone or computer: it goes on by itself once you've allowed access. So does a browser on the Machine's own computer.
 
 In another browser, press **Open in The Machine’s app**: the setup goes on there, and the page you left follows by itself. Without the app you do it right there: allow access, then copy the address of the page that doesn't open and paste it in the dashboard. If the app doesn't open, the page shows these steps by itself.
 
