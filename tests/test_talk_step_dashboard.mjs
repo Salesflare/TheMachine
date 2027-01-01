@@ -40,7 +40,7 @@ try{for(const [width,scheme] of SIZES)for(const [voice,main] of RUNS){way=voice;
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  const shot=async name=>{if(SHOTS)await screenshot(page,`${SHOTS}/${name}-${voice}-${main?'chat':'todo'}-${width}-${scheme}.png`)};
  const shows=(x,ms=1000)=>page.waitForFunction(x=>document.querySelector('.talk-step.on .ts-band span:last-child')?.textContent===x,x,{timeout:ms}).catch(()=>assert.fail(`${at}: no "${x}" within ${ms} ms`));
- const gone=async why=>{await page.waitForFunction(()=>!document.querySelector('.talk-step.on')&&!document.querySelector('.ts-band')?.textContent,null,{timeout:1500}).catch(()=>assert.fail(`${at}: still there ${why}`))};
+ const gone=async why=>{await page.waitForFunction(()=>getComputedStyle(document.querySelector('.talk-step')).visibility==='hidden',null,{timeout:1500}).catch(()=>assert.fail(`${at}: still there ${why}`))};
  // Where everything on the page stands, the pill's own words left out
  const places=()=>page.evaluate(()=>[...document.querySelectorAll('main *')].filter(x=>!x.closest('.ts-band,.talk-step small,.talk-time,#toast,svg,script,style')&&x.getClientRects().length).map(x=>{const r=x.getBoundingClientRect();return [x.tagName,x.id||String(x.className).replace(/ ?\bon\b/,''),r.x,r.y,r.width,r.height].join()}).join('\n'));
  let clock=1000;const speak=text=>{const from=clock,words=text.match(/\S+\s*/g);clock+=words.length*200+3000;return page.evaluate(x=>x.forEach(e=>__say(e)),voice==='realtime'?[{type:'input_audio_buffer.speech_started'}]
@@ -82,6 +82,9 @@ try{for(const [width,scheme] of SIZES)for(const [voice,main] of RUNS){way=voice;
   await start();const before=await places(),stays=async why=>{const now=(await places()).split('\n'),was=before.split('\n');assert.equal(now.filter((x,i)=>x!==was[i]).slice(0,3).join(' | '),'',`${at}: the page moved ${why}`)};await page.evaluate(()=>talkStep(talk,{title:'Nachrichten und angehängte Aufzeichnungen der letzten Wochen werden durchsucht',look:'read'}));await stays('as it came');
   await page.evaluate(()=>{talk.stepAt-=7000;talkStepPaint()});await stays('for the seconds');await page.evaluate(()=>talkStep(talk,''));await stays('as it went')}
  else if(voice==='realtime')await same('in all of that');
+ // Never an empty pill: the first step is whole at once, and it goes with its words in it
+ assert.deepEqual(await page.evaluate(()=>{const pill=()=>[document.querySelector('.talk-step').classList.contains('on'),document.querySelector('.ts-band').textContent,document.querySelector('.ts-band').getAnimations({subtree:true}).length];talkStep(talk,'');talkStep(talk,'calendar');const came=pill();talkStep(talk,'');return [came,pill()]}),
+  [[true,'Reading your calendar',0],[false,'Reading your calendar',0]],at+': an empty pill');
  // An error on the line, and End: no pill at all
  await page.evaluate(()=>{talkStep(talk,'calendar');talkFail(talk,'It stopped.')});assert.equal(await page.locator('.talk-step').count(),0,at+': still there after an error');
  await start();await page.evaluate(()=>talkStep(talk,'calendar'));await shows('Reading your calendar');await page.evaluate(()=>talkEnd());await page.waitForFunction(()=>!document.querySelector('.talk-step'),null,{timeout:500}).catch(()=>assert.fail(at+': still there after End'));

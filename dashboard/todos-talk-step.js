@@ -26,15 +26,15 @@ function talkStepPaint(){const v=talk,open=v&&!v.wear&&v.state!=='error',big=ope
  el.classList.toggle('big',!!big);me.className=big?'':'prep-main';if(!big)lazyPart('atwork').catch(()=>{});
  const live=v.state==='live'&&!v.ending,run=live&&!v.step&&big?moodRun():null,s=live&&(v.step||run&&(steps.get(run.id)||[]).at(-1)),said=s?.title||'';
  if(run)el.dataset.steps=run.id;else delete el.dataset.steps;  // its steps are read while it is on the page (shell-toast.js)
- me.firstChild.dataset.look=s?.look||'think';el.classList.toggle('on',!!said);
- const time=said&&v.step&&Date.now()-v.stepAt>5e3?elapsed(v.stepAt):'';if(secs.textContent!==time)secs.textContent=time;
- if(ts.said!==said){ts.said=said;tsPut(band,said)}}
+ const fresh=!el.classList.contains('on');el.classList.toggle('on',!!said);if(!said){ts.said='';return}  // it fades out with its last words in it: never an empty pill
+ me.firstChild.dataset.look=s.look||'think';
+ const time=v.step&&Date.now()-v.stepAt>5e3?elapsed(v.stepAt):'';if(secs.textContent!==time)secs.textContent=time;
+ if(ts.said!==said){ts.said=said;tsPut(band,said,fresh)}}
 // The first step is there at once. The next comes in from the right and pushes the one before out; one that is wider than the pill then goes slowly through it and back
-function tsPut(band,said){const before=[...band.children],still=tsStill.matches||document.hidden||!said;
- if(still)band.replaceChildren();else for(const x of before.slice(0,-1))x.remove();
- if(!said)return;
+function tsPut(band,said,fresh){const before=[...band.children],still=tsStill.matches||document.hidden;
+ if(still||fresh)band.replaceChildren();else for(const x of before.slice(0,-1))x.remove();
  const n=make('span',{translate:'no'},said);n.title=said;band.append(n);if(still)return;
- const wide=band.clientWidth,over=n.offsetWidth-wide,to=x=>({transform:`translateX(${x}px)`}),move={duration:TS_MS,easing:'ease-in-out'},old=before.at(-1);
+ const wide=band.clientWidth,over=n.offsetWidth-wide,to=x=>({transform:`translateX(${x}px)`}),move={duration:TS_MS,easing:'ease-in-out'},old=!fresh&&before.at(-1);
  if(old){const at=getComputedStyle(old).transform;old.getAnimations().forEach(x=>x.cancel());old.animate([{transform:at},to(-old.offsetWidth)],{...move,fill:'forwards'}).onfinish=()=>old.remove()}
  if(old)n.animate([to(wide),to(0)],move);
  if(over>1)n.animate([to(0),{...to(0),offset:.15},{...to(-over),offset:.85},to(-over)],{delay:TS_MS,duration:over/TS_PACE*1000/.7+1500,iterations:Infinity,direction:'alternate'})}

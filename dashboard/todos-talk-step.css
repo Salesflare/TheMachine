@@ -1,7 +1,7 @@
 /* What it does while an answer is awaited in Talk (todos-talk-step.js): one pill of a fixed size, there and see-through until there is a step */
 /*@lazy*/
-.talk-step{flex:none;display:grid;grid-template-columns:2.6em minmax(0,1fr) 2.6em;align-items:center;justify-self:center;box-sizing:border-box;width:min(400px,100%);height:32px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--c-accent) 24%,var(--bg));color:var(--text);font:500 .9rem/20px var(--sans);opacity:0;pointer-events:none;transition:opacity .2s}
-.talk-step.on{opacity:1}
+.talk-step{flex:none;display:grid;grid-template-columns:2.6em minmax(0,1fr) 2.6em;align-items:center;justify-self:center;box-sizing:border-box;width:min(400px,100%);height:32px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--c-accent) 24%,var(--bg));color:var(--text);font:500 .9rem/20px var(--sans);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility .2s}
+.talk-step.on{opacity:1;visibility:visible}
 /* Under the large robot, like a desk he stands on: it covers the edge of his feet in every pose */
 .talk-step.big{position:relative;margin-top:-5px}
 .talk-step .prep-main{width:18px;min-height:18px;margin-left:12px;padding:0}.aw-on .talk-step .prep-main::before{left:0}
