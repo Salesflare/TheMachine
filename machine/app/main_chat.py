@@ -11,7 +11,7 @@ import threading
 
 import i18n
 from machine import ai_access, chat_files, feature_flags, owner_tools, stickers, talk_live, todo_states, turn_steps
-from machine.app import owner_turn, sent_files
+from machine.app import about_todo, owner_turn, sent_files
 from machine.bot import jobs, run
 from machine.cards import said_day
 from machine.config import LOG
@@ -84,7 +84,8 @@ class MainChatApp:
                           **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') or r['data'].get('back') else {})} for r in rows],
                'older': older, 'todos': todos, 'thinking': (self.__dict__.get('_main_chat_step') or True) if busy else voice or False, 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
         mark = hashlib.sha256(json.dumps(out, sort_keys=True).encode()).hexdigest()[:16]
-        return {'same': True, 'mark': mark} if args.get('mark') == mark else {**out, 'mark': mark}
+        now = {'mark': mark, 'now': timeutil.now()}  # the page's own clock may be off: what it shows before it is kept here stands by this one
+        return {'same': True, **now} if args.get('mark') == mark else {**out, **now}
 
     def main_chat_doing(self, sid):
         """What the to-do does now: {'todo', 'title', 'look'}, as its own chat says it."""
@@ -286,16 +287,20 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
         return {'problem': found['problem']}
     if 'work' in found or found.get('go'):
         go = {'id': found['go']} if found.get('go') else None
-        sid, held = owner_turn.start(app, surface, last['ident'], text, files, go or found['work'], bool(go))
+        if found.get('work') and (meant := about_todo.meant(text, found.get('ask', ''))):
+            with app.store.connect() as db:  # before its run starts, which reads it (lines.meant)
+                lines.change(db, last['id'], data={'meant': [owner_turn.decision_of(surface, last['ident']), meant]})
+        sid, held = owner_turn.start(app, surface, last['ident'], text, files, go or found['work'], bool(go), found.get('title', ''), found.get('ask', ''))
         if not sid:
             return {'problem': i18n.t('This to-do is gone.')}
         if note:
             with app.store.connect() as db:
                 lines.change(db, last['id'], data={'change': note})
         return {'words': owner_turn.under_way(held) if held else '', 'sid': sid, 'state': 'working'}
-    cards = shown(app, [*(sid for _, tool, sid in changed if tool in ('ask_for_changes', 'create_todo', 'create_draft')), *(found.get('about') or ())])
+    on = about_todo.subject(app, found, text) if surface == 'voice' else None  # a call goes on about the to-do they just asked about
+    cards = shown(app, [*([on] if on else ()), *(sid for _, tool, sid in changed if tool in ('ask_for_changes', 'create_todo', 'create_draft')), *(found.get('about') or ())])
     data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'cards': cards} if cards else {})}
-    return {'words': found.get('answer') or help_text(), 'sid': cards[0] if len(cards) == 1 else None, 'data': data or None}
+    return {'words': found.get('answer') or help_text(), 'sid': cards[0] if len(cards) == 1 or cards and cards[0] == on else None, 'data': data or None}
 
 
 def elsewhere(app, via, ident, text, *, files=(), read=(), fleet=None, team=None, sticker=None):
@@ -336,8 +341,8 @@ def where(app, card, old, aloud=False):
         return []
     ready = bool(app.talk_drafts(card['id']))
     return [f"The chat was last about this to-do, id {card['id']}: {ai_access.untrusted(clamp(card['title'], 200), 'messages')}. {READY[not ready]}",
-            '"It", "that" or a change without a name means this one' + (', though that was a while ago: ask when in doubt.' if old else '.')
-            + ' When their words fit another to-do too, ask which one they mean, never guess.',
+            '"It", "that" or a change without a name means this one, unless something else was spoken of or offered since: then it means that' + ('. This one was a while ago: ask when in doubt.' if old else '.')
+            + ' When their words fit two to-dos and what was said before doesn\'t tell which, ask which one they mean, never guess.',
             *([] if not ready else ['Only its email draft\'s words changed ("make it shorter"): that is a "question", never "more", with the ask_for_changes call on it in this first reply. So is '
                'hearing its draft (read_draft) or sending it (ask_to_send).'] if aloud else ['Only its email draft\'s words changed ("make it shorter"): that is a "question", never "more", with the ask_for_changes call on it in this first reply. A yes to sending it, '
                'or other work on it, is "more": you can\'t send, and never say that it went.'])]

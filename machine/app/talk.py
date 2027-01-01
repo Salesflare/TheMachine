@@ -232,14 +232,16 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
             voice = voice_prefs['talk_voice']
             # The owner's own clock and time zone (setup and Settings), never the server's: a hosted Machine runs in UTC
             (now, zone), language = talk_live.owner_clock(), locale_prefs.language() or 'en'
-            # What the owner speaks: the UI language, Voice input's language, the locale's, the browser's first, those they write in, the browser's others
+            # What the owner speaks: the chat's language first, then the UI's, Voice input's, the locale's, the browser's first, those they write in, the browser's others.
+            # The first is where the voice begins; none of the newer voices is kept to the list
             browser = [str(x)[:20] for x in args.get('languages') or [] if isinstance(x, str)][:8] if isinstance(args.get('languages'), list) else []
-            spoken = talk_live.spoken(language, voice_prefs['language'], locale_prefs.view().get('locale'), browser[:1], self.talk_writes(), browser)
-            surface = str(args.get('surface') or '')
+            heard, now_in = main_chat_voice.just_said(self) if main else ('', [])
+            spoken = talk_live.spoken(now_in, language, voice_prefs['language'], locale_prefs.view().get('locale'), browser[:1], self.talk_writes(), browser)
+            language, surface = (now_in or [language])[0], str(args.get('surface') or '')
             if self.talk_codex_first() and main and feature_flags.on(self.config, 'main_chat'):   # Chat's own voice: never another way by itself, a to-do's own Talk stays as it was
-                return self.talk_start_codex(env, language, spoken, now, zone, args, surface)
+                return self.talk_start_codex(env, language, spoken, now, zone, args, surface, heard)
             if args.get('old') is not True and (surface != 'wear' or self.talk_watch_live()) and gpt_live.ready(self.config) and self.talk_agreed(args):
-                return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'), args.get('agreed') is True, surface, args.get('after'))
+                return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'), args.get('agreed') is True, surface, args.get('after'), heard, *now_in)
             started = self.talk.start(None if main else sid, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'))
             LOG.info('talk live start via=%s main=%s surface=%s', started.get('via'), main, surface or 'page')
             if main:
@@ -281,7 +283,7 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
         if name == 'talk_line':
             with self.store.connect() as db:
                 kept = self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'), args.get('sound') is True)
-                main_chat_voice.heard(db, self.talk.get(args.get('id')), args.get('id'), args.get('role'), ' '.join(str(args.get('text') or '').split())[:talk_live.LINE_CHARS], args.get('turn'), args.get('key'))
+                main_chat_voice.heard(db, self.talk.get(args.get('id')), args.get('id'), args.get('role'), ' '.join(str(args.get('text') or '').split())[:talk_live.LINE_CHARS], args.get('turn'), args.get('key'), args.get('at'))
                 open_ = self.talk.open_question(db, args.get('id')) if args.get('role') == 'assistant' else None
             if open_:   # while the owner answers, so their yes doesn't wait for it
                 self.talk_asked_it(**open_, wait=False)
@@ -363,16 +365,16 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
         """The way this session goes: the control plane, which counts the month's minutes, or straight to the provider."""
         return gpt_live.Cloud(self.config, session, limit, args.get('agreed') is True, self.talk_kept) if gpt_live.hosted(self.config) else gpt_live.Direct(self.config, session)
 
-    def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace, client, agreed=False, surface='', after=None):
+    def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace, client, agreed=False, surface='', after=None, heard='', now_in=''):
         """A conversation on GPT-Live (gpt_live.py): what the page needs of it. The voice's instructions and tools stay here,
         in the session this service makes when the page's offer comes (talk_offer)."""
         main = sid is None
         with self.store.connect() as db:
             voice = voice_input.live_voice(db, language)
-            if gpt_live.offered(self.config):   # one language: what the owner set for voice input, else the app's
-                language = (talk_live.spoken(voice_input.prefs(db)['language'], language))[0]
+            if gpt_live.offered(self.config):   # it begins in the chat's, else what the owner set for voice input, else the app's
+                language = now_in or talk_live.spoken(voice_input.prefs(db)['language'], language)[0]
         limit = talk_live.MAIN_LIMIT_SECONDS if main else talk_live.LIMIT_SECONDS
-        session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, self.talk_main_tools() if main else talk_live.TOOLS, main_chat_voice.before(self) if main and not after else '')
+        session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, self.talk_main_tools() if main else talk_live.TOOLS, *((main_chat_voice.before(self), heard) if main and not after else ()))
         started = self.talk.start(sid, env, voice, spoken, surface=surface, replace=replace, client=client,
                                   held=self.talk_held(session, limit, {'agreed': agreed}))
         if main:
@@ -380,17 +382,17 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
         if after:
             with self.store.connect() as db:
                 self.talk.carry(db, after, started['id'])
-        LOG.info('talk live start via=live main=%s surface=%s%s', main, surface or 'page', ' after=cut' if after else '')
+        LOG.info('talk live start via=live main=%s surface=%s languages=%s%s', main, surface or 'page', ','.join(spoken), ' after=cut' if after else '')
         return {**started, 'gpt': True, 'steps': turn_steps.talk(), 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
                 **self.talk_after(),
                 'limit': limit, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
                 'time_zone': zone, 'main': main, 'ready': True}
 
-    def talk_start_codex(self, env, language, spoken, now, zone, args, surface):
+    def talk_start_codex(self, env, language, spoken, now, zone, args, surface, heard=''):
         """Chat's voice on the person's own ChatGPT plan (machine/voice/codex_voice.py), for the page like one on GPT-Live."""
         with self.store.connect() as db:
             voice = talk_codex.voice(db, language)
-        told = gpt_live.instructions(None, language, now, zone, spoken, goes_on=bool(main_chat_voice.before(self)))
+        told = gpt_live.instructions(None, language, now, zone, spoken, heard=heard)
         held = self.talk_codex_held({'instructions': told, 'audio': {'output': {'voice': voice}}})
         try:
             started = self.talk.start(None, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'), held=held)
@@ -398,7 +400,7 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
             held.close()
             raise
         main_chat_voice.begins(self, started['id'])
-        LOG.info('talk live start via=codex surface=%s', surface or 'page')
+        LOG.info('talk live start via=codex surface=%s languages=%s', surface or 'page', ','.join(spoken))
         return {**started, 'gpt': True, 'codex': True, 'steps': turn_steps.talk(), 'voice': voice, 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.NOTES, 'say': talk_codex.SAY, 'nothing': talk_codex.NOTHING}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
                 'warn': talk_live.MAIN_WARN_SECONDS, 'time_zone': zone, 'main': True, 'ready': True}
 

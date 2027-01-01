@@ -2,7 +2,7 @@
 // and poses typed Chat uses (machine/turn_steps.py). Shown, never spoken. Its one place is a small desk of a fixed size under the robot, where
 // Talk also says all else it has to (talkSays). It keeps its room for as long as Talk is open, so nothing moves when a line comes, changes or goes.
 // v.step: {title, look}
-const TS_MS=550,TS_PACE=30,TS_GAP=34,TS_STAY=1200,tsStill=matchMedia('(prefers-reduced-motion:reduce)'),ts={el:null,said:''};
+const TS_MS=550,TS_GAP=34,tsStill=matchMedia('(prefers-reduced-motion:reduce)'),ts={el:null,said:''};
 // name: one of Talk's tools, 'look' (a question was handed over), 'after' (reading what came back) or '' (answered, talked over); or a step of Chat's own turn
 function talkStep(v,name,args={}){if(name==='end_talk')name='';
  v.step=!name?null:name.title?name:tsWords(v,name,args);
@@ -17,8 +17,10 @@ function talkLooks(v){let on=true,was='';const look=async()=>{if(!on||talk!==v)r
   try{const s=(await micPost('talk_alive',{id:v.id})).step;if(on&&s&&s.title!==was){was=s.title;talkStep(v,s)}}catch{}
   if(on)setTimeout(look,1000)};
  setTimeout(look,300);return ()=>{on=false}}
+// Just connected: he can talk now. Gone as soon as anyone speaks, and not said again when the call was only away for a moment (talkReady)
+const tsReady=v=>Date.now()-v.liveAt<1500&&!v.words&&!v.recent;
 // What stands in the one place under him, most pressing first: a question that waits for their yes, a step, the time that is nearly up, the cost. One line, or nothing
-function talkSays(v,big){if(v.state!=='live')return {title:t('Connecting…'),kind:'wait'};if(v.ending)return null;
+function talkSays(v,big){const go=tsReady(v);if(go||v.state!=='live')return {title:t(go?'You can talk now':'Connecting…'),kind:'wait'};if(v.ending)return null;
  if(talkAsking(v))return {title:t(v.does?'Say yes to do it.':'Say yes to send it.'),kind:'ask'};
  const run=!v.step&&big?moodRun():null,s=v.step||run&&(steps.get(run.id)||[]).at(-1),left=v.limit-v.secs,near=v.limit-v.warn;
  // Nothing else says that the time is nearly up, so it goes before a step as the last minute begins and as it ends
@@ -33,7 +35,7 @@ function talkStepPaint(){const v=talk,host=v&&!v.wear&&v.state!=='error'&&docume
  el.classList.toggle('big',!!big);el.classList.toggle('busy',!!busy);me.className=big?'':'prep-main';if(!big)lazyPart('atwork').catch(()=>{});rest.classList.toggle('alive',!!(v.playing||v.speaking&&!v.muted));
  if(s?.run)read.dataset.steps=s.run;else delete read.dataset.steps;  // its steps are read while this is on the page, and written in it, unseen (shell-toast.js)
  if(!s){el.classList.remove('on');ts.said='';return}  // it fades out with its last words in it: never an empty pill
- if(ts.said===s.title||!fresh&&s.kind==='step'&&ts.kind==='step'&&now-ts.at<TS_STAY)return;  // the next look has it, or a newer one: what goes by faster is left out
+ if(ts.said===s.title||!fresh&&s.kind==='step'&&ts.kind==='step'&&now-ts.at<1200)return;  // the next look has it, or a newer one: what goes by faster is left out
  const same=!fresh&&ts.kind===s.kind&&s.kind!=='step';Object.assign(ts,{said:s.title,kind:s.kind,at:now});el.classList.add('on');el.dataset.kind=s.kind;me.firstChild.dataset.look=s.look||'think';
  if(same)band.lastChild.textContent=s.title;else tsPut(band,s.title,fresh)}
 // The first one is there at once. The next glides in from the right while the one before glides out, with air between them. One that is wider than the pill goes round through it
@@ -42,7 +44,7 @@ function tsPut(band,said,fresh){const before=[...band.children],still=tsStill.ma
  const n=make('span',{translate:'no'},said);n.title=n.dataset.said=said;band.append(n);if(still)return;
  const wide=band.clientWidth,to=x=>({transform:`translateX(${x}px)`}),move={duration:TS_MS,easing:'cubic-bezier(.4,0,.2,1)'},old=!fresh&&before.at(-1);
  if(old){const at=new DOMMatrix(getComputedStyle(old).transform).e;old.getAnimations().forEach(x=>x.cancel());old.animate([{...to(at),opacity:1},{...to(at-wide-TS_GAP),opacity:0}],{...move,fill:'forwards'}).onfinish=()=>old.remove();n.animate([{...to(wide+TS_GAP),opacity:0},{...to(0),opacity:1}],move)}
- if(n.offsetWidth>wide){const round=n.offsetWidth+TS_GAP-24,ms=round/TS_PACE*1000+1400;n.classList.add('round');n.animate([to(0),{...to(0),offset:1400/ms},to(-round)],{delay:old?TS_MS:0,duration:ms,iterations:Infinity})}}
+ if(n.offsetWidth>wide){const round=n.offsetWidth+TS_GAP-24,ms=round/30*1000+1400;n.classList.add('round');n.animate([to(0),{...to(0),offset:1400/ms},to(-round)],{delay:old?TS_MS:0,duration:ms,iterations:Infinity})}}
 // Mute and close: beside the message box, in its row; in the floating bar and Talk's own view beside or under what it says
 const TALK_X=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
 function talkKeysOff(but){for(const k of document.querySelectorAll('.talk-keys'))if(k!==but){k.parentNode.classList.remove('ts-box');k.remove()}}

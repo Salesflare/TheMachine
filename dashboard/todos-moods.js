@@ -1,5 +1,5 @@
 // A lazy part (dashboard_parts.LAZY 'moods'): the robot's moods (robot_moods), on top of the robot at work (todos-at-work.js).
-// In Talk he listens while the owner speaks, speaks while the voice does, works while a to-do Talk is about runs, and is calm
+// In Talk he listens while the owner speaks, speaks while the voice does, works while the to-do that is open runs, and is calm
 // otherwise: only what Talk already knows (v.speaking, v.playing). In between, for a moment: thumbs up, on it or done (moodPose).
 // On a to-do he stands where the Preparing line's robot stands: "needs" beside its question, "sorry" beside why it stopped
 // (data-mood, moodAt in todos-cards.js).
@@ -13,8 +13,9 @@ const MOODS={listen:['mood-listen',0,'mood-listen',3,12,200],speak:['mood-speak'
 const moodPics={},moodPic=n=>{const p=moodPics[n];if(p)return p.in&&p;const i=moodPics[n]=new Image;i.src='brand/'+n+'.webp';i.decode().then(()=>{i.in=true;moodLook()},()=>{delete moodPics[n]})};
 // deep: 0 calm, 1 to 3 on the way in, 4 in his mood
 const mood={at:'calm',deep:0,frame:0,calm:0,seen:false,timer:0,box:null};
-const moodRun=()=>{const v=talk,runs=x=>['starting','running'].includes(x?.preparation_status),all=state?.suggestions||[],made=talkLog.map(x=>x.made).filter(Boolean);
- return all.find(x=>x.id===v.sid&&runs(x))||all.find(x=>made.includes(x.id)&&runs(x))};
+// The run the pill and he show: of the to-do that is open, or that the conversation is about now. Once they go on to something else (v.off) it is on its
+// own card, and an answer that is being worked out for them always goes before it (talkSays, moodWant)
+const moodRun=()=>{const s=chatOpen()||!talk.off&&poseTodo(talk.sid);return ['starting','running'].includes(s?.preparation_status)?s:null};
 // For a moment, from what Talk knows happened, never from words (v.pose): 'yes', the owner's yes was taken and its step still waits; 'on', a to-do they
 // asked for has started; 'done', what they asked for is finished. by: too late to show it after that; so: whether it is true now. ms is
 // counted while he shows it, so he can after the voice's own words too. The owner speaking ends it: what comes next is about something else
@@ -28,7 +29,7 @@ function moodDid(v,id,act){const now=Date.now();if(act==='yes'){const x=v.sent;m
 function moodEnds(v){const now=Date.now();for(const [id,ran] of v.begun||[]){const s=poseTodo(id);if(poseRuns(s))v.begun.set(id,now);else if(ran&&s?.preparation_status!=='queued'){v.begun.delete(id);
   if(now-ran<1e4&&s?.status==='prepared'&&s.preparation_status==='done'&&outState(s)==='done'&&!s.needs_owner&&!taskActions(s).some(a=>a.revision&&!['sent','done'].includes(a.state?.status)))moodDid(v)}}}
 const moodStep=s=>(steps.get(s.id)||[]).slice(-1)[0]?.look;
-function moodWant(){const v=talk,s=v.playing||v.speaking&&!v.muted?0:moodRun();if(s===0&&!v.playing&&Date.now()-v.pose?.at>1e3)v.pose=null;const pose=poseNow(v),want=v.state==='error'?v.setup&&v.setup.step!=='failed'?'calm':'sorry':v.playing?'speak':s===0?'listen':talkAsking(v)?'needs':pose?pose:v.step||v.work?MOODS[v.step?.look]?v.step.look:'think':s?MOODS[moodStep(s)]?moodStep(s):'think':'calm';
+function moodWant(){const v=talk,s=v.playing||v.speaking&&!v.muted?0:moodRun();if(s===0&&!v.playing&&Date.now()-v.pose?.at>1e3)v.pose=null;const pose=poseNow(v),want=v.state==='error'?v.setup&&v.setup.step!=='failed'?'calm':'sorry':v.playing?'speak':s===0||tsReady(v)?'listen':talkAsking(v)?'needs':pose?pose:v.step||v.work?MOODS[v.step?.look]?v.step.look:'think':s?MOODS[moodStep(s)]?moodStep(s):'think':'calm';
  return want==='calm'||moodPic(MOODS[want][2])?want:'calm'}
 function moodDraw(){const m=MOODS[mood.at],[n,i]=!mood.deep?['mood-ways',{1:1,2:2,3:1}[mood.calm-40]||0]:mood.deep<4?[m[0],m[1]+mood.deep-1]:[m[2],m[3]+mood.frame],c=mood.box.querySelector('canvas'),p=moodPic(n);
  if(!p||c.dataset.now===n+i)return;c.dataset.now=n+i;c.dataset.mood=mood.deep?mood.at:'calm';const x=c.getContext('2d');x.clearRect(0,0,240,228);x.drawImage(p,i*240,0,240,228,0,0,240,228)}

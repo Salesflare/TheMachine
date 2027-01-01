@@ -6,7 +6,7 @@ import threading
 import time
 
 import i18n
-from machine import owner_tools, talk_live, turn_steps
+from machine import ai_access, gpt_live, owner_tools, talk_live, turn_steps
 from machine.app import main_chat, main_chat_voice, owner_turn
 from machine.config import LOG
 from machine.owner_error import OwnerError
@@ -30,6 +30,10 @@ RULES = [
     'They say goodbye, or that they are done: end_talk. One unclear word is never a goodbye.',
 ]
 JUDGED = 'You had just asked for their yes to a send or another step, and what they say now was no clear yes: nothing was sent, and nothing will be. If they still want it, ask_to_send asks again.'
+HEARD_IN = ('Speech is written down by a machine: a few words in another language, or that make no sense, were misheard: take them as what fits what was said '
+            'last, or ask them to say it again, in the language of this call so far (it began in {}). One clear sentence in any other language, or asking for one, changes it from then on.')
+SINCE = ('Said on this call since your last answer, by the voice ("You", it speaks for you) and by them. It is done with; what they say now comes after it, so "sure", "that" and "it" go with the end of '
+         'it, also when that is about another to-do than the one you were on. Do only what they ask now:\n')
 UNDO = 'undo_send'
 OVER = ('They ended the call meanwhile, so nothing can be read out, sent, approved or undone in it. Your answer is written in the chat: say what you found, and that they can '
         'do this one on the to-do itself.')
@@ -107,7 +111,7 @@ class TalkCodex:
         found = self.codex_call(talk_id)
         with found.setdefault('turning', threading.Lock()):
             with self.store.connect() as db:
-                row, text = main_chat_voice.said_since(db, found, talk_id)
+                row, text, earlier = main_chat_voice.said_since(db, found, talk_id)
             if not row:
                 return {}
             stopped = args.get('stopped') is True   # the page canceled a send at these words (todos-chat-talk-stop.js)
@@ -115,7 +119,7 @@ class TalkCodex:
                 return {}
             began, turn = time.monotonic(), main_chat_voice.begun(self, talk_id, found, row)
             try:
-                out = self.talk_chat(found, talk_id, row, text, [*([JUDGED] if args.get('judged') is True else []), *([STOPPED] if stopped else [])])
+                out = self.talk_chat(found, talk_id, row, text, [HEARD_IN.format(gpt_live.names(found['languages'][:1])), *([SINCE + ai_access.untrusted(earlier, 'chat')] if earlier else []), *([JUDGED] if args.get('judged') is True else []), *([STOPPED] if stopped else [])])
             except OwnerError as error:
                 out = {'say': str(error)}
             except (Exception, SystemExit) as error:  # noqa: BLE001 - they are on the line: never silence

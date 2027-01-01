@@ -46,11 +46,14 @@ const MC_PLACES={telegram:'Telegram',slack:'Slack'};
 // A sticker (machine/stickers.py): the robot's own as its picture; one of theirs from another pack in Telegram is its emoji, large
 const mcSticker=(l,s=l.sticker)=>s.file?html`<img class="mc-sticker" src="brand/${s.file}" alt="${s.name}" width="120" height="120" decoding="async">`:html`<div class="mc-emoji" translate="no">${l.text}</div>`;
 // What is being said aloud now, before the Machine has it as a line (todos-chat-talk-gpt.js, gptShow); one deleted since stays away
-function mcAloud(known){const out={};for(const x of talkLog){if(!x.ident||!x.text)continue;if(known.has(x.ident))x.kept=true;else if(x.kept)continue;out[x.ident]={ident:x.ident,at:x.at,who:x.role==='user'?'owner':'machine',text:x.text}}return out}
+function mcAloud(known){const out={};for(const x of talkLog){if(!x.ident||!x.text)continue;if(known.has(x.ident))x.kept=true;else if(x.kept)continue;out[x.ident]={ident:x.ident,at:mcNow(x.at),who:x.role==='user'?'owner':'machine',text:x.text}}return out}
 // A person, meeting or message the voice opened
 const mcRecord=r=>lazyIn('talk')?talkRecordHtml(r):(lazyPart('talk').then(()=>mcPaint(),()=>{}),'');
+// Everything stands by when it was said, by the Machine's clock, the same before and after it is kept: what is on the screen never changes places
+function mcNow(at=Date.now()){return new Date(at+(mc.skew||0)).toISOString()}
+const mcByTime=l=>l.map(x=>[Date.parse(x.at),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loading…')}</p>`;
- const known=new Set(d.lines.map(l=>l.ident)),aloud=mcAloud(known),rows=[...mc.older,...d.lines.map(l=>aloud[l.ident]?{...l,text:aloud[l.ident].text}:l),...[...mc.mine,...Object.values(aloud)].filter(m=>!known.has(m.ident)).sort((a,b)=>a.at<b.at?-1:1)],out=[],at={};
+ const known=new Set(d.lines.map(l=>l.ident)),aloud=mcAloud(known),rows=mcByTime([...mc.older,...d.lines.map(l=>({...l,...aloud[l.ident]})),...[...mc.mine,...Object.values(aloud)].filter(m=>!known.has(m.ident))]),out=[],at={};
  if(!rows.length&&!talk?.main)return html`<div class="mc-hello"><img class="sticker" src="brand/wave.webp" data-look="brand/wave-look.webp" data-hand="brand/wave-hand.webp" alt=""><h3>${state.first_name?t('Hi {}, what are we tackling?',state.first_name):t('Hi, what are we tackling?')}</h3><p>${t('Ask me anything, or tell me what to do. Type it or say it.')}</p></div>`;
  rows.forEach((l,i)=>{for(const id of l.cards||[])at[id]=i});
  if(mc.more??d.older)out.push(html`<button type="button" class="link mc-older" data-mc-older>${t('Earlier messages')}</button>`);
@@ -70,7 +73,7 @@ function mcPaint(end){const log=mcEl('#mc-log');if(!log)return;const at=end||log
  mcSendState()}
 // ---- reading it: every second while something is on its way, else now and then
 async function mcPoll(){clearTimeout(mc.timer);if(!mcOn())return;
- if(!document.hidden)try{const was=mc.d,r=await sharePost('main_chat_view',mc.d?.mark?{mark:mc.d.mark}:{});mc.fails=0;
+ if(!document.hidden)try{const was=mc.d,r=await sharePost('main_chat_view',mc.d?.mark?{mark:mc.d.mark}:{});mc.fails=0;if(r.now&&!talk)mc.skew=Date.parse(r.now)-Date.now();
   if(!r.same){mc.d=r;const known=new Set(r.lines.map(l=>l.ident));mc.mine=mc.mine.filter(m=>!known.has(m.ident));localCache.put('main-chat',{...r,thinking:0});
    if(was&&(was.thinking||was.working)&&(!was.thinking!==!r.thinking||was.working?.todo!==r.working?.todo))await refresh().catch(()=>{})}
   mcPaint(!was);if(mc.to)await mcTo(mc.to)}catch(e){mc.fails++;if(e.status===400){errCaught(e);toast(e.message,true)}}
@@ -90,7 +93,7 @@ async function mcSend(){const f=mcEl('#mc-input'),text=f.value.trim(),files=mc.f
  // While they talk, what they type is for the voice, so there is one answer. A file or a long text it can't take is answered in writing
  const v=talk;if(v?.main&&v.state==='live'&&!files.length&&new Blob([text]).size<=1200){f.value='';mcGrow();const went=await talkTyped(v,text,1200);if(went==='sent')return;
   f.value=[text,f.value].filter(Boolean).join('\n');mcGrow();if(went==='aloud'){mc.aloud=true;mcPaint(true);return}f.value=''}
- const m={ident:crypto.randomUUID(),at:new Date().toISOString(),who:'owner',text,files:files.map(x=>x.name)};mc.mine.push(m);mc.files=[];mc.draft='';f.value='';mcTray();mcGrow();mcPaint(true);
+ const m={ident:crypto.randomUUID(),at:mcNow(),who:'owner',text,files:files.map(x=>x.name)};mc.mine.push(m);mc.files=[];mc.draft='';f.value='';mcTray();mcGrow();mcPaint(true);
  try{await sharePost('main_chat_say',{id:m.ident,text,...(files.length?{draft,files:files.map(x=>x.id)}:{})});mcPoll()}
  catch(e){errCaught(e);mc.mine=mc.mine.filter(x=>x!==m);f.value=[text,f.value].filter(Boolean).join('\n');mc.files=[...files,...mc.files];mc.draft=mc.draft||draft;mcTray();mcGrow();mcPaint();toast(e.message,true)}}
 {const sec=$('#main-chat'),doing=async(b,fn)=>{b.disabled=true;try{await fn()}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}};

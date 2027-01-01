@@ -623,13 +623,12 @@ class Hosted(unittest.TestCase):
         with patch.object(gpt_live, 'cloud', lambda config, given: {'error': 'other', 'status': 404}):
             self.assertNotIn('gpt', self.act('talk_start', {'main': True}))
 
-    def test_it_keeps_to_the_language_of_the_machine(self):
+    def test_it_begins_in_the_language_of_the_machine(self):
         with patch('machine.locale_prefs.language', return_value='nl'):
             self.act('talk_offer', {'id': self.act('talk_start', {'main': True, 'languages': ['en-US', 'fr']})['id'], 'sdp': OFFER})
         session = self.asked[-1]['session']
-        self.assertIn('Speak Dutch, always', session['instructions'])
-        self.assertIn('Answer in Dutch, unless', session['delegation']['responses']['instructions'])
-        self.assertNotIn('French', session['instructions'])
+        self.assertIn('Begin in Dutch', session['instructions'])
+        self.assertIn('Answer in Dutch, or', session['delegation']['responses']['instructions'])
         self.assertEqual(session['audio']['output']['voice'], 'cedar')
 
     def test_a_change_of_the_flag_needs_no_restart(self):

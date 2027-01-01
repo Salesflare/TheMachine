@@ -71,13 +71,14 @@ OpenAI's server-side turn detection lets the owner interrupt: the voice stops an
 While an answer is awaited, the page shows the step in the words and poses typed Chat uses (`machine/turn_steps.py`), in the owner's language. It is never
 spoken and costs no model turn. `dashboard/todos-talk-step.js` draws it (`talkStep`, `talkStepPaint`): one glassy pill of a fixed size under the large robot,
 with the small one in it where he isn't (a to-do's own Talk, the floating row, `robot_moods` off). Its room is kept for as long as Talk is open, so nothing moves when a line comes, changes or goes.
-It is the one place for all Talk has to say (`talkSays`), the most pressing first: an error with what to do about it, a send with its countdown and **Undo**, connecting, **Say yes to send it.**, a step,
+It is the one place for all Talk has to say (`talkSays`), the most pressing first: an error with what to do about it, a send with its countdown and **Undo**, connecting, **You can talk now** (1.5 seconds, until anyone speaks, not after a break of under 2), **Say yes to send it.**, a step,
 the time left in the last minute, and for the first seconds what a key costs. Mute and **×** stand beside the message box, as high as it (`talkKeys`); muted shows as a crossed microphone.
 Screen readers get Connecting, Live and Muted as words.
 
 - **GPT-Live and Realtime**: the page runs the tools itself, so it knows the step. `talk_start` sends the words of each tool along (`steps`, `turn_steps.TALK`).
 - **Through Codex**: Chat answers on the Machine. While the page waits for `talk_turn`, and only then, it asks `talk_alive` once a second for the step (`talkLooks`).
 - It starts with "Thinking…" when the voice hands a question over. Each step stays at least 1.2 seconds; one that goes by faster is left out. A name is in it only when the owner said it.
+- A to-do's own run shows only while that to-do is open or is what they talk about now (`moodRun`), after any step for the answer they wait for. Once they go on to something else it is on its own card.
 - It goes when the answer is there, when the owner talks over it (the next step shows again), at an error, and at End.
 - With reduced motion a step replaces the one before without sliding, and a long one is cut with an ellipsis.
 - The watch keeps its own fixed lines (`v.wear.step`).
@@ -124,8 +125,8 @@ session on time, whatever the page does; the sound still goes directly between t
   still works.
 - With 10 minutes of the month left a line says so once, during the talk or as it starts. **Settings**, **General**,
   **Voice input** shows what is left (`talk_left`, asked in the background when Settings opens).
-- The voice keeps to one language, the one set for voice input or else the app's, unless the owner asks for another. Left to
-  choose from the browser's languages, it once went on in another one by itself.
+- The voice begins in the language of the chat it goes on from, else the one set for voice input or the app's. One clear sentence in any other language changes it, or asking for one; fewer than five words never do.
+  Left to choose from the browser's languages, it once went on in another one by itself.
 
 **A ChatGPT sign-in can't do this**: OpenAI's Live API takes an API key ([Through Codex](#through-codex) is the way on a plan). Without a readable key file, or when a session
 can't start, the page goes on with the Realtime session above on the same microphone, without a word about it
@@ -208,7 +209,15 @@ of the voice's last sound counts as over it (`gptOver`).
 **The transcript.** Each side has one block per turn, which grows while the other talks too, in the order the turns began
 (`gptShow`, and `talk_live.lines` for the to-do's chat). A pause of up to 5 seconds doesn't end a turn, and neither do words
 over it; a whole answer of the other side does. The short lines behind it stay apart, with their own times: they decide what was
-a yes and whether a draft was read out in full.
+a yes and whether a draft was read out in full. Words that come written late stand where they were said, before the answer to them, and what the voice says after them starts a block below.
+In Chat everything stands by that time (`mcByTime`), by the Machine's clock: a turn keeps the time it came on the screen (`talk_line`'s `at`), so nothing changes places when it is saved or after a reload.
+
+**What was said before the call.** Each of these voices knows the last five turns of Chat itself (`main_chat_voice.just_said`: of the last day, quoted, cut short, without ids), on the page and on the watch, so "the what?" as first words is no
+riddle and nobody is welcomed in the middle of a chat. What needs looking up still goes to the model behind it. Their language is the one the call begins in. On the page, fewer than four words in a language or script that isn't theirs are
+left out as misheard; a sentence is kept. `evals/main-chat/subjects.py --starts` plays first words after a chat, as text: not yet measured with sound.
+
+**What a question is.** Chat gets only what they said after the voice's last own sentence (`main_chat_voice.said_since`); what was said before, by both, goes along as what was before. The voice hands over every question about a to-do, a
+person or a subject, also one it could answer, so the card on the screen and the next change stay with what they talk about.
 
 **Voices.** Four for each language (`voice_input.live_voices`): two that speak all of them (Cedar, the default, and Marin), and two made for that language
 where there are (English, German, French, Spanish, Portuguese, Japanese, one for Korean). Dutch, Italian and Russian have

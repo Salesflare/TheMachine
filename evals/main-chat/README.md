@@ -7,3 +7,11 @@ Code checks what happened: which to-do changed, what was started, what shows. No
 2026-12-31, GPT-6.2 Sol at low thinking, one run of each: every check held in the end. The first run showed two things to change. "Make it shorter" in Dutch and
 Japanese started a whole run of the to-do instead of changing the draft at once, and "undo that" could not be done from the chat. A turn took 3 to 4
 seconds in the middle, and a run of all of them costs about $0.70 at list price.
+
+## The right to-do
+
+`subjects.py` has conversations with two subjects in them: back and forth, "sure" to something the voice offered, something that is on the list already, typed and on a call, in English and Dutch. On GPT-6.1 Terra,
+2027-01-01: 2 of 15 went right before `machine/app/about_todo.py`, 15 of 15 with it, at the same 2.2 seconds. `--talks` plays four whole calls of 9 to 10 turns; the voice's own words are written by the model there, not spoken.
+
+`--starts` is about the first words of a call that goes on from a chat: in which language is the answer, and is the chat known? On GPT-6 Luna, 2027-01-01, as written words: 13 of 19 in the right language before (short Dutch or misheard
+French words changed it), 29 of 29 with the rules in `machine/gpt_live.py`. Real sound is another thing: a mishearing can't show here.

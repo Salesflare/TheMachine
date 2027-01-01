@@ -13,6 +13,12 @@ second set of tools.
 
 It runs on the lighter model background work uses. On Included AI that model (GPT-6 Luna) often misses which to-do is meant, so there a turn goes on the model Do it uses
 (GPT-6.1 Terra, `App.included_better`), until 80% of the month is used. That needs `own_loop` only, whatever `own_loop_kinds` and `own_loop_terra` say.
+**Which to-do it goes to** (`machine/app/about_todo.py`, for every place: typed, spoken, Telegram, Slack's private chat). The first reply also names the open to-do a message is about (`todo`), by what it
+means: never the open one only because it is open. "Sure" goes with what it was an answer to, also an offer the voice made by itself. About no to-do, a new one is made with a short title of its own (`title`)
+and their own words under "You asked"; when two could be meant, it asks one short question. Before a new one is made, also by a tool, the open ones with a word of it get the check of `machine/prompts/same_ask.py`,
+and the same thing goes on with the one that is there. What a short answer stood for (`ask`) goes to the to-do's run beside their words as `meant`, marked as The Machine's: a send is judged by the owner's own words alone.
+`evals/main-chat/subjects.py` holds made-up conversations for it.
+
 On a small model (`App.chat_model_small`) plain code checks which to-do is meant before a tool changes one (`machine/app/which_todo.py`): when their words fit more than one,
 or none, nothing changes and it asks. When no answer comes, Chat says why where that is known (`App.why_no_answer`): Included AI is used up,
 the AI is signed out, or its usage limit is reached.
