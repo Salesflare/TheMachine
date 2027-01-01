@@ -13,7 +13,8 @@ Left out: mailings and programs, groups over PEOPLE except for what the owner pr
 conversations (the reviews have those), and an ordinary ask over ASK_DAYS old, unless the day it asks for is still to come. In private chats only what names a day counts.
 
 Where it is stands in finding_state: per connection `stretch` ({'days', 'before', 'picked'}: ids and numbers, no words) and `done`. So a restart
-goes on where it stopped, and a stretch that was looked at is never looked at again. `until`: how far it has looked; from there the weekly one goes on."""
+goes on where it stopped, and a stretch that was looked at is never looked at again. `until`: how far it has looked; from there the weekly one goes on.
+`known`: the connections it has looked at. One that comes later gets its own stretches (`only`), and nobody else's are read again."""
 from __future__ import annotations
 
 import datetime as dt
@@ -44,7 +45,10 @@ WEEK, WEEK_MOST, WEEK_CHECKS = 7, 20, 8  # after the first look: once a week, wh
 GROUP, GROUP_HOME = 8, 4
 KEPT_PICKS = 400         # of one connection while its stretch is read
 CHECKS = 40              # findings the gate looks at in the whole first look
-APART_HOURS = 2          # between the start of two stretches
+APART_HOURS = 2          # between the start of two stretches, for somebody who was here already
+EARLY = {30: 1, 90: 2}   # while somebody's import goes on, each stretch has its check at once: so many to-dos are out after it at most, the rest of the room waits for better
+EARLY_STEPS = 16         # pieces of work in one go then
+EARLY_CHECKS = 10        # and so many checks of a stretch, of the CHECKS
 NIGHT = '01:30', '03:30'  # local time: the backup and the compaction
 AMOUNT = re.compile(r'[€$£]\s?\d|\d\s?(?:€|euros?\b|eur\b|usd\b|dollars?\b|gbp\b|pounds?\b|chf\b)', re.I)
 MONTH = re.compile(r'\b(?:' + '|'.join(sorted({m for m in opportunities.MONTHS if len(m) > 3} - {'mayo'}, key=len, reverse=True)) + r')\b', re.I)  # "in early December"

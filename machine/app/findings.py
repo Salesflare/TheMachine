@@ -15,7 +15,7 @@ from machine.graph import core as graph
 from machine.routines import finding_gate, finding_run, look_further
 from machine.sources.calendar import company_domains
 from machine.sources.slack import slack_named
-from machine.store import events as event_store, findings, graph_history, history
+from machine.store import events as event_store, findings, first_look, graph_history, history, look_back
 from machine.work_or_personal import account_side
 import timeutil
 
@@ -45,12 +45,32 @@ class FindingsApp:
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             findings.settle(db)
+        did = self.look_further_turn()
+        return self.look_further_on() or did if did == 'looked' else did
+
+    def look_further_turn(self):
         for side in self.finding_sides():
             did = self.look_further_side(side)
             if did:
                 LOG.info('look further %s', did)
                 return did
         return None
+
+    def look_further_on(self):
+        """While somebody's import goes on: the next pieces at once instead of ten minutes apart, until a to-do is there, one fails or it has to wait. The last word."""
+        did, self._look_further_on = None, True
+        try:
+            for _ in range(look_further.EARLY_STEPS):
+                with self.store.connect() as db:
+                    early = any(json.loads(findings.state(db, look_further.MAKER, 'at:' + s) or '{}').get('early') for s in self.finding_sides())
+                word = self.look_further_turn() if early and not (self.history_hold() or self.background_pause()) else None
+                did = word or did
+                thread = getattr(self, '_look_further_thread', None)
+                if word in (None, 'shown') or thread and thread.is_alive() and thread is not threading.current_thread():
+                    break  # a model's turn has its own thread, which goes on by itself
+        finally:
+            self._look_further_on = False
+        return did
 
     def look_further_waits(self):
         """Nothing of it while the first look or an import goes on, at night, or while the plan's week or the budget holds background work."""
@@ -73,21 +93,52 @@ class FindingsApp:
         """The next piece for one side: the conversations that wait for the small model, then the stretch it is in, then the gate, then the to-dos."""
         with self.store.connect() as db:
             state = json.loads(findings.state(db, look_further.MAKER, 'at:' + side) or '{}')
-        if state.get('done') and not self.look_further_week(side, state):
+        if state.get('done') and not self.look_further_later(side, state) and not self.look_further_week(side, state):
             return self.look_further_last(side)
         if state.get('read'):
             return self.look_further_think(lambda: self.look_further_read(side), 'read')
+        early = state.get('early') and self.look_further_early(side, state)
+        if early:
+            return early
         days = state.get('days') or look_further.STRETCHES[0]
         return self.look_further_look(side, days, state)
+
+    def look_further_later(self, side, state):
+        """Begins the look at a connection that came after the first one was over: its own stretches, from 30 days."""
+        new = [i for i in self.look_further_has(self.finding_sides().get(side, ())) if i not in state.get('known', ())]
+        if not new or 'known' not in state:  # without it, all of them were looked at
+            return False
+        begun = {'days': look_further.STRETCHES[0], 'only': new, 'known': [*state.get('known', ()), *new], 'until': state.get('until'), 'early': True}
+        state.clear()
+        state.update(begun)
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            self.look_further_put(db, side, state)
+            for count in ('checks', 'out'):
+                findings.set_state(db, look_further.MAKER, count, 0)
+        return True
+
+    def look_further_early(self, side, state):
+        """While the import goes on: what the stretch before gave is checked and shown now, not after a year of messages is in. None when that is over."""
+        over = next((d for d in reversed(look_further.STRETCHES) if d < state['days']), None)
+        if over is None or state.get('began'):
+            return None
+        with self.store.connect() as db:
+            checks, out = (int(findings.state(db, look_further.MAKER, name) or 0) for name in ('checks', 'out'))
+            named, waiting = findings.best(db, look_further.MAKER, 'found'), findings.best(db, look_further.MAKER)
+            room = findings.room(db, look_further.MAKER, timeutil.now()) if out < look_further.EARLY.get(over, findings.OPEN_MOST) else 0
+        if named and checks < min(look_further.CHECKS, look_further.EARLY_CHECKS * (look_further.STRETCHES.index(over) + 1)):
+            return self.look_further_think(lambda: self.look_further_check(named[0]), 'checked')
+        return self.look_further_show(waiting[0]) if waiting and room else None
 
     def look_further_week(self, side, state):
         """Begins the week's look where the last one stopped, seven days after that one began; `state` is then the new one."""
         now = _moment()
         if (state.get('last') or '') > (now - dt.timedelta(days=look_further.WEEK)).isoformat() or not state.get('until') or side not in self.finding_sides():
             return False
-        end = (now - dt.timedelta(days=look_further.RECENT_DAYS)).isoformat()
-        begun = {'days': look_further.WEEK, 'began': now.isoformat(), 'begin': state['until'], 'end': end, 'until': end,
-                 'left': self.look_further_has(self.finding_sides()[side]), 'picked': []}
+        end, all_here = (now - dt.timedelta(days=look_further.RECENT_DAYS)).isoformat(), self.look_further_has(self.finding_sides()[side])
+        begun = {'days': look_further.WEEK, 'known': state.get('known', all_here), 'began': now.isoformat(), 'begin': state['until'], 'end': end, 'until': end,
+                 'left': all_here, 'picked': []}
         state.clear()
         state.update(begun)
         with self.store.connect() as db:
@@ -95,6 +146,12 @@ class FindingsApp:
             self.look_further_put(db, side, state)
             findings.set_state(db, look_further.MAKER, 'checks', min(int(findings.state(db, look_further.MAKER, 'checks') or 0), look_further.CHECKS - look_further.WEEK_CHECKS))
         return True
+
+    def look_further_importing(self, accounts):
+        """Whether one of these still brings in its history."""
+        with self.store.connect() as db:
+            rows = [history.get(db, a['id']) for a in accounts]
+        return any(r and not r['done_at'] for r in rows)
 
     def look_further_has(self, accounts):
         """The ids of those with mail or chats, now or once their import gets there: a calendar or a shop takes no turn."""
@@ -112,25 +169,42 @@ class FindingsApp:
             return True  # only what came in live, and that is here
         row = history.get(db, account['id'])
         through = (row or {}).get('state', {}).get('through') if account.get('service') == 'imap' else (row or {}).get('oldest')
-        if row and not row['done_at'] and not (through and through <= begin) or not row and history.depth(self.config, account):
+        if (row and not row['done_at'] and not (through and through <= begin) or not row and history.depth(self.config, account)) and not look_back.whole(db, account['id'], begin):
             return False
         seen = graph_history.since(db)
         horizon = (_moment() - dt.timedelta(days=graph.HORIZON_DAYS - 1)).isoformat()
         return bool(seen and seen <= max(begin, horizon)) or not seen and not db.execute('SELECT 1 FROM events WHERE history=1 AND deleted=0 LIMIT 1').fetchone()
 
+    def look_further_built(self, db, side, state, account_id):
+        """Whether the Graph was built since this connection's stretch was first seen to be here: before that, the people in it are strangers."""
+        here = state.setdefault('here', {})
+        if account_id not in here:
+            here[account_id] = _moment().isoformat()
+            db.execute('BEGIN IMMEDIATE')
+            self.look_further_put(db, side, state)
+            return False
+        built = db.execute('SELECT built_at FROM graph_state WHERE id=1').fetchone()
+        return bool(built and built[0] and dt.datetime.fromisoformat(built[0]) > dt.datetime.fromisoformat(here[account_id]))
+
     def look_further_look(self, side, days, state):
         """One step of plain code over the stretch, in a process of its own; at its end the conversations to read are chosen."""
-        now, accounts = _moment(), self.finding_sides()[side]
+        now, accounts = _moment(), [a for a in self.finding_sides()[side] if a['id'] in state.get('only', (a['id'],))]
         if not state.get('began'):
-            if (state.get('last') or '') > (now - dt.timedelta(hours=look_further.APART_HOURS)).isoformat():
+            if not state.get('early') and (state.get('last') or '') > (now - dt.timedelta(hours=look_further.APART_HOURS)).isoformat():
                 return None  # the stretch before it began less than two hours ago
             earlier = [d for d in look_further.STRETCHES if d < days]
             day = lambda n: (now - dt.timedelta(days=n)).isoformat()  # noqa: E731
-            state = {'days': days, 'began': now.isoformat(), 'end': state.get('begin') or day(earlier[-1] if earlier else look_further.RECENT_DAYS),
-                     'begin': day(days), 'left': self.look_further_has(accounts), 'picked': [], 'until': state.get('until') or day(look_further.RECENT_DAYS)}
-        account = next((a for a in accounts if a['id'] in state['left']), None)
+            keep = {k: state[k] for k in ('only', 'known', 'early') if k in state}
+            if 'known' not in keep:  # the very first one. Somebody whose import goes on gets what is found as it comes in
+                keep = {'known': self.look_further_has(accounts), 'early': self.look_further_importing(accounts)}
+            state = {**keep, 'days': days, 'began': now.isoformat(), 'end': state.get('begin') or day(earlier[-1] if earlier else look_further.RECENT_DAYS),
+                     'begin': day(days), 'left': [i for i in self.look_further_has(accounts) if i in keep['known']], 'picked': [], 'until': state.get('until') or day(look_further.RECENT_DAYS)}
         with self.store.connect() as db:
-            if account and not self.look_further_ready(db, account, state['begin']):
+            left = [a for a in accounts if a['id'] in state['left']]
+            account = next((a for a in left if self.look_further_ready(db, a, state['begin'])), None)  # a slow import holds up no other
+            if left and not account:
+                return None
+            if account and state.get('early') and not self.look_further_built(db, side, state, account['id']):
                 return None
             owner = {'addresses': sorted(self.store.review_own_addresses(db)), 'slack': sorted(self.store.owner_user_ids or ())}
         if account:
@@ -157,21 +231,25 @@ class FindingsApp:
         """The state after a stretch: what is still to read stays, and nothing is left to look at once the last one is over."""
         days = state['days']
         after = [d for d in look_further.STRETCHES if d > days and days != look_further.WEEK]
-        kept = {'read': state['read'], 'last': state['began'], 'begin': state['begin'], 'until': state['until']}
+        kept = {**{k: state[k] for k in ('only', 'known', 'early') if k in state}, 'read': state['read'], 'last': state['began'], 'begin': state['begin'], 'until': state['until']}
         return {**kept, 'days': after[0]} if after else {**kept, 'days': days, 'over': True, **({'done': True} if not state['read'] else {})}
 
     def look_further_think(self, work, word):
-        """A model's turn in a thread of its own, one at a time."""
+        """A model's turn in a thread of its own, one at a time. `work` says whether it got any further."""
         self.background_started()
 
-        def go():
+        def go(more=True):
             try:
-                work()
+                further = work()
             except Exception as error:  # noqa: BLE001 - tried again with the next turn
                 LOG.warning('look further %s error=%s', word, type(error).__name__)
-        if getattr(self, 'finding_reader', None):  # tests and evals: in line
-            go()
-            return word
+                return None
+            return (more and self.look_further_on() or word) if further else None
+        here = getattr(self, 'finding_reader', None)  # tests and evals: in line
+        if threading.current_thread() is getattr(self, '_look_further_thread', None) or here and getattr(self, '_look_further_on', False):
+            return go(False)
+        if here:
+            return go() or word
         self._look_further_thread = threading.Thread(target=go, name='look-further', daemon=True)
         self._look_further_thread.start()
         return word
@@ -202,7 +280,7 @@ class FindingsApp:
                 named_talks = [[(e, json.loads(e['metadata'] or '{}')) for e in slack_named(db, [e for e, _ in t])] for t in talks]
             text = look_further.ask(named_talks, today, lambda e: look_further.own(e, owner), groups)
             if not finding_gate.affords(self.config, room, text, model):
-                return
+                return False
             said, used = finding_gate.turn(self, text, model, thinking, reading=True)
             named = look_further.answers(said, talks, today, groups)
         with self.store.connect() as db:
@@ -212,13 +290,14 @@ class FindingsApp:
             tries = state.get('tries', 0) + 1
             if named is None and tries < 2:  # no answer: these once more, and then they are passed by
                 self.look_further_put(db, side, {**state, 'tries': tries})
-                return
+                return False
             for n, found in named or ():
                 look_further.keep(db, side, talks[n - 1], found)
             state = {**{k: v for k, v in state.items() if k != 'tries'}, 'read': state['read'][len(group):]}
             if state.get('over') and not state['read']:
                 state['done'] = True
             self.look_further_put(db, side, state)
+        return True
 
     def look_further_last(self, side):
         """After the last stretch: the gate over what was named, the best first and one a turn, then the to-dos, while there is room."""
@@ -232,19 +311,27 @@ class FindingsApp:
             return self.look_further_think(lambda: self.look_further_check(named[0]), 'checked')
         if not waiting or not room:
             return None
-        made = findings.show(self, waiting[0], f'{look_further.MAKER}:{waiting[0]}')
-        if made:
+        return self.look_further_show(waiting[0])
+
+    def look_further_show(self, finding):
+        if findings.show(self, finding, f'{look_further.MAKER}:{finding}'):
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                findings.set_state(db, look_further.MAKER, 'out', int(findings.state(db, look_further.MAKER, 'out') or 0) + 1)
+                first_look.note_first_finding(db)
             return 'shown'
         with self.store.connect() as db:
-            stale = db.execute("SELECT 1 FROM findings WHERE id=? AND state='waiting'", (waiting[0],)).fetchone()
-        return self.look_further_think(lambda: self.look_further_check(waiting[0]), 'checked') if stale else 'passed'
+            stale = db.execute("SELECT 1 FROM findings WHERE id=? AND state='waiting'", (finding,)).fetchone()
+        return self.look_further_think(lambda: self.look_further_check(finding), 'checked') if stale else 'passed'
 
     def look_further_check(self, finding):
         out = finding_gate.passes(self, finding)
-        if out['reason'] not in ('purse', 'waits', 'model', 'moved'):
+        further = out['reason'] not in ('purse', 'waits', 'model', 'moved')
+        if further:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 findings.set_state(db, look_further.MAKER, 'checks', int(findings.state(db, look_further.MAKER, 'checks') or 0) + 1)
+        return further
 
     def for_a_finding(self, rows, args):
         """The rows a look for a finding may read (`_finding_run`, set by the engine): of its own area only, and nothing held back today. Any other read as it was."""

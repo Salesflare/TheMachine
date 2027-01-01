@@ -10,7 +10,7 @@ import machine.main as machine_main
 import test_findings_history as history_base
 import test_handled_first as handled
 from machine.routines import finding_gate, look_further
-from machine.store import findings, history
+from machine.store import findings, history, look_back
 
 OWNER = {'addresses': ['owner@example.com'], 'slack': ['UOWNER1']}
 TODAY = dt.date(2026, 10, 19)
@@ -147,7 +147,7 @@ class Whole(Base):
     def app(self, **more):
         app = object.__new__(machine_main.App)
         app.store, app.config = self.store, {'accounts': [handled.GMAIL], 'openclaw_config': '/nowhere'}
-        app.look_further_waits = lambda: False
+        app.look_further_waits, app.history_hold = (lambda: False), (lambda current=None: None)
         app.background_pause = lambda **k: None
         app.finding_reader, app.finding_model = self.reader, self.judge
         return app
@@ -171,6 +171,8 @@ class Whole(Base):
         did, still = [], 0
         for n in range(most):
             self.at((dt.datetime(2026, 10, 19, 9, tzinfo=dt.timezone.utc) + dt.timedelta(minutes=30 * n)).isoformat())
+            with self.store.connect() as db:
+                db.execute('UPDATE graph_state SET built_at=?', ((dt.datetime(2026, 10, 19, 9, tzinfo=dt.timezone.utc) + dt.timedelta(minutes=30 * n)).isoformat(),))  # the Graph is built again and again
             word = self.app().look_further_step()
             still = 0 if word else still + 1
             if word:
@@ -231,6 +233,103 @@ class Whole(Base):
         with self.store.connect() as db:
             db.execute("UPDATE history_backfill SET done_at=NULL,oldest='2026-08-01T00:00:00+00:00'")
         self.assertEqual(self.go(), ['looked'])  # 30 days are here, 90 are not
+
+    def importing(self, oldest, account='work'):
+        with self.store.connect() as db:
+            db.execute('UPDATE history_backfill SET done_at=NULL,oldest=? WHERE account_id=?', (oldest, account))
+
+    def test_while_the_import_goes_on_the_first_one_comes_out_of_the_first_month(self):
+        for n in range(4):
+            self.mail(f'hi{n}', '2026-09-20', f't{n}', sent=True, who=f'p{n}@client{n}.example')
+            self.mail(f'ask{n}', f'2026-09-2{n + 1}', f't{n}', who=f'p{n}@client{n}.example')
+        self.build()
+        with self.store.connect() as db:
+            db.execute("INSERT OR REPLACE INTO milestones(name,at) VALUES('first_page:work','2026-10-19T08:30:00+00:00')")
+        self.importing('2026-09-19T00:00:00+00:00')  # a month is here
+        self.assertEqual(self.go(), ['shown'])  # in one go: looked, read, the checks
+        self.assertEqual((len(self.todos()), len(self.read), len(self.judged)), (1, 1, 8))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT detail FROM milestones WHERE name='first_finding'").fetchone()[0], '60')
+        self.importing('2026-07-01T00:00:00+00:00')  # three months
+        self.assertEqual(self.go(), ['shown'])
+        with self.store.connect() as db:
+            db.execute("UPDATE history_backfill SET done_at='2026-10-19T12:00:00+00:00'")
+        self.assertEqual(self.go(), ['shown', 'looked'])  # half a year in, all three may be out
+        self.assertEqual((len(self.todos()), len(self.read)), (3, 1))
+
+    def test_a_connection_that_comes_later_gets_its_own_look_and_no_other_is_read_again(self):
+        self.mail('hi', '2026-08-01', 't', sent=True)
+        self.mail('ask', '2026-08-11', 't')
+        self.build()
+        self.go()
+        second = {**handled.GMAIL, 'id': 'second'}
+        mail = handled.email('other', '2026-09-22T08:00:00+00:00', thread='o')
+        mail['metadata']['from'] = 'Nora <nora@client.example>'
+        mine = handled.email('mine', '2026-09-21T08:00:00+00:00', thread='o', sent=True)
+        self.store.commit_page('second', None, [{**m, 'account_id': 'second'} for m in (mine, mail)], record_sync=False, history=True)
+        self.build()
+        with self.store.connect() as db:
+            history.save(db, 'second', {}, '2026-10-19T09:00:00+00:00', 1, '2026-09-01T00:00:00+00:00', False, 365)
+        one = self.app
+
+        def both():
+            app = one()
+            app.config['accounts'] = [handled.GMAIL, second]
+            return app
+        self.app = both
+        did = self.go()
+        with self.store.connect() as db:
+            state = json.loads(findings.state(db, look_further.MAKER, 'at:work'))
+        self.assertEqual((state['only'], state['known']), (['second'], ['work', 'second']))
+        self.assertEqual((did[0], len(self.read)), ('shown', 2))
+        self.assertNotIn('2026-08-11', self.read[-1])
+
+    def test_a_model_that_fails_is_not_asked_again_in_the_same_go(self):
+        self.mail('hi', '2026-09-20', 't', sent=True)
+        self.mail('ask', '2026-09-22', 't')
+        self.build()
+        self.importing('2026-09-19T00:00:00+00:00')
+        self.reader = lambda config, text: self.read.append(text) or 'sorry'
+        self.at('2026-10-19T09:00:00+00:00')
+        app = self.app()
+        app.look_further_step()
+        with self.store.connect() as db:
+            db.execute("UPDATE graph_state SET built_at='2026-10-19T09:05:00+00:00'")
+        app.look_further_step()
+        self.assertEqual(len(self.read), 1)
+
+    def test_a_new_connection_waits_for_the_graph_to_know_its_people(self):
+        self.mail('hi', '2026-09-20', 't', sent=True)
+        self.mail('ask', '2026-09-22', 't')
+        self.build()
+        self.importing('2026-09-19T00:00:00+00:00')
+        self.at('2026-10-19T09:00:00+00:00')
+        with self.store.connect() as db:
+            db.execute("UPDATE graph_state SET built_at='2026-10-19T08:00:00+00:00'")
+        self.assertEqual([self.app().look_further_step() for _ in range(3)], [None] * 3)
+        with self.store.connect() as db:
+            db.execute("UPDATE graph_state SET built_at='2026-10-19T09:05:00+00:00'")
+        self.assertEqual(self.app().look_further_step(), 'shown')
+
+    def test_the_month_that_was_read_early_is_used_at_once(self):
+        with self.store.connect() as db:
+            self.assertFalse(look_back.whole(db, 'work', '2026-09-20T09:00:00+00:00'))
+            db.execute("INSERT OR REPLACE INTO milestones(name,at) VALUES('first_page:work','2026-10-19T08:30:00+00:00')")
+            for detail, whole in (('{"ids":[],"again":true}', False), ('{"ids":[]}', True)):
+                db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (look_back.MARK, '2026-10-19T08:40:00+00:00', detail))
+                self.assertIs(look_back.whole(db, 'work', '2026-09-19T09:00:00+00:00'), whole)
+            self.assertFalse(look_back.whole(db, 'work', '2026-07-21T09:00:00+00:00'))
+            self.assertFalse(look_back.whole(db, 'later', '2026-09-20T09:00:00+00:00'))
+
+    def test_a_state_from_before_this_reads_nobody_again(self):
+        self.mail('hi', '2026-08-01', 't', sent=True)
+        self.mail('ask', '2026-08-11', 't')
+        self.build()
+        self.go()
+        with self.store.connect() as db:
+            state = json.loads(findings.state(db, look_further.MAKER, 'at:work'))
+            findings.set_state(db, look_further.MAKER, 'at:work', json.dumps({k: v for k, v in state.items() if k != 'known'}))
+        self.assertEqual(self.go(), [])
 
     def test_an_empty_purse_asks_nobody_and_loses_nothing(self):
         self.mail('hi', '2026-08-01', 't', sent=True)
