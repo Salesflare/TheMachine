@@ -24,11 +24,11 @@ import json
 import logging
 
 from machine.engine import codes, gate
-from machine.engine.tools import browser, commands, connector_files, files, hand_over, lookups, mcp, memory, notes, own_records, owner_settings, page_maker, pages, search, signals, web
+from machine.engine.tools import browser, commands, connector_files, files, finding_result, hand_over, lookups, mcp, memory, notes, own_records, owner_settings, page_maker, pages, search, signals, web
 
 LAYER = 3
 LOG = logging.getLogger(__name__)
-MODULES = [signals, memory, files, commands, search, web, browser, lookups, notes, own_records, mcp, hand_over, pages, page_maker, connector_files]
+MODULES = [signals, memory, files, commands, search, web, browser, lookups, notes, own_records, mcp, hand_over, pages, page_maker, connector_files, finding_result]
 
 
 def _module(run, name):

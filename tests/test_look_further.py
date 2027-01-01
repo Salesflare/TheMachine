@@ -76,6 +76,7 @@ class Picks(Base):
         self.chat('c2', '2026-09-10', 'Could you bring the drill on September 20?')
         self.chat('c3', '2026-09-25', 'Can you send the photos before October 1?')
         self.chat('c4', '2026-09-26', 'Sent!', mine=True)
+        self.build()
         self.assertEqual(self.names(), ['c2'])
 
     def test_it_stops_after_its_rows_and_goes_on_there(self):

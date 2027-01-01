@@ -4,7 +4,7 @@ a change (machine/routines/consequences.py) and recurring work to take over (mac
 To-dos already remember what was shown and what the owner said to it. This keeps the rest: what was found and not shown, why, and what rests.
 Nothing in here is shown anywhere, and none of it has a way to the Team Graph, a Fleet, Family answers or a connected AI.
 
-- findings: one matter. `state`: found (to check), waiting (passed, no room yet), shown (suggestion_id is its to-do), dropped (the gate said
+- findings: one matter. `state`: found (to check), waiting (passed, no room yet), shown (suggestion_id is its to-do; shown_at empty: that one was there already), dropped (the gate said
   no, `reason` says why in a code), resting (the owner's no). `text` is sealed JSON ({'title', 'why', 'step', 'line', 'quotes', ...}), gone as soon as
   a finding is dropped. `matter` is a hash of what it is about. `noes` counts the owner's noes, `no_at` the last.
 - finding_events: the messages it rests on. `role`: a code of its maker's.
@@ -222,30 +222,31 @@ def settle(db):
     """Takes over what the owner said to the to-dos made from findings. `reason` of a shown one: NULL while it waits for them, else `taken`, or
     `closed` when it ended without their word. Not needed rests the matter, and so many in a row (REST_AFTER) rest their vein; an Undo of
     it counts as if it was never said."""
-    rows = db.execute("SELECT f.id,f.maker,f.vein,f.state,f.noes,s.id todo,s.status FROM findings f LEFT JOIN suggestions s ON s.id=f.suggestion_id "
+    rows = db.execute("SELECT f.id,f.maker,f.vein,f.state,f.noes,f.shown_at,s.id todo,s.status FROM findings f LEFT JOIN suggestions s ON s.id=f.suggestion_id "
                       "WHERE f.suggestion_id IS NOT NULL AND (f.state='shown' AND f.reason IS NULL OR f.state='resting' OR f.state='shown' AND s.status=?)",
                       (todo_states.REJECTED,)).fetchall()
     for r in rows:
+        count = _count if r['shown_at'] else lambda *_: None  # what joined a to-do that was there: the owner's word is on that one, not on this vein
         if r['state'] == 'resting':
             if r['status'] != todo_states.REJECTED:
                 db.execute("UPDATE findings SET state='shown',reason=NULL,noes=max(0,noes-1),no_at=NULL WHERE id=?", (r['id'],))
-                _count(db, r['maker'], r['vein'], -1)
+                count(db, r['maker'], r['vein'], -1)
             continue
         if r['status'] == todo_states.REJECTED:
             said = db.execute("SELECT created_at FROM decisions WHERE suggestion_id=? AND choice='reject' ORDER BY rowid DESC LIMIT 1", (r['todo'],)).fetchone()
             if said:
                 db.execute("UPDATE findings SET state='resting',reason='not_needed',noes=noes+1,no_at=? WHERE id=?", (said['created_at'], r['id']))
-                _count(db, r['maker'], r['vein'], 1)
+                count(db, r['maker'], r['vein'], 1)
             else:
                 db.execute("UPDATE findings SET reason='closed' WHERE id=?", (r['id'],))
         elif not unasked(db, r['todo']):
             db.execute("UPDATE findings SET reason='taken' WHERE id=?", (r['id'],))
-            _count(db, r['maker'], r['vein'], 0)
+            count(db, r['maker'], r['vein'], 0)
         elif r['status'] == todo_states.COMPLETED:
             done = db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND choice='complete' AND source<>'assistant' LIMIT 1", (r['todo'],)).fetchone()
             db.execute('UPDATE findings SET reason=? WHERE id=?', ('taken' if done else 'closed', r['id']))
             if done:
-                _count(db, r['maker'], r['vein'], 0)
+                count(db, r['maker'], r['vein'], 0)
 
 
 def state(db, maker, name, account_id=''):
@@ -372,7 +373,10 @@ def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
                 sid = there['id']
                 if not set(ids) <= set(json.loads(card['event_ids'] or '[]')):
                     store.suggest(key, card['title'][:90], card['body'][:700], ids, match=True, card_id=sid, quiet=True, _db=db)
-                db.execute("UPDATE findings SET state='dropped',reason='has_todo',text=NULL,looked_at=? WHERE id=?", (_now(), finding_id))
+                if row['maker'] == 'consequences':  # its parts hang on that to-do. No shown_at: it made none, so it counts in no cap
+                    db.execute("UPDATE findings SET state='shown',shown_at=NULL,suggestion_id=?,reason=NULL,looked_at=? WHERE id=?", (sid, _now(), finding_id))
+                else:
+                    db.execute("UPDATE findings SET state='dropped',reason='has_todo',text=NULL,looked_at=? WHERE id=?", (_now(), finding_id))
             else:
                 body = '\n'.join(x for x in (text.get('why'), text.get('step')) if x)
                 made = store.suggest(key, text['title'], body, ids, due=row['due'], ahead=ahead, quiet=quiet, _db=db)
@@ -471,5 +475,6 @@ def line(db, suggestion_id):
 
 def unasked(db, suggestion_id):
     """True for a to-do `show` made, until the owner presses Do it or Start preparing on it."""
-    return bool(_of(db, suggestion_id)) and not db.execute(
+    made = db.execute('SELECT 1 FROM findings WHERE suggestion_id=? AND shown_at IS NOT NULL LIMIT 1', (suggestion_id,)).fetchone()
+    return bool(made) and not db.execute(
         "SELECT 1 FROM decisions WHERE suggestion_id=? AND choice IN ('accept','other') AND source<>'assistant' LIMIT 1", (suggestion_id,)).fetchone()

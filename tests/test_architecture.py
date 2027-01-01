@@ -521,7 +521,7 @@ OTHER_WRITERS = {
     'skills': {'sandbox/load.py'},
     'suggestions': {'machine/fleet/core.py', 'machine/people/follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
                     'machine/app/mail.py', 'machine/app/new_cards.py', 'machine/app/promise_checks.py',
-                    'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'machine/app/skills.py',
+                    'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'sandbox/ahead.py', 'machine/app/skills.py',  # ahead: made-up drafts
                     'machine/work_removal.py', 'evals/dismissals/run.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
     'sync_activity': {'retention.py', 'sandbox/load.py'},
     'team_learning_prefs': {'machine/security_levels.py'},
