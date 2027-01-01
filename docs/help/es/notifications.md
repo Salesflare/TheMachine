@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: d6c3a77bb45ebede
+translated: 12cdf27617cb2ed0
 ---
 ¿Quieres recibir menos notificaciones o cambiar cuáles recibes? En **Ajustes**, **Notificaciones**, elige dónde recibes cada tipo:
 
@@ -78,7 +78,7 @@ En la app para móvil, **Posponer** y **Marcar como hecho** te pedirán que desb
 
 Los correos incluyen enlaces **Abrir** y, para las tareas pendientes, **Posponer**. Solo abren el panel.
 
-Si tocas una notificación o pulsas **Abrir** en un correo o en Telegram, verás la tarea resaltada en tu lista, donde esté ahora: **Recién hecho**, **Hecho**, **Vuelve más tarde** u otra vista. Nunca se abre el chat. Si la página aún no se ha actualizado, abrirá la tarea en cuanto lo haga.
+Al tocar una notificación, o **Abrir** en un correo o en Telegram, se muestra la tarea resaltada en la vista que le corresponda ahora: **Recién hecho**, **Hecho**, **Vuelve más tarde** u otra vista. Nunca se abre el chat. Si la página aún no se ha actualizado, seguirá la tarea en cuanto lo haga. Una notificación sobre algo distinto abre ese contenido: una página que ya está lista, una rutina o una conexión en la que tienes que volver a iniciar sesión.
 
 ## El resumen matutino
 

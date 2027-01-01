@@ -5,7 +5,7 @@ summary: 了解网站在Google搜索中的表现，数据来自Google Search Con
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: 74fa8cfe6952f7c2
+translated: bb720ee1c56fd8ce
 ---
 ## 它会读取哪些数据
 
@@ -23,22 +23,27 @@ translated: 74fa8cfe6952f7c2
 
 你选择的Google账号需要授予查看Search Console数据的权限。这是单独的登录授权：该账号已经在这里使用的功能（例如邮件和日历）会保持原样。
 
-在你自己的电脑上，如果Gmail或Google日历已连接到你自己的Google应用，就会使用该应用。否则，即使是在我们托管的Machine上，也会显示**使用Google登录**。
+这是**使用Google登录**，适用于我们托管的Machine，以及已[与你的账号配对](friends.md#a-machine-on-your-own-computer)的自有电脑。授权后会自动返回。未配对的电脑会使用你自己的Google应用。
 
 ## 连接
 
-1. 在控制面板中依次点击**连接**、**分析**、Google Search Console。在自己的电脑上，`assistant connect search_console`也能完成相同操作。
-2. 保留**工作**（或选择**个人**），然后点击**连接**。
-3. 选择你用来打开Search Console的Google账号，点击**打开Google**，然后在Google页面上允许访问。如果使用**使用Google登录**，则在Google页面上选择账号。
-4. 勾选要关注的网站，数量不限，然后点击**关注**。最近28天有点击的网站已默认勾选。如果只有一个网站，它会自动开始关注。
+1. 在控制面板中依次点击**连接**、**分析**和Google Search Console。
+2. 点击**使用Google登录**，选择用于打开Search Console的Google账号，然后授权访问。
+3. 选择要跟踪的网站，数量不限，然后点击**跟踪**。最近28天有点击的网站已默认勾选。如果只有一个网站，会立即开始跟踪。
 
 **网域资源**包含整个网域及其所有地址。**URL前缀**只包含以该确切地址开头的网址。列表中某个网域下的网址会缩进显示，且默认不勾选：网域的统计数据已经包含了它的访问量。也可以勾选它，单独查看。每项都有自己的统计数据，不要把它们相加。
 
-如果使用**使用Google登录**，你会自动返回，网站列表也会打开。关掉页面了？在**连接**中的Search Console里点击**选择网站**。选好网站前，不会导入任何数据。
+登录后，网站列表会自动打开。关闭了？在**连接**中的Search Console下点击**选择网站**。选好网站前不会导入数据。
 
-使用你自己的Google应用时，请在手机或电脑上的The Machine应用中完成这些操作：允许访问后，流程会自动继续。在Machine自己的电脑上使用浏览器时，也会自动继续。
+之前用自己的Google应用连接过？原来的连接仍然有效。点击**重新连接**后，会切换到**使用Google登录**。使用同一个Google账号时，你选择的网站和数据都会保持不变。
 
-在另一个浏览器中，点击**在The Machine应用中打开**：设置流程会在那里继续，你刚才离开的页面也会自动跟上。此设备上没有应用？点击**下载应用**或**改为粘贴地址**：允许访问，然后复制无法打开的页面地址，粘贴到控制面板中。
+## 使用自己的Google应用
+
+仅适用于未与账号配对的电脑。`assistant connect search_console`也可以完成连接。保留**工作**（或选择**个人**），点击**连接**，选择Google账号，点击**打开Google**，然后在Google页面上授权访问。
+
+在手机或电脑上的The Machine应用中完成授权，设置流程会自动继续。在运行Machine的电脑上使用浏览器也一样。
+
+在另一个浏览器中点击**在The Machine应用中打开**，设置流程会在应用中继续，离开的页面也会自动跳转。如果没有安装应用，就在当前页面完成操作：授权访问，然后复制未能打开的页面的网址，并粘贴到控制面板中。如果应用没有打开，页面会自动显示这些步骤。
 
 关闭了Google页面，或者回来晚了？设置流程仍然开着，点击**再次打开Google**。
 

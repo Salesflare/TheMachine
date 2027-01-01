@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: e76f1e61f50812b2
+translated: 8305496c6c675b37
 ---
 ## Een gesprek beginnen
 
@@ -17,6 +17,8 @@ Hij kent deze to-do: de berichten, het concept en de chat. Ook kan hij je andere
 Hij luistert naar maximaal drie talen: de taal van de app, de talen die je browser vermeldt en de talen waarin je je berichten schrijft. Op een gehoste Machine met de nieuwere stem spreekt hij één taal: de taal die is ingesteld bij Spraakinvoer, of anders de taal van de app. Vraag om een andere taal en hij schakelt over. Hoesten, lawaai en andere talen krijgen geen antwoord en komen niet in het transcript.
 
 Tijdens het opzoeken staat er een klein label onder de robot dat laat zien wat hij doet, bijvoorbeeld "Je berichten doorzoeken". Het verdwijnt zodra het antwoord komt. Het label laat ook zien wanneer hij verbinding maakt, op je ja wacht of de tijd bijna om is.
+
+De robot laat het ook zien. Hij luistert terwijl je praat, praat wanneer The Machine antwoordt en leest of denkt terwijl hij iets opzoekt. Hij steekt zijn duim op zodra hij je ja heeft gehoord, houdt een moersleutel vast terwijl hij aan een to-do werkt die je hebt opgegeven en steekt een vinkje op als die klaar is. Als je apparaat minder beweging vraagt, blijft hij stil staan.
 
 Naast het berichtvak kun je de microfoon dempen en met **×** het gesprek beëindigen. Beëindig je het gesprek terwijl hij met je ChatGPT-abonnement nog iets opzoekt, dan krijg je het antwoord als tekst in de chat. Zeg gedag en het gesprek wordt vanzelf beëindigd. Een gesprek duurt maximaal 10 minuten. Tijdens de laatste minuut loopt er een aftelling. Start opnieuw om verder te gaan.
 

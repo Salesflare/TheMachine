@@ -5,7 +5,7 @@ summary: Leggi le conversazioni Slack a cui partecipi e invia messaggi a tuo nom
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 2eda75c2f0714568
+translated: edcc831b29d29c8a
 ---
 ## Cosa legge
 
@@ -42,6 +42,8 @@ Le emoji personalizzate del tuo spazio di lavoro, come `:party-blob:`, vengono m
 Dove è disponibile per il tuo team, menziona The Machine o scrivile su Slack: risponde la tua Machine. **Connessioni**, **Chat**, **The Machine in Slack** mostra gli spazi di lavoro in cui è presente. La persona proprietaria o amministratrice di una Fleet di lavoro può premere **Aggiungi a Slack**, poi **Consenti** nella pagina di Slack. Se compare un messaggio che dice che non può ancora leggere i file, premi **Consentire l’accesso ai file**. È in fase di test ed è disponibile per alcuni team.
 
 Puoi chiederle quello che chiederesti a Claude o ChatGPT con The Machine collegata: quali attività hai da fare, cosa c’è in programma oggi, cosa ha scritto una persona oppure di posticipare, rinominare o completare un’attività. Usa gli stessi strumenti di Claude e ChatGPT, sulla tua Machine. Le attività che scrivono o inviano qualcosa diventano attività da fare e nulla viene inviato senza la tua conferma. A un saluto, un grazie o **aiuto** risponde subito.
+
+Nei messaggi diretti, la tua Machine può reagire a ciò che scrivi invece di rispondere, per esempio con un cuore quando la ringrazi. La funzione è in fase di test ed è disponibile per alcune persone. Se il tuo team lo consente, vede anche le reazioni che aggiungi ai suoi messaggi, quindi un 👍 può essere la tua risposta. Ignora tutte le altre reazioni. Scopri di più: [Reagire con un’emoji](main-chat.md#react-with-an-emoji).
 
 Esempi e dettagli su come risponde in un canale: [Fai domande a The Machine su Slack e Telegram](ask-in-chat.md).
 

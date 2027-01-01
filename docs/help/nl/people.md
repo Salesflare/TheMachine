@@ -4,7 +4,7 @@ area: graph
 summary: Iedereen met wie je contact hebt: hun pagina, samenvatting en tijdlijn, en hoe je iemand toevoegt, bewerkt, samenvoegt of verwijdert.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 20670566004d8c30
+translated: 2e73fb79d8a2d995
 ---
 Iedereen met wie je contact hebt, met wie je het meest contact hebt bovenaan. Ze komen uit je berichten en meetings. Nieuwsbrieven, ontvangstbewijzen en andere mailings voegen niemand toe totdat je antwoordt. Ze staan onder Verborgen afzenders, onderaan de lijst. Met Weergeven als persoon voeg je iemand toe. Velden, tags en importeren werken voor alle drie de lijsten hetzelfde. Elke lijst heeft eigen filters: zie [De Graph](graph.md).
 
@@ -20,7 +20,7 @@ De link bovenaan brengt je terug naar de plek vanwaar je de pagina hebt geopend:
 
 Bovenaan staan de foto, naam, functietitel, organisatie en locatie, plus één regel over jullie contact ("Dagelijks contact · laatste contact gisteren · volgende meeting di. 27 okt."). Recent contact wordt weergegeven als bijvoorbeeld "zojuist", "3 uur geleden", "gisteren" of "3 dagen geleden". Oudere contactmomenten krijgen een datum. Beweeg eroverheen om de exacte datum te zien. Daaronder vind je:
 
-- **Contact**: telefoonnummers en e-mailadressen. Tik op een nummer of adres om te bellen of te schrijven, of **Kopiëren**. De **Verjaardag** staat hier ook, met de bron erbij (Google Contacts, Google Calendar, Facebook, je notities of jij): zie [De Graph](graph.md#birthday).
+- **Contact**: de telefoonnummers en e-mailadressen. Tik op een nummer of adres om te bellen of een bericht te sturen, of kies **Kopiëren**. Bij meer dan drie telefoonnummers toont **Alles tonen** de rest. Ook de **Verjaardag** staat hier, met de bron (Google-contacten, Google Agenda, Facebook, je notities of jijzelf): zie [De Graph](graph.md#birthday).
 - **Met jou**: wat iemand voor je is, een Werk- of Privécontact, en je familie of Fleet, met **Bekijk in Fleet**.
 - **Network** (onder **Met jou**): als er geen Machine wordt gevonden, kun je met **Uitnodigen voor The Machine** een uitnodiging opstellen. Op een telefoon staat de uitnodigingsknop onder de status.
 - **Documenten**: bestanden en links die jullie elkaar hebben gestuurd, en documenten en notities van of over die persoon, nieuwste eerst. Zie [Documenten](docs.md#on-people-and-projects).
@@ -139,7 +139,7 @@ Met **Bewerken** bovenaan de pagina wijzig je iemands naam, functietitel, organi
 
 Op een computer wordt een lange naam in de kop van het bewerkingsscherm afgekort met een beletselteken als die niet past. Beweeg eroverheen of kijk in het veld **Naam** om de volledige naam te zien.
 
-De bewerkingsvelden gebruiken de volledige breedte van de pagina. Naast de telefoon- en e-mailvelden is ruimte voor een verwijderknop.
+De bewerkingsvelden nemen de volledige breedte van de pagina-inhoud in. Onder **Bewerken** staan alle telefoonnummers op de pagina, elk met de bron. Als je een nummer verwijdert, verwijder je alleen dat nummer. Als je er een toevoegt, blijven de andere staan.
 
 In **Contact** toont de LinkedIn-link de openbare gebruikersnaam als die beschikbaar is. Anders staat er **LinkedIn-profiel**. Beide openen het opgeslagen profiel.
 

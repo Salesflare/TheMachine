@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: d6c3a77bb45ebede
+translated: 12cdf27617cb2ed0
 ---
 Quer receber menos notificações ou de outro jeito? Em **Configurações**, **Notificações**, escolha por onde cada tipo chega até você:
 
@@ -78,7 +78,7 @@ No app para celular, **Adiar** e **Marcar como feito** pedem que você desbloque
 
 Os e-mails têm links para abrir e, no caso do que está aguardando, para adiar. Eles só abrem o painel.
 
-Ao tocar em uma notificação, ou em **Abrir** no e-mail ou no Telegram, você vê a tarefa destacada na sua lista, onde quer que ela esteja: **Feito agora**, **Feito**, **Volta mais tarde** ou outra visualização. O chat nunca é aberto. Se a página ainda não tiver sido atualizada, ela vai acompanhar a tarefa assim que estiver.
+Ao tocar em uma notificação, ou em Abrir no e-mail ou no Telegram, a tarefa aparece destacada na sua lista, onde quer que esteja: **Feito agora**, **Feito**, **Volta mais tarde** ou outra visualização. A notificação nunca abre o chat. Se a página ainda não tiver sido atualizada, ela acompanha a tarefa assim que for atualizada. Uma notificação sobre outra coisa abre o item correspondente: uma página pronta, uma rotina ou uma conexão na qual você precisa entrar de novo.
 
 ## O resumo da manhã
 
