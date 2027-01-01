@@ -92,6 +92,11 @@ KINDS = (
     # one button that starts exactly that. No agent works on it: what it says comes from a model.
     TodoKind('experiment', 'machine.experiments.ledger', test='is_experiment', view='todo_view', metas=False, table='experiments', close_only=True,
              hands_off=True, keyed=True, refused=lambda: i18n.t('Start it or set it aside on the to-do.')),
+    # Everything one change touches (machine/store/matters.py): a line per thing, each with its own step and approval on the
+    # dashboard. Its Telegram card has no step buttons: one button there can't say which line it approves.
+    TodoKind('matter', 'machine.store.matters', test='is_matter', metas=False, table='finding_parts', close_only=True,
+             reads=('SELECT f.suggestion_id,p.id AS item,p.n,p.text,p.sure,p.state,p.at FROM findings f CROSS JOIN finding_parts p ON p.finding_id=f.id '
+                    'WHERE f.suggestion_id IN (SELECT value FROM json_each(?)) ORDER BY p.n'), read_as='rows', read_dict=True),
     # A Notion heads-up (machine/todos/notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
     TodoKind('notion_heads_up', 'machine.todos.notion_heads_up', test='is_heads_up', table='events', quiet=True),
 )

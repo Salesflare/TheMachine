@@ -130,7 +130,7 @@ function chatParts(s){const card=htmlNodes(suggestionCard(s,'Chat')).querySelect
  if(went&&!going&&!back&&!lead?.dataset.smart)lead=acts.find(n=>n.dataset.choice==='complete')||lead;
  if(lead?.dataset.smart&&chatFailed(sends.find(x=>String(x.a.revision)===lead.dataset.smart)?.st))lead.textContent='Try again';
  const ready=sendReady(s);
- if(lead?.dataset.smart&&ready.length>1&&ready.some(a=>a.revision==lead.dataset.smart)){lead.dataset.smart=ready[0].revision;lead.dataset.sendAll=1;lead.textContent=window.t(ready.every(a=>a.kind==='email')?'Review and send {} emails':'Review and send all {}',ready.length)}
+ if(lead?.dataset.smart&&!s.matter&&ready.length>1&&ready.some(a=>a.revision==lead.dataset.smart)){lead.dataset.smart=ready[0].revision;lead.dataset.sendAll=1;lead.textContent=window.t(ready.every(a=>a.kind==='email')?'Review and send {} emails':'Review and send all {}',ready.length)}
  // On the card the title, project and area change with a tap on each; here they are in the menu too.
  const edits=document.createElement('template');setHTML(edits,closed(s)||ld?'':html`<button type="button" class="ghost" data-rename="${s.id}">${window.t('Rename')}</button>${s.project_node?html`<button type="button" class="ghost" data-card-project="${s.id}">${window.t('Change project')}</button>`:''}${moveTargets(s).length?html`<button type="button" class="ghost" data-card-area="${s.id}">${window.t('Change area')}</button>`:''}`);
  // Looks done: Done's menu (Reopen), and Mark done to say it is

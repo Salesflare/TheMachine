@@ -644,7 +644,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         if any(not isinstance(item,dict) for item in value):raise OwnerError('Each next action must be one concrete choice')
         calendar_writes.room(value)  # at most three, and up to MAX_STEPS calendar changes
         choices=[validate(item,config,allowed_accounts,recipient_options,linkedin_threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,doc_comments,senders,replied,telegram_chats,doc_write_context,reply_spots,signal_chats,linear_context,teams_chats,imessage_chats,drive_context) for item in value]
-        if len({item['revision'] for item in choices})!=len(choices) or len({calendar_writes.which(item) if item['kind']=='calendar' else label(item).lower() for item in choices})!=len(choices):
+        if len({item['revision'] for item in choices})!=len(choices) or len({calendar_writes.which(item) if item['kind']=='calendar' else (item.get('part'),label(item).lower()) for item in choices})!=len(choices):
             raise OwnerError('Next actions must be distinct concrete choices')
         return {'kind':'menu','actions':choices}
     if not isinstance(value, dict):
@@ -669,7 +669,10 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
     if value.get('kind') in PLAIN_LINKS and isinstance(value.get('body'), str):
         value = {**value, 'body': body_text(value['body'])}  # they arrive as plain text: a Markdown link would show raw
     owed, met = still_owed(value), value.get('done_when_met')  # the to-do's result this change is (outcomes.reaches bound it)
-    value = {k: v for k, v in value.items() if k not in ('still_owed', 'done_when_met')}
+    part = value.get('part')  # the line of the to-do it is for (machine/store/matters.py)
+    if part is not None and not (isinstance(part, str) and re.fullmatch('[0-9a-f]{16}', part)):
+        raise ValueError('part is the id of one of this to-do’s lines')
+    value = {k: v for k, v in value.items() if k not in ('still_owed', 'done_when_met', 'part')}
     if value.get('kind') == 'calendar':
         # An event added, changed or deleted on a calendar the owner can write: shown on the card, done on their tap.
         result = calendar_writes.validate(value, config, calendar_events)
@@ -1069,6 +1072,8 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         result['still_owed'] = owed
     if met:
         result['done_when_met'] = met
+    if part:
+        result['part'] = part
     if result.get('group'):  # the Send sheet's To: a group says so, as the Inbox's reply head names one (ciKind)
         result['to_line'] = ' · '.join([i18n.t('{} group', SENDS[result['kind']]['name']), *([result['to_name']] if mail_senders.chat_named({'chat_name': result['to_name']}) else []),
                                         *([i18n.t('{} people', result['group_size'])] if result.get('group_size') else [])])
@@ -1178,7 +1183,7 @@ def revise(action, subject=None, body=None, *, exact_body=False, event=None, con
     A final step (kind:finish) keeps its instructions and page; its message (or preview) becomes the edited
     text, marked edited so its Confirm run types exactly that."""
     if event is not None:
-        result = {**calendar_writes.revise(action, event, config), **{k: action[k] for k in ('done_when_met',) if action.get(k)}}
+        result = {**calendar_writes.revise(action, event, config), **{k: action[k] for k in ('done_when_met', 'part') if action.get(k)}}
         return {**result, 'revision': hashlib.sha256(canonical(result).encode()).hexdigest()[:12]}
     if action['kind'] == 'finish':
         field = finish_text_field(action)

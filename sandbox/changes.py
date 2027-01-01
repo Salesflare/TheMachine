@@ -1,0 +1,89 @@
+"""What follows from a change (machine/store/matters.py), the sandbox states `changes` and `changes-many`: made-up to-dos with a line per thing
+the change touches, each with its step prepared. A flight that lands later, a meeting that moved into another, a date that was promised
+to three people; `changes-many` has one with eight lines. Written through the app's own code; no model runs."""
+import datetime as dt
+import hashlib
+import types
+
+
+def load(store, config, base, many=False):
+    import next_actions
+    from ahead import mail
+    from load import insert_events
+    from machine.sending import calendar_writes
+    from machine.store import findings
+    config['consequences'] = True
+    app = types.SimpleNamespace(store=store, config=config)
+    day = lambda n: (base + dt.timedelta(days=n)).astimezone().date()
+    said = lambda n: f'{day(n):%A}'
+
+    def revised(action, part):
+        action = {**{k: v for k, v in action.items() if k != 'revision'}, 'part': part}
+        return {**action, 'revision': hashlib.sha256(next_actions.canonical(action).encode()).hexdigest()[:12]}
+
+    def write(account, to, name, subject, body):
+        sender = next(a['email'] for a in config['accounts'] if a['id'] == account)
+        return {'kind': 'email', 'account_id': account, 'from': sender, 'to': [to], 'cc': [], 'bcc': [], 'subject': subject,
+                'label': f'Send to {name}', 'to_name': name, 'body': body}
+
+    def whatsapp(name, body):
+        return {'kind': 'whatsapp', 'account_id': 'home-whatsapp', 'chat': '32470000001@s.whatsapp.net', 'chat_name': name, 'to_name': name, 'label': f'Send to {name}', 'body': body}
+
+    def moved(event_id, account, title, when, start, end):
+        row = {'account_id': account, 'source_id': 'sandbox:flight', 'title': title, 'start': when[0], 'end': when[1], 'all_day': False, 'guests': []}
+        return calendar_writes.validate({'kind': 'calendar', 'op': 'update', 'event': event_id, 'start': start, 'end': end}, config, {event_id: row})
+
+    def make(key, account, area, title, line, source, lines):
+        """source: the mail that says it; lines: [(text, the step or None for a question)]."""
+        with store.connect() as db:
+            event = insert_events(db, [source], base)[source['key']]
+            fid = findings.add(db, 'consequences', 'change', area, {'title': title, 'why': line, 'line': title, 'quotes': []}, [event], 3, True, matter=key)
+            findings.looked(db, fid, True, 3, True)
+            db.commit()
+        sid = findings.show(app, fid, 'change:' + fid, ahead=False)
+        with store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            ids = findings.keep_parts(db, fid, [{'text': {'text': text}, 'sure': 'certain' if step else 'maybe', 'event_id': event, 'ref': None} for text, step in lines])
+            db.execute('UPDATE findings SET shown_at=? WHERE id=?', ((base - dt.timedelta(days=2)).isoformat(), fid))  # so one day's most holds none of these back
+        steps = [revised(step(event) if callable(step) else step, part) for (_, step), part in zip(lines, ids) if step]
+        store.code_draft(sid, {'kind': 'menu', 'actions': steps} if len(steps) > 1 else steps[0], line)
+        return sid
+
+    fly = day(3)
+    at = lambda hour, minute=0, on=None: f'{on or fly}T{hour:02d}:{minute:02d}:00+00:00'
+    flight = mail('change:flight', 25, 'work-gmail', 'Your flight to Lisbon has a new time', 'Example Air <bookings@air.example>',
+                  'Your flight EX 412 to Lisbon now leaves at 20:50 and lands at 23:40.')
+    hotel = ('The hotel desk closes at 22:00. Tell them you arrive around 00:30.',
+             write('work-gmail', 'desk@hotel-rua.example', 'Hotel Rua', 'Late arrival, booking 88213',
+                   f'Hello,\n\nMy flight was moved, so I will arrive around 00:30 on the night of {said(3)}. Can you keep the room and tell me how I get in?\n\nThank you,\nAlex'))
+    dinner = ('Dinner with Inês at 20:30 won’t work. Ask her to move it to the next evening.',
+              whatsapp('Inês', f'Hi Inês, my flight lands at 23:40 now, so dinner on {said(3)} won’t work. Does {said(4)} at 20:30 suit you?'))
+    calendar = ('Your calendar still has the flight landing at 19:40.',
+                lambda event: moved(event, 'work-calendar', 'Flight to Lisbon, EX 412', (at(16, 50), at(19, 40)), at(20, 50), at(23, 40)))
+    short_night = (f'Is the 9:00 meeting on {said(4)} still fine? You get to the hotel around 00:30.', None)
+    if many:
+        more = [('The car desk closes at 21:00. Ask them to keep the car until the morning.',
+                 write('work-gmail', 'lisbon@cars.example', 'Example Cars', 'Pick-up in the morning, booking C-771', f'Hello,\n\nMy flight lands at 23:40. Can I pick up the car on {said(4)} at 8:00 instead?\n\nThank you,\nAlex')),
+                ('The transfer waits for you at 20:00. Ask them to come at 23:55.',
+                 write('work-gmail', 'ride@transfer.example', 'Example Transfer', 'New pick-up time', 'Hello,\n\nMy flight now lands at 23:40. Can you pick me up at 23:55?\n\nThank you,\nAlex')),
+                ('Tomas expects you at the office drinks at 21:00.',
+                 write('work-gmail', 'tomas@lumenlabs.example', 'Tomas', 'I won’t make the drinks', f'Hi Tomas,\n\nMy flight lands at 23:40, so I won’t make the drinks. See you on {said(4)}.\n\nAlex')),
+                ('Mila sees you before the workshop, at 8:15.',
+                 write('work-gmail', 'mila@northwindanalytics.example', 'Mila', 'A bit later on the day', f'Hi Mila,\n\nI land late the evening before. Can we meet at 8:45 instead of 8:15 on {said(4)}?\n\nAlex')),
+                ('Home expects a call at 20:30.', whatsapp('Sam', 'I’m in the air until 23:40 now, so I’ll call you in the morning.'))]
+        make('flight', 'work-gmail', 'work', 'Your flight to Lisbon now lands at 23:40', 'That is 4 hours later. This goes with it:', flight, [hotel, dinner, calendar, *more])
+        return
+    make('flight', 'work-gmail', 'work', 'Your flight to Lisbon now lands at 23:40', 'That is 4 hours later. This goes with it:', flight, [hotel, dinner, calendar, short_night])
+    make('meeting', 'work-gmail', 'work', f'The board meeting moved into your call with Mila', f'Both are now on {said(5)} at 14:00.',
+         mail('change:meeting', 50, 'work-gmail', 'Updated invitation: Board meeting', 'Priya Raman <priya@lumenlabs.example>', f'The board meeting is now on {said(5)} from 14:00 to 16:00.'),
+         [('Offer Mila 16:30 that day, or the morning after.',
+           write('work-gmail', 'mila@northwindanalytics.example', 'Mila', 'Our call this week', f'Hi Mila,\n\nSomething moved on my side, so I can’t make our call on {said(5)} at 14:00. Does 16:30 that day work, or {said(6)} morning?\n\nBest,\nAlex'))])
+    new, old, demo = (f'{d:%B} {d.day}' for d in (day(27), day(20), day(21)))
+    make('release', 'work-gmail', 'work', f'The export release is now on {new}', f'That is a week later. You told these people {old}:',
+         mail('change:release', 90, 'work-gmail', 'Export release: new date', 'Tomas Lind <tomas@lumenlabs.example>', f'We need one more week for the exports. The release is now on {new}.'),
+         [(f'{name}, who {why}.', write('work-gmail', address, name, subject, f'Hi {name},\n\nI told you the export release would be there on {old}. It is now planned for {new}, a week later.{extra}\n\nBest,\nAlex'))
+          for name, why, address, subject, extra in (
+              ('Mila', 'starts her rollout that day', 'mila@northwindanalytics.example', 'Export release: a week later', ' Shall we move the start of your rollout with it?'),
+              ('Jonah', 'waits for it to connect his reports', 'jonah@glasswingapps.example', 'Export release: a week later', ''),
+              ('Wren', 'has it in her pilot plan', 'wren@brightpath.example', 'Export release: a week later', ''))]
+         + [(f'Do you still want to show the exports in the demo on {demo}?', None)])

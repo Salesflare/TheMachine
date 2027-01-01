@@ -267,7 +267,7 @@ const calRows=a=>[['What',a.title],['When',a.when],...(a.op==='update'&&a.was&&(
 const calChangeText=a=>[a.title,a.when,a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?t('Was: {}',a.was.title+', '+a.was.when):'',a.location?t('Where: {}',a.location):'',...calInvites(a).map(([k,v])=>t(k)+': '+v.split('\n').join(', ')),calMails(a),a.notes?t('Notes: {}',a.notes):''].filter(Boolean).join('\n');
 // Several calendar changes on one to-do are one list with one button (todos-cal-steps.js, LAZY 'calsteps'), which waits while some are
 // still on their way and then names what is left.
-const calSteps=s=>taskActions(s).filter(a=>a.kind==='calendar'),calMany=s=>calSteps(s).length>1,calLeft=s=>calSteps(s).filter(a=>a.revision&&!sendBusy(a.state)),
+const calSteps=s=>s.matter?[]:taskActions(s).filter(a=>a.kind==='calendar'),calMany=s=>calSteps(s).length>1,calLeft=s=>calSteps(s).filter(a=>a.revision&&!sendBusy(a.state)),
  calGoing=s=>calMany(s)&&(calSteps(s).some(a=>['queued','sending'].includes(a.state?.status))||!calStepsIn()),calStepsIn=()=>lazyIn('calsteps')||slotIn('calsteps');
 // The text a draft sends, or a final step posts (its message; else what goes out). Edit changes exactly this.
 const LIN_BUSY={linear:'Changing it in Linear…',drive:'Changing it in Drive…'};
@@ -478,7 +478,7 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal||s.exp
  const waits=ask||/^(queued|starting|running|working)$/.test(s.preparation_status)||s.cleanup&&!cleanupSettled(s)||s.facebook_birthdays||smart.some(a=>{const x=a.state||s.action_status;return a.kind==='shop'||sendBusy(x)&&!/^(sent|undone)$/.test(x.status)});
  const lone=/^(pending|prepared)$/.test(s.status)&&!waits&&!untilReply(s)&&!smartButtons.length&&!choices.some(([c])=>c!=='complete'&&base(c));
  // To read: nothing leads, Done is as quiet as Snooze
- const isPrimary=c=>c==='complete'&&toRead(s)?false:(base(c)&&!(c==='complete'&&shStopped(s)))||(c==='complete'&&lone);
+ const isPrimary=c=>c==='complete'&&(toRead(s)||s.matter)?false:(base(c)&&!(c==='complete'&&shStopped(s)))||(c==='complete'&&lone);
  const btn=([c,t],pre='',k=ID)=>c==='accept'&&s.status==='pending'&&s.skill_proposal?.update?html`<button${pre} class="${k(isPrimary(c)?'primary':'ghost','button')}" data-skill-update="${s.id}">${t}</button>`:c==='change'&&agentAsk(s)?html`<button${pre} class="${k('ghost','button')}" data-agent-ask="${s.id}">Ask for changes</button>`:c==='handoff'?html`<button${pre} class="${k('ghost','button')}" data-fleet-handoff="${s.id}">${t}</button>`:c==='takeback'?html`<button${pre} class="${k('ghost','button')}" data-handoff-take-back="${s.id}">${t}</button>`:c==='checkin'?html`<button${pre} class="${k(isPrimary(c)?'primary':'ghost','button')}" data-handoff-checkin="${s.id}" title="Draft a short nudge for you to send">${t}</button>`:c.startsWith('agent:')?html`<button${pre} class="${k('ghost','button')}" data-agent-hand="${c.slice(6)}" data-card="${s.id}">${t}</button>`:html`<button${pre} class="${k(isPrimary(c)?'primary':c==='reject'?'quiet':'ghost','button')}" data-id="${s.id}" data-choice="${c}"${c==='change'?html` title="${s.status==='pending'?'Tell me how to do it instead':s.status==='prepared'&&smart.some(a=>DRAFT_KINDS.includes(a.kind))?'Tell me what to change in the draft, and I redo it':'Tell me what to change, and I redo it'}"`:c==='accept'&&DO_LABELS.includes(t)?html` title="${window.t(DO_TIP)}"`:''}>${t}</button>`;
  const all=[...choices,...(canHandoff(s)&&s.status!=='snoozed'&&!smart.some(a=>a.kind==='handoff')?[['handoff',s.fleet_handoff?.back?'Hand off to someone else':'Hand off']]:canReassign(s)?[['takeback','Take it back'],['handoff','Hand off to someone else']]:[]),...(canAgent(s)?agentTools().map(t=>['agent:'+t.id,window.t('Hand to {}',t.name)]):[]),...(agentAsk(s)&&!choices.some(([c])=>c==='change')?[['change','']]:[])];
  const head=all.filter(([c])=>isPrimary(c)),order=(toRead(s)?['complete','snooze','reject']:mine&&s.status==='pending'?['accept','snooze','reject','change','handoff']:ask?['handoff','complete','retry','snooze','reject']:answered?['snooze','change','complete','reject','handoff']:SECONDARY[untilReply(s)?'snoozed':s.status])||['complete','snooze','change','reject','handoff'];
@@ -709,12 +709,12 @@ function heldBy(s,m){const who=m.from||'';
 const ownConversation=(s,url)=>{const key=u=>{try{const x=new URL(u);return x.origin+x.pathname.replace(/\/$/,'')+x.hash}catch{return null}};
  const k=key(url);return k!=null&&(s.original_urls||[]).some(u=>key(u)===k)};
 function suggestionCard(s,section){if(s.went)return wentRow(s);writtenHere(s);
-const reply=s.conversation_reply,checking=reply?.todo_state==='checking',smart=checking?[]:taskActions(s),tpSent=taskPageSent(s,smart);
+const reply=s.conversation_reply,checking=reply?.todo_state==='checking',smart=checking||s.matter?[]:taskActions(s),tpSent=taskPageSent(s,smart);
 // A result that only answered, explained or planned leaves the task itself to do: Do it leads again. So does a draft for a web page.
 const answered=s.status==='prepared'&&(outState(s)==='answered'||pageDraft(s,smart));
 const buy=smart[0]?.kind==='shop'&&!closed(s);
 // A kind's own box, drawn by its lazy part as <box>Box (cleanupBox and fbBirthdaysBox under 'routinetodos'; goalBox: a goal proposal)
-const box=buy?'buy':s.cleanup?.kind==='inbox'?'inboxclean':s.cleanup||s.facebook_birthdays?'routinetodos':s.digest?'digest':s.subs?'subs':s.secondhand?'secondhand':s.reorder?'reorder':s.goal||s.experiment?'goal':'';
+const box=buy?'buy':s.matter?'matter':s.cleanup?.kind==='inbox'?'inboxclean':s.cleanup||s.facebook_birthdays?'routinetodos':s.digest?'digest':s.subs?'subs':s.secondhand?'secondhand':s.reorder?'reorder':s.goal||s.experiment?'goal':'';
 const handled=!closed(s)&&s.handled_hint?(()=>{try{return JSON.parse(s.handled_hint)}catch{return {}}})():{},hint=handled.reason||'';
 const ask=!checking&&askQuestion(s,smart,hint);
 // Try again already ran without anything new and stopped asking again: retrying alone won't help, so it isn't offered.
