@@ -337,10 +337,10 @@ class Affected:
             m.get('thread_id') or m.get('chat_id') or m.get('channel_id') or m.get('conversation_id') or r['id'])
 
     LATER = {
-        'thread_id': "SELECT title,body,occurred_at FROM events WHERE json_extract(metadata,'$.thread_id')=:key AND +account_id=:account AND deleted=0 AND +occurred_at>=:at LIMIT 20",
-        'chat_id': "SELECT title,body,occurred_at FROM events WHERE json_extract(metadata,'$.chat_id')=:key AND +account_id=:account AND deleted=0 AND occurred_at>=:at LIMIT 20",
-        'channel_id': "SELECT title,body,occurred_at FROM events WHERE json_extract(metadata,'$.channel_id')=:key AND +account_id=:account AND deleted=0 AND occurred_at>=:at LIMIT 20",
-        'conversation_id': "SELECT title,body,occurred_at FROM events WHERE json_extract(metadata,'$.conversation_id')=:key AND +account_id=:account AND deleted=0 AND +occurred_at>=:at LIMIT 20"}
+        'thread_id': "SELECT title,body,occurred_at FROM events WHERE json_extract(metadata,'$.thread_id')=:key AND +account_id=:account AND deleted=0 AND +occurred_at>=:at ORDER BY occurred_at DESC LIMIT 20",
+        'chat_id': "SELECT title,body,occurred_at FROM events WHERE json_extract(metadata,'$.chat_id')=:key AND +account_id=:account AND deleted=0 AND occurred_at>=:at ORDER BY occurred_at DESC LIMIT 20",
+        'channel_id': "SELECT title,body,occurred_at FROM events WHERE json_extract(metadata,'$.channel_id')=:key AND +account_id=:account AND deleted=0 AND occurred_at>=:at ORDER BY occurred_at DESC LIMIT 20",
+        'conversation_id': "SELECT title,body,occurred_at FROM events WHERE json_extract(metadata,'$.conversation_id')=:key AND +account_id=:account AND deleted=0 AND +occurred_at>=:at ORDER BY occurred_at DESC LIMIT 20"}
 
     def newer(self, key, r, change):
         """Whether the conversation heard of the new day already."""
