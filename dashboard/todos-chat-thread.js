@@ -13,7 +13,7 @@
  setInterval(beat,3e4);addEventListener('focus',beat);addEventListener('blur',beat);document.addEventListener('visibilitychange',beat);addEventListener('pagehide',beat)})();
 function openCardLink(){
 const m=/^#card=([a-f0-9]{16})(&or=chat|&hand)?$/.exec(location.hash);if(!m||!state.suggestions)return;
-if(state.main_chat&&(m[2]==='&hand'||state.hand===m[1])){history.replaceState(null,'','#chat');return lazyRun('mainchat',()=>mcHand(m[1]))}  // he raised his hand for it
+if(state.main_chat&&(m[2]==='&hand'||m[1]===state.hand)){history.replaceState(null,'','#chat');return lazyRun('mainchat',()=>mcHand(m[1]))}  // he raised his hand for it
 const target=state.suggestions.find(s=>s.id===m[1]);
 // It lands on the to-do itself, wherever it is now (Just done, For you, Coming back later, Done: that list opens with
 // its row drawn), never its chat. &or=chat, on links sent before, means nothing anymore. One that isn't here: an

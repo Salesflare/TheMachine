@@ -42,7 +42,7 @@ function openPushLink(changed){const m=/^#chat=([A-Za-z0-9_-]{1,64})$/.exec(loca
 // A pressed notice's place opens under a window or the phone's side menu: those close, as by Esc (a form with something typed asks).
 // One with a step for Back (backOpen) closes by the changed address itself: only when that stays the same (all) here
 function noticeClear(all){drawerHide();for(const d of modals.filter(d=>d.open&&(all||!backLayers.some(l=>l.el===d))).reverse()){if(!d.dispatchEvent(new Event('cancel',{cancelable:true}))&&d.open)return;if(d.open)d.close()}}
-window.addEventListener('hashchange',()=>{if(/^#chat=(?![a-f0-9]{16}$)|^#card=.*&(or=chat|hand)$/.test(location.hash))noticeClear();openPushLink(true);openDigestLink();openChatLink();openSnoozeLink();openQuickLink();openResultLink();openCardLink();openFleetLink();openSharedLink();openTabLink();openConnectLink()});
+window.addEventListener('hashchange',()=>{if(/^#chat=(?![a-f0-9]{16}$)|^#card=.*&/.test(location.hash))noticeClear();openPushLink(true);openDigestLink();openChatLink();openSnoozeLink();openQuickLink();openResultLink();openCardLink();openFleetLink();openSharedLink();openTabLink();openConnectLink()});
 let refreshes=0;
 // A redraw keeps the field someone is in: focus and caret back on the same field (by id) when the redraw replaced it
 function focusKept(draw){const a=document.activeElement,id=a&&a!==document.body&&a.id,sel=id&&a.matches?.(TYPED)?[a.selectionStart,a.selectionEnd]:null;draw();
