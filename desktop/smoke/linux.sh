@@ -13,7 +13,8 @@ shift 2
 mkdir -p "$shots"
 shots="$(realpath "$shots")"
 own="$(mktemp -d "${TMPDIR:-/tmp}/made-up-home-XXXXXX")"
-trap 'kill $(jobs -p) 2> /dev/null || true; wait || true; rm -rf "$own"' EXIT
+# The portal for documents mounts a folder in there, and may leave it behind as it ends
+trap 'kill $(jobs -p) 2> /dev/null || true; wait || true; fusermount3 -uz "$own/run/doc" 2> /dev/null || true; rm -rf "$own"' EXIT
 mkdir -p "$own"/{home/Downloads,bin,run} "$own/home/.config/dunst" "$own/home/.config/openbox"
 chmod 700 "$own/run"
 touch "$own/home/.made-up-home"
