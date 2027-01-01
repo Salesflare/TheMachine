@@ -366,7 +366,13 @@ class Browser:
                 self.chrome.next, there = old.next, {t['targetId'] for t in self.chrome.targets()}
                 for tab in old.tabs.values():
                     if tab.target in there:
-                        new = self.chrome.attach(tab.target, tab.name)
+                        try:
+                            new = self.chrome.attach(tab.target, tab.name)
+                        except Trouble:
+                            self.chrome.tabs.pop(tab.name, None)
+                            if tab.target in {t['targetId'] for t in self.chrome.targets()}:
+                                raise
+                            continue  # closed between the two
                         new.acted, new.keep, new.earlier, new.since, self.tab = tab.acted, tab.keep, tab.earlier, tab.since, new if tab is last or self.tab is None else self.tab
                 if old.tabs and not self.chrome.tabs:
                     raise Trouble('The browser was started again and this run’s tabs are gone. Open the page again.')
