@@ -7,7 +7,7 @@ const emoBad=new Set(),emoWord=/[\p{L}\p{N}]/u,emoSaid=new Map();
 const emoPic=(name,src,big)=>html`<span class="emo-own${big?' emo-big':''}" role="img" aria-label="${name}" title="${name}"><span class="emo-name">${name}</span><picture><source media="(prefers-reduced-motion:reduce)" srcset="${src}&still=1"><img src="${src}" alt="" decoding="async" draggable="false"></picture></span>`;
 // The codes among a text's words as [text or {name, src}]: never one inside a word or a time (10:30:45), nor one nobody knows
 function emoSplit(text,known){const out=[],re=/:([^\s:]{1,100})(?=:)/g;let at=0;
- for(let m;(m=re.exec(text));){const name=`:${m[1]}:`,end=m.index+name.length,a=text[m.index-1]||'',b=text[end]||'',v=Object.hasOwn(known,m[1])&&known[m[1]];
+ for(let m;(m=re.exec(text));){const name=`:${m[1]}:`,end=m.index+name.length,a=text[m.index-1]||'',b=text[end]||'',v=Object.prototype.hasOwnProperty.call(known,m[1])&&known[m[1]];
   if(!v||emoBad.has(v)||emoWord.test(a)&&emoWord.test(b)||/^\d+$/.test(m[1])&&/\d/.test(a+b))continue;
   const src=v[0]===':'?chatEmoji(v):'';if(src===v)continue;
   out.push(text.slice(at,m.index),src||{name,src:v});at=re.lastIndex=end}

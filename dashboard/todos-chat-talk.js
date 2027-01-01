@@ -40,7 +40,7 @@ let talkLog=[];
 const talkViewOn=()=>$(state?.main_chat?'#main-chat':'#talk-view')?.hidden===false;
 if(location.hash==='#talk')history.replaceState(null,'',location.pathname+location.search);  // a reload: the conversation ended with the page
 function talkClose(v,err){clearInterval(v.tick);v.closed=true;if(!err)v.wear?.close?.(v);talkWake(v);talkMedia(v);v.bye?.();try{v.dc?.close()}catch{}try{v.pc?.close()}catch{}try{v.stream?.getTracks().forEach(x=>x.stop())}catch{}
- if(v.audio){v.audio.srcObject=null;v.audio.remove()}if(v.id&&!v.ended){v.ended=true;const asked=v.codex&&codexLeft(v),end=()=>micPost('talk_end',{id:v.id,asked}).then(()=>v.codex&&talkChatNew(v)).catch(()=>{});if(v.gpt)v.posting.then(end);else end()}}
+ if(v.audio){v.audio.srcObject=null;v.audio.remove()}if(v.id&&!v.ended){v.ended=true;const asked=v.codex&&codexLeft(v),end=()=>micPost('talk_end',{id:v.id,...(asked&&{asked})}).then(()=>v.codex&&talkChatNew(v)).catch(()=>{});if(v.gpt)v.posting.then(end);else end()}}
 // the limit's toast is about that session only: cleared when another starts or ends
 let talkLimitToast='';
 function talkToastClear(){const t=$('#toast');if(talkLimitToast&&t?.textContent===talkLimitToast)t.classList.remove('show');talkLimitToast=''}

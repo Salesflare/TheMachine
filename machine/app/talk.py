@@ -270,7 +270,7 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
         if name == 'talk_alive':
             if sent := gpt_live.sent_log(args.get('sent')):
                 LOG.info('talk live to the voice: %s', sent)
-            return {**self.talk.alive(args.get('id'), talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None), **self.talk_step(args.get('id'))}
+            return {**self.talk.alive(args.get('id'), talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None), **self.talk_shows(args.get('id'))}
         if name == 'talk_end':
             # audio: the watch Talk's summary from the phone (sample rates, packet timing, buffer fill, underruns): numbers
             # under short names only, one line, so a crackle report can be read from the log

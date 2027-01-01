@@ -44,7 +44,7 @@ async function attachCamera(at,add,room){const own=()=>atPick(at,add,true),media
  v.onloadeddata=()=>{shoot.disabled=!stream};
  shoot.onclick=()=>{const b=v.getBoundingClientRect(),W=v.videoWidth,H=v.videoHeight;if(!stream||!W)return;
   const k=Math.min(W/b.width,H/b.height),w=Math.round(b.width*k),h=Math.round(b.height*k),c=make('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(v,(W-w)/2,(H-h)/2,w,h,0,0,w,h);
-  const now=new Date(),p=n=>String(n).padStart(2,'0'),name='IMG_'+localDay(now).replaceAll('-','')+'_'+[now.getHours(),now.getMinutes(),now.getSeconds()].map(p).join('')+'.jpg',last=!--room;
+  const now=new Date(),p=n=>String(n).padStart(2,'0'),name='IMG_'+localDay(now).replace(/-/g,'')+'_'+[now.getHours(),now.getMinutes(),now.getSeconds()].map(p).join('')+'.jpg',last=!--room;
   c.toBlob(f=>{if(!f)return;add([new File([f],name,{type:'image/jpeg'})]);if(!d.open)return;urls.push(URL.createObjectURL(f));q('.at-shots').append(make('img',{src:urls.at(-1),alt:t('Photo')}));
    const x=q('.at-x');x.classList.add('done');x.setAttribute('aria-label',t('Done (with the camera)'));setHTML(x,AT_ICO.done)},'image/jpeg',.9);
   if(last)shut();else v.animate([{opacity:.25},{opacity:1}],200)};

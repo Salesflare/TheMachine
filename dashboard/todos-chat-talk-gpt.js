@@ -14,7 +14,7 @@ const gptGathered=pc=>pc.iceGatheringState==='complete'?0:new Promise(ok=>{pc.ad
 function gptBack(v,old=true){if(talk!==v||!v.gpt)return;if(v.codex){codexFail(v);return}if(v.from&&old&&!v.words){talkCut(v);return}if(v.words){talkLost(v);return}v.gpt=false;v.bye=null;if(v.main)v.sid=null;v.state='start';clearInterval(v.tick);clearTimeout(v.late);const pc=v.pc,id=v.id;v.pc=v.dc=null;v.audio?.remove();
  try{pc?.close()}catch{}micPost('talk_end',{id}).catch(()=>{}).then(()=>{if(talk===v)talkConnect(v,old)})}
 // It closed without this page: a hosted Machine's control plane may have ended it, and then it says why. No answer in 6 s: a lost connection
-async function gptClosed(v){if(v.over)return;v.over=v.ended=true;if(v.cut){gptAgain(v);return}const r=await Promise.race([micPost('talk_end',{id:v.id,closed:true,asked:v.codex&&codexLeft(v)}).catch(()=>{}),new Promise(ok=>setTimeout(ok,6000))]);
+async function gptClosed(v){if(v.over)return;v.over=v.ended=true;if(v.cut){gptAgain(v);return}const r=await Promise.race([micPost('talk_end',{id:v.id,closed:true,...(v.codex&&codexLeft(v)&&{asked:true})}).catch(()=>{}),new Promise(ok=>setTimeout(ok,6000))]);
  await v.judging;v.over=false;if(talk!==v)return;if(!r?.why){talkLost(v);return}
  talkTone();
  const why=t(r.why)+talkUnknown(v);if(document.hidden){talkEnd();toast(why)}else talkFail(v,why)}

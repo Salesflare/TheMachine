@@ -105,9 +105,9 @@ try{for(const [width,scheme] of [[1440,'light'],[390,'dark'],...(SHOTS?[[1440,'d
  // End while Chat works on a question: nothing is said afterwards and the chat is read at once; one that Chat never got goes along, a goodbye doesn't
  {const hold=()=>new Promise(ok=>{free=ok});let free;const end=()=>press('#main-chat [data-talk-end]'),again=async()=>{await press(TALK);await live()};
   turns=[hold()];await speak('user','Look for other recordings.');await hand('Look for other recordings.');await until(()=>!turns.length);const views=of('main_chat_view').length,n=told().length;await end();await until(()=>of('main_chat_view').length>views);
-  assert.equal(of('talk_end').at(-1).asked,false);free({say:'Two more.'});await page.waitForFunction(()=>!talk);await again();assert.equal(told().length,n);
+  assert.ok(!of('talk_end').at(-1).asked);free({say:'Two more.'});await page.waitForFunction(()=>!talk);await again();assert.equal(told().length,n);
   turns=[hold()];await speak('user','And from May?');await hand('And from May?');await until(()=>!turns.length);await speak('user','And June?');await hand('And June?');await end();await until(()=>of('talk_end').at(-1).asked===true);free({});
-  await again();await end();await until(()=>of('talk_end').at(-1).asked===false);await again()}
+  await again();await end();await until(()=>!of('talk_end').at(-1).asked);await again()}
 
  // It ends on their side: why, and no other voice by itself
  ended=UP;await page.evaluate(()=>{__dc.readyState='closed';__dc.onclose()});await says('nothing left for talking');await shot('codex-4-used-up');await press('[data-talk-close]');

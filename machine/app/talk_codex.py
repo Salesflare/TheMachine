@@ -85,7 +85,7 @@ class TalkCodex:
             raise OwnerError('This live conversation has ended.')
         return found
 
-    def talk_step(self, talk_id):
+    def talk_shows(self, talk_id):
         """What Chat does for this call's question right now, as typed Chat shows it: {'step': {'title', 'look'}}, or {}."""
         step = (self.talk.open.get(str(talk_id or '')) or {}).get('step')
         return {'step': step} if step else {}
