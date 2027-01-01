@@ -51,7 +51,7 @@ def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), file
         return {**first, 'work': about_todo.of(app, first, card) or about_todo.same(app, title, ask), 'title': title, 'ask': ask}
     if found.get('work_on'):
         return {**first, 'go': found['work_on']}
-    if not found.get('answer'):  # the first reply said neither what it is nor an answer (small models): asked once more, without that question
+    if not found.get('answer') and not (first.get('react') and first.get('enough')):  # the first reply said neither what it is nor an answer (small models): asked once more, without that question
         found = owner_tools.ask(app, surface, text or NO_WORDS, turn, **common)
         if found.get('work_on'):
             return {**first, 'go': found['work_on']}

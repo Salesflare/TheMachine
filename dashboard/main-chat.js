@@ -53,16 +53,18 @@ const mcRecord=r=>lazyIn('talk')?talkRecordHtml(r):(lazyPart('talk').then(()=>mc
 function mcNow(at=Date.now()){return new Date(at+(mc.skew||0)).toISOString()}
 const mcByTime=l=>l.map(x=>[Date.parse(x.at),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loading…')}</p>`;
+ // A line's box, with the reactions, its time and Delete, is the message viewer's picker (events-react-picker.js)
+ if(!self.mcReact)lazyPart('rx').then(()=>mcPaint(),()=>{});const rx=l=>l.id&&self.mcReact?mcReact(l):'';
  const known=new Set(d.lines.map(l=>l.ident)),aloud=mcAloud(known),rows=mcByTime([...mc.older,...d.lines.map(l=>({...l,...aloud[l.ident]})),...[...mc.mine,...Object.values(aloud)].filter(m=>!known.has(m.ident))]),out=[],at={};
  if(!rows.length&&!talk?.main)return html`<div class="mc-hello"><img class="sticker" src="brand/wave.webp" data-look="brand/wave-look.webp" data-hand="brand/wave-hand.webp" alt=""><h3>${state.first_name?t('Hi {}, what are we tackling?',state.first_name):t('Hi, what are we tackling?')}</h3><p>${t('Ask me anything, or tell me what to do. Type it or say it.')}</p></div>`;
  rows.forEach((l,i)=>{for(const id of l.cards||[])at[id]=i});
- if(mc.more??d.older)out.push(html`<button type="button" class="link mc-older" data-mc-older>${t('Earlier messages')}</button>`);
+ if(d.lines.length)out.push(html`<div class="mc-start">${mc.more??d.older?html`<button type="button" data-mc-older>${t('Earlier messages')}</button>`:''}<button type="button" data-mc-clear>${t('Delete this chat')}</button></div>`);
  let day='';
  rows.forEach((l,i)=>{const dd=chatDayOf(Date.parse(l.at));if(dd!==day){day=dd;out.push(html`<div class="chat-day">${t(dd)}</div>`)}
-  const line=l.id?html`<div class="mc-told"><time datetime="${l.at}">${fmtHM(l.at)}</time><button type="button" data-mc-remove="${l.id}">${t('Delete')}</button><button type="button" data-mc-clear>${t('Delete this chat')}</button></div>`:'',on=l.id&&l.id===mc.pick?' picked':'';
+  const on=l.id&&l.id===mc.pick?' picked':'';
   if(l.who==='event')out.push(html`<div class="chat-event">${mcEvent(l)}${l.undone?html` <span class="learned-sep" aria-hidden="true">·</span> ${t('Undone')}`:l.undo?html` <span class="learned-sep" aria-hidden="true">·</span> <button type="button" class="mc-undo" data-mc-undo="${l.id}">${t('Undo')}</button>`:''}</div>`);
-  else if(l.who==='owner')out.push(html`<div class="chat-msg you mc-said${on}" data-line="${l.id||''}">${MC_PLACES[l.via]?html`<div class="chat-from mc-via"><span><i class="via-ico via-${l.via}" aria-hidden="true"></i>${MC_PLACES[l.via]}</span></div>`:''}${l.sticker?mcSticker(l):html`<div class="bubble">${l.text?html`<div class="say" translate="no">${ownEmo(l,chatMarkdown(l.text),1)}</div>`:''}${(l.files||[]).map(f=>html`<div class="mc-files" translate="no">${f}</div>`)}</div>`}${line}</div>`);
-  else{if(l.text)out.push(html`<div class="chat-msg machine mc-said${on}" data-line="${l.id||''}">${l.sticker?mcSticker(l):html`<div class="bubble" translate="no">${ownEmo(l,chatMarkdown(l.text),1)}</div>`}${line}</div>`);if(l.record)out.push(mcRecord(l.record));for(const id of l.cards||[])out.push(mcCard(id,at[id]===i))}});
+  else if(l.who==='owner')out.push(html`<div class="chat-msg you mc-said${on}" data-rx-wrap data-line="${l.id||''}">${MC_PLACES[l.via]?html`<div class="chat-from mc-via"><span><i class="via-ico via-${l.via}" aria-hidden="true"></i>${MC_PLACES[l.via]}</span></div>`:''}${l.sticker?mcSticker(l):html`<div class="bubble">${l.text?html`<div class="say" translate="no">${ownEmo(l,chatMarkdown(l.text),1)}</div>`:''}${(l.files||[]).map(f=>html`<div class="mc-files" translate="no">${f}</div>`)}</div>`}${rx(l)}</div>`);
+  else{if(l.text)out.push(html`<div class="chat-msg machine mc-said${on}" data-rx-wrap data-line="${l.id||''}">${l.sticker?mcSticker(l):html`<div class="bubble" translate="no">${ownEmo(l,chatMarkdown(l.text),1)}</div>`}${rx(l)}</div>`);if(l.record)out.push(mcRecord(l.record));for(const id of l.cards||[])out.push(mcCard(id,at[id]===i))}});
  // A typed yes while it asks for a spoken one: it stays in the box, and here is why
  if(mc.aloud&&talk?.main&&(talkAsking(talk)||talk.reading||talk.judging))out.push(html`<div class="chat-event">${t('Say yes out loud, or press the button on the draft.')}</div>`);
  mc.waits=d.thinking||mc.mine.some(m=>!m.off&&!known.has(m.ident));
@@ -71,6 +73,7 @@ function mcPaint(end){const log=mcEl('#mc-log');if(!log)return;const at=end||log
  chatPatch({childNodes:[...log.childNodes].slice(0,-1),append:n=>mc.robot.before(n)},mcLog());mcRobot();if(lazyIn('atwork'))atWorkLook();if(at)log.scrollTop=log.scrollHeight;else log.scrollTop=grew?top+log.scrollHeight-h:top;
  const none=!!mc.d&&!mc.d.lines.length&&!mc.mine.length&&!talk?.main,picks=mcEl('#mc-picks');if(picks.hidden===none){setHTML(picks,none?html`${mcAsks().map(x=>html`<button type="button" class="chat-say" data-mc-say="${x}">${x}</button>`)}`:'');picks.hidden=!none}
  mcSendState()}
+async function mcRemove(id){try{await sharePost('main_chat_remove',{id});mc.older=mc.older.filter(l=>l.id!==id);await mcPoll();mcPaint()}catch(e){errCaught(e);toast(e.message,true)}}
 // ---- reading it: every second while something is on its way, else now and then
 async function mcPoll(){clearTimeout(mc.timer);if(!mcOn())return;
  if(!document.hidden)try{const was=mc.d,r=await sharePost('main_chat_view',mc.d?.mark?{mark:mc.d.mark}:{});mc.fails=0;if(r.now&&!talk)mc.skew=Date.parse(r.now)-Date.now();
@@ -104,7 +107,7 @@ async function mcSend(){const f=mcEl('#mc-input'),text=f.value.trim(),files=mc.f
  sec.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()});
  sec.addEventListener('drop',e=>{const l=[...e.dataTransfer?.files||[]];if(l.length){e.preventDefault();mcAddFiles(l)}});
  sec.addEventListener('click',e=>{const b=e.target.closest('button,a'),x=b?.dataset;
-  if(!b){const m=e.target.closest('[data-line]');const id=+m?.dataset.line||0;if(!m||!String(getSelection())){mc.pick=id===mc.pick?0:id;mcPaint()}return}
+  if(!b){if(mc.pick){mc.pick=0;mcPaint()}return}
   if(b.matches('a[href^="#chat="]')){if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();location.hash=b.getAttribute('href');return}
   if(x.talkEvent){talkRecordOpen(e);return}
   if('mcAttach' in x)attachOpen(b,mcEl('#mc-file'),mcAddFiles,()=>mc.files.length);else if('mcSend' in x)mcSend();
@@ -112,7 +115,6 @@ async function mcSend(){const f=mcEl('#mc-input'),text=f.value.trim(),files=mc.f
   else if(x.mcSay){mcEl('#mc-input').value=x.mcSay;mcSend()}
   else if(x.mcDrop){const f=mc.files.find(y=>y.key===x.mcDrop);mc.files=mc.files.filter(y=>y!==f);mcTray();if(f?.id)sharePost('chat_file_remove',{suggestion_id:'new:'+mc.draft,id:f.id}).catch(()=>{})}
   else if(x.mcUndo)doing(b,async()=>{await sharePost('main_chat_undo',{id:+x.mcUndo});await refresh();await mcPoll()});
-  else if(x.mcRemove)doing(b,async()=>{await sharePost('main_chat_remove',{id:+x.mcRemove});mc.older=mc.older.filter(l=>l.id!==+x.mcRemove);await mcPoll();mcPaint()});
   else if('mcClear' in x){if(confirm(t('Delete the whole chat? What changed on your to-dos stays.')))doing(b,async()=>{await sharePost('main_chat_clear',{});mc.older=[];mc.more=null;await mcPoll()})}
   else if('mcOlder' in x)doing(b,async()=>{const r=await sharePost('main_chat_view',{before:(mc.older[0]||mc.d.lines[0]).id});mc.older=[...r.lines,...mc.older];mc.more=r.older;Object.assign(mc.d.todos,r.todos);mc.grew=1;mcPaint()});
   else if(x.mcEdit){openSend(x.id,x.mcEdit,2);lazyRun('compose',()=>{if($('#send-dialog').open)editSend()})}

@@ -71,8 +71,8 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  // Its button opens the to-do's own send window, and nothing went out by itself
  await press('#mc-log .chat-card-send .primary');await page.waitForSelector('#send-dialog[open]');await page.keyboard.press('Escape');
  // One line, then everything
- const first=await page.locator('#mc-log .chat-msg.you').first();if(phone){await first.tap();await page.evaluate(()=>mcPoll());assert.equal(await page.locator('#mc-log .you.picked').count(),1,'still there when the chat is read again')}else await first.hover();
- await press('#mc-log .chat-msg.you [data-mc-remove]');await page.waitForFunction(()=>document.querySelectorAll('#mc-log .chat-msg.you').length===1);
+ const first=await page.locator('#mc-log .chat-msg.you').first();await(phone?first.tap():first.click());await page.waitForSelector('.rx-menu');await page.evaluate(()=>mcPoll());assert.equal(await page.locator('.rx-menu').count(),1,'still there when the chat is read again');
+ await press('.rx-menu [data-rx-delete]');await page.waitForFunction(()=>document.querySelectorAll('#mc-log .chat-msg.you').length===1);
  // A link to this dashboard opens here, not in the browser beside the phone app; any other opens in a tab of its own
  const at=page.url().replace(/[#?].*/,'');add({who:'machine',text:`[Offsite](${at}#card=${ID}) and [all](${at}), [out](https://example.com/x)`});await page.evaluate(()=>mcPoll());await page.waitForSelector('#mc-log a[href="#todos"]');
  assert.equal(await page.locator('#mc-log a[href="#card='+ID+'"]:not([target])').count(),1);assert.equal(await page.locator('#mc-log a[href="https://example.com/x"][target=_blank]').count(),1);
@@ -88,6 +88,6 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  if(phone)await press('#drawer-open');await press('nav [data-tab="calendar"]');assert.equal(await page.isVisible('#main-chat'),false);assert.equal(await page.evaluate(()=>document.body.classList.contains('m-chat')),false);
  // A voice conversation goes on meanwhile: its bar is at the foot of this page, not in Chat's own box, which is out of sight
  await page.evaluate(async()=>{await lazyPart('talk');talk=talkFresh({main:true,state:'live'});talkPaint()});assert.equal(await page.isVisible('#talk-dock [data-talk-end]'),true);await page.evaluate(()=>talkEnd());
- await open('#chat');await page.waitForSelector('#mc-log .chat-msg');page.once('dialog',d=>d.accept());{const said=page.locator('#mc-log .chat-msg').first();await(phone?said.tap():said.hover());const all=page.locator('[data-mc-clear]').first();await(phone?all.tap():all.click())}await page.waitForSelector('.mc-hello');
+ await open('#chat');await page.waitForSelector('#mc-log .chat-msg');page.once('dialog',d=>d.accept());await press('[data-mc-clear]');await page.waitForSelector('.mc-hello');
  await context.close()}
  assert.deepEqual(errors,[]);console.log('ok main chat')}finally{await browser.close();server.close()}

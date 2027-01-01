@@ -72,7 +72,9 @@ Your question and the messages needed to answer it go to OpenAI, and what it rea
 
 Signing in happens on ChatGPT's own page. In The Machine's app, on your phone or computer, and on the computer your Machine runs on, you come back signed in by itself.
 
-In another browser, press **Open in The Machine’s app** and sign in there. No app on this device? **Paste an address instead**: after you say yes, a page shows that doesn't open. Copy its address and paste it in the window that waits for it. Closed it? **Show**, under **Settings**, **Model**, opens it again.
+In another browser, press **Open in The Machine’s app** and sign in there. Without the app you sign in right there: after you say yes, a page shows that doesn't open. Copy its address and paste it in the window that waits for it, within 30 minutes. Later than that, sign in once more for a new link. If the app doesn't open, the window shows these steps by itself.
+
+Closed it? **Show**, under **Settings**, **Model**, opens it again.
 
 The sign-in is kept on the computer or server your Machine runs on, and nowhere else. Once you're signed in, you see it and can sign out from any device.
 

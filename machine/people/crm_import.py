@@ -483,8 +483,7 @@ def _person(db, rec, node_id, now, undo):
                             'name': {i: _snapshot(db, 'graph_names', i) for i in group}})
     if fields:
         if 'phones' in fields:  # added to the numbers they have
-            have = graph.shown_contacts(group, graph.person_edits_for(db, group))['phones']
-            fields['phones'] = list(dict.fromkeys([p['value'] for p in have] + fields['phones']))
+            fields['phones'] = {'add': fields['phones']}
         graph.person_edit(db, node_id, fields, now)
     if rec.get('org'):
         info = json.loads(row['info'] or '{}')

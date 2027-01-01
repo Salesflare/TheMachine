@@ -332,7 +332,11 @@ def stands_for(data, rounds):
     return list(ids) if len(ids) == 1 else []
 
 
-def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(), first=None, rounds=(), last=False, tone='', about=False, here=()):
+LIGHT = ('With calls, add "light": true beside them only when a small joke while they wait would be welcome: an everyday message with nothing sad, '
+         'worried, angry, private or serious in it. In doubt, leave it out.')
+
+
+def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(), first=None, rounds=(), last=False, tone='', about=False, here=(), mood=False):
     """One round's prompt. given: what they sent along that others wrote (a photo's words, a forwarded message). first: (keys, lines) the first reply also says, for the surface's own reading of the message."""
     tz = timeutil.local_tz()
     now, zone = timeutil.clock(tz), getattr(tz, 'key', None) or str(tz)
@@ -348,6 +352,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         f'{{"calls": [{{"tool": name, "args": {{...}}}}]}}: up to {CALLS} tool calls, run together; their results come back to you.',
         '{"answer": string}: your reply to them' + (f', short, in {marks}.' if marks else ', a few short spoken sentences, no lists or links.'),
         *([ABOUT] if about else []),
+        *([LIGHT] if mood and not rounds else []),
         'Answer at once, without tools, when the message needs nothing of theirs. For their to-dos, calendar, promises, people and messages, '
         'use the tools and answer from what they return, never from memory. Ask for everything you need in one round, and answer as soon as the '
         'results answer the message: call again only for what is still missing. Never answer that you will look or check: that needs calls, now.',
@@ -408,11 +413,11 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
     names = {t['name'] for t in tools}
     stands = []  # what the answer stands on, for when they ask that next
     nothing = None  # Ask's own words that it found nothing: said when a further look takes long
-    said, outcome = None, 'error'
+    said, outcome, mood = None, 'error', turn_steps.mood_here()
     try:
         for n in range(ROUNDS):
             at = time.monotonic()
-            asks = prompt(app.config, surface, text, names, tools, before=before, refers=refers, given=given, first=first, rounds=rounds, last=n == ROUNDS - 1, tone=tone, about=about, here=here)
+            asks = prompt(app.config, surface, text, names, tools, before=before, refers=refers, given=given, first=first, rounds=rounds, last=n == ROUNDS - 1, tone=tone, about=about, here=here, mood=bool(mood))
             reply = within(lambda: turn(asks), max(1, NOTHING_SECONDS - (at - started))) if nothing else turn(asks)
             model_ms += int((time.monotonic() - at) * 1000)
             took.append(('turn', time.monotonic() - at))
@@ -444,6 +449,8 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             if not wanted:
                 rounds.append(([], ['Your reply was not one of the JSON objects asked for.']))
                 continue
+            if n == 0 and mood and said.pop('light', None) is True and said.get('private') is not True:
+                mood.lighten()
             at = time.monotonic()
             beside = turn_steps.Beside(len(wanted))
 

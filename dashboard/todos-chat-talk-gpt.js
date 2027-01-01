@@ -30,7 +30,7 @@ async function gptAgain(v){const asked=!!v.asked,cut=v.kind||'none';talkDoing(v,
  if((v.cuts||0)>=GPT_CUTS||v.ending){talkCut(v);return}
  clearInterval(v.tick);v.closed=true;try{v.pc?.close()}catch{}v.audio?.remove();
  const keep=Object.fromEntries(['here','agreed','main','sid','wear','stream','muted','secs','limit','warn','per_use','gpt','queue','relay','known','prep','told','last','sent','earlier','sending','done','order','title','drafts','keys','wake','hiddenAt'].map(k=>[k,v[k]]));
- const n=talk=talkFresh({...keep,first:v.main?v.sid:v.first,from:v.id,lostAt:Date.now(),cuts:(v.cuts||0)+1,before:v.secs*1000,waits:asked&&!!v.sid,tell:v.tell.filter(([x])=>typeof x!=='function')});
+ const n=talk=talkFresh({...keep,first:v.main?v.sid:v.first,from:v.id,cuts:(v.cuts||0)+1,before:v.secs*1000,waits:asked&&!!v.sid,lostAt:Date.now(),tell:v.tell.filter(([x])=>typeof x!=='function')});
  for(const x of [n.sent,...n.earlier||[]])if(x)x.watching=false;
  talkPaint();await talkConnect(n);if(talk===n&&n.relay)talkFollow(n,n.relay)}
 // The new session is on: what waited for their OK is on the screen, with its button, and the voice says so. Nothing is read again
@@ -108,13 +108,13 @@ const gptJoin=(a,b)=>a&&b?a+(/[\u3040-\u30ff\u4e00-\u9fff。、？！]$/.test(a)
 function gptShow(v,role,l,state){const text=gptSaid(role,l.text,state==='keep');if(!l.turn){if(state==='drop'||!text||role==='user'&&!state&&talkWords(text).length<3)return;
   const turns=v.turns||={},mine=turns[role];let other=turns[role==='user'?'assistant':'user'];while(other?.from>l.began)other=other.was;  // theirs may come written after its answer began
   const asked=role==='user'?0:Math.max(other?.from||0,v.open?.user?.began||0);  // the voice stopped, the owner spoke: what it says next is its answer, however fast
-  l.turn=mine&&!l.below&&l.began-mine.to<GPT_TURN&&!(other?.to>mine.to&&(l.began-other.to>700||talkWords(other.text).length>4))&&!(asked>mine.from&&l.began>asked&&l.began-mine.to>500)?mine:turns[role]={role,was:mine,text:'',from:l.began,to:0,ident:`talk-${v.id}-${role}-${l.began}`};l.before=l.turn.text;if(v.stop&&role==='assistant'){v.stop=false;if(/[\p{L}\p{N}]$/u.test(l.before))l.before+='.'}
+  l.turn=mine&&!l.below&&l.began-mine.to<GPT_TURN&&!(other?.to>mine.to&&(talkWords(other.text).length>4||l.began-other.to>700))&&!(asked>mine.from&&l.began>asked&&l.began-mine.to>500)?mine:turns[role]={role,was:mine,text:'',from:l.began,to:0,ident:`talk-${v.id}-${role}-${l.began}`};l.before=l.turn.text;if(v.stop&&role==='assistant'){v.stop=false;if(/[\p{L}\p{N}]$/u.test(l.before))l.before+='.'}
   if(l.turn!==mine&&v.main){let n=talkLog.length;while(n&&talkLog[n-1].from>l.began)n--;l.turn.at=Math.min(Date.now(),(talkLog[n]?.at||1/0)-1);talkLog.splice(n,0,l.turn)}}
  l.turn.to=Math.max(l.turn.to,l.to);l.turn.text=state==='drop'?l.before:gptJoin(l.before,text);gptToWatch(v,role,l,state);if(v.main){v.shown=(v.shown||0)+1;talkViewPaint()}}
 // A line is whole: kept like the Realtime voice's (talkLine), with when it was said. A noise or a few words in another language aren't
 // kept (a sentence is: they can switch to any), and nothing is changed on it (talkUnclear).
 function gptLine(v,role){const l=v.open?.[role];if(!l)return;delete v.open[role];const text=gptSaid(role,l.text,true);
- if(role==='user'){l.stop||=talkStop(v,text);if(!l.stop&&!talkShort(text)&&talkWords(text).length<4&&(talkNoise(text,null,'',v.languages)||talkForeign(text,v.languages))){v.odd=true;gptShow(v,role,l,'drop');return}
+ if(role==='user'){l.stop||=talkStop(v,text);if(!l.stop&&talkWords(text).length<4&&!talkShort(text)&&(talkNoise(text,null,'',v.languages)||talkForeign(text,v.languages))){v.odd=true;gptShow(v,role,l,'drop');return}
   v.odd=false;v.lastUser=text}
  // The question's mark can come after an early yes: without it, nothing was asked, and the owner's yes stayed unanswered
  gptShow(v,role,l,'keep');l.turn||=v.turns?.[role]||{from:l.from,text:''};talkLine(v,role,role==='assistant'&&/^\s*[?？]/.test(l.text)?('? '+text).trim():text,'at'+l.from,l,role==='user'&&talkMarked(l.text))}

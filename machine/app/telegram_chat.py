@@ -13,7 +13,7 @@ import threading
 from machine import ai_access
 import i18n
 from machine import chat_files, owner_tools, todo_states
-from machine.app import main_chat, owner_turn, sent_files, sticker_back
+from machine.app import chat_reactions, main_chat, owner_turn, sent_files, sticker_back
 from machine.bot import run
 from machine.config import LOG
 from machine.dashboard_link import dashboard_link
@@ -134,6 +134,8 @@ def together(app, messages):
     with app.store.connect() as db:
         # One that comes in just as the app starts is here twice: as it came counts, not as cut off (resume)
         messages = {item['key']: item['message'] for item in sorted(messages, key=lambda i: not i['message'].get('again')) if telegram_said.waits(db, item['key'])}
+    for key in [k for k, m in messages.items() if m.get('reacted')]:  # a turn of its own (chat_reactions.in_telegram)
+        attempt(app, key, messages.pop(key)['text'], [], [], None)
     alone = all(map(sticker_back.alone, messages.values()))
     for key, m in messages.items():
         if alone and sticker_back.in_telegram(app, key, m, lambda key=key, m=m: in_chat(app, key, m['text'], sticker=sticker_back.theirs(m))):
@@ -162,6 +164,9 @@ def together(app, messages):
     files = [m for m, _ in own if m.get('photo') or m.get('document')]
     given = [words for m, words in own if words and m.get('forward_origin')]
     if not files and not given and (quick := run.quick(text, help_text())):
+        if (react := chat_reactions.thanks(app, [], text, 'telegram')) and chat_reactions.to_telegram(app, keys[-1], react):
+            main_chat.finish(app, [in_chat(app, keys[-1], text)], quick, react=react)
+            return only_reacted(app, keys[-1], keys[:-1])
         main_chat.came_to(app, in_chat(app, keys[-1], text), quick)
         return only_say(app, keys[-1], quick, keys[:-1])
     asked = {'text': text, 'given': given, 'files': files, 'reply': own[-1][0].get('reply_to_message'), **({'nod': True} if stuck else {})}
@@ -189,6 +194,13 @@ def only_say(app, key, words, others=()):
         telegram_said.asks(db, key, '', others)
         telegram_said.answered(db, key, words, state='owed')
     tell(app, key)
+
+
+def only_reacted(app, key, others=()):
+    """Answered with a reaction alone: nothing is sent."""
+    with app.store.connect() as db:
+        telegram_said.asks(db, key, '', others)
+        telegram_said.answered(db, key, '')
 
 
 def attempt(app, key, text, given, files, reply, nod=False):
@@ -236,7 +248,11 @@ def joined(app, key, text, given, files, reply, nod):
     if found.get('problem'):
         return found['problem']
     words = found['words'] or owner_turn.under_way(False)
+    if found.get('react') and not chat_reactions.to_telegram(app, key, found['react']):
+        del found['react']
     main_chat.finish(app, [line], **{**found, 'words': words})
+    if found.get('react') and found['react']['only']:
+        return only_reacted(app, key)
     finish(app, key, words, found.get('sid'))
 
 
@@ -323,6 +339,7 @@ def tell(app, key):
             telegram_said.mark(db, key, None) if asked else telegram_said.drop(db, key)
         if main_chat.on(app.config):
             telegram_said.told(db, key)
+            chat_reactions.there(app, db, key, went)
 
 
 def may_be_lost(asked, sid):
@@ -336,12 +353,12 @@ def may_be_lost(asked, sid):
 
 
 def say(app, words, rows=None, mark=lambda state: None):
-    """To the owner's chat, over several messages when it is long. What Telegram may have got is never sent again: None. False: it didn't go."""
+    """To the owner's chat, over several messages when it is long. What Telegram may have got is never sent again: None. False: it didn't go. Else the numbers of its messages."""
     for wait in (*TRIES, None):
         mark('sending')
         try:
-            bot.deliver(app.config, {'action': 'send', 'message': words, 'reply_markup': {'inline_keyboard': rows} if rows else None})
-            return True
+            sent = bot.deliver(app.config, {'action': 'send', 'message': words, 'reply_markup': {'inline_keyboard': rows} if rows else None})
+            return sent.get('messageIds') or [sent['messageId']]
         except (bot.Refused, OSError) as error:
             LOG.info('telegram answer not sent error=%s code=%s', type(error).__name__, getattr(error, 'code', '-'))
             if not bot.not_sent(error):

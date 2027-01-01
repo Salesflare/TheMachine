@@ -15,3 +15,10 @@ seconds in the middle, and a run of all of them costs about $0.70 at list price.
 
 `--starts` is about the first words of a call that goes on from a chat: in which language is the answer, and is the chat known? On GPT-6 Luna, 2027-01-01, as written words: 13 of 19 in the right language before (short Dutch or misheard
 French words changed it), 29 of 29 with the rules in `machine/gpt_live.py`. Real sound is another thing: a mishearing can't show here.
+
+## Reactions
+
+`reactions.py`: when does it react, and does a reaction stand in for words (`chat_reactions`)? Twenty made-up messages in English, Dutch and German, each the first of a conversation.
+
+2027-01-01, GPT-6.1 Terra at low thinking: 11 reactions, none wrong, but good news and a joke got words as well. With a clearer line on when it says it all, the 13 messages that one
+fits got 12, of which 9 (thanks, jokes, good news) in place of words, none wrong. The full twenty cost $0.26 at list price, and the turn's prompt has about 125 tokens more.
