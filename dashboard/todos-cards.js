@@ -454,6 +454,7 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal||s.exp
  const made=smart.some(a=>docMade(s,a)),madeLink=smart.some(a=>docMadeLink(s,a));
  if(moveAsk(s))smartButtons=[k=>html`<button class="${k('primary','button')}" data-card-move="${s.id}" data-area="${s.preparation_move_to}">${moveText(s.preparation_move_to)}</button>`,...smartButtons];
  else if(useAsk(s))smartButtons=[k=>html`<button class="${k('primary','button')}" data-card-use="${s.id}">${useText(s.preparation_use)}</button>`,...smartButtons];
+ else if(connectAsk(s)&&lazyIn('askconn')&&hereAlready(s))smartButtons=[k=>acFor(hereAlready(s),s.preparation_connect,k('primary','button')),...smartButtons];
  else if(connectAsk(s))smartButtons=[k=>html`<button class="${k('primary','button')}" data-connect-open="${s.preparation_connect}">${t('Connect {}',SERVICE_NAMES[s.preparation_connect]||s.preparation_connect)}</button>`,...smartButtons];
  // A second-hand search the site stopped: Open (its search in The Machine's browser, todos-secondhand.js) leads, Mark done beside it
  else if(shStopped(s))smartButtons=[k=>html`<button type="button" class="${k('primary','button')}" data-sh-open="${s.id}">${t('Open')}</button>`,...smartButtons];
@@ -658,6 +659,7 @@ const moveAsk=s=>!closed(s)&&s.preparation_status==='blocked'&&!s.preparation_er
 const useAsk=s=>!closed(s)&&s.preparation_status==='blocked'&&!s.preparation_error&&!!s.preparation_use?.n&&TODO.RUN_CAN_ASK.includes(s.status);
 // A run that needs a source that isn't connected (preparation_blocked connect): Connect Slack leads and opens it in
 // Connections; Try again carries on after. Never a setting to change: the to-do asks for nothing else.
+const hereAlready=s=>(state.connectors||[]).find(c=>c.service===s.preparation_connect&&!c.shared_by);
 const connectAsk=s=>!closed(s)&&s.preparation_status==='blocked'&&!s.preparation_error&&!!s.preparation_connect&&TODO.RUN_CAN_ASK.includes(s.status);
 const useText=u=>u.mail?(u.n===1?t('Use this email for this to-do'):t('Use these emails for this to-do')):(u.n===1?t('Use this message for this to-do'):t('Use these messages for this to-do'));
 async function cardUse(id,b){if(b)b.disabled=true;

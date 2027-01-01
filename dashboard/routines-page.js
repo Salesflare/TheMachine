@@ -30,7 +30,7 @@ function rtBody(r,inner,rows,always){const key='rt-'+r.id,fold=always||rows>3,op
 const rtSkillOff=r=>r.skill?.name&&!r.skill.on&&r.state==='trying';
 const rtSkill=r=>rtSkillOff(r)?html`<p class="rt-used">${t('This skill is off.')}</p>`:r.skill&&!(r.skill.on&&(r.instructions||'').includes(r.skill.name))?html`<p class="rt-used">${r.skill.on?t('Skill: {}',r.skill.name):t('Its skill is off or gone')}</p>`:'';
 const rtMore=r=>r.trigger&&r.test?.next?lazyIn('rtmore')?rtTryOn(r):(lazyRun('rtmore',routinesRender),''):'';
-const rtFix=r=>r.search?'':r.skill?
+const rtFix=r=>r.needs?lazyIn('askconn')?acButton(r.needs,'primary'):(lazyRun('askconn',routinesRender),''):r.search?'':r.skill?
  html`<a class="link" href="#learning=skills">${t('Skills')}</a>`:
  html`<button type="button" class="link" data-rt-do="steps">${t('Advanced: script steps')}</button>`;
 // Asked for in a to-do's chat (machine/app/routine_chat.py): a link back to it

@@ -86,7 +86,7 @@ class AskConnect(test_main_chat.MainChat):
 
     # ---- the offer
     def test_off_nothing_is_different(self):
-        self.app.config['ask_connect'] = False
+        self.app.config.update(ask_connect=False, ai_setup=True)
         self.say(ASK, OFFER)
         self.assertIsNone(self.offer())
         self.assertEqual(self.states(), [None])
@@ -129,18 +129,8 @@ class AskConnect(test_main_chat.MainChat):
     def test_its_reading_off_is_turn_on(self):
         self.connect({**CAL, 'signals': False})
         self.say(ASK, OFFER)
-        offer = self.offer()
-        self.assertEqual([(o['do'], o['account']) for o in offer['offers']], [('on', 'wcal')])
-        did, real = [], self.app.action
-
-        def action(name, args, owner):
-            if name != 'connect_abilities':
-                return real(name, args, owner)
-            did.append((name, args))
-            self.connect()
-        self.app.action = action
-        self.act('main_chat_connect', id=offer['id'], do='on', account='wcal')
-        self.assertEqual(did, [('connect_abilities', {'account': 'wcal', 'signals': True, 'actions': True})])
+        self.assertEqual([(o['do'], o['account']) for o in self.offer()['offers']], [('on', 'wcal')])
+        self.connect()  # the button is Connections' own switch
         self.open(FOUND)
         self.assertEqual(self.answers()[-1], 'Robin is on Tuesday at 10.')
 
@@ -225,11 +215,11 @@ class AskConnect(test_main_chat.MainChat):
 
     def test_what_it_changed_before_is_never_changed_again(self):
         self.say('Add a to-do to call Robin, and when do I see them?',
-                 {'is': 'question', 'calls': [{'tool': 'create_todo', 'args': {'title': 'Call Robin', 'text': 'Call Robin'}}]}, {k: v for k, v in OFFER.items() if k != 'is'})
+                 {'is': 'question', 'calls': [{'tool': 'create_todo', 'args': {'text': 'Call Robin'}}]}, {k: v for k, v in OFFER.items() if k != 'is'})
         count = lambda: self.rows("SELECT count(*) FROM suggestions WHERE title='Call Robin'")[0][0]  # noqa: E731
         self.assertEqual(count(), 1)
         self.connect()
-        self.open({'is': 'question', 'calls': [{'tool': 'create_todo', 'args': {'title': 'Call Robin', 'text': 'Call Robin'}}]}, {'answer': 'You see Robin on Tuesday.'})
+        self.open({'is': 'question', 'calls': [{'tool': 'create_todo', 'args': {'text': 'Call Robin'}}]}, {'answer': 'You see Robin on Tuesday.'})
         self.assertEqual(count(), 1)
         self.assertIn('change nothing more', self.prompts[-2])
         self.assertEqual(self.answers()[-1], 'You see Robin on Tuesday.')
@@ -277,7 +267,7 @@ class AskConnect(test_main_chat.MainChat):
                 self.act('main_chat_connect', **wrong)
         self.say(ASK, OFFER)
         with self.assertRaises(OwnerError):
-            self.act('main_chat_connect', id=self.offer()['id'], do='on', account='work')
+            self.act('main_chat_connect', id=self.offer()['id'], do='on')
 
     # ---- facts beside it
     def test_no_calendar_at_all_is_said_to_whoever_asks(self):

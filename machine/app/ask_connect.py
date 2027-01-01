@@ -33,6 +33,14 @@ WORDS = (
 STATES = {cs.READY: 'works', cs.READING: 'still being read for the first time', cs.WAITING: 'not read yet', cs.BEHIND: 'works, but was not read for a while', cs.NEEDS_OWNER: 'needs them to sign in again',
           cs.SIGNED_OUT: 'signed out', cs.AWAY: 'its phone or Mac is out of reach', cs.PAUSED: 'not read: switched off'}
 
+# Work that is no question: what a to-do's run and a routine's are told of it
+RUN_WORDS = (
+    ' The same connect= goes for one that is signed out or switched off. First look in what is connected: only what nothing there can give is a reason to ask, and only when connecting it would give it. '
+    'For a calendar that is calendar (Google) or outlook_calendar.')
+ROUTINE_WORDS = (
+    'When it can\'t be done at all without a source that isn\'t connected, is signed out or is not read, and nothing that is connected has it: routine_result with needs: that source as Connections names it '
+    '(gmail, outlook, calendar, outlook_calendar, slack, whatsapp...), and nothing else. Its page then asks for it, and it runs again once it is there.')
+
 
 def on(config):
     return feature_flags.on(config, FLAG)
@@ -128,6 +136,22 @@ class Turn:
         if not pair or bool(have & {'outlook', 'outlook_calendar'}) == bool(have & {'gmail', 'calendar'}):
             return 0
         return 0 if (offer['source'] in MICROSOFT) == bool(have & set(MICROSOFT)) else 1
+
+
+# ---------------------------------------------------------------- work that is no question: a to-do's run, a routine
+def need(app, name):
+    """What a run lacks that says it can't read this source: {'do', 'source', 'label'} (and the account), None when it can, or False for no source we know."""
+    have, pair = connections(app), next((p for p in PAIRS if name in p), (name,))
+    offer = Turn(app, ()).one(name, True)[0]
+    if offer and offer['do'] != 'connect':
+        first_look = offer['do'] == 'wait' and all(x['state'] == cs.READING for x in have if x['id'] == offer['account'])
+        return None if first_look else offer  # some of it is in
+    if any(x['service'] in pair and state_of(app, x) in ('there', 'reading') for x in have):
+        return None
+    if offer and len(pair) > 1 and {x['service'] for x in have} & set(MICROSOFT) and not {x['service'] for x in have} & {'gmail', 'calendar'}:
+        twin = next(p for p in pair if p in MICROSOFT)
+        offer = {**offer, 'source': twin, 'label': services.SERVICES[twin]['name']}
+    return offer or False
 
 
 def key_of(offer):
@@ -247,24 +271,15 @@ def in_view(db, rows):
 
 
 def pressed(app, args):
-    """Not now, or Turn on, on an offer in the chat. Connect and Reconnect are Connections' own."""
+    """Not now on an offer in the chat. Its other buttons are Connections' own."""
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         line = lines.line(db, args.get('id')) if type(args.get('id')) is int else None
         made = line and line['data'].get('connect')
-        if not made:
+        if not made or args.get('do') != 'later':
             raise OwnerError(i18n.t('This is gone. Ask again.'))
-        if args.get('do') == 'later':
-            for o in made['offers']:
-                if o['do'] != 'wait':
-                    offers.answer(db, key_of(o), 'later', VIA, timeutil.clock())
-            lines.change(db, line['id'], data={'connect': {**made, 'quiet': True}})
-            return {'ok': True}
-    offer = next((o for o in made['offers'] if o['do'] == 'on' and o['account'] == args.get('account')), None)
-    account = offer and next((a for a in app.config['accounts'] if a['id'] == offer['account']), None)
-    if args.get('do') != 'on' or not account:
-        raise OwnerError(i18n.t('This is gone. Ask again.'))
-    if not abilities.signals_on(account):
-        app.action('connect_abilities', {'account': account['id'], 'signals': True, 'actions': abilities.actions_on(account)}, True)
-    wake(app)
+        for o in made['offers']:
+            if o['do'] != 'wait':
+                offers.answer(db, key_of(o), 'later', VIA, timeutil.clock())
+        lines.change(db, line['id'], data={'connect': {**made, 'quiet': True}})
     return {'ok': True}

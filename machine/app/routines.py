@@ -37,7 +37,7 @@ import i18n
 from machine import locale_prefs
 import model_service
 from machine import abilities, feature_flags, openclaw_off, openclaw_use, steps_apart
-from machine.app import passkey_notice, start_message
+from machine.app import ask_connect, passkey_notice, start_message
 from machine.app.recall import ROUTINE_FACTS, recall
 from machine.app.review import fit_events
 from machine.config import WORKSPACE
@@ -449,6 +449,17 @@ class RoutinesApp:
         except (OSError, ValueError, subprocess.TimeoutExpired):
             return False
 
+    def routine_lacks(self, run_id, args):
+        """The run can't do its work without a source: it ends, says so on its page, and goes again once that is there (routines.refresh_waits)."""
+        lacks = ask_connect.need(self, str(args['needs']))
+        if not lacks:
+            raise ValueError(f"needs: {args['needs']} " + ('is no source that can be connected. Report what you have.' if lacks is False else 'is connected and can be read. Read it, then report.'))
+        with self.store.connect() as db:
+            if not routines.finish(db, run_id, 'failed', self.routines_stamp(), error=routines.NEEDS + lacks['source']):
+                raise ValueError('This routine run is over: end the turn')
+        self.routines_wake().set()
+        return {'saved': True, 'next': 'End your turn now with: Done.'}
+
     def routines_view(self, made=None):
         now = timeutil.clock()
         with self.store.connect() as db:
@@ -497,7 +508,10 @@ class RoutinesApp:
 
     def routine_view_words(self, routine):
         """Words on a routine's preview, shared by Routines and the approval page."""
-        if routine.get('waiting'):
+        lacks = str(routine.get('waiting') or '').startswith(routines.NEEDS) and ask_connect.need(self, routine['waiting'].removeprefix(routines.NEEDS))
+        if lacks:
+            routine.update(needs=lacks, waiting=i18n.t('It goes on once {} is connected.', lacks['label']) if lacks['do'] == 'connect' else i18n.t('It goes on once {} can be read again.', lacks['label']))
+        elif routine.get('waiting'):
             routine['waiting'] = routines.waiting_reason(routine['waiting'])
         key = routine['template'] = routine_templates.key_of(routine['origin'])
         routine['edited'] = bool(key) and not routine_templates.own(routine['origin'], routine['instructions'], routine['steps'])
@@ -522,6 +536,8 @@ class RoutinesApp:
         m = SESSION.match(str(args.get('_routine_session') or ''))
         if not m:
             raise ValueError('Only a routine’s own run reports its result')
+        if args.get('needs') and ask_connect.on(self.config):
+            return self.routine_lacks(m.group(1), args)
         given = drafted(args)
         voice = self.routine_draft_voice(m.group(1), given[0])
         if voice:  # its first draft: once more in the owner's voice, kept in case the run ends before that
@@ -808,6 +824,7 @@ class RoutinesApp:
             'Then call assistant_signals routine_result once, with text: the result itself, short and plain, at most 12 lines, '
             'Markdown bold for what matters, each claim from what you read. Nothing worth showing since last time: '
             'routine_result with nothing: true and why (a few words). Never make anything up; say what you could not read.',
+            ask_connect.ROUTINE_WORDS if ask_connect.on(self.config) else '',
             f'Write it in {i18n.written_in()}, dates as people write them in that language (like Nov 2), never as '
             '2026-11-02. After routine_result, end the turn with: Done.',
         ]
@@ -1063,7 +1080,7 @@ class RoutinesApp:
                 self.routine_draft_kept(run_id)
             scheduled = "SELECT id,state,next_due,rule,anchor,at,trigger,until FROM routines WHERE state='on' AND waiting IS NULL"
             with self.store.connect() as db:
-                notices = routines.refresh_waits(db)
+                notices = routines.refresh_waits(db, (lambda name: ask_connect.need(self, name)) if ask_connect.on(self.config) else None, stamp)
                 routines.end_passed(db, now, stamp)
                 self.routines_own_jobs(db, now, stamp)
                 if db.in_transaction:
@@ -1711,4 +1728,4 @@ class RoutinesApp:
     @staticmethod
     def routine_why(error):
         """What a run that didn't work says on the page, from its error category."""
-        return WHY_FAILED.get(error or '', 'Something went wrong. It tries again next time.')
+        return WHY_FAILED.get(error or '', 'A connection was missing.' if str(error or '').startswith(routines.NEEDS) else 'Something went wrong. It tries again next time.')
