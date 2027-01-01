@@ -167,6 +167,7 @@ WAITS = {
     'tests/test_reading_digest_dashboard.mjs': 1,
     'tests/test_reconnect_todo_dashboard.mjs': 1,
     'tests/test_review_live_dashboard.mjs': 2,
+    'tests/test_robot_poses_dashboard.mjs': 4,  # a pose that doesn't show, or stays
     'tests/test_roles_dashboard.mjs': 10,
     'tests/test_routines_dashboard.mjs': 4,
     'tests/test_routines_earlier_open_dashboard.mjs': 6,
