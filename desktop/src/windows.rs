@@ -396,6 +396,9 @@ pub fn close_box(app: &AppHandle) {
     if !shared.open.swap(false, Ordering::Relaxed) {
         return;
     }
+    // Asked before the box goes: then macOS gives the keys to the dashboard's window, also when it was behind another program
+    #[cfg(target_os = "macos")]
+    let front = crate::dash::front();
     if !shared.picking.load(Ordering::Relaxed) {
         shared.added.lock().unwrap().clear();
         shared.waiting.lock().unwrap().added.clear();
@@ -409,7 +412,7 @@ pub fn close_box(app: &AppHandle) {
     crate::speak::closed(app);
     let _ = app.emit_to("robot", "box", false);
     #[cfg(target_os = "macos")]
-    if !crate::dash::front() && !shared.over_dash.load(Ordering::Relaxed) {
+    if !front && !shared.over_dash.load(Ordering::Relaxed) {
         crate::mac::give_back();
     }
     #[cfg(target_os = "linux")]
