@@ -2031,7 +2031,6 @@ class AiApp:
         first = by_id[event]
         talk = lambda r: message_reads.conversation(r['kind'], r['metadata']) if r['kind'] == 'teams.message' else graph.thread_key(r['kind'], r['metadata'])[0]
         key = talk(first)
-
         def same(r):
             return r and key and r['account_id'] == first['account_id'] and r['kind'] == first['kind'] and talk(r) == key
 

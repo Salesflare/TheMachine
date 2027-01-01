@@ -315,8 +315,13 @@
     "doctor",
     "physio",
     "pain",
-    "injur"
-   ]
+    "injur",
+    "health",
+    "medical",
+    "scan",
+    "recover"
+   ],
+   "ask": "Tell him I skip this one"
   },
   {
    "key": "away",
@@ -338,8 +343,12 @@
     "clinic",
     "surgery",
     "doctor",
-    "scan"
-   ]
+    "scan",
+    "health",
+    "medical",
+    "appointment"
+   ],
+   "ask": "December 3 does not work for me, propose the week after"
   },
   {
    "key": "seats",

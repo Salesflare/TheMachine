@@ -156,7 +156,7 @@ CHANNEL_KINDS = {'gmail.message': 'email', 'salesflare.email': 'email', 'ms_grap
 MESSAGE_KINDS = tuple(CHANNEL_KINDS) + ('x.dm',)
 READ_CHANNELS = {**CHANNEL_KINDS, 'x.dm': 'x'}  # the messages an AI may read, with their channel (machine.app.ai_access, machine/app/message_reads.py)
 # and, for the owner's own chats and runs, those a connected AI isn't given (machine/app/ai_message_search.py readable)
-OWN_READ_CHANNELS = {**READ_CHANNELS, 'teams.message': 'teams', 'imessage.message': 'imessage'}
+OWN_READ_CHANNELS = {**READ_CHANNELS, **{f'{c}.message': c for c in ('teams', 'imessage')}}
 DEFAULT_DAYS = 3
 DEFAULT_MAX_DAYS = 7
 DEFAULT_MIN = 1

@@ -103,6 +103,7 @@ def with_small_talk(world):
 def machine(world, folder, lang, flags=(), without=()):
     """The app of a Machine with these connections and messages, its Graph built."""
     from machine.graph import core as graph
+    from machine.knowledge import trip_notes
     from machine.people import person_birthday
     from machine.search import newest
     import machine.main as main
@@ -125,7 +126,7 @@ def machine(world, folder, lang, flags=(), without=()):
             store.commit_page(world['accounts'][0]['id'], {}, [other([world['accounts'][0]['id'], 'gmail.message', days, 'Your booking', 'Booked. The details are attached.', {'from': 'stay@travel.example'}])])
             with store.connect() as db:
                 event, at = db.execute("SELECT id,occurred_at FROM events WHERE title='Your booking' ORDER BY id DESC LIMIT 1").fetchone()
-                db.execute('INSERT INTO trip_bookings(event_id,account_id,occurred_at,rows) VALUES(?,?,?,?)', (event, world['accounts'][0]['id'], at, json.dumps(rows)))
+                trip_notes.keep(db, event, world['accounts'][0]['id'], at, rows)
         for account, failing in world['failing'].items():
             store.failed(account, SourceError(failing))
         with store.connect() as db:

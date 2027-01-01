@@ -98,7 +98,7 @@ class OwnRecordsApp:
     def in_run_accounts(self, args, accounts):
         """The accounts a command of a to-do's run may read (`_in_run`: `assistant events` in its shell, cli.py): not their chats with AIs for
         a to-do that is with somebody else. Every other caller keeps what it has."""
-        sid = self.own_records_todo(args.get('_in_run')) if args.get('_in_run') else None
+        sid = self.own_records_todo(args.get('_in_run'))
         if not sid or not self.own_records_shared(sid):
             return accounts
         return [a for a in accounts if a not in coding_chats.ACCOUNT_IDS]

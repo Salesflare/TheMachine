@@ -9,8 +9,8 @@ PURCHASES, PURCHASE, AI_CHATS = 'purchases', 'purchase', 'ai_chats'
 TAKES = {PURCHASES: ('query', 'kind', 'after', 'before'), PURCHASE: ('id',), AI_CHATS: ('query',)}
 ADMIN = ('purchases: what the owner bought, their subscriptions, contracts, bills and parcels, by query (a shop, a thing) or kind; purchase: one of those in full by its id, with the ids of its emails. '
          'Read the email itself (assistant_signals events, event_ids) before an amount, number or date of it goes in a draft. ')
-CHATS = ('ai_chats: what they worked out with ChatGPT, Claude or Codex, by query (a few words). Look here before you ask the owner, or leave open, something they chose or worked out '
-         'themselves and their messages do not say. Not for any other to-do, and never to get to know them better. It is background for the owner, never quoted or named in anything that goes out. ')
+CHATS = ('ai_chats: what they worked out with ChatGPT, Claude or Codex, by query (a few words). Look here before you ask the owner, or leave open, which thing they chose or what they '
+         'worked out, where their messages do not say. Never for whether they want to, can or will do something, for any other to-do, or to get to know them better. It is background for the owner, never quoted or named in anything that goes out. ')
 
 
 def has(name):

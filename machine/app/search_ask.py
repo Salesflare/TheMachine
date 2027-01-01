@@ -62,8 +62,9 @@ NEWEST = 120        # of the connections asked about, the newest looked at for w
 RECENT = 200        # newest messages looked at for who sent them: the Graph has what came in since its last build only later
 # What else the search finds: their tasks, project tools, CRM, comments on documents and calendar. Never the phone's notifications,
 # The Machine's own notices, feeds or what a Fleet sent; meeting notes, documents and purchases have a place of their own (ask_memory.py)
-RECORDS = frozenset(k for k, v in event_kinds.KINDS.items() if k.endswith('.task') or v['service'] in ('linear', 'shortcut', 'trello', 'salesforce')) | {
-    'github.notification', 'docs.comment', 'docs.mention', 'docs.suggestion', 'notion.comment', 'notion.mention', 'calendar.event', 'outlook.event', 'ms_graph.event', 'salesflare.meeting'}
+RECORDS = frozenset(k for k, v in event_kinds.KINDS.items() if k.endswith('.task') or v['service'] in ('linear', 'shortcut', 'trello', 'salesforce')
+                    or v['family'] == event_kinds.MEETING and k.endswith(('.event', '.meeting'))
+                    or v['service'] in ('github', 'docs', 'notion') and k.endswith(('.notification', '.comment', '.mention', '.suggestion')))
 RECORDS_SHOWN, RECORDS_EACH = 3, 2  # of those beside the messages, and of one service
 FIGURES = 2         # overviews of a service's own numbers (Rankshift, Trakkr)
 LATELY = dt.timedelta(hours=3)  # someone else with the name asked about who wrote in this time may be the one meant
