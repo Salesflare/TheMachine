@@ -72,10 +72,11 @@ PIECE = 1200         # bytes given to the voice at once
 USED_UP = 'Your ChatGPT plan has nothing left for talking right now. Try again later. Typing keeps working.'
 REFUSED = 'OpenAI didn’t start the call. Try again later. Typing keeps working.'
 BROKEN = 'Talking through Codex doesn’t work right now. Typing keeps working.'
+FREE = 'Talking needs a paid ChatGPT plan, and yours is the free one. Typing keeps working.'
 SIGNED_OUT = 'Codex is no longer signed in to ChatGPT. Press the voice button again to sign in.'
 UNFINISHED = 'The sign-in didn’t finish. Try again.'
 NO_CODES = 'ChatGPT doesn’t allow signing in with a code yet. Allow it in ChatGPT, under Settings, Security. For a company account, its admin does that.'
-LOST = {'used_up': USED_UP, 'refused': REFUSED, 'broken': BROKEN, 'signed_out': SIGNED_OUT}
+LOST = {'used_up': USED_UP, 'refused': REFUSED, 'broken': BROKEN, 'free': FREE, 'signed_out': SIGNED_OUT}
 
 
 def on(config):
@@ -262,7 +263,9 @@ class Program:
 
     def signed_in(self):
         """Whether it has a ChatGPT sign-in: an API key can't do this voice."""
-        return ((self.ask('account/read').get('account')) or {}).get('type') == 'chatgpt'
+        account = self.ask('account/read').get('account') or {}
+        self.free = account.get('planType') == 'free'
+        return account.get('type') == 'chatgpt'
 
     def close(self, wait=False):
         """It ends by itself once nobody is on its channel. What it still says then is for nobody. wait: until it has."""
@@ -394,6 +397,8 @@ class Call:
         if self.sdp and not self.ended:
             return {'sdp': self.sdp[:gpt_live.MAX_SDP]}
         reason = self.ended or 'broken'
+        if reason in ('broken', 'refused') and getattr(self.found, 'free', False):   # OpenAI answers a free plan with "not found"; asked each time, for the day it may
+            reason = self.ended = 'free'
         return {'error': 'unavailable', 'reason': reason, 'why': LOST[reason]}
 
     def say(self, text):

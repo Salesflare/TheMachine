@@ -99,7 +99,7 @@ On your own computer, your Machine needs one of these:
 
 ## Talk on your ChatGPT plan
 
-New, and not on every Machine yet. On your own computer, the voice in [Chat](main-chat.md#talk-with-it) can run on the plan you have, through OpenAI's Codex, with nothing to pay per minute.
+New, and not on every Machine yet. On your own computer, the voice in [Chat](main-chat.md#talk-with-it) can run on your paid ChatGPT plan, through OpenAI's Codex, with nothing to pay per minute.
 
 1. Tap the wave. The first time, press **Download** (about 100 MB).
 2. Press **Start talking**, or **Open ChatGPT** if Codex isn't signed in there yet.
@@ -114,6 +114,7 @@ It speaks as **Cedar** or Marin, and takes a few seconds longer to answer than w
 - **Talk live couldn’t start**: check your ChatGPT sign-in or OpenAI key and try again.
 - **Talk took too long to start**, or the AI on your Machine **isn’t answering**: try again in a minute.
 - **Talk ended by itself**: the voice service ended the call, which it sometimes does at harmless words. Usually Talk goes on after a moment at the same to-do, and a draft it was reading waits on your screen to send. When it can’t go on, you hear two short notes, and Talk says whether anything still goes out. Start again to go on.
+- **Talking needs a paid ChatGPT plan**: OpenAI doesn't offer this voice on the free plan. Typing keeps working.
 - **Talking through Codex doesn’t work right now**: OpenAI may have changed something. Typing keeps working, and an update of The Machine can bring it back.
 - **Talk live lost its connection**: start again. What was said stays in the chat.
 - It says it can't make out your words: check your microphone, or type in the chat.

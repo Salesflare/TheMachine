@@ -45,6 +45,7 @@ for line in sys.stdin:
     if how == 'account/login/start' and told.get('finish'): say({'method': 'account/login/completed', 'params': {'success': True}})
 '''
 PLAN = {'account': {'type': 'chatgpt', 'planType': 'plus'}}
+FREE = {'account': {'type': 'chatgpt', 'planType': 'free'}}
 
 
 def wait(what, seconds=5):
@@ -248,6 +249,9 @@ class TheProgram(Stand, unittest.TestCase):
                           ({**PLAN, 'limits': {'rateLimitReachedType': 'workspace'}}, codex_voice.USED_UP),
                           ({**PLAN, 'refuse': 'You have hit your usage limit.'}, codex_voice.USED_UP),
                           ({**PLAN, 'refuse': 'http 403 Forbidden'}, codex_voice.REFUSED),
+                          ({**PLAN, 'refuse': 'unexpected status 404 Not Found'}, codex_voice.BROKEN),
+                          ({**FREE, 'refuse': 'unexpected status 404 Not Found'}, codex_voice.FREE),
+                          ({**FREE, 'refuse': 'You have hit your usage limit.'}, codex_voice.USED_UP),
                           ({**PLAN, 'fail': {'thread/realtime/start': 'unknown method'}}, codex_voice.BROKEN)):
             with self.subTest(told=told):
                 self.tells(told)
