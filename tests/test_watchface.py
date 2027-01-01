@@ -181,6 +181,24 @@ class WatchFaceTest(unittest.TestCase):
         kinds = re.findall(r'<Complication type="(\w+)">(<Group name="\w+")', inside)
         self.assertEqual(kinds, [('EMPTY', '<Group name="left_empty"')] + [(k, '<Group name="cover"') for k in ('SHORT_TEXT', 'RANGED_VALUE', 'MONOCHROMATIC_IMAGE', 'SMALL_IMAGE')])
 
+    def test_the_right_ring_does_not_wait_for_a_data_source(self):
+        """After a start of the watch the heart rate source can take a while, and the slot draws nothing at all until then: a
+        gap where the ring belongs. The face draws it beneath the slot, and whatever the slot gets covers it, "none" too."""
+        ring = self.xml.index('<Group name="right_default" x="304" y="196" width="110" height="110">')
+        slot = self.xml.index('<ComplicationSlot slotId="2" x="304" y="196" width="110" height="110"')
+        self.assertLess(ring, slot)
+        drawn = self.xml[ring:slot]
+        self.assertIn('<Expression name="known">round([HEART_RATE]) &gt; 0</Expression>', drawn)
+        self.assertIn('<Template>%s<Parameter expression="round([HEART_RATE])" /></Template>', drawn)  # a decimal on some watches
+        self.assertRegex(drawn, r'<Default><PartText [^>]*><Text [^>]*><Font [^>]*><Template>%s<Parameter expression="&quot;--&quot;" /></Template>')
+        self.assertIn('<Launch target="HEALTH_HEART_RATE" />', drawn)
+        inside = self.xml[slot:self.xml.index('</ComplicationSlot>', slot)]
+        self.assertIn('supportedTypes="EMPTY SHORT_TEXT', inside)
+        self.assertIn('defaultSystemProvider="HEART_RATE"', inside)
+        kinds = re.findall(r'<Complication type="(\w+)">(<Group name="\w+")', inside)
+        self.assertEqual(kinds, [(k, '<Group name="cover"') for k in ('EMPTY', 'SHORT_TEXT', 'RANGED_VALUE', 'MONOCHROMATIC_IMAGE', 'SMALL_IMAGE')])
+        self.assertEqual(inside.count('<Group name="cover_ambient"'), 5)
+
     def test_the_battery_is_never_a_false_zero(self):
         """Just after a restart of the face the watch has no level yet: it showed 0% with a full arc."""
         level = next(c for c in ET.fromstring(self.xml).find('Scene').findall('Condition') if '[BATTERY_PERCENT] > 0' in c.find('Expressions')[0].text)
