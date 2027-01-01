@@ -31,7 +31,9 @@ only when the owner wrote that name themselves. It is kept in memory until the a
 their run's own steps.
 
 Where an answer's time went is in the service's log, in seconds and without a word of what was asked: `main chat waited=… seconds=…`, and in the
-`owner ask` line `steps` (each model turn and tool in order) and `ask` (the parts of the search).
+`owner ask` line `steps` (each model turn and tool in order) and `ask` (the parts of the search). When a question that goes on from an earlier one is
+looked up both as it was typed and as the first turn completed it, the first of the two with an answer is used. The page shows an answer as soon as it
+is there, while the to-do list is still read again.
 
 ## The same chat in Telegram and Slack
 

@@ -192,6 +192,17 @@ def adds(question, text):
     return bool({w for w in question.split()[1:] if not w[0].islower()} - set(text.split()))
 
 
+def sooner(ahead, completed):
+    """What the first of the two look-ups with an answer gives, and the other stops. Without one: what the completed question came to."""
+    looks = {ahead.done: ahead, completed.done: completed}
+    for done in concurrent.futures.as_completed(looks):
+        if not done.exception() and answered(done.result()):
+            (completed if done is ahead.done else ahead).stop.set()
+            ahead.parts = looks[done].parts  # the journal's line tells of the one that answered
+            return done.result()
+    return (ahead if completed.done.exception() else completed).done.result()
+
+
 def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=None, did=None, alone=False, said='', sure=None):
     """One tool call as a connected AI's runs (App.ai_tool): its result, or {'error': why}."""
     alone = alone or surface in ONLY_THEIRS
@@ -214,14 +225,11 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
         if ready:
             ahead.wanted()  # asked once more, it looks anew
         try:
-            beside = Ahead(app, question, refers, own=alone) if ready and ahead.before and adds(question, ahead.text) else None
+            if ready and ahead.before and adds(question, ahead.text):
+                return sooner(ahead, Ahead(app, question, refers, own=alone))
             found = ahead.done.result() if ready else None
             if found and (not ahead.before or answered(found)):
-                if beside:
-                    beside.stop.set()
                 return found
-            if beside:
-                return beside.done.result()
             if not question:
                 return {'error': 'question is missing'}
             with timing.beside(ahead.parts if ahead else {}):
