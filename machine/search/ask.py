@@ -442,6 +442,8 @@ def _connection_lines(scope):
             lines.append('What they get is what is new there, also when they ask to check or look at it: tell the newest and what matters most of it, '
                          'who wrote what. Only when they ask just whether it is connected, works or is up to date, leave that out.')
         lines.append(f'That is what their words mean, however they call it{"" if len(got["names"]) > 1 else ": never say you do not know which one"}.')
+    if not got['facts']:  # chats with an AI: how they come in is no question
+        return lines
     lines.append('Certain, and not in the messages:')
     lines += ['- ' + _data(f) for f in got['facts']]
     lines.append('Say of this only what the question asks, or what keeps newer mail unknown (then also up to when it was read). When it is '

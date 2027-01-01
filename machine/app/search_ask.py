@@ -247,7 +247,15 @@ class SearchAskApp:
     def search_ask_within(self, area, only=None):
         """The area's connections, or of those the ones a question is about (only: ask_connections.resolve's ids)."""
         accounts = self.search_ask_accounts(area)
-        return accounts if only is None else [a for a in accounts if a in only]
+        if only is None:
+            return accounts
+        chats = self.search_ask_coding() if area is None and ask_connections.AI_CHATS.keys() & set(only) else ()
+        return [a for a in (*accounts, *chats) if a in only]
+
+    @staticmethod
+    def search_ask_kinds(only):
+        """The kinds to read by date: messages, and the chats with an AI when the question is about those."""
+        return [*graph.MESSAGE_KINDS, *(coding_chats.SESSION_KINDS if ask_connections.AI_CHATS.keys() & set(only or ()) else ())]
 
     def search_ask_keep(self, rows, area):
         """Rows without the threads the review judged to be the other side's: about the owner's own life with Work, with a client or
@@ -493,8 +501,8 @@ class SearchAskApp:
         with self.store.connect() as db:
             ids = embeddings.seen_first(db, lambda most: [r[0] for r in db.execute(
                 'SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? AND occurred_at<? '
-                'ORDER BY occurred_at DESC LIMIT ?', (json.dumps(list(accounts)), json.dumps(list(graph.MESSAGE_KINDS)), days[0], days[1], most))], PERSON_ROWS)
-        rows = self.store.events(accounts, event_ids=ids, kinds=list(graph.MESSAGE_KINDS)) if ids else []
+                'ORDER BY occurred_at DESC LIMIT ?', (json.dumps(list(accounts)), json.dumps(self.search_ask_kinds(only)), days[0], days[1], most))], PERSON_ROWS)
+        rows = self.store.events(accounts, event_ids=ids, kinds=self.search_ask_kinds(only)) if ids else []
         return spread(self.search_ask_keep(rows, area), search_ask.SCOPED_SOURCES)
 
     def search_ask_recent(self, area, only, days=None, limit=RECENT):
@@ -505,8 +513,8 @@ class SearchAskApp:
         with self.store.connect() as db:
             until = min(now(), days[1] or now()) if days else now()
             ids = embeddings.seen_first(db, lambda most: newest.first_ids(
-                db, accounts, graph.MESSAGE_KINDS, most, after=days[0] if days else None, before=until + ' '), limit)  # that moment too
-        rows = self.store.events(accounts, event_ids=ids, kinds=list(graph.MESSAGE_KINDS)) if ids else []
+                db, accounts, self.search_ask_kinds(only), most, after=days[0] if days else None, before=until + ' '), limit)  # that moment too
+        rows = self.store.events(accounts, event_ids=ids, kinds=self.search_ask_kinds(only)) if ids else []
         rows.sort(key=lambda r: r['occurred_at'], reverse=True)
         return self.search_ask_keep(rows, area)
 
@@ -532,7 +540,7 @@ class SearchAskApp:
     def search_ask_newest(self, area, only, mine, said_by, days=None):
         """The newest messages of the connections a question is about, when it asks for nothing more: what came in, or
         what the owner sent when it asks that."""
-        return [r for r in self.search_ask_recent(area, only, days, NEWEST) if mine(_meta(r)) == (said_by == 'owner')][:search_ask.SCOPED_SOURCES]
+        return [r for r in self.search_ask_recent(area, only, days, NEWEST) if r['kind'] in coding_chats.SESSION_KINDS or mine(_meta(r)) == (said_by == 'owner')][:search_ask.SCOPED_SOURCES]
 
     def search_ask_beyond(self, scope, rows, look, area, only, search):
         """The messages of the place a question names (rows), where nothing matches its subject, and after them what
