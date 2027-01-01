@@ -41,4 +41,16 @@ head start looks up "what changed" as it was asked, finds nothing and gives no m
 
 Those runs were then replayed without a model: what the model had written was put back in, to see which messages reached it. The misses were the lookup's, and the same with the flag off: a month's bill comes in the next month, outside the
 days asked about; a question with a time didn't use the subject's words in the other languages; a series of bills was cut after eight messages; an empty list of purchases ended the turn while Ask already had the answer; and "nothing says what
-changed" gave no message to compare. Each has its own test. Those 35 are for practice now. The 20 under `--only unseen` are about other messages and were never replayed or tuned on.
+changed" gave no message to compare. Each has its own test. Those 35 are for practice now.
+
+2027-01-02, Terra, $0.81: 20 others (`--only unseen`) asked once with the flag and once without. With it 16 right as scored and 19 with the right content, no wrong number; without it 16 with the right content. What was missed: a chart whose months
+were called "May" and not 2026-05, so without its periods; changes of several lines in one row; two price lists compared in words; and "nothing found" about an agenda that had changed. With the flag a turn read 5,300 tokens more: 1,000 for its words, the
+rest for half a round more, as the model opened messages again for their exact words and searched for a text before comparing it. Since then the app reads months by their names, each change has its own row, what an answer rests on comes along with its
+words, and `what_changed` finds the text itself. These 20 are practice now too.
+
+The last round is the 20 under `--only last`, on texts made for them: 8 texts that changed, 6 charts, 2 amounts, 2 marked sentences, 2 with nothing to find. The rule, written before the first call:
+
+- They are asked once, all of them, with the flag on, on Terra at low thinking, and no code changes while it runs. One that couldn't be asked counts as wrong.
+- Strict: every check of the question in `parts.py` holds: the right kind of part (or none), all of it, resting on the right message, and no number that isn't there. A check that turns out to be wrong itself is named, and counts as wrong all the same.
+- Right content, told apart: reading the answer and its part, they learn what they asked, and nothing in it is untrue, in whatever form.
+- The bar is strict: 18 of 20, and no wrong number in any. Below it the flag stays off and the tuning stops.

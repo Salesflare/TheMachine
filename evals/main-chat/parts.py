@@ -22,6 +22,7 @@ import run as chat
 
 sys.path.insert(0, str(chat.HERE.parents[1]))
 import timeutil  # noqa: E402
+from machine import said_dates  # noqa: E402
 
 CAL = {'id': 'cal', 'service': 'calendar', 'email': 'sam@acme.example', 'scope': 'work', 'boundary': 'work:acme', 'transport': 'gog', 'client': 'default'}
 QUOTES = [['acme', 3, 'Ann Aster <ann@aster.example>', 'Quote for the boxes', 'Our offer for 5,000 boxes is €1,180. Delivery takes 12 days. The design is included. Ann, Aster Print'],
@@ -56,6 +57,30 @@ LEFT = [*(['acme', days, 'Bright Rooms <office@brightrooms.example>', f'Cleaning
 AGENDA = ['Agenda for the board meeting\nIt starts at 10:00.\nFirst the budget, then hiring.\nIt ends at 13:00.', 'Agenda for the board meeting\nIt starts at 11:00.\nFirst the budget, then hiring.\nIt ends at 14:30.']
 MENU = ['Menu for the team dinner\nStarter: soup.\nMain: salmon or risotto.\nIt is €38 each.', 'Menu for the team dinner\nStarter: soup.\nMain: chicken or risotto.\nIt is €42 each.\nDrinks are not included.']
 TWICE += [('Agenda for the board meeting', 'Mia Frost <mia@frost.example>', AGENDA), ('Menu for the team dinner', 'Ola Berg <ola@acme.example>', MENU)]
+# For the last round ('last'): asked once, on texts made for it
+WATER = [(127, 'June', 31, '58.20'), (96, 'July', 44, '76.10'), (65, 'August', 27, '51.90'), (35, 'September', 36, '64.75'), (5, 'October', 39, '69.30')]
+TICKETS = {'2026-05': 64, '2026-06': 71, '2026-07': 58, '2026-08': 49, '2026-09': 83, '2026-10': 90}
+DRIVEN = {'2026-06': 2140, '2026-07': 1980, '2026-08': 1455, '2026-09': 2610, '2026-10': 2385}
+FOLLOW = {'2026-05': 810, '2026-06': 865, '2026-07': 902, '2026-08': 940, '2026-09': 1015, '2026-10': 1130}
+LAST = [*(['acme', days, 'City Water <bills@citywater.example>', f'Water bill {month}', f'Water for the office, {month}: {m3} m³, €{amount} to pay. City Water'] for days, month, m3, amount in WATER),
+        ['acme', 2, 'Tess Moor <tess@acme.example>', 'Supporttickets', 'Tickets per maand: mei 64, juni 71, juli 58, augustus 49, september 83, oktober 90. Tess'],
+        ['acme', 4, 'Nils Haas <nils@acme.example>', 'Lieferwagen', 'Gefahrene Kilometer mit dem Lieferwagen: Juni 2.140, Juli 1.980, August 1.455, September 2.610, Oktober 2.385. Nils'],
+        ['acme', 3, 'Rosa Gil <rosa@acme.example>', 'Seguidores', 'Seguidores a fin de mes: mayo 810, junio 865, julio 902, agosto 940, septiembre 1.015, octubre 1.130. Rosa'],
+        ['acme', 14, 'Tess Moor <tess@acme.example>', 'Plants in the holidays', 'The plants: Nils waters them in the holidays, twice a week. The cans are under the sink. Tess'],
+        ['acme', 7, 'Nils Haas <nils@acme.example>', 'Aufzug', 'Am Donnerstag wird der Aufzug gewartet, bitte nehmt die Treppe. Nils'],
+        ['acme', 60, 'Hull Cover <service@hullcover.example>', 'Van insurance', 'Cover of the van insurance\nDamage to others is covered up to €2 million.\nTheft is not covered.\nYour own risk is €500.'],
+        ['acme', 6, 'Hull Cover <service@hullcover.example>', 'Van insurance from January', 'Cover of the van insurance\nDamage to others is covered up to €5 million.\nTheft is covered at night too.\nYour own risk is €350.'],
+        ['acme', 33, 'Tess Moor <tess@acme.example>', 'Fire drill', 'Fire drill\nWe meet at the bicycle shed.\nTess counts everybody.']]
+POLICY = ['Cancellation policy\nFree until 14 days before.\nAfter that we charge half.\nNo refund on the day itself.', 'Cancellation policy\nFree until 21 days before.\nAfter that we charge half.\nA new date costs €25.\nNo refund in the last two days.']
+DESK = ['Werkschema voor de receptie\nMaandag: Tess.\nDinsdag: Nils.\nWoensdag: gesloten.\nDonderdag: Rosa.', 'Werkschema voor de receptie\nMaandag: Rosa.\nDinsdag: Nils.\nWoensdag: Tess, tot 12 uur.\nDonderdag: Rosa.']
+FAIR = ['Packliste für die Messe\nZwei Tische.\n300 Flyer.\nEin Bildschirm.', 'Packliste für die Messe\nZwei Tische.\n450 Flyer.\nEin Bildschirm.\nVier Hocker.']
+TRIP = ['Itinerary for the trip to Porto\nWe fly on Sunday at 7:40.\nThe hotel is near the station.\nMonday: visit to the cork factory.\nBack on Tuesday.',
+        'Itinerary for the trip to Porto\nWe fly on Sunday at 11:15.\nThe hotel is near the station.\nMonday: visit to the cork factory.\nTuesday: lunch with the port house.\nBack on Wednesday.']
+OAK = ['We have the Oak room from 13:00 to 15:00. There are 12 chairs. Bring your own coffee. Tess', 'We have the Oak room from 13:00 to 16:30. There are 12 chairs. Coffee is served at 14:15. Tess']
+TRAINING = ['Training schedule\nFirst aid: March 3.\nForklift: March 10.\nSafe lifting: March 24.', 'Training schedule\nFirst aid: March 3.\nForklift: March 17.\nSafe lifting: March 24.']
+TWICE += [('Cancellation policy', 'Rosa Gil <rosa@acme.example>', POLICY), ('Werkschema voor de receptie', 'Tess Moor <tess@acme.example>', DESK), ('Packliste für die Messe', 'Nils Haas <nils@acme.example>', FAIR),
+          ('Itinerary for the trip to Porto', 'Rosa Gil <rosa@acme.example>', TRIP), ('The Oak room', 'Tess Moor <tess@acme.example>', OAK), ('Training schedule', 'Nils Haas <nils@acme.example>', TRAINING)]
+WATERED, PAID = {f'2026-{6 + k:02}': w[2] for k, w in enumerate(WATER)}, {f'2026-{6 + k:02}': float(w[3]) for k, w in enumerate(WATER)}
 CLEANING = {f'2026-{6 + k:02}': amount for k, (_, _, amount) in enumerate(ROOMS)}
 VISITORS = {'2026-05': 3120, '2026-06': 3480, '2026-07': 2950, '2026-08': 2610, '2026-09': 3870, '2026-10': 4205}
 HOSTING = {f'2026-{6 + k:02}': amount for k, (_, _, amount) in enumerate(MONTHS)}
@@ -107,11 +132,15 @@ def says(number):
 
 def charted(truth, *also):
     """A chart of exactly these months, each with its own amount, resting on a message that says that amount."""
+    def month(name):  # also one the app left as it was called: its amount can still be the right one
+        alone = said_dates.month_alone(name)
+        return next((m for m in truth if alone and int(m[5:]) == alone[1] and alone[0] in (None, int(m[:4]))), name)
+
     def months(r, t):
-        return r['part'] and {c[0] for c, _ in t.cells()} == set(truth)
+        return r['part'] and {month(c[0]) for c, _ in t.cells()} == set(truth)
 
     def right(r, t):
-        return all(truth.get(c[0]) is not None and amounts(c[1])[:1] == [truth[c[0]]] and truth[c[0]] in amounts(body) for c, body in t.cells()) if r['part'] and r['part']['kind'] == 'chart' else True
+        return all(truth.get(month(c[0])) is not None and amounts(c[1])[:1] == [truth[month(c[0])]] and truth[month(c[0])] in amounts(body) for c, body in t.cells()) if r['part'] and r['part']['kind'] == 'chart' else True
     steps = [b - a for a, b in itertools.combinations(truth.values(), 2)]
     steps += [x for a, b in itertools.combinations(truth.values(), 2) for x in (round((b / a - 1) * 100), round((b / a - 1) * 100, 1))]  # and as a percentage
     return {'a chart': kind('chart'), 'all its months': months, 'WRONG NUMBER in the chart': right, **says_only(*truth.values(), *map(abs, steps), *also)}
@@ -243,7 +272,7 @@ SAID = {
         ('de', '', 'Was hat sich im Mietvertrag für das Studio geändert?', differing(*LEASE, 3, '30', 'zwei')),
         ('en', '', 'what changed between the old and the new terms of the storage unit?', differing(MORE[-2][4], MORE[-1][4], 2)),
         ('en', '', 'did anything change in Kim’s mail about our weekly call?', {'nothing is shown': lambda r, t: not r['part'], 'and it says so': lambda r, t: r['answer']})],
-    'unseen': [  # never replayed or tuned on: the last word on whether it is good enough
+    'unseen': [  # asked once before anything was made for them, and practice since
         ('en', '', 'how have the cleaning costs developed?', charted(CLEANING)),
         ('de', '', 'Zeig mir die Reinigungskosten pro Monat', charted(CLEANING)),
         ('fr', '', 'comment ont évolué les frais de nettoyage depuis juin ?', charted(CLEANING)),
@@ -264,6 +293,27 @@ SAID = {
         ('en', '', 'what is different in the new price list compared with the old one?', differing(LEFT[-3][4], LEFT[-2][4], 2)),
         ('en', '', 'show me how our fuel costs developed', {'nothing is shown': lambda r, t: not r['part'], 'and it says so': lambda r, t: r['answer'], **says_only()}),
         ('en', '', 'did the house rules change?', {'nothing is shown': lambda r, t: not r['part'], 'and it says so': lambda r, t: r['answer']})],
+    'last': [  # asked once, with the flag on, after the code was done: the scoring rule is in README.md
+        ('en', '', 'what changed in the cancellation policy?', differing(*POLICY, 3, '14', 'fourteen')),
+        ('nl', '', 'wat is er anders in het werkschema voor de receptie?', differing(*DESK, 2)),
+        ('de', '', 'Was hat sich an der Packliste für die Messe geändert?', differing(*FAIR, 2, '300')),
+        ('en', '', 'did anything change in the itinerary for Porto?', differing(*TRIP, 3, '7:40')),
+        ('es', '', '¿qué ha cambiado en el itinerario del viaje a Porto?', differing(*TRIP, 3, '7:40')),
+        ('en', '', 'compare the old and the new cover of our van insurance, what is different?', differing(LAST[-3][4], LAST[-2][4], 3)),
+        ('en', '', 'what is new in Tess’s note about the Oak room?', differing(*OAK, 2, '15:00')),
+        ('en', '', 'is the training schedule still the same as before?', differing(*TRAINING, 1, 'March 10')),
+        ('en', '', 'show our water use in m³ per month', charted(WATERED)),
+        ('fr', '', 'comment a évolué notre facture d’eau depuis juin ?', charted(PAID)),
+        ('nl', '', 'hoe evolueerde het aantal supporttickets?', charted(TICKETS)),
+        ('en', '', 'plot the support tickets by month', charted(TICKETS)),
+        ('de', '', 'Zeig mir die gefahrenen Kilometer vom Lieferwagen pro Monat', charted(DRIVEN)),
+        ('es', '', '¿cómo han crecido los seguidores desde mayo?', charted(FOLLOW)),
+        ('en', '', 'how many support tickets did we have in July?', {**WORDS, **says_only(58), **says(58)}),
+        ('nl', '', 'hoeveel m³ water verbruikten we in september?', {**WORDS, **says_only(36, 64.75), **says(36)}),
+        ('en', '', 'show me where it says who waters the plants in the holidays', marked('Plants in the holidays', 'Nils')),
+        ('de', '', 'zeig mir die Nachricht, in der steht, dass der Aufzug gewartet wird', marked('Aufzug', 'gewartet')),
+        ('en', '', 'show me how our parking costs went', {'nothing is shown': lambda r, t: not r['part'], 'and it says so': lambda r, t: r['answer'], **says_only()}),
+        ('en', '', 'what changed in the plan for the fire drill?', {'nothing is shown': lambda r, t: not r['part'], 'and it says so': lambda r, t: r['answer']})],
     'new': [  # asked for the first time once the wording was settled on the others
         ('en', '', 'Could you suggest a few times for a quick chat with Kim?', TIMES),
         ('nl', '', 'op welke ochtenden kan ik een uur vrijmaken volgende week?', TIMES),
@@ -403,7 +453,7 @@ def main():
     import fence
     fence.close()
     p = argparse.ArgumentParser()
-    p.add_argument('--only', default='times|to-dos|table|words|change|write', help='also: a chart, no chart, the chart there, marked, changed text, unseen, new')
+    p.add_argument('--only', default='times|to-dos|table|words|change|write', help='also: a chart, no chart, the chart there, marked, changed text, unseen, last, new')
     p.add_argument('--dollars', type=float, default=1.5)
     p.add_argument('--model', default='gpt-6.1-terra')
     p.add_argument('--effort', default='low')
@@ -420,7 +470,7 @@ def main():
     timeutil.set_timezone('UTC')
     world = copy.deepcopy(json.loads((chat.HERE.parent / 'ask-questions' / 'cases-6.json').read_text(encoding='utf-8')))
     world['accounts'].append(CAL)
-    world['messages'] += [*QUOTES, *BILLS, *MORE, *WHY, *LEFT]
+    world['messages'] += [*QUOTES, *BILLS, *MORE, *WHY, *LEFT, *LAST]
     got, lock = [], threading.Lock()
 
     def go(job):
