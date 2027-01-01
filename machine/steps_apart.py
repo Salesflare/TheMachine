@@ -54,8 +54,16 @@ def _time_drains(db, *given):
     return drains.look(db, *given)
 
 
+FINDERS = ('look_further', 'consequences', 'takeover')  # machine/routines/<name>.py look
+
+
+def _finder(db, name, *given):
+    from machine.routines import consequences, look_further, takeover
+    return dict(zip(FINDERS, (look_further, consequences, takeover)))[name].look(db, *given)
+
+
 READS = {'routine patterns': _patterns, 'quoting': _quoting, 'documents about': _documents_about, 'documents by meaning': _documents_meaning, 'documents again': _documents_again,
-         'time drains': _time_drains}  # each: (db, *plain values) to plain values, never None
+         'time drains': _time_drains, 'finder': _finder}  # each: (db, *plain values) to plain values, never None
 
 
 def run(store, step, *args):
@@ -178,3 +186,16 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+def finder(store, name, *given):
+    """What a proactive finder (FINDERS) works out by plain code: its look's answer from a child, never None there; None, nothing this
+    time, without a free slot or when the child was stopped."""
+    try:
+        found = run(store, 'finder', name, *given)
+    except (Busy, Stopped):
+        return None
+    if found is None:
+        with store.connect() as db:
+            return _finder(db, name, *given)
+    return found

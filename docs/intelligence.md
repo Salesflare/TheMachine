@@ -851,6 +851,17 @@ review reads each message on its own, and the check above moves one project alon
 Tables: `opportunity_runs` (counts only), `opportunity_items` (which to-do joined which threads), `opportunity_facts`
 (each thread's facts, sealed), `opportunity_asked` (groups judged, as hashes).
 
+### Findings
+
+What the proactive work finds before it is a to-do is kept in `machine/store/findings.py`, off for now. To-dos remember what was
+shown and what you said to it; this keeps what was found and not shown, why, and what rests.
+
+Tables: `findings` (one matter each, its words sealed and gone once it is dropped), `finding_events` (the messages it
+rests on), `finding_state` (how far each connection was looked at, the month's purse, what rests), `finding_parts`
+(what a change affects, sealed), `work_kinds` and `work_kind_items` (which kind of recurring work each time counted by
+`time_drains` is; its name and how you do it are sealed). A message that goes takes along every finding not shown yet
+that rested on it, and the words of a shown one. What was learned about a kind of work from it goes too.
+
 ### Goals
 
 `machine/routines/goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. On by default.
