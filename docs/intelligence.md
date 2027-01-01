@@ -883,7 +883,8 @@ offers to prepare the ones it can do as you do. `assistant drains` lists the kin
 
 - `time_drains` counts per exact person or subject, so the same follow-up to 23 people is 23 things. Here a small model
   sorts the single times, 30 at once, next to the kinds there are: it picks one or names a new one. At the end of a round
-  it is asked once which names are the same work.
+  it reads each kind's messages together and lets out what isn't that work, looks once more at what was set aside or hardly
+  came back, and is asked which names are the same work.
 - Each time is sorted once, the newest first: at most 2,400 the first time, then 400 a week. A time judged again after
   older mail came in keeps its kind.
 - Plain code leaves out what The Machine sent, automatic answers, one mail to five or more people within the hour and a Do
@@ -898,7 +899,8 @@ offers to prepare the ones it can do as you do. `assistant drains` lists the kin
   no facts, notes or pages, which were written since, and no tools. A message that read otherwise then leaves its moment out.
 - Plain code compares whether both acted, the day, the person and numbers that come from nowhere. A model only judges the words. At
   least three in four the same and no serious mistake, or it is not good enough. Work that comes back by the month is tested on
-  its latest three, and all three have to be right. Work you never left alone is tested on what it writes only. Both say so.
+  its latest three, and all three have to be right. Work you did only six to eight times is tested on the newest three, all three
+  right too; with fewer it says nothing. Work you never left alone is tested on what it writes only, and the to-do asks when it shouldn't.
 - What was learned is kept sealed on its kind, with the messages it rests on. When one of those goes, so does what was learned.
 - What passed becomes a to-do (`machine/routines/takeover_offer.py`): how often you did it, how you usually do, and how the test
   came out, in at most five lines on a phone. What couldn't be tested is said with the examples. At most two tests and one offer a week. A passed test, at most 14 days old and for these very instructions, stands

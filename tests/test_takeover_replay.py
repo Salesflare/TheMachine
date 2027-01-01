@@ -148,18 +148,38 @@ class Told(Base):
 
 
 class Untested(Base):
-    acts = 7
+    acts = 6  # one of them left alone
 
     def test_too_few_times_ask_nothing(self):
         made, model = self.run_it()
         self.assertEqual((made['why'], model.asked), ('few', []))
 
-    def test_never_left_alone_is_no_test(self):
-        found = {'how': 'chase', 'acted': [{'id': n, 'at': f'2026-11-{n:02}', 'did': {'at': f'2026-11-{n:02}'}, 'events': []} for n in range(25, 5, -1)], 'left': [], 'maybe': []}
+    def times(self, acted, left=0):
+        return {'how': 'chase', 'acted': [{'id': n, 'at': f'2026-11-{n:02}', 'did': {'at': f'2026-11-{n:02}'}, 'events': []} for n in range(25, 25 - acted, -1)], 'maybe': [],
+                'left': [{'id': 100 + n, 'at': f'2026-11-{n:02}', 'did': None, 'events': []} for n in range(24, 24 - 4 * left, -4)]}
+
+    def test_six_to_eight_times_are_tested_on_the_newest_three(self):
+        for acted in (6, 7, 8):
+            parts, _ = replay.held_out(self.times(acted))
+            self.assertEqual((len(parts['test']), len(parts['learn']), parts['small']), (3, acted - 3, True))
+        self.assertEqual(replay.held_out(self.times(5)), (None, 'few'))
+        parts, _ = replay.held_out(self.times(7, 2))
+        self.assertEqual([m['id'] for m in parts['test'] if not m['did']], [124])
+        self.assertNotIn('small', replay.held_out(self.times(9))[0])
+
+    def test_with_so_few_each_time_they_did_it_has_to_be_right(self):
+        right, off = {'same': True, 'serious': False}, {'same': False, 'serious': False}
+        self.assertTrue(replay.result([right] * 3 + [off], True, acted=[right] * 3)['good'])  # once it wouldn't have waited: said on the to-do
+        self.assertFalse(replay.result([right] * 2 + [off, right], True, acted=[right, right, off])['good'])
+        self.assertTrue(replay.result([right] * 3 + [off], True)['good'])
+
+    def test_never_left_alone_tests_what_it_writes(self):
+        found = self.times(20)
         parts, _ = replay.held_out(found)  # never left alone: as many examples, all of what it writes
         self.assertEqual((len(parts['test']), len(parts['learn'])), (8, 12))
         self.assertFalse(replay.result([{'same': True, 'serious': False}] * 8, False)['left_tested'])
-        self.assertEqual(replay.held_out({**found, 'acted': found['acted'][:11]}), (None, 'never_left'))
+        parts, _ = replay.held_out(self.times(11))
+        self.assertEqual((len(parts['test']), len(parts['learn'])), (5, 6))
         self.assertEqual(replay.held_out({**found, 'how': 'new', 'acted': [], 'times': 12}), (None, 'start'))
 
 
@@ -191,6 +211,18 @@ class Files(unittest.TestCase):
     def test_what_they_always_say_is_found_by_plain_code(self):
         did = lambda text: {'did': {'text': text}}  # noqa: E731
         self.assertEqual(replay.always([did('Hi Ann, it can go back. Quote our number 88. Sam'), did('Hi Bo, thanks. Quote our number 88. Sam')]), ['Quote our number 88.'])
+        self.assertEqual(replay.always([did('Done: 16, open: 2.\nSam'), did('Done: 9, open: 11.\nSam')]), ['Done: …, open: ….'])  # the numbers of one week are no habit
+
+    def test_the_number_of_a_message_goes_and_the_days_stay(self):
+        line = lambda says: [{'says': says, 'from': [41]}]  # noqa: E731
+        said = replay.learned(json.dumps({'clear': True, 'when': line('They write after [5] to [7] days [41, 42].'), 'what': line('They ask [41].'), 'words': [], 'not': [],
+                                          'offer': {'title': 'Prepare these?', 'usually': 'After a week.', 'when': '', 'if': ''}}), [{'events': [41, 42]}])
+        self.assertEqual([said['when'][0]['says'], said['what'][0]['says']], ['They write after 5 to 7 days.', 'They ask.'])
+
+    def test_word_for_word_the_same_is_no_matter_for_the_judge(self):
+        pair = ({'did': {'text': 'Hi Uta,\n\nDone: 16. Sam'}}, {'text': 'Hi Uta, Done: 16. Sam'})
+        said = replay.compared(json.dumps({'pairs': [{'n': 1, 'fault': 'always', 'serious': True, 'difference': 'x'}]}), [pair])
+        self.assertEqual(said, [{'same': True, 'serious': False, 'difference': ''}])
 
 
 class PassedOn(unittest.TestCase):

@@ -4,6 +4,7 @@
 
 Counted, sorted into kinds, then tested and offered until nothing is left: a person gets two tests a week and one offer, here it goes on so that
 each kind gets its turn. What was tested goes along as `examples`."""
+import datetime as dt
 import json
 
 SMALL = 'gpt-6-luna'
@@ -34,6 +35,11 @@ def play(app, part, now, ask):
         examples = [{'event_id': e['id'], 'act': e['replay']['do'], 'to': e['replay'].get('to'), 'text': e['replay'].get('text') or ''} for e in kept['examples']]
         return add(db, maker, vein, area, {**text, 'examples': examples}, *rest, **more)
     findings.add = with_examples
+    with app.store.connect() as db:  # counts only, so a run on held-out cases can tell where a kind stopped without showing it
+        since = (now - dt.timedelta(days=56)).isoformat()
+        rows = db.execute("SELECT count(*) AS n,sum(t.at>=?) AS lately FROM work_kind_items i JOIN work_kinds k ON k.id=i.kind_id "
+                          "JOIN time_drain_times t ON t.ref=i.ref GROUP BY k.id HAVING count(*)>=5 ORDER BY n DESC", (since,)).fetchall()
+        print('     kinds of five times or more (times, of them in 56 days):', [(r['n'], r['lately']) for r in rows])
     try:
         for _ in range(MOST):
             with app.store.connect() as db:

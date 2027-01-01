@@ -185,6 +185,9 @@ class TakeoverApp:
             if not room:
                 self.takeover_name(sides)
                 self.takeover_join()
+                self.takeover_check(sides, now)
+                self.takeover_again(sides, now)
+                self.takeover_join()
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
                     takeover.over(db, now)
@@ -225,6 +228,34 @@ class TakeoverApp:
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
                     takeover.named_again(db, kind, found)
+
+    def takeover_check(self, sides, now):
+        """At the end of a round: each kind's times, looked at together. What was put there by its name alone and isn't that work, goes."""
+        language = i18n.language_name(locale_prefs.language_of(self.config))
+        for kind in steps_apart.finder(self.store, 'takeover', 'together', sides, now.isoformat()) or []:
+            found = self.takeover_may() and self.takeover_ask(takeover.check(kind, language), lambda reply, kind=kind: takeover.check_parse(reply, kind))
+            if found:
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    takeover.keep(db, kind['area'], found, kind['items'])
+
+    def takeover_again(self, sides, now):
+        """At the end of a round: what was set aside, looked at together. A time in between forty others is easily missed, and a kind has its name by now."""
+        items = steps_apart.finder(self.store, 'takeover', 'set_aside', sides, now.isoformat()) or []
+        language = i18n.language_name(locale_prefs.language_of(self.config))
+        for area in takeover.AREAS:
+            mine = [i for i in items if i['area'] == area]
+            for start in range(0, len(mine), takeover.ASKED * 2):
+                part = mine[start:start + takeover.ASKED * 2]
+                with self.store.connect() as db:
+                    kinds = takeover.shown_kinds(db, area, takeover.TOGETHER)
+                if len(part) < takeover.TOGETHER or not self.takeover_may():
+                    continue
+                found = self.takeover_ask(takeover.second_look(area, part, kinds, language), lambda reply, part=part, kinds=kinds: takeover.second_parse(reply, part, kinds))
+                if found:
+                    with self.store.connect() as db:
+                        db.execute('BEGIN IMMEDIATE')
+                        takeover.keep(db, area, found, part)
 
     def takeover_join(self):
         """At the end of a round: the names that turn out to be one and the same work, per area."""

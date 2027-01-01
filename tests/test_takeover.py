@@ -237,6 +237,52 @@ class Rounds(Base):
         self.assertEqual(spend.call_args.args[2:], (1000, 50, 'small'))
 
 
+class Again(Base):
+    """What was set aside is looked at once more, together (takeover.set_aside)."""
+
+    def test_what_was_missed_lands_in_its_kind_and_three_alike_become_one(self):
+        quotes = [self.chased(n, 3 + 5 * n) for n in range(7)]
+        keys = [self.sent(3 + n, 'Lending the key', to=f'Q{n} <q{n}@other{n}.example>') for n in range(3)]
+        odd = [self.sent(9, 'Holiday plans'), self.sent(12, 'The dog')]
+        self.step(config=CONFIG)
+        seen = []
+
+        def model(prompt, usage=None):
+            if 'looked at before' not in prompt:
+                found = json.loads(sorts(prompt))
+                for one in found.get('things', []) if len(re.findall(r'^\{"n"', prompt, re.M)) else []:
+                    if one['n'] == 2 and not seen:
+                        one.clear()
+                        one.update(n=2, kind=0)  # missed in between the others
+                return json.dumps(found)
+            seen.append(prompt)
+            kinds, lines = re.findall(r'^\d+\. (.+)$', prompt, re.M), [json.loads(x) for x in re.findall(r'^\{"n".*$', prompt, re.M)]
+            return json.dumps({'things': [{'n': x['n'], **({'new': 'Lending the key'} if 'key' in x['subject'] else {'kind': kinds.index('Following up on a quote') + 1} if 'quote' in x['subject'] else {'new': 'A one-off'})} for x in lines]})
+        self.group(model)
+        items = self.items()
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(len({items[f'e:{i}'] for i in quotes}), 1)
+        self.assertEqual(len({items[f'e:{i}'] for i in keys}), 1)
+        self.assertEqual({items[f'e:{i}'] for i in odd}, {takeover.NONE})  # two names of one each are no kind
+
+
+class Check(unittest.TestCase):
+    """A kind's times looked at together (takeover.check)."""
+    kind = {'id': 'k', 'label': 'Telling where a bicycle is', 'area': 'work', 'items': [{'ref': f'e:{n}', 'what': 'reply', 'subject': 's', 'words': 'w'} for n in range(1, 6)]}
+
+    def read(self, *kinds):
+        return takeover.check_parse(json.dumps({'things': [{'n': n, **k} for n, k in enumerate(kinds, 1)]}), self.kind)
+
+    def test_what_is_not_that_work_goes_and_the_rest_stays(self):
+        way = {'new': 'Giving directions to the workshop'}
+        found = self.read(way, way, way, {'kind': 1}, {'kind': 0})
+        self.assertEqual(found, {**{f'e:{n}': ('new', way['new']) for n in (1, 2, 3)}, 'e:5': takeover.NONE})
+        self.assertEqual(self.read(*[{'kind': 1}] * 5), {})
+
+    def test_an_answer_that_throws_everything_out_says_nothing(self):
+        self.assertEqual(self.read(*[{'kind': 0}] * 5), {})
+
+
 class Gone(Base):
     """A name and what was learned go with the message they came from, whether its time is still counted or not."""
 

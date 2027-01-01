@@ -126,7 +126,7 @@ def kinds(machine):
     """[{'work', 'times', 'found', 'pure', 'label', 'offer', 'offered'}] and how many other kinds would be brought up."""
     from machine.routines import takeover
     with machine.store.connect() as db:
-        of = {r['ref']: r['kind_id'] for r in db.execute('SELECT ref,kind_id FROM work_kind_items')}
+        of = {r['ref']: r['kind_id'] for r in db.execute("SELECT ref,kind_id FROM work_kind_items WHERE substr(ref,1,2)='e:'")}
         shown = {k['id']: k for k in takeover.counted(db, NOW, dt.timezone.utc)}
     truth = {f'e:{i}': m['work'] for i, m in machine.ids.items() if m['out'] and f'e:{i}' in of}
     out, best = [], set()
@@ -196,6 +196,91 @@ def replay(case, key, should, folder, asked, show):
         print('\n'.join('    ' + line for line in takeover_replay.lines(kind['label'], made)))
     return good != should
 
+
+
+def missed(case, folder, asked, share, left_out=()):
+    """The sorting apart, with a share of the times set aside by the first look on purpose, and without the steps in left_out. (times found, times there, in the kinds that should be offered)"""
+    import random
+    from machine.routines import takeover
+    machine, rng, parse, second = Machine(case, folder, asked), random.Random(7), takeover.parse, takeover.second_parse
+
+    def careless(reply, items, kinds):
+        return {ref: takeover.NONE if rng.random() < share else k for ref, k in parse(reply, items, kinds).items()}
+
+    def careful(*given):
+        takeover.parse = parse
+        try:
+            return second(*given)
+        finally:
+            takeover.parse = careless
+    takeover.parse, takeover.second_parse = careless, careful
+    for step in left_out:
+        setattr(machine.app, step, lambda *_: None)
+    try:
+        machine.group()
+        rows, _ = kinds(machine)
+    finally:
+        takeover.parse, takeover.second_parse = parse, second
+    rows = [r for r in rows if r['offer']]
+    got = sum(round(r['found'] * r['times']) for r in rows), sum(r['times'] for r in rows), sum(r['offered'] and r['pure'] >= 0.8 for r in rows)
+    print('   ', case['name'], ', '.join(f"{r['work']} {round(r['found'] * r['times'])} of {r['times']} pure {r['pure']:.0%} {r['label']!r}" for r in rows), flush=True)
+    return got
+
+
+def small(case, folder, asked):
+    """A whole Machine of small.py: sorted, tested and offered by the app until nothing is left. What was offered, how well the sorting found each work, and where a
+    right one stopped. (right, offered, wrong shown, times found, times there)"""
+    from machine.routines import takeover, takeover_replay
+    from machine.store import findings
+    machine, began = Machine(case, folder, asked), asked.cost
+    machine.group()
+    rows, _ = kinds(machine)
+    app, why, test = machine.app, {}, machine.app.takeover_test
+
+    learned = takeover_replay.learned
+
+    def learning(reply, learn):
+        found = learned(reply, learn)
+        if found is None:
+            print(f'    unclear, from {len(learn)} examples: {reply[:900]}', flush=True)
+        return found
+    takeover_replay.learned = learning
+
+    def tested(kind, *rest):
+        made = test(kind, *rest)
+        if made and made.get('result') and not made['result']['good']:
+            print('\n'.join('    ' + line for line in takeover_replay.lines(kind['label'], made)), flush=True)
+        why[kind['id']] = made and (made.get('result') or made.get('why'))
+        return made
+    app.takeover_test = tested
+    findings.room = lambda *a, **k: 9
+    for _ in range(12):
+        with machine.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            findings.set_state(db, 'takeover', 'tests', None)
+            waiting = takeover.look(db, 'next', NOW.isoformat())
+        if not waiting:
+            break
+        app.takeover_next()
+    takeover_replay.learned = learned
+    with machine.store.connect() as db:
+        state = {r['id']: r['state'] for r in db.execute('SELECT id,state FROM work_kinds')}
+        of = {r['ref']: r['kind_id'] for r in db.execute("SELECT ref,kind_id FROM work_kind_items WHERE substr(ref,1,2)='e:'")}
+    truth, got, offered = {f'e:{i}': m['work'] for i, m in machine.ids.items() if m['out']}, [0, 0, 0, 0, 0], {}
+    for r in rows:  # a kind is the work most of it is
+        refs = [x for x, w in truth.items() if w == r['work'] and x in of]
+        kind = next(iter(collections.Counter(of[x] for x in refs if of[x] != takeover.NONE).most_common(1)), (None,))[0]
+        offered[kind] = state.get(kind) == 'offered'
+        got[0] += r['offer']
+        got[1] += r['offer'] and offered[kind]
+        got[2] += not r['offer'] and offered[kind]
+        got[3] += r['offer'] and round(r['found'] * r['times'])
+        got[4] += r['offer'] and r['times']
+        print(f"{'ok ' if r['offer'] == offered[kind] else 'BAD'} {case['name']} {r['work']:<13} found {round(r['found'] * r['times'])} of {r['times']}, pure={r['pure']:.0%} {'offered' if offered[kind] else 'silent '} {r['label']!r} {why.get(kind, 'not tested')}", flush=True)
+    extra = [k for k, s in state.items() if s == 'offered' and k not in offered]
+    got[2] += len(extra)
+    print(f"    {case['name']}: also offered {len(extra)}, cost=${asked.cost - began:.4f}", flush=True)
+    return got
 
 
 TOOL_LOOPS = 14
@@ -348,7 +433,7 @@ LABELS = {'quote-en': 'Following up on a quote nobody answered', 'quote-en-first
 
 def main():
     args = argparse.ArgumentParser()
-    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live'))
+    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live', 'small', 'missed'))
     args.add_argument('--only', nargs='*')
     args.add_argument('--spend', type=float, default=0.30)
     args.add_argument('--free', action='store_true')
@@ -363,10 +448,23 @@ def main():
         for case, key, should in cases.replays() if args.what == 'replay' else ():
             if not args.only or case['name'] in args.only:
                 wrong += replay(case, key, should, folder, asked, args.show)
+        if args.what == 'missed':
+            import small as worlds
+            for share in (0, 0.3):
+                for left_out in (('takeover_check', 'takeover_again'), ('takeover_check',), ()):
+                    own = Path(folder) / f'{share}-{len(left_out)}'  # a store of its own: in another's, nothing is left to sort
+                    own.mkdir()
+                    got = [missed(case, own, asked, share, left_out) for case in worlds.machines()]
+                    print(f'missed on purpose {share:.0%}, without {left_out}: found {sum(g[0] for g in got)} of {sum(g[1] for g in got)}, kinds ready for a test {sum(g[2] for g in got)} of 12', flush=True)
+        if args.what == 'small':
+            import small as worlds
+            got = [small(case, folder, asked) for case in worlds.machines() if not args.only or case['name'] in args.only]
+            right, shown, bad, found, there = map(sum, zip(*got))
+            print(f'right kinds {right}, offered {shown}; wrong ones shown {bad}; sorting found {found} of {there} times')
         for case, key, should in cases.replays() if args.what == 'live' else ():
             if should and (not args.only or case['name'] in args.only):
                 wrong += live(case, key, folder, asked, args.wish)
-        for case in cases.machines() if args.what not in ('replay', 'compare', 'live') else ():
+        for case in cases.machines() if args.what not in ('replay', 'compare', 'live', 'small', 'missed') else ():
             if args.only and case['name'] not in args.only:
                 continue
             machine = Machine(case, folder, asked)

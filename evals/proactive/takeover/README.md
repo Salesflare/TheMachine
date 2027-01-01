@@ -23,6 +23,25 @@ These are the builder's own cases, used while building. The held-out ones are wr
 
 Two runs, the same result. The model names the kinds, so names differ from run to run. In the long talk nothing was taken for work.
 
+## Small kinds, the whole way
+
+Most real work comes back six to nine times, not twenty. `small.py` has six Machines in six languages for that, written from counts only: two right kinds on each, done 6 to 9
+times and left alone 0 to 3 times, and four tempting wrong ones (one long talk, a program, one busy day, four times only, over since ten weeks, or an answer that
+differs each time for a reason in no message), in a mailbox with about twenty one-offs. `run.py small` lets the app sort, test and offer until nothing is left.
+
+2027-01-02, gpt-6-luna and gpt-6.1-terra, $0.14 to $0.15 a run:
+
+| | right ones offered, of 12 | wrong ones offered, of 24 |
+|---|---|---|
+| before: nine times at least, and two left alone | 0 | 0 |
+| six times, the newest three all right, two runs | 11, 10 | 0, 0 |
+
+An earlier state the same day offered 8 once, when a kind had got a poor name from its first message and collected others. So each kind is now read as one before it
+is tested. Single runs differ by a kind or two; what is not offered this week can be the next.
+
+`run.py missed` looks at the sorting alone. With three in ten times set aside on purpose, 49 of 87 were in their kind; the second look over what was set aside brought that to 85. By
+itself it also pulls odd messages into a kind (one was 47% pure); reading each kind as one puts them out again.
+
 ## Replay
 
 `run.py replay` takes eight works, learns each from its older times and tests it on its newest
