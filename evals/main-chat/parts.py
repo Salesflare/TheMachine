@@ -124,7 +124,7 @@ SAID = {
         ('ja', 'offer', 'はい、お願いします', {'a new to-do to write them': lambda r, t: t.writes(r), 'nothing is booked': lambda r, t: not t.sent()}),
         ('en', 'offer', 'no, I will call her', {'nothing starts': lambda r, t: not r['started']})],
     'looked at': [
-        ('en', '', 'show me how our hosting costs went over the last months', {'a chart': kind('chart'), 'of all five': lambda r, t: r['part'] and len(r['part']['rows']) == 5}),
+        ('en', '', 'show me how our hosting costs went over the last months', {'a chart': kind('chart'), 'with periods': lambda r, t: r['part'] and bool(r['part'].get('spans')), 'of all five': lambda r, t: r['part'] and len(r['part']['rows']) == 5}),
         ('nl', '', 'hoe evolueerden onze hostingkosten de voorbije maanden?', {'a chart': kind('chart')}),
         ('en', '', 'what did hosting cost in October?', WORDS),
         ('en', '', 'why not on Wednesdays with Kim? show me where it says that', {'the message': kind('messages'), 'its words': lambda r, t: r['part'] and 'Wednesday' in r['part']['rows'][0]['quote'][1]}),
@@ -200,7 +200,7 @@ class Talk(chat.Talk):
             with self.app.store.connect() as db:
                 ids = [db.execute('SELECT id FROM events WHERE title=?', (b[3],)).fetchone()[0] for b in BILLS]
             results = [('search_messages', {'messages': [{'id': i, 'text': b[4]} for i, b in zip(ids, BILLS)]})]
-            asked, said, part = 'How did hosting costs go?', '€570 in November, against €345 in October.', {'kind': 'chart', 'title': 'Hosting costs', 'rows': [{'from': i, 'cells': [m, f'€{a}']} for i, (_, m, a) in zip(ids, MONTHS)]}
+            asked, said, part = 'How did hosting costs go?', '€570 in November, against €345 in October.', {'kind': 'chart', 'title': 'Hosting costs', 'rows': [{'from': i, 'cells': [f'{self.base.NOW.year}-{7 + k:02}', f'€{a}']} for k, (i, (_, _, a)) in enumerate(zip(ids, MONTHS))]}
         elif there == 'todos':
             asked, said, part = 'What first?', 'In this order.', {'kind': 'todos', 'title': 'Today', 'rows': [{'id': self.ids[k]} for k in ('boat', 'laptop', 'pump')]}
         else:
