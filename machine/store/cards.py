@@ -1455,7 +1455,7 @@ class CardsStore:
             return True
 
     def owner_card(self, text, account_id, work=False, due=None, about=(), attach=(), project=None, files=None, due_at=None, area_open=False,
-                   file_texts=None, accepted=False, via=None, title_kept=False, then=None, placed=None, suggestion_id=None, picture=None):
+                   file_texts=None, accepted=False, via=None, title_kept=False, then=None, placed=None, suggestion_id=None, picture=None, called=None):
         """A card the owner makes themselves (New card on the dashboard). It goes through suggest() like every card, with
         their words as its first evidence: a signal of kind owner.card, left for the next review to fill in. Nothing is
         sent: the card is already on their screen (delivery not_sent) and its buttons need their tap as on any card.
@@ -1471,7 +1471,8 @@ class CardsStore:
         then(db, id): run in the same transaction once the to-do is saved (tying it to that task, task_sync.link).
         placed: (account ids, area) it is pinned to, as a move is: a task app's own account (its evidence) never
         decides its area (machine/todos/task_sync.py). suggestion_id: the id it takes (16 hex characters), else a new one.
-        picture: (title, text) read from a picture on it (machine/ai/picture_todo.py), its title and text when the words are empty."""
+        picture: (title, text) read from a picture on it (machine/ai/picture_todo.py), its title and text when the words are empty.
+        called: (title, text) for words that were said in a chat (machine/app/about_todo.py): those stay as they are in owner_words."""
         words = '\n'.join(' '.join(line.split()) for line in str(text or '').strip().splitlines()).strip()
         words = re.sub(r'\n{3,}', '\n\n', words)
         if not words and not (files and files[1]):
@@ -1487,6 +1488,8 @@ class CardsStore:
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             body = body_after_title(title, words) or words  # what follows the title; the same words when there is nothing more (shown as none)
+            if called and words:
+                title, body = owner_title(called[0]), called[1] or words
             if title is None:  # only files: the first one's name as its title and their names as its text, until the review reads them
                 names = [r['name'] for r in (db.execute('SELECT name FROM chat_files WHERE id=? AND suggestion_id=?', (str(i), files[0])).fetchone()
                                              for i in files[1][:chat_files.MAX_FILES]) if r]

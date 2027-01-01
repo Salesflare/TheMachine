@@ -112,7 +112,7 @@ try{
   assert.ok(setup.session.audio.input.transcription.model,'what the owner says is written down');
   assert.deepEqual(setup.session.audio.output,{voice:'cedar',speed:1.1},'the owner\'s voice, a little quicker than the default');
   assert.deepEqual(setup.session.audio.input.turn_detection,{type:'semantic_vad',eagerness:'low',create_response:true,interrupt_response:true},'a short filler or pause doesn\'t end the owner\'s turn');
-  assert.ok(await page.locator(bar+' .talk-step.on[data-kind=cost]').isVisible(),'an API key: the cost note shows');
+  await page.waitForSelector(bar+' .talk-step.on[data-kind=cost]');  // an API key, once it has said that they can talk
 
   // What both sides say lands in the chat, as normal messages: the voice's once its response is done
   await page.evaluate(()=>{__say({type:'conversation.item.input_audio_transcription.completed',item_id:'i1',transcript:'When can Lotte pick up the paint?'});
