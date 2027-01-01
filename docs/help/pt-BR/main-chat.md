@@ -5,7 +5,7 @@ summary: Um chat contínuo com The Machine para perguntar qualquer coisa ou dele
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 50055776d148da98
+translated: b9ad6f595b8a9b01
 ---
 ## Abrir
 
@@ -32,6 +32,8 @@ Toque na onda na caixa de mensagem e permita o acesso ao microfone, se solicitad
 - No relógio ou com [Falar em qualquer app](mobile-app.md#talk-from-any-app-android) no Android, você usa o mesmo chat.
 - O que você já falou em **Falar** aparece no início do chat.
 - Você pode usar outras páginas enquanto isso: a barra continua na parte de baixo, e **Chat** leva você de volta. **Encerrar** interrompe a conversa por voz, mas não fecha o chat.
+
+No seu próprio computador, a conversa por voz pode usar seu plano do ChatGPT. Veja [Conversa por voz com seu plano do ChatGPT](talk-live.md#talk-on-your-chatgpt-plan).
 
 Não aparece a onda? Sua Machine ainda não tem voz. Digitar e usar o microfone funcionam da mesma forma, inclusive depois que os minutos mensais de **Falar** acabam.
 

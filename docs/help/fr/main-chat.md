@@ -5,7 +5,7 @@ summary: Un chat continu avec The Machine pour tout demander ou lui confier du t
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 50055776d148da98
+translated: b9ad6f595b8a9b01
 ---
 ## Ouvrir le chat
 
@@ -32,6 +32,8 @@ Touchez l’onde dans la zone de message et autorisez l’accès au micro si dem
 - Sur votre montre ou avec [Parler depuis n’importe quelle app](mobile-app.md#talk-from-any-app-android) sur Android, vous retrouvez le même chat.
 - Les échanges précédents avec **Parler** s’affichent en haut.
 - Vous pouvez consulter d’autres pages en même temps : la barre reste en bas et **Chat** vous ramène au chat. **Terminer** arrête la conversation vocale, pas le chat.
+
+Sur votre propre ordinateur, la conversation vocale peut utiliser votre forfait ChatGPT : consultez [Parler avec votre forfait ChatGPT](talk-live.md#talk-on-your-chatgpt-plan).
 
 Pas d’onde ? Votre Machine n’a pas encore de voix. La saisie et le micro fonctionnent de la même façon, même une fois les minutes mensuelles de **Parler** épuisées.
 

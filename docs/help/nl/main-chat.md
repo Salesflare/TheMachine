@@ -5,7 +5,7 @@ summary: Eén doorlopende chat met The Machine. Stel er al je vragen of geef wer
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 50055776d148da98
+translated: b9ad6f595b8a9b01
 ---
 ## Openen
 
@@ -32,6 +32,8 @@ Tik op de golf in het berichtveld en geef toegang tot de microfoon als daarom wo
 - Op je horloge of met [Praten vanuit elke app](mobile-app.md#talk-from-any-app-android) op Android is het dezelfde chat.
 - Wat je eerder in **Praten** hebt gezegd, staat bovenaan.
 - Je kunt ondertussen andere pagina's bekijken: de balk blijft onderaan staan en met **Chat** ga je terug. **Beëindigen** stopt de spraakchat, niet de chat.
+
+Op je eigen computer kan de spraakchat gebruikmaken van je ChatGPT-abonnement: bekijk [Praten met je ChatGPT-abonnement](talk-live.md#talk-on-your-chatgpt-plan).
 
 Geen golf? Je Machine heeft nog geen spraakfunctie. Typen en de microfoon werken gewoon hetzelfde, ook als je maandelijkse minuten voor **Praten** op zijn.
 

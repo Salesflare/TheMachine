@@ -5,7 +5,7 @@ summary: 모든 할 일에서 The Machine과 계속 채팅하며 무엇이든 �
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 50055776d148da98
+translated: b9ad6f595b8a9b01
 ---
 ## 열기
 
@@ -32,6 +32,8 @@ translated: 50055776d148da98
 - 시계에서나 Android의 [어떤 앱에서든 대화하기](mobile-app.md#talk-from-any-app-android) 기능으로도 같은 채팅을 사용할 수 있어요.
 - 이전에 **대화**로 나눈 내용은 채팅 맨 위에 표시돼요.
 - 다른 페이지를 보고 있어도 괜찮아요. 막대는 화면 아래에 계속 표시되고, **채팅**을 누르면 돌아올 수 있어요. **종료**를 누르면 음성 대화만 끝나고 채팅은 계속돼요.
+
+내 컴퓨터에서 대화할 때는 ChatGPT 요금제를 사용할 수 있어요. 자세한 내용은 [ChatGPT 요금제로 대화하기](talk-live.md#talk-on-your-chatgpt-plan)를 확인하세요.
 
 파형이 보이지 않나요? 내 Machine에는 아직 음성 기능이 없어요. 입력과 마이크는 똑같이 사용할 수 있어요. 이번 달 **대화** 사용 시간을 다 쓴 뒤에도 마찬가지예요.
 

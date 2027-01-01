@@ -5,13 +5,23 @@ summary: Welk AI-model je antwoorden geeft, hoeveel denktijd het gebruikt en hoe
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: ac1d2c6a74a4cfb2
+translated: 58ae9ce2b02f6250
 ---
 **Instellingen**, **Model** laat zien welke AI-modellen je werk doen en hoe je bent ingelogd, bijvoorbeeld met ChatGPT. Bij elk model staat waarvoor het wordt gebruikt: **Lezen en to-do's**, **Concepten** of **Lezen, to-do's en concepten** als één model alles doet. Als je ChatGPT- of Claude-abonnement het gekozen model niet bevat, doet het eerstvolgende kleinere model van je abonnement het werk. Daarbij staat welk model dat is.
 
 Voor Claude Opus 5.6 moet Anthropic je gegevens [minstens 30 dagen bewaren](https://support.claude.com/en/articles/15425695). Als je organisatie dat niet toestaat, doet Claude Opus 5.5 het werk.
 
 De AI's waarmee je chat, zoals Claude of ChatGPT dat aan je Machine is gekoppeld, staan hier los van. Een AI toevoegen, wijzigen of verwijderen heeft hier geen invloed op. Lees [Een AI wisselen of toevoegen](ai-connections.md#switch-or-add-an-ai).
+
+## Kies je AI
+
+Op een gehoste Machine kies je je AI in één venster. **Kies je AI**, **Je AI wijzigen** en **Je eigen model koppelen** openen dit venster.
+
+- **Inbegrepen AI**: kleinere modellen, inloggen is niet nodig. Druk op **Gebruiken**.
+- **ChatGPT** of **Claude**: druk op **Inloggen** en volg de stappen. Ben je al ingelogd? Druk dan op **Gebruiken**.
+- **Een API-sleutel gebruiken**: kies de dienst, plak de sleutel en druk op **Koppelen**.
+
+Je Machine stelt de nieuwe AI eerst een korte vraag. Je huidige AI blijft werken totdat de nieuwe antwoord geeft. Krijg je geen antwoord? Dan verandert er niets en staat in het venster waarom. Je kunt het venster ondertussen sluiten: de wijziging wordt vanzelf doorgevoerd.
 
 ## Inbegrepen AI of je eigen AI
 
@@ -21,7 +31,7 @@ De balk is vol zodra er deze maand niet genoeg gebruik over is voor het volgende
 
 Met Inbegrepen worden er minder to-do's vooraf klaargezet, zodat het maandelijkse gebruik niet opraakt.
 
-**Je eigen** gebruikt je login voor ChatGPT, Claude of een andere AI. Met **Je eigen model koppelen** open je Je AI in je account. Daar kun je inloggen. Tot je een eigen model hebt gekoppeld, staat dat bij **AI** en blijft Inbegrepen werken. Als het inbegrepen gebruik van deze maand op is en je nog geen eigen AI hebt, verschijnt **Je eigen model koppelen** daar ook.
+**Je eigen** gebruikt je login bij ChatGPT, Claude of een andere AI. Met **Je eigen model koppelen** kun je meteen inloggen of een API-sleutel plakken. Zolang je niets van jezelf hebt gekoppeld, staat dat bij **AI** en blijft Inbegrepen werken. Is het maandelijkse gebruik van Inbegrepen op en heb je nog geen eigen AI, dan staat **Je eigen model koppelen** daar ook.
 
 Als je na het bereiken van de limiet van je eigen abonnement overschakelt naar Inbegrepen, kan het werk meteen doorgaan. De limieten van je abonnement gelden niet voor Inbegrepen.
 
@@ -113,7 +123,7 @@ Bovenaan het dashboard staat welke limiet is bereikt en wanneer die wordt gerese
 
 Als de limiet al is bereikt voordat je voor het eerst kijkt, geeft To-do's dat aan. Zodra de limiet wordt gereset, begint de eerste controle vanzelf. Als het account van een API-sleutel geen tegoed meer heeft, voeg je tegoed toe bij je aanbieder. De eerste controle begint dan binnen enkele minuten vanzelf. Een API-sleutel zonder uitleesbare gebruikslimieten, zoals een gratis Gemini-sleutel, wordt als beperkt beschouwd als de aanbieder hem blijft weigeren. Het werk wacht dan een halfuur tussen pogingen.
 
-De limieten van een sleutel met een gratis abonnement zijn te laag voor je Machine. Wachten lost dat niet op. Als een sleutel met een gratis abonnement, of een Gemini-sleutel die een korte test niet aankan, de limiet bereikt, verschijnt **Wacht op jou** met de melding "Je AI-sleutel bereikt steeds zijn limiet, zoals sleutels met een gratis abonnement." Gebruik een sleutel waarvoor facturering is ingeschakeld. Op een gehoste Machine opent **Kies je AI** Je AI. Met **Inbegrepen AI gebruiken** schakel je met één druk op de knop over.
+De limieten van een gratis API-sleutel zijn te laag voor je Machine. Wachten helpt niet. Loopt een gratis API-sleutel, of een Gemini-sleutel die de korte test niet kan beantwoorden, tegen de limiet aan? Dan staat er bij **Wacht op jou**: “Je AI-sleutel loopt steeds tegen de limieten aan, zoals gratis API-sleutels doen.” Gebruik een sleutel waarvoor facturering is ingeschakeld. Op een gehoste Machine kun je met **Kies je AI** een andere AI kiezen. Met **Inbegrepen AI gebruiken** schakel je met één druk op de knop over.
 
 Als je AI niet op tijd antwoordt op de korte test of nog aan het opstarten is, geeft To-do's aan: "Je AI heeft nog niet geantwoord. Over een paar minuten probeert hij het opnieuw." Je hoeft niets te doen. De test wordt vanzelf opnieuw uitgevoerd.
 
@@ -121,7 +131,7 @@ Als je AI-aanbieder je API-sleutel of de bijbehorende facturering weigert voorda
 
 Als je sleutel werkt maar het hoofdmodel niet kan gebruiken, probeert The Machine eerst een ander model dat je sleutel wel kan gebruiken. De eerste controle begint dan met dat model. Is er geen ander model, dan geeft **Wacht op jou** aan welk model je moet toestaan, bijvoorbeeld: “Je OpenAI-sleutel kan GPT-6.1 Sol niet gebruiken. Sta dit toe in je OpenAI-project of gebruik een andere AI.”
 
-Op een gehoste Machine opent **Kies je AI** Je AI, waar je een nieuwe sleutel kunt plakken. Met **Inbegrepen AI gebruiken** schakel je met één druk op de knop over. Zodra de nieuwe sleutel antwoord geeft op een korte test, begint de eerste controle vanzelf.
+Op een gehoste Machine kun je met **Kies je AI** een nieuwe sleutel plakken. Met **Inbegrepen AI gebruiken** schakel je met één druk op de knop over. Zodra de nieuwe sleutel een korte test beantwoordt, begint de eerste controle vanzelf.
 
 Bij andere limieten vraagt een gehoste Machine die Inbegrepen AI aanbiedt, zodra de limiet is bereikt: "Je ChatGPT-limiet is bereikt. Doorgaan met Inbegrepen AI totdat de limiet wordt gereset?" Met **Inbegrepen AI gebruiken** kan je werk meteen doorgaan. Bij **AI** staat ook: "Je login werkt. De limiet wordt om 16:30 gereset." Je hoeft niet opnieuw in te loggen als je alleen een limiet hebt bereikt.
 
@@ -149,4 +159,4 @@ Als de AI-dienst van een to-do overbelast is of tijdelijk niet reageert, gaat de
 
 ## Het hoofdmodel wijzigen
 
-Het hoofdmodel is het model dat de rest van The Machine gebruikt. Op een gehoste Machine wijzig je het op je installatiepagina, bij Je AI, of met **Je AI wijzigen** onder het model. Op je eigen computer lees je [ChatGPT](chatgpt.md), [Mistral](mistral.md) en de [modellenhandleiding](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+Het hoofdmodel wordt gebruikt voor de rest van The Machine. Op een gehoste Machine kies je een andere AI met **Je AI wijzigen** onder het model. Kies op je installatiepagina onder **Je AI** een ander model van dezelfde AI. Gebruik je je eigen computer? Lees dan over [ChatGPT](chatgpt.md), [Mistral](mistral.md) en de [handleiding voor modellen](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).

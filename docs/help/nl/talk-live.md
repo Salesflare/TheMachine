@@ -3,10 +3,10 @@ title: Live praten
 area: cards
 summary: Een gesproken gesprek met The Machine over een to-do, met de stem van OpenAI. Het werkt in de chat van de to-do en verstuurt een concept pas nadat je daar ja op zegt.
 covers: talk-live
-code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
+code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 092e0efa9e3678bc
+translated: 61a33d5bf684b70d
 ---
 ## Een gesprek beginnen
 
@@ -66,7 +66,7 @@ Zeg dat je een concept wilt versturen. The Machine leest het voor, inclusief de 
 - Afspraken en issues kunnen met de nieuwste stem via spraak worden aangemaakt. Een afspraak op een plek met een eigen tijdzone wacht op het scherm. Andere afspraken worden in je eigen tijd genoemd.
 - Voor een afspraak of issue stelt hij één volledige vraag over wat, wanneer, waar, de notitie en wie. Vraagt hij dit in andere woorden, dan vraagt hij het nog één keer. Daarna zegt hij "Keur dit goed op het scherm" en opent hij het daar.
 - Zeg "verstuur alle klaargezette items" en hij noemt iedereen in één vraag. Met één keer ja verstuurt hij ze allemaal.
-- Na je ja toont Praten **Ongedaan maken** met een aftelling. Tik erop of zeg "ongedaan maken" of "wacht". Hij zegt "Geannuleerd" zodra dat zeker is, of vertelt dat het te laat was.
+- Na je ja toont Praten **Ongedaan maken** met een aftelling. Tik erop of zeg "ongedaan maken", "wacht" of "verstuur het alsjeblieft niet". Bij twijfel wordt het versturen geannuleerd. Zodra dat zeker is, zegt Praten "Geannuleerd". Is het te laat, dan vertelt hij dat.
 - Als het gesprek eindigt voordat Praten weet of iets is verstuurd, vertelt hij dat. Je ziet het ook bij de to-do.
 - Na het versturen zegt Praten "Verstuurd." Bij de to-do zie je **Verstuurd naar** die persoon, met het tijdstip. Is het mislukt, dan vertelt Praten waarom. Vraag op elk moment "is het verstuurd?". Hij controleert het en gokt nooit.
 
@@ -98,6 +98,15 @@ Op je eigen computer heeft je Machine een van deze opties nodig:
 
 Onder **Instellingen**, **Algemeen** en **Spraakinvoer** zie je of Live praten klaar is. Zonder OpenAI verschijnt de golf niet. Na een herstart of nieuwe login kan het een minuut of twee duren voordat hij terugkomt. Je audio gaat rechtstreeks vanuit je browser naar OpenAI, of naar Microsoft Azure voor de inbegrepen minuten.
 
+## Praten met je ChatGPT-abonnement
+
+Nieuw en nog niet beschikbaar op elke Machine. Op je eigen computer kan de stem in [Chat](main-chat.md#talk-with-it) draaien op je abonnement, via Codex van OpenAI. Je betaalt dan niet per minuut.
+
+1. Tik op de golf. Druk de eerste keer op **Downloaden** (ongeveer 100 MB).
+2. Druk op **Begin met praten**, of op **ChatGPT openen** als je daar nog niet bent ingelogd bij Codex.
+
+De stem is **Cedar** of Marin. Met deze optie duurt het een paar seconden langer voordat je antwoord krijgt dan met een OpenAI-sleutel. Als je abonnement geen minuten meer heeft om te praten, vertelt Praten dat. Typen blijft werken.
+
 ## Als het niet werkt
 
 - **De microfoon is geblokkeerd**: geef in de browserinstellingen toestemming voor de microfoon op deze website.
@@ -106,5 +115,6 @@ Onder **Instellingen**, **Algemeen** en **Spraakinvoer** zie je of Live praten k
 - **Live praten kon niet worden gestart**: controleer je ChatGPT-login of OpenAI-sleutel en probeer het opnieuw.
 - **Het duurde te lang om Praten te starten**, of de AI op je Machine **antwoordt niet**: probeer het over een minuut opnieuw.
 - **Praten is vanzelf beëindigd**: de spraakservice heeft het gesprek beëindigd. Dat gebeurt soms bij onschuldige woorden. Meestal gaat Praten na een moment verder bij dezelfde to-do. Een concept dat hij aan het voorlezen was, staat op je scherm klaar om te versturen. Lukt verdergaan niet, dan hoor je twee korte tonen en vertelt Praten of er nog iets wordt verstuurd. Begin opnieuw om verder te gaan.
+- **Praten via Codex werkt nu niet**: OpenAI heeft misschien iets gewijzigd. Typen blijft werken. Een update van The Machine kan ervoor zorgen dat Praten weer werkt.
 - **Live praten heeft de verbinding verloren**: begin opnieuw. Wat je hebt gezegd, blijft in de chat staan.
 - Zegt hij dat hij je woorden niet kan verstaan? Controleer je microfoon of typ in de chat.

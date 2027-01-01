@@ -5,13 +5,23 @@ summary: Quel modèle d’IA vous répond, son niveau de réflexion et la part d
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: ac1d2c6a74a4cfb2
+translated: 58ae9ce2b02f6250
 ---
 **Paramètres**, **Modèle** indique quels modèles d’IA s’occupent de vos tâches et comment vous êtes connecté, par exemple avec ChatGPT. Chaque ligne précise à quoi sert le modèle : **Lecture et tâches**, **Brouillons** ou **Lecture, tâches et brouillons** si un seul modèle s’occupe de tout. Si votre forfait ChatGPT ou Claude ne comprend pas le modèle choisi, le modèle inférieur disponible avec votre forfait s’en charge. La ligne indique lequel.
 
 Claude Opus 5.6 nécessite qu’Anthropic conserve vos données [pendant au moins 30 jours](https://support.claude.com/en/articles/15425695). Si votre organisation ne l’autorise pas, Claude Opus 5.5 s’en charge.
 
 Les IA avec lesquelles vous discutez, comme Claude ou ChatGPT connecté à votre Machine, sont distinctes. En ajouter, en changer ou en supprimer ne modifie rien ici. Consultez [Changer d’IA ou en ajouter une](ai-connections.md#switch-or-add-an-ai).
+
+## Choisir votre IA
+
+Sur une Machine hébergée, vous choisissez votre IA dans une seule fenêtre. **Choisir votre IA**, **Changer d’IA** et **Connecter votre propre modèle** l’ouvrent.
+
+- **IA incluse** : des modèles plus petits, sans connexion. Appuyez sur **L’utiliser**.
+- **ChatGPT** ou **Claude** : appuyez sur **Se connecter**, puis suivez les étapes. Vous êtes déjà connecté ? Appuyez sur **L’utiliser**.
+- **Utiliser une clé API** : choisissez le service, collez la clé, puis appuyez sur **Connecter**.
+
+Votre Machine pose d’abord une courte question à la nouvelle IA. Votre IA actuelle continue de fonctionner jusqu’à ce que la nouvelle réponde. Elle ne répond pas ? Rien ne change et la fenêtre vous en indique la raison. Vous pouvez la fermer en attendant : le changement se fait automatiquement.
 
 ## IA incluse ou votre propre IA
 
@@ -21,7 +31,7 @@ La barre est pleine lorsqu’il ne reste pas assez d’utilisation pour la proch
 
 Avec l’IA incluse, moins de tâches sont préparées à l’avance, à un rythme qui permet de ne jamais épuiser l’utilisation du mois.
 
-**Votre IA** utilise votre connexion à ChatGPT, Claude ou une autre IA. **Connecter votre propre modèle** ouvre la section Votre IA de votre compte, où vous pouvez vous connecter. Tant qu’aucune IA personnelle n’est connectée, **IA** l’indique et l’IA incluse continue de fonctionner. Lorsque l’utilisation mensuelle de l’IA incluse est épuisée et que vous n’avez pas encore votre propre IA, **Connecter votre propre modèle** s’affiche également.
+**Votre IA** utilise votre connexion à ChatGPT, Claude ou une autre IA. **Connecter votre propre modèle** vous permet de vous connecter directement ou de coller une clé API. Tant que vous n’avez pas connecté votre propre IA, **IA** l’indique et l’IA incluse continue de fonctionner. Lorsque l’utilisation mensuelle de l’IA incluse est épuisée et que vous n’avez pas encore votre propre IA, **Connecter votre propre modèle** s’affiche également.
 
 Passer à l’IA incluse une fois la limite de votre propre forfait atteinte permet de reprendre le travail immédiatement : les limites de votre forfait ne s’appliquent pas à l’IA incluse.
 
@@ -113,7 +123,7 @@ Le haut du tableau de bord indique la limite atteinte et sa date de réinitialis
 
 Si la limite est atteinte avant votre première vérification, Tâches vous en informe et la première vérification démarre automatiquement lorsque la limite est réinitialisée. Si le compte associé à une clé API n’a plus de crédits, ajoutez-en auprès de votre fournisseur. La première vérification démarre alors automatiquement en quelques minutes. Une clé API sans limites d’utilisation consultables, par exemple une clé Gemini gratuite, est considérée comme limitée si le fournisseur continue de la refuser : le travail est alors mis en attente pendant une demi-heure entre chaque tentative.
 
-Les limites des clés gratuites sont trop basses pour votre Machine, et attendre n’y changera rien. Lorsqu’une clé gratuite, ou une clé Gemini qui ne peut pas effectuer un court test, atteint sa limite, **Vous attend** affiche « Votre clé d’IA atteint sans cesse ses limites, comme c’est le cas avec les clés gratuites. » Utilisez une clé avec la facturation activée. Sur une Machine hébergée, **Choisir votre IA** ouvre Votre IA et **Utiliser l’IA incluse** permet de basculer en une seule action.
+Les limites d’une clé gratuite sont trop basses pour votre Machine, et attendre n’y change rien. Lorsqu’une clé gratuite, ou une clé Gemini qui ne peut pas réussir un court test, atteint sa limite, **Vous attend** affiche « Votre clé IA atteint sans cesse ses limites, comme les clés gratuites. » Utilisez une clé avec la facturation activée. Sur une Machine hébergée, **Choisir votre IA** vous permet d’en choisir une autre, et **Utiliser l’IA incluse** permet de basculer en une seule action.
 
 Si votre IA ne répond pas à temps à son court test, ou si elle est encore en cours de démarrage, Tâches affiche « Votre IA n’a pas encore répondu. Elle réessaiera dans quelques minutes. » Aucune action n’est nécessaire : le test se relance automatiquement.
 
@@ -121,7 +131,7 @@ Si votre fournisseur d’IA refuse votre clé API ou votre moyen de paiement ava
 
 Si votre clé fonctionne, mais ne permet pas d’utiliser le modèle principal, The Machine essaie d’abord un autre modèle compatible avec votre clé. La première vérification démarre avec ce modèle. Si aucun autre modèle n’est disponible, **Vous attend** indique lequel autoriser, par exemple : « Votre clé OpenAI ne permet pas d’utiliser GPT-6.1 Sol. Autorisez-le dans votre projet OpenAI ou utilisez une autre IA. »
 
-Sur une Machine hébergée, **Choisir votre IA** ouvre Votre IA, où vous pouvez coller une nouvelle clé, et **Utiliser l’IA incluse** permet de basculer en une seule action. Dès que la nouvelle clé répond à un court test, la première vérification démarre automatiquement.
+Sur une Machine hébergée, **Choisir votre IA** vous permet de coller une nouvelle clé, et **Utiliser l’IA incluse** permet de basculer en une seule action. Dès que la nouvelle clé répond à un court test, la première vérification démarre automatiquement.
 
 Pour les autres limites, une Machine hébergée qui propose l’IA incluse vous demande quoi faire une fois la limite atteinte : « Votre limite ChatGPT est atteinte. Continuer avec l’IA incluse jusqu’à sa réinitialisation ? » **Utiliser l’IA incluse** permet de reprendre le travail immédiatement. Dans **IA**, vous pouvez également lire « Votre connexion fonctionne. La limite sera réinitialisée à 16:30. » Vous n’avez pas besoin de vous reconnecter en cas de limite.
 
@@ -149,4 +159,4 @@ Si le service d’IA d’une tâche est surchargé ou cesse brièvement de répo
 
 ## Changer de modèle principal
 
-Le modèle principal est utilisé par le reste de The Machine. Sur une Machine hébergée, vous pouvez le modifier dans la page de configuration, sous Votre IA, ou avec **Changer d’IA** sous le modèle. Sur votre propre ordinateur, consultez [ChatGPT](chatgpt.md), [Mistral](mistral.md) et le [guide des modèles](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+Le modèle principal est celui qu’utilise le reste de The Machine. Sur une Machine hébergée, **Changer d’IA**, sous le modèle, permet d’en choisir une autre. Pour choisir un autre modèle de la même IA, rendez-vous sur votre page de configuration, dans Votre IA. Sur votre propre ordinateur, consultez [ChatGPT](chatgpt.md), [Mistral](mistral.md) et le [guide des modèles](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).

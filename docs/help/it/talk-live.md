@@ -3,10 +3,10 @@ title: Parla dal vivo
 area: cards
 summary: Una conversazione vocale con The Machine su un’attività, con la voce di OpenAI. Funziona nella chat dell’attività e invia una bozza solo dopo che dici di sì.
 covers: talk-live
-code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
+code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 092e0efa9e3678bc
+translated: 61a33d5bf684b70d
 ---
 ## Avvia una conversazione
 
@@ -66,7 +66,7 @@ Per inviare una bozza, chiediglielo. The Machine la legge ad alta voce, specific
 - Gli eventi e i ticket possono essere gestiti a voce con la voce più recente. Se un evento si svolge in un luogo con un fuso orario diverso, resta in attesa sullo schermo. Per gli altri eventi, gli orari vengono indicati nel tuo fuso.
 - Per un evento o un ticket, pone un’unica domanda completa: cosa, quando, dove, la nota e chi. Se te lo chiede in altri termini, fa un altro tentativo. Poi dice «Approva questo sullo schermo» e lo apre lì.
 - Di’ «invia tutte quelle pronte» e nominerà tutti i destinatari in un’unica domanda. Un sì le invia tutte.
-- Dopo un sì, Parla mostra **Annulla** con un conto alla rovescia. Toccalo oppure di’ «annulla» o «aspetta». Quando è certo, dice «Annullato» oppure ti avvisa che è troppo tardi.
+- Dopo un sì, Parla mostra **Annulla** con un conto alla rovescia. Toccalo oppure di’ «annulla», «aspetta» o «non inviarlo». In caso di dubbio, annulla. Quando è certo che l’invio è stato annullato, dice «Annullato»; se è troppo tardi, te lo dice.
 - Se la chiamata termina prima che Parla sappia se un’azione è stata inviata, te lo dice. Lo stato è visibile nell’attività.
 - Dopo l’invio, Parla dice «Inviato» e nell’attività appare **Inviato a** seguito dalla persona e dall’ora. Se l’invio non è riuscito, Parla ti dice perché. Chiedi «è stato inviato?» in qualsiasi momento: controlla e non tira a indovinare.
 
@@ -98,6 +98,15 @@ Sul tuo computer, la tua Machine deve avere una di queste opzioni:
 
 In **Impostazioni**, **Generale**, **Input vocale** puoi vedere se Parla dal vivo è pronto. Se OpenAI non è disponibile, l’icona a forma d’onda non appare. Dopo un riavvio o un nuovo accesso, potrebbe volerci un minuto o due prima che ricompaia. L’audio passa direttamente dal browser a OpenAI, oppure a Microsoft Azure per i minuti inclusi.
 
+## Parla con il tuo piano ChatGPT
+
+Novità, non ancora disponibile su tutte le Machine. Sul tuo computer, la voce in [Chat](main-chat.md#talk-with-it) può usare il piano che hai tramite Codex di OpenAI, senza costi al minuto.
+
+1. Tocca l’onda. La prima volta, premi **Scarica** (circa 100 MB).
+2. Premi **Inizia a parlare** oppure **Apri ChatGPT** se non hai ancora effettuato l’accesso a Codex.
+
+Parla con la voce **Cedar** o Marin e impiega qualche secondo in più a rispondere rispetto all’uso di una chiave OpenAI. Quando il piano non include più minuti per parlare, te lo dice. Puoi continuare a scrivere.
+
 ## Se non funziona
 
 - **Il microfono è bloccato**: consenti l’accesso al microfono per questo sito nelle impostazioni del browser.
@@ -106,5 +115,6 @@ In **Impostazioni**, **Generale**, **Input vocale** puoi vedere se Parla dal viv
 - **Impossibile avviare Parla dal vivo**: controlla l’accesso a ChatGPT o la chiave OpenAI, poi riprova.
 - **L’avvio di Parla ha richiesto troppo tempo** oppure l’IA sulla tua Machine **non risponde**: riprova tra un minuto.
 - **Parla si è interrotta da sola**: il servizio vocale ha terminato la chiamata. A volte succede con parole innocue. Di solito Parla riprende dopo un momento dalla stessa attività e la bozza che stava leggendo resta sullo schermo, pronta per l’invio. Se non può continuare, senti due brevi note e Parla ti dice se è stato inviato qualcosa. Riavvia Parla per continuare.
+- **Al momento non è possibile parlare tramite Codex**: OpenAI potrebbe aver cambiato qualcosa. Puoi continuare a scrivere. Un aggiornamento di The Machine potrebbe ripristinare la funzione.
 - **Parla dal vivo ha perso la connessione**: riavvialo. Quello che è stato detto resta nella chat.
 - Se dice che non riesce a capire le tue parole, controlla il microfono oppure scrivi nella chat.

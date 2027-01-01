@@ -5,13 +5,23 @@ summary: Welches KI-Modell für dich antwortet, wie intensiv es nachdenkt und wi
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: ac1d2c6a74a4cfb2
+translated: 58ae9ce2b02f6250
 ---
 Unter **Einstellungen**, **Modell** siehst du, welche KI-Modelle deine Aufgaben erledigen und wie du angemeldet bist, zum Beispiel bei ChatGPT. In der Zeile jedes Modells steht, wofür es verwendet wird: **Lesen und Aufgaben**, **Entwürfe** oder **Lesen, Aufgaben und Entwürfe**, wenn ein Modell alles übernimmt. Wenn dein ChatGPT- oder Claude-Tarif das ausgewählte Modell nicht umfasst, übernimmt das nächstkleinere Modell deines Tarifs die Arbeit. In der Zeile steht dann, welches Modell das ist.
 
 Claude Opus 5.6 erfordert, dass Anthropic deine Daten [mindestens 30 Tage lang](https://support.claude.com/en/articles/15425695) speichert. Wenn deine Organisation das nicht erlaubt, übernimmt Claude Opus 5.5 die Arbeit.
 
 Die KIs, mit denen du chattest, zum Beispiel Claude oder ChatGPT, die mit deiner Machine verbunden sind, funktionieren unabhängig davon. Wenn du eine hinzufügst, wechselst oder entfernst, ändert sich hier nichts. Siehe [KI wechseln oder hinzufügen](ai-connections.md#switch-or-add-an-ai).
+
+## **Wähle deine KI**
+
+Auf einer gehosteten Machine wählst du deine KI in einem Fenster aus. **Wähle deine KI**, **KI wechseln** und **Eigenes Modell verbinden** öffnen dasselbe Fenster.
+
+- **Enthaltene KI**: kleinere Modelle, keine Anmeldung nötig. Tippe auf **Übernehmen**.
+- **ChatGPT** oder **Claude**: Tippe auf **Anmelden** und folge den Schritten. Bist du schon angemeldet? Tippe auf **Übernehmen**.
+- **API-Schlüssel nutzen**: Wähle den Dienst aus, füge den Schlüssel ein und tippe auf **Verbinden**.
+
+Deine Machine stellt der neuen KI zuerst eine kurze Frage. Deine bisherige KI arbeitet weiter, bis die neue antwortet. Antwortet sie nicht, ändert sich nichts und im Fenster steht der Grund. Du kannst das Fenster in der Zwischenzeit schließen. Der Wechsel läuft automatisch weiter.
 
 ## Included AI oder deine eigene
 
@@ -21,7 +31,7 @@ Der Balken ist voll, sobald das verbleibende Monatskontingent für die nächste 
 
 Mit Included werden weniger Aufgaben vorab als Entwurf erstellt. Das Tempo ist so abgestimmt, dass das Monatskontingent nicht aufgebraucht wird.
 
-**Deine eigene** verwendet dein ChatGPT-, Claude- oder anderes KI-Konto. **Eigenes Modell verbinden** öffnet „Deine KI“ in deinem Konto, wo du dich anmelden kannst. Solange keine eigene KI verbunden ist, steht das unter **KI**, und Included funktioniert weiter. Wenn dein Included-Kontingent für den Monat aufgebraucht ist und du noch keine eigene KI hast, wird dort auch **Eigenes Modell verbinden** angezeigt.
+**Deine eigene** nutzt deine Anmeldung bei ChatGPT, Claude oder einer anderen KI. Über **Eigenes Modell verbinden** kannst du dich direkt anmelden oder einen API-Schlüssel einfügen. Solange noch keine eigene KI verbunden ist, steht das unter **KI** und die **Enthaltene KI** arbeitet weiter. Wenn dein monatliches Kontingent für die **Enthaltene KI** aufgebraucht ist und du noch keine eigene KI hast, wird dort auch **Eigenes Modell verbinden** angezeigt.
 
 Wenn du zu Included wechselst, nachdem das Limit deines eigenen Tarifs erreicht ist, kann die Arbeit sofort weitergehen. Die Limits deines Tarifs gelten nicht für Included.
 
@@ -113,7 +123,7 @@ Oben im Dashboard steht, welches Limit erreicht wurde und wann es zurückgesetzt
 
 Wenn das Limit vor deinem ersten Blick erreicht wird, steht das unter „Aufgaben“. Der erste Blick startet automatisch, sobald das Limit zurückgesetzt ist. Wenn das Guthaben eines API-Schlüssels aufgebraucht ist, lade beim Anbieter Guthaben nach. Der erste Blick startet dann innerhalb weniger Minuten automatisch. Ein API-Schlüssel ohne auslesbare Nutzungslimits, zum Beispiel ein kostenloser Gemini-Schlüssel, gilt als eingeschränkt, wenn der Anbieter ihn immer wieder ablehnt. Die Arbeit wartet dann zwischen den Versuchen eine halbe Stunde.
 
-Die Limits eines kostenlosen Tarifs sind für deine Machine zu niedrig. Warten ändert daran nichts. Wenn ein Schlüssel für einen kostenlosen Tarif oder ein Gemini-Schlüssel, der einen kurzen Test nicht schafft, sein Limit erreicht, steht unter **Braucht dich**: „Dein KI-Schlüssel stößt immer wieder an seine Limits, wie es bei Schlüsseln für kostenlose Tarife der Fall ist.“ Verwende einen Schlüssel mit aktivierter Abrechnung. Auf einer gehosteten Machine öffnet **Wähle deine KI** den Bereich „Deine KI“. Mit **Enthaltene KI verwenden** wechselst du mit einem Klick.
+Die Limits eines Schlüssels für einen kostenlosen Tarif sind für deine Machine zu niedrig. Warten hilft nicht. Wenn ein Schlüssel für einen kostenlosen Tarif oder ein Gemini-Schlüssel, der einen kurzen Test nicht besteht, sein Limit erreicht, steht unter **Braucht dich**: „Dein KI-Schlüssel stößt immer wieder an seine Limits, wie es bei Schlüsseln für kostenlose Tarife vorkommt.“ Verwende einen Schlüssel mit aktivierter Abrechnung. Auf einer gehosteten Machine kannst du mit **Wähle deine KI** eine andere KI auswählen oder mit **Enthaltene KI verwenden** mit einem Tippen wechseln.
 
 Wenn deine KI nicht rechtzeitig auf ihren kurzen Test antwortet oder noch startet, steht unter „Aufgaben“: „Deine KI hat noch nicht geantwortet. Sie versucht es in ein paar Minuten erneut.“ Du musst nichts tun. Der Test wird automatisch wiederholt.
 
@@ -121,7 +131,7 @@ Wenn dein KI-Anbieter deinen API-Schlüssel oder die Abrechnung ablehnt, bevor d
 
 Wenn dein Schlüssel funktioniert, aber das Hauptmodell nicht nutzen kann, versucht The Machine zuerst ein anderes Modell, das dein Schlüssel nutzen kann. Der erste Blick startet dann mit diesem Modell. Gibt es keins, steht unter **Braucht dich**, welches Modell du freigeben musst, zum Beispiel: „Dein OpenAI-Schlüssel kann GPT-6.1 Sol nicht nutzen. Gib es in deinem OpenAI-Projekt frei oder verwende eine andere KI.“
 
-Auf einer gehosteten Machine öffnet **Wähle deine KI** den Bereich „Deine KI“, wo du einen neuen Schlüssel einfügst. Mit **Enthaltene KI verwenden** wechselst du mit einem Klick. Sobald der neue Schlüssel einen kurzen Test beantwortet, startet der erste Blick automatisch.
+Auf einer gehosteten Machine kannst du mit **Wähle deine KI** einen neuen Schlüssel einfügen oder mit **Enthaltene KI verwenden** mit einem Tippen wechseln. Sobald der neue Schlüssel einen kurzen Test besteht, startet der erste Blick automatisch.
 
 Bei anderen Limits fragt eine gehostete Machine, die Included AI anbietet, nach Erreichen des Limits einmal nach: „Dein ChatGPT-Limit ist erreicht. Möchtest du mit Included AI weitermachen, bis es zurückgesetzt wird?“ Mit **Enthaltene KI verwenden** kann deine Arbeit sofort weitergehen. Unter **KI** steht außerdem: „Deine Anmeldung funktioniert. Das Limit wird um 16:30 zurückgesetzt.“ Bei einem Limit musst du dich nicht erneut anmelden.
 
@@ -149,4 +159,4 @@ Wenn der KI-Dienst einer Aufgabe überlastet ist oder kurzzeitig nicht antwortet
 
 ## Hauptmodell ändern
 
-Das Hauptmodell wird für alles andere in The Machine verwendet. Auf einer gehosteten Machine änderst du es auf deiner Einrichtungsseite unter „Deine KI“ oder mit **KI wechseln** unter dem Modell. Auf deinem eigenen Computer findest du weitere Informationen unter [ChatGPT](chatgpt.md), [Mistral](mistral.md) und in der [Modellanleitung](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+Das Hauptmodell wird für alles andere in The Machine verwendet. Auf einer gehosteten Machine kannst du mit **KI wechseln** unter dem Modell eine andere KI auswählen. Wähle auf deiner Einrichtungsseite unter „Deine KI“ ein anderes Modell derselben KI aus. Wenn du deinen eigenen Computer verwendest, findest du weitere Informationen unter [ChatGPT](chatgpt.md), [Mistral](mistral.md) und in der [Modellübersicht](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).

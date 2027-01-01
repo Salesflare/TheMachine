@@ -5,7 +5,7 @@ summary: すべてのToDoについてThe Machineとチャットを続け、何�
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 50055776d148da98
+translated: b9ad6f595b8a9b01
 ---
 ## 開く
 
@@ -32,6 +32,8 @@ translated: 50055776d148da98
 - スマートウォッチでも、Androidの[どのアプリからでも会話](mobile-app.md#talk-from-any-app-android)でも、同じチャットを使えます。
 - 以前に**会話**で話した内容は、チャットの上部に表示されます。
 - その間、ほかのページを開いても問題ありません。バーは画面下部に表示されたままで、**チャット**を押すと戻れます。**終了**を押すと音声会話だけが終了し、チャットは残ります。
+
+自分のコンピューターでは、会話にChatGPTのプランを使うことがあります。詳しくは[ChatGPTのプランで会話する](talk-live.md#talk-on-your-chatgpt-plan)をご覧ください。
 
 波形が表示されない場合、Machineではまだ音声を使えません。入力とマイクは、会話の今月分の利用時間を使い切った後も同じように使えます。
 

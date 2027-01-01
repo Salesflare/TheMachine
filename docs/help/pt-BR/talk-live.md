@@ -3,10 +3,10 @@ title: Falar ao vivo
 area: cards
 summary: Converse por voz com a The Machine sobre uma tarefa usando a voz da OpenAI. A conversa acontece no chat da tarefa, e um rascunho só é enviado depois que você confirma.
 covers: talk-live
-code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
+code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 092e0efa9e3678bc
+translated: 61a33d5bf684b70d
 ---
 ## Começar uma conversa
 
@@ -66,7 +66,7 @@ Para enviar um rascunho, diga isso. A The Machine lê o conteúdo em voz alta, i
 - Eventos e issues podem ser confirmados por voz com a voz mais recente. Um evento em um local com fuso horário próprio fica esperando na tela. Os demais são informados no seu horário.
 - Para um evento ou uma issue, ela faz uma pergunta completa: o quê, quando, onde, a observação e quem. Se fizer a pergunta com outras palavras, pergunta mais uma vez. Depois, diz “Aprove este item na tela” e abre o item lá.
 - Diga “envie todos os que estão prontos” e ela menciona todos em uma única pergunta. Um sim envia todos.
-- Depois que você confirma, a Conversa mostra **Desfazer** com uma contagem regressiva. Toque nele ou diga “desfazer” ou “espere”. Ela diz “Cancelado” quando tiver certeza ou avisa que já era tarde demais.
+- Depois de um sim, a Conversa mostra **Desfazer** com uma contagem regressiva. Toque nele ou diga “desfaça”, “espere” ou “não envie, por favor”. Se houver dúvida, ela cancela o envio. Quando tiver certeza, ela diz “Cancelado” ou avisa que já era tarde demais.
 - Se a ligação terminar antes que a Conversa saiba se algo foi enviado, ela avisa. A tarefa mostra o que aconteceu.
 - Depois do envio, a Conversa diz “Enviado.”, e a tarefa mostra **Enviado para** aquela pessoa e o horário. Se o envio falhar, a Conversa explica o motivo. Pergunte “foi enviado?” quando quiser: ela verifica, sem adivinhar.
 
@@ -98,6 +98,15 @@ No seu próprio computador, sua Machine precisa de uma destas opções:
 
 Em **Configurações**, **Geral**, **Entrada por voz**, você vê se a Conversa ao vivo está pronta. Sem a OpenAI, a onda não aparece. Depois de reiniciar ou entrar novamente, ela pode levar um ou dois minutos para voltar. O áudio vai diretamente do navegador para a OpenAI ou, durante os minutos incluídos, para o Microsoft Azure.
 
+## Conversar com seu plano do ChatGPT
+
+Novidade, ainda não disponível em todas as Machines. No seu próprio computador, a conversa por voz em [Chat](main-chat.md#talk-with-it) pode usar seu plano por meio do Codex da OpenAI, sem cobrança por minuto.
+
+1. Toque na onda. Na primeira vez, toque em **Baixar** (cerca de 100 MB).
+2. Toque em **Começar a falar** ou em **Abrir o ChatGPT** se você ainda não tiver entrado no Codex por lá.
+
+Ela fala com a voz Cedar ou Marin e leva alguns segundos a mais para responder do que com uma chave da OpenAI. Quando não houver mais minutos de conversa no plano, ela avisa, e você ainda pode continuar digitando.
+
 ## Quando não funciona
 
 - **O microfone está bloqueado**: permita o acesso ao microfone para este site nas configurações do navegador.
@@ -106,5 +115,6 @@ Em **Configurações**, **Geral**, **Entrada por voz**, você vê se a Conversa 
 - **A conversa ao vivo não conseguiu começar**: confira seu login no ChatGPT ou sua chave da OpenAI e tente novamente.
 - **A conversa demorou demais para começar** ou a IA da sua Machine **não está respondendo**: tente novamente em um minuto.
 - **A conversa terminou sozinha**: o serviço de voz encerrou a ligação, o que às vezes acontece com palavras inofensivas. Normalmente, a Conversa continua depois de um instante, na mesma tarefa, e o rascunho que ela estava lendo fica na tela, aguardando o envio. Se não puder continuar, você ouvirá dois tons curtos, e a Conversa dirá se algo ainda será enviado. Comece outra conversa para continuar.
+- **A conversa pelo Codex não está funcionando no momento**: a OpenAI pode ter mudado alguma coisa. Você ainda pode continuar digitando, e uma atualização da The Machine pode fazer a conversa voltar a funcionar.
 - **A conversa ao vivo perdeu a conexão**: comece outra. O que foi dito continua no chat.
 - Se ela disser que não entendeu o que você falou, confira o microfone ou digite no chat.

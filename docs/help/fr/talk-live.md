@@ -3,10 +3,10 @@ title: Parler en direct
 area: cards
 summary: Une conversation orale avec The Machine au sujet d’une tâche, avec la voix d’OpenAI. Elle se déroule dans le chat de la tâche et n’envoie un brouillon qu’après votre accord.
 covers: talk-live
-code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
+code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 092e0efa9e3678bc
+translated: 61a33d5bf684b70d
 ---
 ## Lancer une conversation
 
@@ -66,7 +66,7 @@ Pour envoyer un brouillon, dites-le. The Machine le lit à voix haute (les desti
 - Les événements et les tickets peuvent être traités à l’oral avec la nouvelle voix. Un événement situé dans un fuseau horaire qui lui est propre doit être traité à l’écran. Tous les autres horaires sont indiqués selon votre fuseau.
 - Pour un événement ou un ticket, elle pose une seule question complète sur quoi, quand, où, la note et les personnes concernées. Si elle reformule la question, elle la pose une deuxième fois. Ensuite, elle dit « Veuillez approuver celui-ci à l’écran » et l’ouvre à l’écran.
 - Dites « envoie tous ceux qui sont prêts » et elle nomme tout le monde dans une seule question. Un oui les envoie tous.
-- Après votre oui, Parler affiche **Annuler** avec un compte à rebours. Touchez l’option ou dites « annule » ou « attends ». Elle indique « Annulé » quand elle en est certaine, ou vous prévient qu’il est trop tard.
+- Après un oui, **Parler** affiche **Annuler** avec un compte à rebours. Touchez le bouton ou dites « annule », « attends » ou « n’envoie pas ». En cas de doute, l’envoi est annulé. Parler vous indique « Annulé » une fois que c’est certain, ou vous prévient qu’il est trop tard.
 - Si l’appel se termine avant que Parler sache si un élément a été envoyé, elle vous le signale. La tâche l’indique.
 - Après l’envoi, Parler dit « Envoyé. » et la tâche indique **Envoyé à** la personne, avec l’heure. En cas d’échec, Parler vous en explique la raison. Demandez « est-ce envoyé ? » à tout moment : elle vérifie au lieu de deviner.
 
@@ -98,6 +98,15 @@ Sur votre propre ordinateur, votre Machine doit disposer de l’un des élément
 
 **Paramètres**, **Général**, **Saisie vocale** indiquent si Parler en direct est prêt. Sans OpenAI, l’onde ne s’affiche pas. Après un redémarrage ou une nouvelle connexion, elle peut mettre une ou deux minutes à réapparaître. Le son passe directement de votre navigateur à OpenAI, ou à Microsoft Azure pour les minutes incluses.
 
+## Parler avec votre forfait ChatGPT
+
+Nouveau, et pas encore disponible sur toutes les Machines. Sur votre propre ordinateur, la voix dans [Chat](main-chat.md#talk-with-it) peut utiliser votre forfait via Codex d’OpenAI, sans frais à la minute.
+
+1. Touchez l’onde. La première fois, appuyez sur **Télécharger** (environ 100 Mo).
+2. Appuyez sur **Commencer à parler**, ou sur **Ouvrir ChatGPT** si vous n’y êtes pas encore connecté à Codex.
+
+La voix est **Cedar** ou Marin, et les réponses prennent quelques secondes de plus qu’avec une clé OpenAI. Quand votre forfait n’a plus de minutes pour parler, Parler vous le signale. Vous pouvez toujours écrire.
+
 ## En cas de problème
 
 - **Le microphone est bloqué** : autorisez l’accès au microphone pour ce site dans les paramètres de votre navigateur.
@@ -106,5 +115,6 @@ Sur votre propre ordinateur, votre Machine doit disposer de l’un des élément
 - **Parler en direct n’a pas pu démarrer** : vérifiez votre connexion ChatGPT ou votre clé OpenAI, puis réessayez.
 - **Parler a mis trop de temps à démarrer** ou l’IA de votre Machine **ne répond pas** : réessayez dans une minute.
 - **Parler s’est arrêté tout seul** : le service vocal a mis fin à l’appel, ce qui arrive parfois quand il détecte certains mots anodins. En général, Parler reprend au bout d’un moment sur la même tâche, et le brouillon qu’elle lisait reste à l’écran, prêt à être envoyé. Si elle ne peut pas reprendre, vous entendez deux bips courts et Parler vous indique si quelque chose a quand même été envoyé. Recommencez pour continuer.
+- **Parler avec Codex ne fonctionne pas pour le moment** : OpenAI a peut-être modifié quelque chose. Vous pouvez toujours écrire. Une mise à jour de The Machine pourrait rétablir cette fonction.
 - **Parler en direct a perdu la connexion** : recommencez. Les paroles prononcées restent dans le chat.
 - Si elle dit qu’elle ne comprend pas vos paroles, vérifiez votre microphone ou écrivez dans le chat.
