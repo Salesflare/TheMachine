@@ -62,7 +62,7 @@ from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
 from machine.sources import browser_history, groups, slack_emoji
-from machine.store import event_counts, message_delivery, open_drafts, own_cards
+from machine.store import event_counts, matters, message_delivery, open_drafts, own_cards
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -1100,6 +1100,7 @@ class ViewsStore(ConversationStore):
             for sid, photos in whatsapp_images.of_cards(db, {'database': str(self.path)}, cards).items():
                 next(c for c in cards if c['id'] == sid)['photos'] = photos  # a WhatsApp photo it came from (machine/sources/whatsapp_images.py)
             routine_asks.annotate(db, cards)  # a routine asked for on it: "Repeats weekly", with a link to it (machine/routines/asked.py)
+            matters.annotate(db, cards)
             calendar_clashes.annotate(db, cards)  # the other side of a calendar clash, for the owner only (machine/meetings/calendar_clashes.py)
             outcomes.result_summaries(cards)  # closed because its result came: it says the result, not the wait (outcomes.py)
             if timely is None:

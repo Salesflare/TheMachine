@@ -881,11 +881,13 @@ are only counted so far: `assistant changes` gives the counts.
 - **What changed** is read from what each source keeps already, with what it was before: a booking that moved or was
   canceled (the mails about it), a calendar event that moved, was canceled or declined ([Earlier readings](#earlier-readings)),
   a promise with another date ([Changes kept](#changes-kept)), and a to-do closed because its plan was overturned.
-- **Left out**: under 30 minutes, over already, done by a step you approved here, and the same change told twice.
+- **Left out**: under 30 minutes when nothing starts or leaves within that time after it, over already, done by a step you approved here, and the same change told twice.
 - **What it touches**: other bookings of the same journey that no longer fit, events at the new time, conversations that
   name the old date where nobody said the new one yet, and open promises and to-dos on the same message, or on the same
   project or people around that date. At most 40 rows. Touching nothing, the change ends there.
-- **One side**: a change is in the area its message or calendar is in, Work or Personal, and only that area is read.
+- **One side**: a change is in the area its message or calendar is in, Work or Personal, and only that area is read for its to-do.
+  When a ride now runs into a plan on the other side, that plan gets a to-do there. Neither that to-do, its look nor anything that
+  goes out says what it runs into. Only the owner's own dashboard does, on the "Clashes with" line.
 - **The look** (`machine/routines/consequence_look.py`, `machine/app/consequences.py`): one run that only reads says per thing what
   it means and what to prepare. Code then keeps only what it can check: a row it found itself or words that are really in a
   message, and no day that nobody gave. Times that collide, or a message that says so, are sure and get a step. Anything else

@@ -40,7 +40,7 @@ def view(db, suggestion_id, rows=None):
 
 def lines(db, suggestion_id):
     """[{'id', 'text', 'step', 'ask', 'state', 'ref'}] of this to-do, in their order."""
-    return [{'id': r['item'], 'text': said.get('text') or '', 'step': said.get('step') or '', 'ask': r['sure'] == 'maybe', 'state': r['state'], 'ref': r['ref']}
+    return [{'id': r['item'], 'text': said.get('text') or '', 'step': said.get('step') or '', 'ask': r['sure'] == 'maybe', 'state': r['state'], 'ref': r['ref'], 'apart': bool(said.get('apart'))}
             for r in sorted(_lines(db, suggestion_id).values(), key=lambda r: r['n']) for said in [json.loads(r['text'] or '{}')]]
 
 
@@ -50,17 +50,34 @@ def of_finding(db, finding):
     return (row['id'] if row['status'] in todo_states.OPEN else None, lines(db, row['id'])) if row else (None, [])
 
 
+def annotate(db, cards):
+    """card['clash'] on a to-do whose plan something on the other side, Work or Personal, ran into: what that is, for the owner's own dashboard, as
+    calendar_clashes.annotate does. Read here and never stored on the to-do, so a Fleet, a handoff or its preparation doesn't see it."""
+    live = {c['id']: c for c in cards if c.get('status') in todo_states.OPEN and c.get('matter')}
+    if not live:
+        return
+    of = {r['id']: r['suggestion_id'] for r in db.execute('SELECT id,suggestion_id FROM findings WHERE suggestion_id IN (SELECT value FROM json_each(?))', (json.dumps(list(live)),))}
+    for kept in json.loads(findings.state(db, 'consequences', 'seen') or '{}').values():
+        sid, now = of.get(kept.get('finding')), kept.get('now')
+        row = sid and now and kept.get('other') and db.execute('SELECT b.rows FROM trip_bookings b JOIN events e ON e.id=b.event_id AND e.deleted=0 WHERE b.event_id=?', (kept['other'],)).fetchone()
+        booked = next((b for b in json.loads(row['rows']) if b.get('start') == now['start']), None) if row else None
+        if booked:
+            title = ' '.join(x for x in (booked.get('number') or booked.get('by'), booked.get('to') and f"({booked['to']})") if x)
+            live[sid]['clash'] = {'title': title, 'start': now['start'], 'end': now['end'] or now['start'], 'side': ''}
+
+
 def brief(db, suggestion_id):
     """What a preparation is told of the lines, '' for any other to-do."""
     here = [x for x in lines(db, suggestion_id) if x['state'] == 'waiting' or x['state'] == 'open' and not x['ask']]
     if not here:
         return ''
     told = '\n'.join(f"- part {x['id']}: {prompt_data(x['text'], 140)}" + (f" Prepare: {prompt_data(x['step'], 220)}" if x['step'] else '') for x in here)
+    quiet = '\nSomething else takes that time now, and what stays out of this on purpose: no message, event or body may say what it is or guess at it. Only that the time no longer works.' if any(x['apart'] for x in here) else ''
     return f'''
 One change touches several things, and this to-do has a line for each. Prepare one next action for every line here, with "part" set to the id of its line (up to 8 in all, instead of at most 3):
 {told}
 Each is shown on its own line and approved there by itself. So each message has one recipient, the new time and only what concerns them: never what else changes, and nobody else's name. What has to change in the owner's calendar is a calendar step, a page only the owner can finish is a link. Write in the conversation they have with that person already when there is one. Look up what you need for the step (until when a change is free, what it costs), and never promise a cost for the owner.
-A line you can't prepare stays without a step: save the others, and don't ask about it. Prepare nothing for a line that isn't here: the owner answers those first. The to-do keeps its own title and text, so body is one short sentence.'''
+A line you can't prepare stays without a step: save the others, and don't ask about it. Prepare nothing for a line that isn't here: the owner answers those first. The to-do keeps its own title and text, so body is one short sentence.{quiet}'''
 
 
 def _steps(action):

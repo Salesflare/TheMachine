@@ -8,7 +8,8 @@ was seen. The same booking that changes again is the same to-do with new lines, 
 
 What was seen is one value of finding_state: {a change's key: {'mark' (what it was like then), 'at', 'days' (when it was looked into), 'finding',
 'was' (before all of it),
-'left' ('gate' while the gate or the room for it is still to come), 'tries'}}."""
+'other' and 'now' (the message of the other side and its times,
+for a matter that crosses Work and Personal: only matters.annotate shows it, to the owner), 'left' ('gate' while the gate or the room for it is still to come), 'tries'}}."""
 import datetime as dt
 import hashlib
 import json
@@ -135,7 +136,7 @@ class ConsequencesApp:
             return got
         title, lead, lines = got
         today = timeutil.clock().date().isoformat()
-        kept = {'mark': new, 'days': [*(was.get('days') or []), today][-LOOKS:], 'tries': 0, 'left': None}
+        kept = {**({'other': change['other'], 'now': change['now']} if change.get('apart') else {}), 'mark': new, 'days': [*(was.get('days') or []), today][-LOOKS:], 'tries': 0, 'left': None}
         if sid:
             self._again(change, was['finding'], sid, title, lead, lines)
             self._see(change, **kept)
@@ -151,7 +152,7 @@ class ConsequencesApp:
             db.execute('BEGIN IMMEDIATE')
             made = findings.add(db, FLAG, change['kind'], change['area'], text, self._evidence(db, change, lines), 3, True, matter=change['key'], due=first)
             if made:
-                findings.keep_parts(db, made, self._parts(lines))
+                findings.keep_parts(db, made, self._parts(change, lines))
         if not made:
             self._see(change, **kept)
             return 'rests'
@@ -181,8 +182,8 @@ class ConsequencesApp:
         here = {r[0] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND (side IS NULL OR side=?) AND id IN (SELECT value FROM json_each(?))', (change['area'], json.dumps(ids)))}
         return [i for i in dict.fromkeys(ids) if i in here]
 
-    def _parts(self, lines):
-        return [{'id': x['id'], 'text': {'text': x['text'], 'step': x['step']}, 'sure': 'certain' if x['sure'] else 'maybe', 'event_id': x['event_id'], 'ref': x['ref']} for x in lines]
+    def _parts(self, change, lines):
+        return [{'id': x['id'], 'text': {'text': x['text'], 'step': x['step'], **({'apart': True} if change.get('apart') else {})}, 'sure': 'certain' if x['sure'] else 'maybe', 'event_id': x['event_id'], 'ref': x['ref']} for x in lines]
 
     def _shown(self, change, finding):
         """Through the gate and onto a to-do; what has to wait is taken up with the next turn."""
@@ -193,7 +194,8 @@ class ConsequencesApp:
             return 'gone'
         mine = json.loads(row['text'])['mine']
         if row['state'] == 'found':
-            said = finding_gate.passes(self, finding)
+            # The judges would see only the plan that no longer fits, not what runs into it: that one rests on the times alone
+            said = finding_gate.passes(self, finding) if not change.get('apart') else {'ok': True, 'value': 3}
             if not said['ok']:
                 if said['reason'] not in ('purse', 'waits', 'model', 'moved'):
                     self._see(change, left=None)
@@ -224,7 +226,7 @@ class ConsequencesApp:
         """The same matter changed again: the to-do gets its new words and lines, and what wasn't sent is prepared again."""
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            findings.keep_parts(db, finding, self._parts(lines))
+            findings.keep_parts(db, finding, self._parts(change, lines))
             matters.stale(db, sid)
             if not matters.settle(db, sid, emptied=True):
                 ids = json.loads(db.execute('SELECT event_ids FROM suggestions WHERE id=?', (sid,)).fetchone()[0] or '[]')

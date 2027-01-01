@@ -6,7 +6,7 @@ from unittest import mock
 
 import machine.main as machine_main
 import test_consequences as base
-from machine import steps_apart
+from machine import steps_apart, todo_states
 from machine.routines import consequence_look, consequences, finding_gate
 from machine.store import findings, matters
 from pinned import pinned
@@ -111,6 +111,45 @@ class Step(base.Base):
         self.assertEqual([(x['ask'], x['step']) for x in lines], [(False, 'Ask them.'), (True, '')])
         with self.store.connect() as db:
             self.assertNotIn(lines[1]['id'], matters.brief(db, row['id']))
+
+    def test_what_it_runs_into_on_the_other_side_never_hears_why(self):
+        note = self.mail('2027-02-15T09:00:00+00:00', 'Dinner', 'Shall we say 20:30 on March 8 at Taberna?')
+        self.moved(account='work')
+        self.says({'row': 1, 'event': note, 'quote': '20:30 on March 8', 'says': 'Ines expects you at 20:30 at Taberna.'}, title='Your flight to Lisbon moved')
+        self.assertEqual(self.turn(JUST_AFTER), 'shown')
+        row, (line,) = self.todo()
+        with self.store.connect() as db:
+            brief = matters.brief(db, row['id'])
+            card = {'id': row['id'], 'status': 'pending', 'matter': True}
+            matters.annotate(db, [card])
+        self.assertEqual((self.asked[0][0], line['ask']), ('personal', False))
+        for text in (row['title'], row['body'], brief, self.asked[0][1]):
+            self.assertNotIn('Lisbon', text)
+            self.assertNotIn('617', text)
+        for text in (row['title'], row['body'], brief):
+            self.assertNotRegex(text, '(?i)work side|at work|personal|flight')
+        self.assertIn('may say what it is', brief)
+        self.assertEqual((card['clash']['title'], card['clash']['start']), ('TP 617 (Lisbon)', '2027-03-08T21:30'))  # the owner's own dashboard does
+        self.booked('2027-02-20T15:00:00+00:00', self.flight(), account='work')  # and back to when it was
+        self.assertEqual(self.turn('2027-02-20T15:05:00+00:00'), 'again')
+        self.assertIn(self.todo()[0]['status'], todo_states.CLOSED)
+
+    def test_change_it_on_a_question_prepares_that_line(self):
+        self.moved(HOTEL)
+        note = self.mail('2027-02-15T09:00:00+00:00', 'Dinner', 'Dinner on March 8?')
+        self.says({'event': note, 'quote': 'Dinner on March 8?', 'sure': False, 'says': 'Is dinner with Ines still fine?'}, aside=[1])
+        self.turn(JUST_AFTER)
+        row, (line,) = self.todo()
+        self.ready(row['id'])
+        args = {'suggestion_id': row['id'], 'part': line['id'], 'to': 'waiting'}
+        with pinned(JUST_AFTER):
+            with self.assertRaises(ValueError):
+                self.app.matter_line('matter_line', args, False)  # only the owner's own dashboard
+            self.app.matter_line('matter_line', args, True)
+        row, (line,) = self.todo()
+        self.assertEqual((row['status'], line['state']), ('instructions', 'waiting'))
+        with self.store.connect() as db:
+            self.assertIn(f"part {line['id']}", matters.brief(db, row['id']))
 
     def test_a_sure_thing_the_look_forgot_gets_its_line_from_code_and_one_it_put_aside_does_not(self):
         self.moved(HOTEL)

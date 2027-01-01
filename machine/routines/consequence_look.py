@@ -58,9 +58,17 @@ def told(db, config, change, rows):
             continue
         m = json.loads(e['metadata'] or '{}')
         people = ', '.join(str(a.get('displayName') or a.get('email') or '') for a in m.get('attendees') or () if isinstance(a, dict) and not a.get('self'))[:200]
-        out.append({**r, 'name': r.get('name') or e['title'] or '', 'who': people or mail_senders.header_address(m.get('from')) or str(m.get('chat_name') or ''),
+        out.append({**{k: v for k, v in r.items() if k != 'when'}, 'name': r.get('name') or e['title'] or '', 'who': people or _person(m),
                     'words': _words(e)[:MAIL if r['what'] == 'booking' else TOLD]})
     return {**change, 'words': _words(mine)[:MAIL], 'rows': out}
+
+
+def _person(m):
+    """Who the other one is in a message, by name where it has one."""
+    if m.get('chat_name'):
+        return str(m['chat_name'])
+    name, address = next(iter(mail_senders.addresses(mail_senders.to_people(m) if mail_senders.owner_sent(m) or m.get('from_me') else m.get('from'))), ('', ''))
+    return f'{name} <{address}>' if name else address
 
 
 def _words(event):
@@ -91,6 +99,8 @@ def _later(was, now):
 def heading(change):
     """(title, lead) of the to-do in plain words, out of the booking itself."""
     b, now, was = change['booking'], change['now'], change['was']
+    if change.get('apart'):
+        return i18n.t('Something you planned no longer fits'), i18n.t('Something else takes that time now:')  # who sees the to-do reads nothing of what
     to, name = str(b.get('to') or ''), str(b.get('name') or b.get('by') or '')
     ride = b['type'] in trip_notes.RIDES and to
     if not now:
@@ -111,6 +121,8 @@ def by_code(change, row):
     """A line for something that is sure, without a model: (what it says, what to prepare)."""
     name, arrive = ' '.join(str(row['name']).split())[:60], _hour((change['now'] or {}).get('end'))
     why = row['why']
+    if change.get('apart'):
+        return i18n.t('“{}” no longer fits.', name), 'Ask them for another time.'
     if why == 'late_check_in':
         return (i18n.t('{}: you arrive late now, at {}.', name, arrive) if arrive else i18n.t('{}: you arrive late now.', name)), 'Ask them for a late check-in and how to get in.'
     if why == 'night_unused':
@@ -125,8 +137,10 @@ def by_code(change, row):
         return i18n.t('You no longer have a place to stay on this trip.'), 'Look for a place to stay, with links.'
     if row['what'] == 'event' or why == 'meanwhile':
         return i18n.t('“{}” is at a time you now travel.', name), 'Ask the people of this meeting for another time.'
+    if row['what'] == 'told' and not change['now']:
+        return i18n.t('{} still counts on it.', str(row['who']).split(' <')[0][:60] or name), 'Tell them it is off, where you last talked.'
     if row['what'] == 'told':
-        return i18n.t('{} still has the old time.', str(row['who'])[:60] or name), 'Tell them the new time where you last talked.'
+        return i18n.t('{} still has the old time.', str(row['who']).split(' <')[0][:60] or name), 'Tell them the new time where you last talked.'
     return i18n.t('“{}” still counts on the old time.', name), 'Prepare what the new time changes about it.'
 
 
@@ -145,12 +159,16 @@ This is not the first change of this matter. The to-do has these lines (id | sta
 {had}
 Say each open line again with its id in "line", in words that fit the new times, or leave it out when it no longer matters. A line that is sent stays as it is, but whoever got it now has an old time: add a line for them with that id in "line" that says so ("Hotel Rua still has 23:40").
 ''' if had else ''
-    return f'''A change reached the owner. Work out everything it touches, so each thing can be prepared for them. Today is {today}. Times are on the clock of the place they are in.
-
-The change: {what}
+    source = f'''The change: {what}
 It was: {span(change['was'])}
 It is now: {span(change['now'])}
-The message that says so (event {change['event_id']}): {prompt_data(change['words'], MAIL)}
+The message that says so (event {change['event_id']}): {prompt_data(change['words'], MAIL)}''' if not change.get('apart') else f'''The change: something else now takes the owner's time. What it is stays out of this on purpose.
+It took: {span(change['was'])}
+It now takes: {span(change['now'])}
+Guess in no line and no step what it is: only that the time no longer works.'''
+    return f'''A change reached the owner. Work out everything it touches, so each thing can be prepared for them. Today is {today}. Times are on the clock of the place they are in.
+
+{source}
 
 What plain code found that it touches (row | kind | why | sure or maybe | when | what | who):
 {rows}
@@ -165,7 +183,7 @@ Answer with one line per thing that needs something from the owner, the most at 
 - "line": "" unless it is a line the to-do has already.
 "aside": the rows that need nothing, because it still works, somebody solved it or it is over. Put a row aside rather than guess.
 "more": how many other people are touched who don't fit in {LINES} lines, else 0.
-"title": what changed, at most {TITLE} characters ("Your flight to Lisbon now lands at 23:40"). "lead": one short sentence on how much it moved, ending in "This goes with it:".
+"title": what changed, at most {TITLE} characters ("Your flight to Rome now lands at 23:40"). "lead": one short sentence on how much it moved, ending in "This goes with it:".
 Use only days and facts that are in the messages. Say "you" for the owner. Short sentences, no em dashes. {i18n.prompt_rule()}'''
 
 
@@ -191,7 +209,7 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
     if answer:
         for key, most in (('title', TITLE), ('lead', LEAD)):
             said = _clean(answer.get(key), most)
-            if said and not made_up(said):
+            if said and not made_up(said) and not change.get('apart'):
                 title, lead = (said, lead) if key == 'title' else (title, said)
         covered |= {n for n in answer['aside'] if 0 < n <= len(rows)}
         for x in answer['lines']:

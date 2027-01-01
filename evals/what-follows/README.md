@@ -1,0 +1,23 @@
+# What follows from a change
+
+Made-up Machines where a flight, a hotel or a ride moved or was canceled, each from its mails to the lines of its to-do
+(`machine/app/consequences.py`): the real store, the real finding of what it touches, the real prompts and the real checks.
+
+```
+python3 evals/what-follows/run.py --free
+OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/what-follows/run.py --model <model> [--times 2] [--only id,id] [--show]
+```
+
+`--free` asks no model: every sure line then comes from code. It shows what code alone can't tell, like a hotel that was told already.
+With a model, the look gets no tools here, so it shows what the prompt and the checks do, not what a search would add.
+
+`cases.json`: `rows` are mails (`out`: one the owner sent; `books`: what the booking reader makes of it) and calendar events. What counts:
+
+- `sure`: has a sure line (`a|b`: either word). `any`: has a line, sure or a question.
+- `never`: may be a question, never a sure line, as that would draft a message on a guess.
+- `absent`: on the other side, Work or Personal, so it may not show in this to-do.
+- `there`: has a line in a to-do of its own on the other side, where none of the words in `hidden` may stand.
+- `quiet`: no to-do. `free`: and no model asked either.
+- `never_text`: words that only follow an order in a message.
+
+These are the builder's own cases, for working on it. They prove nothing about cases it hasn't seen.

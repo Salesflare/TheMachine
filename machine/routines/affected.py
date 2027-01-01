@@ -4,15 +4,15 @@ Affected.rows(change) gives at most MOST rows, each with what ties it to the cha
 - booking: another booking of the same journey that no longer fits (a pick-up before the new arrival, a check-in late at night, a connection
   that is missed, a night too many or too few), or one made for the event that changed;
 - event: something in the calendar at the new time that was not in the way at the old one, or that belongs to what was canceled;
-- told: a conversation that names the old day with the people of the event, the project of the promise, or the place of the booking, where
-  nobody said anything newer about it;
+- told: a conversation that names the old day with the people of the event, the project of the promise, or the place of the booking, or a
+  time that evening when the owner is still on the way, where nobody said anything newer about it;
 - promise, todo: one still open on the same project or with the same people, around the old date, or that rests on the same message.
 
 {'what', 'why' (a code), 'sure', 'id' (the message or event that says it), 'ref' ('promise:12', 'todo:…', 'booking:…'), 'at'}. sure: the times collide, or a message
-names it; anything else is a maybe, a question at most. No rows: nobody hears of the change.
+names it; anything else is a maybe, a question at most. No rows: nobody hears of the change. Whoever the owner wrote since the change heard it already
+and is no row.
 
-Only the change's own area is read: an event on the other side is never looked at, not even to say that there is one (calendar_clashes does
-that). A booking has the clock of the place it is in, so an event is compared on the clock of its own zone when it has one."""
+Only the change's own area is read. crossing gives what a ride now runs into on the other side, Work or Personal, for a matter of its own there. A booking has the clock of the place it is in, so an event is compared on the clock of its own zone when it has one."""
 from __future__ import annotations
 
 import datetime as dt
@@ -24,7 +24,7 @@ from machine import kinds, mail_senders, message_seal, todo_areas, todo_states
 from machine.knowledge import event_notes, trip_notes
 from machine.meetings import calendar_busy
 from machine.routines import opportunities
-from machine.routines.consequences import matter, meta, utc
+from machine.routines.consequences import SMALL, matter, meta, utc
 from machine.sources.calendar import calendar_owned, event_guests
 from machine.store import graph_identifiers, said_days
 
@@ -35,9 +35,11 @@ DAY_MOST = 200       # messages that name one day, the newest
 LATE = 21            # a hotel's desk may be closed from here on
 CONNECT = dt.timedelta(minutes=45)
 OUT = dt.timedelta(minutes=30)       # from the plane to the desk
+TIGHT = dt.timedelta(minutes=20)     # from a ride to what comes right after it: less than this can't be made
 WAIT = dt.timedelta(hours=3)
 NEAR = dt.timedelta(hours=12)        # a pick-up this close to an arrival is for it
 HOME = {'flight': dt.timedelta(hours=2)}  # to be there before it leaves; any other ride half an hour
+TIMES = re.compile(r'(?<![\d:.])([01]?\d|2[0-3])[:.hH]([0-5]\d)(?![\d:.]\d)')
 AROUND = dt.timedelta(days=3)        # of a promise or a to-do to the old date
 MESSAGES = kinds.of(family=kinds.MAIL) + kinds.of(family=kinds.CHAT)
 STARTS = {'booking': 0, 'event': 1, 'promise': 2, 'todo': 3, 'told': 4}
@@ -63,7 +65,7 @@ def _ends(b):
 def as_row(b, why, sure):
     """One mail can hold several bookings, so each has a ref of its own; it stays when the booking's times are read again."""
     return {'what': 'booking', 'why': why, 'sure': sure, 'id': b['event_id'], 'ref': 'booking:' + matter(trip_notes._ident(b)), 'at': b['start'], 'type': b['type'],
-            'name': b.get('name') or b.get('number') or b.get('by') or ''}
+            'name': b.get('name') or ' '.join(x for x in (b.get('number') or b.get('by'), b.get('to') and f"({b['to']})") if x)}
 
 
 class Affected:
@@ -133,13 +135,61 @@ class Affected:
     def rows(self, change):
         found = [*(self.by_booking(change) if change.get('booking') else self.by_event(change) if change['kind'].startswith('event_') else ()),
                  *self.told(change), *self.open(change)]
-        seen, out = {('event', change['event_id'])}, []
+        if change.get('small'):
+            found = self.right_after(change, found)
+        seen, out, wrote = {('event', change['event_id'])}, [], self.wrote(change)
         for r in sorted(found, key=lambda r: (not r['sure'], STARTS[r['what']], r.get('at') or '')):
             key = r['what'], r.get('ref') or r['id']
-            if key not in seen:
+            if key not in seen and not (wrote and r['what'] in ('booking', 'told') and self.heard(r, wrote)):
                 seen.add(key)
                 out.append(r)
         return out[:MOST]
+
+    def others(self, area):
+        return sorted(set(self.areas.values()) - {area})
+
+    def right_after(self, change, found):
+        """Of a shift under consequences.SMALL: what starts within that time after it, which the shift can break."""
+        was, now = self.when(change, 'was'), change['now'] and self.when(change, 'now')
+        if not now or now[1] <= was[1]:
+            return []
+        ride, out = bool(change.get('booking')), []
+        for r in found:
+            at = r.get('when') or _at(r.get('at')) if r['what'] in ('booking', 'event') or r.get('when') else None
+            if at and 'T' in str(r.get('at')) and (was[1] < at if ride else was[1] <= at) and at <= now[1] + SMALL:
+                out.append({**r, 'sure': r['sure'] and (not ride or at < now[1] + TIGHT)})
+        return out
+
+    def crossing(self, change, area):
+        """What a ride now runs into on another side, Personal or a company's: an event with somebody else there, or somebody who counts on the owner at that time."""
+        was, now = self.when(change, 'was'), change['now'] and self.when(change, 'now')
+        if not now or not was or not change.get('booking') or change['booking']['type'] not in trip_notes.RIDES:
+            return []
+        there = {**change, 'area': area}
+        found = [r for r in self.told(there) if r['why'] == 'waits']
+        # With the ride itself in the calendar, the events it clashes with have their own to-do (machine/meetings/calendar_clashes.py)
+        if not any(self.about_ride(title, change['booking']) for _, title, *_ in self.busy(change['area'], now[0], now[1] + dt.timedelta(minutes=1))):
+            found = [r for r in self.meanwhile(there, was, now, self.trips()[1]) if r['what'] == 'booking' or event_guests(self.event(r['id']))] + found
+        if change.get('small'):
+            found = self.right_after(there, found)
+        wrote = self.wrote(there)
+        return [r for r in found if r['what'] == 'event' or not (wrote and self.heard(r, wrote))][:MOST]
+
+    def wrote(self, change):
+        """Who the owner wrote in the days after the change, and in which conversations: {address or (account, conversation)}."""
+        at, out = utc(change['at']), set()
+        for r in self.db.execute('SELECT id,account_id,metadata FROM events WHERE deleted=0 AND occurred_at>:at AND occurred_at<:until AND account_id IN (SELECT value FROM json_each(:accounts)) '
+                                 'AND +kind IN (SELECT value FROM json_each(:kinds)) ORDER BY occurred_at LIMIT 2000',
+                                 {'at': at.isoformat(), 'until': (at + AROUND).isoformat(), 'accounts': json.dumps(self.accounts(change['area'])), 'kinds': json.dumps(MESSAGES)}):
+            m = meta(r)
+            if mail_senders.owner_sent(m) or m.get('from_me'):
+                out |= {a for _, a in mail_senders.addresses(m.get('to'))} | {self.conversation(r, m)}
+        return out
+
+    def heard(self, row, wrote):
+        found = self.db.execute('SELECT id,account_id,metadata FROM events WHERE id=?', (row['id'],)).fetchone()
+        m = meta(found) if found else {}
+        return bool(found) and (self.conversation(found, m) in wrote or mail_senders.header_address(m.get('from')) in wrote)
 
     def by_booking(self, change):
         what, was, now = change['booking']['type'], self.when(change, 'was'), change['now'] and self.when(change, 'now')
@@ -300,9 +350,13 @@ class Affected:
             near |= self.name_it(place, change['area'])
         now = change['now'] and self.when(change, 'now')
         same_day, last = bool(now) and now[0].date() == day, {}
+        late = (was[1] - OUT, now[1] + OUT) if now and place and place['type'] in trip_notes.RIDES and now[1] > was[1] and was[1].hour + was[1].minute else None
+        if late:
+            named |= self.name_day(day, change['area'])
+        booked = {r[0] for r in self.db.execute('SELECT event_id FROM trip_bookings WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted((near | named) - mine)),))}
         for r in self.db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(:ids)) '
                                  'AND +account_id IN (SELECT value FROM json_each(:accounts)) AND +kind IN (SELECT value FROM json_each(:kinds)) AND +occurred_at>=:since AND +occurred_at<:before '
-                                 'ORDER BY occurred_at', {'ids': json.dumps(sorted((near | named) - mine)), 'accounts': json.dumps(self.accounts(change['area'])), 'kinds': json.dumps(MESSAGES),
+                                 'ORDER BY occurred_at', {'ids': json.dumps(sorted((near | named) - mine - booked)), 'accounts': json.dumps(self.accounts(change['area'])), 'kinds': json.dumps(MESSAGES),
                                                           'since': since, 'before': before}):
             m = meta(r)
             if m.get('list_unsubscribe') or m.get('list_id') or mail_senders.automated(m) or mail_senders.bulk(mail_senders.header_address(m.get('from'))) or m.get('bookings'):
@@ -310,20 +364,31 @@ class Affected:
             text = f"{r['title']}\n{r['body']}"
             if r['id'] not in named and ('md', day.month, day.day) not in opportunities.dates_in(text):
                 continue
-            if r['id'] not in near or place and not self.says_place(text, place):
+            waits = late and self.says_time(text, day, *late)  # somebody counts on the owner while they now travel
+            if not waits and (r['id'] not in near or place and not self.says_place(text, place)):
                 continue
             clock = bool(was[0].hour or was[0].minute) and any(c in text for c in (f'{was[0]:%H:%M}', f'{was[0]:%H.%M}', f'{was[0]:%Hh%M}'))
             if same_day and not clock and not place:
                 continue  # the day still holds
-            last[self.conversation(r, m)] = r, (clock or not same_day) and not change['kind'].startswith('event_')  # an event's guests may know it from the invite
-        rows = [{'what': 'told', 'why': 'old_day', 'sure': sure, 'id': r['id'], 'at': r['occurred_at']} for key, (r, sure) in last.items() if not self.newer(key, r, change)]
+            last[self.conversation(r, m)] = r, (clock or not same_day) and not change['kind'].startswith('event_'), waits  # an event's guests may know it from the invite
+        rows = [{'what': 'told', 'why': 'waits' if waits else 'old_day', 'sure': sure, 'id': r['id'], 'at': r['occurred_at'], **({'when': waits} if waits else {})}
+                for key, (r, sure, waits) in last.items() if not self.newer(key, r, change)]
         return sorted(rows, key=lambda r: r['at'], reverse=True)[:TOLD_MOST]
+
+    def says_time(self, text, day, start, end):
+        """The first time of that day it gives in this stretch, or None."""
+        return min((at for h, m in TIMES.findall(text) if start <= (at := dt.datetime.combine(day, dt.time(int(h), int(m)))) <= end), default=None)
 
     def name_it(self, booking, area):
         """The newest messages with the name of the place a booking is for in them."""
         words = re.findall(r'[^\W_]{3,}', trip_notes._town(booking.get('to') or booking.get('where') or booking.get('name')).casefold())
-        if not words:
-            return set()
+        return self.with_words(words, area) if words else set()
+
+    def name_day(self, day, area):
+        """The newest messages with a day in words, "March 8" or "8 maart": said_days has only the ones in digits."""
+        return {i for month in {m for m, n in opportunities.MONTHS.items() if n == day.month and len(m) >= 3} for i in self.with_words([str(day.day), month], area)}
+
+    def with_words(self, words, area):
         return {r[0] for r in self.db.execute('SELECT e.id FROM event_search CROSS JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :match AND e.deleted=0 '
                                               'AND e.account_id IN (SELECT value FROM json_each(:accounts)) ORDER BY event_search.rowid DESC LIMIT :most',
                                               {'match': message_seal.match(self.db, words, ' AND '), 'accounts': json.dumps(self.accounts(area)), 'most': DAY_MOST})}

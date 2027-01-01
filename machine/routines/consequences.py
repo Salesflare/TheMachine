@@ -15,11 +15,11 @@ past can be looked at too:
 - a to-do whose plan a newer message overturned: the decision that closed it (Store.plan_changed).
 A fact that no longer holds and a price that went up are not read yet.
 
-Left out, each counted: small (under 30 minutes), over (both moments had passed), ours (a step the owner approved here made it), twin (the same
+Left out, each counted: small (under 30 minutes, with nothing that starts within that time after it), over (both moments had passed), ours (a step the owner approved here made it), twin (the same
 change told twice: the airline's mail and the flight in the calendar, or one meeting on two calendars).
 
 What it touches is machine/routines/affected.py. A change that touches nothing ends there: no model is asked and nobody hears of it. Each
-change stays in the one area its message or calendar is in, and only that area's rows are looked at."""
+change stays in the one area its message or calendar is in. When a ride now runs into something on the other side, that is a matter of its own there (look)."""
 from __future__ import annotations
 
 import collections
@@ -37,7 +37,8 @@ FLAG = 'consequences'
 KINDS = ('booking_moved', 'booking_canceled', 'event_moved', 'event_canceled', 'event_declined', 'promise_moved', 'plan_dropped')
 SPEAK = ('booking_moved', 'booking_canceled')  # what a to-do is made of so far; the others are only counted
 LEFT = ('small', 'over', 'ours', 'twin')
-SMALL = dt.timedelta(minutes=30)
+SMALL = dt.timedelta(minutes=30)  # a shift under this counts only when something starts within this long after it
+LEAST = dt.timedelta(minutes=5)
 TOGETHER = dt.timedelta(days=1)  # what changes more than once within a day is one change, from what it was first to what it is last
 INSTEAD = dt.timedelta(days=3)   # a ride on the same route this close to a canceled one takes its place
 OURS = dt.timedelta(hours=1)     # the calendar says so within this long after the step that did it
@@ -64,6 +65,15 @@ def meta(row):
 def matter(*parts):
     """A change's own key: the same booking, event or promise that changes again is the same matter."""
     return hashlib.sha256('|'.join(map(str, parts)).encode()).hexdigest()[:24]
+
+
+def _differs(a, b):
+    """Whether a booking's times changed at all, a few minutes aside; whether a small shift counts is for what starts right after it (changes)."""
+    for k in ('start', 'end'):
+        was, now = a.get(k) or '', b.get(k) or ''
+        if 'T' in was and 'T' in now and abs(trip_notes._at(now) - trip_notes._at(was)) >= LEAST or _days(was, now):
+            return True
+    return False
 
 
 def _days(was, now):
@@ -132,7 +142,7 @@ def booking_changes(db, since, told=()):
             if at and at >= since and known:
                 if not on and known[1]:
                     off.append((key, step, known[0]))
-                elif on and _days(known[0]['start'], b['start']):
+                elif on and _differs(known[0], b):
                     off = [x for x in off if x[0] != key]
                     mine = matter('booking', key)
                     was = first[key][1] if key in first and mine not in told and at - first[key][0] <= TOGETHER else known[0]
@@ -306,13 +316,18 @@ def changes(db, since, config, zone, told=()):
     from machine.routines import affected
     areas, owner = affected.areas_of(config), affected.owners(config)
     found = [*booking_changes(db, since, told), *event_changes(db, since, lambda m: calendar_owned(m, owner), config), *promise_changes(db, since), *plan_changes(db, since)]
-    kept, left = [], collections.Counter()
+    kept, left, it = [], collections.Counter(), None
     for c in sorted((c for c in found if c['account_id'] in areas), key=lambda c: (not c['kind'].startswith('booking'), areas[c['account_id']] == 'personal', c['at'])):
-        why = 'ours' if c.pop('ours', False) else 'small' if _small(c) else 'over' if _over(c, zone) else 'twin' if _twin(c, kept) else None
+        c['area'], small = areas[c['account_id']], _small(c)
+        why = 'ours' if c.pop('ours', False) else 'over' if _over(c, zone) else 'twin' if _twin(c, kept) else None
+        if not why and small:
+            c['small'], it = True, it or affected.Affected(db, config, zone)
+        if why != 'ours' and small and (why or not (it.rows(c) or any(it.crossing(c, area) for area in it.others(c['area'])))):
+            why = 'small'
         if why:
             left[c['kind'], why] += 1
         else:
-            kept.append({**c, 'area': areas[c['account_id']]})
+            kept.append(c)
     return sorted(kept, key=lambda c: c['at']), left
 
 
@@ -330,6 +345,17 @@ def look(db, config, since, zone, told):
         given = (rows or c['key'] in told) and consequence_look.told(db, config, c, rows)
         if given and (given['rows'] or c['key'] in told):
             out.append(given)
+        # What must change on the other side, Work or Personal, is a matter of its own there, which never names this one
+        for area in it.others(c['area']) if c['kind'] in SPEAK else ():
+            key = matter('apart', area, c['key'])
+            over = it.crossing({**c, 'was': told.get(key) or c['was']}, area)
+            if not over and key not in told or not consequence_look.told(db, config, c, ()):
+                continue
+            there = {**{k: c[k] for k in ('kind', 'at', 'was', 'now')}, 'key': key, 'area': area, 'event_id': over[0]['id'] if over else None, 'apart': True, 'booking': {'type': ''},
+                     'other': c['event_id'], 'guests': []}
+            given = consequence_look.told(db, config, there, over) if over else None
+            if given and given['rows'] or key in told:
+                out.append(given or {**there, 'event_id': None, 'words': '', 'rows': []})  # it runs into nothing any more
     return {'changes': out}
 
 

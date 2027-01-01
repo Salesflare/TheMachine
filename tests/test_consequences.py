@@ -80,6 +80,54 @@ class Base(unittest.TestCase):
         self.booked('2027-02-20T09:00:00+00:00', self.flight(start, end), account=account)
 
 
+class Heard(Base):
+    def test_who_the_owner_wrote_since_has_heard_it(self):
+        self.moved({**HOTEL, 'start': '2027-03-08T15:00'})
+        self.assertEqual(self.touched(), {('booking', 'late_check_in', True)})
+        self.mail('2027-02-20T10:00:00+00:00', 'Late arrival', 'I will be there around 00:30.', **{'from': 'sam@home.example', 'to': 'noreply@air.example', 'labels': ['SENT']})
+        self.assertEqual(self.touched(), set())
+
+    def test_somebody_who_waits_at_a_time_they_still_travel_is_a_maybe(self):
+        self.mail('2027-02-15T09:00:00+00:00', 'Dinner', 'Shall we say 20:30 on March 8?')
+        self.mail('2027-02-15T09:00:00+00:00', 'Windows', 'We clean your windows on March 8 at 11:00.')
+        self.moved()
+        self.assertEqual(self.touched(), {('told', 'waits', False)})
+
+    def test_the_mails_of_the_bookings_are_nobody_who_was_told(self):
+        self.booked('2027-01-10T09:00:00+00:00', self.flight())
+        event = self.mail('2027-01-11T09:00:00+00:00', 'Your stay in Lisbon', 'March 8, arrival 17:30')
+        with self.store.connect() as db:
+            trip_notes.keep(db, event, 'home', '2027-01-11T09:00:00+00:00', [HOTEL])
+        self.booked('2027-02-20T09:00:00+00:00', self.flight('2027-03-09T17:30', '2027-03-09T19:40'))
+        self.assertNotIn('told', {what for what, _, _ in self.touched()})
+
+
+class Crossing(Base):
+    def over(self):
+        change = self.changed()[0]
+        with self.store.connect() as db:
+            it = affected.Affected(db, CONFIG, TZ)
+            return {(r['what'], r['why']) for r in it.rows(change)}, {(r['what'], r['why'], r['sure']) for r in it.crossing(change, 'personal')}
+
+    def test_a_work_flight_that_runs_into_a_dinner_at_home_is_a_matter_there(self):
+        self.mail('2027-02-15T09:00:00+00:00', 'Dinner', 'Shall we say 20:30 on March 8?')
+        self.event('2027-02-01T09:00:00+00:00', 'padel', '2027-03-08T21:45:00+01:00', '2027-03-08T22:45:00+01:00', attendees=[{'email': 'sam@home.example', 'self': True}, {'email': 'bo@sea.example'}])
+        self.event('2027-02-01T09:00:00+00:00', 'my own hour', '2027-03-08T22:00:00+01:00', '2027-03-08T23:00:00+01:00')
+        self.moved(account='work')
+        self.assertEqual(self.over(), (set(), {('told', 'waits', False), ('event', 'meanwhile', True)}))
+
+    def test_a_short_delay_counts_when_it_breaks_what_comes_right_after(self):
+        train = {'type': 'train', 'code': 'T1', 'number': 'IC 5', 'from': 'Lisbon', 'to': 'Porto', 'start': '2027-03-08T20:10', 'end': '2027-03-08T23:10'}
+        self.moved(train, start='2027-03-08T17:50', end='2027-03-08T20:00')
+        self.assertEqual(self.touched(), {('booking', 'missed_connection', True)})
+
+    def test_a_short_delay_with_nothing_right_after_is_no_news(self):
+        self.moved({**HOTEL, 'start': '2027-03-08T15:00'}, start='2027-03-08T19:10', end='2027-03-08T21:10')
+        self.booked('2027-02-21T12:00:00+00:00', self.flight('2027-03-08T19:20', '2027-03-08T21:20'))
+        found = self.changed('2027-02-21T00:00:00+00:00')
+        self.assertEqual((found, self.left['booking_moved', 'small']), ([], 1))
+
+
 class Changes(Base):
     def test_a_flight_that_moves_twice_is_one_matter(self):
         self.booked('2027-01-10T09:00:00+00:00', self.flight())
@@ -228,7 +276,7 @@ class Touched(Base):
         knows = self.mail('2027-01-13T09:00:00+00:00', 'Lisbon', 'We meet in Lisbon on 8 March', thread_id='tk')
         self.mail('2027-02-21T09:00:00+00:00', 'Lisbon', 'It is 9 March now', thread_id='tk')
         self.booked('2027-02-20T09:00:00+00:00', self.flight('2027-03-09T07:30', '2027-03-09T09:40'))
-        self.assertEqual(self.touched(), {('told', 'old_day', True)})
+        self.assertEqual(self.touched(), {('told', 'waits', True)})
         self.assertEqual([r['id'] for r in self.rows], [told])
         self.assertNotIn(knows, [r['id'] for r in self.rows])
 
