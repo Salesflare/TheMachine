@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 61a33d5bf684b70d
+translated: 6d2cd19ea90429af
 ---
 ## Inicia una conversación
 
@@ -100,7 +100,7 @@ Si usas tu propio ordenador, tu Machine necesita una de estas opciones:
 
 ## Habla con tu plan de ChatGPT
 
-Es una función nueva y aún no está disponible en todas las Machine. En tu propio ordenador, la voz de [Chat](main-chat.md#talk-with-it) puede funcionar con tu plan a través de Codex de OpenAI, sin pagar por minuto.
+En tu propio ordenador, la voz de [Chat](main-chat.md#talk-with-it) puede funcionar con tu plan de ChatGPT de pago a través de Codex de OpenAI, sin pagar por minuto.
 
 1. Toca la onda. La primera vez, pulsa **Descargar** (unos 100 MB).
 2. Pulsa **Empezar a hablar** o **Abrir ChatGPT** si aún no has iniciado sesión en Codex.
@@ -115,6 +115,7 @@ Usa la voz **Cedar** o Marin y tarda unos segundos más en responder que con una
 - **La conversación en directo no pudo empezar**: comprueba que has iniciado sesión en ChatGPT o que la clave de OpenAI es correcta, e inténtalo de nuevo.
 - **La conversación ha tardado demasiado en iniciarse** o la IA de tu Machine **no responde**: inténtalo de nuevo dentro de un minuto.
 - **La conversación terminó por sí sola**: el servicio de voz terminó la llamada. A veces lo hace al oír palabras inofensivas. Normalmente, Hablar se reanuda al cabo de un momento en la misma tarea, y el borrador que estaba leyendo queda en pantalla, listo para enviarlo. Si no puede continuar, oirás dos tonos cortos y Hablar te dirá si se ha enviado algo. Vuelve a empezar para continuar.
+- **Hablar requiere un plan de ChatGPT de pago**: OpenAI no ofrece esta voz en el plan gratis. Puedes seguir escribiendo.
 - **Hablar con Codex no funciona ahora mismo**: puede que OpenAI haya cambiado algo. Puedes seguir escribiendo. Una actualización de The Machine podría hacer que vuelva a funcionar.
 - **La conversación en directo perdió la conexión**: vuelve a empezar. Lo que se ha dicho permanece en el chat.
 - Si te dice que no entiende lo que dices, comprueba el micrófono o escribe en el chat.

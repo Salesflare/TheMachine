@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 61a33d5bf684b70d
+translated: 6d2cd19ea90429af
 ---
 ## Gespräch starten
 
@@ -100,7 +100,7 @@ Unter **Einstellungen**, **Allgemein** und **Spracheingabe** siehst du, ob Live 
 
 ## Sprechen mit deinem ChatGPT-Abo
 
-Neu und noch nicht auf jeder Machine verfügbar. Auf deinem eigenen Computer kann die Sprachfunktion in [Chat](main-chat.md#talk-with-it) über OpenAI Codex mit deinem Abo laufen, ohne Kosten pro Minute.
+Auf deinem eigenen Computer kann die Stimme in [Chat](main-chat.md#talk-with-it) mit deinem kostenpflichtigen ChatGPT-Abo über Codex von OpenAI laufen, ohne Gebühren pro Minute.
 
 1. Tippe auf die Welle. Beim ersten Mal tippe auf **Herunterladen** (etwa 100 MB).
 2. Tippe auf **Sprachchat starten** oder auf **ChatGPT öffnen**, falls du dort noch nicht bei Codex angemeldet bist.
@@ -115,6 +115,7 @@ Sie spricht mit **Cedar** oder Marin und braucht für eine Antwort ein paar Seku
 - **Live sprechen konnte nicht gestartet werden**: Prüfe deine ChatGPT-Anmeldung oder deinen OpenAI-Schlüssel und versuche es noch einmal.
 - **Der Start von Sprechen hat zu lange gedauert** oder die KI auf deiner Machine **antwortet nicht**: Versuche es in einer Minute noch einmal.
 - **Sprechen wurde von selbst beendet**: Der Sprachdienst hat den Anruf beendet. Das passiert manchmal bei harmlosen Wörtern. Meistens läuft Sprechen nach einem Moment bei derselben Aufgabe weiter. Ein Entwurf, den The Machine gerade vorgelesen hat, wartet auf dem Bildschirm darauf, gesendet zu werden. Wenn es nicht weitergehen kann, hörst du zwei kurze Töne. Sprechen sagt dir, ob noch etwas gesendet wird. Starte erneut, um weiterzumachen.
+- **Sprechen erfordert ein kostenpflichtiges ChatGPT-Abo**: OpenAI bietet diese Stimme nicht im kostenlosen Abo an. Tippen funktioniert weiterhin.
 - **Sprachchat über Codex funktioniert gerade nicht**: Möglicherweise hat OpenAI etwas geändert. Tippen funktioniert weiterhin. Ein Update von The Machine kann die Funktion wiederherstellen.
 - **Live sprechen hat die Verbindung verloren**: Starte erneut. Das Gesagte bleibt im Chat.
 - The Machine sagt, dass sie dich nicht versteht: Prüfe dein Mikrofon oder schreib im Chat.

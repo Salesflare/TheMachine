@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 61a33d5bf684b70d
+translated: 6d2cd19ea90429af
 ---
 ## Avvia una conversazione
 
@@ -100,7 +100,7 @@ In **Impostazioni**, **Generale**, **Input vocale** puoi vedere se Parla dal viv
 
 ## Parla con il tuo piano ChatGPT
 
-Novità, non ancora disponibile su tutte le Machine. Sul tuo computer, la voce in [Chat](main-chat.md#talk-with-it) può usare il piano che hai tramite Codex di OpenAI, senza costi al minuto.
+Sul tuo computer, la voce in [Chat](main-chat.md#talk-with-it) può usare il tuo piano ChatGPT a pagamento tramite Codex di OpenAI, senza costi al minuto.
 
 1. Tocca l’onda. La prima volta, premi **Scarica** (circa 100 MB).
 2. Premi **Inizia a parlare** oppure **Apri ChatGPT** se non hai ancora effettuato l’accesso a Codex.
@@ -115,6 +115,7 @@ Parla con la voce **Cedar** o Marin e impiega qualche secondo in più a risponde
 - **Impossibile avviare Parla dal vivo**: controlla l’accesso a ChatGPT o la chiave OpenAI, poi riprova.
 - **L’avvio di Parla ha richiesto troppo tempo** oppure l’IA sulla tua Machine **non risponde**: riprova tra un minuto.
 - **Parla si è interrotta da sola**: il servizio vocale ha terminato la chiamata. A volte succede con parole innocue. Di solito Parla riprende dopo un momento dalla stessa attività e la bozza che stava leggendo resta sullo schermo, pronta per l’invio. Se non può continuare, senti due brevi note e Parla ti dice se è stato inviato qualcosa. Riavvia Parla per continuare.
+- **Per parlare serve un piano ChatGPT a pagamento**: OpenAI non offre questa voce con il piano gratuito. Puoi continuare a scrivere.
 - **Al momento non è possibile parlare tramite Codex**: OpenAI potrebbe aver cambiato qualcosa. Puoi continuare a scrivere. Un aggiornamento di The Machine potrebbe ripristinare la funzione.
 - **Parla dal vivo ha perso la connessione**: riavvialo. Quello che è stato detto resta nella chat.
 - Se dice che non riesce a capire le tue parole, controlla il microfono oppure scrivi nella chat.
