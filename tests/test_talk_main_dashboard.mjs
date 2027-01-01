@@ -262,6 +262,7 @@ try{
   assert.equal(machine.ok,true);
   assert.equal(actions.filter(a=>a.action==='card_new').at(-1).args.text,'Which Italian place near the office is open Friday night?');
   await until(()=>voiced.length===1);assert.deepEqual(voiced[0],{sid:M,text:'Which Italian place near the office is open Friday night?'});
+  await page.waitForFunction(id=>talk.about===id,M);assert.equal(await page.evaluate(()=>talk.sid),A,'the pill shows the work on the new one; what they say next is still about the open one');
   assert.equal(relayed.length,relayedBefore,'nothing handed to the to-do in focus');
   await page.waitForFunction(n=>window.__dc.sent.filter(x=>x.type==='conversation.item.create'&&x.item?.type==='message').length>n,toldNow,{timeout:8000});
   assert.equal((await told()).at(-1),'Done: "Trattoria Roma is open Friday until eleven."');
@@ -284,7 +285,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#talk-view .talk-about h3')?.textContent==='Order the new desk chair');
   await call('t10','todo_action',{action:'reopen'});assert.deepEqual([decided().suggestion_id,decided().choice],[X,'reopen']);
   assert.equal(actions.filter(a=>a.action==='confirm_action').length,0,'never a send');
-  await call('t11','open_todo',{id:A});
+  await call('t11','open_todo',{id:A});assert.equal(await page.evaluate(()=>talk.about),'','on to another to-do: no longer shown');
 
   // The to-do's own chat has what was said, decided and sent about it (Open the chat on the card); Back returns to Talk
   await tap('#talk-view .talk-about a[href^="#chat="]');
