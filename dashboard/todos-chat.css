@@ -226,7 +226,7 @@ body.m-chat #fixed-notice,body.m-chat #banners:not(:has(>#limit-banner:not([hidd
 /* The chat's Stop (while a reply runs) and the files added to the next message: attach, paste or drop */
 .chat-stop{background:var(--text);color:var(--bg)}.chat-stop svg{width:13px;height:13px}.chat-stop:disabled{opacity:.5}
 .chat-attach{display:grid;place-items:center;flex:none;align-self:flex-end;width:34px;height:34px;min-height:0;margin:0 0 0 2px;padding:0;border:0;border-radius:50%;background:none;color:var(--chat-quiet);box-shadow:none;cursor:pointer}
-.chat-attach:hover{color:var(--text);background:color-mix(in srgb,var(--text) 7%,transparent)}.chat-attach svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chat-attach:is(:hover,:active){color:var(--text);background:color-mix(in srgb,var(--text) 7%,transparent)}.chat-attach svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .chat-compose .chat-box textarea{padding-left:4px}
 /* Voice input: the mic next to Send. While it records, writes or gets ready, a bar over the box: Cancel, what is
    happening (the clock and the level while it listens) and Done. */
