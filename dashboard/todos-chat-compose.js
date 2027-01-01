@@ -216,7 +216,7 @@ $('#suggestions').addEventListener('click',async e=>{if(!chatId)return;
   else{const picker=document.createElement('input');picker.type='file';picker.accept=CHAT_ACCEPT;
    picker.onchange=()=>{if(picker.files.length)update(picker.files[0])};picker.click()}
   return}
- if(e.target.closest('[data-chat-attach]')){e.stopPropagation();$('#chat-file')?.click();return}
+ const clip=e.target.closest('[data-chat-attach]');if(clip){e.stopPropagation();attachOpen(clip,$('#chat-file'),chatAddFiles,()=>chatPending.length);return}
  const rm=e.target.closest('[data-att-remove]');if(rm){e.stopPropagation();const f=chatPending.find(x=>x.key===rm.dataset.attRemove);chatPending=chatPending.filter(x=>x!==f);
   if(f?.id)sharePost('chat_file_remove',{suggestion_id:f.sid,id:f.id}).catch(()=>{});chatFileError('');chatTray();input?.focus();return}
  if(b?.hasAttribute('data-chat-stop')){e.stopPropagation();const s=chatOpen();if(!s)return;b.disabled=true;

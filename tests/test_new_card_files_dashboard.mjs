@@ -6,7 +6,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 import {waitForAction} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Files on a new to-do (New to-do, machine/chat_files.py): the paperclip (on a phone the file picker, with the camera), a pasted
+// Files on a new to-do (New to-do, machine/chat_files.py): the paperclip (on a phone a +, with Files in its menu), a pasted
 // screenshot or a drop on the form adds them. Each uploads at once under the form's draft key (chat_upload with draft,
 // X-Upload: chat-file) and waits in a tray with a remove button; too big or unknown files say so before anything
 // uploads, and a refused upload says why. Adding the to-do sends the draft key and the file ids with card_new; closing
@@ -62,22 +62,10 @@ try{
    ['Scan_20261112.pdf','application/pdf'],['Whiteboard.png','image/png'],['Photo of the venue.jpg','image/jpeg'],['Quote 2026.pdf','application/pdf']]
    .map(([name,type])=>fileLabel({name,type}))),
    ['Photo','Photo','Photo','Photo','Photo','Photo','Photo','Photo','Photo','PDF','Whiteboard.png','Photo of the venue.jpg','Quote 2026.pdf']);
-  // The paperclip opens the file picker (on a phone: files, photos or the camera); every type the chat takes
+  // The paperclip opens the file picker; every type the chat takes
   assert.ok(await page.locator('#nc-attach').isVisible());
   assert.equal(await page.locator('#nc-file').getAttribute('accept'),await page.evaluate(()=>CHAT_ACCEPT));
-  // On a touch screen a camera beside it takes a photo with the back camera; a computer shows only the paperclip
-  assert.equal(await page.locator('#nc-camera').isVisible(),phone);
-  assert.equal(await page.locator('#nc-camera-file').getAttribute('accept'),'image/*');
-  assert.equal(await page.locator('#nc-camera-file').getAttribute('capture'),'environment');
-  // both read in one frame: on a phone the sheet is still sliding up (nc-up), so two reads apart can land frames apart
-  if(phone){const [box,clip]=await page.evaluate(()=>['#nc-camera','#nc-attach'].map(s=>document.querySelector(s).getBoundingClientRect().toJSON()));
-   assert.ok(Math.abs(box.y-clip.y)<2&&box.x>clip.x&&box.x-clip.x<60,`the camera sits next to the paperclip: camera ${box.x},${box.y}, paperclip ${clip.x},${clip.y}`);
-   const cam=page.waitForEvent('filechooser');await page.locator('#nc-camera').click();const shotFile=await cam;
-   assert.ok(!shotFile.isMultiple());await shotFile.setFiles([fileOf('image.jpg','image/jpeg',PNG)]);
-   await page.locator('#nc-tray .chat-att:not(.up)').first().waitFor();assert.equal(ups().at(-1).args.name,'image.jpg');
-   await shot('new-camera');await page.locator('#nc-tray [data-nc-remove]').first().click();
-   await waitForAction(actions,'chat_file_remove');actions.length=0;uploaded={}}
-  const chooser=page.waitForEvent('filechooser');await page.locator('#nc-attach').click();
+  const chooser=page.waitForEvent('filechooser');await page.locator('#nc-attach').click();if(phone)await page.locator('#attach-menu [data-at=files]').click();  // test_attach_camera_dashboard.mjs: the rest of that menu
   await (await chooser).setFiles([fileOf('Whiteboard.png','image/png',PNG),fileOf('Quote.pdf','application/pdf',Buffer.from('%PDF-1.4\n'+'x'.repeat(30000)))]);
   await page.locator('#nc-tray .chat-att:not(.up)').nth(1).waitFor();
   const draft=ups()[0].args.draft;assert.match(draft,/^[0-9a-f]{16}$/);
