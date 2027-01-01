@@ -320,7 +320,6 @@ LOOK_BACK = 3  # findings.OPEN_MOST
 def load_look_back(store, config, base):
     """Older conversations, found, checked and shown by the app's own code: older() has what a model would say."""
     from load import insert_events
-    from machine.graph import core as graph
     from machine.main import App
     from machine.routines import finding_gate, look_further
     from machine.store import findings
@@ -340,7 +339,6 @@ def load_look_back(store, config, base):
                                  'metadata': {'chat_name': m['who'], 'from': 'Alex Morgan' if sender else m['who'], 'from_me': bool(sender), 'conversation_id': 'li-older-' + m['key'],
                                               'source_url': 'https://linkedin.example/messaging/' + m['key']}})
             matters[m['key']] = insert_events(db, rows, base)
-        graph.build(db, config, base.isoformat())
         for m in older(base)[:LOOK_BACK]:
             rows = [(db.execute('SELECT * FROM events WHERE id=?', (i,)).fetchone(), {}) for i in matters[m['key']].values()]
             quoted = next(e['id'] for e, _ in rows if m['quote'] in e['body'])
