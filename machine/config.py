@@ -89,6 +89,9 @@ BRAND_ASSETS = {
     '/brand/mood-did.webp': ROOT / 'brand/mood-did.webp',  # on it, done and thumbs up, from the owner's sticker pack
     '/brand/robot-eyes.webp': ROOT / 'brand/robot-eyes.webp',  # his empty screen and the parts of his face (robot-eyes.js)
     '/brand/robot-small.webp': ROOT / 'brand/robot-small.webp',  # him on a to-do and in a chat
+    '/brand/robot-listen.webp': ROOT / 'brand/robot-listen.webp',  # as mood-listen, mood-needs and mood-s, with his own curved eyes
+    '/brand/robot-needs.webp': ROOT / 'brand/robot-needs.webp',
+    '/brand/robot-ways.webp': ROOT / 'brand/robot-ways.webp',
     '/brand/robot-did.webp': ROOT / 'brand/robot-did.webp',  # the wrench, the check and the thumb up, and the jump into them
     '/brand/robot-hand.webp': ROOT / 'brand/robot-hand.webp',  # his hand up
     '/brand/party.webp': ROOT / 'brand/party.webp',

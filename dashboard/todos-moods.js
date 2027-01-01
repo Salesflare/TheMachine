@@ -66,7 +66,7 @@ const moodEyes=c=>{mood.eyes?.stop();mood.eyes=c&&state.robot_alive?robotEyes(c)
 const moodGo=()=>{if(!mood.timer)moodTick()};
 function moodTalk(){const chat=state.main_chat,sec=$(chat?'#main-chat':'#talk-view');if(!sec?.firstElementChild)return;const v=talk,box=sec.querySelector('.mood-talk');
  if(!state.robot_moods||sec.hidden||!v?.main||!chat&&v.state!=='live'){box?.remove();moodEyes(null);mood.box=null;return}
- if(!lazyIn('talk')|!moodPic('mood-ways')|!moodPic('mood-listen')|!moodPic('mood-speak'))return;for(const n in MOODS)if(/work|did/.test(MOODS[n][2]))moodPic(MOODS[n][2]);moodEnds(v);
+ if(!lazyIn('talk')|!moodPic('mood-ways')|!moodPic(state.robot_alive?'robot-listen':'mood-listen')|!moodPic('mood-speak'))return;for(const n in MOODS)if(/work|did/.test(MOODS[n][2]))moodPic(MOODS[n][2]);moodEnds(v);
  if(!box||box!==mood.box){const log=sec.querySelector('.chat-log'),end=talkAtEnd(log);box?.remove();const b=mood.box=document.createElement('div');b.className='mood-talk';
   setHTML(b,html`<canvas class="mood-robot ${state.robot_alive?'alive':''}" width="${state.robot_alive?320:240}" height="${state.robot_alive?268:228}" aria-hidden="true"></canvas>`);log.after(b);talkStepPaint();if(end)log.scrollTop=log.scrollHeight;
   Object.assign(mood,{at:'calm',deep:0,calm:0,seen:false});const c=b.firstElementChild;moodEyes(c);b.onclick=mood.eyes&&(e=>{const r=c.getBoundingClientRect();if(e.target===b&&e.clientX>r.left&&e.clientX<r.right)mood.eyes?.tap()});if(!mood.eyes)moodDraw();moodIO.disconnect();moodIO.observe(b.firstElementChild)}

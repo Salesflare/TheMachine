@@ -61,7 +61,7 @@ try{
    clearTimeout(mood.timer);mood.timer=1;for(const p of ['listen','read','done','calm']){const t0=Date.now();while(!mood.eyes.pose(p)&&Date.now()-t0<3000)await new Promise(r=>setTimeout(r,20));await new Promise(r=>setTimeout(r,1100))}
    seen.disconnect();delete x.clearRect;delete x.drawImage;delete c.animate;talk.pose=null;mood.timer=0;moodGo();return out});
   assert.deepEqual([went.most,went.faded],[1,false],'one whole picture at a time');assert.ok(went.dips>=3,'a dip on the way');
-  const pictures=went.names.filter((x,i)=>!/^mood-listen([4-9]|1\d)$/.test(x)).join(' ');assert.ok(pictures.includes('mood-listen2 mood-listen1 mood-listen0 mood-ways0 mood-ways6 mood-ways7 mood-ways8 work-read0'),'by its own pictures, through calm: '+pictures);assert.match(pictures,/mood-ways0 robot-did1 mood-ways0$/);
+  const pictures=went.names.filter((x,i)=>!/^robot-listen([4-9]|1\d)$/.test(x)).join(' ');assert.ok(pictures.includes('robot-listen2 robot-listen1 robot-listen0 mood-ways0 mood-ways6 mood-ways7 mood-ways8 work-read0'),'by its own pictures, through calm: '+pictures);assert.match(pictures,/mood-ways0 robot-did1 mood-ways0$/);
   // The check comes with a jump: his arm goes up, the original picture takes over at the top and stays until the jump back, and no foot goes through the floor
   assert.deepEqual(went.bodies,['his own',9,10,1,10,9,'his own']);assert.equal(went.cut,0,'no foot cut off');await t.pose('calm');
   // A tap: a blink and a small hop, and no more
