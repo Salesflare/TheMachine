@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 61a33d5bf684b70d
+translated: 6d2cd19ea90429af
 ---
 ## 대화 시작하기
 
@@ -100,7 +100,7 @@ translated: 61a33d5bf684b70d
 
 ## ChatGPT 요금제로 대화하기
 
-새 기능이며 아직 모든 Machine에서 사용할 수 있는 것은 아니에요. 내 컴퓨터에서는 OpenAI의 Codex를 통해 [채팅](main-chat.md#talk-with-it)에서 내 요금제로 대화할 수 있고, 분당 요금은 없어요.
+내 컴퓨터에서는 OpenAI의 Codex를 통해 유료 ChatGPT 요금제의 음성을 [채팅](main-chat.md#talk-with-it)에서 사용할 수 있어요. 분당 요금은 없어요.
 
 1. 파형을 눌러요. 처음 사용할 때는 **다운로드**를 눌러요(약 100MB).
 2. **음성 대화 시작하기**를 눌러요. Codex에 로그인하지 않았다면 **ChatGPT 열기**를 눌러요.
@@ -115,6 +115,7 @@ Cedar 또는 Marin 음성으로 말하고, OpenAI 키를 사용할 때보다 답
 - **실시간 대화를 시작할 수 없어요**: ChatGPT 로그인 또는 OpenAI 키를 확인하고 다시 시도해요.
 - **대화를 시작하는 데 시간이 너무 오래 걸려요** 또는 내 Machine의 AI가 **응답하지 않아요**: 잠시 후 다시 시도해요.
 - **대화가 저절로 종료됐어요**: 음성 서비스에서 통화를 종료했어요. 무해한 단어를 들었을 때도 가끔 종료될 수 있어요. 보통은 잠시 후 같은 할 일에서 대화가 이어지고, 읽어 주던 초안은 전송할 수 있도록 화면에 남아 있어요. 이어서 진행할 수 없으면 짧은 알림음이 두 번 들리고, 대화에서 전송할 내용이 남아 있는지 알려줘요. 다시 시작하면 이어서 진행할 수 있어요.
+- **대화하려면 유료 ChatGPT 요금제가 필요해요**: OpenAI는 무료 요금제에서 이 음성을 제공하지 않아요. 입력은 계속 사용할 수 있어요.
 - **Codex로 대화할 수 없어요**: OpenAI에서 변경 사항이 있었을 수 있어요. 입력은 계속 사용할 수 있고, The Machine을 업데이트하면 다시 사용할 수 있어요.
 - **실시간 대화 연결이 끊겼어요**: 다시 시작해요. 지금까지 한 말은 채팅에 남아 있어요.
 - 말을 알아듣지 못한다고 해요: 마이크를 확인하거나 채팅에 입력해요.

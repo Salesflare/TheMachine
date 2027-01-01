@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 61a33d5bf684b70d
+translated: 6d2cd19ea90429af
 ---
 ## Een gesprek beginnen
 
@@ -100,7 +100,7 @@ Onder **Instellingen**, **Algemeen** en **Spraakinvoer** zie je of Live praten k
 
 ## Praten met je ChatGPT-abonnement
 
-Nieuw en nog niet beschikbaar op elke Machine. Op je eigen computer kan de stem in [Chat](main-chat.md#talk-with-it) draaien op je abonnement, via Codex van OpenAI. Je betaalt dan niet per minuut.
+Op je eigen computer kun je Praten in [Chat](main-chat.md#talk-with-it) gebruiken via Codex van OpenAI met een betaald ChatGPT-abonnement. Je betaalt dan niet per minuut.
 
 1. Tik op de golf. Druk de eerste keer op **Downloaden** (ongeveer 100 MB).
 2. Druk op **Begin met praten**, of op **ChatGPT openen** als je daar nog niet bent ingelogd bij Codex.
@@ -115,6 +115,7 @@ De stem is **Cedar** of Marin. Met deze optie duurt het een paar seconden langer
 - **Live praten kon niet worden gestart**: controleer je ChatGPT-login of OpenAI-sleutel en probeer het opnieuw.
 - **Het duurde te lang om Praten te starten**, of de AI op je Machine **antwoordt niet**: probeer het over een minuut opnieuw.
 - **Praten is vanzelf beëindigd**: de spraakservice heeft het gesprek beëindigd. Dat gebeurt soms bij onschuldige woorden. Meestal gaat Praten na een moment verder bij dezelfde to-do. Een concept dat hij aan het voorlezen was, staat op je scherm klaar om te versturen. Lukt verdergaan niet, dan hoor je twee korte tonen en vertelt Praten of er nog iets wordt verstuurd. Begin opnieuw om verder te gaan.
+- **Voor Praten heb je een betaald ChatGPT-abonnement nodig**: OpenAI biedt deze stem niet aan bij het gratis abonnement. Typen blijft werken.
 - **Praten via Codex werkt nu niet**: OpenAI heeft misschien iets gewijzigd. Typen blijft werken. Een update van The Machine kan ervoor zorgen dat Praten weer werkt.
 - **Live praten heeft de verbinding verloren**: begin opnieuw. Wat je hebt gezegd, blijft in de chat staan.
 - Zegt hij dat hij je woorden niet kan verstaan? Controleer je microfoon of typ in de chat.

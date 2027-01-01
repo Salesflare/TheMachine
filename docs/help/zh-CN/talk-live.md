@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 61a33d5bf684b70d
+translated: 6d2cd19ea90429af
 ---
 ## 开始对话
 
@@ -100,7 +100,7 @@ translated: 61a33d5bf684b70d
 
 ## 使用ChatGPT套餐进行对话
 
-这项新功能目前尚未在所有Machine上提供。在你自己的电脑上，[聊天](main-chat.md#talk-with-it)中的语音对话可以通过OpenAI的Codex使用你的套餐，无需按分钟付费。
+在自己的电脑上，[聊天](main-chat.md#talk-with-it)中的语音可以通过OpenAI的Codex使用你的付费ChatGPT套餐，无需按分钟付费。
 
 1. 点击波形图标。首次使用时，点击**下载**（约100MB）。
 2. 点击**开始说话**。如果还没有在Codex中登录，请点击**打开ChatGPT**。
@@ -115,6 +115,7 @@ translated: 61a33d5bf684b70d
 - **无法启动实时对话**：检查ChatGPT登录状态或OpenAI密钥，然后重试。
 - **实时对话启动时间过长**，或你的Machine上的AI**没有响应**：等一分钟后重试。
 - **语音对话自行结束**：语音服务结束了通话，有时会在听到一些无关紧要的词时这样做。通常，语音对话稍后会在同一待办中继续，正在朗读的草稿会留在屏幕上，等待发送。如果无法继续，你会听到两声短音，语音对话会说明是否还有内容会发出。重新开始即可继续。
+- **语音对话需要付费ChatGPT套餐**：OpenAI的免费套餐不提供此语音功能。仍可输入文字。
 - **暂时无法通过Codex进行语音对话**：OpenAI可能更改了某些设置。输入文字仍可使用，更新The Machine后也可能恢复语音对话。
 - **实时对话连接中断**：重新开始即可。之前说的内容仍保留在聊天中。
 - 如果它说听不清你的话，请检查麦克风，或在聊天中输入内容。

@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 61a33d5bf684b70d
+translated: 6d2cd19ea90429af
 ---
 ## Lancer une conversation
 
@@ -100,7 +100,7 @@ Sur votre propre ordinateur, votre Machine doit disposer de l’un des élément
 
 ## Parler avec votre forfait ChatGPT
 
-Nouveau, et pas encore disponible sur toutes les Machines. Sur votre propre ordinateur, la voix dans [Chat](main-chat.md#talk-with-it) peut utiliser votre forfait via Codex d’OpenAI, sans frais à la minute.
+Sur votre propre ordinateur, vous pouvez utiliser la voix dans [Chat](main-chat.md#talk-with-it) avec votre forfait ChatGPT payant, via Codex d’OpenAI, sans frais à la minute.
 
 1. Touchez l’onde. La première fois, appuyez sur **Télécharger** (environ 100 Mo).
 2. Appuyez sur **Commencer à parler**, ou sur **Ouvrir ChatGPT** si vous n’y êtes pas encore connecté à Codex.
@@ -115,6 +115,7 @@ La voix est **Cedar** ou Marin, et les réponses prennent quelques secondes de p
 - **Parler en direct n’a pas pu démarrer** : vérifiez votre connexion ChatGPT ou votre clé OpenAI, puis réessayez.
 - **Parler a mis trop de temps à démarrer** ou l’IA de votre Machine **ne répond pas** : réessayez dans une minute.
 - **Parler s’est arrêté tout seul** : le service vocal a mis fin à l’appel, ce qui arrive parfois quand il détecte certains mots anodins. En général, Parler reprend au bout d’un moment sur la même tâche, et le brouillon qu’elle lisait reste à l’écran, prêt à être envoyé. Si elle ne peut pas reprendre, vous entendez deux bips courts et Parler vous indique si quelque chose a quand même été envoyé. Recommencez pour continuer.
+- **Parler nécessite un forfait ChatGPT payant** : OpenAI ne propose pas cette voix avec le forfait gratuit. Vous pouvez toujours écrire.
 - **Parler avec Codex ne fonctionne pas pour le moment** : OpenAI a peut-être modifié quelque chose. Vous pouvez toujours écrire. Une mise à jour de The Machine pourrait rétablir cette fonction.
 - **Parler en direct a perdu la connexion** : recommencez. Les paroles prononcées restent dans le chat.
 - Si elle dit qu’elle ne comprend pas vos paroles, vérifiez votre microphone ou écrivez dans le chat.
