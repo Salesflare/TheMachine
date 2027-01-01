@@ -12,6 +12,5 @@ const todoUndoMs=15000;
 const todoLeaves=a=>['complete','reject','snooze','send'].includes(a);
 const todoSaid=(a,status)=>a==='complete'||a==='reject'?t(a==='complete'||status==='completed'?'Marked done':'Marked not needed'):
  t(({accept:'I’ll prepare it.',other:'Changes saved.',undo:'Reopened.',reopen:'Reopened.'})[a]||'Saved.');
-const todoSnoozed=(when,tomorrow)=>when?t(tomorrow?'Snoozed until tomorrow {}.':'Snoozed until {}.',when):t('Snoozed.');
 const todoSendPhase=s=>s?.snooze_status==='send_unconfirmed'?'unconfirmed':s?.snooze_status==='confirming'?'checking':s?.retry_ok?'failed':
  ({queued:'sending',uncertain:'checking',done:'sent',blocked:'failed',undone:'cancelled'})[s?.status]||s?.status;

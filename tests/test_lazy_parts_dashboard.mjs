@@ -276,6 +276,21 @@ try{
    assert.ok(!await p.evaluate(()=>lazyIn('graph')));
    await context.close()}
   state.suggestions=was;delete state.follow_up_progress;release();hold=null;holdOnly=null}
+ // What a press on a to-do opens comes at the page's first touch, wherever that is; Read result pressed while it's still on
+ // its way opens once it's in
+ {const was=state.suggestions;state.suggestions=[{id:'5'.repeat(16),title:'Read the plan',body:'The plan is ready.',status:'prepared',scope:'work',event_ids:[1],created_at:new Date().toISOString(),result_files:[{name:'plan.md',path:'plan.md'}]}];
+  let release;hold=new Promise(r=>release=r);holdOnly='lazy-press-';const context=await browser.newContext({viewport:{width:390,height:844}});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const p=await context.newPage();p.on('pageerror',e=>errors.push('press: '+e.message+' '+e.stack));
+  await p.goto(base);const read=p.locator('#suggestions [data-result="read"]').first();await read.waitFor();
+  // (the page asks for its parts in the background too, in its own time: this one is asked for by the touch)
+  await p.evaluate(()=>{lazyAllRun=Promise.resolve()});asked.length=0;
+  await p.locator('#suggestions h3').first().dispatchEvent('pointerdown');
+  for(const until=Date.now()+5000;!asked.some(n=>n.startsWith('lazy-press-'));){assert.ok(Date.now()<until,'the first touch asks for it');await new Promise(r=>setTimeout(r,25))}
+  await read.click();assert.equal(await p.locator('#result-dialog[open]').count(),0);
+  release();hold=null;holdOnly=null;await p.locator('#result-dialog[open] #result-title',{hasText:'Read the plan'}).waitFor();
+  assert.equal(asked.filter(n=>n.startsWith('lazy-press-')).length,1,'asked for once');
+  state.suggestions=was;await context.close()}
  // A link straight to someone in the Graph, its part held back: the Graph opens on them, and draws them once the part is in
  {let release;hold=new Promise(r=>release=r);asked.length=0;const context=await browser.newContext({viewport:{width:1440,height:900}});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());

@@ -40,6 +40,9 @@ KINDS = ('js', 'css', 'html')
 # The page fetches them in this order: what a tap on To-dos opens comes first (New to-do, Search, Send, a sign-in).
 LAZY = {
     'newtodo': ('new-todo-dialog.js', 'shell-speed.js'),  # shell-speed.js: first in line, so it runs soon after the page is quiet
+    # what a press on a to-do or a model picker opens: Read result, the project and area pickers, the model menu. One group:
+    # asked for at the page's first touch (shell-core.js), so it's in before the press that needs it
+    'press': ('settings-model-menu.js', 'todos-card-picks.js', 'todos-result.js'),
     'touch': ('shell-touch.css', 'shell-touch.js'),  # 44px to press on a touch screen; early, so it's in before a chat opens; and the mascot's blink and small moves
     'attach': ('shell-attach.css', 'shell-attach.js'),  # the menu of the + left of a message box on a phone or tablet, and the camera inside the app
     'stickers': ('main-chat-stickers.css', 'main-chat-stickers.js'),  # the robot's stickers behind the + in Chat (chat_sticker_pick), opened from 'attach'
@@ -156,7 +159,8 @@ LAZY = {
     'pageblocks': ('pages-blocks.css', 'pages-blocks.js'),  # what is on a page, charts too
     'pagechange': ('pages-change.css', 'pages-change.js'),  # a page changed, by saying it or by hand
     'graph': ('graph-pages.css', 'graph-crm.css', 'graph-notes.css', 'graph-lists.js', 'graph-boards.js',
-              'graph-followups-settings.js', 'graph-record.js', 'graph-tabs.js', 'graph-crm.js', 'graph-describe.js', 'graph-notes.js'),
+              'graph-followups-settings.js', 'graph-record.js', 'graph-tabs.js', 'graph-crm.js', 'graph-describe.js', 'graph-notes.js', 'graph-cache.js'),
+    'facts': ('graph-facts.js',),  # the line under a fact, the Graph's and Learning's: loaded with either (lazyPeer)
     'fudialog': ('graph-followups-dialog.js',),
     'help': ('help-panel.css', 'help-panel.js'),
     'split': ('graph-split.css', 'graph-split.js'),
@@ -261,6 +265,8 @@ LAZY_WITH = {
     # (a to-do's kind box isn't here: todos-cards.js reads it as self[box+'Box'] once lazyIn(box))
     '': ('talk', 'voice', 'followups', 'settings', 'help', 'sentwhere'),  # sentwhere: only a to-do it marked itself (went)
     'settings': ('support',), 'help': ('support',),  # both come with it (lazyPeer)
+    'graph': ('facts',), 'learning': ('facts',), 'newtodo': ('repeatpick',),  # the same
+    'press': ('help',),  # only once Help's own model box is there to press
     # drawn or opened only by that part
     'moods': ('talk', 'talkstep'), 'talk': ('talkstep',), 'talkstep': ('moods', 'talk'), 'atwork': ('talk',),  # only while a call is on
     'mainchat': ('sendcancel', 'talk'),  # chatSendLine once chatSendOn says so; Talk's names while the voice is on, or once its part is in
@@ -312,7 +318,7 @@ LAZY_WITH = {
     'ibsplit': ('inbox',),  # loaded by inboxView, after the rows and controls
     'ibfresh': ('inbox',),  # the same
     'ibactions': ('inbox',),
-    'ibsave': ('inbox', 'ibactions'),  # loaded only by ibSave and ibSnooze, on a drawn Inbox row
+    'ibsave': ('inbox', 'ibactions', 'snooze'),  # loaded only by ibSave and ibSnooze, on a drawn Inbox row; snooze: only after its dialog picked a time (remindBack)
     'ibswipe': ('inbox', 'ibactions'),  # loaded by inboxView, once the rows and their buttons (ibSave, ibSnooze) are in
     'ibmove': ('inbox', 'ibactions', 'replychat'),  # loaded only by ibHeader; it draws into a ⋮ menu, which replychat made
     'iblink': ('inbox', 'ibsplit'),  # ibLinkOpen runs once the Inbox and its split are drawn

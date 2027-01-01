@@ -626,18 +626,7 @@ const ownerStepChoices=(choices,s)=>[...(s?.origin==='machine'&&s.machine_fix?[[
 // Set by hand it stays; otherwise the review or the project its thread or people are on chose it.
 // The chip opens the project's page; Project under Details opens the picker. Its Save waits for a new choice.
 const projectChip=s=>s.project_node?html`<a class="chip project-link" href="${graphHash(s.project_node.node_id)}" title="${s.project_node.name}">${raw(CHIP_ICON.project)}<span>${s.project_node.name}</span></a>`:'';
-async function cardProjectPick(id,anchor){const inChat=!!anchor.closest('.chat-main');let names=[];try{const r=await request('api/graph?view=projects');names=r.projects||[]}catch(e){errCaught(e);toast(e.message,true);return}
- // The chat or card may have been drawn again while the projects came: the picker goes where its button is now
- if(!anchor.isConnected)anchor=(inChat?document.querySelector(`.chat-layout[data-chat="${CSS.escape(id)}"]`):document.getElementById('task-'+id))?.querySelector('[data-card-project]')||anchor;
- const s=(state.suggestions||[]).find(x=>x.id===id)||{},cur=s.project_node?.node_id||'';document.querySelector('.project-picker')?.remove();
- const box=document.createElement('div');box.className='project-picker';box.setAttribute('role','dialog');box.setAttribute('aria-label','Project for this to-do');
- setHTML(box,html`<label>Project <select>${cur?'':html`<option value="" selected>Choose a project</option>`}${names.map(p=>html`<option value="${p.id}"${p.id===cur?html` selected`:''}>${p.name}</option>`)}</select></label>${cur?html`<a class="pp-open" href="${graphHash(cur)}">${t('Open project')} ›</a>`:''}<div class="actions"><button type="button" class="primary" data-pp="save" disabled>Save</button>${cur?html`<button type="button" class="ghost" data-pp="none">No project</button>`:''}<button type="button" class="quiet" data-pp="cancel">Cancel</button></div>`);
- anchor.closest('details.more-actions,details.chat-menu')?.removeAttribute('open');(anchor.closest('.card')||anchor.closest('.chat-main')||document.body).appendChild(box);const sel=box.querySelector('select');sel.focus();sel.onchange=()=>box.querySelector('[data-pp]').disabled=sel.value===cur;
- box.onclick=async e=>{const b=e.target.closest('[data-pp]');if(!b)return;const k=b.dataset.pp;if(k==='cancel'){box.remove();return}
-  const v=k==='none'?'':sel.value;b.disabled=true;
-  try{const r=await sharePost('card_project',{suggestion_id:id,project:v});
-   const t=(state.suggestions||[]).find(x=>x.id===id);if(t){t.project_node=r.project;t.project=r.project?.name||null}box.remove();toast(r.project?'On '+r.project.name+'.':'Off its project.');if(typeof render==='function')render()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-card-project]');if(!b)return;e.preventDefault();cardProjectPick(b.dataset.cardProject,b)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-card-project]');if(!b)return;e.preventDefault();lazyRun('press',()=>cardProjectPick(b.dataset.cardProject,b))});  // todos-card-picks.js, as the area's
 // A to-do's area (machine/todo_areas.py): a tap on its area chip opens a small picker; Move moves it, with Undo on the toast.
 // Its accounts become that area's, so what it may read and send from follows. A run that stopped to ask for a move (preparation_move_to) gets it as the to-do's lead button.
 // A company by the name Connections shows (Work · Acme), from api/status areas: only real companies, never a profile's
@@ -646,7 +635,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-card-proje
 const areaOrg=id=>(state.areas||[]).find(a=>a.id===id)?.name||String(id).slice(5),manyWork=()=>(state.areas||[]).filter(a=>a.id!=='personal').length>1;
 const areaName=id=>id==='personal'?t('Personal'):manyWork()?t('Work at {}',areaOrg(id)):t('Work');
 const moveText=id=>id==='personal'?t('Move to Personal'):manyWork()?t('Move to Work at {}',areaOrg(id)):t('Move to Work');
-const movedText=id=>id==='personal'?t('Moved to Personal'):manyWork()?t('Moved to Work at {}',areaOrg(id)):t('Moved to Work');
 // area_open: the owner gave none and nothing placed it yet: Not placed yet, and any of them can be picked
 const moveTargets=s=>!s.area||closed(s)?[]:(state.areas||[]).filter(a=>s.area_open||a.id!==s.area);
 // Personal as a chip on its line, under All (Work is the default, and the Work or Personal filter says it already);
@@ -665,24 +653,9 @@ async function cardUse(id,b){if(b)b.disabled=true;
   await refresh();if(typeof chatId!=='undefined'&&chatId===id&&typeof chatPoll==='function')chatPoll();toast(r.line)}
  catch(err){errCaught(err);toast(err.message,true)}finally{if(b)b.disabled=false}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-card-use]');if(!b)return;e.preventDefault();b.closest('details.more-actions,details.chat-menu')?.removeAttribute('open');cardUse(b.dataset.cardUse,b)});
-async function cardMove(id,area,b,undo){if(b)b.disabled=true;
- try{const r=await sharePost('card_move',{suggestion_id:id,decision_id:crypto.randomUUID(),...(undo?{undo}:{area})});
-  document.querySelector('.area-picker')?.remove();await refresh();if(typeof chatId!=='undefined'&&chatId===id&&typeof chatPoll==='function')chatPoll();
-  if(undo){toast(t('Undone.'));return}
-  // one that asked for it carries on by itself: Preparing shows on it
-  toast(movedText(r.area));
-  toastEl.append(' ',make('button',{type:'button','data-move-undo':r.decision_id,'data-id':id},t('Undo')));toastFor(15000)}
- catch(err){errCaught(err);toast(err.message,true)}finally{if(b)b.disabled=false}}
-function cardAreaPick(id,anchor){const s=(state.suggestions||[]).find(x=>x.id===id)||{},to=moveTargets(s);document.querySelector('.area-picker')?.remove();if(!to.length)return;
- const pick=[s.preparation_move_to,s.area_hint,to.length===1&&to[0].id].find(x=>x&&to.some(a=>a.id===x))||'';
- const box=document.createElement('div');box.className='project-picker area-picker';box.setAttribute('role','dialog');box.setAttribute('aria-label',t('Area for this to-do'));
- setHTML(box,html`<label>${t('Move to')} <select>${pick?'':html`<option value="" disabled selected>${t('Choose…')}</option>`}${to.map(a=>html`<option value="${a.id}"${a.id===pick?html` selected`:''}>${areaName(a.id)}</option>`)}</select></label><div class="actions"><button type="button" class="primary" data-ap="move"${pick?'':html` disabled`}>${t('Move')}</button><button type="button" class="quiet" data-ap="cancel">${t('Cancel')}</button></div>`);
- anchor.closest('details.more-actions,details.chat-menu')?.removeAttribute('open');(anchor.closest('.card')||anchor.closest('.chat-main')||document.body).appendChild(box);
- const sel=box.querySelector('select');sel.focus();sel.onchange=()=>{box.querySelector('[data-ap="move"]').disabled=!sel.value};
- box.onclick=e=>{const b=e.target.closest('[data-ap]');if(!b)return;if(b.dataset.ap==='cancel'){box.remove();return}if(sel.value)cardMove(id,sel.value,b)}}
-document.addEventListener('click',e=>{const m=e.target.closest('[data-card-move]');if(m){e.preventDefault();m.closest('details.more-actions,details.chat-menu')?.removeAttribute('open');cardMove(m.dataset.cardMove,m.dataset.area,m);return}
- const p=e.target.closest('[data-card-area]');if(p){e.preventDefault();cardAreaPick(p.dataset.cardArea,p);return}
- const u=e.target.closest('[data-move-undo]');if(u){e.preventDefault();$('#toast').classList.remove('show');cardMove(u.dataset.id,null,null,u.dataset.moveUndo)}});
+document.addEventListener('click',e=>{const m=e.target.closest('[data-card-move]');if(m){e.preventDefault();m.closest('details.more-actions,details.chat-menu')?.removeAttribute('open');lazyRun('press',()=>cardMove(m.dataset.cardMove,m.dataset.area,m));return}
+ const p=e.target.closest('[data-card-area]');if(p){e.preventDefault();lazyRun('press',()=>cardAreaPick(p.dataset.cardArea,p));return}
+ const u=e.target.closest('[data-move-undo]');if(u){e.preventDefault();$('#toast').classList.remove('show');lazyRun('press',()=>cardMove(u.dataset.id,null,null,u.dataset.moveUndo))}});
 // First-use tips (Store.first_tips): on a new person's first to-dos, one short line under the buttons of the to-do it is
 // about, one at a time. 'send' on the first ready draft (nothing goes out until Send), else 'change' on the first open
 // to-do (Ask for changes and Not needed, named as their buttons and working like them). A tip goes

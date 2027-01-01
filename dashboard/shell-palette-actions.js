@@ -24,7 +24,7 @@ actBefore('shortcuts',
 actBefore('card-chat',
  {id:'card-open',group:'This to-do',label:'Open the chat',keywords:'to-do card chat open',when:c=>c.card&&!c.chat,run:c=>chatGo(c.id)});
 actBefore('card-snooze',
- {id:'card-project',group:'This to-do',label:'Put on a project',keywords:'project board link change',when:c=>!!c.card,run:c=>cardProjectPick(c.id,document.getElementById('task-'+c.id)||document.body)});
+ {id:'card-project',group:'This to-do',label:'Put on a project',keywords:'project board link change',when:c=>!!c.card,run:c=>lazyRun('press',()=>cardProjectPick(c.id,document.getElementById('task-'+c.id)||document.body))});
 actBefore('',
  {id:'card-change',group:'This to-do',label:'Ask for changes',keywords:'edit feedback change how',when:c=>!!kbBtn(c,'[data-choice="change"]'),run:c=>kbBtn(c,'[data-choice="change"]').click()},
  {id:'card-reject',group:'This to-do',label:'Not needed',keywords:'dismiss reject',when:c=>!!kbBtn(c,'[data-choice="reject"]'),run:c=>kbBtn(c,'[data-choice="reject"]').click()},
