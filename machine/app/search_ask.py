@@ -87,6 +87,7 @@ DAYS_BROWSING = 400  # of a question's days, the newest pages and searches looke
 SEARCH_BROWSING = 5  # pages and searches the owner's own search (palette, results page) lists beside the messages
 # A question about their own web searches or pages (the first turn's "web") reads only Browser history, at most
 WEB_SEARCHES = 12    # searches, its subject's first, then spread over its days
+WEB_LOOKED = 6       # searches for the subject whose pages a question about pages gets too (all_data)
 FOLLOW = 2           # pages opened after each of those, within
 FOLLOW_MINUTES = 10  # of it, before their next search
 WEB_PAGES = 20       # pages, for one about the pages they opened
@@ -327,9 +328,9 @@ class SearchAskApp:
             rows = [r for r in rows if self.search_ask_in(r, days)]
         place = {e: n for n, e in enumerate(order)}
         rows.sort(key=lambda r: place.get(r['id'], len(place)))
-        if not days and (numbers := [n for n, r in enumerate(rows) if r['kind'] in event_kinds.FIGURE_KINDS]):
         beside = self.search_ask_beside_messages([r for r in rows if r['kind'] in self.search_ask_records])
         rows = [r for r in rows if r['kind'] not in self.search_ask_records]
+        if not days and (numbers := [n for n, r in enumerate(rows) if r['kind'] in event_kinds.FIGURE_KINDS]):
             # not a row per day, which would push the messages out: the last weeks' overview, where the first one stood
             overviews = self.store.events(sorted({rows[n]['account_id'] for n in numbers}), kinds=list(event_kinds.FIGURE_OVERVIEWS), limit=FIGURES)
             rows[numbers[0]:] = [*overviews, *(r for r in rows[numbers[0]:] if r['kind'] not in event_kinds.FIGURE_KINDS)]
@@ -476,6 +477,11 @@ class SearchAskApp:
         place = {e: n for n, e in enumerate(matched)}
         rows = search_ask.collapse(sorted((r for r in self.store.events(browsers, event_ids=matched, kinds=[kind]) if not days or self.search_ask_in(r, days)),
                                           key=lambda r: place[r['id']]) if matched else [])[:cap]
+        if what == 'pages' and matched and feature_flags.on(self.config, feature_flags.ALL_DATA):  # a page whose title doesn't say it: what they opened from a search for it
+            looked = sorted((r for r in self.store.events(browsers, event_ids=matched, kinds=['browser.search']) if not days or self.search_ask_in(r, days)),
+                            key=lambda r: place[r['id']])[:WEB_LOOKED]
+            after, have = self.search_ask_opened(browsers, looked), {r['id'] for r in rows}
+            rows += [p for r in looked for p in [r, *after[r['id']]] if p['id'] not in have and after[r['id']]]
         nomatch = bool(about) and not rows
         if len(rows) < cap:
             have = {r['id'] for r in rows}
@@ -484,17 +490,20 @@ class SearchAskApp:
             rows += spread(search_ask.collapse(more), cap - len(rows))
         if what != 'searches' or not rows:
             return rows, nomatch
-        times = sorted({r['occurred_at'] for r in rows})
-        after = {}
+        after = self.search_ask_opened(browsers, rows)
+        return rows + [p for r in rows for p in after[r['id']]], nomatch
+
+    def search_ask_opened(self, browsers, searches):
+        """{search id: the pages opened after it}, at most FOLLOW, within FOLLOW_MINUTES and before the next of these searches."""
+        times, after = sorted({r['occurred_at'] for r in searches}), {}
         with self.store.connect() as db:
-            for r in rows:
+            for r in searches:
                 start = dt.datetime.fromisoformat(str(r['occurred_at']).replace('Z', '+00:00'))
                 until = min([(start + dt.timedelta(minutes=FOLLOW_MINUTES)).isoformat(), *(t for t in times if t > r['occurred_at'])])
-                after[r['id']] = [x[0] for x in db.execute(_OPENED_AFTER, (asked, r['occurred_at'], until, FOLLOW * 3))]
+                after[r['id']] = [x[0] for x in db.execute(_OPENED_AFTER, (json.dumps(list(browsers)), r['occurred_at'], until, FOLLOW * 3))]
         pages = {p['id']: p for p in self.store.events(browsers, event_ids=[i for ids in after.values() for i in ids], kinds=['browser.visit'])} \
             if any(after.values()) else {}
-        followed = [p for r in rows for p in search_ask.collapse([pages[i] for i in after[r['id']] if i in pages])[:FOLLOW]]
-        return rows + followed, nomatch
+        return {i: search_ask.collapse([pages[x] for x in ids if x in pages])[:FOLLOW] for i, ids in after.items()}
 
     def search_browsing(self, query):
         """The pages and searches of Browser history that the owner's own search lists after the messages (api/events
