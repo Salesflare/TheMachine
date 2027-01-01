@@ -753,15 +753,18 @@ test('Android decides the microphone itself, never through Capacitor\'s allowNav
   assert.doesNotMatch(ask, /super\.onPermissionRequest\(/);
 });
 
-test('inject: on Android the main frame tells the app before each microphone request, and only for audio', async () => {
+test('inject: on Android the main frame tells the app before each microphone or camera request, and never for the two together', async () => {
   const base = 'https://desk.tail1234.ts.net/';
-  const p = page(base), asked = phone(p, {micIntent: {state: 'ok'}}), opened = [];
+  const p = page(base), asked = phone(p, {micIntent: {state: 'ok'}, cameraIntent: {state: 'ok'}}), opened = [];
   p.win.navigator = {mediaDevices: {getUserMedia: async c => { opened.push([asked.filter(a => a === 'micIntent').length, c]); return 'stream'; }}};
   await p.run({base, device: {platform: 'fcm'}});
   assert.equal(await p.win.navigator.mediaDevices.getUserMedia({audio: true}), 'stream');
   assert.equal(await p.win.navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true}}), 'stream');
   await p.win.navigator.mediaDevices.getUserMedia({audio: true, video: true}); // the app denies these anyway: no word for them
   assert.deepEqual(opened.map(([n]) => n), [1, 2, 2], 'one word each, before the request');
+  assert.ok(!asked.includes('cameraIntent'), 'nor for the camera with sound');
+  await p.win.navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}});
+  assert.deepEqual([asked.at(-1), asked.filter(a => a === 'micIntent').length, p.win.machinePhone.camera], ['cameraIntent', 2, true], 'the camera: a word of its own');
   // iOS judges the frame itself (MediaGate): nothing wrapped there
   const q = page(base), mine = async () => 'stream';
   q.win.webkit = {messageHandlers: {machinePhone: {postMessage: async () => ({state: 'ok'})}}};

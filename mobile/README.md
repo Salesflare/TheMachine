@@ -58,11 +58,14 @@ dashboard release reaches the app at once, with no store update. The app itself 
 - **Back** (Android): closes the dashboard's open dialog or sheet first (`machineBack`, `dashboard/shell-back.js`),
   then goes back in the Machine's pages; from the first page it leaves the app.
 - **Camera attachments**: the camera button in a reply uses the file input's `capture` attribute. So does **Camera** under the + of
-  Chat, a to-do's chat and New to-do (`dashboard/shell-attach.js`), for as long as the app gives the page no live view
-  (`machinePhone.camera`: `MicGate` and iOS's `MediaGate` let the microphone through only).
+  Chat, a to-do's chat and New to-do (`dashboard/shell-attach.js`), where the app gives the page no live view
+  (`machinePhone.camera`; iOS's `MediaGate` lets the microphone through only). Android does: the page's video-only request
+  passes a `MicGate` of its own (the saved Machine's main frame, right after its word), and the phone asks for `CAMERA` on
+  that first press. After a No the page says the camera is off, with Open settings.
   On Android, `MachineChrome` launches the phone's camera app directly and gives it one file in the app's private
-  cache through the existing FileProvider. The app doesn't need camera or storage permission. Files uses
-  the regular file picker. On iOS, WKWebView handles capture itself.
+  cache through the existing FileProvider. Declaring `CAMERA` means Android refuses that
+  intent until the owner allowed the camera, so the same question comes first, and after a No the phone's pictures open
+  instead. No storage permission. Files uses the regular file picker. On iOS, WKWebView handles capture itself.
 - **Links that open the app**: a hosted Machine's dashboard address, `https://<name>.app.themachine.computer/` (a
   to-do's "Open in The Machine" link in Todoist, TickTick, Microsoft To Do and Google Tasks copies (or "Chat" where offered), with `#card=<id>` or
   `#chat=<id>`), opens in the app: Android App Links (`autoVerify`, an intent filter for `*.app.themachine.computer`
@@ -507,6 +510,10 @@ Delete account); no data shared with third parties; no data sold. For notificati
 the owner turns it on, App functionality, processed off the phone): "Messages: Emails", "Messages: SMS or MMS" and
 "Messages: Other in-app messages" (a notification can quote any of them), "App activity: Installed apps" (each
 notification's app) and "App activity: Other user-generated content".
+
+`CAMERA` has no Play declaration form. Data safety needs "Photos and videos: Photos" (collected, optional, App functionality):
+a picture the owner sends goes to their Machine. Check that it is ticked when a version with `CAMERA` goes up; the store
+page then lists the camera by itself.
 
 Notification access (`BIND_NOTIFICATION_LISTENER_SERVICE`) is not one of the permissions with a Play Permissions
 Declaration Form. What applies is Play's User Data policy: a prominent in-app disclosure and the owner's yes before

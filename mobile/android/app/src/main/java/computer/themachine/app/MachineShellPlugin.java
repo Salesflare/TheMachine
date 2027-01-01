@@ -65,6 +65,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -115,6 +116,7 @@ public class MachineShellPlugin extends Plugin {
     private String injectSource;
     private boolean signingOut;
     final MicGate micGate = new MicGate();
+    final MicGate cameraGate = new MicGate(MicOrigin.VIDEO);
 
     @Override
     public void load() {
@@ -161,14 +163,17 @@ public class MachineShellPlugin extends Plugin {
     }
 
     /**
-     * The WebView's microphone: only for the Machine's own main frame, and only audio (MicGate, MicOrigin); this client
-     * asks the phone for RECORD_AUDIO itself and never hands the request to Capacitor's. A No the phone won't ask again
-     * for (a second No, or no question shown at all) is kept, for micState.
+     * The WebView's microphone and camera: only for the Machine's own main frame, and each alone (MicGate, MicOrigin); this
+     * client asks the phone for RECORD_AUDIO or CAMERA itself, on the press that needs it, and never hands the request to
+     * Capacitor's. A No to the microphone the phone won't ask again for (a second No, or no question shown at all) is
+     * kept, for micState.
      */
     static class MachineChrome extends BridgeWebChromeClient {
         private final MachineShellPlugin shell;
         private final ActivityResultLauncher<String> cameraPermission;
         private final ActivityResultLauncher<Intent> camera;
+        private final ActivityResultLauncher<Intent> pictures;
+        private final ActivityResultLauncher<String> viewPermission;
         private final ActivityResultLauncher<String> micPermission;
         private long micAsked;
         private ValueCallback<Uri[]> captureCallback;
@@ -181,10 +186,16 @@ public class MachineShellPlugin extends Plugin {
             this.shell = shell;
             cameraPermission = bridge.registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
                 if (granted) launchCapture();
-                else finishCapture(false);
+                else pickInstead();
             });
             camera = bridge.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
                 result -> finishCapture(result.getResultCode() == Activity.RESULT_OK));
+            pictures = bridge.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                ValueCallback<Uri[]> callback = captureCallback;
+                captureCallback = null;
+                if (callback != null) callback.onReceiveValue(FileChooserParams.parseResult(result.getResultCode(), result.getData()));
+            });
+            viewPermission = bridge.registerForActivityResult(new ActivityResultContracts.RequestPermission(), this::viewAnswered);
             micPermission = bridge.registerForActivityResult(new ActivityResultContracts.RequestPermission(), this::micAnswered);
         }
 
@@ -207,7 +218,8 @@ public class MachineShellPlugin extends Plugin {
                 }
             }
             Context context = shell.getContext();
-            // An external camera needs no permission from us unless the merged manifest declares it.
+            // The phone's camera app needs no permission from us unless the manifest declares it. It does, for the camera
+            // inside the app (onPermissionRequest), and Android then refuses this intent until the owner allowed it.
             if (PermissionHelper.hasDefinedPermission(context, Manifest.permission.CAMERA) &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
                 cameraPermission.launch(Manifest.permission.CAMERA);
@@ -215,6 +227,16 @@ public class MachineShellPlugin extends Plugin {
                 launchCapture();
             }
             return true;
+        }
+
+        /** The owner said No to the camera: a picture the phone already has, so the button still does something. */
+        private void pickInstead() {
+            if (captureCallback == null) return;
+            try {
+                pictures.launch(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(captureVideo ? "video/*" : "image/*"));
+            } catch (ActivityNotFoundException e) {
+                finishCapture(false);
+            }
         }
 
         private void launchCapture() {
@@ -250,6 +272,15 @@ public class MachineShellPlugin extends Plugin {
         @Override
         public void onPermissionRequest(PermissionRequest request) {
             Uri origin = request.getOrigin();
+            if (Arrays.asList(request.getResources()).contains(MicOrigin.VIDEO)) { // with sound too: refused, the gate takes video alone
+                boolean may = ContextCompat.checkSelfPermission(shell.getContext(), Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                MicGate.Step view = origin == null ? MicGate.Step.DENY : shell.cameraGate.request(request, request.getResources(),
+                    shell.machineOrigin(), origin.getScheme(), origin.getHost(), origin.getPort(), System.currentTimeMillis(), may);
+                if (view == MicGate.Step.DENY) request.deny();
+                else if (view == MicGate.Step.GRANT) request.grant(new String[] { MicOrigin.VIDEO });
+                else viewPermission.launch(Manifest.permission.CAMERA);
+                return;
+            }
             boolean permitted = ContextCompat.checkSelfPermission(shell.getContext(), Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
             MicGate.Step step = origin == null ? MicGate.Step.DENY : shell.micGate.request(request, request.getResources(),
                 shell.machineOrigin(), origin.getScheme(), origin.getHost(), origin.getPort(), System.currentTimeMillis(), permitted);
@@ -267,7 +298,16 @@ public class MachineShellPlugin extends Plugin {
         @Override
         public void onPermissionRequestCanceled(PermissionRequest request) {
             shell.micGate.canceled(request);
+            shell.cameraGate.canceled(request);
             super.onPermissionRequestCanceled(request);
+        }
+
+        private void viewAnswered(boolean granted) {
+            MicGate.Answer answer = shell.cameraGate.answered(granted, shell.machineOrigin());
+            PermissionRequest request = (PermissionRequest) answer.request;
+            if (request == null) return;
+            if (answer.grant) request.grant(new String[] { MicOrigin.VIDEO });
+            else request.deny();
         }
 
         private void micAnswered(boolean granted) {
@@ -303,6 +343,10 @@ public class MachineShellPlugin extends Plugin {
                 break;
             case "micIntent": // the main frame's getUserMedia is next (www/inject.js): MicGate lets that one request through
                 micGate.intent(System.currentTimeMillis());
+                answer(reply, id, "ok", null);
+                break;
+            case "cameraIntent": // the same for the camera inside the app (dashboard/shell-attach.js)
+                cameraGate.intent(System.currentTimeMillis());
                 answer(reply, id, "ok", null);
                 break;
             case "push":

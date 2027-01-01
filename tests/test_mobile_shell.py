@@ -657,7 +657,9 @@ class MobileShellTest(unittest.TestCase):
         self.assertRegex(main, r'if \(webView\.canGoBack\(\)\) webView\.goBack\(\);\s+else moveTaskToBack\(true\);')
         for perm in ('RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'):
             self.assertIn(f'android.permission.{perm}', manifest)
-        self.assertNotIn('android.permission.CAMERA', manifest)
+        self.assertIn('<uses-permission android:name="android.permission.CAMERA" />', manifest)
+        for feature in ('camera', 'camera.autofocus'):
+            self.assertIn(f'<uses-feature android:name="android.hardware.{feature}" android:required="false" />', manifest)
         self.assertIn('<uses-feature android:name="android.hardware.microphone" android:required="false" />', manifest)
         # The microphone only, only for the Machine; nothing else a page asks for
         # (MicGate: audio only, the saved origin exactly, right after the main frame's word through MachinePhone)
@@ -675,9 +677,14 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('type == .microphone && frame.isMainFrame && plugin?.isMachine(origin) == true ? .grant : .deny', swift)
         self.assertIn('guard message.frameInfo.isMainFrame, plugin?.isMachine(message.frameInfo.securityOrigin) == true', swift)
         self.assertIn('NSMicrophoneUsageDescription', (MOBILE / 'ios/App/App/Info.plist').read_text())
-        # The camera: only the system's own photo taker, from a file field with capture (the reply window's and New
-        # to-do's camera buttons); a page never gets the camera's stream (getUserMedia: the microphone only, above).
-        # Android's MachineChrome hands the photo to the camera app without declaring CAMERA.
+        # The camera: a live view for the Machine's own page on Android, video alone, through a gate of its own (MicGateTest); on iOS
+        # only the system's photo taker, from a file field with capture. Android refuses that one while CAMERA is declared and not
+        # allowed, so the phone is asked first, and a No opens the phone's pictures
+        self.assertIn('final MicGate cameraGate = new MicGate(MicOrigin.VIDEO);', java)
+        self.assertEqual(java.count('request.grant(new String[] { MicOrigin.VIDEO })'), 2)
+        self.assertIn('viewPermission.launch(Manifest.permission.CAMERA);', java)
+        self.assertIn('case "cameraIntent":', java)
+        self.assertRegex(java, r'if \(granted\) launchCapture\(\);\s+else pickInstead\(\);')
         self.assertIn('<key>NSCameraUsageDescription</key>', (MOBILE / 'ios/App/App/Info.plist').read_text())
 
 if __name__ == '__main__':

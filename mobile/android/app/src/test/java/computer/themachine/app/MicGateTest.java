@@ -94,4 +94,22 @@ public class MicGateTest {
         assertFalse(g.answered(true, null).grant);
         assertNull(g.answered(true, WANT).request); // no question open: nothing to answer
     }
+
+    @Test
+    public void theCameraHasItsOwnGateForVideoAlone() {
+        String[] video = { MicOrigin.VIDEO };
+        MicGate c = new MicGate(MicOrigin.VIDEO);
+        assertEquals(MicGate.Step.DENY, c.request("frame", video, WANT, "https", HOST, -1, 1, true)); // nobody said so
+        c.intent(0);
+        assertEquals(MicGate.Step.GRANT, c.request("main", video, WANT, "https", HOST, -1, 1, true));
+        c.intent(0);
+        assertEquals(MicGate.Step.DENY, c.request("sound", new String[] { MicOrigin.VIDEO, MicOrigin.AUDIO }, WANT, "https", HOST, -1, 1, true));
+        c.intent(0);
+        assertEquals(MicGate.Step.DENY, c.request("mic", AUDIO, WANT, "https", HOST, -1, 1, true));
+        c.intent(0);
+        assertEquals(MicGate.Step.DENY, c.request("other", video, WANT, "https", "other.tail1234.ts.net", -1, 1, true));
+        c.intent(0);
+        assertEquals(MicGate.Step.ASK, c.request("first", video, WANT, "https", HOST, -1, 1, false));
+        assertFalse(c.answered(false, WANT).grant);
+    }
 }

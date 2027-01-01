@@ -2,7 +2,8 @@ package computer.themachine.app;
 
 /**
  * Which WebView microphone requests the app grants (MachineShellPlugin.MachineChrome), beyond MicOrigin's audio-only,
- * exact-origin rule. Pure, so its tests run with the JDK alone (tests/test_mobile_shell.py).
+ * exact-origin rule. The camera has a gate of its own, for video only, so a word for the one never opens the other.
+ * Pure, so its tests run with the JDK alone (tests/test_mobile_shell.py).
  *
  * Main frame only: Android's PermissionRequest names no frame, so the Machine's own page says first, through
  * MachinePhone (www/inject.js wraps getUserMedia), which only its main frame can reach. A request is granted only
@@ -29,6 +30,7 @@ final class MicGate {
         }
     }
 
+    private final String resource;
     private boolean intent;
     private long intentAt;
     private boolean asking;
@@ -36,18 +38,23 @@ final class MicGate {
     private String scheme, host;
     private int port;
 
-    /** The Machine's main frame is about to ask for the microphone (MachinePhone "micIntent"). */
+    MicGate() { this(MicOrigin.AUDIO); }
+
+    /** resource: the one thing this gate lets through, MicOrigin.AUDIO or MicOrigin.VIDEO. */
+    MicGate(String resource) { this.resource = resource; }
+
+    /** The Machine's main frame is about to ask (MachinePhone "micIntent", "cameraIntent"). */
     synchronized void intent(long now) {
         intent = true;
         intentAt = now;
     }
 
-    /** A WebView request. permitted: the app already has RECORD_AUDIO. ASK: launch the phone's question. */
+    /** A WebView request. permitted: the app already has the phone's permission. ASK: launch the phone's question. */
     synchronized Step request(Object req, String[] resources, String want, String scheme, String host, int port,
                               long now, boolean permitted) {
         boolean fresh = intent && now >= intentAt && now - intentAt <= INTENT_MS;
         intent = false; // one request per word
-        if (!fresh || asking || !MicOrigin.allowed(resources, want, scheme, host, port)) return Step.DENY;
+        if (!fresh || asking || !MicOrigin.allowed(resource, resources, want, scheme, host, port)) return Step.DENY;
         if (permitted) return Step.GRANT;
         asking = true;
         request = req;

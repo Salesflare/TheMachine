@@ -136,13 +136,16 @@
       window.machinePhone.say = (text, lang) => ask('say', {text, lang});
       window.machinePhone.sayStop = () => ask('sayStop');
     }
-    // Android: the WebView's microphone request names no frame, so this main frame says first (MachinePhone reaches
+    // Android: the page may show the camera inside the app (dashboard/shell-attach.js)
+    if (android) window.machinePhone.camera = true;
+    // Android: the WebView's microphone or camera request names no frame, so this main frame says first (MachinePhone reaches
     // the app from the main frame only) and the app lets just the next request through (MicGate).
     const media = window.navigator && window.navigator.mediaDevices;
     if (android && media && typeof media.getUserMedia === 'function') {
       const open = media.getUserMedia.bind(media);
       media.getUserMedia = async constraints => {
         if (constraints && constraints.audio && !constraints.video) await ask('micIntent');
+        if (constraints && constraints.video && !constraints.audio) await ask('cameraIntent');
         return open(constraints);
       };
     }

@@ -289,6 +289,8 @@
     <!-- Talk and dictation in the Machine's page: asked the first time, granted to the Machine's own address only -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- The camera inside the app (Camera, under the + of a message box): asked on the first press, granted to the Machine's own address only -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <!-- WearTalkForeground: the phone stays in the foreground while it carries the watch's Talk (shortService needs
          no permission of its own) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -297,6 +299,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- RECORD_AUDIO would otherwise make a microphone required: phones and tablets without one keep the app -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- The same for CAMERA, which would make a camera with autofocus required -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
     <!-- The account's sign-in opens in the phone's browser (a Custom Tab) -->
     <queries>
