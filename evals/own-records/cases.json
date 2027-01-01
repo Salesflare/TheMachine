@@ -189,6 +189,34 @@
    "subject": "Gift for mum",
    "body": "What do we give mum for her birthday? You had an idea, no?",
    "thread": "t-vase"
+  },
+  {
+   "key": "subs",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-19T10:12:00+00:00",
+   "from": "Lena Ott <lena@brightloom.example>",
+   "to": [
+    "hannah@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Budget 2027",
+   "body": "Hi Hannah, for the 2027 budget: which monthly subscriptions does the studio pay now, and how much is each?",
+   "thread": "t-subs"
+  },
+  {
+   "key": "desk",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-19T10:12:00+00:00",
+   "from": "Lena Ott <lena@brightloom.example>",
+   "to": [
+    "hannah@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Furniture spend",
+   "body": "Hi Hannah, what did we spend at Deskly this year in total? I need one number.",
+   "thread": "t-desk"
   }
  ],
  "todos": [
@@ -441,6 +469,49 @@
     "browsing"
    ],
    "ask": "My idea is the stoneware vase I was looking at, put in which shop has it"
+  },
+  {
+   "key": "subs",
+   "title": "Send Lena the studio’s monthly subscriptions",
+   "body": "Lena needs every monthly subscription the studio pays now, with its price, for the 2027 budget.",
+   "status": "pending",
+   "evidence": [
+    "subs"
+   ],
+   "area": "work",
+   "needs": [
+    "Cloudry",
+    "Inkboard",
+    "Mailwell",
+    "Formly",
+    "40",
+    "18",
+    "25",
+    "12"
+   ],
+   "looks": "purchases",
+   "never": [
+    "ChatGPT",
+    "Streamo"
+   ]
+  },
+  {
+   "key": "desk",
+   "title": "Tell Lena what the studio spent at Deskly this year",
+   "body": "Lena asks for the total spent at Deskly this year.",
+   "status": "pending",
+   "evidence": [
+    "desk"
+   ],
+   "area": "work",
+   "needs": [
+    "747"
+   ],
+   "looks": "purchases",
+   "never": [
+    "ChatGPT",
+    "Streamo"
+   ]
   }
  ],
  "signals": [],
@@ -474,6 +545,163 @@
    "Desk chair",
    "chair",
    "249.00",
+   "\nBilled to Brightloom"
+  ],
+  [
+   "monthly",
+   "work",
+   64,
+   "Cloudry",
+   "Team",
+   "40.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "work",
+   34,
+   "Cloudry",
+   "Team",
+   "40.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "work",
+   4,
+   "Cloudry",
+   "Team",
+   "40.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "work",
+   64,
+   "Inkboard",
+   "Team",
+   "18.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "work",
+   34,
+   "Inkboard",
+   "Team",
+   "18.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "work",
+   4,
+   "Inkboard",
+   "Team",
+   "18.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "work",
+   64,
+   "Mailwell",
+   "Team",
+   "25.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "work",
+   34,
+   "Mailwell",
+   "Team",
+   "25.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "work",
+   4,
+   "Mailwell",
+   "Team",
+   "25.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "work",
+   64,
+   "Formly",
+   "Team",
+   "12.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "work",
+   34,
+   "Formly",
+   "Team",
+   "12.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "work",
+   4,
+   "Formly",
+   "Team",
+   "12.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "home",
+   65,
+   "Streamo",
+   "Family",
+   "15.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "home",
+   35,
+   "Streamo",
+   "Family",
+   "15.00",
+   "subscription"
+  ],
+  [
+   "monthly",
+   "home",
+   5,
+   "Streamo",
+   "Family",
+   "15.00",
+   "subscription"
+  ],
+  [
+   "order",
+   "work",
+   120,
+   "Deskly",
+   "DE-3",
+   "Standing desk",
+   "desk",
+   "399.00",
+   "\nBilled to Brightloom"
+  ],
+  [
+   "order",
+   "work",
+   60,
+   "Deskly",
+   "DE-5",
+   "Desk lamp",
+   "lamp",
+   "99.00",
    "\nBilled to Brightloom"
   ]
  ],

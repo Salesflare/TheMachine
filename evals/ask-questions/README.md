@@ -99,3 +99,20 @@ to-do asked about in Work (`hidden`). On gpt-6-luna without thinking, as Include
 The other name was not what went wrong: both practices' messages were read each time. "I don't know yet who your dentist is" was. The set was in view while
 this was made. The one still wrong gave the dentist's times for the hairdresser; since then a to-do must have a word for the one asked about, held by
 a test and not run with a model again. `cases-4.json`, one run each: right by hand 18 of 27 before and after, and about someone not known one told a cousin's wish before, none after.
+
+`cases-12.json` (30 questions, a world of its own) asks what stands nowhere in a message: chats with other AIs, tasks, project tools, CRM, pages they opened,
+and days with a booking or a calendar only. `other` holds those rows. On gpt-6-luna at low effort, before and after `all_data` with the places RECORDS got:
+
+| Right of 5 | Before (3 runs) | After (2 runs) |
+| --- | --- | --- |
+| AI chats | 4, 4, 4 | 5, 5 |
+| tasks | 0, 0, 0 | 5, 5 |
+| project tools | 0, 0, 0 | 5, 5 |
+| CRM | 0, 0, 0 | 5, 5 |
+| pages | 2, 0, 1 | 5, 5 |
+| days | 1, 1, 1 | 4, 4 |
+
+The set was in view while this was made: the first version had 25 of 30. `--beside cases-12.json` puts the same rows beside another set's world. 30 ordinary
+questions of cases.json, cases-2 and cases-3 that way, three times each in turns: right 82 of 90 before, 83 after; the first turn's prompt the same byte for byte
+in all 90, the answer's in 71. Seconds 5.9 before and 6.3 after, and 5.9 and 6.2 in the 71 where nothing at all differed, so that is the model; the app's own part went from 0.50 to 0.43.
+An earlier version told every first turn of the AI chats. It then left out more often which mailbox was meant, so only a question that names an AI gets them now.
