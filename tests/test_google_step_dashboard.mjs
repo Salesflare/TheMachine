@@ -60,7 +60,7 @@ try{
    assert.match(await text(),/Sign in as jules@moreaudesign\.example and allow read-only access\. Your browser then shows a page that doesn’t open\. That’s right\. Open Google ↗ Copy that page’s address, come back here and paste it\./);
    await shot('1-before');
    const [google]=await Promise.all([context.waitForEvent('page'),pane.locator('[data-google="open"]').click()]);
-   assert.equal(google.url(),LINK);await google.close();
+   await google.waitForURL(LINK);await google.close();
    await pane.getByText('Open Google again').waitFor();
    await shot('2-back');
    await page.evaluate(()=>navigator.clipboard.writeText('a note'));
@@ -75,7 +75,7 @@ try{
    await context.close();
   }
   { // another browser, where The Machine's app is to be had: the app first, the address behind a link
-   stores={phone_app_store:{ios:'https://apps.example/ios',android:'https://apps.example/android'},desktop_app:{on:'linux',get:'https://apps.example/desktop'}};
+   stores={phone_app_store:{ios:'https://apps.example/ios',android:'https://apps.example/android',phones:1},desktop_app:{on:'linux',get:'https://apps.example/desktop'}};
    const {context,page,pane,text,shot}=await open(AWAY,run(2),['wentTo',true]),phone=width<500;
    const first=pane.getByRole('button',{name:'Open in The Machine’s app'});await first.waitFor();
    assert.match(await text(),/allow read-only access\. In The Machine’s app this goes on by itself\. Open in The Machine’s app Get the app ↗ ?Paste an address instead/);
@@ -86,6 +86,16 @@ try{
    assert.deepEqual(answers,[]);await shot('10-hand-sent');
    now={...run(0),question:null};await pane.getByText('Working…').waitFor({timeout:15000});  // answered in the app: this page follows
    await context.close();
+   { // the app doesn't open, or they come back from it without a sign-in: this page goes on by itself
+    const {context,page,pane,shot}=await open(AWAY,run(2),['wentTo',true]),app=pane.getByRole('button',{name:'Open in The Machine’s app'});
+    await app.click();await pane.getByText('The app didn’t open. You can sign in here.').waitFor();await pane.locator('#connect-answer').waitFor();
+    assert.match(await pane.locator('[data-google="open"]').innerText(),/^Open Google ↗/);assert.equal(await app.count(),0);assert.equal(await pane.getByRole('link',{name:'Get the app'}).count(),1);await shot('11-did-not-open');
+    await context.close();
+    const back=await open(AWAY,run(2),['wentTo',true]);await back.page.evaluate(()=>{window.away=true;const has=document.hasFocus.bind(document);document.hasFocus=()=>!window.away&&has()});
+    await back.pane.getByRole('button',{name:'Open in The Machine’s app'}).click();await back.page.waitForTimeout(3200);assert.equal(await back.pane.locator('#connect-answer').count(),0);
+    await back.page.evaluate(()=>{window.away=false});await back.pane.getByText('Not signed in yet. You can also do it here.').waitFor();await back.pane.locator('#connect-answer').waitFor();await back.shot('12-came-back');await back.context.close();
+    if(phone){stores.phone_app_store.phones=0;const none=await open(AWAY,run(2));await none.pane.locator('#connect-answer').waitFor();assert.equal(await none.pane.getByRole('button',{name:'Open in The Machine’s app'}).count(),1);await none.shot('13-steps-first');await none.context.close();stores.phone_app_store.phones=1}
+   }
    const other=await open(AWAY,run(2));  // no app here: the address, and a wrong one keeps that way open
    await other.pane.getByRole('button',{name:'Paste an address instead'}).click();await other.pane.locator('#connect-answer').fill('a note');await other.pane.locator('#connect-answer').press('Enter');
    await other.pane.getByText('That isn’t the address of that page.').waitFor();assert.equal(await other.pane.locator('#connect-answer').count(),1);

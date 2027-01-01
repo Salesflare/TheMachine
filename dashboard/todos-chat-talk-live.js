@@ -118,7 +118,7 @@ async function talkOpen(v,id){if(!/^[a-f0-9]{16}$/.test(id))return {error:'No to
 async function talkCreate(v,args){const title=String(args.title||'').replace(/\s+/g,' ').trim().slice(0,200),note=String(args.note||'').trim().slice(0,1500);
  if(!title)return {error:'Say what the to-do is.'};
  try{const made=await micPost('card_new',{text:title+(note?'\n'+note:''),scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null,due:null,due_at:null,about:[],attach:[],...(v.main&&state.main_chat?{talk:v.id}:{})});
-  v.known.add(made.id);v.wear?.say?.({did:'added',title});if(talk===v&&v.main){talkLog.push({made:made.id,title});talkViewPaint()}refresh().catch(()=>{});
+  v.known.add(made.id);v.wear?.say?.({did:'added',title});if(talk===v&&v.main){talkLog.push({made:made.id,title});talkViewPaint()}self.moodDid?.(v);refresh().catch(()=>{});
   return {ok:true,id:made.id,title,note:'Added to their list. Say so in a few words. The to-do in focus is still the same.'}}
  catch(err){return {error:err.message||'Couldn’t add the to-do.'}}}
 // A to-do's own buttons, by voice (todo_action): the same decide and card_rename actions the card and the Done /
@@ -128,7 +128,7 @@ const talkGo=(id,choice,extra={},feedback='')=>{const step={choice,feedback,deci
  return OUTBOX_CHOICES.includes(choice)?decideOrWait(id,[step],choice):decidePost(id,step)};
 // What Talk did last (undo_last_action takes it back on that to-do). A to-do Talk closes or snoozes takes what its chat
 // was still on with it: no answer, no "the chat stopped" later.
-function talkDid(v,id,act,s,until){v.wear?.say?.({did:act,title:String(s?.title||'').slice(0,120),...(until?{until}:{})});if(act==='reopen'||act==='unsnooze')v.told.delete('quiet:'+id);v.last={id,act,title:String(s?.title||'').slice(0,200),at:Date.now()};if(['mark_done','dismiss','snooze'].includes(act))talkDrop(v,id)}
+function talkDid(v,id,act,s,until){self.moodDid?.(v,id,act);v.wear?.say?.({did:act,title:String(s?.title||'').slice(0,120),...(until?{until}:{})});if(act==='reopen'||act==='unsnooze')v.told.delete('quiet:'+id);v.last={id,act,title:String(s?.title||'').slice(0,200),at:Date.now()};if(['mark_done','dismiss','snooze'].includes(act))talkDrop(v,id)}
 function talkDrop(v,id){if(v.relay?.sid===id)v.relay=null;if(v.sid===id)v.queue=[];v.told.add('quiet:'+id)}
 // A snooze by voice, for any time the owner says: minutes from now, or a local time the Machine reads in the owner's
 // time zone (a time without an offset is theirs, never UTC), or a preset. The time said back is local there too.
@@ -186,7 +186,7 @@ async function talkDoIt(v,args={}){const id=String(args.id||v.sid||''),s=state.s
 // A correction right after an action (undo_last_action): taken back on the to-do that action touched, which opens again
 const TALK_UNDO={mark_done:['reopen','Marked done'],dismiss:['reopen','Marked not needed'],snooze:['unsnooze','Snoozed'],rename:['rename','Renamed']};
 async function talkUndoLast(v){const l=v.last,how=TALK_UNDO[l.act];if(!how)return {error:l.act==='do_it'?'The Machine’s job has started; it can be stopped on the to-do itself.':'That can’t be undone from here.'};
- const r=await talkDo(v,{id:l.id,action:how[0],...(l.act==='rename'?{title:l.title}:{})});v.last=null;if(r.error)return r;
+ const r=await talkDo(v,{id:l.id,action:how[0],...(l.act==='rename'?{title:l.title}:{})});v.last=v.pose=null;if(r.error)return r;
  if(v.main)await talkOpen(v,l.id);
  return {ok:true,undid:how[1],id:l.id,title:l.title,note:`Undid "${how[1]}" on "${l.title}" and opened it again. Say what you undid in a few words, then do what the owner meant on this to-do.`}}
 // Undo, by voice or on the bar: every send still waiting from Talk's last yes (talk_undo, as the chat's Undo). "Canceled" only
@@ -211,7 +211,7 @@ async function talkBug(v,args={}){const summary=String(args.summary||'').trim().
   if(r?.queued)return saved;
   if(r?.completed){const done=await Promise.race([r.completed,new Promise(ok=>setTimeout(()=>ok({later:true}),10000))]);
    if(done.error)return {error:`The report didn’t go out: ${String(done.error.message||'').slice(0,200)}`};if(done.later||done.sent?.queued)return saved}
-  return {ok:true,status:'sent',note:'Say only: "Sent the bug report." Don’t say it is being looked into or fixed.'}}
+  self.moodDid?.(v);return {ok:true,status:'sent',note:'Say only: "Sent the bug report." Don’t say it is being looked into or fixed.'}}
  catch(err){return {error:err.message||'The report didn’t go out.'}}}
 // How the Machine is doing, as Connections and Needs you show it (machine_status)
 function talkStatus(){const rh=state.review_health||{};
@@ -224,7 +224,7 @@ async function talkMachine(v,req){
  try{const made=await micPost('card_new',{text:req,scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null,due:null,due_at:null,about:[],attach:[]});v.known.add(made.id);
   v.wear?.say?.({did:'added',title:req.split('\n')[0].slice(0,120)});if(talk===v){talkLog.push({made:made.id,title:req.split('\n')[0].slice(0,200)});talkViewPaint()}
   const r=await decideOrWait(made.id,[{choice:'other',feedback:req,decision_id:'chat-voice-'+crypto.randomUUID()}],'other');
-  refresh().catch(()=>{});talkWatch(v,made.id,req);
+  if(!r?.waiting)self.moodDid?.(v,made.id,'do_it');refresh().catch(()=>{});talkWatch(v,made.id,req);
   return {ok:true,waiting:!!r?.waiting,note:v.note}}
  catch(err){return {error:err.message||'Couldn’t add the to-do.'}}}
 // Its answer is the chat's reply; a turn that ended without one, or never started in two minutes, says it stopped.
@@ -422,8 +422,8 @@ async function talkAnswer(v){let r={status:'not_asked'};v.stopNext=false;
   v.sending=true;try{r=await micPost('talk_send',{id:v.id,...(v.gpt?{clock:v.askClock}:{})});v.sending=false}catch(err){return {error:err.message}}
   if(!['no_answer','not_asked'].includes(r.status))break;await new Promise(ok=>setTimeout(ok,700));if(v.gpt)gptFlush(v)}
  if(r.status==='queued'){v.asked=null;v.yesAt=v.heardAt;if(talkUnsettled(v.sent)){(v.earlier||=[]).push(v.sent);talkSentWatch(v,v.sent)}  // followed on: a second yes doesn't settle the first
-  v.sent={items:r.sent||[{suggestion_id:v.sid,approval_id:r.approval_id}],until:Date.now()+(r.undo_ms??(r.undo_seconds||10)*1000),after:talkLastSaid(v)};if(v.stopNext)talkHalt(v);talkPaint();await refresh();if(chatOpen()?.id===v.sid)chatPoll()}
- else if(!['no_answer','not_asked','unclear','asked_wrong'].includes(r.status)){if(r.open)talkToScreen(v,r.open);v.asked=null;if(r.status==='saved')refresh()}
+  v.sent={items:r.sent||[{suggestion_id:v.sid,approval_id:r.approval_id}],until:Date.now()+(r.undo_ms??(r.undo_seconds||10)*1000),after:talkLastSaid(v),part:r.not_sent};if(!r.not_sent)self.moodDid?.(v,0,'yes');if(v.stopNext)talkHalt(v);talkPaint();await refresh();if(chatOpen()?.id===v.sid)chatPoll()}
+ else if(!['no_answer','not_asked','unclear','asked_wrong'].includes(r.status)){if(r.open)talkToScreen(v,r.open);v.asked=null;if(r.status==='saved'){self.moodDid?.(v);refresh()}}
  if(!v.asked)talkEager(v,false);
  return r}
 // What the voice asks the chat goes the way a typed message does (chatSubmit's decideOrWait, so it can wait offline
@@ -447,7 +447,7 @@ async function talkRelay(v,s,reqs){const here=chatOpen()?.id===s.id,seen=here?nu
  const steps=[...(s.status==='completed'?[{choice:'reopen',feedback:'',decision_id:crypto.randomUUID()}]:[]),{choice:'other',feedback:reqs.join('\n'),decision_id:'chat-talk-'+crypto.randomUUID()}];
  try{const r=await decideOrWait(s.id,steps,'other');
   if(chatOpen()?.id===s.id){chat={...(chat||{}),active:!r?.waiting,cursor:null};changing.delete(s.id)}
-  if(!r?.waiting){await refresh();if(chatOpen()?.id===s.id){paintChat();chatToEnd();chatPoll()}else talkFollow(v,relay)}
+  if(!r?.waiting){self.moodDid?.(v,s.id,'do_it');await refresh();if(chatOpen()?.id===s.id){paintChat();chatToEnd();chatPoll()}else talkFollow(v,relay)}
   return {ok:true,waiting:!!r?.waiting}}
  catch(err){v.relay=null;return {error:err.message}}}
 // The chat's turn ended: its answer goes to the voice at once (no checking back), then what waited goes

@@ -294,7 +294,10 @@ class MainModelMustRun(unittest.TestCase):
                 self.assertFalse(a.has_model())
                 item = a.needs_you({'accounts': [], 'manage_url': 'https://cp.example/setup'})[0]
             self.assertEqual((item['id'], item['url'], item['action']), ('model-signed-out', 'https://cp.example/setup?step=model#model', 'Fix it'))
-            self.assertIn('openai/gpt-6-astra', item['text'])
+            self.assertEqual(item['text'], 'ChatGPT isn’t connected. Nothing gets checked until you connect it or choose another AI.')
+        for model, name in (('claude-cli/claude-sonnet-5-5', 'Claude'), ('mistral/mistral-medium-latest', 'Mistral'), ('local/some-model', 'Your AI')):
+            with model_patch('main_model', model), model_patch('model_ready', False):
+                self.assertTrue(a.needs_you({'accounts': []})[0]['text'].startswith(name + ' isn’t connected.'), model)
 
     def test_a_signed_in_main_model_or_an_unsigned_fallback_is_fine_and_unknown_does_not_block(self):
         with model_patch('main_model', 'claude-cli/claude-sonnet-5-5'):

@@ -72,7 +72,7 @@ class ChatGPTOwnApp:
         waiting = bool(attempt and not attempt.done.is_set())
         dead, now = self.chatgpt_own_dead(), self.__dict__.get('_own_ai') or {}
         return {**view, 'start': self.chatgpt_own_start(view), 'taking': now.get('trying') == 'chatgpt', 'not_taken': now.get('problem') if now.get('failed') == 'chatgpt' else None, 'waiting': waiting, 'away': waiting and attempt.away, 'limited': chatgpt_plan.limited(self.config),
-                'problem': ended if ended not in OVER else None, 'move': (move := self.chatgpt_own_move(view)), 'dead': dead, 'spare': bool(view.get('signed_in') and self.__dict__.get('_openclaw_spare')), 'stands_in': own_chatgpt.stands_in(self.config), 'backup': self.chatgpt_own_backup(view), 'trying': bool(self.__dict__.get('_chatgpt_trying')),
+                'problem': ended if ended not in OVER else None, 'move': (move := self.chatgpt_own_move(view)), 'dead': dead, 'spare': bool(view.get('signed_in') and self.__dict__.get('_openclaw_spare')), 'stands_in': own_chatgpt.stands_in(self.config), 'backup': self.chatgpt_own_backup(view), 'without': self.chatgpt_own_without(), 'trying': bool(self.__dict__.get('_chatgpt_trying')),
                 'no_model': next((ref.split('/', 1)[1] for ref, said in openclaw_switch.unanswered(self.config).items() if said is False), None) if move == 'model' else None,
                 'later': self.chatgpt_own_later(view, move), 'done': self.chatgpt_own_switched(view), 'slow': move == 'switching' and time.time() - (view.get('background_at') or 0) > SOON}
 
@@ -131,6 +131,21 @@ class ChatGPTOwnApp:
         up. Offered to someone OpenClaw is signed in with ChatGPT for, where the hosting service says so (MOVES)."""
         return hosted(self.config) and self.config.get(MOVES) is True and not own_chatgpt.stands_in(self.config) \
             and (openclaw_model(self.config) or '').split('/')[0] == models.INCLUDED and bool(view.get('signed_in') or models.oauth_configured(self.config, 'openai/'))
+
+    def chatgpt_own_without(self):
+        """Who does the work here without this sign-in, for what Sign out says: 'included', 'other' (another AI of theirs), 'openclaw' (the
+        same plan through OpenClaw's own sign-in, a little slower) or 'none'."""
+        provider = (openclaw_model(self.config) or '').split('/')[0]
+        if provider == models.INCLUDED:
+            return 'included'
+        if openclaw_off.can_choose(self.config):
+            return 'other' if own_ai.uses(self.config) not in (None, 'chatgpt') else 'none'
+        if provider != 'openai':
+            return 'other' if provider else 'none'
+        if models.openai_by(self.config) == 'key':
+            return 'other'
+        gateway = not openclaw_off.on(self.config) or openclaw_off.lean(self.config)
+        return 'openclaw' if gateway and models.oauth_configured(self.config, 'openai/') else 'none'
 
     def chatgpt_own_start(self, view):
         """Whether a sign-in now makes their plan the AI here: a hosted Machine without OpenClaw that works on another AI, or on none yet. Also

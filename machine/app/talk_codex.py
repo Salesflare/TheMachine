@@ -35,6 +35,7 @@ OVER = ('They ended the call meanwhile, so nothing can be read out, sent, approv
         'do this one on the to-do itself.')
 STOPPED = 'At these words the app itself canceled the send that waited, or found it too late, and tells them which: say nothing about that. Do what else they ask; if that is nothing, answer only that it’s fine.'
 STOP_WORDS = 5   # that many words said no more than stop
+DRAFTS = ('create_draft', 'ask_for_changes')   # a draft still waits for their yes: nothing is finished with it
 
 
 WHO = {'type': 'string', 'description': 'The person or company they say it goes to, as in their last words; empty when those name none.'}
@@ -101,7 +102,7 @@ class TalkCodex:
 
     def talk_turn(self, args):
         """Chat's answer to what the owner said since the last one: {'say'}, {'readout', 'question'} (a draft to read, a yes to ask), {'call': 'undo_send'}, {'end'},
-        with 'sid' (the to-do it is about now) and 'follow' (to-dos whose own chat comes back with an answer). judged: they answered a question, and it was no yes."""
+        with 'sid' (the to-do it is about now), 'follow' (to-dos whose own chat comes back with an answer) and 'did' (it changed something for them: finished). judged: they answered a question, and it was no yes."""
         talk_id = args.get('id')
         found = self.codex_call(talk_id)
         with found.setdefault('turning', threading.Lock()):
@@ -186,9 +187,10 @@ class TalkCodex:
             raise owner_tools.HandedOver({'call': UNDO})
         plain = lambda name, run: ({'name': name, 'description': talk_live.TOOL[name]['description'], 'inputSchema': talk_live.NONE}, run)  # noqa: E731
         own = {**{name: (tool(name), about(name)) for name in ABOUT_IT}, 'end_talk': plain('end_talk', bye), UNDO: plain(UNDO, undo)}
+        did = []
         try:
             with turn_steps.showing(lambda words, look: found.update(step={'title': clamp(words, 120), 'look': look})):   # the page asks for it (talk_alive)
-                came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *now, self.talk_list()])
+                came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *now, self.talk_list()], did=did)
         except owner_tools.HandedOver as handed:
             return handed.out
         finally:
@@ -204,7 +206,8 @@ class TalkCodex:
                 return {'say': came['words'] or i18n.t('On it'), 'sid': sid, 'follow': [sid]}
             if sid and on:
                 main_chat_voice.card(db, found, talk_id, sid)
-        return {'say': came['words'], **({'sid': sid} if sid else {})}
+            finished = any(d['tool'] not in DRAFTS and main_chat.said(db, d['tool'], d['result'])[0] for d in did)
+        return {'say': came['words'], **({'sid': sid} if sid else {}), **({'did': True} if finished else {})}
 
 
 def view(config):

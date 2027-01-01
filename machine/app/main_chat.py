@@ -103,6 +103,10 @@ class MainChatApp:
         ident, text, files = str(args.get('id') or ''), str(args.get('text') or '').strip(), args.get('files') or []
         if not IDENT.fullmatch(ident):
             raise ValueError('id is the page\'s own id for this message')
+        if sticker := args.get('sticker'):
+            if sticker not in stickers.STICKERS or not feature_flags.on(self.config, stickers.PICK):
+                raise ValueError('sticker is the name of one of the robot\'s')
+            text, files = stickers.emoji(sticker), []
         if len(text) > TEXT_MAX:
             raise OwnerError(i18n.t('That is too long for one message: 20,000 characters at most. Add it as a file instead.'))
         if not text and not files:
@@ -111,7 +115,7 @@ class MainChatApp:
             db.execute('BEGIN IMMEDIATE')
             kept = db.execute('SELECT 1 FROM main_chat WHERE ident=?', (ident,)).fetchone()
             found = [] if kept else chat_files.waiting(db, self.config, 'new:' + str(args.get('draft') or ''), files)
-            lines.add(db, ident, 'owner', text, state='waits', data={'files': [name for _, name, _ in found], 'draft': str(args.get('draft')), 'ids': [i for i, _, _ in found]} if found else None)
+            lines.add(db, ident, 'owner', text, state='waits', data={'files': [name for _, name, _ in found], 'draft': str(args.get('draft')), 'ids': [i for i, _, _ in found]} if found else {'sticker': sticker} if sticker else None)
         self.main_chat_wake()
         return {'ok': True}
 
@@ -226,7 +230,8 @@ def finish(app, rows, words, *, sid=None, state=None, data=None, react=None):
 
 def turn(app, rows):
     """Answers these messages, or does what they ask. Returns why it couldn't, in words, or None."""
-    text = '\n'.join(r['text'] for r in rows if r['text'])
+    stuck = sticker_back.picked(rows)  # beside words a sticker isn't in the message: it would read as their word
+    text = '\n'.join(r['text'] for r in rows if r['text'] and (stuck or not r['data'].get('sticker')))
     if not any(r['data'].get('reacted') for r in rows) and sticker_back.in_chat(app, rows, text):
         return None
     if not any(r['data'].get('ids') for r in rows) and (quick := run.quick(text, help_text())):
@@ -240,7 +245,7 @@ def turn(app, rows):
         if said:
             with app.store.connect() as db:
                 lines.change(db, r['id'], data={'read': said})
-    found = respond(app, rows, text, files, read)
+    found = respond(app, rows, text, files, read, nod=stuck)
     if found.get('problem'):
         return found['problem']
     finish(app, rows, **found)

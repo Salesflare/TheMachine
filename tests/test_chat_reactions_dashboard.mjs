@@ -43,6 +43,7 @@ try{for(const [width,colorScheme] of shots?[[390,'light'],[390,'dark'],[1440,'li
  if(shots)await page.screenshot({path:`${shots}/chat-${width}-${colorScheme}.png`});
  // Drawn again while the picker is open: the choice still counts
  await page.evaluate(()=>{mc.pick=6;mcPaint()});
+ assert.ok(await page.evaluate(()=>document.querySelector('#mc-log .mc-robot').getBoundingClientRect().top>=document.querySelector('#mc-log [data-line="6"] .mc-told').getBoundingClientRect().bottom),'the robot stands clear of the last line’s Delete');
  await page.click('.rx-menu [data-emoji="👍"]');await has(6,'👍');
  await page.waitForFunction(()=>mc.d.lines[5].react?.[0]==='👍');assert.deepEqual(reacted,[{id:6,emoji:'👍'}]);
  if(shots){await page.mouse.move(5,5);await page.screenshot({path:`${shots}/chat-${width}-${colorScheme}-after.png`})}

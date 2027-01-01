@@ -27,7 +27,7 @@ async function codexAnswer(v,typed){await gptSettle(v);let judged=false;
  else if(r.end)v.ending=Date.now();
  else if(r.readout){if(v.spoke===spoke)codexSays(v,r)}  // talked over meanwhile: nothing is read or asked, their new words are the next turn
  else if(r.say)gptSay(v,v.notes.say.replace('{}',()=>r.say),'tell');
- for(const id of r.follow||[])codexFollow(v,id);
+ if(r.did)self.moodDid?.(v);for(const id of r.follow||[]){self.moodDid?.(v,id,'do_it');codexFollow(v,id)}
  talkChatNew(v);refresh().catch(()=>{})}
 function codexSays(v,r){if(r?.readout){v.askArgs=r.args||null;talkAsked(v,r);gptRead(v,r.readout)}else if(r?.error||r?.note)gptSay(v,r.error||r.note,'tell')}
 // gptOut's place: what a tool of the page came to, which here is only send_answer

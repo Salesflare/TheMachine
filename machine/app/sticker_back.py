@@ -63,11 +63,17 @@ def telegram_waits(app, db, key, name):
     return any(number(ident) > last for ident in came)
 
 
+def picked(rows):
+    """Whether these lines of Chat are only stickers, picked there behind the + (stickers.PICK)."""
+    return all(r['data'].get('sticker') for r in rows)
+
+
 def in_chat(app, rows, text):
     """For messages typed in Chat: the robot's sticker as its answer. False: they go to the model."""
-    name = stickers.meant(text)
+    name = rows[-1]['data']['sticker'] if picked(rows) else stickers.meant(text)
     if not name or any(r['via'] != 'app' or r['data'].get('ids') for r in rows) or main_chat_voice.open_one(app)[1] or chat_waits(app, rows[0]['id']):
         return False
+    name = stickers.back(name)
     main_chat.finish(app, rows, stickers.emoji(name), data={'sticker': name})
     return True
 
@@ -90,6 +96,7 @@ def in_telegram(app, key, message, add):
             return False
     if main_chat.on(app.config) and chat_waits(app):
         return False
+    name = stickers.back(name)
     try:
         sent = bot.sticker(app.config, name)
     except (bot.Refused, OSError, ValueError, KeyError) as error:

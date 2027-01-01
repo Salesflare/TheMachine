@@ -30,7 +30,7 @@ def decision_of(surface, key):
 
 def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), files=(), keys='', lines=(), nod=False, **more):
     """{'answer': words, ...}, {'work': the to-do it goes on with or None}, {'go': a to-do to Do it on} or {'problem': why not, in words}.
-    keys, lines: what else the first reply says, and what it means. nod: only a sticker from Telegram, which is never a yes (sticker_back.py):
+    keys, lines: what else the first reply says, and what it means. nod: only a sticker, which is never a yes (sticker_back.py):
     it is answered, and starts and changes nothing. more: owner_tools.ask's own (about, here, own, did)."""
     asked, told = run.verdict_lines(card, waits, thread=False)
     told = [*told, *lines, 'With is "work" or "more", reply with ' + ('these keys' if keys else 'that key') + ' only: no calls and no answer. '

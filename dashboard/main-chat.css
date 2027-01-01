@@ -10,8 +10,8 @@
 .mc-hello img{display:block;width:84px;height:84px;margin:0 auto;object-fit:contain}
 .mc-hello h3{margin:14px 0 6px;font:430 1.55rem/1.25 var(--serif);color:var(--text)}.mc-hello p{margin:0;color:var(--muted)}
 @media(min-width:861px){.mc-page .chat-picks{justify-content:center}}
-/* One robot: his row always ends the thread, so nothing moves when he starts or stops */
-.mc-robot{--tilt:3;min-height:26px;margin-top:14px!important}:is(.mc-hello,.chat-note)+.mc-robot,.mc-robot>:not(.prep-main) :not(img){display:none}
+/* One robot: his row always ends the thread, so nothing moves when he starts or stops. Above it is room for the last line's time and Delete */
+.mc-robot{--tilt:3;min-height:26px;margin-top:24px!important}:is(.mc-hello,.chat-note)+.mc-robot,.mc-robot>:not(.prep-main) :not(img){display:none}
 .mc-robot img{display:block;width:26px;height:25px;object-fit:contain}
 .mc-robot .steps{margin:0}
 .mc-open{color:inherit;text-decoration:none}.mc-open:hover{text-decoration:underline;text-underline-offset:3px}
