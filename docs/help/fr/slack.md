@@ -5,7 +5,7 @@ summary: Lisez les conversations Slack auxquelles vous participez et envoyez des
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 2eda75c2f0714568
+translated: edcc831b29d29c8a
 ---
 ## Ce que The Machine lit
 
@@ -42,6 +42,8 @@ Les émojis personnalisés de votre espace de travail, comme `:party-blob:`, s�
 Si The Machine est disponible pour votre équipe, mentionnez-la ou écrivez-lui dans Slack : votre Machine vous répond. Dans **Connexions** > **Chat**, **The Machine dans Slack** affiche les espaces de travail où elle est installée. Le propriétaire ou un administrateur d’une Fleet Travail peut appuyer sur **Ajouter à Slack**, puis sur **Autoriser** dans Slack. Si un message indique que l’accès aux fichiers n’est pas encore autorisé, appuyez sur **Autoriser l’accès aux fichiers**. La fonctionnalité est proposée à certaines équipes à titre d’essai.
 
 Posez-lui les mêmes questions que vous poseriez à Claude ou ChatGPT avec The Machine connectée : quelles tâches vous attendent, ce qui est prévu aujourd’hui, ce qu’une personne a écrit, ou demandez-lui de mettre une tâche en attente, de la renommer ou de la terminer. Elle utilise les mêmes outils que ces services, sur votre Machine. Toute action qui écrit ou envoie quelque chose devient une tâche, et rien n’est envoyé sans votre accord. Un bonjour, un merci ou **help** reçoit une réponse immédiate.
+
+Dans vos messages directs avec elle, elle peut réagir à ce que vous écrivez au lieu de répondre, par exemple avec un cœur quand vous la remerciez. Cette fonctionnalité est proposée à certaines personnes à titre d’essai. Si votre équipe l’autorise, elle voit aussi les réactions que vous ajoutez à ses messages, donc un 👍 peut faire office de réponse. Elle ignore toutes les autres réactions. Voir [Réagir avec un émoji](main-chat.md#react-with-an-emoji).
 
 Exemples et détails sur ses réponses dans un canal : [Demander à The Machine dans Slack et Telegram](ask-in-chat.md).
 

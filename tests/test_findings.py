@@ -152,6 +152,27 @@ class Kept(Base):
             self.assertEqual(set(json.loads(self.rows(db, 'SELECT event_ids FROM suggestions')[0][0])), {one, two})
             self.assertEqual(self.rows(db, 'SELECT state,reason,text FROM findings'), [('dropped', 'has_todo', None)])
 
+    def test_what_follows_from_a_change_hangs_on_the_to_do_that_was_there_and_counts_nowhere(self):
+        with self.store.connect() as db:
+            one = self.mail(db, 1)
+        other = self.store.suggest('review:x', 'Contract for Nora', 'She asked.', [one])['id']
+        with self.store.connect() as db:
+            fid = self.found(db, self.mail(db, 2), maker='consequences', vein='changed')
+            findings.keep_parts(db, fid, [{'text': {'who': 'Hotel Alba'}, 'sure': 'certain'}])
+            findings.looked(db, fid, True, 2, True, text={'line': 'The hotel does not know yet.'})
+            before = findings.room(db, 'consequences', self.time)
+        self.assertEqual(findings.show(self.app, fid, 'k'), other)
+        with self.store.connect() as db:
+            self.assertEqual(self.rows(db, 'SELECT state,shown_at,suggestion_id,reason FROM findings'), [('shown', None, other, None)])
+            self.assertEqual([p['text'] for p in findings.parts(db, other)], [{'who': 'Hotel Alba'}])
+            self.assertEqual((findings.line(db, other), findings.unasked(db, other)), ('The hotel does not know yet.', False))
+            self.assertEqual(findings.room(db, 'consequences', self.time), before)
+        self.say(other, 'reject')
+        with self.store.connect() as db:
+            findings.settle(db)
+            self.assertEqual(self.rows(db, 'SELECT state,noes FROM findings'), [('resting', 1)])
+            self.assertIsNone(findings.state(db, 'consequences', 'noes:changed'))  # the no was to the other to-do
+
     def test_a_chat_holds_many_matters_so_only_the_same_message_is_the_same_one(self):
         with self.store.connect() as db:
             one, two = self.mail(db, 1, 'chat', kind='whatsapp.message'), self.mail(db, 2, 'chat', kind='whatsapp.message')

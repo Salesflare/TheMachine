@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: e76f1e61f50812b2
+translated: 8305496c6c675b37
 ---
 ## Começar uma conversa
 
@@ -17,6 +17,8 @@ Ela conhece esta tarefa: as mensagens, o rascunho e o chat. Também pode consult
 A The Machine entende o idioma do app, os idiomas listados no navegador e os idiomas em que você escreve suas mensagens, até três no máximo. Em uma Machine hospedada com a voz mais recente, ela fala um único idioma: o definido em Entrada por voz ou, se não houver, o do app. Peça outro idioma e ela muda. Tosse, ruído e outros idiomas não recebem resposta nem aparecem na transcrição.
 
 Enquanto ela pesquisa, um pequeno indicador abaixo do robô mostra o que está fazendo, como “Pesquisando suas mensagens”. Ele desaparece quando a resposta chega. O mesmo indicador avisa quando ela está se conectando, aguardando seu sim ou quando o tempo está quase acabando.
+
+O robô também mostra isso. Ele escuta enquanto você fala, fala quando a The Machine responde e lê ou pensa enquanto pesquisa algo. Ele faz sinal de positivo quando ouve seu sim, segura uma chave inglesa enquanto trabalha em uma tarefa que você pediu e mostra um sinal de confirmação quando termina. Ele fica parado se o dispositivo pedir menos movimento.
 
 Ao lado da caixa de mensagem, o microfone silencia o áudio e **×** encerra a conversa. Se você encerrar enquanto ela ainda estiver pesquisando algo com seu plano do ChatGPT, a resposta aparecerá por escrito no chat. Diga tchau para encerrar automaticamente. A conversa dura até 10 minutos, com uma contagem regressiva no último minuto. Comece outra para continuar.
 

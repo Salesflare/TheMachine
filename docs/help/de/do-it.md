@@ -5,7 +5,7 @@ summary: Ausführen bereitet die Arbeit vor. Nichts wird gesendet, bezahlt oder 
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: 5f2025094684ae8a
+translated: f0e9ce0406ead846
 ---
 ## Was Ausführen macht
 
@@ -75,7 +75,7 @@ Je nach Quelle kann sie eine E-Mail, eine Slack-Direktnachricht oder eine Nachri
 - Hängt die Aufgabe fest, weil der Durchlauf selbst fehlgeschlagen ist? Nachdem deine Machine aktualisiert wurde, versucht sie die Aufgabe automatisch noch einmal.
 - Einen fehlgeschlagenen Durchlauf versucht sie höchstens zweimal automatisch erneut. Danach wartet sie auf etwas Neues, etwa eine neue Nachricht oder deine Nachricht im Chat, oder darauf, dass du **Erneut versuchen** auswählst.
 - Wenn der KI-Dienst überlastet ist oder kurz nicht reagiert, steht das in der Aufgabe. Deine Machine macht dann mit einem von dir eingerichteten funktionierenden Ersatz weiter. Wenn es keinen gibt, versucht sie es innerhalb weniger Sekunden erneut und danach in längeren Abständen, bis zu sechs Stunden lang, ohne die üblichen Wiederholungsversuche zu nutzen. Kann sie immer noch nicht weitermachen, wähle **Erneut versuchen**.
-- Während der Vorbereitung steht in einer kurzen Zeile, was deine Machine gerade tut, etwa „Liest die E-Mail“, „Liest die PDF“, „Denkt nach“ oder „Schreibt den Entwurf“. Der Roboter daneben macht dasselbe: Er liest, tippt oder denkt nach. Wenn dein Gerät weniger Bewegung anzeigt, bleibt er stehen. Die detaillierten Schritte findest du im Chat der Aufgabe.
+- Während sie etwas vorbereitet, steht in der Aufgabe in einer schlichten Zeile, was deine Machine gerade tut, etwa „Liest die E-Mail“, „Liest das PDF“, „Denkt nach“ oder „Schreibt den Entwurf“. Der Roboter daneben macht dasselbe: Er liest, tippt oder denkt nach. Wenn deine Machine etwas von dir braucht, steht er mit einem Ausrufezeichen neben der Frage. Wenn etwas nicht geklappt hat, sieht er neben dem Grund betreten aus. Ist auf deinem Gerät reduzierte Bewegung eingestellt, bleibt er still. Die einzelnen Schritte findest du im Chat der Aufgabe.
 - Während deine Machine eine Nachricht schreibt, wächst der Entwurf sichtbar, sowohl in der Aufgabe als auch im Chat. Die Schaltflächen zum Senden erscheinen, sobald sie den Entwurf geprüft und gespeichert hat. Der endgültige Text kann leicht von dem abweichen, was du gesehen hast.
 - Eine Aufgabe mit dem Status **Wird vorbereitet…** beginnt innerhalb weniger Sekunden. Wenn sie warten muss, steht dort warum und ungefähr wie lange, etwa „Beginnt nach der aktuellen Aufgabe“.
 - Wenn es die Nutzung zulässt, hält deine Machine die wichtigsten berechtigten Aufgaben unter **Für dich** bereit. Wenn du das Dashboard öffnest, entwirft sie weitere Antworten in der Reihenfolge der Liste. Entwürfe warten, während du **Ausführen** verwendest oder in einem Aufgaben-Chat um etwas bittest. Ohne dein Okay wird nichts gesendet.
