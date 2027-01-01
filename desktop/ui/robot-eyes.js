@@ -6,16 +6,16 @@
 // It draws only while something moves, and nothing in a hidden page or off the screen. With reduced motion he is a still of the same pose and look.
 // small, where he is 18 or 26 pixels: one sheet, and a lean for a look: degrees, how long there and back takes, how long he stays on a side (1: not at all)
 // far: 1 is a clear look aside, and too much. face: its empty screen; where eyes and mouth stand in it (x, y); where the whole face does (x, y, degrees), in pixels of 240
-const ROBOT_LOOKS={"far":0.5,"move":{"left":9,"right":7,"up":11,"down":8,"lean":2,"slope":1.5,"turn":2},"takes":{"eyes":1,"mouth":0.8,"cheeks":0.55},"look_ms":220,"ease":{"look":"in-out cubic","nod":"ease-in-out","hop":"ease-in-out","dip":"ease-in-out"},"blink_ms":[45,115,160],"blink_over":0.9,"blink_every":[4000,9000],"step_ms":50,"nod":{"ms":420,"turn":1.6,"down":1.5},"hop":{"ms":360,"up":6},"dip":{"ms":300,"squash":0.04},"search":{"ms":330,"line_ms":900,"across":[-0.9,-0.45,0,0.45,0.9],"lines":[-0.3,0,0.3]},"compare":{"ms":1100,"across":[-0.9,0.9]},
+const ROBOT_LOOKS={"far":0.5,"move":{"left":9,"right":7,"up":11,"down":8,"lean":2,"slope":1.5,"turn":2},"takes":{"eyes":1,"mouth":0.8,"cheeks":0.55},"look_ms":220,"ease":{"look":"in-out cubic","nod":"ease-in-out","hop":"ease-in-out","dip":"ease-in-out"},"blink_ms":[45,115,160],"blink_over":0.9,"blink_every":[4000,9000],"step_ms":50,"nod":{"ms":420,"turn":1.6,"down":1.5},"hop":{"ms":360,"up":6},"glad":{"ms":420,"up":9},"dip":{"ms":300,"squash":0.04},"search":{"ms":330,"line_ms":900,"across":[-0.9,-0.45,0,0.45,0.9],"lines":[-0.3,0,0.3]},"compare":{"ms":1100,"across":[-0.9,0.9]},
 "poses":{"calm":{"picture":["mood-ways",0],"face":[0,0,0,0,0,0]},"listen":{"picture":["mood-listen",3,12,200],"way":["mood-listen",0]},"speak":{"picture":["mood-speak",3,12,100],"way":["mood-speak",0]},"think":{"picture":["work-think",0,12,200],"way":["mood-ways",3]},"read":{"picture":["work-read",0,12,200],"way":["mood-ways",6]},"type":{"picture":["work-type",0,8,100],"way":["mood-ways",9]},"compare":{"picture":["work-think",0],"way":["mood-ways",3],"face":[1,-5,-5,0,0,0]},"search":{"picture":["work-read",0],"way":["mood-ways",6],"face":[2,0,5,0,0,0]},
-"needs":{"picture":["mood-needs",0],"way":["mood-s",10],"face":[3,0,0,4.3,0.7,2.7]},"hand":{"picture":["robot-hand",0],"way":["mood-s",10,2],"face":[3,0,0,4.3,0.7,2.7]},"sorry":{"picture":["mood-sorry",0],"way":["mood-s",14]},"on":{"picture":["mood-did",0]},"done":{"picture":["mood-did",1]},"yes":{"picture":["mood-did",2]}},
+"needs":{"picture":["mood-needs",0],"way":["mood-s",10],"face":[3,0,0,4.3,0.7,2.7]},"hand":{"picture":["robot-hand",0],"way":["mood-s",10,2],"face":[3,0,0,4.3,0.7,2.7]},"sorry":{"picture":["mood-sorry",0],"way":["mood-s",14]},"on":{"picture":["mood-did",0],"way":["mood-did",3,2]},"done":{"picture":["mood-did",1],"way":["mood-did",3,2],"glad":true},"yes":{"picture":["mood-did",2],"way":["mood-did",3,2],"glad":true}},
 "small":{"picture":"robot-small","across":25,"down":2,"lean":{"search":[2.5,2000,1],"compare":[4,2400,2.5]},"poses":{"calm":{"at":0},"think":{"way":1,"at":18,"many":12,"ms":200,"shut":46},"read":{"way":4,"at":30,"many":12,"ms":200,"shut":47},"type":{"way":7,"at":42,"many":4,"ms":200,"shut":48},"search":{"way":4,"at":30,"many":12,"ms":200,"shut":47},"compare":{"way":1,"at":18,"many":12,"ms":200,"shut":46},"needs":{"way":10,"at":13},"sorry":{"way":14,"at":17}}}};
 const robotPics={},robotPic=src=>robotPics[src]||=(()=>{const i=new Image;i.src=src;const p=i.decode().then(()=>{p.in=i},()=>{delete robotPics[src]});return p})();
 function robotEyes(canvas,at='brand/'){
  const L=ROBOT_LOOKS,P=L.poses,still=matchMedia('(prefers-reduced-motion:reduce)'),sheet=(w=240,h=228)=>Object.assign(document.createElement('canvas'),{width:w,height:h}).getContext('2d');
  const g=canvas.getContext('2d'),f=sheet(136,104),pic=n=>robotPic(at+n+'.webp'),face=pic('robot-eyes');
  // want: the pose asked for. now: the one he is in, or on his way in or out of; deep: 0 calm, then the pictures of its way, then itself. shown: what is drawn
- let want='calm',now='calm',deep=0,n=0,shown=null,x=0,y=0,from=[0,0],to=[0,0],began=0,lid=0,shut=-1e4,hid=0,frame=0,timer=0,eyes=0,rest=0,seen=true,drawn='';
+ let want='calm',now='calm',deep=0,n=0,shown=null,x=0,y=0,from=[0,0],to=[0,0],began=0,lid=0,shut=-1e4,frame=0,timer=0,eyes=0,rest=0,seen=true,drawn='';
  const live=()=>seen&&!document.hidden,way=p=>P[p].way?.[2]??(P[p].way?3:0),full=()=>now!=='calm'&&deep>way(now);
  const needed=p=>[face,pic('mood-ways'),pic(P[p].picture[0]),...(P[p].way?[pic(P[p].way[0])]:[])];
  // A part of his face (its cell in the picture), moved by how much of the look it takes along: the eyes all of it, the cheeks half, as on something round
@@ -31,17 +31,16 @@ function robotEyes(canvas,at='brand/'){
  const show=(name,i,F)=>{shown=[name,i,F];canvas.dataset.now=name+i;canvas.dataset.pose=full()||now==='calm'?now:'';draw()};
  // A large change of look comes with a blink, as people do
  const turn=(a,b)=>{if(Math.hypot(a-to[0],b-to[1])<.15)return;const t=performance.now();from=[x,y];to=[a,b];began=t;if(Math.hypot(a-x,b-y)>L.blink_over&&t-shut>1500)shut=t+30;canvas.dataset.look=[a,b].map(v=>v.toFixed(1)).join();move()};
- // One step on the way from pose to pose: out of the one he is in by its pictures, through calm, and in by the other's. A pose without pictures of a way comes and
- // goes behind a blink. A pose that moves goes on with its next picture
- function step(){clearTimeout(timer);timer=0;if(!live())return;const p=P[now],q=P[want],b=performance.now();let wait=0;
+ // One step on the way from pose to pose: out of the one he is in by its pictures, through calm, and in by the other's. A pose that
+ // moves goes on with its next picture
+ function step(){clearTimeout(timer);timer=0;if(!live())return;const p=P[now],q=P[want];let wait=0;
   if(want===now){if(now!=='calm'&&!full()){deep++;wait=place()}else if(p.picture[2]&&!still.matches){n=(n+1)%p.picture[2];show(p.picture[0],p.picture[1]+n);wait=p.picture[3]}}
   else if(still.matches){now=want;deep=now==='calm'?0:way(now)+1;n=0;from=to=[0,0];x=y=0;place()}
   else if((full()||now==='calm')&&p.face&&(x||y)){if(to[0]||to[1])turn(0,0);wait=40}  // his eyes go back first
-  else if(full()&&p.way&&q.way?.join()===p.way.join()){now=want;dip();wait=place()}
-  else if(now==='calm'&&!q.way&&!hid){hid=shut=b;move();wait=(L.blink_ms[0]+L.blink_ms[1])/2}
-  else{if(now==='calm'||full())dip();if(now==='calm'){now=want;deep=1;hid=0}else if(!--deep){now='calm';if(!p.way){shut=b-L.blink_ms[0];move()}}wait=place()}
+  else if(full()&&p.way&&q.way?.join()===p.way.join()){now=want;if(!q.glad)dip();wait=place()}
+  else{if(now==='calm'||full())dip();if(now==='calm'){now=want;deep=1}else if(!--deep)now='calm';wait=place()}
   if(wait)timer=setTimeout(step,wait);else idle()}
- function place(){const p=P[now];if(now==='calm')show('mood-ways',0,p.face);else if(full()){n=0;show(p.picture[0],p.picture[1],p.face);work();return p.picture[3]||L.step_ms}else show(p.way[0],p.way[1]+deep-1);return L.step_ms}
+ function place(){const p=P[now];if(now==='calm')show('mood-ways',0,p.face);else if(full()){n=0;if(p.glad&&deep-1===way(now))glad();show(p.picture[0],p.picture[1],p.face);work();return p.picture[3]||L.step_ms}else show(p.way[0],p.way[1]+deep-1);return L.step_ms}
  // At rest he blinks now and then, and nothing else runs
  function idle(){clearTimeout(rest);rest=0;if(!still.matches&&live()&&shown?.[2])rest=setTimeout(()=>{r.blink();idle()},L.blink_every[0]+Math.random()*(L.blink_every[1]-L.blink_every[0]))}
  // Searching: along the lines, a few words at a time. Comparing: left, and then right
@@ -52,6 +51,8 @@ function robotEyes(canvas,at='brand/'){
  const io=new IntersectionObserver(l=>{const v=l.at(-1).isIntersecting;if(v!==seen){seen=v;wake()}});io.observe(canvas);document.addEventListener('visibilitychange',wake);still.addEventListener('change',wake);
  const swing=(to,ms,over)=>{const a=canvas.getAnimations();if(still.matches||!live()||a.length&&!over)return false;a.forEach(a=>a.cancel());canvas.animate([{transform:'none'},{transform:to},{transform:'none'}],{duration:ms,easing:'ease-in-out'});return true};
  // A small dip on his feet while his arms go to another pose
+ // Glad: a small jump off his feet, and down again with a little give
+ const glad=()=>{const a=canvas.getAnimations();if(still.matches||!live())return;a.forEach(a=>a.cancel());canvas.animate([{transform:'none'},{transform:`translateY(-${L.glad.up}%)`,offset:.45},{transform:'translateY(1.5%) scale(1.03,.96)',offset:.8},{transform:'none'}],{duration:L.glad.ms,easing:'ease-in-out'})};
  const dip=()=>swing(`translateY(${L.dip.squash*50}%) scale(${1+L.dip.squash/2},${1-L.dip.squash})`,L.dip.ms);
  const r={ready:Promise.all(needed('calm')).then(()=>{if(!face.in||!pic('mood-ways').in||shown)return;show('mood-ways',0,P.calm.face);step()}),
   // Into another pose, once its pictures are in. False: they aren't yet

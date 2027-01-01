@@ -637,11 +637,12 @@ def _():
     need(until(lambda: not up(), 5) and not app.bubble(), 'its hand is down')
     press(app, '#card-close')
     need(until(lambda: not app.box(), 5), 'the box closes')
-    machine.notices = []
     # Nobody saw it, and the Machine gave it to the browser and the phone
-    time.sleep(3)
-    need(offers(), 'another')
+    other()  # on a Mac the window comes to the front as the box closes, and the robot is away
+    need(until(app.robot, 8), 'the robot is back')
+    shown = offers()
     machine.notices = []
+    need(shown, 'another')
     need(until(lambda: not app.bubble(), 45) and not up(), 'its hand goes down')
 
 

@@ -112,7 +112,7 @@ def here(app, selector, name='app'):
             break
         time.sleep(0.5)
     need(at, f'it shows {selector}')
-    r = {'app': app.window, 'settings': app.settings, 'box': app.box, 'card': app.card}[name]()
+    r = {'app': app.window, 'settings': app.settings, 'box': app.box, 'card': app.card, 'bubble': app.bubble}[name]()
     need(r, f'the window is there: {name}')
     point = w.POINT(0, 0)
     user.ClientToScreen(r.hwnd, ctypes.byref(point))

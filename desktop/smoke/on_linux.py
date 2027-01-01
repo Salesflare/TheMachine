@@ -215,7 +215,7 @@ def says(selector, name='box'):
 def here(app, selector, name='app'):
     """Where something in a window is on the screen: its page may be zoomed, under the bar that finds."""
     at = page(name, f'(() => {{ const e = document.querySelector({json.dumps(selector)}).getBoundingClientRect(); return [e.x + e.width / 2, e.y + e.height / 2, innerWidth, innerHeight] }})()')
-    r = {'app': app.window, 'settings': app.settings, 'box': app.box, 'card': app.card}[name]()
+    r = {'app': app.window, 'settings': app.settings, 'box': app.box, 'card': app.card, 'bubble': app.bubble}[name]()
     need(r, f'the window is there: {name}')
     by = r.width / at[2]
     return round(r.left + at[0] * by), round(r.bottom - (at[3] - at[1]) * by)
