@@ -1488,7 +1488,7 @@ class ReviewApp:
             args = {**args, 'query': ''}  # ids are read as they are: words on top hid messages that are there and called them unavailable
         accounts = browser_history.readable(self.config['accounts'])
         if not any(args.get(k) for k in ('_prep_run', '_routine_session')):
-            accounts += coding_chats.account_ids(self.config, getattr(self, 'store', None))
+            accounts += self.in_run_accounts(args, coding_chats.account_ids(self.config, getattr(self, 'store', None)))
         selected = args.get('account_ids', [])
         scope = self.routine_read_scope(args) if name in ('events', 'related') and args.get('_routine_session') else None
         if scope is not None:  # a routine's run a message started: that message's area only, never "all"
