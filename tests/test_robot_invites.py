@@ -33,6 +33,7 @@ class Rule(unittest.TestCase):
         self.assertEqual(hand.says({**row, 'outcome': '{"needs": "Which day suits you?"}'}), 'Which day suits you?')
         self.assertEqual(hand.says({**row, 'body': 'Compare the three movers'}), '')
         self.assertEqual(hand.says({**row, 'status': 'pending'}), '')
+        self.assertEqual(hand.says({**row, 'outcome': '{"state": "answered", "nothing": true}'}), '', 'it came to nothing')
         stuck = {'title': 'Book a table', 'status': 'accepted', 'body': '', 'preparation_status': 'blocked'}
         self.assertEqual(hand.says({**stuck, 'preparation_questions': '["How many people?"]'}), 'How many people?')
         self.assertEqual(hand.says({**stuck, 'preparation_questions': '["How many people?"]', 'preparation_error': 'timeout'}), '')
@@ -105,7 +106,7 @@ class Hand(unittest.TestCase):
         self.assertEqual((self.told, self.pushed), ([], []), 'while he may still raise it nothing else goes')
         self.assertEqual(self.look(), [sid])
         said = push.app_notice(self.store, self.config, sid, 'hand', 2)
-        self.assertEqual((said['title'], said['body']), ('Compare the three movers 1', 'Northside is free on the 14th and saves $340.'))
+        self.assertEqual((said['title'], said['body']), ('Northside is free on the 14th and saves $340.', 'Compare the three movers 1'))
         self.assertEqual([said['labels'][a] for a in said['actions']], ['Show me', 'Later'])
         self.later(3); self.assertEqual(self.look(), []); self.step()
         self.assertEqual((self.told, self.pushed, self.mailed), ([(sid, True)], [], []), 'Telegram has it without a sound, and no push or email')
@@ -259,6 +260,28 @@ class Hand(unittest.TestCase):
         self.look(); self.step()
         self.assertEqual(self.pushed, [second], 'one is offered; the other is not held up by it')
         self.assertEqual(self.look(), [first])
+
+    def test_work_that_came_to_nothing_stays_a_quiet_line(self):
+        sid = self.ready()
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET outcome=? WHERE id=?", ('{"state": "answered", "nothing": true}', sid))
+        self.look(); self.step()
+        self.assertEqual((self.look(), self.told, self.pushed), ([], [(sid, True)], []))
+
+    def test_the_next_morning_summary_does_not_repeat_what_was_opened(self):
+        opened, other = self.ready(), self.ready()
+        with self.store.connect() as db:
+            db.execute("UPDATE deliveries SET status='sent' WHERE suggestion_id=?", (other,))
+        self.raised(opened)
+        self.app.action('main_chat_show', {'id': opened}, True)
+        rows = [{'id': opened, 'title': 'A'}, {'id': other, 'title': 'B'}]
+        parts = {'due': rows, 'overnight': rows, 'top': rows, 'ready': rows, 'total': 2}
+        left = lambda at: [[r['id'] for r in self.app.without_opened(parts, at)[k]] for k in ('due', 'overnight', 'top', 'ready')]
+        tomorrow = self.at + dt.timedelta(hours=20)
+        self.assertEqual(left(tomorrow), [[opened, other], [other], [other], [other]], 'what is due today is still said')
+        with self.store.connect() as db:
+            notify.ensure(db); notify.digest_claim(db, '2026-10-13', tomorrow.isoformat())
+        self.assertEqual(left(tomorrow + dt.timedelta(days=1))[3], [opened, other], 'the one after has it again: it still waits')
 
     def test_later_brings_it_back(self):
         sid = self.ready()

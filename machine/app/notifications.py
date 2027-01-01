@@ -229,12 +229,23 @@ class NotificationsApp:
     def digest(self, current=None):
         """The morning digest as of `current` (notify.compose), or None when there is nothing to say."""
         current = current or dt.datetime.fromisoformat(now())
-        digest = self.digest_composed(self.digest_parts(current), self.spam_moved_lately(current), self.routines_ended_lately(current))
+        digest = self.digest_composed(self.without_opened(self.digest_parts(current), current), self.spam_moved_lately(current), self.routines_ended_lately(current))
         if digest:
             # how many each area has open, numbers only (no titles): To-dos' Digest row says them (notify.digest_row).
             # Nothing done: the morning digest doesn't recap the day (the evening digest does)
             digest['counts'] = {a: {'done': 0, 'open': len(r[1])} for a, r in self.area_rows(current).items()}
         return digest
+
+    def without_opened(self, parts, current):
+        """The parts without the to-dos the owner opened by his raised hand since the last morning summary (hand.opened): they know of them.
+        They still count among what waits, and one due today is still said."""
+        if not feature_flags.on(self.config, hand.FLAG):
+            return parts
+        with self.store.connect() as db:
+            notify.ensure(db)
+            before = notify.digest_before(db, current.astimezone(local_tz()).date().isoformat())
+            known = hand.opened_since(db, before or (current - dt.timedelta(days=1)).isoformat())
+        return {**parts, **{k: [r for r in parts[k] if r.get('id') not in known] for k in ('overnight', 'top', 'ready')}}
 
     def digest_composed(self, parts, spam=0, ended=()):
         """The digest of these parts (digest_parts): all of them, or one area's for its own copy (machine/app/morning_story.py)."""

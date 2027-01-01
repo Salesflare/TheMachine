@@ -137,7 +137,7 @@ class MorningStoryApp:
         clock = lambda iso: locale_prefs.clock_text(dt.datetime.fromisoformat(iso).astimezone(local_tz()))  # noqa: E731
         out = {}
         for area in notify.AREAS:
-            parts = self.digest_parts(current, lambda kind, row, area=area: row.get('id') not in skip and self.digest_area(kind, row) == area)
+            parts = self.without_opened(self.digest_parts(current, lambda kind, row, area=area: row.get('id') not in skip and self.digest_area(kind, row) == area), current)
             parts['promised'] = self.promises_in(area, parts['promised'])
             items = story_items(parts, [r for r in done if self.digest_area('todo', r) == area], clock)
             if items:

@@ -184,7 +184,8 @@ dashboard in use, the kinds turned off, hidden text.
   It is offered to one robot while the notification stays queued. Named in `got`: nothing else buzzes. Not in 90 seconds, or `up=0`, or a dashboard
   in use: the notification goes its usual way. Which hands there were is one row of `notify_prefs`, so a restart in the middle loses nothing. A
   robot that knows hands sends `hand=1` and `there=1` (somebody touched the computer since its last look); one without them only gets a hand for
-  what wouldn't have buzzed.
+  what wouldn't have buzzed. With the flag on a run also says when its work came to nothing (`nothing:true`, kept in `outcome`): no hand then. The next
+  morning summary leaves out what was opened by a hand (`App.without_opened`), except what is due that day.
 
 ## Reviews
 

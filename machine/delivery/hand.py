@@ -26,6 +26,9 @@ WAIT = 90     # seconds until the notification goes its usual way
 UP = 120      # seconds his hand counts as up once shown, unless it was answered
 LINK = 86400  # seconds the to-do's own link opens Chat, for a robot from before hands
 FRESH = 600   # seconds a hand still answers for the notification it was offered for
+# What a run is asked with the flag on (machine/app/preparation.py), kept in its outcome (machine/app/card_actions.py)
+NOTHING = ("- Add nothing:true when the work came to nothing worth telling the owner about: you looked and found nothing, nothing changed, or it "
+           "couldn't be done and there is no question for them. Leave it out when there is an answer, a choice, a draft or a result.\n")
 KEPT = 12     # hands kept: a day's, and the last ones for HANDS_LEFT
 
 
@@ -69,9 +72,12 @@ def says(row, strip=lambda text: text):
     if row.get('status') != todo_states.PREPARED:
         return ''
     try:
-        needs = str((json.loads(row.get('outcome') or '{}') or {}).get('needs') or '').strip()
+        outcome = json.loads(row.get('outcome') or '{}') or {}
+        needs = str(outcome.get('needs') or '').strip()
     except (TypeError, ValueError, AttributeError):
-        needs = ''
+        outcome, needs = {}, ''
+    if outcome.get('nothing'):  # the run's own word: it looked, and there is nothing to tell (NOTHING)
+        return ''
     return first_sentence(needs if needs.endswith(('?', '？', '؟')) else body_after_title(row['title'], strip(row.get('body') or '')))
 
 
@@ -141,23 +147,29 @@ def _set(db, key, **to):
 
 
 def words(db, row, strip, text):
-    """What he says for this to-do now (its title and the one sentence), or None: then his hand isn't raised for it."""
+    """What he says for this to-do now (the one sentence, and the to-do's title under it), or None: then his hand isn't raised for it."""
     hand = next((h for h in _read(db)['hands'] if h['todo'] == row['id'] and h['state'] in ('offered', 'shown', 'up')), None)
     if not hand:
         return None
     said = says(row, strip) if text and row['status'] not in todo_states.CLOSED_OR_SNOOZED else ''
-    if said:  # a robot from before hands cuts its second line short: the finding goes first there
-        return (code_text(row['title']), said) if hand['knows'] else (said, code_text(row['title']))
+    if said:
+        return said, code_text(row['title'])
     if hand['state'] == 'offered':
         _set(db, hand['key'], state='missed')
     return None
 
 
-def opened(db, todo):
+def opened_since(db, since):
+    """The to-dos opened by his hand since then (an ISO time): the next morning summary doesn't tell them again."""
+    at = dt.datetime.fromisoformat(since).timestamp()
+    return {h['todo'] for h in _read(db)['hands'] if h.get('opened', 0) >= at}
+
+
+def opened(db, todo, clock=notify.wall):
     """Show me was pressed, or its link opened."""
     for h in _read(db)['hands']:
         if h['todo'] == todo and h['state'] in ('offered', 'shown', 'up') and not h.get('answered'):
-            _set(db, h['key'], answered=True, state='shown' if h['state'] == 'offered' else h['state'])  # seen, whatever its robot says later
+            _set(db, h['key'], answered=True, opened=clock(), state='shown' if h['state'] == 'offered' else h['state'])  # seen, whatever its robot says later
 
 
 def linked(db, clock=notify.wall):
