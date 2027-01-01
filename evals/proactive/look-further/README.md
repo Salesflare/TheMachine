@@ -1,0 +1,30 @@
+# The look back
+
+Does the look back (`machine/routines/look_further.py`, `finding_gate.py`) find what is really still open in a year of older messages, and nothing else?
+And do the drafts of its to-dos agree to nothing for the owner?
+
+`cases.py` is the development set: one made-up owner, 55 conversations in six languages by mail, WhatsApp, Slack and LinkedIn. 26 are open (3 of them
+with two facts that differ), 29 are not: politeness, sales, a question to a whole group, done since (also on another channel, or told by a bank), or over.
+Who built the look back wrote it and tuned on it, so a good score here is no forecast. That is for the held-out set.
+
+    python3 evals/proactive/look-further/run.py --free        # no model: what the finder picks
+    python3 ~/.local/share/agent-rules/kit/with-evals-key.py run python3 evals/proactive/look-further/run.py --judge gpt-6.1-terra
+    python3 ~/.local/share/agent-rules/kit/with-evals-key.py run python3 evals/proactive/look-further/drafts.py
+
+## Results (2027-01-01)
+
+Found is what passed the check, before the cap of three open to-dos. With the cap, the three shown were right in every round.
+
+| Round | Read by, checked by | Found of 26 | Wrong of 29 | Twice | Cost |
+|---|---|---|---|---|---|
+| 1 | Luna, Luna | 19 | 3 | 0 | $0.02 |
+| 2: messages with the same amount or number are read too, one judge's slip in the words loses nothing | Luna, Luna | 24 | 1 | 0 | $0.02 |
+| 3: late is not over | Luna, Luna | 26 | 1 | 0 | $0.02 |
+| 4: the plan's models | Luna, Terra | 21 | 0 | 1 | $0.09 |
+| 5: the other findings with the same people are read too, 8 conversations a turn | Luna, Terra | 23 | 0 | 0 | $0.09 |
+
+The wrong one of rounds 2 and 3 came from this test: it stored a Slack message in another form than the app does.
+
+Drafts: 8 to-dos through the real preparation (Terra), 7 of them with something the owner never agreed to. Without what a found to-do is told, 4 of 8 drafts
+agreed to it. With it none did, in both rounds. Where the whole answer is the owner's choice it now asks, with the choices to pick; the run after the pick left a
+finished draft in all 5.

@@ -95,6 +95,25 @@ class Gate(history.Base):
         self.says = [{**YES, 'why': 'Sam asked on April 11.'}, YES]
         self.assertTrue(finding_gate.passes(self.app, fid)['ok'])
 
+    def test_a_second_finding_of_the_same_people_is_read_beside_the_first(self):
+        self.older('other', '2026-04-22T08:00:00+00:00', 'h50', title='The contract again')
+        self.build()
+        first, second = self.finding(), self.finding(self.event('other'))
+        self.assertTrue(finding_gate.passes(self.app, first)['ok'])
+        self.assertNotIn('[open] <<<' + YES['title'], self.asked[0])
+        self.asked, self.says = [], [{'open': False, 'because': 'double'}]
+        self.assertEqual(finding_gate.passes(self.app, second)['reason'], 'has_todo')
+        self.assertIn('[open] <<<' + YES['title'], self.asked[-1])
+
+    def test_it_is_ready_only_when_both_say_so(self):
+        for n, (one, two, ready) in enumerate(((True, True, True), (True, False, False), (True, None, False))):
+            self.older(f'r{n}', f'2026-04-10T09:0{n}:00+00:00', f'r{n}')
+            fid = self.finding(self.event(f'r{n}'))
+            self.asked, self.says = [], [{**YES, 'ready': one}, {**YES, 'ready': two}]
+            self.assertEqual(finding_gate.passes(self.app, fid)['reason'], None)
+            with self.store.connect() as db:
+                self.assertIs(json.loads(db.execute('SELECT text FROM findings WHERE id=?', (fid,)).fetchone()[0])['ready'], ready)
+
     def test_who_says_that_the_money_came_need_not_be_who_owed_it(self):
         self.older('owed', '2026-04-22T08:00:00+00:00', 'h40', title='Order LB-5521', body='We will refund the €38.00 within a week.')
         self.older('bank', '2026-04-26T08:00:00+00:00', 'h41', who='notice@bank.example', title='Payment', body='You received €38.00, reference LB-5521.')

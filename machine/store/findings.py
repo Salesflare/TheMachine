@@ -393,10 +393,29 @@ def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
 
 
 def best(db, maker=None, state='waiting'):
-    """The ids of what waits for room (or, `found`, for the gate), the best first: its value, a day within two weeks, a tie, then the newest."""
+    """The ids of what waits for room (or, `found`, for the gate), the best first: its value, a day within two weeks, a tie, then one
+    that comes with something finished (the gate's `ready`, which never outweighs a bigger matter), then the newest."""
     soon = (_time(_now()) + dt.timedelta(days=14)).date().isoformat()
-    return [r[0] for r in db.execute("SELECT id FROM findings WHERE state=?3 AND (?1 IS NULL OR maker=?1) ORDER BY value*2+(due IS NOT NULL AND due<=?2)*2+tie DESC,"
+    return [r[0] for r in db.execute("SELECT id FROM findings WHERE state=?3 AND (?1 IS NULL OR maker=?1) ORDER BY value*4+(due IS NOT NULL AND due<=?2)*4+tie*2+COALESCE(json_extract(text,'$.ready'),0) DESC,"
                                      'sure DESC,newest_at DESC,id', (maker, soon, state))]
+
+
+def people_of(db, event_ids, most=8):
+    """The graph people these messages are directly with, the closest first."""
+    asked = json.dumps(list(event_ids))
+    return [r[0] for r in db.execute("SELECT n.id FROM graph_nodes n WHERE n.kind='person' AND n.id IN (SELECT node_id FROM graph_events WHERE direct=1 AND event_id IN (SELECT value FROM json_each(?)) "
+                                     'UNION SELECT node_id FROM graph_history_events WHERE direct=1 AND event_id IN (SELECT value FROM json_each(?))) ORDER BY n.strength DESC,n.id LIMIT ?',
+                                     (asked, asked, most))]
+
+
+def beside(db, area, finding_id, people, most=8):
+    """[{'title', 'status'}] of the other findings with these people that passed the gate and wait for room: to-dos in all but name."""
+    asked = json.dumps(list(people))
+    rows = db.execute("SELECT f.text FROM findings f WHERE f.state='waiting' AND f.area=? AND f.id<>? AND EXISTS(SELECT 1 FROM finding_events x WHERE x.finding_id=f.id AND ("
+                      'EXISTS(SELECT 1 FROM graph_events g WHERE g.event_id=x.event_id AND g.direct=1 AND +g.node_id IN (SELECT value FROM json_each(?))) OR '
+                      'EXISTS(SELECT 1 FROM graph_history_events g WHERE g.event_id=x.event_id AND g.direct=1 AND +g.node_id IN (SELECT value FROM json_each(?))))) '
+                      'ORDER BY f.looked_at DESC LIMIT ?', (area, finding_id, asked, asked, most)).fetchall()
+    return [{'title': title, 'status': 'open'} for r in rows if (title := json.loads(r['text'] or '{}').get('title'))]
 
 
 def prune(db):

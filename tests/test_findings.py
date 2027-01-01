@@ -77,7 +77,8 @@ class OnTheTodo(Base):
             lines.of.return_value = {'days': 38, 'channel': 'email', 'unsynced': unsynced}
             with self.subTest(unsynced=unsynced), self.store.connect() as db, mock.patch.object(gap_note, 'Lines', return_value=lines), \
                     mock.patch.object(findings, 'made', return_value={'found'}), mock.patch('machine.store.views.recurring.annotate'), \
-                    mock.patch('machine.store.views.still_needed.annotate'):
+                    mock.patch('machine.store.views.priority.annotate'), \
+                    mock.patch('machine.store.views.still_needed.annotate'), mock.patch('machine.store.views.still_needed.older'):
                 self.store._card_clock(db, cards)
             self.assertEqual({c['id'] for c in cards if 'gap' in c}, kept)
 
@@ -324,6 +325,13 @@ class Kept(Base):
                 ids[name] = self.found(db, self.mail(db, name, name), value=value, due=due, tie=tie)
                 findings.looked(db, ids[name], True, value, True)
             self.assertEqual(findings.best(db), [ids[n] for n in ('big', 'due', 'tie', 'plain')])
+            findings.looked(db, ids['plain'], True, 2, True, text={'ready': True, 'due': None})
+            ids['bigger'] = self.found(db, self.mail(db, 'bigger', 'bigger'), value=3)
+            findings.looked(db, ids['bigger'], True, 3, True, text={'ready': False})
+            self.assertLess(findings.best(db).index(ids['bigger']), findings.best(db).index(ids['plain']))  # finished counts at the same value only
+            ids['unready'] = self.found(db, self.mail(db, 'unready', 'unready'), value=2)
+            findings.looked(db, ids['unready'], True, 2, True, text={'ready': False})
+            self.assertLess(findings.best(db).index(ids['plain']), findings.best(db).index(ids['unready']))
 
     def test_the_purse_is_one_for_the_month_and_says_when_it_is_empty(self):
         included = {'openclaw_config': '/nowhere'}

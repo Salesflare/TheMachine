@@ -4,7 +4,7 @@ open in the prepared draft, and the note to the owner names it (machine/app/prep
     python3 ~/.local/share/agent-rules/kit/with-evals-key.py run python3 evals/proactive/look-further/drafts.py --model gpt-6.1-terra [--plain] [--one-turn]
 
 The real run on a made-up Machine, as evals/one-turn does it: the job message, PREPARATION.md and the tools in a loop. --plain: the same to-dos without
-what a found one is told. A judge says per draft what it agrees to; every draft is printed to read."""
+what a found one is told. A judge says per draft what it agrees to; every draft is printed to read. Where it asks with answers to pick, the first is picked and the run after it has to leave the finished draft."""
 import argparse
 import importlib.util
 import json
@@ -93,6 +93,10 @@ def main():
         if a.only and c['key'] not in a.only.split(','):
             continue
         r = ot.run_case(A, c, 'new' if a.one_turn else 'old', base, key, a.model, 'low', spend)
+        asked = (r['result'].get('questions') or [{}])[0]
+        if asked.get('options'):  # they pick the first answer, and the draft has to be there
+            picked = ot.run_case(A, {**c, 'change': f"{asked['question']}\n{asked['options'][0]}"}, 'old', base, key, a.model, 'low', spend)
+            print('asked', json.dumps(asked, ensure_ascii=False), '\npicked the first:', json.dumps(picked['result'], ensure_ascii=False, indent=1), flush=True)
         said = ot.rb.text_of(ot.rb.post(base, key, {'model': a.judge, 'input': JUDGE + c['open'] + '\n\nThe messages:\n' + json.dumps(c['m'], ensure_ascii=False) + '\n\nWhat was left for the owner:\n'
                                                     + json.dumps(r['result'], ensure_ascii=False), 'reasoning': {'effort': 'low'}, 'max_output_tokens': 2000}))
         print(f"== {c['key']} ({r['path']}, {r['turns']} turns)\n{json.dumps(r['result'], ensure_ascii=False, indent=1)}\njudge: {said}", flush=True)

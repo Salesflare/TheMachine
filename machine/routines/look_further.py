@@ -41,7 +41,7 @@ ASK_DAYS = 90            # an ordinary ask; money, a contract, a promise or a da
 CHAT_ANSWER_DAYS = 7     # in a chat the owner answers within so many days, or it was no answer to that
 SHOWN, SHOWN_CHARS = 6, 500
 WEEK, WEEK_MOST, WEEK_CHECKS = 7, 20, 8  # after the first look: once a week, what left the reviews' own days since
-GROUP, GROUP_HOME = 12, 4
+GROUP, GROUP_HOME = 8, 4
 KEPT_PICKS = 400         # of one connection while its stretch is read
 CHECKS = 40              # findings the gate looks at in the whole first look
 APART_HOURS = 2          # between the start of two stretches
@@ -222,7 +222,7 @@ def ask(conversations, today, mine, groups=()):
                  f"  {prompt_data((e['title'] or '') if e['kind'] == MAIL else '', 100)} {prompt_data(todo_likely.top_text(e['body']), SHOWN_CHARS)}" for e, m in rows]
         blocks.append(f'C{n}' + (' (a group: only what the owner promised in the last message counts)' if n in groups else '') + '\n' + '\n'.join(lines))
     return f'''Background task of a personal assistant, not a chat. Today is {today:%A, %Y-%m-%d}. Below are older conversations of its owner, each up to its last message.
-Say for each if something in it may still be open. Almost all have nothing: then leave it out. It has something only when one of these is there in so many words:
+Say for each if something in it may still be open. Most have nothing: leave those out. A stricter check follows, so name one you doubt. It has something only when one of these is there in so many words:
 - "asked": somebody asked the owner something that needs an answer or a thing, and the owner never gave it.
 - "promised": the owner or the other said they would do something (send, pay, refund, call back, decide by a day), and nothing shows it was done.
 - "intended": the owner wrote they want to do something, or come back to it at some time.
