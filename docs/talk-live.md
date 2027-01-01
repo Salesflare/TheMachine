@@ -388,14 +388,17 @@ nothing. `read_draft` and `ask_to_send` have to name the to-do and whom the owne
 **When it can't talk**, the bar says why in one sentence and typing goes on: the plan is used up, OpenAI refuses, the sign-in ended, or the program
 or its calls changed (`LOST`). It never goes on with another voice by itself.
 
-It has Cedar (the default) and Marin, the two that speak every language here. An answer takes longer than on GPT-Live with a key: Chat's own model works on
+**Its voice** is the one picked in the owner's ChatGPT account (ChatGPT, Settings, Voice), Cove among them. Since 0.180.0 the program takes no voice of ours: it ignores one that is sent. It could save another (`account/voiceSettings/write`),
+but that changes the voice in ChatGPT too, so there is no choice here. When Settings opens, the program is asked for the name (`Program.voice`, `talk_codex_view`) and the row says it; without an answer it names none.
+
+An answer takes longer than on GPT-Live with a key: Chat's own model works on
 it first, usually 5 to 9 seconds from the end of the question to the first words of the answer, with a word or two before that.
 
 ## How it sounds
 
 - **Voice.** `talk_voice` in Settings picks the Realtime voice (`voice_input.TALK_VOICES`), passed to
   `talk.client.create`. The default is `cedar`, which OpenAI recommends with `marin` for quality. ChatGPT's Cove isn't
-  offered on `gpt-realtime` models. Settings plays a short sample of each (`brand/voices/<voice>.mp3`).
+  offered on `gpt-realtime` models, nor on GPT-Live with a key; only [through Codex](#through-codex). Settings plays a short sample of each (`brand/voices/<voice>.mp3`).
 - **Speed.** `audio.output.speed` is `talk_live.SPEED` (1.1), set in the page's `session.update` since
   `talk.client.create` takes no speed.
 - **Style.** `talk_live.instructions` follows OpenAI's Realtime prompting guide: labeled sections (personality and tone,

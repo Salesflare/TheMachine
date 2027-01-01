@@ -3,8 +3,8 @@ and the voices Talk offers. machine/voice/voice_input.py reads and sets the choi
 
 LAYER = 0  # one table and a few fixed lists (a leaf)
 
-# Talk live's voices (OpenAI Realtime, gpt-realtime). ChatGPT's Cove isn't one of them (only GPT-Live through a
-# ChatGPT sign-in has it); Cedar, calm and low, is the closest, so it's the default. Samples: brand/voices/<name>.mp3.
+# Talk live's voices (OpenAI Realtime, gpt-realtime). ChatGPT's Cove isn't one of them (only Talk through Codex
+# has it, as the voice picked in ChatGPT); Cedar, calm and low, is the closest, so it's the default. Samples: brand/voices/<name>.mp3.
 TALK_VOICES = ('cedar', 'marin', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse', 'alloy')
 # Talk on GPT-Live (machine/gpt_live.py) offers four, by the owner's language: two that speak all of them, then two made for
 # that language where there are. OpenAI has no native voice for the others; five of its voices are refused on Azure.

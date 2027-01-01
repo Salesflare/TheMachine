@@ -38,6 +38,7 @@ for line in sys.stdin:
     if how in told.get('fail', {}): say({'id': m['id'], 'error': {'message': told['fail'][how]}}); continue
     if how == 'account/read': reply = {'account': told.get('account')}
     if how == 'account/rateLimits/read': reply = {'rateLimits': told.get('limits', {'primary': {'usedPercent': 11}})}
+    if how == 'account/voiceSettings/read': reply = told.get('speaks', {})
     if how == 'thread/start': reply = {'thread': {'id': 'thread-1'}}
     if how == 'account/login/start':
         reply = {'authUrl': 'https://auth.openai.com/oauth/x'} if m['params']['type'] == 'chatgpt' else {'verificationUrl': 'https://auth.openai.com/codex/device', 'userCode': 'ABCD-EFGH'}
@@ -149,7 +150,7 @@ class TheProgram(Stand, unittest.TestCase):
     def test_the_agent_in_it_is_stopped_has_nothing_and_goes_nowhere(self):
         self.tells(PLAN)
         self.installed()
-        call = codex_voice.Call(self.config, {'instructions': 'Be kind.', 'audio': {'output': {'voice': 'cedar'}}})
+        call = codex_voice.Call(self.config, {'instructions': 'Be kind.'})
         self.assertEqual(call.ask({'method': 'start'})['via'], 'live')
         self.assertEqual(call.ask({'method': 'offer', 'sdp': OFFER}), {'sdp': 'v=0 answer'})
         self.assertEqual(wait(lambda: self.last('turn/interrupt')), {'threadId': 'thread-1', 'turnId': 'turn-1'})
@@ -157,7 +158,7 @@ class TheProgram(Stand, unittest.TestCase):
         thread, realtime = self.last('thread/start'), self.last('thread/realtime/start')
         self.assertEqual((thread['environments'], thread['dynamicTools'], thread['ephemeral']), ([], [], True))
         self.assertIsNone(self.last('config/read'))   # their settings can hold keys: never asked for
-        self.assertEqual((realtime['includeStartupContext'], realtime['clientManagedHandoffs'], realtime['voice'], realtime['prompt']), (False, True, 'cedar', 'Be kind.'))
+        self.assertEqual((realtime['includeStartupContext'], realtime['clientManagedHandoffs'], realtime.get('voice'), realtime['prompt']), (False, True, None, 'Be kind.'))
         first = self.asked()[0]
         flags = ' '.join(first['argv'])
         self.assertIn('openai_base_url="http://127.0.0.1:0/v1"', flags)
@@ -210,7 +211,7 @@ class TheProgram(Stand, unittest.TestCase):
     def test_one_of_their_tool_servers_that_starts_ends_the_call(self):
         self.tells(PLAN)
         self.installed()
-        call = codex_voice.Call(self.config, {'instructions': '', 'audio': {'output': {'voice': 'cedar'}}})
+        call = codex_voice.Call(self.config, {'instructions': ''})
         self.assertTrue(call.ready())
         call.event('mcpServer/startupStatus/updated', {'name': 'mine', 'status': 'starting'})
         self.assertEqual(call.create(OFFER)['why'], codex_voice.BROKEN)
@@ -259,12 +260,12 @@ class TheProgram(Stand, unittest.TestCase):
                           ({**PLAN, 'fail': {'thread/realtime/start': 'unknown method'}}, codex_voice.BROKEN)):
             with self.subTest(told=told):
                 self.tells(told)
-                call = codex_voice.Call(self.config, {'instructions': '', 'audio': {'output': {'voice': 'cedar'}}})
+                call = codex_voice.Call(self.config, {'instructions': ''})
                 self.assertTrue(call.ready())
                 self.assertEqual(call.create(OFFER).get('why'), why)
                 call.close()
         self.tells({**PLAN, 'limits': {'primary': {'usedPercent': 100}, 'credits': {'hasCredits': True}}})   # it goes on with their credits
-        call = codex_voice.Call(self.config, {'instructions': '', 'audio': {'output': {'voice': 'cedar'}}})
+        call = codex_voice.Call(self.config, {'instructions': ''})
         self.assertTrue(call.ready() and call.create(OFFER)['sdp'])
         call.close()
 
@@ -318,6 +319,27 @@ class InACall(Stand, test_main_chat_voice.InChat):
         self.app.config.pop('voice_codex')
         self.assertNotIn('plan', self.act('talk_status', {}))
         self.assertTrue(self.act('talk_start', {'main': True, 'replace': True})['gpt'])
+
+    def test_settings_names_the_voice_picked_in_chatgpt_or_none(self):
+        voices = [{'voice': 'cove', 'name': 'Cove'}, {'voice': 'sol', 'name': 'Sol'}]
+        for speaks, name in (({'selected': 'cove', 'voices': voices}, 'Cove'), ({'selected': 'sol', 'voices': voices}, 'Sol'), ({'selected': 'new-one', 'voices': voices}, None), ({}, None)):
+            with self.subTest(speaks=speaks):
+                self.tells({**PLAN, 'speaks': speaks})
+                self.app._codex_speaks = None
+                talk = self.act('voice_status', {'settings': True})['talk']
+                self.assertNotIn('voices', talk)   # nothing to pick here
+                self.assertIsNone(talk['voice'])   # not known yet
+                wait(lambda: self.app._codex_speaks[1] is not None)
+                self.assertEqual(self.act('voice_status', {'settings': True})['talk'].get('voice'), name)
+        self.tells({**PLAN, 'fail': {'account/voiceSettings/read': 'unknown method'}})
+        self.app._codex_speaks = None
+        self.act('voice_status', {'settings': True})
+        wait(lambda: self.app._codex_speaks[1] is not None)
+        self.assertNotIn('voice', self.act('voice_status', {'settings': True})['talk'])
+        self.assertIsNone(self.last('account/voiceSettings/write'))   # never changed: it is ChatGPT's own
+        codex_voice.program(self.app.config).unlink()
+        self.app._codex_speaks = None
+        self.assertNotIn('voice', self.act('voice_status', {'settings': True})['talk'])   # no program yet: nobody is asked
 
     def test_what_is_missing_is_a_step_and_no_other_voice(self):
         codex_voice.program(self.app.config).unlink()

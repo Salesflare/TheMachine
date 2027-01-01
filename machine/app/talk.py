@@ -161,8 +161,7 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
         not (a ChatGPT sign-in) shows once a conversation starts (talk_start's `per_use`)."""
         live = {}
         if self.talk_codex_first():
-            with self.store.connect() as db:
-                live = {**talk_codex.view(self.config), 'voice': talk_codex.voice(db, locale_prefs.language())}
+            live = self.talk_codex_view(check)
             return {'ready': True, 'limit': talk_live.LIMIT_SECONDS, 'warn': talk_live.WARN_SECONDS, **live, **({} if gpt_live.ready(self.config) or (self.talk.status(self.talk_env(), check) or {}).get('ready') else {'in_chat': True})}
         if gpt_live.settings(self.config):   # GPT-Live's own voices, for Settings
             language = locale_prefs.language()
@@ -390,18 +389,16 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
 
     def talk_start_codex(self, env, language, spoken, now, zone, args, surface, heard=''):
         """Chat's voice on the person's own ChatGPT plan (machine/voice/codex_voice.py), for the page like one on GPT-Live."""
-        with self.store.connect() as db:
-            voice = talk_codex.voice(db, language)
         told = gpt_live.instructions(None, language, now, zone, spoken, heard=heard)
-        held = self.talk_codex_held({'instructions': told, 'audio': {'output': {'voice': voice}}})
+        held = self.talk_codex_held({'instructions': told})
         try:
-            started = self.talk.start(None, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'), held=held)
+            started = self.talk.start(None, env, languages=spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'), held=held)
         except OwnerError:
             held.close()
             raise
         main_chat_voice.begins(self, started['id'])
         LOG.info('talk live start via=codex surface=%s languages=%s', surface or 'page', ','.join(spoken))
-        return {**started, 'gpt': True, 'codex': True, 'steps': turn_steps.talk(), 'voice': voice, 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.NOTES, 'say': talk_codex.SAY, 'nothing': talk_codex.NOTHING}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
+        return {**started, 'gpt': True, 'codex': True, 'steps': turn_steps.talk(), 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.NOTES, 'say': talk_codex.SAY, 'nothing': talk_codex.NOTHING}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
                 'warn': talk_live.MAIN_WARN_SECONDS, 'time_zone': zone, 'main': True, 'ready': True}
 
     def talk_said(self, talk_id, out):
