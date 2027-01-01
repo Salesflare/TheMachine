@@ -53,16 +53,15 @@ def of_finding(db, finding):
 def annotate(db, cards):
     """card['clash'] on a to-do whose plan something on the other side, Work or Personal, ran into: what that is, for the owner's own dashboard, as
     calendar_clashes.annotate does. Read here and never stored on the to-do, so a Fleet, a handoff or its preparation doesn't see it."""
-    live = {c['id']: c for c in cards if c.get('status') in todo_states.OPEN and c.get('matter')}
-    if not live:
-        return
-    of = {r['id']: r['suggestion_id'] for r in db.execute('SELECT id,suggestion_id FROM findings WHERE suggestion_id IN (SELECT value FROM json_each(?))', (json.dumps(list(live)),))}
-    for kept in json.loads(findings.state(db, 'consequences', 'seen') or '{}').values():
-        sid, now = of.get(kept.get('finding')), kept.get('now')
-        row = sid and now and kept.get('other') and db.execute('SELECT b.rows FROM trip_bookings b JOIN events e ON e.id=b.event_id AND e.deleted=0 WHERE b.event_id=?', (kept['other'],)).fetchone()
+    live = {c['id']: c for c in cards if c.get('status') in todo_states.OPEN}
+    apart = [x for x in json.loads(findings.state(db, 'consequences', 'seen') or '{}').values() if x.get('other') and x.get('now') and x.get('finding')] if live else ()
+    of = {r['id']: r['suggestion_id'] for r in db.execute('SELECT id,suggestion_id FROM findings WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([x['finding'] for x in apart]),))} if apart else {}
+    for kept in apart:
+        sid, now = of.get(kept['finding']), kept['now']
+        row = sid in live and db.execute('SELECT b.rows FROM trip_bookings b JOIN events e ON e.id=b.event_id AND e.deleted=0 WHERE b.event_id=?', (kept['other'],)).fetchone()
         booked = next((b for b in json.loads(row['rows']) if b.get('start') == now['start']), None) if row else None
         if booked:
-            title = ' '.join(x for x in (booked.get('number') or booked.get('by'), booked.get('to') and f"({booked['to']})") if x)
+            title = ', '.join(x for x in (booked.get('number') or booked.get('by'), booked.get('to')) if x)
             live[sid]['clash'] = {'title': title, 'start': now['start'], 'end': now['end'] or now['start'], 'side': ''}
 
 

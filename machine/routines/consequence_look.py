@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 
 import i18n
 import locale_prefs
@@ -58,7 +59,7 @@ def told(db, config, change, rows):
             continue
         m = json.loads(e['metadata'] or '{}')
         people = ', '.join(str(a.get('displayName') or a.get('email') or '') for a in m.get('attendees') or () if isinstance(a, dict) and not a.get('self'))[:200]
-        out.append({**{k: v for k, v in r.items() if k != 'when'}, 'name': r.get('name') or e['title'] or '', 'who': people or _person(m),
+        out.append({**{k: v for k, v in r.items() if k != 'when'}, **({'hour': f"{r['when']:%H:%M}"} if r.get('when') else {}), 'name': r.get('name') or e['title'] or '', 'who': people or _person(m),
                     'words': _words(e)[:MAIL if r['what'] == 'booking' else TOLD]})
     return {**change, 'words': _words(mine)[:MAIL], 'rows': out}
 
@@ -69,6 +70,10 @@ def _person(m):
         return str(m['chat_name'])
     name, address = next(iter(mail_senders.addresses(mail_senders.to_people(m) if mail_senders.owner_sent(m) or m.get('from_me') else m.get('from'))), ('', ''))
     return f'{name} <{address}>' if name else address
+
+
+def _address(who):
+    return str(who).rpartition('<')[2].rstrip('>').casefold()
 
 
 def _words(event):
@@ -152,23 +157,19 @@ def prompt(change, lines=(), today=''):
     what = ', '.join(f'{k} {prompt_data(b[k], 80)}' for k in ('type', 'number', 'from', 'to', 'name', 'where', 'by') if b.get(k))
     span = lambda s: f"{s['start']}{' to ' + s['end'] if s.get('end') else ''}" if s else 'canceled'  # noqa: E731
     rows = '\n'.join(f"R{n} | {r['what']} | {r['why']} | {'sure' if r['sure'] else 'maybe'} | {r.get('at') or ''} | {prompt_data(r['name'], 100)} | {prompt_data(r['who'], 120)}"
-                     + (f" | event {r['id']}" if r.get('id') else '') + (f"\n  {prompt_data(r['words'], MAIL)}" if r['words'] else '') for n, r in enumerate(change['rows'], 1))
+                     + (f" | event {r['id']}" if r.get('id') else '') + (f"\n  means: {prompt_data(' '.join(by_code(change, r)), 300)}" if r['sure'] else '') + (f"\n  {prompt_data(r['words'], MAIL)}" if r['words'] else '') for n, r in enumerate(change['rows'], 1))
     had = '\n'.join(f"{x['id']} | {x['state']}{' | question' if x['ask'] else ''} | {prompt_data(x['text'], SAYS)}" for x in lines)
     again = f'''
 This is not the first change of this matter. The to-do has these lines (id | state | words):
 {had}
 Say each open line again with its id in "line", in words that fit the new times, or leave it out when it no longer matters. A line that is sent stays as it is, but whoever got it now has an old time: add a line for them with that id in "line" that says so ("Hotel Rua still has 23:40").
 ''' if had else ''
-    source = f'''The change: {what}
-It was: {span(change['was'])}
-It is now: {span(change['now'])}
-The message that says so (event {change['event_id']}): {prompt_data(change['words'], MAIL)}''' if not change.get('apart') else f'''The change: something else now takes the owner's time. What it is stays out of this on purpose.
-It took: {span(change['was'])}
-It now takes: {span(change['now'])}
-Guess in no line and no step what it is: only that the time no longer works.'''
     return f'''A change reached the owner. Work out everything it touches, so each thing can be prepared for them. Today is {today}. Times are on the clock of the place they are in.
 
-{source}
+The change: {what}
+It was: {span(change['was'])}
+It is now: {span(change['now'])}
+The message that says so (event {change['event_id']}): {prompt_data(change['words'], MAIL)}
 
 What plain code found that it touches (row | kind | why | sure or maybe | when | what | who):
 {rows}
@@ -178,12 +179,12 @@ Look further with your tools, only for this matter: the messages about these boo
 Answer with one line per thing that needs something from the owner, the most at stake first:
 - "row": the number of its row (1 for R1), or 0 for something you found yourself. Then "event" is the message's number and "quote" its exact words that tie it to this change; else 0 and "".
 - "sure": true only when the times really collide or a message says it depends on this. In doubt false: then it is a question to the owner, and nobody gets a message about it.
-- "says": what it means for them, at most {SAYS} characters. Name the place or person first. Sure: what no longer works, with the time ("Hotel Rua closes its desk at 22:00. You arrive around 00:30"). Not sure: one question they can answer with yes or no.
-- "step": for a sure line what to prepare: the message and to whom, or the change in the calendar, with the cost, the last free day and the link when you found them. "" for a question.
+- "says": what it means for them, at most {SAYS} characters. Name the place or person first. Sure: what no longer works, with the time and never a question ("Hotel Rua closes its desk at 22:00. You arrive around 00:30"). Not sure: one question they can answer with yes or no. Where a row says what it means, say that, with what its message adds.
+- "step": for a sure line what to prepare: the message and to whom, or the change in the calendar, with the cost, the last free day and the link when you found them. Say nothing of what you didn't find. "" for a question.
 - "line": "" unless it is a line the to-do has already.
 "aside": the rows that need nothing, because it still works, somebody solved it or it is over. Put a row aside rather than guess.
 "more": how many other people are touched who don't fit in {LINES} lines, else 0.
-"title": what changed, at most {TITLE} characters ("Your flight to Rome now lands at 23:40"). "lead": one short sentence on how much it moved, ending in "This goes with it:".
+"title": what changed, at most {TITLE} characters ("Your flight to Rome now lands at 23:40"). "lead": one short sentence on how much it moved, without what it touches.
 Use only days and facts that are in the messages. Say "you" for the owner. Short sentences, no em dashes. {i18n.prompt_rule()}'''
 
 
@@ -209,8 +210,8 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
     if answer:
         for key, most in (('title', TITLE), ('lead', LEAD)):
             said = _clean(answer.get(key), most)
-            if said and not made_up(said) and not change.get('apart'):
-                title, lead = (said, lead) if key == 'title' else (title, said)
+            if said and not made_up(said):
+                title, lead = (said, lead) if key == 'title' else (title, said if said.endswith(':') else f"{said} {i18n.t('This goes with it:')}")
         covered |= {n for n in answer['aside'] if 0 < n <= len(rows)}
         for x in answer['lines']:
             row = rows[x['row'] - 1] if 0 < x['row'] <= len(rows) else None
@@ -227,6 +228,11 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
             if ref in {o['ref'] for o in out} | settled:
                 continue
             sure = bool((x['sure'] and (row and row['sure'] or quoted) or old) and _clean(x['step'], STEP))
+            if sure and says.endswith('?'):  # the question is the step's to ask
+                says = re.sub(r'(?<=[.!])\s+[^.!?]*\?$', '', says)
+                if says.endswith('?') and row and row['sure']:
+                    continue  # code says it better
+                sure = not says.endswith('?')
             if not sure and not says.endswith('?'):
                 continue  # said as if it were certain, which it isn't
             if row:
@@ -238,6 +244,12 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
             ref = row.get('ref') or f"{row['what']}:{row['id']}"
             if ref not in {o['ref'] for o in out} | settled:
                 out.append({'text': says[:SAYS], 'step': step, 'sure': True, 'event_id': row.get('id'), 'ref': ref, 'id': None})
+        elif change.get('apart') and not row['sure'] and not any(_address(row['who']) == _address(r['who']) for r in rows[:n - 1]):  # one question for each person
+            ref = f"{row['what']}:{row['id']}"
+            if ref not in settled:
+                name = ' '.join(str(row['name']).split())[:60]
+                out.append({'text': i18n.t('“{}” at {}: can you still be there?', name, row['hour']) if row.get('hour') else i18n.t('“{}”: can you still be there?', name),
+                            'step': '', 'sure': False, 'event_id': row.get('id'), 'ref': ref, 'id': None})
     for ref, x in {x['ref']: x for x in went.values()}.items():
         if ref not in {o['ref'] for o in out}:
             out.append({'text': i18n.t('This went out with the old time: “{}”', x['text'][:90]), 'step': 'Tell them the new time, in the same conversation.', 'sure': True, 'event_id': None, 'ref': ref, 'id': None})

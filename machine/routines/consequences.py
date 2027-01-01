@@ -352,7 +352,7 @@ def look(db, config, since, zone, told):
             if not over and key not in told or not consequence_look.told(db, config, c, ()):
                 continue
             there = {**{k: c[k] for k in ('kind', 'at', 'was', 'now')}, 'key': key, 'area': area, 'event_id': over[0]['id'] if over else None, 'apart': True, 'booking': {'type': ''},
-                     'other': c['event_id'], 'guests': []}
+                     'other': c['event_id'], 'of': c['key'], 'guests': []}
             given = consequence_look.told(db, config, there, over) if over else None
             if given and given['rows'] or key in told:
                 out.append(given or {**there, 'event_id': None, 'words': '', 'rows': []})  # it runs into nothing any more

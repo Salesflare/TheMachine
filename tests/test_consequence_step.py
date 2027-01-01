@@ -113,25 +113,23 @@ class Step(base.Base):
             self.assertNotIn(lines[1]['id'], matters.brief(db, row['id']))
 
     def test_what_it_runs_into_on_the_other_side_never_hears_why(self):
-        note = self.mail('2027-02-15T09:00:00+00:00', 'Dinner', 'Shall we say 20:30 on March 8 at Taberna?')
+        self.mail('2027-02-15T09:00:00+00:00', 'Dinner', 'Shall we say 20:30 on March 8 at Taberna?')
         self.moved(account='work')
-        self.says({'row': 1, 'event': note, 'quote': '20:30 on March 8', 'says': 'Ines expects you at 20:30 at Taberna.'}, title='Your flight to Lisbon moved')
         self.assertEqual(self.turn(JUST_AFTER), 'shown')
         row, (line,) = self.todo()
         with self.store.connect() as db:
+            findings.part_state(db, line['id'], 'waiting')  # as Change it does: now it is prepared
             brief = matters.brief(db, row['id'])
-            card = {'id': row['id'], 'status': 'pending', 'matter': True}
+            self.assertIn('may say what it is', brief)
+            findings.part_state(db, line['id'], 'open')
+            card = {'id': row['id'], 'status': 'pending'}
             matters.annotate(db, [card])
-        self.assertEqual((self.asked[0][0], line['ask']), ('personal', False))
-        for text in (row['title'], row['body'], brief, self.asked[0][1]):
-            self.assertNotIn('Lisbon', text)
-            self.assertNotIn('617', text)
-        for text in (row['title'], row['body'], brief):
-            self.assertNotRegex(text, '(?i)work side|at work|personal|flight')
-        self.assertIn('may say what it is', brief)
-        self.assertEqual((card['clash']['title'], card['clash']['start']), ('TP 617 (Lisbon)', '2027-03-08T21:30'))  # the owner's own dashboard does
+        self.assertEqual((self.asked, line['text'], line['ask']), ([], '“Dinner” at 20:30: can you still be there?', True))
+        for text in (row['title'], row['body'], line['text'], brief):
+            self.assertNotRegex(text, '(?i)work side|at work|personal|flight|Lisbon|617|21:30|23:40')
+        self.assertEqual((card['clash']['title'], card['clash']['start']), ('TP 617, Lisbon', '2027-03-08T21:30'))  # the owner's own dashboard does
         self.booked('2027-02-20T15:00:00+00:00', self.flight(), account='work')  # and back to when it was
-        self.assertEqual(self.turn('2027-02-20T15:05:00+00:00'), 'again')
+        self.assertEqual({self.turn('2027-02-20T15:05:00+00:00') for _ in range(2)}, {'nothing', 'again'})
         self.assertIn(self.todo()[0]['status'], todo_states.CLOSED)
 
     def test_change_it_on_a_question_prepares_that_line(self):
@@ -140,7 +138,7 @@ class Step(base.Base):
         self.says({'event': note, 'quote': 'Dinner on March 8?', 'sure': False, 'says': 'Is dinner with Ines still fine?'}, aside=[1])
         self.turn(JUST_AFTER)
         row, (line,) = self.todo()
-        self.ready(row['id'])
+        self.assertEqual(row['status'], 'pending')  # with only a question, nothing is prepared yet
         args = {'suggestion_id': row['id'], 'part': line['id'], 'to': 'waiting'}
         with pinned(JUST_AFTER):
             with self.assertRaises(ValueError):
@@ -233,8 +231,22 @@ class Step(base.Base):
         self.answer = {'ok': False, 'answer': None, 'reason': 'model'}
         self.assertEqual((self.turn(JUST_AFTER), self.turn(JUST_AFTER)), ('model', 'shown'))
 
-    def test_a_gate_that_had_no_time_is_asked_again_without_a_new_look(self):
+    def test_times_that_collide_need_no_judge(self):
         self.moved(HOTEL)
+        self.gate = {'ok': False, 'reason': 'not_both'}
+        self.assertEqual(self.turn(JUST_AFTER), 'shown')
+
+    def test_a_question_at_the_end_of_a_sure_line_goes_and_a_lead_is_finished_in_their_language(self):
+        self.moved(HOTEL)
+        self.says({'row': 1, 'says': 'Hotel Alba closes its desk at 22:00. Shall I ask them?'}, lead='It moved 4 hours.')
+        self.turn(JUST_AFTER)
+        row, lines = self.todo()
+        self.assertEqual((row['body'], [x['text'] for x in lines]), ('It moved 4 hours. This goes with it:', ['Hotel Alba closes its desk at 22:00.']))
+
+    def test_a_gate_that_had_no_time_is_asked_again_without_a_new_look(self):
+        self.moved()
+        note = self.mail('2027-02-15T09:00:00+00:00', 'Dinner', 'I will wait for you at 20:30 on March 8 at Taberna.')
+        self.says({'event': note, 'quote': 'wait for you at 20:30 on March 8', 'says': 'Ines waits at 20:30. You are still in the air.'})
         self.gate = {'ok': False, 'reason': 'waits'}
         self.assertEqual((self.turn(JUST_AFTER), len(self.asked)), ('gate waits', 1))
         self.gate = {'ok': True, 'value': 3, 'sure': True, 'step': '', 'line': 'x', 'reason': None}

@@ -8,7 +8,7 @@ was seen. The same booking that changes again is the same to-do with new lines, 
 
 What was seen is one value of finding_state: {a change's key: {'mark' (what it was like then), 'at', 'days' (when it was looked into), 'finding',
 'was' (before all of it),
-'other' and 'now' (the message of the other side and its times,
+'other', 'of' and 'now' (the message of the other side, its matter and its times,
 for a matter that crosses Work and Personal: only matters.annotate shows it, to the owner), 'left' ('gate' while the gate or the room for it is still to come), 'tries'}}."""
 import datetime as dt
 import hashlib
@@ -78,6 +78,9 @@ class ConsequencesApp:
                 return None
             seen = self._seen(db)
         told = {k: v['was'] for k, v in seen.items() if v.get('finding') and v.get('was')}
+        for v in seen.values():  # a ride that only has a to-do on the other side is followed for that one
+            if v.get('of') and v.get('finding') and v.get('was'):
+                told.setdefault(v['of'], v['was'])
         since = max(utc(on), now - dt.timedelta(days=DAYS)).isoformat()
         found = steps_apart.finder(self.store, FLAG, self.config, since, str(timeutil.local_tz()), told)
         today = now.date().isoformat()
@@ -136,7 +139,7 @@ class ConsequencesApp:
             return got
         title, lead, lines = got
         today = timeutil.clock().date().isoformat()
-        kept = {**({'other': change['other'], 'now': change['now']} if change.get('apart') else {}), 'mark': new, 'days': [*(was.get('days') or []), today][-LOOKS:], 'tries': 0, 'left': None}
+        kept = {**({'other': change['other'], 'of': change['of'], 'now': change['now']} if change.get('apart') else {}), 'mark': new, 'days': [*(was.get('days') or []), today][-LOOKS:], 'tries': 0, 'left': None}
         if sid:
             self._again(change, was['finding'], sid, title, lead, lines)
             self._see(change, **kept)
@@ -145,7 +148,8 @@ class ConsequencesApp:
             self._see(change, **kept)
             return 'nothing'
         quote = next((x.strip()[:300] for x in change['words'].split('\n') if len(x.strip()) >= 12), change['words'].strip()[:300])
-        text = {'title': title, 'why': lead, 'step': '; '.join(x['step'] for x in lines if x['step'])[:400], 'line': title, 'reason': 'changed', 'mine': {'title': title, 'why': lead},
+        sure = {r.get('ref') or f"{r['what']}:{r['id']}" for r in change['rows'] if r['sure'] and r['what'] in ('booking', 'event')}
+        text = {'firm': bool(change.get('apart')) or any(x['sure'] and x['ref'] in sure for x in lines), 'title': title, 'why': lead, 'step': '; '.join(x['step'] for x in lines if x['step'])[:400], 'line': title, 'reason': 'changed', 'mine': {'title': title, 'why': lead},
                 'quotes': [{'event_id': change['event_id'], 'quote': quote}]}
         first = ((change['now'] or change['was'])['start'] or '')[:10] or None
         with self.store.connect() as db:
@@ -160,7 +164,9 @@ class ConsequencesApp:
         return self._shown(change, made)
 
     def _look(self, change, had, was):
-        """(title, lead, lines), or why not now."""
+        """(title, lead, lines), or why not now. On the other side code says it all: a model might tell what it runs into."""
+        if change.get('apart'):
+            return consequence_look.lines(change, None, had=had)
         got = self.finding_ask(change['area'], consequence_look.prompt(change, had, timeutil.clock(timeutil.local_tz()).strftime('%A, %Y-%m-%d')), consequence_look.SCHEMA)
         if got['reason'] in ('waits', 'purse'):
             return got['reason']
@@ -189,13 +195,15 @@ class ConsequencesApp:
         """Through the gate and onto a to-do; what has to wait is taken up with the next turn."""
         with self.store.connect() as db:
             row = db.execute('SELECT state,text FROM findings WHERE id=?', (finding,)).fetchone()
+            ahead = bool(db.execute("SELECT 1 FROM finding_parts WHERE finding_id=? AND sure='certain' AND state='open'", (finding,)).fetchone())  # only questions: nothing to prepare yet
         if not row or row['state'] not in ('found', 'waiting') or not row['text']:
             self._see(change, left=None)
             return 'gone'
-        mine = json.loads(row['text'])['mine']
+        kept = json.loads(row['text'])
+        mine = kept['mine']
         if row['state'] == 'found':
-            # The judges would see only the plan that no longer fits, not what runs into it: that one rests on the times alone
-            said = finding_gate.passes(self, finding) if not change.get('apart') else {'ok': True, 'value': 3}
+            # Bookings and events whose times collide need no judge: that was worked out from the times, which the judges don't see
+            said = finding_gate.passes(self, finding) if not kept.get('firm') else {'ok': True, 'value': 3}
             if not said['ok']:
                 if said['reason'] not in ('purse', 'waits', 'model', 'moved'):
                     self._see(change, left=None)
@@ -204,7 +212,7 @@ class ConsequencesApp:
                 db.execute('BEGIN IMMEDIATE')
                 findings.looked(db, finding, True, said['value'], True, text={**mine, 'step': ''})  # the to-do says what changed, its lines what to do
         begins = utc((change['now'] or change['was'])['start'])
-        sid = findings.show(self, finding, f'change:{finding}:{mark(change)}', quiet=not begins or begins - timeutil.clock() > SOON)
+        sid = findings.show(self, finding, f'change:{finding}:{mark(change)}', quiet=not begins or begins - timeutil.clock() > SOON, ahead=ahead)
         if not sid:
             with self.store.connect() as db:
                 if (db.execute('SELECT state FROM findings WHERE id=?', (finding,)).fetchone() or ['gone'])[0] != 'waiting':
@@ -213,7 +221,7 @@ class ConsequencesApp:
         self._see(change, left=None)
         with self.store.connect() as db:
             started = matters.busy(db, sid)
-        if not started:  # it joined a to-do that was there: its lines are prepared on that one
+        if ahead and not started:  # it joined a to-do that was there: its lines are prepared on that one
             self._prepare(sid)
         return 'shown'
 

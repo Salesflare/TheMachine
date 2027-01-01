@@ -3,6 +3,7 @@ the change touches, each with its step prepared. A flight that lands later, a me
 to three people; `changes-many` has one with eight lines. Written through the app's own code; no model runs."""
 import datetime as dt
 import hashlib
+import json
 import types
 
 
@@ -10,6 +11,7 @@ def load(store, config, base, many=False):
     import next_actions
     from ahead import mail
     from load import insert_events
+    from machine.knowledge import trip_notes
     from machine.sending import calendar_writes
     from machine.store import findings
     config['consequences'] = True
@@ -47,7 +49,7 @@ def load(store, config, base, many=False):
             ids = findings.keep_parts(db, fid, [{'text': {'text': text}, 'sure': 'certain' if step else 'maybe', 'event_id': event, 'ref': None} for text, step in lines])
         steps = [revised(step(event) if callable(step) else step, part) for (_, step), part in zip(lines, ids) if step]
         store.code_draft(sid, {'kind': 'menu', 'actions': steps} if len(steps) > 1 else steps[0], line)
-        return sid
+        return fid
 
     fly = day(3)
     at = lambda hour, minute=0, on=None: f'{on or fly}T{hour:02d}:{minute:02d}:00+00:00'
@@ -74,6 +76,17 @@ def load(store, config, base, many=False):
         make('flight', 'work-gmail', 'work', 'Your flight to Lisbon now lands at 23:40', 'That is 4 hours later. This goes with it:', flight, [hotel, dinner, calendar, *more])
         return
     make('flight', 'work-gmail', 'work', 'Your flight to Lisbon now lands at 23:40', 'That is 4 hours later. This goes with it:', flight, [hotel, dinner, calendar, short_night])
+    # The same flight at home: what it runs into there is a to-do of its own, which only the owner's dashboard says the flight of
+    home = make('dinner', 'home-gmail', 'personal', 'Something you planned no longer fits', 'Something else takes that time now:',
+                mail('change:dinner', 200, 'home-gmail', 'Dinner', 'Nora Lind <nora@family.example>', f'Dinner is at 21:30 on {said(3)}, we wait for you before we order!'),
+                [('Dinner with Nora at 21:30 no longer fits.', write('home-gmail', 'nora@family.example', 'Nora', 'Re: Dinner', f'Hi Nora,\n\nI can’t make dinner at 21:30 on {said(3)} after all. Does {said(4)} work for you?\n\nAlex'))])
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        event = db.execute('SELECT id FROM events WHERE source_id=?', ('sandbox:' + flight['key'],)).fetchone()[0]
+        now = {'start': f'{fly}T20:50', 'end': f'{fly}T23:40'}
+        trip_notes.keep(db, event, 'work-gmail', base.isoformat(), [{'type': 'flight', 'code': 'EX412', 'number': 'EX 412', 'to': 'Lisbon', **now}])
+        findings.set_state(db, 'consequences', 'seen', json.dumps({'home': {'finding': home, 'other': event, 'now': now, 'at': base.isoformat()}}))
+        db.commit()
     make('meeting', 'work-gmail', 'work', f'The board meeting moved into your call with Mila', f'Both are now on {said(5)} at 14:00.',
          mail('change:meeting', 50, 'work-gmail', 'Updated invitation: Board meeting', 'Priya Raman <priya@lumenlabs.example>', f'The board meeting is now on {said(5)} from 14:00 to 16:00.'),
          [('Offer Mila 16:30 that day, or the morning after.',
