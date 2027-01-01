@@ -1,5 +1,5 @@
 // The robot: a click opens or closes the box, a drag moves it, a right click or Menu key opens the box on its menu. A dot while
-// something is new since the person last looked. Hidden, a click brings it back. It blinks now and then, as in the phone app (mobile/www/blink.js), never with reduced motion.
+// something is new since the person last looked. Hidden, a click brings it back. It blinks now and then, never with reduced motion.
 (function () {
   'use strict';
   const {core: {invoke}, event: {listen}} = window.__TAURI__;
@@ -18,13 +18,21 @@
   }
   show(false, false);
   listen('dot', e => show(e.payload === true, hidden));
-  // His hand is up while he has something to tell (src/speak.rs)
-  let pose = 'machine';
-  function raise(on) {
-    pose = on ? 'hand' : 'machine';
-    face.src = `img/${pose}.png`;
-    robot.classList.toggle('hand', on);
+  // As in the dashboard (robot-eyes.js is its file): his hand is up while he has something to tell (src/speak.rs), and he thinks
+  // while a to-do is being prepared
+  const him = robotEyes(face, 'img/');
+  let hand = false, busy = false, asking = 0;
+  function pose(tries = 20) {
+    clearTimeout(asking);
+    if (!him.pose(hand ? 'hand' : busy ? 'think' : 'calm') && tries) asking = setTimeout(() => pose(tries - 1), 300); // its pictures still come
   }
+  function raise(on) {
+    if (on && !hand) him.tap();
+    hand = on;
+    robot.classList.toggle('hand', on);
+    pose();
+  }
+  him.ready.then(() => pose());
   listen('hand', e => raise(e.payload === true));
   listen('hidden', e => show(fresh, e.payload === true));
   listen('box', e => robot.setAttribute('aria-expanded', String(e.payload === true)));
@@ -37,6 +45,8 @@
     for (const n of news) {
       if (n.machine !== of) { of = n.machine; list = new window.ForYou(); }
       const fits = list.take(n), all = fits ? list.list() : [];
+      busy = all.some(t => t.working);
+      pose();
       await invoke('robot_list', {machine: of, todos: fits ? all.slice(0, 3) : null, marks: all.map(x => x.mark), name: fits ? list.name() : '', hour12: fits && list.hour12(), added: fits ? list.added(added, all) : []});
     }
   }
@@ -100,6 +110,7 @@
   robot.addEventListener('pointercancel', up);
   robot.addEventListener('click', () => {
     if (dragged || asked) { dragged = asked = false; return; }
+    him.tap();
     invoke('robot_click');
   });
   addEventListener('contextmenu', e => { e.preventDefault(); asked = !!press; press = null; invoke('robot_menu'); });
@@ -128,14 +139,11 @@
     if (text || kept.length || error) invoke('robot_given', {given: {text, files: kept, error}});
   });
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  function blink() {
-    if (!still.matches && !document.hidden) {
-      face.src = `img/${pose}-blink.png`;
-      setTimeout(() => { face.src = `img/${pose}.png`; }, 150);
-    }
-    setTimeout(blink, 4000 + Math.random() * 5000);
-  }
-  for (const name of ['machine-blink', 'hand', 'hand-blink']) new Image().src = `img/${name}.png`;
-  setTimeout(blink, 3000);
+  // The mouse comes to him: he looks at it for a second, and not again for a minute
+  let looked = -60000;
+  robot.addEventListener('pointerenter', e => {
+    if (e.timeStamp - looked < 60000 || !him.look(e)) return;
+    looked = e.timeStamp;
+    setTimeout(() => him.look(null), 1000);
+  });
 })();

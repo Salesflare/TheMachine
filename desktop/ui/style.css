@@ -22,8 +22,6 @@ button,input,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:no-preference){#face{transition:transform .15s}#robot:hover #face{transform:translateY(-2px)}}
 #robot.over #face{transform:scale(1.08)}
 .robot #robot.over{box-shadow:inset 0 0 0 2px var(--accent)}
-/* He raises his hand: up once, then still */
-@media (prefers-reduced-motion:no-preference){#robot.hand #face{animation:hand .5s ease-out}@keyframes hand{0%{transform:translateY(3px) rotate(-5deg)}45%{transform:translateY(-5px) rotate(4deg)}75%{transform:translateY(0) rotate(-1.5deg)}}}
 #robot.hand #dot{display:none}
 #face.carried,#face.carried+#dot{opacity:0}
 #dot{position:absolute;right:14px;top:10px;width:13px;height:13px;border-radius:50%;background:var(--dot);border:2px solid #fff}
