@@ -794,17 +794,55 @@ class Broker(Base):
                 with self.assertRaisesRegex(onboarding.SetupError, 'signs in with Google'):
                     setup.step(config, dict(account), Asked(reconnect=True))
 
-    def test_the_machines_own_google_app_goes_before_the_control_planes_sign_in(self):
+    def test_a_linked_machine_signs_in_through_the_control_plane_also_with_its_own_google_app(self):
         app = object.__new__(assistant.App)
         def signs_in(accounts, offered=('search_console', 'zoom')):
             app.config, app.fleet = {**self.config, 'accounts': accounts}, Mock(signins=lambda: offered)
             return next(s for s in app.connect_catalog() if s['service'] == 'search_console').get('signin')
         gmail = {'id': 'work-gmail', 'service': 'gmail', 'transport': 'gog', 'email': SAM, 'client': 'work', 'boundary': 'work:Acme'}
-        self.assertIsNone(signs_in([gmail]))
+        self.assertEqual(signs_in([gmail]), 'search_console')  # it comes back by itself; nothing to paste
         self.assertEqual(signs_in([]), 'search_console')
         self.assertEqual(signs_in([{**gmail, 'transport': 'broker'}]), 'search_console')
         self.assertIsNone(signs_in([], ('zoom',)))  # not open for them there: today's form
         self.assertIsNone(signs_in([], None))
+        self.assertIsNone(signs_in([gmail], ('zoom',)))
+        app.config, app.fleet = {**self.config, 'accounts': [gmail]}, None  # not linked: the step with its own app
+        self.assertNotIn('signin', next(s for s in app.connect_catalog() if s['service'] == 'search_console'))
+
+    def test_signed_in_again_through_the_control_plane_its_sites_and_numbers_stay(self):
+        sites = ['sc-domain:acme.example', 'https://garden.example/']
+        self.world(sites={**dict.fromkeys(sites, 40), 'sc-domain:shop.example': 9})
+        self.ring(f'token:work:{SAM}').write_text(json.dumps({**self.token(SAM), 'scopes': [READONLY], 'ticked': True}))
+        (self.root / 'fleet.token').write_text('made-up-device\n')
+        before = {**self.account, 'transport': 'gog-search', 'client': 'work', 'own_signin': True, 'boundary_by': 'owner', 'sites': sites}
+        mail = {'id': 'work-gmail', 'service': 'gmail', 'transport': 'gog', 'email': SAM, 'client': 'work', 'boundary': 'work:Acme'}
+        config = {k: v for k, v in self.config.items() if k not in BROKER}
+        config = {**config, 'accounts': [mail, before], 'credentials': {**config['credentials'], 'fleet': str(self.root / 'fleet.token')}}
+        self.path.write_text(json.dumps(config))
+        own = sc.home_of(config, 'acme-web')
+        (own / 'data').mkdir(parents=True)
+
+        def rows():
+            with self.store.connect() as db:
+                return [tuple(r) for r in db.execute("SELECT id,kind,occurred_at,body FROM events WHERE kind LIKE 'search_console.%' ORDER BY id")]
+        real = types.FunctionType(CALL.__code__, CALL.__globals__, 'call', CALL.__defaults__)
+        with patch.object(sc.Source, 'call', real):  # through gog, on a sign-in the address holds
+            sc.sync(self.store, config, {**before, 'own_signin': False}, self.helpers)
+        had = rows()
+        self.assertTrue(had)
+        grant = {'provider': 'search_console', 'email': SAM, 'refresh_token': 'made-up-refresh-token', 'scopes': [READONLY]}
+        self.fail = google_api.BrokerError('google_scope_not_granted', 403)  # a box left unticked: all as it was
+        with self.assertRaises(onboarding.SetupError):
+            onboarding.connect_delivered(self.path, {'source': 'search_console', 'grant': grant})
+        self.assertEqual((json.loads(self.path.read_text())['accounts'], own.exists()), ([mail, before], True))
+        self.fail = None
+        onboarding.connect_delivered(self.path, {'source': 'search_console', 'grant': grant})
+        config = json.loads(self.path.read_text())
+        now = {k: v for k, v in before.items() if k not in ('client', 'own_signin')}
+        self.assertEqual(config['accounts'], [mail, {**now, 'transport': 'broker'}])
+        self.assertFalse(own.exists())
+        sc.sync(self.store, config, config['accounts'][1], self.helpers)
+        self.assertEqual(rows(), had)  # the same numbers, once
 
     def test_a_hosted_card_changes_its_sites_here_and_signs_in_there(self):
         self.world(sites={'sc-domain:acme.example': 5, 'https://garden.example/': 0})
