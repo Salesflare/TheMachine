@@ -44,10 +44,11 @@ async function connectLinkTo(m,n){
  delete sessionStorage.signinFor;if(m[2]&&was?.via===n){delete was.via;Object.assign(connectSignin,was)}
  $('#connect-add').dataset.sig='';renderConnectSignin();hostedPoll();viewTop($('#connect-add'));
  if(m[2]&&sessionStorage.askFor)lazyRun('asklink',()=>askBack())}  // an AI's link led here: it says when to go back to the chat
-// Reconnect on the only TickTick account (connections-cards.js): its sign-in, for that account. True once something shows.
-async function ticktickAgain(account){
+// Reconnect on the only TickTick account, or on Search Console with the owner's own Google app (connections-cards.js): its
+// sign-in through the control plane where there is one, for that account. True once something shows; else the other way.
+async function signinAgain(name,account){
  connectRun=connectForm=connectSignin=null;showTab('health','add');await connectAdd(true);await connectAddSettled();
  if(connectRun)return true;
- const x=connectList?.sources.find(v=>v.name==='ticktick');
+ const x=connectList?.sources.find(v=>v.name===name),email=name==='search_console'&&connectCard({account})?.email;
  if(!x||!(x.hosted_signin||x.signin&&!x.signin_off))return false;
- connectSignin={...signinOf(x,'intro'),another:false,account};$('#connect-add').dataset.sig='';renderConnectSignin();viewTop($('#connect-add'));return true}
+ connectSignin={...signinOf(x,'intro'),another:false,account,...(email?{email}:{})};$('#connect-add').dataset.sig='';renderConnectSignin();viewTop($('#connect-add'));return true}

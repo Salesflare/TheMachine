@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
-import {dashboardPage} from './dashboard-page.mjs';
+import {brandFile,dashboardPage} from './dashboard-page.mjs';
 import {quiet,settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
@@ -18,6 +18,7 @@ let now,answers,polls,drop,stores={};
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(url.pathname.startsWith('/brand/')){try{const body=await readFile(url.pathname.startsWith('/brand/logos/')?new URL('../dashboard/logos/'+url.pathname.slice(13),import.meta.url):brandFile(url.pathname));res.setHeader('Content-Type',url.pathname.endsWith('.svg')?'image/svg+xml':url.pathname.endsWith('.woff2')?'font/woff2':'image/png');res.end(body)}catch{res.statusCode=404;res.end()}return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],...stores}));return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);
   if(drop&&/^connect_(poll|answer)$/.test(action)){drop--;req.socket.destroy();return}
@@ -25,7 +26,7 @@ const server=createServer(async(req,res)=>{
   if(action==='connect_answer'){answers.push(args.value);const next=args.value.startsWith('http://127.0.0.1:')?{...run(0),question:null}:run(args.question+1,{...now.question.google,why:'address'});now=next;res.end(JSON.stringify(now));return}
   if(action==='connect_cancel')now={};  // as the Machine: nothing is running then
   if(/^connect_(running|poll)$/.test(action)){res.end(JSON.stringify(now));return}
-  if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,paired:false,sources:[]}));return}
+  if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,paired:false,sources:[{name:'search_console',service:'search_console',label:'Google Search Console',group:'analytics',form:{ask:[]}}]}));return}
  }
  res.end('{}');
 });

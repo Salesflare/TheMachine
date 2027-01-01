@@ -443,8 +443,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-reco
   if(connectSignin?.source===b.dataset.reconnect&&connectList?.sources.find(v=>v.name===b.dataset.reconnect)?.signin_off){connectSignin={...connectSignin,off:true};renderConnectSignin()}
   viewTop($('#connect-add'));return}
  if(connectRun&&connectRun.state==='running'){showHealthPane('add');$('nav button[data-tab="health"]')?.click();return}
- // TickTick's relay reconnects the only account; a pasted token can target any exact account.
- if(b.dataset.reconnect==='ticktick'&&(state.connectors||[]).filter(c=>c.service==='ticktick').length===1){await lazyPart('connlink');if(await ticktickAgain(b.dataset.account))return}
+ // TickTick's relay reconnects the only account; a pasted token can target any exact account. Search Console comes back to
+ // the same address's account.
+ const again=b.dataset.reconnect;if(again==='search_console'||again==='ticktick'&&(state.connectors||[]).filter(c=>c.service==='ticktick').length===1){await lazyPart('connlink');if(await signinAgain(again,b.dataset.account))return}
  b.disabled=true;connectRun=null;if(await connectStart(b.dataset.reconnect,b.dataset.account)){showHealthPane('add');$('nav button[data-tab="health"]')?.click();viewTop($('#connect-add'))}b.disabled=false});
 // Their questions are a lazy part (connections-data.js)
 document.addEventListener('click',e=>{const b=e.target.closest('[data-disconnect]'),d=e.target.closest('[data-delete-data]');
