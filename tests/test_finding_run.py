@@ -100,7 +100,10 @@ class Look(Base):
 
     def test_its_money_is_held_while_it_runs_and_stays_spent_when_nobody_settles_it(self):
         room = (60_000 * 2 + 4_000 * 12) / 1e6
-        left = lambda: findings.left(self.app.store.connect(), self.app.config)  # noqa: E731
+
+        def left():
+            with self.app.store.connect() as db:
+                return findings.left(db, self.app.config)
         with mock.patch.object(findings, '_purse', lambda config: room * 1.5):
             during = []
 

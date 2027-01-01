@@ -64,7 +64,7 @@ class Gate(history.Base):
 
     def test_words_the_second_judge_finds_wrong_are_never_shown(self):
         for said in ({**RIGHT, 'right': False}, YES):  # one that says nothing of the words didn't check them
-            self.older(f'wrong{len(said)}', '2026-04-20T08:00:00+00:00', f'hw{len(said)}')
+            self.older(f'wrong{len(said)}', '2026-04-10T09:00:00+00:00', f'hw{len(said)}')
             self.asked, self.says = [], [YES, said]
             fid = self.finding(self.event(f'wrong{len(said)}'))
             self.assertEqual(finding_gate.passes(self.app, fid)['reason'], 'wrong_words')
