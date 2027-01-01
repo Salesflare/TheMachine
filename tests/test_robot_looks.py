@@ -41,6 +41,11 @@ class RobotLooks(unittest.TestCase):
         for name, pose in small['poses'].items():
             self.assertLess(max(pose['at'] + pose.get('many', 1) - 1, pose.get('way', 0) + 2, pose.get('shut', 0)), small['across'] * small['down'], name)
 
+    def test_every_pose_stands_on_his_own_body(self):
+        # A pose drawn on another body makes all of him jump. Each comes and goes by pictures of its way
+        for name, pose in LOOKS['poses'].items():
+            self.assertTrue(name == 'calm' or pose.get('way'), name)
+
     def test_every_look_of_a_step_is_a_pose(self):
         looks = {look for _, look in (*turn_steps.TOOLS.values(), *turn_steps.TALK.values())} | set(browser.AT_WORK.values())
         self.assertLessEqual(looks, set(LOOKS['poses']))
