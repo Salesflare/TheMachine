@@ -15,6 +15,13 @@ import changelog  # noqa: E402
 
 
 class ChangelogTest(unittest.TestCase):
+    def test_an_entry_for_one_model_names_it_and_one_for_several_needs_not(self):
+        copy = {'title': 'Think longer', 'text': 'GPT-6.2 Sol thinks longer.'}
+        for model, want in (('GPT-6.2 Sol', True), ('Terra', False), (('Opus 5.6', 'Terra'), True), (None, True)):
+            self.assertEqual(changelog.audience_named({'model': model}, copy), want, model)
+        for entry in changelog.whats_new.ENTRIES:
+            changelog.audience_named(entry, {'text': entry['text']})
+
     def test_the_file_is_the_caches(self):
         changelog.render(changelog.load(), changelog.load(changelog.WEEK_CACHE), changelog.places(), check=True)
 
