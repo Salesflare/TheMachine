@@ -54,7 +54,7 @@ class Picks(Base):
         self.mail('stranger', '2026-09-02', who='seller@stranger.example')
         self.mail('noreply', '2026-09-03', who='no-reply@client.example')
         self.mail('hi', '2026-08-01', 'x', sent=True)
-        self.mail('thanks', '2026-09-04', 'x', title='Re: Contract', body='Thanks, have a good weekend')
+        self.mail('thanks', '2026-09-04', 'y', title='Re: Contract', body='Thanks, have a good weekend')
         crowd = handled.email('crowd', '2026-09-05T08:00:00+00:00', thread='crowd')
         crowd['metadata']['to'] = ', '.join(f'p{n}@client.example' for n in range(12))
         letter = handled.email('letter', '2026-09-06T08:00:00+00:00', thread='letter')
@@ -63,21 +63,50 @@ class Picks(Base):
         self.build()
         self.assertEqual(set(self.names()) & {'stranger', 'noreply', 'thanks', 'crowd', 'letter'}, set())
 
-    def test_an_ordinary_ask_grows_old_and_one_about_money_does_not(self):
-        self.mail('hi', '2025-12-01', 'a', sent=True)
-        self.mail('old', '2026-03-01', 'a')
-        self.mail('hi2', '2025-12-01', 'b', sent=True)
-        self.mail('money', '2026-03-02', 'b', body='Could you pay the 180 EUR back?')
+    def test_what_code_has_no_words_for_is_read_too_only_later(self):
+        self.mail('hi', '2026-08-01', 'a', sent=True, body='Jag skickar offerten.')
+        self.mail('tack', '2026-08-02', 'a', body='Tack!')  # no day, amount or question that code knows
+        self.mail('hi2', '2026-08-03', 'b', sent=True)
+        self.mail('dated', '2026-08-04', 'b', body='Could you send it before October 20?')
+        self.mail('hi3', '2026-08-05', 'c', sent=True, body='I will send the numbers by October 20.')
+        self.mail('thanks', '2026-08-06', 'c', title='Re: Numbers', body='Great, thanks!')  # thanks for a promise is not the thing
         self.build()
-        self.assertEqual([n for n in self.names() if n in ('old', 'money')], ['money'])
+        found = self.look()
+        self.assertEqual(set(self.names(found)), {'tack', 'dated', 'thanks'})
+        score = dict(zip(self.names(found), (s for s, _, _ in found['picked'])))
+        self.assertGreater(score['dated'], score['thanks'])
 
-    def test_a_private_chat_counts_only_with_a_day_and_only_while_it_was_not_answered(self):
+    def test_who_the_owner_wrote_to_by_an_office_address_or_at_the_same_company_is_no_stranger(self):
+        for n, (to, who) in enumerate((('office@heating.example', 'office@heating.example'), ('mette@freight.example', 'jonas@freight.example'), ('ann@gmail.com', 'bob@gmail.com'))):
+            sent = handled.email(f'hi{n}', '2026-08-01T08:00:00+00:00', thread=f'a{n}', sent=True)
+            sent['metadata']['to'] = to
+            self.store.commit_page('work', None, [sent], record_sync=False, history=True)
+            self.mail(f'new{n}', '2026-08-20', f'b{n}', who=who)
+        self.build()
+        self.assertEqual({n for n in self.names() if n.startswith('new')}, {'new0', 'new1'})
+
+    def test_the_small_model_reads_the_end_of_a_long_mail_and_what_is_attached(self):
+        e = lambda body, **meta: ({'id': 1, 'kind': 'gmail.message', 'occurred_at': '2026-09-01T08:00:00+00:00', 'title': 'News', 'body': body, 'metadata': json.dumps(meta)}, meta)  # noqa: E731
+        long = 'It was a full month here. ' * 200 + 'Could you send me the form?\n\nOn Monday, Robin wrote:\n> Old words'
+        text = look_further.ask([[e(long)], [e('As discussed.', attachments=[{'name': 'Quote valid until 31-12-2026.pdf'}])], [e('On Monday, Robin wrote:\n> Old words\nYes, please send it.')]], TODAY, lambda _: False)
+        for there in ('Could you send me the form?', 'Attached: Quote valid until 31-12-2026.pdf', 'Yes, please send it.'):
+            self.assertIn(there, text)
+        self.assertNotIn('Old words', text)
+        self.assertLess(len(text), 7000)
+
+    def test_a_chat_counts_each_turn_that_was_left_without_an_answer(self):
         self.chat('c1', '2026-09-01', 'How are you? Could you call me?')
         self.chat('c2', '2026-09-10', 'Could you bring the drill on September 20?')
         self.chat('c3', '2026-09-25', 'Can you send the photos before October 1?')
-        self.chat('c4', '2026-09-26', 'Sent!', mine=True)
+        self.chat('c4', '2026-09-26', 'Will do', mine=True)
         self.build()
-        self.assertEqual(self.names(), ['c2'])
+        found = self.look()
+        self.assertEqual(self.names(found), ['c4', 'c2', 'c1'])
+        score = [s for s, _, _ in found['picked']]
+        self.assertGreater(score[0], score[2])  # "Will do" counts with what it answers, and a day goes before none
+        self.chat('c5', '2026-09-27', 'Great', mine=True)  # one turn is one matter
+        self.build()
+        self.assertEqual(self.names(), ['c5', 'c2', 'c1'])
 
     def test_in_a_group_only_what_the_owner_promised_counts(self):
         everybody = ', '.join(f'p{n}@client.example' for n in range(12))
@@ -122,11 +151,16 @@ class Answers(Base):
         said = lambda **a: json.dumps({'C1': {'reason': 'asked', 'message': f'E{one}', 'quote': 'Could you send the contract?', 'due': '2026-09-09', 'value': 2, **a}})  # noqa: E731
         good = look_further.answers('Sure: ' + said(), talks, TODAY)
         self.assertEqual(good, [(1, {'reason': 'asked', 'event_id': one, 'quote': 'Could you send the contract', 'due': '2026-09-09', 'value': 2})])
-        for bad in ({'quote': 'Please pay me'}, {'reason': 'quiet'}, {'value': 1}, {'value': True}, {'message': 'E999'}, {'reason': 'intended', 'due': '2027-01-01'}):
+        self.assertEqual(look_further.answers(said(quote='Could you sent the contract?'), talks, TODAY), good)  # a slip: the message's own words
+        for bad in ({'quote': 'Please pay me'}, {'quote': 'Could you burn the contract?'}, {'quote': 'I need it by September 8.'}, {'reason': 'quiet'}, {'value': 0}, {'value': True}, {'message': 'E999'}):
             self.assertEqual(look_further.answers(said(**bad), talks, TODAY), [], bad)
-        self.assertEqual(look_further.answers(json.dumps({'C2': {'reason': 'asked', 'message': f'E{old}', 'quote': 'Could you send the contract?', 'value': 3}}), talks, TODAY), [])
+        for worth, kept in ((2, 0), (3, 1)):  # an ordinary ask grows old, one with much at stake does not
+            self.assertEqual(len(look_further.answers(json.dumps({'C2': {'reason': 'asked', 'message': f'E{old}', 'quote': 'Could you send the contract?', 'value': worth}}), talks, TODAY)), kept)
+        for reason, due, mine, later in (('intended', '2027-01-01', True, True), ('intended', '2026-10-01', True, False), ('promised', '2026-11-20', False, True),
+                                         ('promised', '2026-11-01', True, False), ('promised', '2026-11-20', True, True), ('asked', '2026-12-20', False, False)):
+            self.assertEqual('later' in look_further.answers(said(reason=reason, due=due), talks, TODAY, mine=lambda _, m=mine: m)[0][1], later, (reason, due, mine))
         for day, kept in (('2026-12-01', 1), ('2026-03-01', 0)):  # its own day is still to come, or over
-            said_old = json.dumps({'C2': {'reason': 'asked', 'message': f'E{old}', 'quote': 'Could you send the contract?', 'value': 3, 'due': day}})
+            said_old = json.dumps({'C2': {'reason': 'asked', 'message': f'E{old}', 'quote': 'Could you send the contract?', 'value': 2, 'due': day}})
             self.assertEqual(len(look_further.answers(said_old, talks, TODAY)), kept, day)
         self.assertEqual(look_further.answers(said(), talks, TODAY, {1}), [])  # somebody asked a whole group
         self.assertEqual(len(look_further.answers(said(reason='promised'), talks, TODAY, {1})), 1)
@@ -214,6 +248,20 @@ class Whole(Base):
         self.assertEqual(set(did[4:]), {None})
         self.assertEqual(len(self.read), 2)
         self.assertNotIn('2026-08-11', self.read[1])
+
+    def test_what_is_for_later_is_read_again_when_its_time_has_come(self):
+        self.mail('hi', '2026-08-01', 't', sent=True)
+        self.mail('ask', '2026-08-11', 't')
+        self.build()
+        reader = self.reader
+        self.reader = lambda config, text: reader(config, text).replace('"asked"', '"intended"').replace('null', '"2026-10-25"')
+        self.assertEqual((self.go().count('read'), self.judged), (1, []))
+        for day, reads in (('2026-10-27', 2), ('2026-11-10', 2)):  # its week, and never after that
+            for n in range(8):
+                self.at(f'{day}T{9 + n:02}:00:00+00:00')
+                self.app().look_further_step()
+            self.assertEqual(len(self.read), reads, day)
+        self.assertEqual(len(self.todos()), 1)
 
     def test_an_empty_machine_asks_no_model_and_shows_nothing(self):
         self.assertEqual(set(self.go()), {'looked'})

@@ -25,6 +25,20 @@ Found is what passed the check, before the cap of three open to-dos. With the ca
 | 6: money promised within a time that is well over is enough, and the to-do says to look first | Luna, Terra | 23 | 0 | 0 | $0.10 |
 | 7: the second judge decides on the exact words that would be shown | Luna, Terra | 22 | 0 | 0 | $0.10 |
 | 7, twice | Luna, Luna | 18, 21 | 0 | 0 | $0.04 |
+| 8: nothing is left out any more for want of words code knows (below) | Luna, Terra | 21 | 0 | 0 | $0.10 |
+| 9: a quote with a slip becomes the message's own sentence | Luna, Terra | 23 | 0 | 0 | $0.10 |
+
+**Thin cases** (`thin.py`, run with `--cases`): ten right ones of one or two short messages, or with the only trace in an attachment's name, at the end of a long
+mail or in a chat, in languages cases.py does not have, and nine just as thin with nothing in them. Where the ten ended:
+
+| | Finder | Reader | First judge | Second judge | Code on the words | Passed | Wrong of 9 |
+|---|---|---|---|---|---|---|---|
+| Before | 6 | 1 | 0 | 1 | 2 | 0 | 0 |
+| Round 8 | 0 | 0 | 1 | 2 | 0 | 7 | 0 |
+| Round 9 | 0 | 0 | 0 | 2 | 0 | 8 | 0 |
+
+Before, plain code wanted a day, an amount or an ask in words it knows, in the last message alone. Now that only says which are read first. What is left is two judges
+who are not sure that a form or money did not change hands some other way.
 
 The three it left out differ per round: one of the two judges was not sure.
 
