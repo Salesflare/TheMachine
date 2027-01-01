@@ -80,8 +80,7 @@ svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke
 .bubble #buttons button{border-radius:8px;padding:4px 8px;font-size:13px;font-weight:500;color:var(--text-2);white-space:nowrap}
 .bubble #buttons button:hover,.bubble [aria-expanded=true],.bubble .choices .name:hover{background:var(--raised);color:var(--text)}
 .bubble #buttons button.first{color:var(--accent)}
-.bubble .hand #title{font-weight:600}
-.bubble .hand .sub{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;color:var(--text)}
+.bubble .hand #title{-webkit-line-clamp:3;font-weight:600;text-wrap:balance}
 .bubble .hand #buttons{gap:6px;margin:8px 0 4px 4px}
 .bubble .hand #buttons button{padding:5px 12px}
 .bubble .hand #buttons button.first{background:var(--accent);color:var(--accent-ink)}

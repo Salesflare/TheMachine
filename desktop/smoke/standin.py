@@ -247,7 +247,7 @@ class Page(http.server.BaseHTTPRequestHandler):
             first = {'pending': ['prepare'], 'accepted': []}.get(own, ['draft'])
             named = dict(TODOS).get(q['tag'])
             if q.get('kind') == 'hand':
-                return self.answer({'title': named, 'body': 'Ravi has the old one. The kitchen moved to the other side, so this one is new.', 'hand': True, 'actions': ['open', 'snooze2h'],
+                return self.answer({'title': 'Ravi has the old floor plan. The kitchen moved.', 'body': named, 'hand': True, 'actions': ['open', 'snooze2h'],
                                     'labels': {'open': 'Show me', 'snooze2h': 'Later'}, 'events': {'snooze2h': 'Snoozed it'}})
             return self.answer({'title': named, 'body': 'Made up, for the stand-in.', 'actions': [*first, 'snooze2h', 'done', 'send'],
                                 'labels': {'open': 'Open', 'prepare': 'Do it', 'draft': 'See draft', 'snooze2h': 'Snooze', 'done': 'Mark done', 'send': 'Send'},

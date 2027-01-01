@@ -620,6 +620,10 @@ def _():
     need(until(up, 5) and until(lambda: says('#buttons', 'bubble').split() == ['Show', 'me', 'Later']), says('#panel', 'bubble'))
     time.sleep(1)
     png('raises-its-hand')
+    dark(True)
+    time.sleep(2)
+    png('raises-its-hand-dark')  # nothing around the bubble and the robot but the desktop
+    dark(False)
     asked = len(machine.hands)
     need(until(lambda: len(machine.hands) > asked, 45), 'another look')
     need(machine.notices and app.bubble(), 'nobody touched the mouse or the keys: the Machine still has it')
