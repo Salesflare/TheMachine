@@ -604,6 +604,22 @@ class OnboardingFirst(Base):
         FakeGmail.messages = {'m3': mail(3, '2026-02-01T10:00:00+00:00', 'Contract draft')}
         FakeGmail.pages = {None: {'messages': [{'id': 'm3'}]}}
 
+    def test_it_starts_soon_after_the_first_look_and_reads_nothing_during_it(self):
+        waits = []
+
+        class Stop:
+            def wait(_, seconds):
+                waits.append(seconds)
+                if len(waits) == 4:
+                    self.assertEqual(FakeGmail.reads, [])  # looked three times at whether the first look is over, and that is all
+                    self.first_look_over()
+                return len(waits) == 5
+        self.app.stop = Stop()
+        with mock.patch.object(app_history, 'lowest_priority'):
+            self.app.history_worker()
+        self.assertEqual(waits, [app_history.STEP_GAP_SECONDS] * 5)
+        self.assertTrue(FakeGmail.reads)
+
     def test_a_connection_added_after_setup_waits_for_its_own_first_week(self):
         self.first_look_over()
         with self.store.connect() as db:
