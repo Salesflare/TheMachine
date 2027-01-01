@@ -163,7 +163,7 @@ if(b.dataset.careNo){careAnswer('never');return}
 if(b.dataset.goalShow){lazyRun('learning',()=>lazyRun('goals',()=>goalOpen(b.dataset.goalShow)));return}
 // Redo for this message: Ask for changes, with the ask already written (they can add to it before it goes)
 if(b.dataset.heldRedo!=null){changing.add(id);dismissing.delete(id);render();const f=$('#feedback-'+id);if(f&&!f.value.trim()){f.value=b.dataset.heldRedo?t('Redo the draft for the new message from {}.',b.dataset.heldRedo):t('Redo the draft for the new message.');f.classList.add('filled')}f?.focus();return}
-if(b.dataset.result){try{await pressWait(lazyPart('press'),1);if(b.dataset.result==='copy')await copyResult(id);else await openResult(id,b.dataset.file?{name:b.dataset.fileName||'',path:b.dataset.file}:undefined)}catch(e){errCaught(e);toast(e.message,true)}return}
+if(b.dataset.result){try{if(b.dataset.result==='copy')await copyResult(id);else await openResult(id,b.dataset.file?{name:b.dataset.fileName||'',path:b.dataset.file}:undefined)}catch(e){errCaught(e);toast(e.message,true)}return}
 // A Fleet item among the to-dos (Share, Not now: data-choice too) is not a to-do: its own handler (fleetOn) answers it
 if(!b.dataset.choice||b.closest('.fleet-card'))return;const choice=b.dataset.choice;
 if(choice==='send'){openSend(id);return}

@@ -31,7 +31,7 @@ function cmPill(kind){const cm=state.chat_model,cur=cmCurrent(kind);if(!cm?.know
 // Repainted with the state and the chat, never while its menu is open; a focused picker keeps the focus
 function cmSwap(box,h){if(cmOpen?.box===box||box.dataset.html===String(h))return;const f=document.activeElement?.closest?.('[data-cm-pick]'),had=f&&box.contains(f)?f.dataset.cmPick:null;
  box.dataset.html=h;setHTML(box,h);if(had)box.querySelector(`[data-cm-pick="${had}"]`)?.focus({preventScroll:true})}
-function cmPaint(kind){const box=$(kind==='help'?'#help-model':'#chat-model');if(box)cmSwap(box,cmPill(kind))}
+function cmPaint(kind){const box=$(kind==='help'?'#help-model':'#chat-model');if(box){lazyPart('press').catch(()=>{});cmSwap(box,cmPill(kind))}}  // its menu, before it can be pressed
 function renderChatModel(){const cm=state.chat_model,box=$('#model-chats');if(!box||cmOpen?.box===box)return;box.hidden=!cm?.known||!cm.models.length;if(box.hidden)return;
  const cur=cm.default||{},levels=cmEntry(cur.model)?.levels||[];
  cmSwap(box,html`${html`<div class="section-head"><h2>Chats</h2><p>What to-do chats and Help use. Each chat can pick its own under its message box.</p></div><div class="list settings-list"><div><span class="grow"><strong>Model</strong><small>Only models your sign-in offers.</small></span>${cmTrigger('default','model',cmName('default',cur),'select-like',html` translate="no"`)}</div>`}${levels.length>1?html`<div><span class="grow"><strong>${t('Thinking (a level)')}</strong><small>More thinking is slower and uses more of your plan.</small></span>${cmTrigger('default','think',thinkLevel(cur.thinking),'select-like')}</div>`:''}</div>`)}

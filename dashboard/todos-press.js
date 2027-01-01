@@ -1,30 +1,5 @@
-// What a press on a to-do or a model picker opens (dashboard_parts.LAZY 'press'), asked for at the page's first touch.
-// Read result's window: a to-do's result and the drafts ready to send in it, opened or copied by the
-// to-do's own buttons (shell-page-head.js).
-let resultId=null,resultText='';
-// The draft's files already show as links above the result, so drop a written list of only those files.
-function withoutListedFiles(text,files){
-const names=files.map(a=>a.name.toLowerCase()),lines=(text||'').split('\n'),out=[];
-for(let i=0;i<lines.length;i++){
-if(names.length&&/^\s*(?:#{1,6}\s*|\*\*)?(?:attachments?|bijlagen?)(?:\*\*)?\s*:?\s*$/i.test(lines[i])){
-let j=i+1;while(j<lines.length&&!lines[j].trim())j++;const start=j;
-while(j<lines.length&&/^\s*[-*•]\s+/.test(lines[j])&&names.some(n=>lines[j].toLowerCase().includes(n)))j++;
-if(j>start&&(j>=lines.length||!/^\s*[-*•]\s+/.test(lines[j]))){i=j-1;while(out.length&&!out.at(-1).trim()&&j<lines.length&&!lines[j].trim())out.pop();continue}}
-out.push(lines[i])}
-return out.join('\n')}
-async function resultTextFor(s,file){if(!file)return resultBody(s);const doc=await request('api/result?id='+s.id+'&file='+encodeURIComponent(file.path));return doc.pdf?null:doc.text}
-async function copyResult(id){const s=cardOf(id);if(!s)throw Error('Result not found');const doc=(s.result_files||[]).find(f=>!/\.pdf$/i.test(f.name)),draft=messageDrafts(s)[0];const text=!doc&&draft?draft.body:resultId===id&&$('#result-dialog').open?resultText:await resultTextFor(s,doc);if(!text)throw Error('Open the PDF to read this result.');try{await navigator.clipboard.writeText(text);toast('Copied.')}catch{await openResult(id);toast('Couldn’t copy automatically. Select the text to copy it.',true)}}
-const draftHead=a=>a.kind==='email'?[['To',a.to_options?.length?t('You choose: {}',a.to_options.join(', ')):[movedLine(a)||(a.to||[]).join(', '),leftNote(a)].filter(Boolean).join(' · ')],...['cc','bcc'].filter(k=>a[k]?.length).map(k=>[k==='cc'?'Cc':'Bcc',a[k].join(', ')]),['Subject',a.subject||'']]:[['To',a.kind==='x'&&a.reply_to?'@'+a.to_screen_name:a.to_name||''],...(replyWhere(a)?[['Where',replyWhere(a)]]:[])];
-// One draft's Review and send sits in the bar at the bottom, before Copy draft; several each have their own under them.
-const messageDraftBlock=s=>messageDrafts(s).map((a,i,all)=>html`<div class="result-draft"><h3>${t('{} draft',t(SOURCE_KINDS.sends[a.kind].name))}</h3>${draftHead(a).map(([k,v])=>html`<p class="muted"><b>${k}:</b> ${v}</p>`)}<div class="draft-text">${a.body}</div>${a.signature?html`<p class="muted">+ your signature</p>`:''}${all.length>1?html`<div class="actions result-actions"><button class="primary" data-send-draft="${a.revision}">Review and send</button></div>`:''}</div>`);
-// Copy draft only beside something to copy: a message draft or a text file (as the card's own link); a result that
-// only explains (nothing drafted) has none. A Markdown file reads as the chat shows it (chatMarkdown), never as its marks.
-// By its path: a link in the to-do's text opens it under the link's own words ("the proposal").
-async function openResult(id,file){const s=cardOf(id);if(!s)return;file=file||(s.result_files||[]).find(f=>!/\.pdf$/i.test(f.name));resultId=id;$('#result-title').textContent=codeText(s.title);const files=draftFiles(s);[resultText]=await Promise.all([resultTextFor(s,file),files.length&&lazyPart('mailhtml')]);setHTML($('#result-content'),html`${(/\.md$/i.test(file?.path)?chatMarkdown:format)(withoutListedFiles(resultText,files)||'Open the PDF below to read it.')}${messageDraftBlock(s)}`);setHTML($('#result-files'),html`${(s.result_files||[]).map(f=>{const href='result-file?id='+encodeURIComponent(id)+'&file='+encodeURIComponent(f.path);return /\.pdf$/i.test(f.name)?html`<a href="${href}" target="_blank" rel="noreferrer">Open ${f.name} ↗</a>`:html`<button class="ghost" data-file="${f.path}">${f.name}</button><a href="${href}" download="${f.name}">Download</a>`})}${files.length?draftFilesBlock(id,files):''}`);const drafts=messageDrafts(s),send=$('#result-send');send.hidden=drafts.length!==1;send.dataset.sendDraft=drafts[0]?.revision;$('#result-copy').className=drafts.length?'ghost':'primary';$('#result-copy').parentNode.style.display=drafts.length||(s.result_files||[]).some(f=>!/\.pdf$/i.test(f.name))?'':'none';if(!$('#result-dialog').open)$('#result-dialog').showModal()}
-$('#result-files').onclick=async e=>{const file=e.target.closest('[data-file]')?.dataset.file;if(file){try{await openResult(resultId,cardOf(resultId).result_files.find(f=>f.path===file))}catch(e){errCaught(e);toast(e.message,true)}}};
-$('#result-dialog').onclick=e=>{const revision=e.target.closest('[data-send-draft]')?.dataset.sendDraft;if(revision){$('#result-dialog').close();openSend(resultId,revision)}};
-$('#result-copy').onclick=()=>copyResult(resultId).catch(e=>toast(e.message,true));
-// A to-do's project and area pickers, and Move with its Undo: their chips, rows and presses are in
+// What a second press opens: a to-do's pickers, the model menu (dashboard_parts.LAZY 'press'), asked for at the page's first touch.
+// A to-do's project and area pickers: their chips, rows and presses are in
 // todos-cards.js.
 async function cardProjectPick(id,anchor){const inChat=!!anchor.closest('.chat-main');let names=[];try{const r=await request('api/graph?view=projects');names=r.projects||[]}catch(e){errCaught(e);toast(e.message,true);return}
  // The chat or card may have been drawn again while the projects came: the picker goes where its button is now
@@ -37,15 +12,6 @@ async function cardProjectPick(id,anchor){const inChat=!!anchor.closest('.chat-m
   const v=k==='none'?'':sel.value;b.disabled=true;
   try{const r=await sharePost('card_project',{suggestion_id:id,project:v});
    const t=(state.suggestions||[]).find(x=>x.id===id);if(t){t.project_node=r.project;t.project=r.project?.name||null}box.remove();toast(r.project?'On '+r.project.name+'.':'Off its project.');if(typeof render==='function')render()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}}}
-const movedText=id=>id==='personal'?t('Moved to Personal'):manyWork()?t('Moved to Work at {}',areaOrg(id)):t('Moved to Work');
-async function cardMove(id,area,b,undo){if(b)b.disabled=true;
- try{const r=await sharePost('card_move',{suggestion_id:id,decision_id:crypto.randomUUID(),...(undo?{undo}:{area})});
-  document.querySelector('.area-picker')?.remove();await refresh();if(typeof chatId!=='undefined'&&chatId===id&&typeof chatPoll==='function')chatPoll();
-  if(undo){toast(t('Undone.'));return}
-  // one that asked for it carries on by itself: Preparing shows on it
-  toast(movedText(r.area));
-  toastEl.append(' ',make('button',{type:'button','data-move-undo':r.decision_id,'data-id':id},t('Undo')));toastFor(15000)}
- catch(err){errCaught(err);toast(err.message,true)}finally{if(b)b.disabled=false}}
 function cardAreaPick(id,anchor){const s=(state.suggestions||[]).find(x=>x.id===id)||{},to=moveTargets(s);document.querySelector('.area-picker')?.remove();if(!to.length)return;
  const pick=[s.preparation_move_to,s.area_hint,to.length===1&&to[0].id].find(x=>x&&to.some(a=>a.id===x))||'';
  const box=document.createElement('div');box.className='project-picker area-picker';box.setAttribute('role','dialog');box.setAttribute('aria-label',t('Area for this to-do'));

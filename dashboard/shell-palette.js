@@ -186,3 +186,6 @@ function keysShow(){let d=$('#keys-sheet');if(!d?.open&&modalOpen())return;
  <div><h3>Calendar</h3>${of('Calendar')}${row('←','Previous')}${row('→','Next')}</div>
  <div><h3>Lists and to-dos</h3>${row('j','Next','<span class="then">or</span><kbd>↓</kbd>')}${row('k','Previous','<span class="then">or</span><kbd>↑</kbd>')}${row('enter','Open')}${row('→','Open a folded list')}${row('←','Fold it again')}${of('This to-do')}</div></div>`;
  d.showModal()}
+const msgSub=m=>[String(m.metadata?.from||m.metadata?.sender_display||m.metadata?.channel_name||m.metadata?.chat_name||'').replace(/^\s*"?([^"<]*?)"?\s*<[^>]*>\s*$/,(all,n)=>n.trim()||all),when(m)].filter(Boolean).join(' · ');
+const kbKeys=keys=>keys?keys.split(' ').map((k,i,all)=>(k.startsWith('mod+')?`<kbd>${KB_MAC?'⌘':'Ctrl'}</kbd><kbd>${esc(kbPart(k.slice(4)))}</kbd>`:`<kbd>${esc(kbPart(k))}</kbd>`)+(i<all.length-1&&all[0]==='g'?'<span class="then">then</span>':'')).join(''):'';
+const actLabel=(a,ctx)=>typeof a.label==='function'?a.label(ctx):a.label;

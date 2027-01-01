@@ -164,7 +164,6 @@ const changing=new Set(),dismissing=new Set(),askPicks=new Map(),askMissing=new 
 const sendReady=s=>s?.status!=='prepared'?[]:taskActions(s).filter(a=>SENDS.includes(a.kind)&&!sendBusy(a.state));
 const responseDraft=s=>sendReady(s).find(a=>a.response_options);
 const changePills=a=>a?.response_options?.change_pills?.length?html`<div class="change-pills" translate="no">${a.response_options.change_pills.map(p=>html`<button type="button" data-change-pill>${p.text}</button>`)}</div>`:'';
-const changeBar=(id,s,q,ask,b)=>html`<textarea id="${id}" spellcheck="true" autocapitalize="sentences" data-keep="ask|${s.id}|" rows="2" placeholder="${t(q?'Your answer to The Machine':'Tell me what to change')}" aria-label="${ask}"></textarea>${q?'':changePills(responseDraft(s))}${b('ask-save',t(q?'Send answer':'Send changes'),kbText('mod+enter'),1)}${b('ask-back',t('Back'),'Esc')}`;
 // Who its messages go (or went) to, names and addresses: a search finds a to-do by recipient too (assistant.card_recipients)
 const cardWho=s=>{const a=s?.next_actions||(s?.next_action?.kind==='menu'?s.next_action.actions:s?.next_action?[s.next_action]:[]);
  return (Array.isArray(a)?a:[]).flatMap(x=>[x?.to_name,x?.to_email,...[x?.to,x?.cc].flatMap(v=>Array.isArray(v)?v:[v])]).filter(v=>typeof v==='string'&&v).join(' ')};
@@ -653,9 +652,18 @@ async function cardUse(id,b){if(b)b.disabled=true;
   await refresh();if(typeof chatId!=='undefined'&&chatId===id&&typeof chatPoll==='function')chatPoll();toast(r.line)}
  catch(err){errCaught(err);toast(err.message,true)}finally{if(b)b.disabled=false}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-card-use]');if(!b)return;e.preventDefault();b.closest('details.more-actions,details.chat-menu')?.removeAttribute('open');cardUse(b.dataset.cardUse,b)});
-document.addEventListener('click',e=>{const m=e.target.closest('[data-card-move]');if(m){e.preventDefault();m.closest('details.more-actions,details.chat-menu')?.removeAttribute('open');lazyRun('press',()=>cardMove(m.dataset.cardMove,m.dataset.area,m));return}
+const movedText=id=>id==='personal'?t('Moved to Personal'):manyWork()?t('Moved to Work at {}',areaOrg(id)):t('Moved to Work');
+async function cardMove(id,area,b,undo){if(b)b.disabled=true;
+ try{const r=await sharePost('card_move',{suggestion_id:id,decision_id:crypto.randomUUID(),...(undo?{undo}:{area})});
+  document.querySelector('.area-picker')?.remove();await refresh();if(typeof chatId!=='undefined'&&chatId===id&&typeof chatPoll==='function')chatPoll();
+  if(undo){toast(t('Undone.'));return}
+  // one that asked for it carries on by itself: Preparing shows on it
+  toast(movedText(r.area));
+  toastEl.append(' ',make('button',{type:'button','data-move-undo':r.decision_id,'data-id':id},t('Undo')));toastFor(15000)}
+ catch(err){errCaught(err);toast(err.message,true)}finally{if(b)b.disabled=false}}
+document.addEventListener('click',e=>{const m=e.target.closest('[data-card-move]');if(m){e.preventDefault();m.closest('details.more-actions,details.chat-menu')?.removeAttribute('open');cardMove(m.dataset.cardMove,m.dataset.area,m);return}
  const p=e.target.closest('[data-card-area]');if(p){e.preventDefault();lazyRun('press',()=>cardAreaPick(p.dataset.cardArea,p));return}
- const u=e.target.closest('[data-move-undo]');if(u){e.preventDefault();$('#toast').classList.remove('show');lazyRun('press',()=>cardMove(u.dataset.id,null,null,u.dataset.moveUndo))}});
+ const u=e.target.closest('[data-move-undo]');if(u){e.preventDefault();$('#toast').classList.remove('show');cardMove(u.dataset.id,null,null,u.dataset.moveUndo)}});
 // First-use tips (Store.first_tips): on a new person's first to-dos, one short line under the buttons of the to-do it is
 // about, one at a time. 'send' on the first ready draft (nothing goes out until Send), else 'change' on the first open
 // to-do (Ask for changes and Not needed, named as their buttons and working like them). A tip goes

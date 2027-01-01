@@ -42,8 +42,8 @@ LAZY = {
     # a to-do's Repeat box (repeat chip, Repeat…, Skip this one) and New to-do's Repeats; before it, so each comes on its own
     'repeatpick': ('todos-repeat-pick.js',),
     'newtodo': ('new-todo-dialog.js', 'shell-speed.js'),  # shell-speed.js: first in line, so it runs soon after the page is quiet
-    # what a press on a to-do or a model picker opens: Read result, the project and area pickers, the model menu. One group:
-    # asked for at the page's first touch (shell-core.js), so it's in before the press that needs it
+    # what opens from something already opened: a to-do's project and area pickers (its ⋯), the model menu (a chat, Help).
+    # Asked for at the page's first touch (shell-core.js) and as a chat draws its picker, so it's in before the press that needs it
     'press': ('todos-press.js',),
     'touch': ('shell-touch.css', 'shell-touch.js'),  # 44px to press on a touch screen; early, so it's in before a chat opens; and the mascot's blink and small moves
     'attach': ('shell-attach.css', 'shell-attach.js'),  # the menu of the + left of a message box on a phone or tablet, and the camera inside the app

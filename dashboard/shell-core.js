@@ -201,7 +201,7 @@ const lazyIdle=()=>new Promise(r=>self.requestIdleCallback?requestIdleCallback(r
 const LAZY_QUIET=3000;let lazyTouched=performance.now();
 for(const type of ['pointerdown','keydown','wheel','touchstart'])addEventListener(type,()=>{lazyTouched=performance.now()},{capture:true,passive:true});
 const lazyQuiet=()=>new Promise(r=>{const wait=()=>{const left=LAZY_QUIET-(performance.now()-lazyTouched);if(left>0)setTimeout(wait,left);else lazyIdle().then(()=>performance.now()-lazyTouched<LAZY_QUIET?wait():r())};wait()});
-// What a press on a to-do opens (dashboard_parts.LAZY 'press') comes at the first touch, not in its turn
+// What opens from something already opened (dashboard_parts.LAZY 'press') comes at the first touch, not in its turn
 addEventListener('pointerdown',()=>{lazyPart('press').catch(()=>{})},{capture:true,once:true,passive:true});
 // The person popover loads only when someone opens it.
 const lazyAll=()=>lazyAllRun??=(async()=>{for(const group of Object.keys(self.LAZY_FILES))if(group!=='cpop'){await lazyQuiet();await lazyPart(group).catch(()=>{})}})();
