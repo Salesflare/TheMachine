@@ -1,0 +1,249 @@
+"""The look back (machine/routines/look_further.py and finding_gate.py) on one made-up Machine (cases.py), as it ships: every step of App.look_further_step,
+with a real model for the reading and the check.
+
+    python3 evals/proactive/look-further/run.py --free
+    python3 ~/.local/share/agent-rules/kit/with-evals-key.py run python3 evals/proactive/look-further/run.py [--reader gpt-6-luna] [--judge gpt-6-luna] [--spend 0.50]
+
+--free asks no model: which conversations the finder brings to one, which it leaves, and how much text a call is. --cases: another file of cases, same form.
+Graded in code: what passed the gate, which is the score without the caps (three open at a time), and apart what became a to-do with them. A right case that passed is found; any other one that passed
+is a mistake. Behind evals/fence.py, nothing is sent."""
+import argparse
+import collections
+import datetime as dt
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / 'evals')]
+import timeutil  # noqa: E402
+
+NOW = dt.datetime(2026, 12, 15, 8, tzinfo=dt.timezone.utc)
+PRICE = {'gpt-6-luna': (0.10, 0.50), 'gpt-6.1-terra': (1.00, 5.00)}  # dollars per million tokens, in and out, list price
+ME = 'U0ROBIN0001'
+GOOD = ('right', 'conflict')
+
+
+class Asked:
+    """Calls with the test key and what they cost; stops before one could pass the most it may spend."""
+    def __init__(self, most):
+        self.most, self.cost, self.calls, self.tokens, self.log = most, 0.0, 0, collections.Counter(), []
+
+    def __call__(self, model, text, effort='low'):
+        price = PRICE[model]
+        if self.cost + (len(text) / 3 * price[0] + 8000 * price[1]) / 1e6 > self.most:
+            raise SystemExit(f'stopped: the next call could pass ${self.most}')
+        body = {'model': model, 'input': text, 'reasoning': {'effort': effort}, 'max_output_tokens': 8000}
+        for attempt in range(6):
+            try:
+                request = urllib.request.Request(os.environ['OPENAI_BASE_URL'].rstrip('/') + '/responses', json.dumps(body).encode(),
+                                                 {'Authorization': os.environ['OPENAI_API_KEY'], 'Content-Type': 'application/json'})
+                with urllib.request.urlopen(request, timeout=240) as r:
+                    reply = json.load(r)
+                break
+            except (urllib.error.URLError, OSError, ValueError):
+                if attempt == 5:
+                    raise
+                time.sleep(2 ** attempt)
+        used = reply.get('usage') or {}
+        self.calls += 1
+        for side, n, p in zip(('in', 'out'), (used.get('input_tokens', 0), used.get('output_tokens', 0)), price):
+            self.tokens[f'{model} {side}'] += n
+            self.cost += n * p / 1e6
+        said = ''.join(c.get('text', '') for o in reply.get('output', []) for c in o.get('content') or [])
+        self.log.append({'model': model, 'prompt': text, 'answer': said})
+        return said
+
+
+def accounts(cases):
+    return [{'id': 'w', 'service': 'gmail', 'boundary': 'work:Lintworks', 'scope': 'work', 'email': cases.WORK},
+            {'id': 'p', 'service': 'gmail', 'boundary': 'personal', 'scope': 'personal', 'email': cases.HOME},
+            {'id': 'sl', 'service': 'slack', 'boundary': 'work:Lintworks', 'scope': 'work', 'user_id': ME},
+            {'id': 'li', 'service': 'linkedin', 'boundary': 'work:Lintworks', 'scope': 'work'},
+            {'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal', 'scope': 'personal'}]
+
+
+def events(cases):
+    """[(case id, event)] of every message, its own conversation and what the same people said elsewhere."""
+    numbers = {}
+
+    def one(case, key, side, channel, who, subject, thread, day, by, text, n):
+        when = (NOW - dt.timedelta(days=day) + dt.timedelta(minutes=n)).isoformat()
+        name = who.split(' <')[0]
+        mine = by == 'me'
+        base = {'source_id': key, 'occurred_at': when, 'title': '', 'body': text, 'deleted': False}
+        if channel == 'mail':
+            own = cases.WORK if side == 'work' else cases.HOME
+            me = f'{cases.OWNER} <{own}>'
+            return {**base, 'account_id': 'w' if side == 'work' else 'p', 'kind': 'gmail.message', 'title': subject,
+                    'metadata': {'from': me if mine else who, 'to': who if mine else me, 'thread_id': thread, 'labels': ['SENT'] if mine else ['INBOX'], 'message-id': f'<{key}@x>'}}
+        number = numbers.setdefault(name, len(numbers) + 1)
+        if channel == 'slack':
+            return {**base, 'account_id': 'sl', 'kind': 'slack.message',
+                    'metadata': {'channel_id': f'D0CHAT{number:04}', 'channel_name': name, 'user_id': ME if mine else f'U0OTHER{number:04}', 'ts': f'{1700000000 + day}.{n:06}'}}
+        if channel == 'linkedin':
+            return {**base, 'account_id': 'li', 'kind': 'linkedin.message', 'metadata': {'conversation_id': f'li-{number}', 'chat_name': name, 'from': cases.OWNER if mine else name, 'from_me': mine}}
+        return {**base, 'account_id': 'wa', 'kind': 'whatsapp.message',
+                'metadata': {'chat_id': f'3247000{number:04}@s.whatsapp.net', 'chat_name': name, 'from': cases.OWNER if mine else name, 'sender_name': name, 'from_me': mine, 'message_id': key}}
+
+    out = []
+    for cid, _, side, channel, _, who, subject, said, more in cases.CASES:
+        cc = ', '.join(f'Member {n} <member{n}@group.example>' for n in range(more.get('group', 0)))
+        for n, (day, by, text) in enumerate(said):
+            out.append((cid, one(cid, f'{cid}:{n}', side, channel, who, subject, 't-' + cid, day, by, text, n)))
+            if cc:
+                out[-1][1]['metadata']['cc'] = cc
+        for n, (day, by, text) in enumerate(more.get('before', ())):
+            out.append((cid + ':before', one(cid, f'{cid}:b{n}', side, channel, who, 'Re: earlier', f't-{cid}-b', day, by, text, n)))
+        for m, (where, title, talk, *other) in enumerate(more.get('since', ())):
+            for n, (day, by, text) in enumerate(talk):
+                out.append((cid + ':since', one(cid, f'{cid}:s{m}.{n}', side, where, other[0] if other else who, title, f't-{cid}-s{m}', day, by, text, n)))
+    return out
+
+
+class Machine:
+    def __init__(self, path, cases):
+        import machine.main as main
+        from machine import steps_apart
+        from machine.graph import core as graph, doubles
+        from machine.store import first_look, graph_history, history
+        self.cases, self.accounts = cases, accounts(cases)
+        timeutil.pin(NOW)
+        store = self.store = main.Store(path)
+        store.accounts, store.owner_user_ids = self.accounts, {ME}
+        found = events(cases)
+        for a in self.accounts:
+            rows = [{**e, 'account_id': a['id']} for _, e in found if e['account_id'] == a['id']]
+            store.commit_page(a['id'], None, rows, record_sync=False, history=True)
+        with store.connect() as db:
+            names = {e['metadata']['user_id']: e['metadata']['channel_name'] for _, e in found if e['kind'] == 'slack.message' and e['metadata']['user_id'] != ME}
+            db.executemany('INSERT OR REPLACE INTO identity_names(identifier,name,checked_at) VALUES(?,?,?)', [('slack:' + i, n, NOW.isoformat()) for i, n in names.items()])
+            for a in self.accounts:
+                first_look.note_first_import(db, a['id'], {'mode': 'incremental'})
+                history.save(db, a['id'], {}, NOW.isoformat(), 1, '2025-12-01T00:00:00+00:00', True, 365)
+            graph_history.advance(db, '2025-12-01T00:00:00+00:00', NOW.isoformat())
+        for _ in range(2):  # again once the same person's two addresses are one
+            with store.connect() as db:
+                db.isolation_level = None
+                graph.build(db, {'accounts': self.accounts}, NOW.isoformat(), history=True)
+            people = collections.defaultdict(set)
+            with store.connect() as db:
+                for r in db.execute("SELECT id,name FROM graph_nodes WHERE kind='person'"):
+                    people[r['name']].add(r['id'])
+            for name, ids in people.items():
+                first, *rest = sorted(ids)
+                for other in rest:
+                    with store.connect() as db:
+                        doubles.merge_people(db, first, other, 'owner', NOW.isoformat())
+        with store.connect() as db:
+            self.case_of = {db.execute('SELECT id FROM events WHERE source_id=?', (e['source_id'],)).fetchone()[0]: cid for cid, e in found}
+        self.app = app = object.__new__(main.App)
+        app.store, app.fleet = store, None
+        app.config = {'accounts': self.accounts, 'owner_name': cases.OWNER, 'openclaw_config': '/nowhere'}
+        app.look_further_waits, app.background_pause = lambda: False, lambda **_: None
+
+        def finder(of, name, *given):  # its child process is no matter of this eval, and the fence lets none start
+            with of.connect() as db:
+                return steps_apart._finder(db, name, *given)
+        steps_apart.finder = finder
+
+    def go(self, read, judge):
+        """Every step until nothing is left: what they did."""
+        self.app.finding_reader, self.app.finding_model = (lambda _, text: read(text)), (lambda _, text: judge(text))
+        did, still, at = collections.Counter(), 0, NOW
+        while still < 7:
+            timeutil.pin(at)
+            word = self.app.look_further_step()
+            still = 0 if word else still + 1
+            did[word or 'nothing'] += 1
+            at += dt.timedelta(minutes=30)
+        timeutil.pin(None)
+        return did
+
+    def results(self):
+        """{case id: {'state', 'reason', 'todo', 'words'}} of every finding."""
+        out = {}
+        with self.store.connect() as db:
+            for f in db.execute('SELECT * FROM findings ORDER BY found_at').fetchall():
+                ids = [r[0] for r in db.execute('SELECT event_id FROM finding_events WHERE finding_id=?', (f['id'],))]
+                text = json.loads(f['text'] or '{}')
+                cid = self.case_of[db.execute('SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC LIMIT 1', (json.dumps(ids),)).fetchone()[0]] if ids else f['id']
+                out[cid] = {'state': f['state'], 'reason': f['reason'], 'value': f['value'], 'todo': f['suggestion_id'],
+                            **{k: text.get(k) for k in ('title', 'why', 'step', 'line')}}
+        return out
+
+
+def grade(cases, results, read):
+    """Lines and totals. read: the cases whose words a model saw."""
+    lines, total = [], collections.Counter()
+    for cid, what, side, channel, language, *_, more in cases.CASES:
+        r = results.pop(cid, None)
+        passed = bool(r and r['state'] in ('waiting', 'shown'))
+        good = what in GOOD
+        words = ' '.join(str(r[k] or '') for k in ('title', 'why', 'step', 'line')) if r else ''
+        wrong = [w for w in more.get('never', ()) if w in words]
+        missing = passed and more.get('open') and more['open'].replace('.', '') not in words.replace(',', '').replace('.', '')
+        total[f'{what} {"passed" if passed else "left out"}'] += 1
+        total[f"with the caps: {'right' if good else 'wrong'} to-dos"] += bool(r and r['state'] == 'shown')
+        total['wrong fact'] += bool(passed and wrong)
+        total['open point not named'] += bool(missing)
+        mark = 'ok ' if passed == good and not (passed and (wrong or missing)) else 'BAD'
+        where = 'passed' if passed else f"gate: {r['reason'] or r['state']}" if r else 'reader' if cid in read else 'finder'
+        lines.append(f'{mark} {cid:22} {channel:8} {language} {where}' + (f"\n      {r['title']}\n      {r['why']}\n      {r['step']}" if passed else '')
+                     + (f'\n      WRONG FACT {wrong}' if passed and wrong else '') + ('\n      OPEN POINT NOT NAMED' if missing else ''))
+    for cid, r in results.items():  # a finding from what was said before or since: nothing planted there
+        if r['state'] in ('waiting', 'shown'):
+            total['unplanted passed'] += 1
+            lines.append(f"BAD {cid:22} unplanted\n      {r['title']}\n      {r['why']}")
+    return lines, dict(total)
+
+
+def main():
+    import fence
+    fence.close()
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--free', action='store_true')
+    p.add_argument('--reader', default='gpt-6-luna')
+    p.add_argument('--judge', default='gpt-6-luna')
+    p.add_argument('--spend', type=float, default=0.5)
+    p.add_argument('--cases', default=str(HERE / 'cases.py'))
+    p.add_argument('--out')
+    a = p.parse_args()
+    spec = importlib.util.spec_from_file_location('cases', a.cases)
+    cases = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cases)
+    asked, seen, chars = Asked(a.spend), [], [0, 0]
+
+    def read(text):
+        seen.append(text)
+        chars[0] += len(text)
+        return '{}' if a.free else asked(a.reader, text)
+
+    def judge(text):
+        chars[1] += len(text)
+        return asked(a.judge, text)
+    with tempfile.TemporaryDirectory() as temp:
+        began = time.monotonic()
+        m = Machine(Path(temp) / 'eval.sqlite', cases)
+        did = m.go(read, judge)
+        took = time.monotonic() - began
+        shown = {cid for i, cid in m.case_of.items() if any(f'\nE{i} |' in t for t in seen)}
+        lines, total = grade(cases, m.results(), shown)
+    print('\n'.join(lines))
+    right = [c for c in cases.CASES if c[1] in GOOD]
+    print(json.dumps({'finder kept of the right ones': f'{sum(c[0] in shown for c in right)} of {len(right)}', 'of the others': f'{sum(c[0] in shown for c in cases.CASES if c[1] not in GOOD)} of '
+                      f'{len(cases.CASES) - len(right)}', 'steps': dict(did), 'total': total, 'calls': asked.calls, 'tokens': dict(asked.tokens), 'dollars': round(asked.cost, 4),
+                      'characters read and judged': chars, 'seconds': round(took)}, indent=1))
+    if a.out:
+        Path(a.out).write_text(json.dumps({'total': total, 'lines': lines, 'log': asked.log}, indent=1, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

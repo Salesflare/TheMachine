@@ -79,6 +79,19 @@ class Picks(Base):
         self.build()
         self.assertEqual(self.names(), ['c2'])
 
+    def test_in_a_group_only_what_the_owner_promised_counts(self):
+        everybody = ', '.join(f'p{n}@client.example' for n in range(12))
+        theirs, mine, later = (handled.email(k, at + 'T08:00:00+00:00', thread='crowd', sent=sent, body=body) for k, at, sent, body in (
+            ('theirs', '2026-09-01', False, 'Who can send the minutes?'), ('mine', '2026-09-02', True, 'I will send everybody the minutes of the meeting by September 12.'),
+            ('later', '2026-09-03', False, 'Could somebody also book the room?')))
+        for e in (theirs, mine, later):
+            e['metadata']['cc'] = everybody
+        self.store.commit_page('work', None, [theirs, mine, later], record_sync=False, history=True)
+        self.chat('g1', '2026-09-05', 'Who brings the cake on October 3?', chat='12@g.us')
+        self.chat('g2', '2026-09-06', 'I will bring the cake on October 3', mine=True, chat='12@g.us')
+        self.build()
+        self.assertEqual(set(self.names()), {'mine', 'g2'})
+
     def test_it_stops_after_its_rows_and_goes_on_there(self):
         for n in range(9):
             self.mail(f'm{n}', f'2026-09-0{n + 1}', sent=True, body='I will call you on September 20.')
@@ -112,6 +125,11 @@ class Answers(Base):
         for bad in ({'quote': 'Please pay me'}, {'reason': 'quiet'}, {'value': 1}, {'value': True}, {'message': 'E999'}, {'reason': 'intended', 'due': '2027-01-01'}):
             self.assertEqual(look_further.answers(said(**bad), talks, TODAY), [], bad)
         self.assertEqual(look_further.answers(json.dumps({'C2': {'reason': 'asked', 'message': f'E{old}', 'quote': 'Could you send the contract?', 'value': 3}}), talks, TODAY), [])
+        for day, kept in (('2026-12-01', 1), ('2026-03-01', 0)):  # its own day is still to come, or over
+            said_old = json.dumps({'C2': {'reason': 'asked', 'message': f'E{old}', 'quote': 'Could you send the contract?', 'value': 3, 'due': day}})
+            self.assertEqual(len(look_further.answers(said_old, talks, TODAY)), kept, day)
+        self.assertEqual(look_further.answers(said(), talks, TODAY, {1}), [])  # somebody asked a whole group
+        self.assertEqual(len(look_further.answers(said(reason='promised'), talks, TODAY, {1})), 1)
         self.assertEqual((look_further.answers('{}', talks, TODAY), look_further.answers('no', talks, TODAY)), ([], None))
 
 
@@ -177,6 +195,25 @@ class Whole(Base):
             self.assertEqual([r[0] for r in db.execute('SELECT DISTINCT status FROM deliveries')], ['not_sent'])
             self.assertEqual(db.execute("SELECT count(*) FROM findings WHERE state='waiting'").fetchone()[0], 3)
         self.assertEqual((len(self.read), len(self.judged), self.go()), (1, 12, []))  # the rest waits for the owner, and nothing is read again
+
+    def test_a_week_later_it_looks_at_what_came_since_and_at_nothing_twice(self):
+        self.mail('hi', '2026-08-01', 't', sent=True)
+        self.mail('ask', '2026-08-11', 't')
+        self.mail('hi9', '2026-09-20', 't9', sent=True, who='p9@client.example')
+        self.mail('new', '2026-10-18', 't9', who='p9@client.example')  # of the reviews' own days still
+        self.build()
+        self.go()
+        self.assertEqual(len(self.read), 1)
+        self.at('2026-10-25T09:00:00+00:00')
+        self.assertIsNone(self.app().look_further_step())  # six days
+        did = []
+        for n in range(8):
+            self.at(f'2026-10-27T{9 + n:02}:00:00+00:00')
+            did.append(self.app().look_further_step())
+        self.assertEqual(did[:4], ['looked', 'read', 'checked', 'shown'])
+        self.assertEqual(set(did[4:]), {None})
+        self.assertEqual(len(self.read), 2)
+        self.assertNotIn('2026-08-11', self.read[1])
 
     def test_an_empty_machine_asks_no_model_and_shows_nothing(self):
         self.assertEqual(set(self.go()), {'looked'})

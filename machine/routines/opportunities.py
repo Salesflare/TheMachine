@@ -87,16 +87,16 @@ those very want week what when where which while will with would year your yours
 WORD = re.compile(r"[^\W_]{3,}", re.U)
 MONTHS = {}
 for _n, _names in enumerate((
-        'january jan januari janvier enero januar', 'february feb februari février fevrier febrero februar',
-        'march mar maart mars marzo märz maerz', 'april apr avril abril', 'may mei mai mayo',
-        'june jun juni juin junio', 'july jul juli juillet julio', 'august aug augustus août aout agosto',
-        'september sep sept septembre septiembre', 'october oct oktober octobre octubre',
-        'november nov novembre noviembre', 'december dec dezember décembre decembre diciembre'), 1):
+        'january jan januari janvier enero januar janeiro', 'february feb februari février fevrier febrero februar fevereiro',
+        'march mar maart mars marzo märz maerz março marco', 'april apr avril abril', 'may mei mai mayo maio',
+        'june jun juni juin junio junho', 'july jul juli juillet julio julho', 'august aug augustus août aout agosto',
+        'september sep sept septembre septiembre setembro', 'october oct oktober octobre octubre outubro',
+        'november nov novembre noviembre novembro', 'december dec dezember décembre decembre diciembre dezembro'), 1):
     for _name in _names.split():
         MONTHS[_name] = _n
-WEEKDAYS = {w: n for n, names in enumerate(('monday maandag lundi lunes montag', 'tuesday dinsdag mardi martes dienstag',
-                                              'wednesday woensdag mercredi miércoles miercoles mittwoch', 'thursday donderdag jeudi jueves donnerstag',
-                                              'friday vrijdag vendredi viernes freitag', 'saturday zaterdag samedi sábado sabado samstag',
+WEEKDAYS = {w: n for n, names in enumerate(('monday maandag lundi lunes montag segunda-feira', 'tuesday dinsdag mardi martes dienstag terça-feira',
+                                              'wednesday woensdag mercredi miércoles miercoles mittwoch quarta-feira', 'thursday donderdag jeudi jueves donnerstag quinta-feira',
+                                              'friday vrijdag vendredi viernes freitag sexta-feira', 'saturday zaterdag samedi sábado sabado samstag',
                                               'sunday zondag dimanche domingo sonntag')) for w in names.split()}
 _MONTH = '|'.join(sorted(MONTHS, key=len, reverse=True))
 DATE = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th|e|er)?\.?\s+(?:of\s+|de\s+)?({_MONTH})\b\.?|\b({_MONTH})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?\b"

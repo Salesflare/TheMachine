@@ -81,13 +81,29 @@ class Gate(history.Base):
         cases = [({'open': False, 'because': 'solved'}, 'solved'), ({**YES, 'sure': False}, 'unsure'), ({**YES, 'value': 1}, 'low_value'), ({**YES, 'value': True}, 'low_value'),
                  ({**YES, 'title': ''}, 'words'), ({**YES, 'why': 'Sam asked on April 11.'}, 'made_up_day'), ({**YES, 'line': 'x' * 141}, 'words'),
                  ({**YES, 'step': 'Send it by October 10.'}, 'date_over')]
+        words = 4  # from here on the verdict is a yes and its words are wrong: both would have to be
         for n, (said, reason) in enumerate(cases):
             with self.subTest(reason=reason, n=n):
                 self.older(f'case{n}', '2026-04-10T09:00:00+00:00', f'c{n}', body='Could you send the contract? We start on October 10.')
-                self.asked, self.says = [], [said, YES]
+                self.asked, self.says = [], [said, said if n >= words else YES]
                 fid = self.finding(self.event(f'case{n}'))
                 self.assertEqual(finding_gate.passes(self.app, fid)['reason'], reason)
-                self.assertEqual((len(self.asked), self.state(fid)), (1, ('dropped', reason, False, 1)))
+                self.assertEqual((len(self.asked), self.state(fid)), (2 if n >= words else 1, ('dropped', reason, False, 1)))
+
+    def test_words_that_are_wrong_cost_nothing_when_the_other_ones_are_right(self):
+        fid = self.finding()
+        self.says = [{**YES, 'why': 'Sam asked on April 11.'}, YES]
+        self.assertTrue(finding_gate.passes(self.app, fid)['ok'])
+
+    def test_who_says_that_the_money_came_need_not_be_who_owed_it(self):
+        self.older('owed', '2026-04-22T08:00:00+00:00', 'h40', title='Order LB-5521', body='We will refund the €38.00 within a week.')
+        self.older('bank', '2026-04-26T08:00:00+00:00', 'h41', who='notice@bank.example', title='Payment', body='You received €38.00, reference LB-5521.')
+        self.older('bank2', '2026-04-27T08:00:00+00:00', 'h42', who='notice@bank.example', title='Payment', body='You received 38,00 EUR from Sam Lee.')
+        self.older('other', '2026-04-28T08:00:00+00:00', 'h43', who='notice@bank.example', title='Payment', body='You paid €38.00 to the baker.')
+        finding_gate.passes(self.app, self.finding(self.event('owed'), quote='We will refund the €38.00 within a week'))
+        self.assertIn('reference LB-5521', self.asked[0])
+        self.assertIn('from Sam Lee', self.asked[0])
+        self.assertNotIn('the baker', self.asked[0])
 
     def test_the_second_judge_can_refuse(self):
         fid = self.finding()

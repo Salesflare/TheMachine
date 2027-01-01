@@ -4,8 +4,9 @@ the first no ends it; what is code costs nothing and goes first:
 1. a reason: one of REASONS. How long it was quiet is never one.
 2. real: each quote is in its message word for word, the messages are all there and of one area, no day that is over.
 3. not over: what the same people and the owner said since, in that conversation and any other, is read with it (App.finding_since). Right after the matter and lately are asked apart: with someone close, the last few messages would hide the answer.
+   So is what names the same amount or number (_same_number): a bank says that the refund came, not who owed it.
 4. a judge, the owner's own model: open or solved, what it is worth (1 to 3), sure or not, and the words of the to-do. Unsure, or worth 1, is a no.
-5. a second judge for what would be shown, who doesn't see the first one's answer. Both have to say yes.
+5. a second judge for what would be shown, who doesn't see the first one's answer. Both have to say yes, and the words of the first that are clean are used.
 
 What is on a to-do already never comes here (findings.add). The month's purse and App.background_pause hold the judges back; then nothing is
 decided and the finding keeps its place. A no is kept as a code, its words go (findings.looked)."""
@@ -14,12 +15,16 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
+import re
 
 import i18n
 import timeutil
 from machine.prompts.result_check import data as prompt_data
 from machine.routines import opportunities
+from machine.sources.slack import slack_named
 from machine.store import findings
+from machine.store.newer_messages import NEWER_KINDS, activity_who
+from machine.mail_senders import addresses
 from machine.text import quoted_in
 
 LOG = logging.getLogger('personal-assistant')
@@ -29,7 +34,40 @@ AFTER, LATELY = 8, 6     # messages since, of each of the two
 EVIDENCE, EVIDENCE_CHARS, SINCE_CHARS = 8, 1200, 360
 TIMEOUT = 180
 TITLE, WHY, STEP = 85, 320, 220
+NUMBERS = 6              # messages since with the same amount or number
 TOKENS_OUT = 700         # of one answer, thinking included: what has to be left in the purse before a call
+
+AMOUNT = re.compile(r'[€$£]\s?(\d[\d.,]*)|\b(\d[\d.,]*)\s?(?:€|euros?\b|eur\b|usd\b|dollars?\b|gbp\b|pounds?\b|chf\b)', re.I)
+CODE = re.compile(r'\b(?:[A-Z]{1,6}[-/]?)?\d[\d-]{2,}\d\b')  # an order, an invoice, a claim
+EITHER = re.compile(rf"\b(\d{{1,2}})(?:\.|st|nd|rd|th|er|e)?\s*(?:,|ou|or|of|oder|o|and|und|en|et|y|e)\s+(?:(?:the|le|el|am|den|op|dia)\s+)?\d{{1,2}}(?:\.|st|nd|rd|th|er|e)?\s+(?:of\s+|de\s+)?({opportunities._MONTH})\b", re.I)
+SAME_NUMBER = ('SELECT e.id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM (SELECT rowid AS id FROM event_search WHERE event_search MATCH :match ORDER BY rowid DESC LIMIT 200) t '
+               'CROSS JOIN events e ON e.id=t.id WHERE e.deleted=0 AND e.occurred_at>:after AND e.occurred_at<=:now AND (e.side IS NULL OR e.side=:area) '
+               'AND e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY e.occurred_at LIMIT :most')
+
+
+def _amounts(text):
+    """The amounts a text names as plain digits, without their cents: {'1240', '38'}."""
+    return {d for m in AMOUNT.finditer(text) if (d := re.sub(r'\D', '', re.sub(r'[.,]\d{1,2}$', '', (m[1] or m[2]).rstrip('.,'))))}
+
+
+def _same_number(db, area, events, quotes, now, owner_ids):
+    """Messages since that name the number of the matter, or its amount with the name of who it is with: whoever sent them."""
+    text = '\n'.join([q['quote'] for q in quotes] + [_words(e) for e in events])
+    codes = {' '.join(re.findall(r'\w+', c)) for c in CODE.findall(text) if not re.fullmatch(r'(?:19|20)\d\d(?:-.*)?', c)}
+    amounts = _amounts('\n'.join(_words(e) for e in events[-2:]))
+    names = {w.casefold() for e in events for key in ('from', 'to') for name, _ in addresses(json.loads(e['metadata'] or '{}').get(key) if e['kind'] == 'gmail.message' else '')
+             for w in re.findall(r'[^\W\d_]{3,}', name or '')}
+    asks = [f'"{c}"' for c in sorted(codes)[:6]]
+    for a in sorted(amounts)[:4]:
+        written = f'"{a}"' + (f' OR "{a[:-3]} {a[-3:]}"' if len(a) > 3 else '')
+        if names:
+            asks.append(f'(({written}) AND (' + ' OR '.join(f'"{w}"' for w in sorted(names)[:8]) + '))')
+    if not asks:
+        return []
+    rows = db.execute(SAME_NUMBER, {'match': ' OR '.join(asks), 'after': max(e['occurred_at'] for e in events), 'now': now.isoformat(), 'area': area,
+                                    'kinds': json.dumps(NEWER_KINDS), 'most': NUMBERS}).fetchall()
+    return [{'id': r['id'], 'at': r['occurred_at'], 'channel': r['kind'].split('.')[0], 'who': activity_who(r, json.loads(r['metadata'] or '{}'), owner_ids), 'where': 'elsewhere'}
+            for r in rows if amounts & _amounts(_words(r)) or codes & {' '.join(re.findall(r'\w+', c)) for c in CODE.findall(_words(r))}]
 
 
 def _no(reason):
@@ -46,7 +84,7 @@ def _words(event):
     return f"{event['title'] or ''}\n{event['body'] or ''}"
 
 
-def gather(db, since_of, finding_id, people=()):
+def gather(db, since_of, finding_id, people=(), owner_ids=()):
     """(what the judge reads, or why not as a code). Reads only. since_of: App.finding_since."""
     row = db.execute("SELECT * FROM findings WHERE id=? AND state IN ('found','waiting')", (finding_id,)).fetchone()
     if not row or not row['text']:
@@ -68,18 +106,22 @@ def gather(db, since_of, finding_id, people=()):
     soon = (dt.datetime.fromisoformat(newest) + dt.timedelta(days=AFTER_DAYS)).isoformat()
     ask = lambda **more: since_of(db, ids, people=people, **more)  # noqa: E731
     since = {x['id']: x for x in [*ask(limit=AFTER, until=min(soon, now.isoformat())), *(ask(limit=LATELY, after=soon) if soon < now.isoformat() else ())]}
-    texts = {e['id']: e for e in _events(db, list(since))}
+    for x in _same_number(db, row['area'], list(events.values()), quotes, now, owner_ids):
+        if x['id'] not in events:
+            since.setdefault(x['id'], x)
+    texts = {e['id']: e for e in slack_named(db, _events(db, list(since)))}
     refused = db.execute('SELECT noes,no_at FROM findings WHERE id=? AND noes>0', (finding_id,)).fetchone()
     todos = [db.execute('SELECT title,status FROM suggestions WHERE id=?', (k['id'],)).fetchone()
              for k in findings.known(db, row['area'], ids, people) if k['what'] == 'todo'][:8]
-    return {'row': dict(row), 'text': text, 'quotes': quotes, 'events': list(events.values()),
+    return {'row': dict(row), 'text': text, 'quotes': quotes, 'events': slack_named(db, list(events.values())),
             'since': [{**x, **texts[x['id']]} for x in sorted(since.values(), key=lambda x: x['at']) if x['id'] in texts and texts[x['id']]['side'] in (None, row['area'])],
             'todos': [dict(t) for t in todos if t], 'refused': refused['no_at'] if refused else None, 'now': now}, None
 
 
 def prompt(found, owner_ids=()):
-    from machine.store.newer_messages import activity_who
     def told(e, chars, who):
+        if who == 'someone else':  # a Slack member, by name
+            who = json.loads(e['metadata'] or '{}').get('sender_display') or who
         return f"E{e['id']} | {e['occurred_at'][:10]} | {e['kind'].split('.')[0]} | from {prompt_data(who, 80)}\n  {prompt_data(_words(e).strip(), chars)}"
     evidence = [told(e, EVIDENCE_CHARS, activity_who(e, json.loads(e['metadata'] or '{}'), owner_ids)) for e in found['events'][-EVIDENCE:]]
     since = [told(x, SINCE_CHARS, x['who']) + ('' if x['where'] == 'same conversation' else '\n  (in another conversation)') for x in found['since']]
@@ -92,11 +134,11 @@ def prompt(found, owner_ids=()):
 In the owner's older messages this was found: {because}. Nobody has looked at it since. Decide if it is worth a to-do for the owner now.
 {refused}
 Be strict. A to-do that is already solved, or that nobody cares about any more, costs the owner's trust; leaving one out costs little.
-- "open": false when anything since answers it, does it, cancels it or overtakes it, also in another conversation or in other words; when the next step is really the other person's and waiting costs the owner nothing; or when its time is over.
+- "open": false when anything since answers it, does it, cancels it or overtakes it, also in another conversation or in other words; when the next step is really the other person's and waiting costs the owner nothing; or when its time is over: the event passed, the offer ended. A promise or an answer that is late is not over while the thing itself can still be wanted.
 - Silence alone is no reason. Neither is politeness ("let's catch up some time"), a sales mail, a newsletter or a talk that ended well.
 - "value": 3 when clear money, a deadline, a right or an important relationship is at stake; 2 when the owner would be glad to be reminded; 1 for anything less.
 - "sure": true only when the messages themselves show that it is still open and what the next step is.
-Then the to-do, with only facts and days that are in the messages:
+Then the to-do, with only facts and days that are in the messages. Never a day you worked out: for "within 14 days" or "by Friday" say just that.
 - "title": the one best next step, verb first, at most {TITLE} characters.
 - "why": what was said, by whom and on which day, and what did not happen since, at most {WHY} characters. A price, a day or a condition they named and the owner never answered is in it ("they asked €120"), never as agreed.
 - "step": what would be prepared (a reply, a message where they last talked, a comparison), at most {STEP} characters. When an answer is very late it is written as a late one. It never accepts a price, a day or a promise for the owner.
@@ -118,8 +160,8 @@ To-dos with the same people:
 {todos}'''
 
 
-def _answer(said, found):
-    """(the judge's words as they would stand, None) or (None, a code)."""
+def _verdict(said):
+    """(its value, None) for a yes, or (None, a code)."""
     data = opportunities.answers(said)
     if data.get('open') is not True:
         return None, {'solved': 'solved', 'over': 'date_over', 'theirs': 'theirs', 'unimportant': 'low_value'}.get(str(data.get('because')), 'no') if data else 'no_answer'
@@ -127,9 +169,14 @@ def _answer(said, found):
         return None, 'unsure'
     if type(data.get('value')) is not int or not 2 <= data['value'] <= 3:
         return None, 'low_value'
-    given = set()
+    return data['value'], None
+
+
+def _wording(said, found):
+    """(the words of a yes as they would stand, None), or (None, a code) for what code finds wrong in them."""
+    data, given = opportunities.answers(said), opportunities.dates_in(f"{found['now']:%Y-%m-%d}")
     for e in (*found['events'], *found['since']):
-        given |= opportunities.dates_in(_words(e))
+        given |= opportunities.dates_in(_words(e)) | {('md', opportunities.MONTHS[m[2].casefold()], int(m[1])) for m in EITHER.finditer(_words(e))}
         day = dt.datetime.fromisoformat(e['occurred_at'])
         given |= opportunities.dates_in(f'{day.astimezone(timeutil.local_tz()):%Y-%m-%d}') | opportunities.dates_in(f'{day:%Y-%m-%d}')
     clean = lambda key, most: ' '.join(str(data.get(key) or '').replace(' — ', ', ').replace('—', ', ').split())[:most + 1]  # noqa: E731
@@ -141,7 +188,7 @@ def _answer(said, found):
         return None, 'made_up_day'
     if opportunities.past_timing(words['title'] + '. ' + words['step'], found['now']):
         return None, 'date_over'
-    return {**words, 'value': data['value']}, None
+    return words, None
 
 
 def passes(app, finding, second=True, people=()):
@@ -153,12 +200,12 @@ def passes(app, finding, second=True, people=()):
     A model is never asked inside a transaction. A message that goes or comes in meanwhile makes the answer worthless: `moved`, asked again."""
     store, config = app.store, app.config
     with store.connect() as db:
-        found, why = gather(db, app.finding_since, finding, people)
+        found, why = gather(db, app.finding_since, finding, people, store.owner_user_ids or ())
         room = findings.left(db, config)
     if not found:
         return _kept(store, finding, _no(why)) if why != 'gone' else _no(why)
     asked, model = prompt(found, store.owner_user_ids or ()), model_of(config)
-    judges, tokens = [], 0
+    values, wordings, tokens = [], [], 0
     for _ in range(2 if second else 1):
         if app.background_pause():
             return _no('waits')
@@ -174,18 +221,21 @@ def passes(app, finding, second=True, people=()):
             findings.spend(db, config, *used, model or '')
             room = findings.left(db, config)
         tokens += sum(used)
-        words, why = _answer(said, found)
+        value, why = _verdict(said)
         if why == 'no_answer':
             return _no('model')
         if why:
-            return _kept(store, finding, _no(why if not judges else 'not_both'), tokens)
-        judges.append(words)
+            return _kept(store, finding, _no(why if not values else 'not_both'), tokens)
+        values.append(value)
+        wordings.append(_wording(said, found))
     with store.connect() as db:
-        again, _ = gather(db, app.finding_since, finding, people)
+        again, _ = gather(db, app.finding_since, finding, people, store.owner_user_ids or ())
     if not again or [e['id'] for e in (*again['events'], *again['since'])] != [e['id'] for e in (*found['events'], *found['since'])]:
         return _no('moved')
-    first = judges[0]
-    out = {'ok': True, 'value': min(j['value'] for j in judges), 'sure': True, 'step': first['step'], 'line': first['line'], 'reason': None}
+    first = next((words for words, _ in wordings if words), None)
+    if not first:
+        return _kept(store, finding, _no(wordings[0][1]), tokens)
+    out = {'ok': True, 'value': min(values), 'sure': True, 'step': first['step'], 'line': first['line'], 'reason': None}
     return _kept(store, finding, out, tokens, {k: first[k] for k in ('title', 'why', 'step', 'line')})
 
 

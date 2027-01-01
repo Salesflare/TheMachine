@@ -8,12 +8,13 @@ import time
 import uuid
 
 import models
-from machine import kinds, steps_apart
+from machine import abilities, kinds, steps_apart
 from machine.admin import cost, pace
 from machine.app.promise_checks import activity_since
 from machine.graph import core as graph
 from machine.routines import finding_gate, finding_run, look_further
 from machine.sources.calendar import company_domains
+from machine.sources.slack import slack_named
 from machine.store import events as event_store, findings, graph_history, history
 from machine.work_or_personal import account_side
 import timeutil
@@ -60,7 +61,9 @@ class FindingsApp:
     def finding_sides(self):
         """{'work' or 'personal': its mailboxes and chats}: the two never meet in one turn, one group or one finding."""
         out = {}
-        for a in self.history_accounts():
+        for a in self.config.get('accounts') or []:  # one whose history never comes too: what came in live goes back months by itself
+            if a.get('shared') or not abilities.signals_on(a):
+                continue
             side = account_side(a)
             if side and a['id'] not in {x['id'] for x in out.get(side, ())}:
                 out.setdefault(side, []).append(a)
@@ -70,18 +73,43 @@ class FindingsApp:
         """The next piece for one side: the conversations that wait for the small model, then the stretch it is in, then the gate, then the to-dos."""
         with self.store.connect() as db:
             state = json.loads(findings.state(db, look_further.MAKER, 'at:' + side) or '{}')
-        if state.get('done'):
+        if state.get('done') and not self.look_further_week(side, state):
             return self.look_further_last(side)
         if state.get('read'):
             return self.look_further_think(lambda: self.look_further_read(side), 'read')
         days = state.get('days') or look_further.STRETCHES[0]
         return self.look_further_look(side, days, state)
 
+    def look_further_week(self, side, state):
+        """Begins the week's look where the last one stopped, seven days after that one began; `state` is then the new one."""
+        now = _moment()
+        if (state.get('last') or '') > (now - dt.timedelta(days=look_further.WEEK)).isoformat() or not state.get('until') or side not in self.finding_sides():
+            return False
+        end = (now - dt.timedelta(days=look_further.RECENT_DAYS)).isoformat()
+        begun = {'days': look_further.WEEK, 'began': now.isoformat(), 'begin': state['until'], 'end': end, 'until': end,
+                 'left': self.look_further_has(self.finding_sides()[side]), 'picked': []}
+        state.clear()
+        state.update(begun)
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            self.look_further_put(db, side, state)
+            findings.set_state(db, look_further.MAKER, 'checks', min(int(findings.state(db, look_further.MAKER, 'checks') or 0), look_further.CHECKS - look_further.WEEK_CHECKS))
+        return True
+
+    def look_further_has(self, accounts):
+        """The ids of those with mail or chats, now or once their import gets there: a calendar or a shop takes no turn."""
+        coming = {a['id'] for a in self.history_accounts()}
+        with self.store.connect() as db:
+            return [a['id'] for a in accounts if a['id'] in coming or db.execute('SELECT 1 FROM events WHERE account_id=? AND kind IN (SELECT value FROM json_each(?)) LIMIT 1',
+                                                            (a['id'], json.dumps([look_further.MAIL, *look_further.CHATS]))).fetchone()]
+
     def look_further_put(self, db, side, state):
         findings.set_state(db, look_further.MAKER, 'at:' + side, json.dumps(state))
 
     def look_further_ready(self, db, account, begin):
         """Whether all of a connection since then is here, and in the Graph, which says what was answered elsewhere."""
+        if account['id'] not in {a['id'] for a in self.history_accounts()}:
+            return True  # only what came in live, and that is here
         row = history.get(db, account['id'])
         through = (row or {}).get('state', {}).get('through') if account.get('service') == 'imap' else (row or {}).get('oldest')
         if row and not row['done_at'] and not (through and through <= begin) or not row and history.depth(self.config, account):
@@ -99,7 +127,7 @@ class FindingsApp:
             earlier = [d for d in look_further.STRETCHES if d < days]
             day = lambda n: (now - dt.timedelta(days=n)).isoformat()  # noqa: E731
             state = {'days': days, 'began': now.isoformat(), 'end': state.get('begin') or day(earlier[-1] if earlier else look_further.RECENT_DAYS),
-                     'begin': day(days), 'left': [a['id'] for a in accounts], 'picked': []}
+                     'begin': day(days), 'left': self.look_further_has(accounts), 'picked': [], 'until': state.get('until') or day(look_further.RECENT_DAYS)}
         account = next((a for a in accounts if a['id'] in state['left']), None)
         with self.store.connect() as db:
             if account and not self.look_further_ready(db, account, state['begin']):
@@ -117,7 +145,7 @@ class FindingsApp:
                 state['left'] = [i for i in state['left'] if i != account['id']]
         state['left'] = [i for i in state['left'] if i in {a['id'] for a in accounts}]  # one that was disconnected meanwhile
         if not state['left']:
-            most = max(1, look_further.MOST[days] // len(self.finding_sides()))
+            most = max(1, (look_further.WEEK_MOST if days == look_further.WEEK else look_further.MOST[days]) // len(self.finding_sides()))
             state = self.look_further_next({**state, 'read': look_further.choose(state['picked'], most, len(accounts))})
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -128,8 +156,8 @@ class FindingsApp:
     def look_further_next(state):
         """The state after a stretch: what is still to read stays, and nothing is left to look at once the last one is over."""
         days = state['days']
-        after = [d for d in look_further.STRETCHES if d > days]
-        kept = {'read': state['read'], 'last': state['began'], 'begin': state['begin']}
+        after = [d for d in look_further.STRETCHES if d > days and days != look_further.WEEK]
+        kept = {'read': state['read'], 'last': state['began'], 'begin': state['begin'], 'until': state['until']}
         return {**kept, 'days': after[0]} if after else {**kept, 'days': days, 'over': True, **({'done': True} if not state['read'] else {})}
 
     def look_further_think(self, work, word):
@@ -169,11 +197,14 @@ class FindingsApp:
         today, named, used = _moment().date(), [], (0, 0)
         if talks:
             owner = {'addresses': addresses, 'slack': set(owner_ids)}
-            text = look_further.ask(talks, today, lambda e: look_further.own(e, owner))
+            groups = {n for n, t in enumerate(talks, 1) if look_further.said_to_many(*t[-1], owner)}
+            with self.store.connect() as db:  # a Slack member by name, never by id
+                named_talks = [[(e, json.loads(e['metadata'] or '{}')) for e in slack_named(db, [e for e, _ in t])] for t in talks]
+            text = look_further.ask(named_talks, today, lambda e: look_further.own(e, owner), groups)
             if not finding_gate.affords(self.config, room, text, model):
                 return
             said, used = finding_gate.turn(self, text, model, thinking, reading=True)
-            named = look_further.answers(said, talks, today)
+            named = look_further.answers(said, talks, today, groups)
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if talks:
