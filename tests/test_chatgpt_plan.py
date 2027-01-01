@@ -15,6 +15,7 @@ from machine.help import chat as help_chat
 import model_fallback
 import model_service
 from machine import chatgpt_plan, signin_search
+from machine.models import direct as model_direct
 from machine.ai import photo_reading
 from machine.app import family_questions, one_turn, search_ask
 from machine.app.chatgpt_own import ASKED, BACKGROUND, KEPT, MOVED, ChatGPTOwnApp
@@ -69,6 +70,14 @@ class Plan(unittest.TestCase):
 
     def sent(self, path=CALL):
         return [(body, headers) for where, body, headers in self.openai.calls if where == path]
+
+    def test_our_own_opening_is_a_message_of_its_own(self):
+        text = model_direct.Opening.of('Rules.\n', 'Their message:\nHello')
+        self.assertEqual(text, 'Rules.\nTheir message:\nHello')
+        chatgpt_plan.run(self.config, text, asked=True, timeout=10, purpose='bot')
+        (raw, _), = self.sent()
+        self.assertEqual([(m['role'], m['content']) for m in json.loads(raw)['input']],
+                         [('developer', [{'type': 'input_text', 'text': 'Rules.\n'}]), ('user', [{'type': 'input_text', 'text': 'Their message:\nHello'}])])
 
     def test_the_call_is_what_openai_asks_for(self):
         used, seen = [], []

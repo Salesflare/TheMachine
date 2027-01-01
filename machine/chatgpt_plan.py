@@ -225,9 +225,11 @@ def request(config, text, model, thinking, purpose, client_id, without=(), image
     name = model_direct.chatgpt_ref(config, model)[1]
     ref = f'{model_direct.PROVIDER}/{name}'
     level = model_direct.level(config, ref, thinking)
-    content = [{'type': 'input_text', 'text': text}, *({'type': 'input_image', 'image_url': f'data:{mime};base64,{base64.b64encode(data).decode()}'} for data, mime in images)]
+    fixed = getattr(text, 'fixed', 0)  # model_direct.Opening
+    content = [{'type': 'input_text', 'text': text[fixed:]}, *({'type': 'input_image', 'image_url': f'data:{mime};base64,{base64.b64encode(data).decode()}'} for data, mime in images)]
     body = {'model': name, 'store': False, 'stream': True, 'instructions': INSTRUCTIONS.format(ref=ref),
-            'input': [{'type': 'message', 'role': 'user', 'content': content}], 'text': {'verbosity': 'low'}, 'prompt_cache_key': model_direct.cache_key(client_id, purpose, ref)}
+            'input': [*([{'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': text[:fixed]}]}] if fixed else []),
+                      {'type': 'message', 'role': 'user', 'content': content}], 'text': {'verbosity': 'low'}, 'prompt_cache_key': model_direct.cache_key(client_id, purpose, ref)}
     if level == 'off':
         if '-codex' not in name:
             body['reasoning'] = {'effort': 'none'}

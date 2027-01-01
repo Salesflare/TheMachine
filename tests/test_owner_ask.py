@@ -1,6 +1,7 @@
 """Ask on the owner's own surfaces (machine/owner_tools.py's ASK, machine/app/ai_ask.py): in Slack, Telegram, with Siri and the
 Android assistant a question about someone is read by Search's own Ask, once and beside the first turn; the list is short,
 whole and counts as the app does; Do it starts only what do_todo may start. All names and messages here are made up."""
+import concurrent.futures
 import json
 import threading
 import unittest
@@ -189,6 +190,40 @@ class OwnerAsk(unittest.TestCase):
             with mock.patch.object(self.app, 'ask_tool', side_effect=looked):
                 self.assertEqual(self.ask('slack', 'and when?', before=['Where is Ruben? (you answered: Lisbon)'])['answer'], 'Thursday.')
         self.assertTrue(self.stopped.wait(5))  # the head start had it: the second stops
+
+    def test_the_opening_is_the_same_for_every_question_and_holds_nothing_of_it(self):
+        made = []
+        for text, more in (('Is zebra one ready?', {}), ('zebra two', {'before': ['zebra three'], 'given': ['zebra four'], 'here': ['zebra five'], 'refers': 'zebra six', 'rounds': [([], ['zebra seven'])]})):
+            plain, apart = (owner_tools.prompt({**self.app.config, owner_tools.FIXED_FIRST: on}, 'chat', text, {'ask'}, [owner_tools.ASK], **more) for on in (False, True))
+            self.assertEqual((plain, getattr(plain, 'fixed', 0)), (apart, 0))
+            made.append(apart[:apart.fixed])
+        self.assertEqual(made[0], made[1])
+        self.assertNotIn('zebra', made[0])
+        self.assertIn(owner_tools.ASK['description'], made[0])
+
+    def test_the_first_look_up_with_an_answer_is_the_one_used(self):
+        self.first = '{"calls": [{"tool": "ask", "args": {"question": "When does Ruben take the train?"}}]}'
+        good, nothing = {'answer': 'Thursday.', 'sources': [{'type': 'message', 'id': '1'}]}, {'answer': 'Nothing.', 'sources': []}
+        for completed, said in ((good, 'Thursday.'), (RuntimeError('made up'), 'Friday.')):
+            self.stopped, over_now = threading.Event(), threading.Event()
+
+            def looked(question, over=None, **_more):
+                if question != 'and when?':
+                    over_now.set()
+                    if completed is good:
+                        return good
+                    raise completed
+                if completed is good:
+                    return self.wait(over)  # as long as nobody stops it: the other one's answer does
+                self.assertTrue(over_now.wait(5))
+                return {**good, 'answer': 'Friday.'}
+            with mock.patch.object(self.app, 'ask_tool', side_effect=looked):
+                self.assertEqual(self.ask('slack', 'and when?', before=['Where is Ruben? (you answered: Lisbon)'])['answer'], said)
+            self.assertEqual(self.stopped.wait(5) if completed is good else True, True)
+        ahead, other = (mock.Mock(done=concurrent.futures.Future(), parts={}) for _ in range(2))
+        ahead.done.set_result({**nothing, 'answer': 'Nothing as typed.'})
+        other.done.set_result(nothing)
+        self.assertEqual(owner_tools.sooner(ahead, other), nothing)  # neither has one: the completed question's
 
     def test_ask_reads_what_was_asked_and_answered_before(self):
         self.ask('slack', 'and what did he say last?', before=['Where is my brother? (you answered: Lisbon)'])
