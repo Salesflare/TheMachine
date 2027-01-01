@@ -10,6 +10,7 @@ import json
 import logging
 import re
 import threading
+import unicodedata
 
 from machine import ai_access
 import i18n
@@ -49,6 +50,8 @@ def quick(text, help_words=None):
     """The words for a greeting, a thanks or help, which need no model, or None. Only the whole message, in any of the
     app's languages (i18n: the greetings and thanks each language lists); anything else goes to the model."""
     words = ' '.join(re.sub(r'[^\w\s]', ' ', str(text or '').casefold()).split())
+    if not words and any(unicodedata.category(c) == 'So' for c in str(text or '')):
+        return None  # an emoji on its own says something too
     if words in ('', 'help') or words in phrases(i18n.t_everywhere('hi|hello|hey|hiya|hi there|hello there|good morning|good afternoon|good evening')):
         return help_words or help_text()
     if words in phrases(i18n.t_everywhere('thanks|thank you|thanks a lot|thank you very much|thx|cheers|ok thanks|great thanks')):
