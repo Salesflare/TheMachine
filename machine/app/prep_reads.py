@@ -143,7 +143,7 @@ def thread_chars(db, ids):
 
 
 FOUND = """The Machine found this in older messages; the owner has not asked for it and may not remember it. So the draft agrees to nothing for them:
-- No yes to a price, a date, a time, a condition or an offer, and no promise, unless the owner's own messages, facts or note to you give it. That it seems likely, small or usual is not enough, and this goes before giving the more likely answer.
+- No yes to a price, a date, a time, a condition or an offer, and no promise, unless the owner's own messages, facts or note to you give it. That it seems likely, small or usual is not enough, and this goes before giving the more likely answer. What they did say counts in full: a price within the limit they gave is a plain yes, without a question after it.
 - What the other side asked and the owner never answered stays open in the draft: leave it out, or ask about it. Times free in the owner's calendar may be proposed as a question, never confirmed.
 - Name what is open in the note to the owner, with the amount or the day ("They asked €120; the draft does not answer that")."""
 

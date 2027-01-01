@@ -87,7 +87,7 @@ def events(cases):
         number = numbers.setdefault(name, len(numbers) + 1)
         if channel == 'slack':
             return {**base, 'account_id': 'sl', 'kind': 'slack.message',
-                    'metadata': {'channel_id': f'D0CHAT{number:04}', 'channel_name': name, 'user_id': ME if mine else f'U0OTHER{number:04}', 'ts': f'{1700000000 + day}.{n:06}'}}
+                    'metadata': {'channel_id': f'D0CHAT{number:04}', 'channel_name': name, 'conversation_type': 'dm', 'user_id': ME if mine else f'U0OTHER{number:04}', 'ts': f'{1700000000 + day}.{n:06}'}}
         if channel == 'linkedin':
             return {**base, 'account_id': 'li', 'kind': 'linkedin.message', 'metadata': {'conversation_id': f'li-{number}', 'chat_name': name, 'from': cases.OWNER if mine else name, 'from_me': mine}}
         return {**base, 'account_id': 'wa', 'kind': 'whatsapp.message',

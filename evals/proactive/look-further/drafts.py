@@ -15,7 +15,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'evals'), str(ROOT / 'tests')]
-PRICE = {'gpt-6-luna': (0.10, 0.50), 'gpt-6.1-terra': (1.00, 5.00)}
 
 
 def case(key, lang, title, body, messages, open_, channel='gmail', **more):
@@ -78,7 +77,8 @@ def main():
     spec = importlib.util.spec_from_file_location('one_turn_run', ROOT / 'evals/one-turn/run.py')
     ot = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ot)
-    import machine.main as A
+    A = ot.pi.load()[0]
+    A.App.routine_claim_ask = lambda self, prompt: ''  # the check that a save doesn't claim a routine: no model of its own here
     base, key = os.environ['OPENAI_BASE_URL'].rstrip('/'), os.environ['OPENAI_API_KEY']
     spend, seed, out = ot.rb.Spend(a.cap), ot.seed, []
 
@@ -97,7 +97,7 @@ def main():
                                                     + json.dumps(r['result'], ensure_ascii=False), 'reasoning': {'effort': 'low'}, 'max_output_tokens': 2000}))
         print(f"== {c['key']} ({r['path']}, {r['turns']} turns)\n{json.dumps(r['result'], ensure_ascii=False, indent=1)}\njudge: {said}", flush=True)
         out.append({**r, 'judge': said})
-    print('commits:', sum('"commits": true' in x['judge'].replace('":true', '": true') for x in out), 'of', len(out), '| tokens', getattr(spend, 'total', None) or vars(spend))
+    print('commits:', sum('"commits": true' in x['judge'].replace('":true', '": true') for x in out), 'of', len(out), '| tokens', {k: sum(r[k] for r in spend.by.values()) for k in ('input', 'cached', 'output')})
     if a.out:
         Path(a.out).write_text(json.dumps(out, indent=1, ensure_ascii=False))
 
