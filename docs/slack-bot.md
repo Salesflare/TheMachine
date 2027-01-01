@@ -100,8 +100,9 @@ the chat didn't go on about another to-do since. Otherwise Chat asks which one t
 When Ask found nothing, one more turn may look elsewhere, but only until 7 seconds after the question came: then Ask's own words say so
 (`NOTHING_SECONDS`).
 
-A question that takes over 10 seconds gets one line, "I'm still looking…", which the answer replaces (in a channel the cloud
-says "Working on it…" there). An answer that is too long ends after the last whole paragraph that fits: a to-do's result with the
+A question that takes over 10 seconds gets one line, "I'm still looking…", which the answer replaces. A channel shows Slack's own
+"The Machine is thinking…", and a joke of the cloud's in its place once the first turn has read the message as a light one (`light` in the reply, `turn_steps.Mood`);
+a direct message gets that joke for the line. An answer that is too long ends after the last whole paragraph that fits: a to-do's result with the
 link to the to-do, any other with a line that there is more to ask for.
 
 ## What is kept
