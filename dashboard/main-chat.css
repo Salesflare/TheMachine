@@ -21,7 +21,7 @@
 .mc-done{font-size:var(--chat-meta);color:var(--chat-quiet)}
 .mc-files{margin:4px 0 0;font-size:var(--chat-meta);color:var(--chat-quiet)}
 .mc-via>span{font-weight:400}
-.mc-sticker{display:block;width:120px;height:120px;object-fit:contain}.mc-emoji{font-size:4rem;line-height:1.15}
+.mc-sticker{display:block;width:120px;height:120px;object-fit:contain}.mc-emoji{font-size:4rem;line-height:1.15}.chat-log>.mc-with{margin-top:-5px} /* the pictures have an empty edge of some 10 px */
 .mc-undo{padding:0;min-height:0;border:0;background:none;color:var(--c-accent);font:inherit;font-weight:600;cursor:pointer}.mc-undo:hover{text-decoration:underline;text-underline-offset:3px}
 /* At the very top: what came before, and the whole chat's Delete. A line's own is in its box (events-react-picker.js) */
 .mc-start{align-self:center;display:flex;gap:4px}.mc-start button{min-height:36px;margin:0;padding:0 12px;border:0;background:none;box-shadow:none;color:var(--chat-quiet);font-size:var(--chat-meta);font-weight:400}.mc-start button:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}

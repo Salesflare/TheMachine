@@ -10,6 +10,7 @@ from machine import config, feature_flags, stickers
 from machine.app import main_chat_voice, sticker_back, telegram_chat as chat, telegram_taps as taps, workers
 from machine.delivery import telegram_bot as bot
 import test_main_chat
+import test_main_chat_slack
 import test_telegram_chat
 import test_telegram_own as own
 import test_telegram_shared as shared
@@ -17,7 +18,7 @@ import test_telegram_shared as shared
 
 def load_tests(loader, _tests, _pattern):
     """Only what is new here: the classes these build on run in their own files."""
-    return unittest.TestSuite(case(name) for case in (Table, InTelegram, WithChatOff, ThroughOurCloud, InChat) for name in dir(case)
+    return unittest.TestSuite(case(name) for case in (Table, InTelegram, WithChatOff, ThroughOurCloud, InChat, InSlack) for name in dir(case)
                               if name.startswith('test_') and getattr(case, name) and any(name in c.__dict__ for c in case.__mro__ if c.__module__ == __name__))
 
 
@@ -194,6 +195,59 @@ class InTelegram(test_telegram_chat.Chat):
         self.assertEqual(([m['text'] for m in self.sent('sendMessage')[before:]], self.sent('sendSticker')), (['Nothing today.'], []))
         self.assertIn(sticker_back.NOD, self.prompts[-1])
 
+    def asks(self, text, name, answer='Here you go.'):
+        self.replies = [{'is': 'question', 'answer': answer, 'sticker': name}]
+        return self.sends({'text': text})
+
+    def test_asked_for_one_in_words(self):
+        words, [first] = self.asks('send me a sticker', 'unicorn')
+        self.assertEqual((words, first['sticker']), (['Here you go.'], (config.ROOT / 'brand/sticker-unicorn.webp').read_bytes()))
+        words, back = self.asks('another one', 'party')
+        self.assertEqual((words, len(back)), (['Here you go.'], 1))
+        self.assertIn('[your sticker unicorn]', self.prompts[-1])  # so it can pick another
+        self.assertIn(sticker_back.LINE, self.prompts[-1])
+        if self.CHAT:
+            self.assertEqual([(r['who'], r['text'], (r.get('sticker') or {}).get('file')) for r in self.lines()][-3:],
+                             [('owner', 'another one', None), ('machine', '🎉', 'party.webp'), ('machine', 'Here you go.', None)])
+
+    def test_alone_when_there_is_nothing_to_add(self):
+        for given in ({'answer': ''}, {}):
+            self.replies = [{'is': 'question', 'sticker': 'wave', **given}]
+            asked = len(self.prompts)
+            words, back = self.sends({'text': 'send me a sticker'})
+            self.assertEqual((words, len(back), len(self.prompts)), ([], 1, asked + 1))
+            with self.store.connect() as db:
+                self.assertFalse(db.execute('SELECT count(*) FROM telegram_said WHERE machine_wrote IS NULL OR state IS NOT NULL').fetchone()[0])
+        self.write({'text': 'What is on today?'})
+        self.assertIn('[your sticker wave]', self.prompts[-1])
+        self.answers['sendSticker'] = [(400, {'description': 'Bad Request'})]
+        self.assertEqual(self.asks('another', 'love', '')[0], ['I couldn’t send the sticker just now. Ask me again in a minute.'])
+
+    def test_one_asked_for_that_cannot_be_sent(self):
+        self.answers['sendSticker'] = [(400, {'description': 'Bad Request'})]
+        words, back = self.asks('send me a sticker', 'love')
+        self.assertEqual((words, len(back)), (['Here you go.\n\nI couldn’t send the sticker just now. Ask me again in a minute.'], 1))
+        self.write({'text': 'What is on today?'})
+        self.assertNotIn('[your sticker', self.prompts[-1])
+        if self.CHAT:
+            self.assertFalse(any(r.get('sticker') for r in self.lines()))
+
+    def test_none_that_is_no_name_of_ours_and_none_with_the_voice_on(self):
+        for name in ('robot', '', None, ['love'], True):
+            self.assertEqual(self.asks('What is on today?', name), (['Here you go.'], []), name)
+        with mock.patch.object(main_chat_voice, 'open_one', return_value=('t', {'chat': True})):
+            self.assertEqual(self.asks('send me a sticker', 'love'), (['Here you go.'], []))
+            self.assertNotIn('"sticker"', self.prompts[-1])
+
+    def test_a_reaction_on_one_asked_for_shows_on_it(self):
+        if self.CHAT:
+            self.app.config['chat_reactions'] = True
+            self.asks('send me a sticker', 'love')
+            with self.store.connect() as db:
+                rows = [json.loads(r['data']) for r in db.execute("SELECT data FROM main_chat WHERE who='machine' ORDER BY id")]
+            self.assertEqual([len(r['there']) for r in rows], [1, 1])
+            self.assertNotEqual(rows[0]['there'], rows[1]['there'])
+
 
 class WithChatOff(InTelegram):
     CHAT = False
@@ -281,6 +335,30 @@ class InChat(test_main_chat.MainChat):
         self.assertEqual(([r['text'] for r in lines][-2:], self.rows('SELECT count(*) FROM suggestions')), (['👍', 'Shall I? Write yes.'], before))
         self.assertIn('Nothing changed.', self.prompts[-1])
 
+    def test_asked_for_one_in_words(self):
+        for text, name, file in (('send me a sticker', 'wave', 'wave.webp'), ('another one', 'laugh', 'laugh.webp'), ('a party one', 'party', 'party.webp')):
+            lines = self.say(text, {'is': 'question', 'answer': 'Here.', 'sticker': name})['lines']
+            self.assertEqual([(r['who'], r['text'], (r.get('sticker') or {}).get('file')) for r in lines][-3:],
+                             [('owner', text, None), ('machine', stickers.emoji(name), file), ('machine', 'Here.', None)])
+        self.assertIn('[your sticker laugh]', self.prompts[-1])
+        self.assertEqual(json.loads(self.rows("SELECT data FROM main_chat WHERE who='machine' ORDER BY id")[0][0]), {'sticker': 'wave'})
+
+    def test_alone_when_there_is_nothing_to_add(self):
+        for n, reply in enumerate(({'answer': ''}, {}, {'answer': '', 'calls': []}), 1):
+            view = self.say('send me a sticker', {'is': 'question', 'sticker': 'wave', **reply})
+            self.assertEqual(([r['text'] for r in view['lines']][-2:], len(self.prompts), view['thinking']), (['send me a sticker', '👋'], n, False))
+
+    def test_words_stay_beside_one_also_with_a_reaction(self):
+        self.app.config['chat_reactions'] = True
+        lines = self.say('ha, a sticker please', {'is': 'question', 'answer': 'Here.', 'sticker': 'love', 'react': '😂', 'enough': True})['lines']
+        self.assertEqual([r['text'] for r in lines], ['ha, a sticker please', '❤️', 'Here.'])
+
+    def test_asked_with_the_voice_on_there_is_none(self):
+        with mock.patch.object(main_chat_voice, 'open_one', return_value=('t', {'chat': True})):
+            self.assertNotIn('sticker', self.say('send me a sticker', {'is': 'question', 'answer': 'Later.', 'sticker': 'love'})['lines'][-1])
+        self.assertNotIn('"sticker"', self.prompts[-1])
+        self.assertFalse(sticker_back.may(self.app, 'voice'))
+
     def test_which_one_comes_back(self):
         self.assertEqual({n: stickers.back(n) for n in stickers.STICKERS if stickers.back(n) != n}, {'sad': 'love', 'thinking': 'idea', 'idea': 'thumbs-up', 'working': 'thumbs-up'})
         self.assertFalse(feature_flags.on({}, stickers.PICK))
@@ -293,6 +371,18 @@ class InChat(test_main_chat.MainChat):
     def test_without_a_match_and_with_words_as_before(self):
         for text in ('🔥', 'great ❤️'):
             self.assertEqual(self.say(text)['lines'][-1]['text'], 'Nothing today.')
+
+
+class InSlack(test_main_chat_slack.InSlack):
+    def test_none_there_and_it_knows_why(self):
+        self.app.main_chat_wake = lambda: None
+        asked = []
+        self.app.ask_model = lambda _config, prompt: asked.append(prompt) or json.dumps({'is': 'question', 'answer': 'I have those in Chat and Telegram.', 'sticker': 'love'})
+        self.send('j1', text='send me a sticker')
+        self.assertEqual(self.cloud.last('j1')['text'], 'I have those in Chat and Telegram.')
+        self.assertFalse(any(r.get('sticker') for r in self.view()['lines']))
+        self.assertIn(sticker_back.NOT_IN_SLACK, asked[-1])
+        self.assertNotIn(sticker_back.KEY, asked[-1])
 
 
 if __name__ == '__main__':

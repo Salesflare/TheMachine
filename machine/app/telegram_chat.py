@@ -197,7 +197,7 @@ def only_say(app, key, words, others=()):
 
 
 def only_reacted(app, key, others=()):
-    """Answered with a reaction alone: nothing is sent."""
+    """Answered with a reaction or a sticker alone: no words are sent."""
     with app.store.connect() as db:
         telegram_said.asks(db, key, '', others)
         telegram_said.answered(db, key, '')
@@ -247,11 +247,18 @@ def joined(app, key, text, given, files, reply, nod):
     found = main_chat.respond(app, [line], text, attached(files, given), given, surface='telegram', about=card and card['id'], nod=nod)
     if found.get('problem'):
         return found['problem']
-    words = found['words'] or owner_turn.under_way(False)
+    words = found['words'] or ('' if found.get('sticker') else owner_turn.under_way(False))
     if found.get('react') and not chat_reactions.to_telegram(app, key, found['react']):
         del found['react']
+    sent = found.get('sticker') and sticker_back.to_telegram(app, found['sticker'])
+    if found.get('sticker') and not sent:
+        del found['sticker']
+        words = sticker_back.without(words)
     main_chat.finish(app, [line], **{**found, 'words': words})
-    if found.get('react') and found['react']['only']:
+    if sent:
+        with app.store.connect() as db:
+            chat_reactions.there(app, db, key, [sent], 'sticker-')
+    if not words or found.get('react') and found['react']['only']:
         return only_reacted(app, key)
     finish(app, key, words, found.get('sid'))
 
@@ -262,27 +269,36 @@ def turn(app, key, text, given, files, reply, nod):
         before = telegram_said.before(db, key)
         card = card_of(db, before or [('', '', telegram_said.last_todo(db, key))], reply)
         waits = run.asked(db, card['id']) if card else []
+    sticks = not nod and sticker_back.may(app, 'telegram')
     told_files = [words for asked, _, _ in before for words in json.loads(asked).get('read') or ()] + given
-    found = owner_turn.answer(app, 'telegram', text, card=card, waits=waits, before=[told(*t) for t in before], given=given, files=told_files, nod=nod)
+    found = owner_turn.answer(app, 'telegram', text, card=card, waits=waits, before=[told(*t) for t in before], given=given, files=told_files, nod=nod,
+                              **({'keys': sticker_back.KEY, 'lines': [sticker_back.LINE]} if sticks else {}))
     if found.get('problem'):
         return found['problem']
     if 'work' in found:
         return carry_out(app, key, text, given, files, found['work'], title=found.get('title', ''), ask=found.get('ask', ''))
     if found.get('go'):
         return carry_out(app, key, text, given, files, {'id': found['go']}, go=True)
-    if not found.get('answer'):
+    words, sticker = found.get('answer') or '', sticker_back.wanted(found) if sticks else None
+    if not words and not sticker:
         return help_text()
-    if found.get('rests'):
+    if sticker and not sticker_back.to_telegram(app, sticker):
+        words, sticker = sticker_back.without(words), None
+    if kept := {k: v for k, v in (('rests', found.get('rests')), ('sticker', sticker)) if v}:
         with app.store.connect() as db:
-            telegram_said.rests(db, key, found['rests'])
-    finish(app, key, found['answer'])
+            telegram_said.along(db, key, kept)
+    if words:
+        return finish(app, key, words)
+    with app.store.connect() as db:
+        telegram_said.answered(db, key, '')
 
 
 def told(asked, answered, _card):
     """An earlier turn as the model reads it. What others wrote stays marked, also in an answer."""
     was = json.loads(asked)
     along = ''.join(' [sent along: ' + ai_access.untrusted(str(g)[:BEFORE_CHARS], 'telegram') + ']' for g in [*was['given'], *was.get('read', ())])
-    return f"{was['text']}{along} (you answered: {ai_access.untrusted(str(answered)[:BEFORE_CHARS], 'telegram')}){owner_tools.rested(was.get('rests'))}"
+    sticker = f" [your sticker {was['sticker']}]" if was.get('sticker') else ''
+    return f"{was['text']}{along} (you answered:{sticker} {ai_access.untrusted(str(answered)[:BEFORE_CHARS], 'telegram')}){owner_tools.rested(was.get('rests'))}"
 
 
 def card_of(db, before, reply):

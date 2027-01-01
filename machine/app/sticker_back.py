@@ -1,9 +1,12 @@
 """A sticker for a sticker, or for a message that is only an emoji, in Chat and in Telegram (machine/stickers.py says which
 gets which). Without words and without a model. Only while nothing waits for them: after a question, or with a draft or a to-do that needs their
 word, it goes to the chat. There an emoji they typed is their answer, as any word is; a sticker is never a yes to anything that sends, changes
-or approves (no_yes)."""
+or approves (no_yes).
+
+Asked for one in words, the chat's own first reply says which (KEY), in Chat and in Telegram, alone or with its words."""
 import json
 
+import i18n
 from machine import ai_access, stickers, todo_states
 from machine.app import main_chat, main_chat_voice
 from machine.bot import run
@@ -15,6 +18,9 @@ import timeutil
 ASKS = ('?', '？', '؟', 'か。')  # in the last answer: it may be a question to them
 NOD = ('They sent only a sticker. Answer it in a few words. It is never a yes: nothing is sent, changed, started or approved for it. '
        'If you had asked for one, ask them, as a question, to say so in words.')
+KEY = ', "sticker": string or null'
+LINE = ('sticker: yours, only when they ask for one, a "question"; answer "" if it says enough: ' + ', '.join(stickers.STICKERS) + '. Another is a different one.')
+NOT_IN_SLACK = 'You have stickers in Chat and Telegram, not in Slack: say so only when asked for one.'
 
 
 def no_yes(name, args, calls=()):
@@ -97,18 +103,40 @@ def in_telegram(app, key, message, add):
     if main_chat.on(app.config) and chat_waits(app):
         return False
     name = stickers.back(name)
-    try:
-        sent = bot.sticker(app.config, name)
-    except (bot.Refused, OSError, ValueError, KeyError) as error:
-        LOG.info('telegram sticker not sent error=%s code=%s', type(error).__name__, getattr(error, 'code', '-'))
+    if not (sent := to_telegram(app, name)):
         return False
     if line := add():
         main_chat.finish(app, [line], stickers.emoji(name), data={'sticker': name})
     with app.store.connect() as db:
         telegram_said.asks(db, key, '' if line else json.dumps({'text': message['text'], 'given': []}))
         telegram_said.answered(db, key, '' if line else stickers.emoji(name))
-        chat_reactions.there(app, db, key, [sent['message_id']])
+        chat_reactions.there(app, db, key, [sent])
     return True
+
+
+def to_telegram(app, name):
+    """Sends one there: the number of its message, or None when that didn't work."""
+    try:
+        return bot.sticker(app.config, name)['message_id']
+    except (bot.Refused, OSError, ValueError, KeyError) as error:
+        LOG.info('telegram sticker not sent error=%s code=%s', type(error).__name__, getattr(error, 'code', '-'))
+        return None
+
+
+def may(app, surface):
+    """Whether one can go with an answer here: never with the voice on."""
+    return surface in ('chat', 'telegram') and not main_chat_voice.open_one(app)[1]
+
+
+def wanted(found):
+    """The one the first reply sends, or None."""
+    name = found.get('sticker')
+    return name if isinstance(name, str) and name in stickers.STICKERS else None
+
+
+def without(words):
+    """An answer whose sticker couldn't be sent."""
+    return f"{words}\n\n{i18n.t('I couldn’t send the sticker just now. Ask me again in a minute.')}".strip()
 
 
 def theirs(message):

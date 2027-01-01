@@ -414,7 +414,7 @@ def beginning(text, room):
     return head + f'\n(Only its first {head.count(chr(10)) + 1} of {text.count(chr(10)) + 1} lines. {LOOK["name"]} looks in all of it.)'
 
 
-def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False, readers='', about=False, here=(), own=None, did=None, alone=False, sure=None):
+def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False, readers='', about=False, here=(), own=None, did=None, alone=False, sure=None, enough=None):
     """{'answer': text} (with the first reply's own keys), {'first': the first reply} when it says only what the message
     is (first's keys: work for a to-do, a "this" to read first), or {'message': why there is none, 'error': True}.
     files: the texts of files they sent, now or before, to look in. hand: Do it on a to-do comes back as {'work_on': its id}, for a surface that starts it itself and tells what comes of it.
@@ -422,6 +422,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
     about: the answer also names the to-dos whose card goes with it. here: lines on where the chat stands, for every round. own: the surface's own tools,
     {name: (as tools/list gives it, what runs it)}. did: gets what each tool did, {'tool', 'result', 'write'}. alone: nobody else reads this one, on a surface where others may.
     sure(name, args, the round's calls): why this change waits for the owner to say which to-do they mean (machine/app/which_todo.py), or None.
+    enough(the first reply): whether it is whole without an answer.
     turn(prompt) is one model turn: its text, or {'message'} when it couldn't run."""
     started, model_ms, tool_ms, called, rounds, took = time.monotonic(), 0, 0, [], [], []
     tone = character.text(readers)
@@ -448,7 +449,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
                 data = plain(reply)
             if n == 0:
                 said = dict(data or {})
-                if first and not set(said) & {'answer', 'calls'} and (said.get('is') != 'question' or said.get('points')):  # what it is, and nothing more: the surface goes on from there
+                if first and not set(said) & {'answer', 'calls'} and not (enough and enough(said)) and (said.get('is') != 'question' or said.get('points')):  # what it is, and nothing more: the surface goes on from there
                     outcome = 'first'
                     return {'first': said}
             wanted = (data or {}).get('calls')
@@ -456,6 +457,9 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             if isinstance(answer, str) and answer.strip() and not (isinstance(wanted, list) and wanted and n < ROUNDS - 1):
                 outcome = 'answer'
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(answer), **({'rests': stands} if stands else {}), **({'about': ids} if about and (ids := stands_for(data, rounds)) else {})}
+            if n == 0 and first and enough and enough(said) and not wanted:
+                outcome = 'answer'
+                return {**{k: v for k, v in said.items() if k != 'calls'}, 'answer': ''}
             wanted = [c for c in wanted if isinstance(c, dict)][:CALLS] if isinstance(wanted, list) else []
             if n == ROUNDS - 1:  # the last round answers: what it asks for still is never run
                 break

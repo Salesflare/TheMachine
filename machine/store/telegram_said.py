@@ -48,11 +48,11 @@ def asks(db, ident, asked, others=()):
     db.execute("UPDATE telegram_said SET owner_wrote='',machine_wrote='' WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(others)),))
 
 
-def rests(db, ident, lines):
-    """What the answer to it stands on, kept with what they asked: they may ask how it knows."""
+def along(db, ident, more):
+    """What goes with the answer, kept with what they asked: what it stands on (rests), as they may ask how it knows, and the sticker."""
     row = db.execute('SELECT owner_wrote FROM telegram_said WHERE id=?', (ident,)).fetchone()
     if row and row[0]:
-        db.execute('UPDATE telegram_said SET owner_wrote=? WHERE id=?', (json.dumps({**json.loads(row[0]), 'rests': list(lines)}), ident))
+        db.execute('UPDATE telegram_said SET owner_wrote=? WHERE id=?', (json.dumps({**json.loads(row[0]), **more}), ident))
 
 
 def answered(db, ident, words, suggestion_id=None, state=None):

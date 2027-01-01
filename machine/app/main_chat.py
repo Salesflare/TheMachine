@@ -216,8 +216,9 @@ def since(start, end):
     return (dt.datetime.fromisoformat(end) - dt.datetime.fromisoformat(start)).total_seconds()
 
 
-def finish(app, rows, words, *, sid=None, state=None, data=None, react=None):
-    """The answer to these messages, once: a line deleted meanwhile takes its answer along. react: The Machine's reaction on the last one, which may be all of it (chat_reactions.given)."""
+def finish(app, rows, words, *, sid=None, state=None, data=None, react=None, sticker=None):
+    """The answer to these messages, once: a line deleted meanwhile takes its answer along. react: The Machine's reaction on the last one, which may be all of it (chat_reactions.given).
+    sticker: one they asked for, as a line of its own before the words, if any."""
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         there = [r for r in rows if lines.line(db, r['id'])]
@@ -225,6 +226,8 @@ def finish(app, rows, words, *, sid=None, state=None, data=None, react=None):
             lines.change(db, r['id'], state=state if r is there[-1] else None, suggestion_id=sid if r is there[-1] else None)
         if there and react:
             lines.change(db, there[-1]['id'], data={'react': {'emoji': react['emoji'], 'at': timeutil.now()}})
+        if there and sticker:
+            lines.add(db, 'sticker-' + rows[-1]['ident'], 'machine', stickers.emoji(sticker), via=rows[-1]['via'], data={'sticker': sticker})
         if there and words and not (react and react['only']):
             lines.add(db, 'answer-' + rows[-1]['ident'], 'machine', words, via=rows[-1]['via'], suggestion_id=sid, data=data)
 
@@ -255,7 +258,7 @@ def turn(app, rows):
 def respond(app, rows, text, files, read, *, surface='chat', about=None, own=None, here=(), did=None, nod=False, reacts=True):
     """What these messages come to: finish's words and more, or {'problem': why not, in words}. read: what others wrote that came along.
     about: the to-do whose message they reply to, where a place knows that (Telegram). own, here, did: that place's own tools, lines for the model, and what the tools did. nod: owner_turn.answer's.
-    reacts: whether a reaction can be put on a message there. Then 'react' may come back too (chat_reactions.given)."""
+    reacts: whether a reaction can be put on a message there. Then 'react' may come back too (chat_reactions.given), and 'sticker' where one can go along (sticker_back.may)."""
     last = rows[-1]
     with LOCK:
         settle(app)  # what a to-do came back with goes before this
@@ -270,6 +273,7 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
         here = [*here, *(chat_reactions.about(db, rows) + chat_reactions.further_back(db, before, rows[0]['id']) if seen else [])]
     here = [*where(app, card, old, surface == 'voice'), *here]
     may = reacts and not nod and chat_reactions.may(app, rows, surface)
+    sticks = not nod and sticker_back.may(app, surface)
     earlier = [words for t in before if t['asked'] for words in t['asked']['data'].get('read') or ()]
     did = [] if did is None else did
 
@@ -286,7 +290,8 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
             return {'error': str(error)}
     try:
         found = owner_turn.answer(app, surface, text, card=card, waits=waits, before=[told(t, seen) for t in before], given=read, files=earlier + read,
-                                  keys=NOTE_KEY + (chat_reactions.KEYS if may else ''), lines=[NOTE_LINE, *(chat_reactions.LINES if may else ())],
+                                  keys=NOTE_KEY + (chat_reactions.KEYS if may else '') + (sticker_back.KEY if sticks else ''),
+                                  lines=[NOTE_LINE, *(chat_reactions.LINES if may else ()), *([sticker_back.LINE] if sticks else [sticker_back.NOT_IN_SLACK] if surface == 'slack' else [])],
                                   about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look), UNDO['name']: (UNDO, undo), **(own or {})}, did=did, nod=nod)
     finally:
         changed = events(app, last, did)
@@ -313,8 +318,9 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     on = about_todo.subject(app, found, text) if surface == 'voice' else None  # a call goes on about the to-do they just asked about
     cards = shown(app, [*([on] if on else ()), *(sid for _, tool, sid in changed if tool in ('ask_for_changes', 'create_todo', 'create_draft')), *(found.get('about') or ())])
     data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'cards': cards} if cards else {})}
-    react = chat_reactions.given(found, data or changed) if may else None
-    return {'words': found.get('answer') or (react['emoji'] if react else help_text()), 'sid': cards[0] if len(cards) == 1 or cards and cards[0] == on else None, 'data': data or None, **({'react': react} if react else {})}
+    sticker = sticker_back.wanted(found) if sticks else None
+    react = chat_reactions.given(found, data or changed or sticker) if may else None
+    return {'words': found.get('answer') or (react['emoji'] if react else '' if sticker else help_text()), 'sid': cards[0] if len(cards) == 1 or cards and cards[0] == on else None, 'data': data or None, **({'react': react} if react else {}), **({'sticker': sticker} if sticker else {})}
 
 
 def elsewhere(app, via, ident, text, *, files=(), read=(), fleet=None, team=None, sticker=None):
@@ -369,7 +375,7 @@ def told(t, seen=False):
     for r in t['answers']:
         ids = [i for i in r['data'].get('cards') or () if i] or ([r['suggestion_id']] if r['suggestion_id'] else [])
         said.append(('changed: ' if r['who'] == 'event' else '') + (r['text'] or (r['data'].get('record') or {}).get('title', ''))[:lines.ANSWER_CHARS] + (' (undone since)' if r['data'].get('undone') else f" [change {r['id']}]" if r['data'].get('write') or r['data'].get('back') else '')
-                    + (f" [to-do {', '.join(ids)}]" if ids else '') + mark(r))
+                    + (f" [your sticker {r['data']['sticker']}]" if r['data'].get('sticker') else '') + (f" [to-do {', '.join(ids)}]" if ids else '') + mark(r))
     along = ''.join(' [sent along: ' + ai_access.untrusted(str(w)[:lines.ANSWER_CHARS], 'chat') + ']' for w in asked['data'].get('read') or ())
     rests = [x for r in t['answers'] for x in r['data'].get('rests') or ()]
     return f"{asked['text']}{' (their reaction to your message)' if asked['data'].get('reacted') else ''}{along}" + (f" (you answered: {ai_access.untrusted(' | '.join(said), 'chat')})" if said else '') + mark(asked) + owner_tools.rested(rests)
