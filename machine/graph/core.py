@@ -50,7 +50,7 @@ from machine.runs import run_stamp
 import timeutil
 
 import deletion_reach
-from machine.people.joined_edits import PERSON_FIELDS, PERSON_LISTS, contact_key, join_edits, same_contact
+from machine.people.joined_edits import PERSON_FIELDS, PERSON_LISTS, change_list, contact_key, join_edits, same_contact
 from machine.sources import detail_rules, detail_sources, enrichment
 from machine.runs import experience
 from machine import forgotten_people
@@ -2753,38 +2753,15 @@ def person_edits_for(db, group):
 
 
 def _list_edit(db, group, field, given, edits, stated):
-    """({'added', 'removed'} or None, what is new) of a person's phones or emails. given: {'add': [], 'remove': []}; or the whole
-    list, as a page opened before an update sends it: then only what that page listed can go. What neither names stays as it is."""
-    code, limit = enrichment.own_code(db), PERSON_LISTS[field]
+    """joined_edits.change_list of a person's phones or emails, with all that is known of them."""
+    code = enrichment.own_code(db)
     known = found_contacts(group)[field]
     shown = [r['value'] for r in shown_contacts(group, edits, code)[field]]
     if field == 'phones' and PHONE.fullmatch(stated):  # a number a connector read can be taken off too
         known, shown = [*known, stated], [*shown, stated]
     if field == 'phones' and enrichment.rules_on(db):
         known += [r['value'] for r in detail_sources.everyone(db, group, ('phone',)).get('phone', ())]
-    part = given if isinstance(given, dict) else {'add': given if isinstance(given, list) else str(given or '').splitlines(), 'remove': shown}
-    add, take = ([t for t in (' '.join(str(v or '').split()) for v in part.get(how) or ()) if t] for how in ('add', 'remove'))
-    for text in add:
-        if len(text) > limit or not (PHONE if field == 'phones' else EMAIL).fullmatch(text):
-            raise OwnerError(f'{text[:60]} is not a phone number' if field == 'phones' else f'{text[:60]} is not an email address')
-    stays = {contact_key(field, v) for v in add} & {contact_key(field, v) for v in take}  # in both: as it was
-    add, take = ([v for v in values if contact_key(field, v) not in stays] for values in (add, take))
-
-    def one_of(value, values):
-        return any(same_contact(field, value, v, code) for v in values)
-
-    was, added, removed = edits.get(field) or {}, [], []
-    gone = [*(v for v in was.get('removed', ()) if not one_of(v, add) or one_of(v, take)),
-            *(v for v in take if one_of(v, known) or not one_of(v, was.get('added', ())))]  # one only the owner wrote just goes
-    for v in [*(k for k in known if one_of(k, gone)), *gone]:  # each once, as the messages write it
-        if not one_of(v, removed):
-            removed.append(v)
-    for v in [*(v for v in was.get('added', ()) if not one_of(v, take)), *(v for v in add if one_of(v, take) or not one_of(v, known))]:
-        if not one_of(v, added):
-            added.append(v)
-    if add and len(added) > 10:
-        raise OwnerError(f'Up to 10 {field}')
-    return {'added': added, 'removed': removed} if added or removed else None, add
+    return change_list(field, given, edits.get(field) or {}, known, shown, PHONE if field == 'phones' else EMAIL, code)
 
 
 def person_edit(db, node_id, fields, now, actor='owner'):
