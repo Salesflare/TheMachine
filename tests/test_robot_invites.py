@@ -156,6 +156,8 @@ class Hand(unittest.TestCase):
         sid = self.ready()
         self.look(knows=''); self.step()
         self.assertEqual(self.look(knows=''), [sid])
+        said = push.app_notice(self.store, self.config, sid, 'hand', 2)
+        self.assertEqual((said['title'], said['body']), ('Northside is free on the 14th and saves $340.', 'Compare the three movers 1'), 'it cuts its second line short')
         self.assertEqual(self.app.hand_linked(), {'hand': sid}, 'its button opens the to-do itself: that leads to Chat')
         self.later(3); self.look(knows=''); self.step()
         self.assertEqual((self.pushed, self.mailed), ([], []))

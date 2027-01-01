@@ -141,13 +141,13 @@ def _set(db, key, **to):
 
 
 def words(db, row, strip, text):
-    """What he says for this to-do now (its title, the one sentence), or None: then his hand isn't raised for it."""
+    """What he says for this to-do now (its title and the one sentence), or None: then his hand isn't raised for it."""
     hand = next((h for h in _read(db)['hands'] if h['todo'] == row['id'] and h['state'] in ('offered', 'shown', 'up')), None)
     if not hand:
         return None
     said = says(row, strip) if text and row['status'] not in todo_states.CLOSED_OR_SNOOZED else ''
-    if said:
-        return code_text(row['title']), said
+    if said:  # a robot from before hands cuts its second line short: the finding goes first there
+        return (code_text(row['title']), said) if hand['knows'] else (said, code_text(row['title']))
     if hand['state'] == 'offered':
         _set(db, hand['key'], state='missed')
     return None
