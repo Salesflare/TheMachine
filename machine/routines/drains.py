@@ -34,6 +34,7 @@ from machine.routines import patterns
 from machine.todos import recurring
 
 FLAG = 'time_drains'
+TAKEOVER = 'takeover'  # machine/routines/takeover.py sorts what is counted here, so its flag counts too
 KEEP_WEEKS = 26
 SHOWN_DAYS = 56
 BATCH = 4000   # message ids passed at a time
@@ -228,11 +229,14 @@ def look(db, mark, since, own, owner_ids, seconds=SECONDS):
 
 
 def keep(db, found, day, now):
-    """What a look found, written: a message or to-do that went meanwhile is left out."""
-    db.execute('DELETE FROM time_drain_times WHERE ref IN (SELECT value FROM json_each(?))', (json.dumps(list(found['judged'])),))
+    """What a look found, written: a message or to-do that went meanwhile is left out. A time judged again is changed in place, so it stays
+    the kind of work it was sorted under (machine/routines/takeover.py), which a delete would take along; one that is none any more goes."""
+    db.execute('DELETE FROM time_drain_times WHERE ref IN (SELECT value FROM json_each(?))', (json.dumps([ref for ref, values in found['judged'].items() if not values]),))
     rows = [dict(zip(('ref', 'key', 'kind', 'account', 'at', 'event', 'todo'), (ref, *values))) for ref, values in found['judged'].items() if values]
     db.executemany('INSERT INTO time_drain_times(ref,key,kind,account_id,at,event_id,suggestion_id) SELECT :ref,:key,:kind,:account,:at,:event,:todo '
-                   'WHERE EXISTS(SELECT 1 FROM events WHERE id=:event AND deleted=0) OR EXISTS(SELECT 1 FROM suggestions WHERE id=:todo)', rows)
+                   'WHERE EXISTS(SELECT 1 FROM events WHERE id=:event AND deleted=0) OR EXISTS(SELECT 1 FROM suggestions WHERE id=:todo) '
+                   'ON CONFLICT(ref) DO UPDATE SET key=excluded.key,kind=excluded.kind,account_id=excluded.account_id,at=excluded.at,'
+                   'event_id=excluded.event_id,suggestion_id=excluded.suggestion_id', rows)
     db.execute('DELETE FROM time_drain_times WHERE at<?', ((now - dt.timedelta(weeks=KEEP_WEEKS)).astimezone(dt.timezone.utc).isoformat(timespec='seconds'),))
     mark = found['mark']
     db.execute('INSERT OR REPLACE INTO time_drain_mark(id,event_id,move_id,use_id,day) VALUES(1,?,?,?,?)',
@@ -243,7 +247,7 @@ def keep(db, found, day, now):
 def step(store, config, now, owner_ids=(), look_apart=None):
     """The day's count, or the next piece of the first one; None when there is nothing to do now. now: the owner's local time.
     look_apart: steps_apart.time_drains, which gives None when it couldn't look this time."""
-    if not feature_flags.on(config, FLAG) or QUIET[0] <= now.hour < QUIET[1]:
+    if not any(feature_flags.on(config, flag) for flag in (FLAG, TAKEOVER)) or QUIET[0] <= now.hour < QUIET[1]:
         return None
     day = now.date().isoformat()
     with store.connect() as db:

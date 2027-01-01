@@ -1,0 +1,249 @@
+"""Recurring work sorted into kinds (machine/routines/takeover.py, machine/app/takeover.py): one kind for many people, what plain code leaves out,
+a kind that stays when a time is judged again, and nothing asked without room. All made up, no model."""
+import datetime as dt
+import json
+import re
+import unittest
+from unittest import mock
+
+import test_time_drains as base
+import timeutil
+from machine.app import takeover as takeover_app
+from machine.routines import drains, takeover
+from machine.store import findings
+
+ACCOUNTS = [{'id': 'w', 'email': base.ME, 'scope': 'work'}, {'id': 'home', 'email': 'sam@home.example', 'scope': 'personal'},
+            {'id': 'wa', 'scope': 'personal'}, {'id': 'sl', 'scope': 'work'}]
+CONFIG = {'takeover': True, 'accounts': ACCOUNTS}
+ALL = '2026-01-01T00:00:00+00:00'
+
+
+class App(takeover_app.TakeoverApp):
+    """The App as far as the step needs it."""
+
+    def __init__(self, store, model):
+        self.store, self.config, self.takeover_model = store, CONFIG, model
+        self.pause, self.started = None, 0
+
+    def background_pause(self, job=None):
+        return self.pause
+
+    def background_spaced(self):
+        return True
+
+    def background_started(self):
+        self.started += 1
+
+
+def sorts(prompt, usage=None):
+    """A small model that knows quotes and invoices, and nothing else."""
+    if 'helper' in prompt and '"same"' in prompt:
+        return '{"same": []}'
+    kinds = re.findall(r'^\d+\. (.+)$', prompt, re.M)
+    out = []
+    for line in re.findall(r'^\{"n".*$', prompt, re.M):
+        one = json.loads(line)
+        label = 'Following up on a quote' if 'quote' in line.lower() else 'Passing invoices on' if 'invoice' in line.lower() else None
+        out.append({'n': one['n'], **({'kind': kinds.index(label) + 1} if label in kinds else {'new': label} if label else {'kind': 0})})
+    return json.dumps({'things': out})
+
+
+class Base(base.Base):
+    def setUp(self):
+        super().setUp()
+        timeutil.pin(base.NOW)
+        self.addCleanup(timeutil.pin, None)
+
+    def chased(self, n, days_ago, what='Your quote', **meta):
+        """A mail to a person of their own, and the one a week later that nobody answered in between."""
+        to, thread = f'Person {n} <p{n}@firm{n}.example>', f'q{n}'
+        self.sent(days_ago + 7, what, to=to, thread=thread, hour=9 + n, **meta)
+        return self.sent(days_ago, f'Re: {what}', to=to, thread=thread, hour=9 + n, **meta)
+
+    def waiting(self, most=300):
+        with self.store.connect() as db:
+            return takeover.waiting(db, [{'id': a['id'], 'scope': a['scope']} for a in ACCOUNTS], ALL, most)
+
+    def group(self, model=sorts, left=1.0):
+        app = App(self.store, model)
+        with mock.patch.object(findings, 'left', return_value=left):
+            return app.takeover_group()
+
+    def counted(self):
+        with self.store.connect() as db:
+            return takeover.counted(db, base.NOW, base.TZ)
+
+    def items(self):
+        with self.store.connect() as db:
+            return {r['ref']: r['kind_id'] for r in db.execute('SELECT ref,kind_id FROM work_kind_items')}
+
+
+class Kept(Base):
+    def test_a_time_judged_again_keeps_its_kind_and_is_not_asked_about_twice(self):
+        second = self.chased(1, 10)
+        self.step(config=CONFIG)
+        self.group()
+        before = self.items()
+        self.assertNotEqual(before[f'e:{second}'], takeover.NONE)
+        late = self.sent(14, 'Re: Your quote', to='Person 1 <p1@firm1.example>', thread='q1')  # older mail comes in: the one after it is judged again
+        self.step(now=base.NOW + dt.timedelta(days=1), config=CONFIG)
+        self.assertEqual({r: k for r, k in self.items().items() if r in before}, before)
+        self.assertEqual([i['ref'] for i in self.waiting()['items']], [f'e:{late}'])
+
+    def test_one_that_is_nothing_any_more_lets_go_of_its_kind(self):
+        self.sent(20, 'Lunch', thread='c')
+        chase = self.sent(12, 'Re: Lunch', thread='c')
+        self.step(config=CONFIG)
+        with self.store.connect() as db:
+            self.assertEqual(takeover.keep(db, 'work', {f'e:{chase}': ('new', 'Lunch')}), (1, 1))
+            drains.keep(db, {'judged': {f'e:{chase}': None}, 'mark': {'event_id': 9, 'move_id': 0, 'use_id': 0}, 'done': True}, '2026-12-21', base.NOW)
+        self.assertNotIn(f'e:{chase}', self.items())
+
+
+class LeftOut(Base):
+    def test_what_plain_code_can_tell_never_reaches_a_model(self):
+        ours = self.sent(3, 'Your quote', **{'message-id': '<sent-by-us@x>'})
+        kept = self.sent(4, 'Your offer')
+        auto = self.sent(5, 'Away', auto_submitted='auto-replied')
+        friend = self.sent(6, 'Dinner', to='Jo <jo@gmail.com>', account='home')
+        desk = self.sent(7, 'Form for the town hall', to='desk@town.example', account='home')
+        blast = [self.sent(8, 'We moved', to=f'P{n} <p{n}@f{n}.example>') for n in range(6)]
+        with self.store.connect() as db:
+            db.execute("INSERT INTO action_effects(job_id,suggestion_id,at,kind,rfc_message_id) VALUES('j','s',?,'email','<sent-by-us@x>')", ((base.NOW - dt.timedelta(days=3)).isoformat(),))
+        self.step(config=CONFIG)
+        found = self.waiting()
+        self.assertEqual({i['ref'] for i in found['items']}, {f'e:{kept}', f'e:{desk}'})
+        self.assertLessEqual({f'e:{i}' for i in (ours, friend, *blast)}, set(found['out']))
+        self.assertNotIn(f'e:{auto}', found['out'])  # never counted to begin with
+
+    def test_a_question_holds_one_area_and_says_what_was_asked(self):
+        self.got(9, 'VAT number', 'v')
+        self.sent(8, 'Re: VAT number', thread='v')
+        self.sent(7, 'Parking permit', to='desk@town.example', account='home')
+        self.step(config=CONFIG)
+        asked = []
+        self.group(lambda prompt, usage=None: asked.append(prompt) or sorts(prompt))
+        self.assertEqual(['Parking permit' in p for p in asked], [False, True])
+        self.assertIn('"before": "secret words"', asked[0])
+        self.assertIn('only paperwork', asked[1])
+
+
+class Kinds(Base):
+    def test_the_same_work_for_many_people_is_one_kind(self):
+        for n in range(8):
+            self.chased(n, 3 + 5 * n)
+        self.sent(4, 'Holiday plans')
+        self.step(config=CONFIG)
+        self.group()
+        found = self.counted()
+        self.assertEqual([(k['label'], k['times'] >= 8, k['people'], k['enough']) for k in found], [('Following up on a quote', True, 8, True)])
+        self.assertEqual(self.waiting(), {'items': [], 'out': []})
+
+    def test_one_person_one_week_or_a_clock_is_not_enough(self):
+        at = lambda days, minute=0: base.NOW.replace(hour=9, minute=minute) - dt.timedelta(days=days)  # noqa: E731
+        found = {'every': 'week', 'people': 8, 'things': 8}
+        times = [(at(n * 5, n * 7), f'p{n}', f't{n}', 'chase') for n in range(8)]
+        self.assertTrue(takeover._enough(found, times))
+        self.assertFalse(takeover._enough({**found, 'every': None}, times))
+        self.assertTrue(takeover._enough({**found, 'people': 1}, times))  # one customer, a conversation of its own each time
+        self.assertFalse(takeover._enough({**found, 'people': 1, 'things': 1}, times))  # one talk that goes on
+        self.assertTrue(takeover._enough({**found, 'people': 1, 'things': 1}, [(*t[:3], 'forward') for t in times]))  # each invoice to one accountant
+        self.assertFalse(takeover._enough(found, [(at(n * 5), f'p{n}', f't{n}', 'chase') for n in range(8)]))  # always at 9:00 sharp
+
+    def test_four_months_in_a_row_come_back_too(self):
+        month = lambda *days: takeover.monthly([base.NOW - dt.timedelta(days=d) for d in days], base.NOW)  # noqa: E731
+        self.assertTrue(month(5, 36, 66, 97))
+        self.assertTrue(month(5, 7, 36, 38, 40, 66, 97))  # a month's work in more than one mail
+        self.assertFalse(month(5, 36, 66))  # three times
+        self.assertFalse(month(5, 66, 97, 127))  # a month left out
+        self.assertFalse(month(50, 81, 111, 142))  # it ended
+        self.assertFalse(month(3, 5, 8, 11))  # one busy week
+
+    def test_a_to_do_ticked_off_after_its_mail_is_no_second_time(self):
+        asked = self.got(3, 'Invoice 7', 'i')
+        mail = self.sent(3, 'Re: Invoice 7', thread='i')
+        todo = self.done(3, 'Send invoice 7')
+        with self.store.connect() as db:
+            db.execute('INSERT INTO ref_suggestion_events(suggestion_id,ref) VALUES(?,?)', (todo, asked))
+        self.step(config=CONFIG)
+        with self.store.connect() as db:
+            takeover.keep(db, 'work', {f'e:{mail}': ('new', 'Invoices'), f't:{todo}': ('new', 'Invoices')})
+        self.assertEqual([k['times'] for k in self.counted()], [1])
+
+    def test_two_names_for_one_work_are_joined_but_never_one_already_learned(self):
+        refs = [f'e:{self.sent(n, f"Thing {n}")}' for n in range(1, 4)]
+        self.step(config=CONFIG)
+        with self.store.connect() as db:
+            takeover.keep(db, 'work', {ref: ('new', f'Kind {n}') for n, ref in enumerate(refs)})
+            kinds = takeover.shown_kinds(db, 'work')
+            db.execute("UPDATE work_kinds SET procedure='{}' WHERE id=?", (kinds[2][0],))
+            groups = takeover.join_parse('{"same": [[1, 2, 3], [2, 9], ["x"]]}', kinds)
+            self.assertEqual(groups, [[k for k, _ in kinds]])
+            self.assertEqual(takeover.join(db, groups), 1)
+            self.assertEqual({k for k, _ in takeover.shown_kinds(db, 'work')}, {kinds[0][0], kinds[2][0]})
+        self.assertEqual(sorted(self.items().values()).count(kinds[0][0]), 2)
+
+
+class Rounds(Base):
+    def test_the_first_round_then_a_week_of_rest(self):
+        self.chased(1, 3)
+        self.step(config=CONFIG)
+        self.assertEqual(self.group(), 2)
+        with self.store.connect() as db:
+            self.assertEqual(takeover.turn(db, base.NOW + dt.timedelta(days=6)), 0)
+            self.assertEqual(takeover.turn(db, base.NOW + dt.timedelta(days=7)), takeover.WEEKLY)
+
+    def test_an_answer_nobody_can_read_leaves_everything_waiting(self):
+        self.chased(1, 3)
+        self.step(config=CONFIG)
+        self.assertEqual(self.group(lambda prompt, usage=None: 'sorry'), 0)
+        self.assertEqual(len(self.waiting()['items']), 2)
+        with self.store.connect() as db:
+            self.assertEqual([takeover.parse(r, [{'ref': 'a'}], [('k', 'Quotes')]) for r in (
+                '{"things":[{"n":1,"new":" quotes "}]}', '{"things":[{"n":2,"kind":1}]}', '{"things":[{"n":1,"kind":5}]}')], [{'a': 'k'}, {}, {}])
+
+    def test_nothing_goes_without_money_or_while_other_work_goes_first(self):
+        self.chased(1, 3)
+        app = App(self.store, sorts)
+        with mock.patch.object(findings, 'left', return_value=1.0), mock.patch.object(app, 'takeover_group') as group:
+            self.assertFalse(app.takeover_step())  # not counted yet
+            self.step(config=CONFIG)
+            app.pause = {'window': 'week'}
+            self.assertFalse(app.takeover_step())
+            app.pause = None
+            with mock.patch.object(findings, 'left', return_value=0.0):
+                self.assertFalse(app.takeover_step())
+            self.assertTrue(app.takeover_step())
+            app._takeover_thread.join(5)
+        group.assert_called_once_with()
+
+    def test_what_a_question_took_leaves_the_purse(self):
+        self.chased(1, 3)
+        self.step(config=CONFIG)
+
+        def model(prompt, usage):
+            usage.append({'model': 'small', 'input': 900, 'cached': 100, 'output': 50})
+            return sorts(prompt)
+        with mock.patch.object(findings, 'spend') as spend:
+            self.group(model)
+        self.assertEqual(spend.call_args.args[2:], (1000, 50, 'small'))
+
+
+class Protected(Kinds):
+    protect = True
+
+
+class Shown(Base):
+    def test_assistant_drains_lists_the_kinds_first(self):
+        for n in range(8):
+            self.chased(n, 3 + 5 * n)
+        self.step(config=CONFIG)
+        self.group()
+        with self.store.connect() as db:
+            said = takeover.lines(takeover.report(db, base.NOW, base.TZ))
+        self.assertRegex(said[1], r'^\* +\d+ times in \d weeks, 8 people, last 2026-12-18  Following up on a quote  \[\w{6}\]$')
+        self.assertEqual(takeover.lines({'kinds': [], 'waiting': 0, 'none': 0}), [])
+
+
+if __name__ == '__main__':
+    unittest.main()

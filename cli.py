@@ -1570,15 +1570,16 @@ def cmd_activity(config, args):
 def cmd_drains(config, args):
     """What you do again and again, the most frequent first (machine/routines/drains.py). Reads the database itself, like the
     experience commands, and changes nothing."""
-    from machine.routines import drains
+    from machine.routines import drains, takeover
     _, db, _ = _experience_db(config, None)
     try:
         found = drains.report(db, timeutil.clock(), TZ, args.limit)
+        found['work'] = takeover.report(db, timeutil.clock(), TZ, args.limit)
     except sqlite3.OperationalError:
         raise CliError('Nothing is counted here yet') from None
     finally:
         db.close()
-    out_json(found) if args.json else print('\n'.join(drains.lines(found)))
+    out_json(found) if args.json else print('\n'.join([*takeover.lines(found['work']), *drains.lines(found)]))
 
 
 def _experience_db(config, as_of):

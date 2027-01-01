@@ -875,6 +875,26 @@ Connect the dots, What changed? and Discoveries share those four. They arrive wi
 change has its own count: two a day, and none while four wait. The model's turns come out of one purse a month, where each is
 taken from before it starts and settled after: $2 of Included AI, $1.50 on a key paid per use; on a plan they wait as other background work does.
 
+### Work to take over
+
+`machine/routines/takeover.py` sorts what you do again and again into kinds of work, off for now (`takeover`). Nothing is
+shown or offered yet; `assistant drains` lists the kinds. Its eval:
+[evals/proactive/takeover](../evals/proactive/takeover/README.md).
+
+- `time_drains` counts per exact person or subject, so the same follow-up to 23 people is 23 things. Here a small model
+  sorts the single times, 30 at once, next to the kinds there are: it picks one or names a new one. At the end of a round
+  it is asked once which names are the same work.
+- Each time is sorted once, the newest first: at most 2,400 the first time, then 400 a week. A time judged again after
+  older mail came in keeps its kind.
+- Plain code leaves out what The Machine sent, automatic answers, one mail to five or more people within the hour and a Do
+  it that followed a skill. In Personal only mail passed on, mail to organizations and to-dos count.
+- A question holds Work or Personal, never both. It shows who a message went to, its subject, its first 260 characters
+  and the 200 before it in the conversation.
+- A kind is worth asking about from 6 times in 56 days, in 3 different weeks, or 4 months in a row. One person is enough when
+  it comes back each time, like a weekly report. Answering or writing again needs 3 people or 3 conversations: one talk that
+  goes on is no recurring work. Not when four in five were at the same minute of the day: that is a program.
+- It waits for the same pauses as other background work and stops when the month's purse is empty.
+
 ### Goals
 
 `machine/routines/goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. On by default.

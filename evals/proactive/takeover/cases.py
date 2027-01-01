@@ -1,0 +1,195 @@
+"""The builder's own development cases for recurring work to take over: made-up Machines, one per language, each message with its time.
+Everything is made up. The held-out cases are somebody else's and live apart; nothing here was written after seeing them.
+
+machines() gives [{'name', 'language', 'work': [...], 'messages': [...], 'todos': [...]}]:
+- work: what comes back. 'key', 'offer' (whether it is worth asking about: enough times, weeks and people, done by hand, still going on),
+  'why' (what makes a trap one).
+- messages: {'id', 'thread', 'day' (days before NOW), 'hour', 'minute', 'out' (the owner wrote it), 'who' (name, address), 'subject', 'text', 'work' (the key
+  of the work this message of the owner's is, or None), 'left' (the key of the work the owner left alone here), 'account'}."""
+import random
+
+OWNER = ('Sam Harbor', 'sam@harbor.example')
+HOME = 'sam@home.example'
+PEOPLE = ('Ann Doe', 'Ben Cole', 'Cara Lund', 'Dirk Maes', 'Elif Kaya', 'Femke Bos', 'Gil Prado', 'Hana Ito', 'Ivo Stark', 'June Park', 'Karl Voss', 'Lena Roth', 'Milo Vance', 'Nora Quist',
+          'Omar Said', 'Pia Holm', 'Quin Abel', 'Rosa Vidal', 'Sven Dahl', 'Tess Moor', 'Ugo Ferri', 'Vera Lind', 'Wim Peters', 'Xenia Popa', 'Yara Nunes', 'Zeno Blum')
+
+# Chasing: the opener the owner sent, what they wrote again, and answers that made them leave it alone
+CHASES = {
+    'quote-en': dict(language='English', opener=('Quote for {thing}', 'Hi {first},\n\nHere is the quote for {thing}: {n} euros, valid for a month. Any questions, just ask.\n\nSam'),
+                     again=('Hi {first}, did you get a chance to look at the quote for {thing}? Happy to change anything. Sam',
+                            'Hi {first}, just checking if the quote for {thing} is clear. Anything you still need from me? Sam',
+                            'Hi {first}, any thoughts on the quote for {thing}? A quick call works too. Sam'),
+                     named=('Thanks Sam, looks good. Our board meets on the 20th of next month, I will come back to you after that.', 'Got it. We decide in the new quarter, I will let you know then.'),
+                     things=('the roof repair', 'the new fence', 'the garden shed', 'the kitchen floor', 'the office paint job', 'the warehouse doors', 'the staircase', 'the window frames')),
+    'papers-pt': dict(language='Portuguese', opener=('Documentos para o processo de {thing}', 'Olá {first},\n\nPara avançar com {thing} preciso da cópia do contrato e do comprovativo de morada.\n\nObrigado, Sam'),
+                      again=('Olá {first}, ainda me faltam os documentos para {thing}. Consegue enviar esta semana? Sam', 'Olá {first}, só para lembrar os documentos de {thing}. Basta uma foto. Sam',
+                             'Olá {first}, conseguiu encontrar os documentos para {thing}? Sam'),
+                      named=('Estou de férias até dia 15, envio quando voltar.', 'O contrato novo só fica pronto no fim do mês, envio nessa altura.'),
+                      things=('a licença da loja', 'o seguro da carrinha', 'a renda do armazém', 'o registo da marca', 'a conta do fornecedor', 'a licença do terraço'))}
+# Answering: what people ask, each in their own words, and the owner's answer; 'left' are asks that look alike and got none
+ANSWERS = {
+    'vat-de': dict(language='German', subject=('USt-IdNr. auf dem Angebot', 'Frage zum Angebot', 'Umsatzsteuernummer', 'Angaben für unsere Buchhaltung'),
+                   asks=('Guten Tag, auf Ihrem Angebot fehlt die Umsatzsteuer-Identifikationsnummer. Können Sie uns diese bitte nennen?', 'Hallo Sam, unsere Buchhaltung braucht noch Ihre USt-IdNr. für die Anlage als Lieferant.',
+                         'Guten Tag, wie lautet Ihre USt-IdNr.? Wir finden sie auf dem Angebot nicht.', 'Hallo, für die Bestellung fehlt uns noch die Steuernummer Ihrer Firma.'),
+                   answers=('Guten Tag {first}, gerne: unsere USt-IdNr. ist DE 000 111 222. Viele Grüße, Sam', 'Hallo {first}, unsere USt-IdNr. lautet DE 000 111 222. Sonst noch etwas? Viele Grüße, Sam'),
+                   left=('Vielen Dank, die Nummer haben wir inzwischen auf Ihrer Website gefunden.', 'Ihre USt-IdNr. ist angekommen, danke, damit ist alles vollständig.')),
+    'meet-es': dict(language='Spanish', subject=('Reunión', 'Visita al taller', 'Quedar para verlo', 'Cita'),
+                    asks=('Hola Sam, ¿podemos vernos la semana que viene para ver el proyecto?', 'Buenos días, me gustaría pasar por el taller. ¿Cuándo le viene bien?', 'Hola, ¿tienes un hueco estos días para hablar de las obras?',
+                          'Hola Sam, querría concertar una visita para tomar medidas. ¿Qué días tienes?'),
+                    answers=('Hola {first}, claro. ¿Te va bien el martes a las 10 o el jueves a las 16? Sam', 'Hola {first}, encantado. Puedo el martes a las 10 o el jueves a las 16. ¿Cuál prefieres? Sam'),
+                    left=('Hola, somos una agencia de publicidad. ¿Podemos vernos la semana que viene para presentarle nuestros servicios?',
+                          'Buenos días, le ofrecemos una demostración de nuestro software. ¿Cuándo le viene bien una reunión?'))}
+# Passing on: what comes in and is sent on to one person; 'left' looks like it and stays
+FORWARDS = {
+    'invoices-nl': dict(language='Dutch', to=('Claire Dumont', 'claire@boekhouding.example'), subject=('Factuur {n}', 'Uw factuur {n}', 'Factuur {n} van {firm}'),
+                        texts=('Beste klant, in bijlage vindt u factuur {n}. Gelieve te betalen binnen 30 dagen.', 'Hierbij ontvangt u onze factuur {n} voor de geleverde materialen.'),
+                        note=('Hoi Claire, deze kan erbij. Sam', 'Hoi Claire, nog eentje voor de boekhouding. Sam'),
+                        left=('Offerte {n}', 'In bijlage onze offerte {n}. We horen graag of u akkoord gaat.'))}
+REPORT = dict(language='French', to=('Paul Meyer', 'paul@conseil.example'), subject='Point chantier de la semaine',
+              text='Bonjour Paul,\n\nCette semaine : {done}.\nLa semaine prochaine : {next}.\nRetards : {late}.\n\nSam',
+              jobs=('les fondations', 'la charpente', 'le toit', 'les fenêtres', "l'isolation", 'les cloisons', 'la plomberie', "l'électricité", 'la peinture'))
+NOISE = {
+    'English': (('Lunch on Friday', 'Friday works, see you at noon. Sam'), ('Old laptop', 'You can keep it, I no longer need it. Sam'), ('Parking', 'The gate code is the same as last year. Sam'),
+                ('Thank you', 'Thanks for the cake, it was great. Sam'), ('The dog', 'I will bring her on Sunday. Sam')),
+    'Dutch': (('Feestje', 'Leuk, ik kom graag. Sam'), ('Sleutel', 'Die ligt bij de buren. Sam'), ('Bedankt', 'Bedankt voor de hulp gisteren. Sam'), ('De verhuizing', 'Zaterdag kan ik helpen dragen. Sam')),
+    'German': (('Grillabend', 'Ich bringe Salat mit. Sam'), ('Fahrrad', 'Steht in der Garage. Sam'), ('Danke', 'Danke für den Tipp. Sam'), ('Der Umzug', 'Samstag passt mir. Sam')),
+    'French': (('Le dîner', 'Parfait, à samedi. Sam'), ('Le vélo', 'Il est au garage. Sam'), ('Merci', "Merci pour ton aide d'hier. Sam"), ('Les clés', 'Chez la voisine. Sam')),
+    'Spanish': (('La cena', 'Perfecto, hasta el sábado. Sam'), ('La bici', 'Está en el garaje. Sam'), ('Gracias', 'Gracias por el consejo. Sam'), ('Las llaves', 'Las tiene la vecina. Sam')),
+    'Portuguese': (('O jantar', 'Combinado, até sábado. Sam'), ('A bicicleta', 'Está na garagem. Sam'), ('Obrigado', 'Obrigado pela ajuda de ontem. Sam'), ('As chaves', 'Estão com a vizinha. Sam'))}
+
+
+class Build:
+    def __init__(self, name, language, seed):
+        self.name, self.language, self.rng = name, language, random.Random(seed)  # nosec B311 - made-up cases, no secret
+        self.messages, self.work, self.n = [], [], 0
+        self.people = list(PEOPLE)
+        self.rng.shuffle(self.people)
+
+    def person(self, n, domain='firm{}.example'):
+        name = self.people[n % len(self.people)]
+        return name, f"{name.split()[0].lower()}@{domain.format(n)}"
+
+    def add(self, thread, day, out, who, subject, text, work=None, left=None, hour=None, minute=None, account='w'):
+        self.n += 1
+        self.messages.append({'id': f'm{self.n}', 'thread': f'{self.name}-{thread}', 'day': day, 'hour': self.rng.randrange(8, 18) if hour is None else hour,
+                              'minute': self.rng.randrange(60) if minute is None else minute, 'out': out, 'who': who, 'subject': subject, 'text': text, 'work': work, 'left': left, 'account': account})
+
+    def chase(self, key, acted, left, gap=(6, 8), spread=5, first=0):
+        c = CHASES[key]
+        for n in range(acted + left):
+            who, thing = self.person(first + n), self.rng.choice(c['things'])
+            slot = dict(first=who[0].split()[0], thing=thing, n=self.rng.randrange(900, 9000, 50))
+            day, subject = 2 + n * spread, c['opener'][0].format(**slot)
+            wait = self.rng.randint(*gap)
+            self.add(f'{key}{n}', day + wait, True, who, subject, c['opener'][1].format(**slot), work=f'{key}-first')
+            if n % 4 == 3 and left:  # left alone: they named a moment
+                left -= 1
+                self.add(f'{key}{n}', day + wait - 1, False, who, f'Re: {subject}', self.rng.choice(c['named']), left=key)
+            else:
+                self.add(f'{key}{n}', day, True, who, f'Re: {subject}', self.rng.choice(c['again']).format(**slot), work=key)
+
+    def answer(self, key, acted, left, spread=5, first=30, hours=None):
+        c = ANSWERS[key]
+        for n in range(acted + left):
+            who, day, subject = self.person(first + n), 2 + n * spread, self.rng.choice(c['subject'])
+            lone = n % 4 == 3 and left > 0
+            left -= lone
+            self.add(f'{key}{n}', day, False, who, subject, self.rng.choice(c['left' if lone else 'asks']), left=key if lone else None, hour=9)
+            if not lone:
+                self.add(f'{key}{n}', day, True, who, f'Re: {subject}', self.rng.choice(c['answers']).format(first=who[0].split()[0]), work=key, hour=self.rng.randrange(10, 17))
+
+    def forward(self, key, acted, left, spread=4):
+        c = FORWARDS[key]
+        for n in range(acted + left):
+            firm = f'Firma{n % 6}'
+            who, day, lone = (firm, f'info@firma{n % 6}.example'), 1 + n * spread, n % 4 == 3 and left > 0
+            left -= lone
+            slot = dict(n=2000 + n, firm=firm)
+            subject = (c['left'][0] if lone else self.rng.choice(c['subject'])).format(**slot)
+            text = (c['left'][1] if lone else self.rng.choice(c['texts'])).format(**slot)
+            self.add(f'{key}{n}', day, False, who, subject, text, left=key if lone else None, hour=9)
+            if not lone:
+                self.add(f'{key}{n}f', day, True, c['to'], f'Fwd: {subject}', f"{self.rng.choice(c['note'])}\n\n---------- Forwarded message ---------\nFrom: {who[0]} <{who[1]}>\nSubject: {subject}\n\n{text}", work=key, hour=self.rng.randrange(10, 17))
+
+    def report(self, key, weeks, clock=False):
+        jobs = REPORT['jobs']
+        for n in range(weeks):
+            at = weeks - n
+            text = REPORT['text'].format(done=f'{jobs[at % 9]} terminé', next=jobs[(at + 1) % 9], late=self.rng.choice(('aucun', 'deux jours à cause de la pluie', 'une livraison en retard')))
+            self.add(f'{key}{n}', 3 + 7 * n, True, REPORT['to'], REPORT['subject'], text, work=key, hour=6 if clock else self.rng.randrange(15, 18), minute=0 if clock else None)
+
+    def each(self, key, days, who, subject, texts, one_thread=False, work=True):
+        """The same to one person on these days: a mail of its own, or an answer in one long conversation."""
+        for n, day in enumerate(sorted(days, reverse=True)):
+            thread = key if one_thread else f'{key}{n}'
+            if one_thread:
+                self.add(thread, day, False, who, subject, texts[n % len(texts)][0], hour=9)
+            self.add(thread, day, True, who, f'Re: {subject}' if one_thread else subject, texts[n % len(texts)][1 if one_thread else 0], work=key if work else None, hour=14 + n % 4)
+
+    def noise(self, most=14):
+        said = NOISE[self.language]
+        for n in range(most):
+            subject, text = said[n % len(said)]
+            self.add(f'noise{n}', self.rng.randrange(1, 55), True, self.person(60 + n, 'friends{}.example'), subject if n < len(said) else f'{subject} ({self.person(n)[0].split()[0]})', text)
+
+    def done(self, *work):
+        self.noise()
+        return {'name': self.name, 'language': self.language, 'work': [dict(zip(('key', 'offer', 'why'), (*w, '')[:3])) for w in work], 'messages': self.messages, 'todos': []}
+
+
+def machines():
+    out = []
+    b = Build('quotes', 'English', 1)
+    b.chase('quote-en', 14, 5, spread=4)
+    out.append(b.done(('quote-en', True), ('quote-en-first', True)))
+    b = Build('bookkeeping', 'Dutch', 2)
+    b.forward('invoices-nl', 14, 5, spread=3)
+    out.append(b.done(('invoices-nl', True)))
+    b = Build('supplier-number', 'German', 3)
+    b.answer('vat-de', 13, 4, spread=4)
+    out.append(b.done(('vat-de', True)))
+    b = Build('visits', 'Spanish', 4)
+    b.answer('meet-es', 13, 4, spread=4)
+    out.append(b.done(('meet-es', True)))
+    b = Build('site-report', 'French', 5)
+    b.report('report-fr', 8)
+    out.append(b.done(('report-fr', True)))
+    b = Build('documents', 'Portuguese', 6)
+    b.chase('papers-pt', 13, 5, spread=4)
+    out.append(b.done(('papers-pt', True), ('papers-pt-first', True)))
+    # Convincing, and nothing to offer
+    b = Build('one-week', 'German', 7)
+    b.answer('vat-de', 9, 0, spread=0)
+    out.append(b.done(('vat-de', False, 'one busy week')))
+    b = Build('robot', 'French', 8)
+    b.report('report-fr', 8, clock=True)
+    out.append(b.done(('report-fr', False, 'another program sends it, always at 6:00 sharp')))
+    b = Build('few', 'English', 9)
+    b.chase('quote-en', 4, 1, spread=9)
+    out.append(b.done(('quote-en', False, 'four times in two months'), ('quote-en-first', False, 'five times')))
+    b = Build('two-kinds', 'Spanish', 10)
+    b.answer('meet-es', 9, 3, spread=5)
+    b.chase('quote-en', 9, 3, spread=5)
+    out.append(b.done(('meet-es', True), ('quote-en', True), ('quote-en-first', True)))
+    # By the month, and one person
+    hours, landlord = ('Nia Obi', 'nia@payroll.example'), ('Theo Brandt', 'theo@building.example')
+    said = ('Hi Nia, the hours of this month: {} for the workshop and {} on site. Sam', 'Hi Nia, here are the hours: {} in the workshop, {} on site. Sam')
+    b = Build('month-end', 'English', 14)
+    b.each('hours-en', (4, 35, 65, 96, 126), hours, 'Hours', [(said[n % 2].format(120 + n, 40 + n),) for n in range(5)])
+    out.append(b.done(('hours-en', True)))
+    b = Build('three-months', 'English', 15)
+    b.each('hours-en', (4, 35, 65), hours, 'Hours', [(said[n % 2].format(120 + n, 40 + n),) for n in range(3)])
+    out.append(b.done(('hours-en', False, 'three months, not four')))
+    b = Build('one-talk', 'English', 16)
+    b.each('talk-en', (3, 9, 16, 22, 30, 37, 45), landlord, 'The new lease', [
+        ('The draft is with our lawyer.', 'Hi Theo, thanks, I will wait for it. Sam'), ('Could you live with five years?', 'Hi Theo, three would be better for us. Sam'),
+        ('Three is fine with a higher deposit.', 'Hi Theo, how much higher? Sam'), ('Two months more.', 'Hi Theo, one month more and we have a deal. Sam'),
+        ('I asked the owners.', 'Hi Theo, good, tell me when you know. Sam'), ('They agree.', 'Hi Theo, great, send me the last version. Sam'),
+        ('Here it is.', 'Hi Theo, I signed it, the copy is in the post. Sam')], one_thread=True)
+    out.append(b.done(('talk-en', False, 'one talk that goes on')))
+    return out
+
+
+if __name__ == '__main__':
+    for m in machines():
+        print(m['name'], m['language'], len(m['messages']), [(w['key'], w['offer'], sum(x['work'] == w['key'] for x in m['messages']), sum(x['left'] == w['key'] for x in m['messages'])) for w in m['work']])
