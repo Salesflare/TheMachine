@@ -79,6 +79,14 @@ class MainChat(unittest.TestCase):
         self.assertIn('What is open with Sam? (you answered: ', self.prompts[-1])
         self.assertIn('the offer and a call', self.prompts[-1])
 
+    def test_the_to_do_of_the_longest_change_is_still_read_and_a_long_text_is_quick(self):
+        row = {'who': 'event', 'text': 'x' * 2000, 'suggestion_id': 'a' * 16, 'data': {'write': 123456789, 'undone': True}}
+        said = main_chat.told({'asked': {'who': 'owner', 'text': 'Shorter', 'data': {}}, 'answers': [row, {**row, 'suggestion_id': 'b' * 16}]})
+        self.assertEqual(which_todo.CHANGED.findall(said), ['a' * 16, 'b' * 16])
+        began = time.monotonic()
+        self.assertEqual(which_todo.CHANGED.findall('changed: ' * 20_000), [])
+        self.assertLess(time.monotonic() - began, 3)
+
     def test_a_machine_whose_ai_cant_answer_says_why_and_the_next_message_goes(self):
         # no stand-in for the model here: the way there is what is asked about
         from machine.help.chat import Unavailable

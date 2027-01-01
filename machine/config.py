@@ -93,6 +93,11 @@ BRAND_ASSETS = {
     '/brand/sticker-love.webp': ROOT / 'brand/sticker-love.webp',
     '/brand/sticker-thumbs-up.webp': ROOT / 'brand/sticker-thumbs-up.webp',
     '/brand/sticker-unicorn.webp': ROOT / 'brand/sticker-unicorn.webp',
+    '/brand/sticker-fixing.webp': ROOT / 'brand/sticker-fixing.webp',
+    '/brand/sticker-done.webp': ROOT / 'brand/sticker-done.webp',
+    '/brand/sticker-question.webp': ROOT / 'brand/sticker-question.webp',
+    '/brand/sticker-good-night.webp': ROOT / 'brand/sticker-good-night.webp',
+    '/brand/sticker-oh-no.webp': ROOT / 'brand/sticker-oh-no.webp',
     '/brand/sticker-working.webp': ROOT / 'brand/sticker-working.webp',
     '/brand/party-512.webp': ROOT / 'brand/party-512.webp',  # the milestone image to share, drawn at 1080 px
     # Home-screen app icons; maskable ones keep the robot inside Android's crop.

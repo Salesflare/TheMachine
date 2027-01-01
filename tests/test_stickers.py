@@ -44,15 +44,23 @@ class Table(unittest.TestCase):
         for last in (None, *stickers.ANY):
             self.assertNotEqual(stickers.some(last), last)
 
+    def test_done_only_for_an_emoji_that_says_so(self):
+        every = lambda *a: {stickers.back(*a) for _ in range(200)}  # noqa: E731
+        self.assertIn('done', every(['done'], None, True))
+        for given in ((['done'], None, False), (['done'], 'done', True), (['done', 'wave'], None, True)):
+            self.assertNotIn('done', every(*given))
+        self.assertNotIn('done', {*stickers.ANY, *stickers.ASKED, *(n for fits in stickers.BACK.values() for n in fits)})
+        self.assertIsNone(sticker_back.wanted({'sticker': 'done'}))
+
     def test_what_each_emoji_means(self):
-        for text, name in (('❤️', 'love'), ('💙', 'love'), ('❤️\u200d🔥', 'love'), ('❤️❤️ ❤️', 'love'), ('😂', 'laugh'), ('👍🏽', 'thumbs-up'), ('🎉', 'party'), ('😢', 'sad'), ('😴', 'sleepy'),
+        for text, name in (('❤️', 'love'), ('💙', 'love'), ('❤️\u200d🔥', 'love'), ('❤️❤️ ❤️', 'love'), ('😂', 'laugh'), ('👍🏽', 'thumbs-up'), ('✅', 'done'), ('✔️', 'done'), ('🔧', 'fixing'), ('🌙', 'good-night'), ('😱', 'oh-no'), ('❓', None), ('🎉', 'party'), ('😢', 'sad'), ('😴', 'sleepy'),
                            ('🤔', 'thinking'), ('👋🏿', 'wave'), ('🙋🏼\u200d♀️', 'wave'), ('👨\u200d💻', 'working'), ('🦄', 'unicorn'), ('💡', 'idea'),
                            ('❤️👍', None), ('🔥', None), ('hi ❤️', None), ('👨', None), ('', None), (None, None), ('?', None), ('❤' * 100, None)):
             self.assertEqual(stickers.meant(text), name, text)
         letters = [x for _, _, mine in stickers.STICKERS.values() for x in mine]
         self.assertEqual(len(letters), len(set(letters)))  # each goes one way
         for name in stickers.STICKERS:
-            self.assertEqual(stickers.meant(stickers.emoji(name)), name)
+            self.assertEqual(stickers.meant(stickers.emoji(name)), None if name == 'question' else name)  # ❓ asks the chat something
 
     def test_every_picture_is_one_telegram_takes_and_the_page_gets(self):
         worker = (config.ROOT / 'sw.js').read_text(encoding='utf-8')
@@ -187,6 +195,18 @@ class InTelegram(test_telegram_chat.Chat):
         self.assertEqual((words, back), (['Nothing today.'], []))
         words, back = self.sends(sticker('👍'))  # the talk went on since
         self.assertEqual((words, len(back)), ([], 1))
+
+    def test_a_check_mark_is_no_done_near_a_question_or_a_new_to_do(self):
+        with mock.patch.object(stickers.random, 'choice', lambda of: of[-1]):  # done, where it can be
+            self.write({'text': 'What is on today?'})
+            self.assertEqual(self.sends({'text': '✅'})[1][0]['sticker'], (config.ROOT / 'brand/sticker-done.webp').read_bytes())
+            self.replies = [{'is': 'question', 'answer': 'Shall I add it to your to-dos?'}]
+            self.write({'text': 'The boiler needs a check'})
+            self.assertEqual(self.sends({'text': '✅'}), (['Nothing today.'], []))
+            with self.store.connect() as db:
+                db.execute('UPDATE deliveries SET message_id=? WHERE suggestion_id=?', (str(self.number + 5), self.sid))
+            self.number += 9
+            self.assertEqual(self.sends({'text': '✅'}), (['Nothing today.'], []))
 
     def test_a_heart_under_a_new_to_do_gets_one(self):
         with self.store.connect() as db:

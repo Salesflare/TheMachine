@@ -43,9 +43,12 @@ try{for(const [width,scheme] of shots?[[390,'light'],[390,'dark'],[1440,'light']
   const pick=async()=>{await press('[data-mc-attach]');await press('#attach-menu [data-at=stickers]');await page.waitForSelector('#sticker-pick[open]');await page.waitForFunction(()=>[...document.querySelectorAll('#sticker-pick img')].every(i=>i.complete&&i.naturalWidth));await page.evaluate(()=>Promise.all([...document.querySelectorAll('#sticker-pick img')].map(i=>i.decode())))};
   await pick();await shot('stickers');
   const d=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),m=r(document.querySelector('#sticker-pick')),b=[...document.querySelectorAll('#sticker-pick button')],i=r(b[0].firstChild);
-   return {inside:m.left>=8&&m.right<=innerWidth-8&&m.top>=8&&m.bottom<r(document.querySelector('[data-mc-attach]')).top,names:b.map(x=>x.firstChild.alt),size:[i.width,i.height],across:b.filter(x=>r(x).top===r(b[0]).top).length,scrolls:document.querySelector('#sticker-pick').scrollWidth>document.querySelector('#sticker-pick').clientWidth}});
-  assert.deepEqual(d,{inside:true,names:all.map(s=>s.name),size:[72,72],across:4,scrolls:false});
+   return {inside:m.left>=8&&m.right<=innerWidth-8&&m.top>=8&&m.bottom<r(document.querySelector('[data-mc-attach]')).top,names:b.map(x=>x.firstChild.alt),size:[i.width,i.height],across:b.filter(x=>r(x).top===r(b[0]).top).length,down:new Set(b.map(x=>r(x).top)).size,whole:document.querySelector('#sticker-pick').scrollHeight<=document.querySelector('#sticker-pick').clientHeight,scrolls:document.querySelector('#sticker-pick').scrollWidth>document.querySelector('#sticker-pick').clientWidth}});
+  assert.deepEqual(d,{inside:true,names:all.map(s=>s.name),size:[72,72],across:4,down:4,whole:true,scrolls:false});
   await page.keyboard.press('Escape');await gone(page,'#sticker-pick');
+  // On a low screen they scroll in their own box
+  if(phone){await page.setViewportSize({width,height:330});await pick();assert.deepEqual(await page.evaluate(()=>{const d=document.querySelector('#sticker-pick'),m=d.getBoundingClientRect();return [m.top>=8&&m.bottom<=innerHeight-8,d.scrollHeight>d.clientHeight,scrollY]}),[true,true,0]);
+   await page.keyboard.press('Escape');await gone(page,'#sticker-pick');await page.setViewportSize({width,height:844})}
   await pick();await (phone?page.touchscreen.tap(350,120):page.mouse.click(1300,120));await gone(page,'#sticker-pick');assert.equal(said.length,0);
   // One tap sends it and closes; it stands on the owner's side, and the robot's under it
   await pick();await press('#sticker-pick [data-sticker=sad]');await gone(page,'#sticker-pick');

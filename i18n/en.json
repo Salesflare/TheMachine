@@ -2816,6 +2816,7 @@
  "Fixed: {}, from {}": "Fixed: {}, from {}",
  "Fixes": "Fixes",
  "Fixes problems by itself": "Fixes problems by itself",
+ "Fixing it": "Fixing it",
  "Flagged": "Flagged",
  "Fleet": "Fleet",
  "Fleet (G then F)": "Fleet (G then F)",
@@ -3237,6 +3238,7 @@
   "one": "Good morning, {} waiting, about {} min to clear",
   "other": "Good morning, {} waiting, about {} min to clear"
  },
+ "Good night": "Good night",
  "Google": "Google",
  "Google Calendar": "Google Calendar",
  "Google Calendar isn’t connected yet. Add it under + Add.": "Google Calendar isn’t connected yet. Add it under + Add.",
@@ -5793,6 +5795,7 @@
  "Offline. Send again when you’re back online.": "Offline. Send again when you’re back online.",
  "Offline. Showing what was here at {}.": "Offline. Showing what was here at {}.",
  "Offline. Start it again when you’re back online.": "Offline. Start it again when you’re back online.",
+ "Oh no": "Oh no",
  "Okay, okay. Fancy a round of Catch the Zzz?": "Okay, okay. Fancy a round of Catch the Zzz?",
  "Okay.": "Okay.",
  "Okay. Turn it on any time in the Fleet tab.": "Okay. Turn it on any time in the Fleet tab.",
@@ -9145,10 +9148,10 @@
  "That was before the handoff came; only what the owner did after it counts": "That was before the handoff came; only what the owner did after it counts",
  "That was edited since. Change it under What I’ve learned instead": "That was edited since. Change it under What I’ve learned instead",
  "That was too short. Talk a little longer.": "That was too short. Talk a little longer.",
- "That’s a lot of stickers. My circuits are blushing.": "That’s a lot of stickers. My circuits are blushing.",
  "That’s About you: your own record is never shared, so there’s nothing to keep private": "That’s About you: your own record is never shared, so there’s nothing to keep private",
  "That’s a free email domain, not your company’s": "That’s a free email domain, not your company’s",
  "That’s a lot of questions for one hour. Try again a bit later.": "That’s a lot of questions for one hour. Try again a bit later.",
+ "That’s a lot of stickers. My circuits are blushing.": "That’s a lot of stickers. My circuits are blushing.",
  "That’s a lot off your plate.": "That’s a lot off your plate.",
  "That’s another Trakkr workspace": "That’s another Trakkr workspace",
  "That’s enough questions for {} today.": "That’s enough questions for {} today.",
@@ -11147,10 +11150,10 @@
   "other": "You were away: {} to-dos can wait until {}."
  },
  "You were away: {} to-dos can’t wait until {}.": {
- "You win this one. My sticker arm needs a rest.": "You win this one. My sticker arm needs a rest.",
   "one": "You were away: {} to-do can’t wait until {}.",
   "other": "You were away: {} to-dos can’t wait until {}."
  },
+ "You win this one. My sticker arm needs a rest.": "You win this one. My sticker arm needs a rest.",
  "You: {}": "You: {}",
  "Your AI": "Your AI",
  "Your AI account is out of credits. Add credits with your provider, and your first look starts by itself.": "Your AI account is out of credits. Add credits with your provider, and your first look starts by itself.",

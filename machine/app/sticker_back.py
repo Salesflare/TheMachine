@@ -24,7 +24,7 @@ LOOKS = (1.5, 2.5)  # seconds he looks at one before his goes
 IN_A_ROW = 3        # stickers he sends back; then a line, and after that only reactions
 LATELY = .5         # hours that count for that
 KEY = ', "sticker": string or null'
-LINE = ('sticker: yours, only when they ask for one, a "question"; answer "" if it says enough. "any", also for another, or the one that fits their words: ' + ', '.join(stickers.STICKERS) + '.')
+LINE = ('sticker: yours, only when they ask for one, a "question"; answer "" if it says enough. "any", also for another, or the one that fits their words: ' + ', '.join(stickers.ASKED) + '.')
 NOT_IN_SLACK = 'You have stickers in Chat and Telegram, not in Slack: say so only when asked for one.'
 
 
@@ -61,10 +61,10 @@ def number(ident):
 
 
 def telegram_waits(app, db, key, name):
-    """The same for what came to Telegram beside the chat. A thumbs up under a new to-do or a request looks like a yes to it, so it gets none back."""
+    """The same for what came to Telegram beside the chat. A thumbs up or a check mark under a new to-do or a request looks like a yes to it, so it gets none back."""
     if db.execute('SELECT 1 FROM suggestions WHERE feedback_until>? LIMIT 1', (timeutil.now(),)).fetchone():
         return True  # Ask for changes waits for their words
-    if name != 'thumbs-up':
+    if name not in ('thumbs-up', stickers.DONE):
         return False
     last = max((number(r['id']) for r in db.execute('SELECT id FROM telegram_said WHERE id<>?', (key,))), default=0)
     came = [r['message_id'] for r in db.execute('SELECT d.message_id,s.status FROM deliveries d JOIN suggestions s ON s.id=d.suggestion_id WHERE d.message_id IS NOT NULL')
@@ -101,15 +101,15 @@ def lately(app, key=''):
     return next((n for _, _, mine in reversed(turns) for n in reversed(mine) if n), None), row
 
 
-def answer(app, names, rows, surface, key=''):
-    """What they get for these: {'sticker'}, {'words'} or {'react'}."""
+def answer(app, names, rows, surface, key='', typed=False):
+    """What they get for these: {'sticker'}, {'words'} or {'react'}. typed: the last one is an emoji."""
     last, row = lately(app, key)
     if row >= IN_A_ROW:
         if (row > IN_A_ROW or names[-1] == 'sad') and chat_reactions.may(app, rows, surface):
             return {'react': {'emoji': '❤️', 'only': True}}
         if names[-1] != 'sad':
             return {'words': enough()}
-    return {'sticker': stickers.back(names, last)}
+    return {'sticker': stickers.back(names, last, typed)}
 
 
 def enough():
@@ -134,7 +134,7 @@ def in_chat(app, rows):
             more = [r for r in lines.waiting(db) if r['id'] > rows[-1]['id']]
         while more and more[0]['via'] == 'app' and line_means(more[0]):
             rows.append(more.pop(0))
-    send(app, rows, answer(app, [line_means(r) for r in rows], rows, 'chat'))
+    send(app, rows, answer(app, [line_means(r) for r in rows], rows, 'chat', typed=not rows[-1]['data'].get('sticker')))
     return True
 
 
@@ -170,7 +170,7 @@ def in_telegram(app, messages, add, look, say):
     if not got or not look(got, lambda k, m: goes(app, k, m)):
         return list(got)  # the app stops: kept as they came, they have their turn after the start
     *others, key = got
-    found = answer(app, [stickers.meant(m['text']) for m in got.values()], [], 'telegram', key)
+    found = answer(app, [stickers.meant(m['text']) for m in got.values()], [], 'telegram', key, not got[key].get('sticker'))
     with app.store.connect() as db:
         for k, m in got.items():  # from here on it may be there: a restart never sends it again
             telegram_said.asks(db, k, json.dumps({'text': m['text'], 'given': [], 'message': {**m, 'tried': True}}))
@@ -209,7 +209,7 @@ def may(app, surface):
 def wanted(found, last=None):
     """The one the first reply sends, or None. last: the one he sent last, for "any"."""
     name = found.get('sticker')
-    return stickers.some(last) if name == 'any' else name if isinstance(name, str) and name in stickers.STICKERS else None
+    return stickers.some(last) if name == 'any' else name if isinstance(name, str) and name in stickers.ASKED else None
 
 
 def without(words):
