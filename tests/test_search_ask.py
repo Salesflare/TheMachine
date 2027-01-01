@@ -176,6 +176,18 @@ class SearchAsk(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.app.action('search_ask', {'query': 'what about the pilot?'}, owner_dashboard=False)
 
+    def test_what_they_wrote_themselves_says_to_whom(self):
+        row = lambda n, **meta: {'id': n, 'kind': 'gmail.message', 'title': 'The ladder', 'occurred_at': '2026-10-01T09:00:00+00:00', 'metadata': meta, 'body': 'May I borrow it? Sam'}
+        mine, theirs = row(1, **{'from': 'Sam Hale <sam@x.example>', 'to': 'Ines Faber <ines@y.example>'}), row(2, **{'from': 'Ines Faber <ines@y.example>', 'to': 'sam@x.example'})
+        own = lambda meta: 'sam@x.example' in meta.get('from', '')
+        text = search_ask.prompt('who asked for the ladder?', search_ask.sources([mine, theirs], mine=own))
+        self.assertIn('[1] gmail from You to Ines Faber, ', text)
+        self.assertIn('[2] gmail from Ines Faber, ', text)
+        self.assertIn(search_ask.YOURS, text)
+        self.assertNotIn(search_ask.YOURS, search_ask.prompt('who asked for the ladder?', search_ask.sources([theirs], mine=own)))
+        chat = {**row(3, from_me=True, chat_name='Lena Ortiz'), 'kind': 'whatsapp.message'}
+        self.assertIn('[1] whatsapp from You to Lena Ortiz, ', search_ask.prompt('who asked?', search_ask.sources([chat])))
+
     def test_the_prompt_and_the_answer_are_capped(self):
         rows = [{'id': i, 'kind': 'gmail.message', 'title': f'Note {i}', 'occurred_at': '2026-10-01T09:00:00+00:00',
                  'metadata': {'from': f'P{i} <p{i}@x.example>'}, 'body': 'word ' * 2000} for i in range(30)]

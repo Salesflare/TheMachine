@@ -303,6 +303,24 @@ class Context(unittest.TestCase):
                 self.do(*change)
                 self.assertEqual(self.app.ready_parts(self.sid), {})
 
+    def test_the_log_says_why_what_was_read_ahead_is_not_used(self):
+        why = lambda: self.app.ready_why(self.sid)  # noqa: E731
+        self.assertEqual(why(), 'never')
+        self.app.make_ready(self.sid)
+        self.assertEqual(why(), 'ahead')
+        with patch.object(prep_context, 'READY_SECONDS', -1):
+            self.assertEqual(why(), 'old')
+        self.do("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('n',?,'other','Shorter','dashboard','2026-12-01')", self.sid)
+        self.assertEqual(why(), 'words')
+        self.do("INSERT INTO facts(text,decision_id,created_at) VALUES('New','d','2026-12-01')")
+        self.assertEqual(why(), 'facts')
+        self.do("UPDATE suggestions SET title='Another title'")
+        self.assertEqual(why(), 'card')
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        with self.assertLogs('personal-assistant', 'INFO') as logs:
+            self.app.preparation_step(lambda r: {'status': 'admitted'})
+        self.assertRegex(next(x for x in logs.output if 'preparation start timing' in x), r' reads=\S+ ready=card chars=')
+
     def test_new_words_of_the_owner_take_only_what_they_help_pick(self):
         self.app.make_ready(self.sid)
         self.do("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('n',?,'other','Shorter','dashboard','2026-12-01')", self.sid)

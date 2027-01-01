@@ -21,6 +21,12 @@ const onPhone=()=>{if(DEV.mobile)return true;try{return matchMedia('(pointer: co
 // to get the app for this device, '' without one or in the app itself. The app's links carry a place only, never a code or an address
 const handApp=()=>DEV.phoneApp||desktopApp?'':(onPhone()?state.phone_app_store?.[DEV.ios?'ios':'android']:state.desktop_app?.on&&state.desktop_app.get)||'';
 const handOpen=place=>{location.href=(onPhone()?'computer.themachine.app://connected?h=connect%3D':'computer.themachine.desktop://open?connect=')+place};
+// Offered first on a phone only where this Machine knows a phone with the app; else the step says how it goes here, with the app as a link
+const handFirst=()=>!!handApp()&&(!onPhone()||state.phone_app_store?.phones>0);
+// No page hears whether an app opened. So: opens it, and once this page was in front for 2.5 seconds on end, left(whether it was away
+// before that). At once: no app opened. After being away: they are back
+const handAsk=(place,left)=>{handOpen(place);let here=0,was=false;const n=setInterval(()=>{if(document.hidden||!document.hasFocus()){here=0;was=true}else if(++here>4){clearInterval(n);left(was)}},500)};
+function handSaid(why){return why==='gone'?t('The app didn’t open. You can sign in here.'):why==='back'?t('Not signed in yet. You can also do it here.'):''}
 const inApp=()=>desktopApp||['standalone','fullscreen','window-controls-overlay'].some(m=>matchMedia(`(display-mode: ${m})`).matches)||navigator.standalone===true;
 let installEvt=null,relatedInstalled=false;
 // Seen as the app: kept, as a tab can't tell. An install offer: not installed.
@@ -147,5 +153,5 @@ pushCheck(true);
 if(desktopApp)addEventListener('machinedesktop',({detail:d})=>d?.saved?toast(t('Saved to Downloads')):d?.failed&&toast(t('Couldn’t save it.'),true));
 // A notification opens its link in this page: only the part after # changes, so nothing reloads
 if(pushOK)navigator.serviceWorker.addEventListener('message',e=>{if(!e.data?.open)return;const u=new URL(e.data.open,location.href);
- if(u.origin!==location.origin||u.pathname!==location.pathname||u.search!==location.search){location.href=u.href;return}if(u.hash!==location.hash)location.hash=u.hash;else dispatchEvent(new HashChangeEvent('hashchange'))});
+ if(u.origin!==location.origin||u.pathname!==location.pathname||u.search!==location.search){location.href=u.href;return}noticeClear(u.hash===location.hash);if(u.hash!==location.hash)location.hash=u.hash;else dispatchEvent(new HashChangeEvent('hashchange'))});
 const notifyPost=(action,args={})=>sharePost(action,args);

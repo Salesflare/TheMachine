@@ -113,6 +113,7 @@ class StartMessage:
         self.inside = {}  # the parts of the base that differ per to-do: {name: characters}
         self.cut, self.gone = {}, {}  # parts of the base left out for its size, and all that was in the last text(): {name: characters}
         self.late = OneWait(LATE_WAIT)
+        self.ready = '-'  # whether its parts were read ahead, or why not (prep_context.ready_why)
         self.reads = {}  # how each part read beside the others went, for the same log line (prep_context.Read)
         self.spans, self.marked = {}, time.monotonic()
         self.uses, self.used = {}, used()  # what each part's seconds went to (used), for the same line
@@ -135,7 +136,7 @@ class StartMessage:
 
     def read(self):
         """How the parts read beside the others went, as name:seconds and what each waited on (prep_context.Read.said)."""
-        return ','.join(f'{name}:{read.said()}' for name, read in self.reads.items()) or '-'
+        return ','.join(f'{name}:{read.said()}' for name, read in self.reads.items()) + f' ready={self.ready}' if self.reads else '-'
 
     def chars(self):
         """The size of each part that went, largest first, as name:characters; `fixed` is the rest of the base: the job's own instructions."""

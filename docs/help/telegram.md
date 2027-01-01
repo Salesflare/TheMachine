@@ -64,7 +64,8 @@ In The Machine's bot or your own, write or say what you want to know: "What did 
 
 - Work becomes a to-do and starts at once: "Write Sam that Friday is fine." The result comes back in Telegram. Nothing is sent without your OK.
 - Photos and files: send one with your question, or forward a message and say what to do with it.
-- Stickers: it takes one as the emoji it stands for.
+- Stickers: send a heart, as a sticker or just the emoji, and you get a sticker back from its own robot pack. One it has no match for, or one you send while it waits for an answer, goes to the chat. A 👍 you type can be your yes there; a sticker never is.
+- Reactions, open to some people while it's tried: react to an answer and it shows in the app too. On a question, your reaction is your answer. What you add in the app doesn't show in Telegram. See [React with an emoji](main-chat.md#react-with-an-emoji).
 - If your Machine is restarting or Telegram is down, the answer comes once they are back. If an answer was cut off on its way, your Machine says that it may not have reached you.
 - To go on, just write. It's the same conversation as [Chat](main-chat.md) in the app, kept there until you delete it. Send /new to start over.
 

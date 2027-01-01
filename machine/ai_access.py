@@ -162,6 +162,7 @@ _NODE = {'type': 'string', 'description': 'A person or organization id from sear
 _DIRECTIONS = {k: {'type': 'integer', 'description': f'The returned {k} cursor. Keep the original id.'} for k in ('before', 'after')}
 _OFFSET = {'type': 'integer', 'minimum': 0, 'description': 'How many to skip, for the next ones'}
 CHANNELS = ('email', 'slack', 'whatsapp', 'telegram', 'signal', 'linkedin', 'intercom', 'x', 'meeting')  # search_messages' channel (machine.app.ai_access.CHANNEL_KINDS)
+OWN_CHANNELS = (*CHANNELS, 'teams', 'imessage')  # the same in the owner's own chats (machine/owner_tools.py)
 # Tools a connected AI gets only while their config flag is on (flags_on): until then tools/list,
 # tools/call and initialize's instructions are exactly as without them. Each such tool adds itself below TOOLS:
 # FLAGGED[name] = its config flag, and FLAGGED_WORDS[name] = (old, new) for what the instructions say once it is on.
@@ -706,10 +707,20 @@ def _finite(value):
     return True
 
 
-def check_args(tool, given):
+def channels(connection):
+    return OWN_CHANNELS if connection.get('owner_surface') else CHANNELS
+
+
+def own_search(schema):
+    """search_messages' schema for the owner's own chats."""
+    channel = {**schema['properties']['channel'], 'enum': list(OWN_CHANNELS)}
+    return {**schema, 'properties': {**schema['properties'], 'channel': channel}}
+
+
+def check_args(tool, given, own=False):
     """(arguments, None) as the tool takes them, or (None, everything wrong with them in one message for the AI): one it
-    doesn't take, one that is missing, or a value that doesn't fit (_fit). Null or blank is left out."""
-    schema = TOOLS[tool][2]
+    doesn't take, one that is missing, or a value that doesn't fit (_fit). Null or blank is left out. own: asked in the owner's own chat."""
+    schema = own_search(TOOLS[tool][2]) if own and tool == 'search_messages' else TOOLS[tool][2]
     takes, required = schema['properties'], schema.get('required', ())
     if isinstance(given, str):
         try:

@@ -1,10 +1,13 @@
 """What The Machine does right now for an answer somebody waits for, in their words: "Checking your to-dos", "Reading 12 messages".
 Whoever wants to show it says so for its thread (showing); the code that does the work says each step (step), and says it to nobody
 when nobody asked. Kept nowhere. A name in a step is one the owner wrote themselves (named)."""
+import collections
 import contextlib
+import random
 import threading
 
 import i18n
+from machine import jokes, locale_prefs
 
 LAYER = 0
 NAME_CHARS = 40
@@ -34,18 +37,45 @@ TALK = {
 FOUND = {'todos': '{} to-dos', 'events': '{} events', 'promises': '{} promises', 'messages': '{} messages', 'notes': '{} notes'}
 
 
+class Mood:
+    """Whether the message is a light one, as the turn that reads it says with its first tool calls (owner_tools.ask); until then it isn't.
+    told: called once when it is."""
+    last = collections.deque(maxlen=5)  # not one of these again
+
+    def __init__(self, told=None):
+        self.light, self.told = False, told
+
+    def lighten(self):
+        self.light = True
+        if self.told:
+            self.told()
+
+    def line(self, plain):
+        """A joke in the owner's language, or plain."""
+        if not self.light:
+            return plain
+        said = random.choice([x for x in jokes.LINES[locale_prefs.language()] if x not in Mood.last])
+        Mood.last.append(said)
+        return said
+
+
 @contextlib.contextmanager
-def showing(show):
+def showing(show, mood=None):
     """On this thread each step goes to show(words, look), within the with. None: to nobody."""
-    before, _HERE.show = shown(), show
+    before, _HERE.show, _HERE.mood = (shown(), mood_here()), show, mood or Mood()
     try:
         yield
     finally:
-        _HERE.show = before
+        _HERE.show, _HERE.mood = before
 
 
 def shown():
     return getattr(_HERE, 'show', None)
+
+
+def mood_here():
+    """The Mood of what is shown on this thread, None when nobody looks."""
+    return getattr(_HERE, 'mood', None)
 
 
 def step(words, look='read'):
@@ -66,7 +96,12 @@ def tool(name, args, said):
     if asked and name == 'search_graph':
         return step(i18n.t('Looking up {}', asked))
     words, look = TOOLS.get(name, OTHER)
-    step(i18n.t(words), look)
+    step(i18n.t(words) if name in TOOLS else empty(words), look)
+
+
+def empty(words):
+    """A line that says nothing about what is done."""
+    return mood.line(i18n.t(words)) if (mood := mood_here()) else i18n.t(words)
 
 
 def talk():
@@ -80,14 +115,14 @@ def going_through(results):
     if counts:
         step(i18n.t('Going through what I found: {}', ' · '.join(dict.fromkeys(counts))), 'think')
     else:
-        step(i18n.t('Going through the results'), 'think')
+        step(empty('Going through the results'), 'think')
 
 
 class Beside:
     """Calls that run at once: the line is the step of the first one that still runs."""
 
     def __init__(self, count):
-        self.show, self.lines, self.lock = shown(), [None] * count, threading.Lock()
+        self.show, self.mood, self.lines, self.lock = shown(), mood_here(), [None] * count, threading.Lock()
 
     @contextlib.contextmanager
     def one(self, n):
@@ -95,7 +130,7 @@ class Beside:
             yield
             return
         try:
-            with showing(lambda *line: self.put(n, line)):
+            with showing(lambda *line: self.put(n, line), self.mood):
                 yield
         finally:
             self.put(n, None)

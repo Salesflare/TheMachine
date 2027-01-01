@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
-import {dashboardPage} from './dashboard-page.mjs';
+import {brandFile,dashboardPage} from './dashboard-page.mjs';
 import {quiet,settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
@@ -18,6 +18,7 @@ let now,answers,polls,drop,stores={};
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(url.pathname.startsWith('/brand/')){try{const body=await readFile(url.pathname.startsWith('/brand/logos/')?new URL('../dashboard/logos/'+url.pathname.slice(13),import.meta.url):brandFile(url.pathname));res.setHeader('Content-Type',url.pathname.endsWith('.svg')?'image/svg+xml':url.pathname.endsWith('.woff2')?'font/woff2':'image/png');res.end(body)}catch{res.statusCode=404;res.end()}return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],...stores}));return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);
   if(drop&&/^connect_(poll|answer)$/.test(action)){drop--;req.socket.destroy();return}
@@ -25,7 +26,7 @@ const server=createServer(async(req,res)=>{
   if(action==='connect_answer'){answers.push(args.value);const next=args.value.startsWith('http://127.0.0.1:')?{...run(0),question:null}:run(args.question+1,{...now.question.google,why:'address'});now=next;res.end(JSON.stringify(now));return}
   if(action==='connect_cancel')now={};  // as the Machine: nothing is running then
   if(/^connect_(running|poll)$/.test(action)){res.end(JSON.stringify(now));return}
-  if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,paired:false,sources:[]}));return}
+  if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,paired:false,sources:[{name:'search_console',service:'search_console',label:'Google Search Console',group:'analytics',form:{ask:[]}}]}));return}
  }
  res.end('{}');
 });
@@ -60,7 +61,7 @@ try{
    assert.match(await text(),/Sign in as jules@moreaudesign\.example and allow read-only access\. Your browser then shows a page that doesn’t open\. That’s right\. Open Google ↗ Copy that page’s address, come back here and paste it\./);
    await shot('1-before');
    const [google]=await Promise.all([context.waitForEvent('page'),pane.locator('[data-google="open"]').click()]);
-   assert.equal(google.url(),LINK);await google.close();
+   await google.waitForURL(LINK);await google.close();
    await pane.getByText('Open Google again').waitFor();
    await shot('2-back');
    await page.evaluate(()=>navigator.clipboard.writeText('a note'));
@@ -75,7 +76,7 @@ try{
    await context.close();
   }
   { // another browser, where The Machine's app is to be had: the app first, the address behind a link
-   stores={phone_app_store:{ios:'https://apps.example/ios',android:'https://apps.example/android'},desktop_app:{on:'linux',get:'https://apps.example/desktop'}};
+   stores={phone_app_store:{ios:'https://apps.example/ios',android:'https://apps.example/android',phones:1},desktop_app:{on:'linux',get:'https://apps.example/desktop'}};
    const {context,page,pane,text,shot}=await open(AWAY,run(2),['wentTo',true]),phone=width<500;
    const first=pane.getByRole('button',{name:'Open in The Machine’s app'});await first.waitFor();
    assert.match(await text(),/allow read-only access\. In The Machine’s app this goes on by itself\. Open in The Machine’s app Get the app ↗ ?Paste an address instead/);
@@ -86,6 +87,17 @@ try{
    assert.deepEqual(answers,[]);await shot('10-hand-sent');
    now={...run(0),question:null};await pane.getByText('Working…').waitFor({timeout:15000});  // answered in the app: this page follows
    await context.close();
+   { // the app doesn't open, or they come back from it without a sign-in: this page goes on by itself
+    const {context,page,pane,shot}=await open(AWAY,run(2),['wentTo',true]),app=pane.getByRole('button',{name:'Open in The Machine’s app'});
+    await app.click();await pane.getByText('The app didn’t open. You can sign in here.').waitFor();await pane.locator('#connect-answer').waitFor();
+    assert.match(await pane.locator('[data-google="open"]').innerText(),/^Open Google ↗/);assert.equal(await app.count(),0);assert.equal(await pane.getByRole('link',{name:'Get the app'}).count(),1);await shot('11-did-not-open');
+    await context.close();
+    const back=await open(AWAY,run(2),['wentTo',true]);await back.page.evaluate(()=>{window.away=true;window.looks=0;const has=document.hasFocus.bind(document);document.hasFocus=()=>{looks++;return !window.away&&has()}});
+    await back.pane.getByRole('button',{name:'Open in The Machine’s app'}).click();await back.page.evaluate(()=>{looks=0});await back.page.waitForFunction(()=>looks>7);  // it looked every half second whether they are back
+    assert.equal(await back.pane.locator('#connect-answer').count(),0);
+    await back.page.evaluate(()=>{window.away=false});await back.pane.getByText('Not signed in yet. You can also do it here.').waitFor();await back.pane.locator('#connect-answer').waitFor();await back.shot('12-came-back');await back.context.close();
+    if(phone){stores.phone_app_store.phones=0;const none=await open(AWAY,run(2));await none.pane.locator('#connect-answer').waitFor();assert.equal(await none.pane.getByRole('button',{name:'Open in The Machine’s app'}).count(),1);await none.shot('13-steps-first');await none.context.close();stores.phone_app_store.phones=1}
+   }
    const other=await open(AWAY,run(2));  // no app here: the address, and a wrong one keeps that way open
    await other.pane.getByRole('button',{name:'Paste an address instead'}).click();await other.pane.locator('#connect-answer').fill('a note');await other.pane.locator('#connect-answer').press('Enter');
    await other.pane.getByText('That isn’t the address of that page.').waitFor();assert.equal(await other.pane.locator('#connect-answer').count(),1);

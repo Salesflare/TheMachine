@@ -141,8 +141,8 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
                'own_loop_browser', 'do_it_quicker', 'same_ask', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want',
                'talk_live_hosted', 'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto',
-               'linkedin_catch_up', 'browser_whole_answers', 'promise_look', 'school_days', 'morning_story', 'ai_settings', 'robot_moods', 'android_assistant', 'browser_half_loaded', 'voice_tiny', 'main_chat',
-               'learn_private', 'voice_own', 'voice_own_model', 'voice_codex', 'openai_by')
+               'linkedin_catch_up', 'browser_whole_answers', 'promise_look', 'school_days', 'morning_story', 'ai_settings', 'robot_moods', 'android_assistant', 'browser_half_loaded', 'chat_fixed_first', 'voice_tiny', 'main_chat', 'chat_sticker_pick',
+               'learn_private', 'voice_own', 'voice_own_model', 'voice_codex', 'openai_by', feature_flags.ALL_DATA)
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
 GONE = {'meeting_practice', 'one_turn_changes', 'prompt_cut', 'quick_try_wait'}
 

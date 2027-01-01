@@ -7,7 +7,7 @@ const {chromium}=await import('./browser.mjs');
 // one robot whose row keeps its height. The server here stands in for the Machine. Made-up data.
 const raw=await dashboardPage(process.env.PAGE),ID='d0d0d0d0d0d0d0d0',SCOPE='a1'.repeat(16);
 const action={kind:'email',label:'Send email',to:['dana@example.com'],to_name:'Dana Reed',cc:['lee@example.com'],from:'pat@acme.example',account_id:'work',subject:'Offsite',body:'Hi Dana,\n\nThursday <b>works</b>.',revision:'abcdef012345'};
-let on,lines,thinking,working,refuse,calls,n;
+let held=null,reads=0,on,lines,thinking,working,refuse,calls,n;
 const reset=()=>{on=true;lines=[];thinking=false;working=null;refuse=false;calls=[];n=0};reset();
 const add=x=>lines.push({id:++n,ident:'line-'+n,at:new Date().toISOString(),via:'app',text:'',...x});
 const card=()=>({id:ID,title:'Reply to Dana about the offsite',body:'She asks for a day.',status:'prepared',preparation_status:'ok',scope:'work',created_at:new Date(Date.now()-6e4).toISOString(),event_ids:[1],next_action:action,next_actions:[action]});
@@ -15,7 +15,7 @@ const view=args=>{const out={lines,older:false,todos:{[ID]:{title:card().title,s
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(raw.replace('__CSRF__','').replaceAll('__UI_VERSION__','v1').replace('__BASE__','/').replace('__CACHE_SCOPE__',SCOPE));return}
  if(url.pathname==='/api/session'){res.end(JSON.stringify({csrf:'c'.repeat(64),cache_scope:SCOPE}));return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify({...(on?{main_chat:true}:{}),robot_at_work:true,first_name:'Pat',suggestions:[card()],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
+ if(url.pathname==='/api/status'){reads++;if(held)await held;res.end(JSON.stringify({...(on?{main_chat:true}:{}),robot_at_work:true,first_name:'Pat',suggestions:[card()],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}'),a=r.args||{};if(r.action.startsWith('main_chat'))calls.push([r.action,a]);
   if(r.action==='main_chat_view'){res.end(JSON.stringify(view(a)));return}
   if(r.action==='main_chat_say'){if(refuse){res.statusCode=400;res.end(JSON.stringify({error:'Not now.'}));return}add({ident:a.id,who:'owner',text:a.text});thinking=true;res.end('{"ok":true}');return}
@@ -59,6 +59,10 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  // Everything that goes out is on the card, as text; it is the draft Talk's rule counts as seen
  const draft=await page.textContent('#mc-log .chat-draft');for(const part of ['Dana Reed','lee@example.com','Offsite','<b>works</b>'])assert.ok(draft.includes(part),part);
  assert.equal(await page.evaluate(()=>draftSeenBoxes().some(b=>b[0].closest('#main-chat')&&b[1]===document.querySelector('#main-chat [data-about]').dataset.about&&b[2]==='abcdef012345')),true,'a draft here can count as seen');
+ // A whole status read that takes long never holds the answer back; the list follows
+ {let go;held=new Promise(r=>go=r);thinking=true;await page.evaluate(()=>mcPoll());add({who:'machine',text:'While the list is still read.'});thinking=false;const asked=reads;
+  await page.evaluate(()=>mcPoll());assert.ok((await page.textContent('#mc-log')).includes('While the list is still read.'));
+  for(let n=0;n<100&&reads===asked;n++)await new Promise(r=>setTimeout(r,20));assert.ok(reads>asked,'the list is read after it');go();held=null;lines.pop();n--;await page.evaluate(()=>mcPoll())}
  // It comes up again: the full card is only at the last one
  add({who:'owner',text:'snooze the call'});add({who:'event',text:'“Reply to Dana about the offsite” snoozed until Fri',todo:ID,undo:true});add({who:'machine',text:'Done.',cards:[ID]});thinking=true;await page.evaluate(()=>mcPoll());thinking=false;
  await page.waitForFunction(()=>document.querySelectorAll('#mc-log .chat-result').length===2);assert.equal(await page.locator('#mc-log .chat-result.current').count(),1);
@@ -71,8 +75,8 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  // Its button opens the to-do's own send window, and nothing went out by itself
  await press('#mc-log .chat-card-send .primary');await page.waitForSelector('#send-dialog[open]');await page.keyboard.press('Escape');
  // One line, then everything
- const first=await page.locator('#mc-log .chat-msg.you').first();if(phone){await first.tap();await page.evaluate(()=>mcPoll());assert.equal(await page.locator('#mc-log .you.picked').count(),1,'still there when the chat is read again')}else await first.hover();
- await press('#mc-log .chat-msg.you [data-mc-remove]');await page.waitForFunction(()=>document.querySelectorAll('#mc-log .chat-msg.you').length===1);
+ const first=await page.locator('#mc-log .chat-msg.you').first();await(phone?first.tap():first.click());await page.waitForSelector('.rx-menu');await page.evaluate(()=>mcPoll());assert.equal(await page.locator('.rx-menu').count(),1,'still there when the chat is read again');
+ await press('.rx-menu [data-rx-delete]');await page.waitForFunction(()=>document.querySelectorAll('#mc-log .chat-msg.you').length===1);
  // A link to this dashboard opens here, not in the browser beside the phone app; any other opens in a tab of its own
  const at=page.url().replace(/[#?].*/,'');add({who:'machine',text:`[Offsite](${at}#card=${ID}) and [all](${at}), [out](https://example.com/x)`});await page.evaluate(()=>mcPoll());await page.waitForSelector('#mc-log a[href="#todos"]');
  assert.equal(await page.locator('#mc-log a[href="#card='+ID+'"]:not([target])').count(),1);assert.equal(await page.locator('#mc-log a[href="https://example.com/x"][target=_blank]').count(),1);
@@ -88,6 +92,6 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  if(phone)await press('#drawer-open');await press('nav [data-tab="calendar"]');assert.equal(await page.isVisible('#main-chat'),false);assert.equal(await page.evaluate(()=>document.body.classList.contains('m-chat')),false);
  // A voice conversation goes on meanwhile: its bar is at the foot of this page, not in Chat's own box, which is out of sight
  await page.evaluate(async()=>{await lazyPart('talk');talk=talkFresh({main:true,state:'live'});talkPaint()});assert.equal(await page.isVisible('#talk-dock [data-talk-end]'),true);await page.evaluate(()=>talkEnd());
- await open('#chat');await page.waitForSelector('#mc-log .chat-msg');page.once('dialog',d=>d.accept());{const said=page.locator('#mc-log .chat-msg').first();await(phone?said.tap():said.hover());const all=page.locator('[data-mc-clear]').first();await(phone?all.tap():all.click())}await page.waitForSelector('.mc-hello');
+ await open('#chat');await page.waitForSelector('#mc-log .chat-msg');page.once('dialog',d=>d.accept());await press('[data-mc-clear]');await page.waitForSelector('.mc-hello');
  await context.close()}
  assert.deepEqual(errors,[]);console.log('ok main chat')}finally{await browser.close();server.close()}

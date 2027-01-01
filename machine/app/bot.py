@@ -14,7 +14,7 @@ import time
 
 import i18n
 from machine import ai_access, bot, chat_files
-from machine.app import main_chat, owner_turn, sent_files
+from machine.app import chat_reactions, main_chat, owner_turn, sent_files
 from machine.bot import jobs, run
 from machine.owner_error import OwnerError
 from machine.sources import slack_bot
@@ -27,7 +27,7 @@ import timeutil
 LOG = logging.getLogger('personal-assistant')
 INFO = b'themachine-bot-job-v1'
 JOB_ID = re.compile(r'[A-Za-z0-9_-]{1,80}')
-KINDS = ('dm', 'mention', 'followup', 'action')
+KINDS = ('dm', 'mention', 'followup', 'action', 'reaction')
 FETCHED = 10        # jobs per look, the wire's
 TRIES = 3           # times a job is started, each after a restart
 AT_ONCE = 2         # jobs worked at the same time
@@ -257,8 +257,16 @@ class BotApp:
         return main_chat.elsewhere(self, 'slack', entry['id'], str(body.get('text') or '').strip(), files=[name for name, _ in entry.get('sent') or ()], read=read, fleet=entry['fleet'], team=body.get('tenant'))
 
     def bot_said(self, entry, words, read=()):
-        """An answer that needed no model."""
-        main_chat.came_to(self, self.bot_line(entry, read), words)
+        """An answer that needed no model. Gives the reaction that goes in its place, or None."""
+        line = self.bot_line(entry, read)
+        react = chat_reactions.thanks(self, [line], line['text'], 'slack') if line and entry['body'].get('reacts') is True else None
+        if line:
+            main_chat.finish(self, [line], words, react=react)
+        return react and chat_reactions.for_slack(entry, react)
+
+    def bot_reacted(self, entry):
+        """Their reaction on something the bot said to them."""
+        return chat_reactions.in_slack(self, entry)
 
     def bot_in_chat(self, entry, line):
         """The same turn as in the app. Its words go to both; its to-do is followed here as any other (run.follow)."""
@@ -269,7 +277,8 @@ class BotApp:
             card, here = self.bot_about(db, entry, line)
         try:
             with run.looking(self, entry):
-                found = main_chat.respond(self, [line], line['text'], entry.get('sent') or [], list(body.get('read') or ()), surface='slack', about=card and card['id'], here=here)
+                found = main_chat.respond(self, [line], line['text'], entry.get('sent') or [], list(body.get('read') or ()), surface='slack', about=card and card['id'], here=here,
+                                          reacts=body.get('reacts') is True)
         except OwnerError as error:
             found = {'problem': str(error)}
         if found.get('problem'):
@@ -278,7 +287,7 @@ class BotApp:
         words = found['words'] or owner_turn.under_way(False)
         main_chat.finish(self, [line], **{**found, 'words': words})
         if found.get('state') != 'working':
-            return run.say(self, entry, words)
+            return run.say(self, entry, words, react=chat_reactions.for_slack(entry, found['react']) if found.get('react') else None)
         if card and card['id'] == found['sid']:
             body['alone'] = bool(card['alone'])  # work asked for privately in a channel stays so: what is written there next is told them alone too
         with self.store.connect() as db:
@@ -321,9 +330,9 @@ class BotApp:
         for row in rows:
             body = jobs.reply_body(row)
             shown = body.pop('shown', None) or []
-            gone, wait, posted = False, 0, False
+            gone, wait, posted, went = False, 0, False, None
             try:
-                self.fleet.relay.call('POST', '/bot-reply', body, timeout=30)
+                went = self.fleet.relay.call('POST', '/bot-reply', body, timeout=30)
                 posted = True
             except network.Limited as error:
                 wait = max(5, min(LIMITED_MAX, int(error.retry_after or 0)))
@@ -341,6 +350,8 @@ class BotApp:
                     jobs.ended(db, row['job_id'], jobs.GONE)
                 else:
                     jobs.sent(db, row)
+                if body.get('react') and not wait and (went or {}).get('why') != 'reacted':
+                    chat_reactions.not_in_slack(db, row['job_id'], body['react'], body['text'])
                 if posted and shown and row['suggestion_id']:  # in Slack now: what the owner's yes there may send
                     at = int(timeutil.clock().timestamp() * 1000)
                     for revision, digest in shown:

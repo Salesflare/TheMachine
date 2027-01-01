@@ -659,7 +659,7 @@ PREPARING_OTHER = 'Working on it'
 PREPARING_CONNECTED = 'Checking a connected app'  # a tool of an app the owner connected (named <app>__<tool>), service_lookup or owner_notes
 PREPARING_TOOLS = {'read': 'Reading a file', 'write': 'Writing notes', 'edit': 'Writing notes', 'web_search': 'Searching the web',
                    'web_fetch': 'Reading a web page', 'memory_search': 'Searching memory', 'memory_get': 'Searching memory',
-                   'service_lookup': PREPARING_CONNECTED, 'owner_notes': PREPARING_CONNECTED,
+                   'service_lookup': PREPARING_CONNECTED, 'owner_notes': PREPARING_CONNECTED, 'own_records': 'Searching memory',
                    'pdf': 'Reading the PDF', 'view_image': 'Looking at a picture',
                    'image': 'Looking at a picture',
                    # waiting on its own earlier step, reading its own instructions, finding a tool
@@ -714,9 +714,13 @@ AT_WORK = {
                      'Saving the result', 'Noting what is needed', PREPARING_DRAFT, PREPARING_DOC, PREPARING_RESULT), 'type')}
 
 
+# Steps that do or make something, in Talk with the robot's wrench (dashboard/todos-moods.js). The rest looks something up or thinks
+AT_IT = frozenset({title for title, look in AT_WORK.items() if look == 'type'} - {'Searching the web', 'Noting what is needed'} | {PREPARING_OTHER})
+
+
 def at_work(steps):
-    """The steps, each with its picture (look: read, type or think)."""
-    return [{**step, 'look': AT_WORK.get(step['title'], 'think')} for step in steps]
+    """The steps, each with its picture (look: read, type or think), and does: whether it does or makes something."""
+    return [{**step, 'look': AT_WORK.get(step['title'], 'think'), **({'does': True} if step['title'] in AT_IT else {})} for step in steps]
 
 
 def preparing_command(command):

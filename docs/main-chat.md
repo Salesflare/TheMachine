@@ -13,6 +13,12 @@ second set of tools.
 
 It runs on the lighter model background work uses. On Included AI that model (GPT-6 Luna) often misses which to-do is meant, so there a turn goes on the model Do it uses
 (GPT-6.1 Terra, `App.included_better`), until 80% of the month is used. That needs `own_loop` only, whatever `own_loop_kinds` and `own_loop_terra` say.
+**Which to-do it goes to** (`machine/app/about_todo.py`, for every place: typed, spoken, Telegram, Slack's private chat). The first reply also names the open to-do a message is about (`todo`), by what it
+means: never the open one only because it is open. "Sure" goes with what it was an answer to, also an offer the voice made by itself. About no to-do, a new one is made with a short title of its own (`title`)
+and their own words under "You asked"; when two could be meant, it asks one short question. Before a new one is made, also by a tool, the open ones with a word of it get the check of `machine/prompts/same_ask.py`,
+and the same thing goes on with the one that is there. What a short answer stood for (`ask`) goes to the to-do's run beside their words as `meant`, marked as The Machine's: a send is judged by the owner's own words alone.
+`evals/main-chat/subjects.py` holds made-up conversations for it.
+
 On a small model (`App.chat_model_small`) plain code checks which to-do is meant before a tool changes one (`machine/app/which_todo.py`): when their words fit more than one,
 or none, nothing changes and it asks. When no answer comes, Chat says why where that is known (`App.why_no_answer`): Included AI is used up,
 the AI is signed out, or its usage limit is reached.
@@ -26,12 +32,14 @@ chat was last about. When another one fits too, it asks.
 
 While it works, the page says what it does right now (`main_chat_view`, `thinking`: the words, the robot's pose and since when): the tool that runs, where
 the search looks, how many messages it reads, and that it checks its answer when it does. The code that does the work says each step
-(`machine/turn_steps.py`), so it is never a guess, and before the first one it is only "Thinking…". Of calls that run at once it is the first that still runs. A name is in it
+(`machine/turn_steps.py`), so it is never a guess, and before the first one it is only "Thinking…". A line that says nothing ("Working on it", "Going through the results") is a small joke ("Rewinding the tape…", `machine/jokes.py`, with its own list in each language) when the first turn says beside its tool calls that the message is a light one; nothing sad, private or serious is, and no turn is added for it. Of calls that run at once it is the first that still runs. A name is in it
 only when the owner wrote that name themselves. It is kept in memory until the answer is there, and only the owner's dashboard gets it. The to-do chats have
 their run's own steps.
 
 Where an answer's time went is in the service's log, in seconds and without a word of what was asked: `main chat waited=… seconds=…`, and in the
-`owner ask` line `steps` (each model turn and tool in order) and `ask` (the parts of the search).
+`owner ask` line `steps` (each model turn and tool in order) and `ask` (the parts of the search). When a question that goes on from an earlier one is
+looked up both as it was typed and as the first turn completed it, the first of the two with an answer is used. The page shows an answer as soon as it
+is there, while the to-do list is still read again.
 
 ## The same chat in Telegram and Slack
 
@@ -47,6 +55,40 @@ Channels, and threads with others, never do. Its replies, progress, Stop and the
 `bot_jobs` keeps the message for its work for a week at most, and deleting it in Chat takes it out there too. When a company's data leaves this Machine, what was
 said in its Slack goes with it (`main_chat.left`).
 A message from Slack keeps its workspace (`team` in its data), so that workspace's own emojis show as pictures in it and in its answers (`machine/sources/slack_emoji.py`).
+
+## Stickers
+
+`machine/stickers.py` has the robot's eleven stickers and which emoji gets which back. A message that is only such an emoji, in Chat or in Telegram, and a sticker from the owner in Telegram, gets one
+back without words and without a model turn (`machine/app/sticker_back.py`). Not while something waits for the owner: a question in the last answer, a to-do the chat is about that asks
+something or has a draft ready, **Ask for changes**, and for a thumbs up in Telegram also a new to-do or request there. Not with the voice on, in a to-do's chat or in Slack either. Then, and for an
+emoji without a match, it goes to the model. An emoji they typed is their answer there, under the rules of any typed word; a sticker gets only the tools that look something up (`owner_turn.answer`, `nod`) and is never a yes. When Telegram doesn't take the sticker, the answer comes in words.
+
+With `chat_sticker_pick` on, the + of Chat's message box has **Stickers** too (`dashboard/main-chat-stickers.js`): one tap sends one (`main_chat_say` with its name), never in a to-do's chat or during a talk. Without a
+connection it waits on the page and goes once there is one. It has the rules of a sticker from Telegram: one back, or to the model with only the tools that look something up. Sent together with words, it isn't in the message the model gets.
+
+Which comes back is a fixed table (`BACK`): a heart for a sad one, an idea for a thinking one, a thumbs up for an idea or a working one, else the same.
+
+A line keeps the sticker's name (`sticker` in its data) and its emoji as text, never a picture. The owner's own sticker from another pack shows as its emoji, large. A bot of the
+owner's own gets each picture once per start of the app and then its `file_id`, which only that bot can use; the bot that is everybody's has them in our cloud and gets the name.
+
+## Reactions
+
+With `chat_reactions` on (off by default; `machine/app/chat_reactions.py`), the owner reacts to a message of The Machine and The Machine to one of theirs. It is kept on the line it is on
+(`react` in its data: the emoji, empty once taken back, and when), so it is sealed, exported and deleted with that line. The app has the message viewer's picker and badge
+(`mcReact` in `dashboard/events-react-picker.js`), one reaction on a message, also for one that was added in Telegram or Slack.
+
+- **The owner's.** The next turn reads it with the line it is on, once also on a line further back. No model call and no answer. Only when that line asked them something and they have said
+  nothing since is it their answer, as if they had typed that emoji: one turn of its own, answered where they reacted, in a line the page doesn't show. That happens once for a line: taking the
+  reaction back or changing it only changes the badge. It is never a yes to sending (`chat.unseen_draft`). With the voice on it only shows.
+- **The Machine's.** The turn that writes the answer also says `react` and `enough` (`chat_reactions.KEYS`), one of six emojis, none of which can be read as done or as yes. With `enough` it stands in
+  for the words, unless the answer asks something, shows a card or changed something. A plain thanks gets a heart without a model. Not with the voice on, and not as an answer to a reaction. When Telegram or Slack refuses it, the words go if it
+  was the whole answer, and else nothing is said about it.
+- **Telegram.** The Machine asks Telegram for `message_reaction` only with the switch on. A line keeps the numbers of its messages there (`there`). A bot may use only some emojis, so 😂 goes as 🤣.
+- **Slack.** The Machine's go with its last reply (`react`), when the cloud's job says it takes them (`reacts`). The owner's come as a job of kind `reaction`, if the workspace allowed `reactions:read`.
+- A click or a tap on a line opens one box: the emojis, where it can be reacted to, and below them its time, Copy and Delete. Without `chat_reactions` it has only that row. Copy takes the words without their markup; a sticker or a line with only files has no Copy. Delete this chat is at the top of the thread.
+- A reaction added in the app doesn't show in Telegram or Slack: a bot can't react in someone's name.
+
+`evals/main-chat/reactions.py` checks when it reacts, on twenty made-up messages.
 
 ## Talking in it
 
@@ -64,6 +106,8 @@ Machine has. On a self-hosted Machine without an own key it is [Codex's voice](t
   a typed message, and the answer is a written line, once, and not when the voice said most of it already (`main_chat_voice.left`). A question Chat hadn't begun waits like a typed one
   (`talk_end` with `asked`). Nothing is asked, sent or undone for a call that is over. On GPT-Live the model that answers is part of the call and ends with it, so there it must be asked again.
 - The watch and Android's assistant gesture start the same voice, so they talk in the same chat.
+- A Talk from the watch gets the last 8 lines as it starts (`talkEarlier`), read once: nothing polls for it during the call. Their key, `e` and the line's number,
+  tells the watch that they're from before. The phone's app hands keys on as they are, so an older one does too, and an older watch shows them like any other line.
 - Earlier conversations of the menu's Talk are its history: added once, before everything else (`main_chat_voice.earlier`). No message goes on from them, but `look_in_chat` finds
   them. A to-do that was talked about has one line saying so, which opens Chat at that place (`main_chat_view`, `until`).
 - Deleting a line takes its words out of `talk_lines` too, and a yes that was being asked for is asked again.
@@ -91,5 +135,8 @@ where a to-do's own chat needs it for its short line.
 There is one, in a row that always ends the thread and keeps its height. With nothing to do he blinks and makes a small move every 15 to 30 seconds, as the
 mascot does elsewhere (`shell-touch.js`); in an empty chat the one that waves does. While a message or a to-do is under way he is at work (`robot_at_work`), with the to-do chat's own pictures
 and size, his step, and its time after five seconds. He holds still with reduced motion and in a hidden tab.
-While the voice is on he stands large above the message box instead, with Talk's moods (`robot_moods`), always as high, so nothing moves when someone starts or stops talking. What he does stands on a small
+While the voice is on he stands large above the message box instead, with Talk's moods (`robot_moods`), always as high, so nothing moves when someone starts or stops talking. Three poses come from what really happened and never from words (`moodPose`): thumbs up once the owner's yes
+was taken and its step still waits, a wrench while a to-do they asked for there runs and the pill says something it does (`does`, `machine/browser.py` `AT_IT`; never a look-up or "Thinking"), and a check once it is finished, a confirmed step went through or something they asked for was changed.
+The pill and the robot show a to-do's run while the talk is about it and no longer (`moodRun`); after that it stays on its own card. A run
+counts as finished only when it says `done` and leaves no draft, question or step; Chat's own turn says it with `did` (`talk_turn`). What he does stands on a small
 pill under him, and mute and **×** beside the box ([Talk live](talk-live.md#what-it-is-doing-on-the-screen)). With a phone's keyboard open he is small.

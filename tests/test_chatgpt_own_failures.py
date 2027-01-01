@@ -16,6 +16,7 @@ from unittest import mock
 import assistant
 import fake_openai
 import timeutil
+from machine.config import LOG
 from machine import chatgpt_plan, openclaw_switch
 from machine.app import chatgpt_own
 from machine.credentials import openclaw_side
@@ -98,6 +99,25 @@ class Failures(unittest.TestCase):
             self.assertNotIn(secret, kept + ' '.join(self.logs.output))
 
     # --- on OpenAI's page
+    def test_what_goes_on_without_it_is_what_sign_out_says(self):
+        """Settings, Model's question at Sign out (dashboard/settings-chatgpt.js CG_OUT)."""
+        place = self.base / 'openclaw/openclaw.json'
+
+        def without(model, signed_in=True, **config):
+            place.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': model}}},
+                                         'auth': {'profiles': {'openai:default': {'provider': 'openai', 'mode': 'oauth'}} if signed_in else {}}}))
+            self.app.config = {**self.config, **config}
+            return self.app.chatgpt_own_without()
+        self.assertEqual(without('openai/gpt-fake'), 'openclaw')
+        self.assertEqual(without('openai/gpt-fake', openclaw_off='lean'), 'openclaw')
+        self.assertEqual(without('openai/gpt-fake', signed_in=False), 'none')
+        self.assertEqual(without('openai/gpt-fake', openai_by='key'), 'other')
+        self.assertEqual(without('anthropic/claude-fake'), 'other')
+        self.assertEqual(without('included/gpt-fake'), 'included')
+        for model, goes_on in (('openai/gpt-fake', 'none'), ('anthropic/claude-fake', 'other'), ('included/gpt-fake', 'included')):  # without OpenClaw
+            self.assertEqual(without(model, openclaw_off=True, openclaw_want='off'), goes_on)
+        LOG.info('looked')  # setUp waits for a line
+
     def test_a_no_on_the_page(self):
         self.paste(self.address(self.press(), code=None, error='access_denied'))
         self.old_way_goes_on('declined', 'page', 'access_denied')
@@ -134,6 +154,16 @@ class Failures(unittest.TestCase):
         with self.assertRaisesRegex(OwnerError, 'has ended. Start again'):
             self.paste(self.address(url))
         self.old_way_goes_on(None, 'address', 'too_late')
+
+    def test_the_page_says_how_long_a_link_is_good_and_again_makes_a_new_one(self):
+        sheet = (Path(__file__).resolve().parent.parent / 'dashboard' / 'shell-ai-own.js').read_text(encoding='utf-8')
+        self.assertIn(f"t('The link works for {own.WAIT // 60} minutes.')", sheet)
+        old, new = self.press(), self.press()
+        self.assertNotEqual(old, new)
+        with self.assertRaisesRegex(OwnerError, 'isn’t the address of this sign-in'):
+            self.paste(self.address(old))
+        self.paste(self.address(new))
+        self.assertTrue(self.app.chatgpt_own_view()['signed_in'])
 
     def test_an_address_without_its_code(self):
         self.paste(self.address(self.press(), code=None))

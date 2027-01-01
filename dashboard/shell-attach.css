@@ -4,7 +4,7 @@
 #attach-menu:not(#_):not(#_)::backdrop{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 #attach-menu:not(#_):not(#_)[open]{display:flex;flex-direction:column;animation:at-in .14s var(--ease)}
 #attach-menu:not(#_):not(#_)>[data-at]{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;margin:0!important;padding:6px 22px 6px 8px;border:0;border-radius:18px;background:none;box-shadow:none;color:var(--text);font:500 1rem/1.3 var(--sans);text-align:left;cursor:pointer}
-#attach-menu [data-at]:active,#attach-menu [data-at]:focus-visible{outline:0;background:var(--c-hover)!important}
+#attach-menu [data-at]:is(:hover,:active),#attach-menu [data-at]:focus-visible{outline:0;background:var(--c-hover)!important}
 #attach-menu i{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:color-mix(in srgb,var(--text) 8%,transparent)}
 :is(#attach-menu,#attach-camera) svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* The camera: over the lower part of the screen, its controls on the picture, so they are white in every theme */

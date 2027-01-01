@@ -3,7 +3,7 @@ title: Chat
 area: cards
 summary: One ongoing chat with The Machine, to ask anything or hand over work, across all your to-dos.
 covers: main-chat
-code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
 ---
 ## Open it
@@ -15,12 +15,21 @@ Pick **Chat** in the menu. It opens where you left off, on your phone and your c
 Type it, or press the microphone and say it. You can add photos and files: see [Add files](card-chat.md#add-files). A photo you send during a live talk is answered in writing, and the talk goes on.
 
 - "What should I do next?" or "Who's still waiting for me?" is answered from your to-dos, messages and calendar.
+- "When is the boiler check?" also finds tasks, CRM deals, comments on documents and your calendar. "What did Kim write me in Teams?" looks in Teams, and iMessage works the same.
 - "Snooze it until Friday" or "mark the second one as done" happens at once, with **Undo** under it.
 - "Write Sam that Friday is fine" becomes a to-do, and The Machine starts on it. The result comes back in the chat.
 
 While it works on an answer, you see what it's doing, like "Checking your to-dos" or "Reading 14 messages", and how long it has been at it.
 
+Send only an emoji, like ❤️, 😂 or 🎉, and the robot sends a sticker back. When it waits for an answer or a draft is ready, your emoji is your answer, as if you wrote it in words.
+
 It remembers what you said before, so you can just go on. When two to-dos fit, it asks which one you mean.
+
+## React with an emoji
+
+This is open to some people while it's tried. Click a message of The Machine, or tap it on your phone, and pick an emoji. Pick it again to take it back. If that message asked you something, your reaction is your answer, once: changing it later undoes nothing. It never sends anything.
+
+The Machine reacts to your messages too, sometimes instead of writing, like a heart when you say thanks. Not while you talk.
 
 ## Talk with it
 
@@ -52,5 +61,6 @@ The to-do's own chat gets a short line, like "Made shorter, as you asked in Chat
 
 Your chat is kept until you delete it. It is stored encrypted on your Machine, and it is part of an [export](knowledge-export.md).
 
-- To delete one message, point at it or tap it, then press **Delete**. That also goes for what you said out loud.
-- To delete everything, press **Delete this chat** beside it. What changed on your to-dos stays, and so do the messages in Telegram and Slack themselves.
+- To copy a message, tap or click it, then press **Copy**.
+- To delete one message, tap or click it, then press **Delete**. That also goes for what you said out loud.
+- To delete everything, press **Delete this chat** at the top of the chat. What changed on your to-dos stays, and so do the messages in Telegram and Slack themselves.

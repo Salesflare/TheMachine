@@ -412,6 +412,7 @@ OTHER_WRITERS = {
     'board_fit_undo': {'machine/graph/board_reviews.py'},
     'board_fits': {'machine/graph/board_reviews.py'},
     'board_offers': {'assistant.py'},
+    'browser_devices': {'evals/own-records/run.py'},  # the eval's made-up browser, whose owner said yes to preparing with it
     'boards': {'machine/shared_graph/core.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: a board for its projects
     'calendar_writes': {'machine/app/meeting_writes.py'},
     'chats': {'telegram_mirror.py'},
@@ -438,6 +439,7 @@ OTHER_WRITERS = {
               'evals/review-contradictions/run.py',  # the eval's made-up Machine: a year of saved facts, each from its own day
               'evals/people-facts/run.py',  # the eval's made-up Machine: facts on people's pages, as kept before the pass
               'evals/ask-questions/run.py',  # the eval's made-up Machine: what was learned about its owner, each on its own day
+              'evals/own-records/run.py',  # the eval's made-up Machine: a private fact learned from a chat with an AI
               'evals/marketplace-skills/run.py'},  # and rules other AIs saved, dated in the past
     'fault_versions': {'machine/store/faults.py'},
     'faults': {'machine/store/faults.py'},

@@ -681,6 +681,39 @@ class AppPush(unittest.TestCase):
         self.assertEqual((notice['title'], notice['body']), ('Fleet update', 'Tap to open.'))
         self.assertEqual(self.web[-1]['payload']['body'], 'Tap to open.')
 
+    def test_a_notice_about_a_page_or_a_routine_names_that_place_on_the_phone_also_once_held(self):
+        """The app opens the place its tag names (pushRoute; tests/test_notice_opens_page_dashboard.mjs): 'page:note:339' is no tag there, and every
+        such notice opened the to-dos."""
+        from machine.app import passkey_notice
+        self.register(fetch=True)
+        self.app.action('push_subscribe', SUB, owner_dashboard=True)
+        web = patch_everywhere(machine_delivery_push, 'push_node', side_effect=lambda config, request: self.sender(request))
+        web.start(); self.addCleanup(web.stop)
+        routine, about = '0a' * 16, '0123456789abcdef'
+        t0 = dt.datetime(2026, 10, 12, 10, 0, tzinfo=UTC).timestamp()
+        for tag, fragment, want in (('page:note:339', '#pages/339', 'go-pages__339'), ('routine-result:' + routine, '#routines/' + routine, 'go-routines__' + routine),
+                                    ('routine:' + routine, '#learning=skills', 'go-learning--skills'), ('ai-passkey', passkey_notice.PLACE, 'ai-passkey')):
+            with self.subTest(tag):
+                notify.mark_active(lambda: t0, client='desk', on=True)
+                notify.mark_active(lambda: t0 + 5, client='desk', on=False)  # just left: held for a minute
+                seen = len(self.wakes())
+                with patch.object(notify.time, 'time', return_value=t0 + 10):
+                    passkey_notice.notice(self.app, tag, 'AI visibility', 'Your page is ready.', fragment=fragment)
+                self.assertEqual(len(self.wakes()), seen)
+                t0 += 5 + notify.AWAY_GRACE
+                with patch.object(notify.time, 'time', return_value=t0), patch_everywhere(timeutil, 'local_tz', return_value=UTC):
+                    self.app.notify_step(current=dt.datetime.fromtimestamp(t0, UTC), push=self.sender, mail=lambda *x: True)
+                    self.assertEqual(machine_delivery_push.app_notice(self.store, self.config, want)['title'], 'AI visibility')
+                self.assertEqual(self.wakes()[-1]['tag'], want)
+                self.assertTrue(notify.APP_ID.fullmatch(want))
+                self.assertTrue(self.web[-1]['payload']['url'].endswith('/' + fragment), self.web[-1]['payload']['url'])
+        day = patch.object(timeutil, 'PINNED', dt.datetime(2026, 11, 3, 12, 0, tzinfo=timeutil.local_tz()))
+        day.start(); self.addCleanup(day.stop)
+        for anchor, place in (('q_' + 'c' * 16, '#fleet=q_' + 'c' * 16), ('task-page-' + about, '#card=' + about), ('review-' + about, '#card=' + about)):
+            self.app.fleet_tell('Pat accepted your handoff.', anchor)
+            self.assertTrue(self.web[-1]['payload']['url'].endswith('/' + place))
+            self.assertEqual(self.wakes()[-1]['tag'], 'fleet-' + anchor)
+
     def test_a_fleet_update_at_night_waits_for_the_morning(self):
         self.register(fetch=True)
         night, morning = (dt.datetime(2026, 11, 3, h, 0, tzinfo=timeutil.local_tz()) for h in (3, 9))

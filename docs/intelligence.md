@@ -251,6 +251,20 @@ window read never pushes the real contact aside once the owner has dealt with th
   that (`heard`) and of which hours. Notes of all of it, the transcript of the one or few it is about, and the hours looked at when there is nothing.
 - Beside what the search finds for the question's subject, Ask reads at most four messages that only the question as they typed it, or the
   subject in another language, finds (`search_ask_typed`). They have places of their own, so nothing the subject found gives way.
+- What else the search finds keeps at most three places of its own after the messages, 200 characters each and two of one service at most: a task, a
+  Linear, Shortcut or Trello item, a CRM deal, a comment on a document, a meeting in the calendar (`RECORDS` in `machine/app/search_ask.py`). No message
+  gives way for one. Never the phone's notifications, feeds, The Machine's own notices or what a Fleet sent. A connected AI gets none: it has tools of its own.
+<a id="all-your-data"></a>
+- With `all_data` on (off by default), more of what is kept is used where it helps:
+  - **Ask** has your chats with ChatGPT, Claude, Claude Code and Codex as places a question can name ("what did I ask ChatGPT about the shed?"), only with All
+    picked, only when chats are kept and only when it names an AI, so any other question's first turn stays as it was (`ask_connections.ai_chats`). A question about some days also gets the bookings and, up to 15 days, the calendar of those
+    days (`ask_memory.days`, no booking codes). A question about pages you opened also finds those opened right after a search for the subject.
+  - **A to-do's run in our own engine** has `own_records` (`machine/app/own_records.py`): what you bought and pay for, in the to-do's own area, and your chats
+    with other AIs. It looks only when the to-do calls for it. A chat is background for you: never quoted or named in what goes out, and told beside the draft
+    when its area is unclear. What taught The Machine a private matter never comes back there. A to-do that is with somebody else gets neither, and one that got
+    something from a chat teaches nothing and stays out of the shared Graph, as with a private matter. An OpenClaw run has no such tool.
+  - **Ask for changes** gets the same pages and searches of Browser history as a preparation, also by the words of your message.
+  - **The live voice** has the tool `ask`, for what its own searches don't find.
 - Of someone nobody has as their "What they are to you" ("the roofer"), Ask passes on what a message says of them only beside the sentence that it
   doesn't know who that is, and with who wrote it and when (`machine/search/passed_on.py`). Code keeps it only from a message that names what they
   are (or, when none does, one the search found, as it may be in another language) or one right beside it in the same chat, and what has to do with health, money or law only from the owner's own messages. Nothing of it is kept.
@@ -1584,7 +1598,11 @@ bio), `graph` results (`profile`) and preparation context ("job title Head of Sa
 - Those win over a lookup and later automatic updates; the build records which fields are the owner's (`edited`).
 - Each field is kept on the identity whose page it was saved on, so a merged person carries it and an Undo leaves it
   with that identity.
-- Phones and emails are kept as what the owner added and took off, so an address that turns up later still shows.
+- Phones and emails are kept as what the owner added and took off, so an address that turns up later still shows. A save
+  sends only what was added and taken away (`{"add": [], "remove": []}`). A whole list, as a page opened before an update
+  sends it, takes away only what that page listed. Imports, shared contacts and numbers from a to-do only add.
+- One number written in different ways (with or without the country code, `00` or the leading `0`) counts as one, also
+  when the owner's country isn't known (`phone_numbers.same`).
 - Deleting someone permanently deletes their edits too.
 
 **Work or Personal without your word** (`graph.auto_side`):

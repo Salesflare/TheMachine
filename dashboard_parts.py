@@ -42,6 +42,7 @@ LAZY = {
     'newtodo': ('new-todo-dialog.js', 'shell-speed.js'),  # shell-speed.js: first in line, so it runs soon after the page is quiet
     'touch': ('shell-touch.css', 'shell-touch.js'),  # 44px to press on a touch screen; early, so it's in before a chat opens; and the mascot's blink and small moves
     'attach': ('shell-attach.css', 'shell-attach.js'),  # the menu of the + left of a message box on a phone or tablet, and the camera inside the app
+    'stickers': ('main-chat-stickers.css', 'main-chat-stickers.js'),  # the robot's stickers behind the + in Chat (chat_sticker_pick), opened from 'attach'
     'assist': ('assist.js',),  # the Android app's assistant gesture and its row in Settings
     'omarchy': ('settings-omarchy.js',),  # on Omarchy only; a page that follows its theme starts in the colors it kept
     'palette': ('shell-palette.js',),
@@ -159,6 +160,7 @@ LAZY = {
     'fudialog': ('graph-followups-dialog.js',),
     'help': ('help-panel.css', 'help-panel.js'),
     'split': ('graph-split.css', 'graph-split.js'),
+    'bdayedit': ('graph-birthday-edit.js',),  # a person's birthday as an editor, on its press; not in 'graph', which is at its budget
     'crop': ('graph-crop.js',),  # the Picture dialog's crop step, loaded as a picture is picked (picCrop)
     'settings': ('settings-ai.css', 'settings-export.css', 'settings-general.js', 'settings-ai.js',
                  'settings-export.js', 'settings-notify.js', 'settings-upkeep.js', 'settings-apps.js',
@@ -265,10 +267,11 @@ LAZY_WITH = {
     'calconv': ('calendar', 'replychat'),  # its lines only as the Calendar draws them; its Delete once the viewer has its menu
     'admin': ('adminadd',), 'adminadd': ('admin',),  # puAdd only once Add a purchase is open
     'aiedit': ('settings',), 'aitools': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'inboxclean': ('routinetodos', 'routines', 'emailframe', 'mailtext', 'mailhtml'), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',), 'famwindow': ('fleetcosts',),
-    'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks', 'graph'),
+    'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'bdayedit': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks', 'graph'),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
     'ownemoji': ('reactpick',),  # asks for 'rx' first, which brings it (lazyPeer)
-    'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message
+    'reactpick': ('rx', 'mainchat'),  # lazyPart('rx') waits for both before drawing a message; mainchat: only for a line of Chat (rxLine: an id only mcReact gives, which Chat runs)
+    'stickers': ('attach', 'mainchat'),  # opened only from attach's menu, which has Stickers only for Chat's own + (attachOpen)
     'calsteps': ('compose', 'caledit'),  # calAsk: only sendOpen runs it, once both are in
     'caledit': ('compose',),  # only in the open send dialog
     'teamline': ('compose',),  # only the send dialog's editSend runs it
@@ -341,7 +344,7 @@ LAZY_WITH = {
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry
     'leftwork': ('learning',),  # draws only into What I've learned once Learning drew it (keptDraw)
-    'chatgptown': ('settings', 'chatgptask'),  # asked for only once Settings is in (renderModelUsage)
+    'chatgptown': ('settings', 'chatgptask', 'aisheet'),  # asked for only once Settings is in (renderModelUsage); aisheet: only while its sheet is open (self.aiSi)
     'aipick': ('aisheet',),
     'aiswitch': ('aisheet',),  # asked for only by the sheet's asTest
     'aisheet': ('chatgptask', 'chatgptown', 'aiown', 'aisetup'),  # only for The Machine's own ChatGPT sign-in: aiSheet('own') waits for all three before it draws

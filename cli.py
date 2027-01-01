@@ -103,6 +103,8 @@ def load_config(path):
 def call(config, action, args=None, upload=False):
     if action in assistant.OWNER_ACTIONS:
         raise CliError('Owner decisions and feedback come from Telegram or the dashboard, not the CLI.')
+    if action in ('events', 'related') and os.environ.get('ASSISTANT_RUN'):  # asked in a to-do's own shell (machine/engine/tools/commands.py)
+        args = {**(args or {}), '_in_run': os.environ['ASSISTANT_RUN']}
     request = urllib.request.Request(
         f"http://127.0.0.1:{config['port']}/api/action",
         data=json.dumps({'action': action, 'args': args or {}}).encode(),

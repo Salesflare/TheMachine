@@ -85,6 +85,9 @@ try{
   assert.ok(await box.locator('input[value="included"]').isChecked());
   // Whenever Included AI does the work, the way to another AI is there
   assert.equal(await page.locator('#model-panel button[data-ai-sheet="pick"]').innerText(),'Change your AI');
+  // Nothing of one's own and no Included AI either (signed out of ChatGPT on a Machine that worked on it)
+  ai=view({source:'own',want:'own',own:false});await open('hosted');await box.getByText('No AI is connected. Nothing gets checked until you choose one.').waitFor();
+  assert.equal(await box.locator('button[data-ai-sheet]').innerText(),'Connect your own model');assert.ok(await fits(page),tag);await shot(page,`model-no-ai-${tag}`);
   // On one's own sign-in: today's panel (the plan's weekly bar) under the choice, which says who does the work and what the
   // other press does; signing in again is a quiet link on the model's own line, away from the choice
   ai=view({source:'own',want:'own',own:true});await open('hosted');await box.locator('input[value="own"]:checked').waitFor();

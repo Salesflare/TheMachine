@@ -12,7 +12,7 @@ from pathlib import Path
 import i18n
 from machine.cards import action_busy, card_draft, snooze_choices
 from machine.config import LOG
-from machine.app import telegram_chat
+from machine.app import chat_reactions, telegram_chat
 from machine.dashboard_link import dashboard_link
 from machine.delivery import deliver, telegram_bot as bot, telegram_review
 from machine import openclaw_cli, openclaw_gateway, todo_states
@@ -56,7 +56,7 @@ def listen(app, after=None):
             while owed:
                 write(app, owed[0])
                 owed.pop(0)
-            news = bot.call(config(), 'getUpdates', {'timeout': WAIT, 'allowed_updates': ['message', 'callback_query'], **({'offset': after} if after else {})},
+            news = bot.call(config(), 'getUpdates', {'timeout': WAIT, 'allowed_updates': ['message', 'callback_query', *(['message_reaction'] if chat_reactions.on(app.config) else [])], **({'offset': after} if after else {})},
                             timeout=WAIT + 15)
             pause = 0
         except bot.Refused as refused:  # 409: something else reads this bot; 401: its token is over
@@ -73,7 +73,7 @@ def listen(app, after=None):
                 saved(app, update)
             except Exception as error:  # noqa: BLE001 - one update never ends the reader
                 LOG.error('telegram update error=%s', type(error).__name__)
-                if ours(app, update):
+                if ours(app, update) and not update.get('message_reaction'):
                     owed.append(i18n.t('Your Machine did not answer just now, so nothing was done. Tap the button again in a minute.') if update.get('callback_query') else
                                 i18n.t('Your reply was not saved. Please send it again in a minute.'))
     let_go(config(), after)
@@ -101,9 +101,9 @@ def saved(app, update):
 def ours(app, update):
     """Whether it is the owner's, in their private chat with the bot."""
     owner = str(app.config.get('telegram_owner') or '')
-    tap, message = update.get('callback_query'), update.get('message')
-    given = (tap or {}).get('message') or message or {}
-    sender = (tap or message or {}).get('from') or {}
+    tap, message, reaction = update.get('callback_query'), update.get('message'), update.get('message_reaction') or {}
+    given = (tap or {}).get('message') or message or reaction
+    sender = (tap or message or {}).get('from') or reaction.get('user') or {}
     return bool(owner) and str(sender.get('id')) == owner and str((given.get('chat') or {}).get('id')) == owner
 
 
@@ -113,6 +113,8 @@ def handle(app, update):
         return
     if tap:
         Tap(app, tap).answer()
+    elif update.get('message_reaction'):
+        chat_reactions.in_telegram(app, update['message_reaction'])
     elif message.get('text') in ('/start', '/start machine'):
         inform(app, i18n.t('Your to-dos come here. You can also ask me anything here, or tell me what to do.'))
     elif message.get('text'):
@@ -124,7 +126,7 @@ def handle(app, update):
         said(app, {**message, 'text': message['caption']})
     elif message.get('photo') or message.get('document'):
         telegram_chat.take(app, message)
-    elif emoji := (message.get('sticker') or {}).get('emoji'):  # as if they typed it, but never the answer to a to-do's question
+    elif emoji := (message.get('sticker') or {}).get('emoji'):  # as if they typed it, but never the answer to a to-do's question, nor a yes; most get one back (sticker_back.py)
         telegram_chat.take(app, {**message, 'text': emoji})
     else:
         inform(app, i18n.t('I can’t read that here. Please write it in words.'))

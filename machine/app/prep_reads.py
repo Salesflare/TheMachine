@@ -22,7 +22,7 @@ import re
 import threading
 import time
 
-from machine import ai_access
+from machine import ai_access, feature_flags
 from machine.graph import core as graph
 from machine.briefings import titles as meeting_titles
 from machine.runs import preparation_state
@@ -343,9 +343,15 @@ def own_held(app, suggestion_id, views, sources=False):
     return 'unread' if len(app.read_rows(where[0], where[1], own, sources=sources)) < len(set(own)) else 'many' if len(own) > SOURCES else 'long'
 
 
+# Ask for changes, where the owner can mean a page by what they remember of it
+ASKED_PAGE = (' One exception: when the owner\'s own message asks for something they looked at and a row fits, name it (title and site) to the owner in your reply and in needs, '
+              'as a question they can say yes to. It goes in the draft only once they said so.')
+
+
 def browsing_block(app, job):
     """Private context at the start of a preparation. No browsing IDs leave this function or become evidence."""
-    if not browser_history.prepare_on(app.config) or str(job.get('decision_id') or '').startswith(('ai-', 'chat-')):
+    asked = str(job.get('decision_id') or '').startswith('chat-')  # Ask for changes
+    if not browser_history.prepare_on(app.config) or str(job.get('decision_id') or '').startswith('ai-') or asked and not feature_flags.on(app.config, feature_flags.ALL_DATA):
         return ''
     account = browser_history.app_account(app.config)
     if not account:
@@ -361,15 +367,20 @@ def browsing_block(app, job):
         area = todo_areas.current(row['account_ids'], accounts, row['area'])
         if not area or todo_areas.area_of_account(account) != area or with_fleet(db, sid):
             return ''
+        said = db.execute('SELECT feedback FROM decisions WHERE id=?', (job['decision_id'],)).fetchone() if asked else None
         people, _ = graph.card_people(db, source_ids(db, dict(row))[:SOURCES], card=dict(row))
         org = todo_org.card_org_view(db, row['org']) or {}
     names = [p.get('name') for p in people] + [(p.get('org') or {}).get('name') for p in people]
-    query = ' '.join(dict.fromkeys(clamp(x, 160) for x in [row['title'], org.get('name'), *names] if x))
+    query = ' '.join(dict.fromkeys(clamp(x, 160) for x in [said and said[0], row['title'], org.get('name'), *names] if x))
     end = dt.datetime.fromisoformat(now())
     days = ((end - dt.timedelta(days=BROWSING_DAYS)).isoformat(), end.isoformat())
     found = app.search_ask_browsing(query, [account['id']], days, limit=BROWSING_ROWS, matches_only=True)
     if not found:
         return ''
+    if asked:  # a page whose title doesn't say what it is about, by the search it was opened from
+        opened = app.search_ask_opened([account['id']], searches := [e for e in found if e['kind'] == 'browser.search'])
+        have = {e['id'] for e in found}
+        found += [{**p, 'looked': s['title']} for s in searches for p in opened[s['id']] if p['id'] not in have][:BROWSING_ROWS]
     # The to-do itself names a page it needs back. Other matches need only the site, not its path or search URL.
     links = set(re.findall(r'https?://[^\s<>\])"\']+', f"{row['title']} {row['body'] or ''}"))
     rows = []
@@ -377,6 +388,8 @@ def browsing_block(app, job):
         page = {'title': event['title'], 'site': event['metadata'].get('host'),
                 'date': max(event.get('times', [event['occurred_at']]))[:10],
                 'kind': 'search' if event['kind'] == 'browser.search' else 'page'}
+        if event.get('looked'):
+            page['opened_from_search'] = event['looked']
         if event['kind'] == 'browser.visit' and event['body'] in links:
             page['url'] = event['body']
         rows.append(page)
@@ -384,7 +397,8 @@ def browsing_block(app, job):
             'Use them only to find and understand what you need for this preparation. Verify anything you use '
             'with a source other than browsing history. Never mention, quote, hint at or use browsing history as '
             'a fact in a draft, message, title, or anything another person or a connected AI can read. '
-            'Never share these rows as evidence.\n'
+            'Never share these rows as evidence.'
+            + (ASKED_PAGE if asked else '') + '\n'
             + ai_access.untrusted(encoded(rows), 'browser-history'))
 
 

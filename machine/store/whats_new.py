@@ -48,12 +48,18 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'chat-reactions', 'date': '2027-01-01', 'weight': 2, 'flag': 'chat_reactions', 'title': 'React to my messages',
+     'text': 'Click or tap what I wrote in Chat and pick an emoji. If I asked you something, that’s your answer. I react to yours too.',
+     'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'rxpick'},
     {'id': 'chat-camera', 'date': '2027-01-01', 'weight': 2, 'flag': 'main_chat', 'title': 'Take photos right in the chat',
      'text': 'On your phone, tap + next to the message box for the camera, your photos and your files.',
      'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'chats'},
     {'id': 'voice-codex', 'date': '2027-01-01', 'weight': 3, 'flag': 'voice_codex', 'title': 'Talk on your ChatGPT plan',
      'text': 'Tap the wave in Chat and we talk. It uses the ChatGPT plan you already have, so there’s nothing to pay per minute.',
      'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'talk'},
+    {'id': 'robot-moods', 'date': '2027-01-01', 'weight': 2, 'flag': 'robot_moods', 'title': 'See what I’m doing when we talk',
+     'text': 'In Talk I listen while you speak, pick up my wrench when I’m working on it, and show a check when it’s done. On a to-do, you see me ask when I need you.',
+     'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'moods'},
     {'id': 'main-chat', 'date': '2026-12-31', 'weight': 3, 'flag': 'main_chat', 'title': 'Chat for everything',
      'text': 'Ask me anything or tell me what to do, typed or out loud. It goes on where you left off, and nothing goes out without your OK.',
      'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'chats'},
@@ -82,8 +88,6 @@ ENTRIES = [
     {'id': 'delete-connection-data', 'date': '2026-12-29', 'weight': 1, 'title': 'Delete what an account brought in',
      'text': 'Done with an old mailbox or chat app? Under Connections, Delete data takes out its messages, its to-dos and what I learned only there. It first says what goes.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'lessnoise'},
-    {'id': 'robot-moods', 'date': '2026-12-29', 'weight': 1, 'flag': 'robot_moods', 'title': 'See whose turn it is in Talk',
-     'text': 'In Talk, I listen while you speak and speak while I answer. On a to-do, you see me ask when I need you, and look sorry when it didn’t work.', 'art': 'aiwork'},
     {'id': 'silent-stops', 'date': '2026-12-28', 'weight': 1, 'title': 'You hear it when something stops',
      'text': 'If your phone or Mac goes silent, a skill switches itself off or LinkedIn is only partly read, you get one message that says since when.', 'art': 'mail'},
     {'id': 'talk-gpt-live', 'date': '2026-12-28', 'weight': 3, 'who': 'hosted', 'flag': 'talk_live_hosted', 'title': 'Talk to me like to a person',

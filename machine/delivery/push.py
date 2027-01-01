@@ -326,6 +326,18 @@ def cloud_target(config):
         return None
 
 
+# The phone app gets no address, only a tag of letters, digits, _ and - (notify.APP_ID, the same rule in both apps and the
+# control plane), and opens the page its tag names (pushRoute, dashboard/shell-tabs.js). A notice whose own tag isn't one
+# ('page:note:12') goes under the place its link opens: '#pages/12' as 'go-pages__12', '#learning=skills' as 'go-learning--skills'.
+PLACE = re.compile(r'#([a-z]+)([/=])([a-z0-9]{1,40})$')
+
+
+def app_tag(tag, url):
+    """The tag a notice has on the phone app: its own, or the place its link opens."""
+    place = None if notify.APP_ID.fullmatch(str(tag or '')) else PLACE.search(str(url or ''))
+    return f"go-{place[1]}{'__' if place[2] == '/' else '--'}{place[3]}" if place else tag
+
+
 def app_wake(store, config, kind, tag, device=None, state=None, line=None, detail=None):
     """The mobile app's push: the control plane wakes the owner's phones with a fixed text for `kind`, never a to-do's
     own text, and a tap opens the dashboard. `tag` (a to-do's id) lets a newer one replace the older; `device` sends
@@ -874,7 +886,7 @@ def push_send(store, config, subscriptions, payload, label, sender=None, kind=No
             notify.count_push(db, timeutil.clock(local_tz()).date().isoformat())
     if wake and 'phone' in to and not payload.get('silent'):
         try:
-            sent = app_wake(store, config, wake, payload.get('tag'), state=state,
+            sent = app_wake(store, config, wake, app_tag(payload.get('tag'), payload.get('url')), state=state,
                             line=line if line is not None else notify.clip(payload.get('title')) if wake == 'fleet' else None, detail=detail)
         except Exception as error:  # noqa: BLE001 - the app's wakeup never stops the rest
             LOG.warning('app push %s error=%s', label, type(error).__name__)

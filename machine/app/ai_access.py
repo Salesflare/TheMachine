@@ -55,7 +55,7 @@ from machine.routines import core as routines
 from machine.shared_graph import core as shared_graph
 from machine import todo_areas
 from machine import mail_quotes, todo_states
-from machine.app import ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_purchases, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, first_look, passkey_notice
+from machine.app import about_todo, ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_purchases, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, first_look, message_reads, passkey_notice
 from machine.app.setup_card import setup_missing
 from machine.cards import looks_done, outcome_state, said_day, todo_state
 from machine.runs.preparation_state import provider_wait_note
@@ -861,7 +861,7 @@ class AiApp:
                     meta = {}
                 source = None if e['kind'] == 'owner.card' else CHANNEL_KINDS.get(e['kind'], 'messages')  # the owner's own words go out as they are
                 title = ai_experience.CODE if rules.coded(e['title'], e['body'], meta) else e['title']
-                link = connection.get('messages') and e['account_id'] in ids and e['kind'] in READABLE and visible(e)
+                link = connection.get('messages') and e['account_id'] in ids and e['kind'] in ai_message_search.readable(connection) and visible(e)
                 sources.append({**({'id': e['id']} if link else {}), 'kind': e['kind'], 'at': e['occurred_at'], 'title': rules.text(title, source, 200),
                                 'from': rules.text(meta.get('sender_display') or meta.get('from'), source, 200)})
         item = self.ai_todo(r, full=True, state=state, marks=marks, status_note=status_note, show_revision=revision, connection=connection)
@@ -1119,8 +1119,7 @@ class AiApp:
         text = ' '.join(str(args.get('text') or '').split())
         if not text:
             raise OwnerError('Say what needs doing')
-        if len(text) > 2000:
-            raise ValueError('Keep it under 2000 characters')
+        about_todo.only_once(self, connection, text)
         _, want = self.ai_accounts(connection, args.get('area'))
         due = str(args.get('due') or '') or None
         if due:
@@ -1931,7 +1930,7 @@ class AiApp:
         if not ids:
             return [], []
         ids = sorted(ids)
-        kinds = [k for k, c in READABLE.items() if not channel or c == channel]
+        kinds = [k for k, c in ai_message_search.readable(connection).items() if not channel or c == channel]
 
         owner = self.owner_emails()
         visible = lambda db: ai_message_search.gate(self, db, want, owner, ids)[1]
@@ -1964,7 +1963,7 @@ class AiApp:
                 body = '\n'.join([*(ai_access.readable(f) for f in files), *([body] if body else [])])
         sender = ai_meetings.written_by(r) if r['kind'] in ai_meetings.KINDS else m.get('sender_display') or m.get('from') or ''
         to = graph.mail_senders.to_people(m)
-        channel = READABLE[r['kind']]
+        channel = ai_message_search.OWN_READABLE[r['kind']]
         if offset and offset >= len(body):
             raise ValueError('Message changed. Read it again from the start.')
         end = offset + size
@@ -2029,10 +2028,10 @@ class AiApp:
         if event not in by_id:
             raise ValueError('No such message here')
         first = by_id[event]
-        key = graph.thread_key(first['kind'], first['metadata'])[0]
-
+        talk = lambda r: message_reads.conversation(r['kind'], r['metadata']) if r['kind'] == 'teams.message' else graph.thread_key(r['kind'], r['metadata'])[0]
+        key = talk(first)
         def same(r):
-            return r and key and r['account_id'] == first['account_id'] and r['kind'] == first['kind'] and graph.thread_key(r['kind'], r['metadata'])[0] == key
+            return r and key and r['account_id'] == first['account_id'] and r['kind'] == first['kind'] and talk(r) == key
 
         cursor = by_id.get(args[sides[0]]) if sides else first
         if sides and not same(cursor):

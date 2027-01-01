@@ -30,7 +30,7 @@ def channel_services(channel):
     """The services a search in this channel reads (every message service without one)."""
     if not channel:
         return MESSAGES
-    return MAIL if channel == 'email' else frozenset(KINDS[k]['service'] for k, c in follow_ups.READ_CHANNELS.items() if c == channel)
+    return MAIL if channel == 'email' else frozenset(KINDS[k]['service'] for k, c in follow_ups.OWN_READ_CHANNELS.items() if c == channel)
 
 
 def _at(stamp):

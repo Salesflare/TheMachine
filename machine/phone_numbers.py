@@ -62,6 +62,16 @@ def phone(value, code):
     return fixed if re.fullmatch(r'\+[1-9]\d{7,14}', fixed) else None
 
 
+def same(a, b, code=None):
+    """One number written in two ways. code: the owner's calling code, for one without its own. Where a number can't be read by
+    itself (no home country known, or written as at home without the 0, as in Brazil), it is the other one without its country code."""
+    one, two = phone(a, code), phone(b, code)
+    if one and two:
+        return one == two
+    near, full = sorted((re.sub(r'\D', '', v).lstrip('0') for v in (one or a, two or b)), key=len)
+    return near == full or len(near) >= 8 and full.endswith(near) and len(full) - len(near) <= 3
+
+
 def number(value, code=None):
     """value in E.164 (+15550100), or None: with its country code (+, 00), else in the owner's region (code)."""
     text = str(value or '').strip()

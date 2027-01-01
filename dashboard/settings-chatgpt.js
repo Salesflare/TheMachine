@@ -22,6 +22,10 @@ const CG_WHY={other_account:()=>t('That was another ChatGPT account than before.
  turned_down:()=>t('ChatGPT didn’t accept this sign-in, so nothing changed. It needs a paid plan: Go, Plus, Pro or Business. If you have one, try again.'),
  openai_unreachable:()=>t('ChatGPT can’t be reached right now. Try again in a few minutes.'),kept_before:()=>t('The new sign-in didn’t answer, so your Machine keeps the one it had.'),not_saved:()=>t('Your Machine couldn’t save the sign-in. Try again.'),
  restarted:()=>cgCut()};
+// What goes on without it here (chatgpt_own_without)
+const CG_OUT={none:()=>t('Sign out of ChatGPT here? Your Machine stops working until you choose an AI again.'),openclaw:()=>t('Sign out of ChatGPT here? Your Machine keeps working, with answers a little slower.'),
+ other:()=>t('Sign out of ChatGPT here? Your Machine keeps working with the AI it uses now.'),
+ included:c=>c.backup?t('Sign out of ChatGPT here? Included AI keeps doing the work, but ChatGPT no longer takes over when it’s used up.'):t('Sign out of ChatGPT here? Included AI keeps doing the work.')};
 function chatgptOwnDraw(){const c=state.chatgpt_own,after=$('#model-panel');if(!after)return;let box=$('#chatgpt-own');
  // OpenAI's page comes back to 127.0.0.1 of the device with the browser: the Machine itself on its own computer, else The Machine's app
  // there (desktop/src/chatgpt.rs, mobile's SignInAnswer), which hands it over as `machinesignin`. A browser without it: they paste the
@@ -46,12 +50,15 @@ ${c.limited?html`<div><span class="grow"><strong>${t('Usage limit reached')}</st
  clearTimeout(cgTimer);if(c.waiting||c.taking)cgTimer=setTimeout(()=>refresh().catch(()=>{}),3000)}
 $('#settings-model').addEventListener('click',async e=>{const b=e.target.closest('[data-cg]');if(!b||cgBusy)return;const c=state.chatgpt_own,another=b.dataset.cg==='another',what=another?'sign_in':b.dataset.cg;
  const steps=what==='sign_in'&&!another&&cgPastes();if(what==='sheet'||steps)return lazyRun('aisheet',()=>aiSheet('own',{from:b,steps}));
- if(what==='sign_out'&&!confirm(state.own_ai?.uses==='chatgpt'?t('Sign out of ChatGPT here? Your Machine stops working until you choose an AI again.'):t('Sign out of ChatGPT here? Your Machine keeps working, with answers a little slower.')))return;
+ if(what==='sign_out'&&!confirm((CG_OUT[c.without]||CG_OUT.none)(c)))return;
  try{const going=what==='sign_in'?cgStart(another):cgPost(what==='background'?{do:what,on:!c.background}:{do:what});cgBusy=true;chatgptOwnDraw();const r=await going;if(what==='sign_in')lazyRun('aisheet',()=>aiSheet('own',{from:b}));
   if(what==='sign_out')notice(r.confirmed?t('Signed out'):t('Signed out here. ChatGPT didn’t confirm: disconnect The Machine in its settings too.'))}
  catch(err){errCaught(err);toast(err.message,true)}finally{cgBusy=false;chatgptOwnDraw();chatgptAsk()}});
 // What the browser came back with. It holds a one-time code: only to the Machine, never shown again
 async function cgAnswer(address){if(cgBusy||!state.chatgpt_own?.waiting)return;cgBusy=true;chatgptOwnDraw();
  try{state.chatgpt_own=(await setPost('chatgpt_own',address?{do:'answer',address}:{do:'cancel'})).chatgpt_own}
- catch(err){errCaught(err);if(self.aiSi?.p==='own')aiSi.bad=err.message;else toast(err.message,true)}finally{cgBusy=false;chatgptOwnDraw();if(self.aiSi)asDraw()}}
-addEventListener('machinesignin',e=>{if(typeof e.detail==='string')cgAnswer(e.detail)});
+ catch(err){errCaught(err);const s=self.aiSi;if(s?.p==='own'){await asSoon(refresh()).catch(()=>{});
+  // ended meanwhile (own_chatgpt.WAIT): the steps again, whose button makes a new link
+  Object.assign(s,state.chatgpt_own?.waiting?{bad:err.message}:{why:'late',steps:true,paste:true})}else toast(err.message,true)}finally{cgBusy=false;chatgptOwnDraw();if(self.aiSi)asDraw()}}
+addEventListener('machinesignin',e=>{if(typeof e.detail==='string')cgAnswer(e.detail);
+ else if(self.aiSi?.p==='own'&&state.chatgpt_own?.away){aiSi.paste=true;asDraw()}});  // the app stopped listening, before the link ran out: they paste

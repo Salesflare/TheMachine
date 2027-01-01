@@ -12,6 +12,7 @@ question about the owner's own mailbox or chat account reads only its messages, 
 The Graph has what came in since its last build (up to half an hour) only later, so the newest messages are also looked
 at for who sent them (search_ask_recent): the person's own, or of someone else with that name, who may be the one meant.
 A question about minutes ago reads all that came in since, newest first, whatever words it has."""
+import collections
 import concurrent.futures
 import datetime as dt
 import itertools
@@ -59,6 +60,18 @@ CLEARLY = 5         # times as much in touch as with the next one: then someone 
 SAME_LABEL = 3      # with one label ("my accountant") that are all read; more, and it asks which one
 NEWEST = 120        # of the connections asked about, the newest looked at for what came in
 RECENT = 200        # newest messages looked at for who sent them: the Graph has what came in since its last build only later
+# What else the search finds: their tasks, project tools, CRM, comments on documents and calendar. Never the phone's notifications,
+# The Machine's own notices, feeds or what a Fleet sent; meeting notes, documents and purchases have a place of their own (ask_memory.py)
+def _record(kind, v):
+    if v['family'] == event_kinds.MEETING:
+        return kind.endswith(('.event', '.meeting'))
+    group = (services.SERVICES.get(v['service']) or {}).get('group') if v['family'] == event_kinds.CARD else None
+    return group in (services.WORK, services.CODE) and not kind.endswith(('.ci', '.check')) or v['service'] == 'salesforce' \
+        or group == services.DOCS and kind.endswith(('.task', '.comment', '.mention', '.suggestion'))
+
+
+RECORDS = frozenset(k for k, v in event_kinds.KINDS.items() if _record(k, v))
+RECORDS_SHOWN, RECORDS_EACH = 3, 2  # of those beside the messages, and of one service
 FIGURES = 2         # overviews of a service's own numbers (Rankshift, Trakkr)
 LATELY = dt.timedelta(hours=3)  # someone else with the name asked about who wrote in this time may be the one meant
 LATER = 6           # messages of those
@@ -81,6 +94,7 @@ DAYS_BROWSING = 400  # of a question's days, the newest pages and searches looke
 SEARCH_BROWSING = 5  # pages and searches the owner's own search (palette, results page) lists beside the messages
 # A question about their own web searches or pages (the first turn's "web") reads only Browser history, at most
 WEB_SEARCHES = 12    # searches, its subject's first, then spread over its days
+WEB_LOOKED = 6       # searches for the subject whose pages a question about pages gets too (all_data)
 FOLLOW = 2           # pages opened after each of those, within
 FOLLOW_MINUTES = 10  # of it, before their next search
 WEB_PAGES = 20       # pages, for one about the pages they opened
@@ -247,7 +261,15 @@ class SearchAskApp:
     def search_ask_within(self, area, only=None):
         """The area's connections, or of those the ones a question is about (only: ask_connections.resolve's ids)."""
         accounts = self.search_ask_accounts(area)
-        return accounts if only is None else [a for a in accounts if a in only]
+        if only is None:
+            return accounts
+        chats = self.search_ask_coding() if area is None and ask_connections.AI_CHATS.keys() & set(only) else ()
+        return [a for a in (*accounts, *chats) if a in only]
+
+    @staticmethod
+    def search_ask_kinds(only):
+        """The kinds to read by date: messages, and the chats with an AI when the question is about those."""
+        return [*graph.MESSAGE_KINDS, *(coding_chats.SESSION_KINDS if ask_connections.AI_CHATS.keys() & set(only or ()) else ())]
 
     def search_ask_keep(self, rows, area):
         """Rows without the threads the review judged to be the other side's: about the owner's own life with Work, with a client or
@@ -305,7 +327,7 @@ class SearchAskApp:
         if hits is not None:
             hits.update(ids=order[:FOUND if not days else FOUND_IN_DAYS], starts=starts)
         with timing.phase('ask_rows_read'):
-            rows = self.store.events(accounts, event_ids=order, kinds=[*graph.MESSAGE_KINDS, *coding_chats.SESSION_KINDS, *event_kinds.FIGURE_KINDS])
+            rows = self.store.events(accounts, event_ids=order, kinds=[*graph.MESSAGE_KINDS, *coding_chats.SESSION_KINDS, *event_kinds.FIGURE_KINDS, *self.search_ask_records])
         for row in rows:  # a long one that matched further on: the answer reads that part, not its start
             if row['kind'] not in (*coding_chats.SESSION_KINDS, *event_kinds.FIGURE_KINDS) and row['id'] in starts and len(row['body']) > search_ask.SOURCE_CHARS:
                 row['body'] = embeddings.passage_text(row['body'], starts[row['id']])
@@ -313,11 +335,43 @@ class SearchAskApp:
             rows = [r for r in rows if self.search_ask_in(r, days)]
         place = {e: n for n, e in enumerate(order)}
         rows.sort(key=lambda r: place.get(r['id'], len(place)))
+        beside = self.search_ask_beside_messages([r for r in rows if r['kind'] in self.search_ask_records])
+        rows = [r for r in rows if r['kind'] not in self.search_ask_records]
         if not days and (numbers := [n for n, r in enumerate(rows) if r['kind'] in event_kinds.FIGURE_KINDS]):
             # not a row per day, which would push the messages out: the last weeks' overview, where the first one stood
             overviews = self.store.events(sorted({rows[n]['account_id'] for n in numbers}), kinds=list(event_kinds.FIGURE_OVERVIEWS), limit=FIGURES)
             rows[numbers[0]:] = [*overviews, *(r for r in rows[numbers[0]:] if r['kind'] not in event_kinds.FIGURE_KINDS)]
-        return self.search_ask_keep(rows, area)[:FOUND if not days else search_ask.SCOPED_SOURCES] + browsing()
+        rows = self.search_ask_keep([*rows, *beside], area)
+        beside = [r for r in rows if r.get('record')]
+        return [r for r in rows if not r.get('record')][:FOUND if not days else search_ask.SCOPED_SOURCES] + beside + browsing()
+
+    search_ask_records = RECORDS  # none for a connected AI, which has tools of its own for what it may see (machine/app/ask_seen.py)
+
+    @staticmethod
+    def search_ask_beside_messages(rows):
+        """The best few of RECORDS the search found (best first), in places of their own after the messages: no message gives way for one."""
+        out, had, titles = [], collections.Counter(), set()
+        for r in rows:
+            service, title = event_kinds.KINDS[r['kind']]['service'], ' '.join(str(r['title'] or '').casefold().split())
+            if had[service] < RECORDS_EACH and title not in titles:  # a weekly meeting is one
+                had[service] += 1
+                titles.add(title)
+                out.append({**r, 'typed': True, 'record': True})
+        return out[:RECORDS_SHOWN]
+
+    def search_ask_about_them(self, rows, plan, scope, early):
+        """A question about someone and a subject ("when is Noor's passport due?") reads their messages; a task, deal or comment that the search
+        for the whole question found and that has a word of the subject (or the name of somebody nobody knows: a company) comes after them. That search ran already (early): nothing waits for it twice."""
+        subject = {w for w in name_words(plan.get('about') or '') if len(w) > 3}
+        named = name_words(scope.get('unknown') or '') or None
+        if not ((subject or named) and self.search_ask_records) or any(r.get('record') for r in rows):
+            return rows
+        days = search_ask.bounds(scope['start'], scope['end'], scope['tz']) if scope.get('start') else None
+        fits = lambda words: subject & words or named and named <= words
+        more = [r for r in (early.result() or [()])[0] if r.get('record') and fits(name_words(f"{r['title']} {r['body']}")) and (not days or self.search_ask_in(r, days))]
+        if more:
+            scope['none'] = False
+        return [*rows, *more]
 
     # What a connected AI's Ask has of its own (machine/app/ask_seen.py)
     search_ask_counted = False  # whether the question counts elsewhere, not toward the owner's hour
@@ -444,6 +498,11 @@ class SearchAskApp:
         place = {e: n for n, e in enumerate(matched)}
         rows = search_ask.collapse(sorted((r for r in self.store.events(browsers, event_ids=matched, kinds=[kind]) if not days or self.search_ask_in(r, days)),
                                           key=lambda r: place[r['id']]) if matched else [])[:cap]
+        if what == 'pages' and matched and feature_flags.on(self.config, feature_flags.ALL_DATA):  # a page whose title doesn't say it: what they opened from a search for it
+            looked = sorted((r for r in self.store.events(browsers, event_ids=matched, kinds=['browser.search']) if not days or self.search_ask_in(r, days)),
+                            key=lambda r: place[r['id']])[:WEB_LOOKED]
+            after, have = self.search_ask_opened(browsers, looked), {r['id'] for r in rows}
+            rows += [p for r in looked for p in [r, *({**p, 'looked': r['title']} for p in after[r['id']])] if p['id'] not in have and after[r['id']]]
         nomatch = bool(about) and not rows
         if len(rows) < cap:
             have = {r['id'] for r in rows}
@@ -452,17 +511,20 @@ class SearchAskApp:
             rows += spread(search_ask.collapse(more), cap - len(rows))
         if what != 'searches' or not rows:
             return rows, nomatch
-        times = sorted({r['occurred_at'] for r in rows})
-        after = {}
+        after = self.search_ask_opened(browsers, rows)
+        return rows + [p for r in rows for p in after[r['id']]], nomatch
+
+    def search_ask_opened(self, browsers, searches):
+        """{search id: the pages opened after it}, at most FOLLOW, within FOLLOW_MINUTES and before the next of these searches."""
+        times, after = sorted({r['occurred_at'] for r in searches}), {}
         with self.store.connect() as db:
-            for r in rows:
+            for r in searches:
                 start = dt.datetime.fromisoformat(str(r['occurred_at']).replace('Z', '+00:00'))
                 until = min([(start + dt.timedelta(minutes=FOLLOW_MINUTES)).isoformat(), *(t for t in times if t > r['occurred_at'])])
-                after[r['id']] = [x[0] for x in db.execute(_OPENED_AFTER, (asked, r['occurred_at'], until, FOLLOW * 3))]
+                after[r['id']] = [x[0] for x in db.execute(_OPENED_AFTER, (json.dumps(list(browsers)), r['occurred_at'], until, FOLLOW * 3))]
         pages = {p['id']: p for p in self.store.events(browsers, event_ids=[i for ids in after.values() for i in ids], kinds=['browser.visit'])} \
             if any(after.values()) else {}
-        followed = [p for r in rows for p in search_ask.collapse([pages[i] for i in after[r['id']] if i in pages])[:FOLLOW]]
-        return rows + followed, nomatch
+        return {i: search_ask.collapse([pages[x] for x in ids if x in pages])[:FOLLOW] for i, ids in after.items()}
 
     def search_browsing(self, query):
         """The pages and searches of Browser history that the owner's own search lists after the messages (api/events
@@ -493,8 +555,8 @@ class SearchAskApp:
         with self.store.connect() as db:
             ids = embeddings.seen_first(db, lambda most: [r[0] for r in db.execute(
                 'SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? AND occurred_at<? '
-                'ORDER BY occurred_at DESC LIMIT ?', (json.dumps(list(accounts)), json.dumps(list(graph.MESSAGE_KINDS)), days[0], days[1], most))], PERSON_ROWS)
-        rows = self.store.events(accounts, event_ids=ids, kinds=list(graph.MESSAGE_KINDS)) if ids else []
+                'ORDER BY occurred_at DESC LIMIT ?', (json.dumps(list(accounts)), json.dumps(self.search_ask_kinds(only)), days[0], days[1], most))], PERSON_ROWS)
+        rows = self.store.events(accounts, event_ids=ids, kinds=self.search_ask_kinds(only)) if ids else []
         return spread(self.search_ask_keep(rows, area), search_ask.SCOPED_SOURCES)
 
     def search_ask_recent(self, area, only, days=None, limit=RECENT):
@@ -505,8 +567,8 @@ class SearchAskApp:
         with self.store.connect() as db:
             until = min(now(), days[1] or now()) if days else now()
             ids = embeddings.seen_first(db, lambda most: newest.first_ids(
-                db, accounts, graph.MESSAGE_KINDS, most, after=days[0] if days else None, before=until + ' '), limit)  # that moment too
-        rows = self.store.events(accounts, event_ids=ids, kinds=list(graph.MESSAGE_KINDS)) if ids else []
+                db, accounts, self.search_ask_kinds(only), most, after=days[0] if days else None, before=until + ' '), limit)  # that moment too
+        rows = self.store.events(accounts, event_ids=ids, kinds=self.search_ask_kinds(only)) if ids else []
         rows.sort(key=lambda r: r['occurred_at'], reverse=True)
         return self.search_ask_keep(rows, area)
 
@@ -532,7 +594,7 @@ class SearchAskApp:
     def search_ask_newest(self, area, only, mine, said_by, days=None):
         """The newest messages of the connections a question is about, when it asks for nothing more: what came in, or
         what the owner sent when it asks that."""
-        return [r for r in self.search_ask_recent(area, only, days, NEWEST) if mine(_meta(r)) == (said_by == 'owner')][:search_ask.SCOPED_SOURCES]
+        return [r for r in self.search_ask_recent(area, only, days, NEWEST) if r['kind'] in coding_chats.SESSION_KINDS or mine(_meta(r)) == (said_by == 'owner')][:search_ask.SCOPED_SOURCES]
 
     def search_ask_beyond(self, scope, rows, look, area, only, search):
         """The messages of the place a question names (rows), where nothing matches its subject, and after them what
@@ -710,11 +772,11 @@ class SearchAskApp:
             nearby = timed and days and not got
             best = self.search_ask_beside(self.search_ask_rows, about, area, pages=False) if nearby and about else None
             rows = self.search_ask_rows(about, area, days, hits, only) if about else []
-            browsing = [r for r in rows if r['kind'] in browser_history.KINDS]
+            browsing = [r for r in rows if r['kind'] in browser_history.KINDS or r.get('record')]
             if len(browsing) == len(rows):  # no message matches (pages may): those days' messages, or the newest
                 rows = self.search_ask_days_rows(area, days, only) if days else self.search_ask_newest(area, only, mine, plan['said_by'])
-                if days and not browsing:  # and what they searched and opened in those days
-                    browsing = self.search_ask_browsing(about, self.search_ask_within(area, only), days)
+                if days and not any(r['kind'] in browser_history.KINDS for r in browsing):  # and what they searched and opened in those days
+                    browsing += self.search_ask_browsing(about, self.search_ask_within(area, only), days)
                 scope['newest'] = not days
                 scope['none'] = not rows and not browsing
                 if got:
@@ -1161,7 +1223,7 @@ class SearchAskApp:
         today = self.search_ask_today()
         read = search_ask.given_plan(plan, today)
         counted = False
-        listed = ask_connections.listed(self, area) if read is None else []
+        listed = ask_connections.listed(self, area, ' '.join([question, *before])) if read is None else []
         settings = embeddings.settings(self.config)
         vector = ask_people.QuestionVector(self.store, settings, question) if settings else None  # it comes while the first turn runs
         browsing = read is None and bool(browsers(self.config, self.search_ask_accounts(area)))
@@ -1207,6 +1269,8 @@ class SearchAskApp:
                 rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before, vector, early) if read else (None, None)
                 if scope and asker:
                     scope['asker'] = asker
+                if scope and early and not scope.keys() & {'connections', 'web', 'ago'}:
+                    rows = self.search_ask_about_them(rows, read, scope, early)
                 more = None
                 if scope is None:
                     rows, more = self.search_ask_found(question, read or {}, area, hits, orders, early)

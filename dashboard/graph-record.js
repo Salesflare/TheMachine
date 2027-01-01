@@ -72,14 +72,23 @@ const relLine=n=>{const gap=n.quiet?'Gone quiet':n.usual_gap_days?talkEvery(n.us
 const personContacts=n=>({phones:n.phones||(n.ids||[]).filter(i=>/^\+\d/.test(i)).map(value=>({value,by:'messages'})),emails:n.emails||(n.ids||[]).filter(i=>i.includes('@')).map(value=>({value,by:'messages'}))});
 // An address or website breaks after its @ or before a dot, not inside a word
 const breakable=t=>html`${(String(t).match(/@|[^@.]+|\.[^@.]*/g)||[]).map((x,i,all)=>i&&(x[0]==='.'||all[i-1]==='@')?html`<wbr>${x}`:x)}`;
-const kv=(k,v,acts='',cls='')=>html`<div class="kv${cls?' '+cls:''}"><span class="k">${k}</span><span class="v">${v}</span>${acts?html`<span class="acts">${acts}</span>`:''}</div>`;
+const kv=(k,v,acts='',cls='',hidden=false)=>html`<div class="kv${cls?' '+cls:''}"${hidden?html` hidden`:''}><span class="k">${k}</span><span class="v">${v}</span>${acts?html`<span class="acts">${acts}</span>`:''}</div>`;
 const copyBtn=(t,what)=>html`<button type="button" class="ghost" data-copy-command="${t}" aria-label="Copy ${what}">Copy</button>`;
 // Hide opaque IDs in Edit too; the existing defaultValue check keeps an untouched field, and clearing it still works.
 const linkedinFieldValue=u=>{const p=linkedinPath(u);return p!=null&&!/^company\//i.test(p)&&!linkedinHandle(u)?linkedinLabel(u):u};
 const liShort=u=>u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'');
 const PLACE_OF={home:'Home',work:'Work',mobile:'Mobile'};
+// Every number of theirs, for the page and for Edit: the messages' and the owner's first, then those only a source has, the newest first
+const personPhones=n=>[...personContacts(n).phones,...(n.details?.phones||[])].map(x=>({...x,place:PLACE_OF[x.place||n.details?.places?.[x.value]]}));
+// Three of them, and the rest behind Show all
+const PHONES_SHOWN=3;let phonesAll='';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-phones-all]');if(!b)return;phonesAll=b.dataset.phonesAll;const more=[...b.closest('.person-contact').querySelectorAll('.kv[hidden]')];
+ for(const row of more)row.hidden=false;b.closest('.kv').remove();more[0]?.querySelector('a').focus()});
+function telRows(n){const all=personPhones(n),few=all.length>PHONES_SHOWN&&phonesAll!==n.id;
+ return [...all.map((x,i)=>kv(known(n,'phone','Phone',x.value),html`<a href="tel:${x.value.replace(/[^\d+]/g,'')}">${phoneShown(x.value)}</a>${x.place?html` <small class="muted">${t(x.place)}</small>`:''}`,copyBtn(x.value,'phone number'),'',few&&i>=PHONES_SHOWN)),
+  ...(few?[kv('',html`<span class="sub"><button type="button" class="link" data-phones-all="${n.id}">${t('Show all')}</button></span>`)]:[])]}
 function personContact(n){const c=personContacts(n),p=n.profile||{};
- const d=n.details||{},label=(k,x)=>known(n,'phone',k,x);const rows=[...[...c.phones,...(d.phones||[])].map(x=>kv(label('Phone',x.value),html`<a href="tel:${x.value.replace(/[^\d+]/g,'')}">${phoneShown(x.value)}</a>${PLACE_OF[x.place||d.places?.[x.value]]?html` <small class="muted">${t(PLACE_OF[x.place||d.places[x.value]])}</small>`:''}`,copyBtn(x.value,'phone number'))),
+ const d=n.details||{};const rows=[...telRows(n),
   ...c.emails.map(x=>kv(known(n,'email','Email',x.value),html`<a href="mailto:${x.value}">${breakable(x.value)}</a>${bounceNote(x.bounced_at)}`,copyBtn(x.value,'email address')))];
  const liLink=linkedinPath(p.linkedin_url)!=null,liSince=/^\d{4}-\d\d-\d\d$/.test(p.linkedin_since||'')?t('Connected since {}',localeDate(new Date(p.linkedin_since+'T12:00'),DL,{month:'short',year:'numeric'})):'';  /* machine/people/linkedin_connections.py */
  if(liLink||liSince)rows.push(kv(liLink?known(n,'linkedin_url','LinkedIn'):'LinkedIn',html`${liLink?linkedinLink(p.linkedin_url,undefined,' ↗'):''}${liLink&&liSince?html`<br>`:''}${liSince?html`<small class="muted">${liSince}</small>`:''}`));
@@ -98,36 +107,8 @@ function bdayAge(b){if(!b.year)return null;const now=new Date(),age=now.getFullY
 const bdayFrom=s=>BDAY_FROM[s]?t(BDAY_FROM[s]):t('From {}',cap(String(s||'')));
 function bdayRow(n){const b=n.birthday,age=bdayAge(b),two=b.either;return kv(t('Birthday'),two?html`<span class="bday">${two.map((x,i)=>html`${i?html` ${t('or')} `:''}<button type="button" class="link" data-pick="birthday" data-pick-node="${n.id}" data-pick-value="${x.value}" title="${t('Use this one')}">${bdayDate(x)}</button> (${knownFrom(x.source)})`)}</span>`
  :html`<span class="bday">${known(n,'birthday',bdayDate(b))}${age!=null?html` · <span class="bday-age">${t('age {}',age)}</span>`:''}</span>${n.details?.on?'':html`<span class="sub">${bdayFrom(b.source)}</span>`}`,html`<button type="button" class="ghost" data-bday-edit="${n.id}" data-bday="${b.value}">${t('Edit')}</button>`,'bday-row')}
-const bdayDayFirst=()=>{try{const p=new Intl.DateTimeFormat(DL,{day:'numeric',month:'long'}).formatToParts(new Date(2000,11,9));return p.findIndex(x=>x.type==='day')<p.findIndex(x=>x.type==='month')}catch{return true}};
-function bdayEditor(node,value){const m=/^(\d{4}|-)-(\d\d)-(\d\d)$/.exec(value||''),month=m?+m[2]:0,day=m?+m[3]:'',year=m&&m[1]!=='-'?m[1]:'';
- const d=html`<input name="day" inputmode="numeric" maxlength="2" value="${day}" placeholder="${t('Day')}" aria-label="${t('Day')}" autocomplete="off">`,
-  mo=html`<select name="month" aria-label="${t('Month')}"><option value=""${month?'':html` selected`}>${t('Month')}</option>${Array.from({length:12},(_,i)=>html`<option value="${i+1}"${month===i+1?html` selected`:''}>${localeDate(new Date(2000,i,1,12),DL,{month:'long'})}</option>`)}</select>`;
- return html`<span class="bday-edit" data-bday-node="${node}"><span class="bday-fields">${bdayDayFirst()?html`${d}${mo}`:html`${mo}${d}`}<input name="year" inputmode="numeric" maxlength="4" value="${year}" placeholder="${t('Year (optional)')}" aria-label="${t('Year (optional)')}" autocomplete="off"></span><small class="field-error" role="alert"></small><span class="bday-btns"><button type="button" class="primary" data-bday-save>${t('Save')}</button><button type="button" class="ghost" data-bday-cancel>${t('Cancel')}</button>${m?html`<button type="button" class="ghost" data-bday-remove>${t('Remove')}</button>`:''}</span></span>`}
-function bdayOpen(node,value){const view=$('#people-view .person-view');if(!view)return;let row=view.querySelector('.bday-row');
- if(!row){let sec=view.querySelector('.person-contact');if(!sec){sec=htmlNodes(html`<section class="detail-section person-contact"><h4>${t('Contact')}</h4></section>`).firstElementChild;const at=view.querySelector('.person-about');at?at.before(sec):view.append(sec)}
-  row=htmlNodes(kv(t('Birthday'),'','','bday-row')).firstElementChild;const also=[...sec.querySelectorAll('.kv')].find(k=>k.querySelector('.k')?.textContent===t('Also on'));also?also.before(row):sec.append(row)}
- for(const b of view.querySelectorAll('[data-bday-add]'))b.hidden=true;row.was??=row.cloneNode(true);row.querySelector('.acts')?.remove();setHTML(row.querySelector('.v'),bdayEditor(node,value));row.classList.add('editing');(row.querySelector('select[name=month]').value?row.querySelector('input[name=day]'):row.querySelector('select,input')).focus()}
-function bdayCheck(w){const v=k=>String(w.querySelector(`[name=${k}]`).value||'').trim(),month=+v('month'),day=+v('day'),year=v('year');
- if(!month||!/^\d{1,2}$/.test(v('day')))return[t('Pick a month and a day'),month?'day':'month'];
- if(year&&!/^\d{4}$/.test(year))return[t('Year: four digits, like 1990'),'year'];
- if(new Date(+year||2000,month-1,day).getDate()!==day)return[t('That day isn’t in that month'),'day'];
- if(year&&(+year<1900||+year>new Date().getFullYear()))return[t('Year: not in the future, from 1900'),'year'];
- return[null,{month,day,year}]}
-// Cancel or Esc: the row as it was at once, also offline; one opened by Add birthday goes with the page's next drawing
-function bdayBack(w){const row=w.closest('.bday-row'),was=row.was;was.querySelector('.acts')?row.replaceWith(was):row.remove();for(const b of document.querySelectorAll('#people-view [data-bday-add]'))b.hidden=false;(was.querySelector('[data-bday-edit]')||$('#people-view [data-bday-add]'))?.focus();people(graphNode,true)}
-async function bdaySave(w,remove){if(w.dataset.busy)return;const say=m=>{w.querySelector('.field-error').textContent=m||''};let args={remove:true};
- if(!remove){const [err,got]=bdayCheck(w);if(err){say(err);const i=w.querySelector(`[name=${got}]`);i.setAttribute('aria-invalid','true');i.focus();return}args=got}
- w.dataset.busy='1';w.querySelectorAll('button,input,select').forEach(x=>x.disabled=true);
- try{await graphPost('graph_birthday',{node_id:w.dataset.bdayNode,...args});toast(remove?t('Removed.'):t('Saved.'));await people(graphNode,true)}
- catch(x){errCaught(x);delete w.dataset.busy;w.querySelectorAll('button,input,select').forEach(x=>x.disabled=false);say(x.message)}}
-document.addEventListener('click',e=>{const open=e.target.closest('[data-bday-edit],[data-bday-add]');if(open){e.preventDefault();return bdayOpen(open.dataset.bdayEdit||open.dataset.bdayAdd,open.dataset.bday||'')}
- const w=e.target.closest('.bday-edit');if(!w)return;
- if(e.target.closest('[data-bday-save]'))return bdaySave(w,false);
- if(e.target.closest('[data-bday-remove]'))return bdaySave(w,true);
- if(e.target.closest('[data-bday-cancel]'))bdayBack(w)});
-document.addEventListener('input',e=>{const w=e.target.closest?.('.bday-edit');if(w){w.querySelector('.field-error').textContent='';w.querySelectorAll('[aria-invalid]').forEach(i=>i.removeAttribute('aria-invalid'))}});
-document.addEventListener('keydown',e=>{const w=e.target.closest?.('.bday-edit');if(!w||e.isComposing)return;
- if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();bdaySave(w,false)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();bdayBack(w)}},true);
+// Its editor: graph-birthday-edit.js, on the first press
+document.addEventListener('click',e=>{const open=e.target.closest('[data-bday-edit],[data-bday-add]');if(open){e.preventDefault();lazyRun('bdayedit',()=>bdayOpen(open.dataset.bdayEdit||open.dataset.bdayAdd,open.dataset.bday||''))}});
 function personAbout(n){const rows=[],f=n.fleet,work=f?.in?.find(x=>x.kind==='work');
  rows.push(roleKv(n));
  if(n.side)rows.push(kv('Type',n.side==='work'?'Work contact':'Personal contact'));
@@ -158,22 +139,22 @@ const personActions=html`<span class="org-actions"><button class="ghost" data-or
 // The edit form groups fields as the page does. Only what the owner changed is sent.
 const PERSON_LIMITS={name:100,title:120,org:100,location:120,linkedin_url:200,role:60,notes:4000};
 const pfField=(k,label,value,{hint='',sources='',placeholder='',type='text'}={})=>html`<label class="pf-field"><span>${label}</span><input name="${k}" type="${type}" value="${value||''}"${placeholder?html` placeholder="${placeholder}"`:''} aria-describedby="pe-err-${k}" autocomplete="off">${hint?html`<small class="muted">${hint}</small>`:''}<small class="field-error" id="pe-err-${k}"></small></label>${sources?html`<div class="pf-from">${sources}</div>`:''}`;
-const pfItem=(kind,v)=>html`<div class="pf-item"><input name="${kind}" type="${kind==='phones'?'tel':'email'}" value="${v}" aria-label="${kind==='phones'?'Phone':'Email'}"${kind==='phones'?html` inputmode="tel"`:''} autocomplete="off"><button type="button" class="ghost" data-pf-remove aria-label="Remove">✕</button></div>`;
-const pfList=(kind,label,items)=>html`<div class="pf-field pf-list-field"><span>${label}</span><div class="pf-list" data-kind="${kind}" data-was="${items.join('\n')}">${items.map(v=>pfItem(kind,v))}</div><button type="button" class="ghost pf-add" data-pf-add="${kind}">+ ${kind==='phones'?t('Add phone'):t('Add email')}</button><small class="field-error" id="pe-err-${kind}"></small></div>`;
+const pfItem=(kind,v,from='')=>html`<div class="pf-item"><input name="${kind}" type="${kind==='phones'?'tel':'email'}" value="${v}" aria-label="${kind==='phones'?'Phone':'Email'}"${kind==='phones'?html` inputmode="tel"`:''} autocomplete="off">${from?html`<small class="muted">${from}</small>`:''}<button type="button" class="ghost" data-pf-remove aria-label="Remove">✕</button></div>`;
+const pfList=(kind,label,items)=>html`<div class="pf-field pf-list-field"><span>${label}</span><div class="pf-list" data-kind="${kind}" data-was="${items.map(x=>x.value).join('\n')}">${items.map(x=>pfItem(kind,x.value,x.from))}</div><button type="button" class="ghost pf-add" data-pf-add="${kind}">+ ${kind==='phones'?t('Add phone'):t('Add email')}</button><small class="field-error" id="pe-err-${kind}"></small></div>`;
 function personForm(n){const hidden=k=>n.details?.hidden?.includes(k)?html`<button type="button" class="known" data-known="${k}" data-known-node="${n.id}" aria-expanded="false">${t('All sources')}</button>`:'',p=n.profile||{},c=personContacts(n),said=orgSaid(n),side=n.side||'';
  return html`<form class="org-form pf-form person-form" id="org-form" data-node-id="${n.id}" novalidate hidden>
  <fieldset><legend>Profile</legend>${pfField('name','Name',n.name,{placeholder:'Leave empty to use the name from their messages'})}${pfField('title','Job title',p.title,{sources:hidden('title')})}${pfField('org','Organization',n.org_name||'',{hint:said?cap(said.replace(/<[^>]+>/g,''))+(n.org_by==='review'&&n.org_quote?`: “${n.org_quote}”`:''):'',sources:hidden('company'),placeholder:'Where do they work? e.g. Acme'})}${pfField('location','Location',p.location||personPlace(n),{sources:hidden('location'),placeholder:'e.g. Ghent, Belgium'})}${pfField('linkedin_url','LinkedIn',linkedinFieldValue(p.linkedin_url),{placeholder:'linkedin.com/in/…',type:'url'})}</fieldset>
- <fieldset><legend>Contact</legend>${pfList('phones','Phone',c.phones.map(x=>x.value))}${pfList('emails','Email',c.emails.map(x=>x.value))}</fieldset>
+ <fieldset><legend>Contact</legend>${pfList('phones','Phone',personPhones(n).map(x=>({value:x.value,from:[knownFrom(x.by),x.place&&t(x.place)].filter(Boolean).join(' · ')})))}${pfList('emails','Email',c.emails)}</fieldset>
  <fieldset><legend>With you</legend>${pfField('role','What they are to you',n.role||'',{placeholder:'e.g. accountant, sister, investor'})}<div class="pf-field"><span id="pf-side-l">Type</span><div class="pf-seg" role="radiogroup" aria-labelledby="pf-side-l" data-was="${side}">${[['work','Work'],['personal','Personal']].map(([v,t])=>html`<label><input type="radio" name="side" value="${v}"${side===v?html` checked`:''}><span class="sg">${t}</span></label>`)}</div><small class="field-error" id="pe-err-side"></small></div><label class="pf-field"><span>Notes</span><textarea name="notes" rows="4" aria-describedby="pe-err-notes">${n.notes||''}</textarea><small class="field-error" id="pe-err-notes"></small></label></fieldset>
  <p class="graph-sub muted pf-note">${n.details?.on?t('Your edits stay, also when their details are looked up again. A value you take away doesn’t come back.'):'Your edits stay, also when their details are looked up again. Empty a field to use the looked-up value again.'}</p></form>`}
 const pfValues=(f,kind)=>[...f.querySelectorAll(`.pf-list[data-kind="${kind}"] input`)].map(i=>i.value.trim()).filter(Boolean);
-// What the owner changed, as the server takes it: {field: value}. Lists are sent whole, as they are now.
+// What the owner changed, as the server takes it: {field: value}; of the phones and emails, what was added and taken away.
 function personChanged(f){const out=Object.create(null);  // only the fixed field names below; no prototype to write through
  for(const k of Object.keys(PERSON_LIMITS)){const el=f.elements[k];if(el&&el.value.trim()!==el.defaultValue.trim())out[k]=el.value.trim()}
- for(const kind of ['phones','emails']){const now=pfValues(f,kind),was=f.querySelector(`.pf-list[data-kind="${kind}"]`).dataset.was.split('\n').filter(Boolean);if(now.join('\n')!==was.join('\n'))out[kind]=now}
+ for(const kind of ['phones','emails']){const now=pfValues(f,kind),was=f.querySelector(`.pf-list[data-kind="${kind}"]`).dataset.was.split('\n').filter(Boolean),add=now.filter(v=>!was.includes(v)),remove=was.filter(v=>!now.includes(v));if(add.length||remove.length)out[kind]={add,remove}}
  const side=f.querySelector('input[name=side]:checked')?.value||'',seg=f.querySelector('.pf-seg');if(side!==seg.dataset.was)out.side=side;return out}
 const PHONE_RE=/^\+?[\d\s().-]{6,40}$/,EMAIL_RE=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const personCheck=ch=>Object.entries(ch).flatMap(([k,v])=>k==='phones'?v.filter(x=>!PHONE_RE.test(x)).slice(0,1).map(x=>[k,`${x} is not a phone number`]):k==='emails'?v.filter(x=>!EMAIL_RE.test(x)).slice(0,1).map(x=>[k,`${x} is not an email address`]):PERSON_LIMITS[k]&&v.length>PERSON_LIMITS[k]?[[k,`Up to ${PERSON_LIMITS[k]} characters (now ${v.length})`]]:[]);
+const personCheck=ch=>Object.entries(ch).flatMap(([k,v])=>k==='phones'?v.add.filter(x=>!PHONE_RE.test(x)).slice(0,1).map(x=>[k,`${x} is not a phone number`]):k==='emails'?v.add.filter(x=>!EMAIL_RE.test(x)).slice(0,1).map(x=>[k,`${x} is not an email address`]):PERSON_LIMITS[k]&&v.length>PERSON_LIMITS[k]?[[k,`Up to ${PERSON_LIMITS[k]} characters (now ${v.length})`]]:[]);
 function personErrors(f,errs){for(const el of f.querySelectorAll('.field-error')){const k=el.id.slice(7),m=errs.find(([x])=>x===k);el.textContent=m?m[1]:'';
   for(const i of f.querySelectorAll(k==='phones'||k==='emails'?`.pf-list[data-kind="${k}"] input`:`[name="${k}"]`))m?i.setAttribute('aria-invalid','true'):i.removeAttribute('aria-invalid')}
  const first=errs.length&&f.querySelector(`[name="${errs[0][0]}"][aria-invalid]`);if(first){first.focus({preventScroll:true});first.scrollIntoView({block:'center'})}}

@@ -64,7 +64,7 @@ try{
   await context.close();
  }
  // Another browser, where The Machine's app is to be had: the app first, at this same step; the address behind a link
- stores={phone_app_store:{ios:'https://apps.example/ios',android:'https://apps.example/android'},desktop_app:{on:'linux',get:'https://apps.example/desktop'}};
+ stores={phone_app_store:{ios:'https://apps.example/ios',android:'https://apps.example/android',phones:1},desktop_app:{on:'linux',get:'https://apps.example/desktop'}};
  for(const [width,height,tag] of [[1440,900,'desktop'],[320,700,'small']])for(const colorScheme of ['light','dark']){
   own={...OUT};posts.length=0;const small=width<600,context=await browser.newContext({viewport:{width,height},isMobile:small,hasTouch:small,locale:'en-US',colorScheme});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='machine.example'?route.continue():route.abort());
@@ -171,6 +171,11 @@ try{
   await flip.click();await page.waitForFunction(()=>state.chatgpt_own.background);assert.deepEqual(posts.at(-1),{do:'background',on:true});
   own={...own,limited:true};await read();await box.getByText('Usage limit reached').waitFor();await shot('limit');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#chatgpt-own').getBoundingClientRect().right<=innerWidth));
+  // What goes on without it, per Machine
+  for(const [without,backup,says] of [['none',false,'Your Machine stops working until you choose an AI again.'],['openclaw',false,'Your Machine keeps working, with answers a little slower.'],['other',false,'Your Machine keeps working with the AI it uses now.'],
+   ['included',false,'Included AI keeps doing the work.'],['included',true,'Included AI keeps doing the work, but ChatGPT no longer takes over when it’s used up.']]){
+   own={...own,without,backup};await read();let asked='';page.once('dialog',d=>{asked=d.message();d.dismiss()});await button('Sign out').click();assert.equal(asked,'Sign out of ChatGPT here? '+says)}
+  own={...own,without:'openclaw',backup:false};await read();
   page.once('dialog',d=>d.accept());await button('Sign out').click();await button('Continue with ChatGPT').waitFor();assert.deepEqual(posts.at(-1),{do:'sign_out'});
   assert.equal(await flip.count(),0);
   own={...IN,plan:false};await read();await button('Continue with ChatGPT').waitFor();await button('Sign out').waitFor();await shot('no-plan');

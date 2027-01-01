@@ -30,14 +30,15 @@ function aiSourceDraw(){const d=upkeepCloud(),a=aiSourceOf(),panel=$('#model-pan
   // ChatGPT or Claude again: in the app's own sheet (shell-ai-signin.js); another AI's sign-in is on the account's page
   again=(name,label,cls)=>/^(ChatGPT|Claude)$/.test(name)?html`<button class="${cls}" data-ai-sheet="${name.toLowerCase()}">${label}</button>`:hop(label,cls);
  // Your own with none connected: nothing switches until one is, and the way to connect it is right there
- const none=!inc&&!a.own&&!full;
+ // (signed out of ChatGPT here a moment ago: the account hears that a little later)
+ const none=!inc&&!full&&(!a.own||!on&&!!state.chatgpt_own&&!state.chatgpt_own.signed_in&&state.chatgpt_own.without==='none');
  // why it didn't finish, from the account's `why` (the probe's word, or not_listed); none from an older account
  const why=w=>({timeout:t('Your AI didn’t answer in time.'),rate_limit:t('Your AI is at its usage limit.'),billing:t('Your AI is at its usage limit.'),auth:t('Your sign-in didn’t work.')}[w]||'');
  // No answer from ChatGPT while the sign-in they had here is gone: that is why
  const cg=state.chatgpt_own;if(/^openai\/.*no_answer/.test(a.error)&&cg?.background_at&&!cg.signed_in)a.why='auth';
  // Their own plan at its limit: the sign-in works, so Included AI until the reset is the one button. Standing in: until when
  const mine=!inc&&!on&&a.own&&!moving&&!a.error,own=aiOwn(),p=state.model_pause,test=mine&&a.signed_in&&state.ai_test?.at===a.signed_in.at?state.ai_test:null,going=['starting','testing'].includes(test?.state),bad=test?.state==='failed',ended=mine&&!going&&(own.ended||bad&&test.why==='auth'),stands=mine&&!ended&&!going&&(p?.included||a.standin),limit=mine&&!ended&&!stands&&!going&&!bad&&(p?.standin||test?.state==='limit'),when=pauseWhen(p?.until);aiSrc.said=!!(stands||limit||full&&!(o?.state==='on'&&p));
- const said=none?t('Nothing of your own is connected yet. Included AI keeps working until you connect one.'):moving?(inc?t('Switching to Included AI…'):t('Switching to your own AI…')):a.error&&on&&!inc&&!full?t('Included AI is still doing the work.')
+ const said=none?on?t('Nothing of your own is connected yet. Included AI keeps working until you connect one.'):t('No AI is connected. Nothing gets checked until you choose one.'):moving?(inc?t('Switching to Included AI…'):t('Switching to your own AI…')):a.error&&on&&!inc&&!full?t('Included AI is still doing the work.')
   :going?test.state==='starting'?t('Signed in. Starting up, about a minute…'):t('Signed in. Asking your AI a short question…')
   :ended?bad?t('Your sign-in didn’t work.'):own.name?t('Your {} sign-in ended.',own.name):t('Your AI’s sign-in ended.')
   :stands?p?.included?when?t('Included AI is doing the work until {}. Then your own AI takes over again.',when):t('Included AI is doing the work until your limit resets.'):t('Setting up Included AI…')

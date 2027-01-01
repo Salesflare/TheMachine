@@ -6,10 +6,17 @@ import org.json.JSONObject
 sealed class TalkLine {
     abstract val key: String
 
+    /** From before this Talk: the end of Chat, which the Machine's page sends under "e" and the line's number. */
+    val earlier: Boolean get() = EARLIER.matches(key)
+
     data class Said(override val key: String, val mine: Boolean, val text: String, val typed: Boolean = false, val at: Int = 0) : TalkLine()
 
     /** [did]: done, snooze, added, read… (TalkChat has the words); [detail]: a to-do's title, a name or the page's own words. */
     data class Did(override val key: String, val did: String, val detail: String = "", val until: String = "") : TalkLine()
+
+    private companion object {
+        val EARLIER = Regex("e-?\\d+")
+    }
 }
 
 /**
@@ -19,7 +26,9 @@ sealed class TalkLine {
 data class TalkWords(val lines: List<TalkLine> = emptyList(), val doing: String = "") {
     /** The phone's next lines: a known key takes its line's place (a sentence that grows), one without text goes away. */
     fun with(next: List<TalkLine>, doing: String): TalkWords {
-        val out = lines.toMutableList()
+        // The next Talk on an open screen: the last one's words are among what comes now, so they don't stand there twice
+        val newest = next.lastOrNull { it.earlier }
+        val out = if (newest == null || lines.any { it.key == newest.key }) lines.toMutableList() else mutableListOf()
         for (new in next) {
             val at = out.indexOfFirst { it.key == new.key }
             val had = (if (at >= 0) out[at] else null) as? TalkLine.Said
@@ -30,7 +39,7 @@ data class TalkWords(val lines: List<TalkLine> = emptyList(), val doing: String 
                 gone && at >= 0 -> out.removeAt(at)
                 gone -> Unit
                 at >= 0 -> out[at] = line
-                else -> out.add(line)
+                else -> if (line.earlier) out.add(out.indexOfLast { it.earlier } + 1, line) else out.add(line)
             }
         }
         return TalkWords(out.takeLast(KEEP), doing)

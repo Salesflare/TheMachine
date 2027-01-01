@@ -2,7 +2,7 @@
 that bring people in). Read only: sites.list and searchanalytics.query of the Search Console API
 (https://developers.google.com/webmaster-tools/v1/api_reference_index).
 
-On a Machine with a Google app of its own it reads through gog, which refuses a changing request itself (--readonly). The
+On a self-hosted Machine that isn't linked to an account it reads through gog with the owner's own Google app, which refuses a changing request itself (--readonly). The
 sign-in (machine/sources/search_console_setup.py) is one of two:
 - the Google sign-in this address has in gog already, when that one holds Search Console;
 - else one of its own ("own_signin"), which asks Google for Search Console alone, read only. It lives in a gog folder of its
@@ -12,8 +12,8 @@ sign-in (machine/sources/search_console_setup.py) is one of two:
      "email": "sam@acme.example", "client": "default", "own_signin": true, "sites": ["sc-domain:acme.example"],
      "poll_seconds": 43200}
 
-Elsewhere (a hosted Machine, or a paired one without a Google app of its own) it is Sign in with Google through the control
-plane, for Search Console alone: transport "broker", the provider search_console (machine/sources/google_api.py). It comes in
+Elsewhere (a hosted Machine, or one linked to an account) it is Sign in with Google through the control plane, which comes
+back by itself. An account signed in with the own app stays so until it is signed in again. The control plane's is for Search Console alone: transport "broker", the provider search_console (machine/sources/google_api.py). It comes in
 without `sites`: with one site there is nothing to choose, else the dashboard asks right after (search_console_site_required).
 
 What comes in, per site the owner follows:
