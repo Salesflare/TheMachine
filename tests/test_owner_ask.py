@@ -154,6 +154,16 @@ class OwnerAsk(unittest.TestCase):
                 self.assertEqual(self.ask('slack', 'and when?', before=['Where is Ruben? (you answered: Lisbon)'])['answer'], 'Thursday.')
         self.assertTrue(self.stopped.wait(5))  # the head start had it: the second stops
 
+    def test_the_opening_is_the_same_for_every_question_and_holds_nothing_of_it(self):
+        made = []
+        for text, more in (('Is zebra one ready?', {}), ('zebra two', {'before': ['zebra three'], 'given': ['zebra four'], 'here': ['zebra five'], 'refers': 'zebra six', 'rounds': [([], ['zebra seven'])]})):
+            plain, apart = (owner_tools.prompt({**self.app.config, owner_tools.FIXED_FIRST: on}, 'chat', text, {'ask'}, [owner_tools.ASK], **more) for on in (False, True))
+            self.assertEqual((plain, getattr(plain, 'fixed', 0)), (apart, 0))
+            made.append(apart[:apart.fixed])
+        self.assertEqual(made[0], made[1])
+        self.assertNotIn('zebra', made[0])
+        self.assertIn(owner_tools.ASK['description'], made[0])
+
     def test_the_first_look_up_with_an_answer_is_the_one_used(self):
         self.first = '{"calls": [{"tool": "ask", "args": {"question": "When does Ruben take the train?"}}]}'
         good, nothing = {'answer': 'Thursday.', 'sources': [{'type': 'message', 'id': '1'}]}, {'answer': 'Nothing.', 'sources': []}

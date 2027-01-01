@@ -26,9 +26,10 @@ import threading
 import time
 
 import i18n
-from machine import ai_access, file_look
+from machine import ai_access, feature_flags, file_look
 from machine.dashboard_link import dashboard_link
 from machine.learning import ai_learnings
+from machine.models import direct as model_direct
 from machine import locale_prefs, model_reply, notify, timing, turn_steps
 from machine.prompts import character
 import timeutil
@@ -51,6 +52,7 @@ EXCLUDED = {
 SURFACES = {'chat': 'Chat', 'voice': 'a call', 'slack': 'Slack', 'telegram': 'Telegram', 'siri': 'Siri', 'android': 'the Android assistant'}
 ONLY_THEIRS = ('chat', 'voice', 'telegram', 'siri', 'android')  # nobody else reads an answer there; Slack's come in channels too (its private chat says so itself: alone)
 ROUNDS = 4          # model turns per question, at most
+FIXED_FIRST = 'chat_fixed_first'  # flag: the prompt's own rules and tools go apart, so the next question reuses them (model_direct.Opening)
 CALLS = 4           # tool calls one round may ask for, run at once
 CALL_CHARS = 14000  # of one call's result, as the next round reads it
 ROUND_CHARS = 24000  # of all of one round's results
@@ -341,7 +343,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
     tz = timeutil.local_tz()
     now, zone = timeutil.clock(tz), getattr(tz, 'key', None) or str(tz)
     marks = {'slack': 'Slack markdown (*bold*, - lists, [text](link), no tables or headings)', **dict.fromkeys(('chat', 'telegram'), 'Markdown (**bold**, - lists, [text](link), no tables)')}.get(surface)
-    lines = [
+    fixed = [
         f"You are The Machine, the owner's assistant, and they are asking you on {SURFACES[surface]}.",
         guidance(names),
         '',
@@ -367,6 +369,8 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
             'Who waits for their answer: the to-dos that are to reply to, answer or confirm something to someone, and no others. ' + 'What waits on others or is older only when they ask for it. Any other long list: how many there are, and the first five.',
         'Their message is their go-ahead: when it is clear what they mean, also from what was said before, change it with the tools at once and say that it is done. '
         'Marking a to-do done needs no second yes here, as they can undo it; any other confirmation a tool asks for stays. Ask back when more than one thing could be meant.',
+    ]
+    lines = [
         f'Answer in the language of their message. Now is {now:%A} {now:%Y-%m-%d %H:%M} in the owner\'s time zone ({zone}); last night is yesterday evening to this morning, and a tool\'s "before" day is left out itself; '
         f'their app language is {locale_prefs.language_of(config)}.',
         *(['', *first[1], 'Your first reply also has these keys: ' + first[0] + '.'] if first and not rounds else []),
@@ -385,7 +389,8 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         lines += ['', NOW]
     if last:
         lines += ['', 'No more tool calls: reply with your answer now, from what you have.']
-    return '\n'.join(lines)
+    opening, rest = '\n'.join(fixed) + '\n', '\n'.join(lines)
+    return model_direct.Opening.of(opening, rest) if feature_flags.on(config, FIXED_FIRST) else opening + rest
 
 
 def beginning(text, room):
