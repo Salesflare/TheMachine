@@ -115,7 +115,7 @@ class LearnOlderApp:
             if not rows:
                 return None
             found = history_notes.run(self.store, accounts, sorted({r['account_id'] for r in rows}), self.owner_emails(), today := f'{clock(local_tz()):%B %d, %Y}', ask,
-                                      done=done, older=rows, private=self.private_reader(today, chats))
+                                      done=done, older=rows, private=self.private_reader(today, chats, older=True))
         except Held:
             LOG.info('learn older: held mid-pass, goes on at a later step')
             return None
