@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 from machine import kinds, mail_senders, message_seal, todo_areas, todo_states
 from machine.knowledge import event_notes, trip_notes
 from machine.meetings import calendar_busy
+from machine.meetings.calendar_clashes import firm
 from machine.routines import opportunities
 from machine.routines.consequences import SMALL, matter, meta, utc
 from machine.sources.calendar import calendar_owned, event_guests
@@ -40,6 +41,7 @@ WAIT = dt.timedelta(hours=3)
 NEAR = dt.timedelta(hours=12)        # a pick-up this close to an arrival is for it
 HOME = {'flight': dt.timedelta(hours=2)}  # to be there before it leaves; any other ride half an hour
 TIMES = re.compile(r'(?<![\d:.])([01]?\d|2[0-3])[:.hH]([0-5]\d)(?![\d:.]\d)')
+LOOSE = 6                            # private messages that only name the day of an appointment, at most: somebody who would babysit says nothing of why
 AROUND = dt.timedelta(days=3)        # of a promise or a to-do to the old date
 MESSAGES = kinds.of(family=kinds.MAIL) + kinds.of(family=kinds.CHAT)
 STARTS = {'booking': 0, 'event': 1, 'promise': 2, 'todo': 3, 'told': 4}
@@ -133,7 +135,7 @@ class Affected:
     # --- the rows -----------------------------------------------------------------------------------------------------------
 
     def rows(self, change):
-        found = [*(self.by_booking(change) if change.get('booking') else self.by_event(change) if change['kind'].startswith('event_') else ()),
+        found = [*(self.by_booking(change) if change.get('booking') else self.by_event(change) if 'title' in change else ()),
                  *self.told(change), *self.open(change)]
         if change.get('small'):
             found = self.right_after(change, found)
@@ -297,11 +299,13 @@ class Affected:
     def by_event(self, change):
         m, was, now = self.event(change['event_id']), self.when(change, 'was'), change['now'] and self.when(change, 'now')
         out = []
-        if now and not m.get('all_day'):
+        # Who moved it themselves in their calendar saw what was there. With nobody else on the other one there is nobody to ask: a question at most
+        if now and not m.get('all_day') and not change.get('mine'):
             for event_id, title, start, end, other in self.busy(change['area'], *now):
+                sure = bool(event_guests(other)) and firm(other, lambda m: True)
                 if event_id != change['event_id'] and not (m.get('ical_uid') and m['ical_uid'] == other.get('ical_uid')) and not (start < was[1] and end > was[0]) \
                         and (title.strip().casefold(), start) != (change['title'].strip().casefold(), now[0]):
-                    out.append({'what': 'event', 'why': 'same_time', 'sure': True, 'clash': True, 'id': event_id, 'at': start.isoformat(), 'name': title})
+                    out.append({'what': 'event', 'why': 'same_time', 'sure': sure, 'clash': sure, 'id': event_id, 'at': start.isoformat(), 'name': title})
         guests = {g['email'] for g in change['guests']}
         if not now:  # what was only there for it: with the same people or about the same thing, that day or the one before
             for event_id, title, start, _, other in self.busy(change['area'], was[0] - dt.timedelta(days=1), was[1] + dt.timedelta(hours=12)):
@@ -316,15 +320,20 @@ class Affected:
             if now and b['type'] in trip_notes.RIDES and 'T' in b['start'] and start < now[1] and end > now[0] and not (start < was[1] and end > was[0]):
                 why, sure = 'same_time', True
             elif there and b['type'] in trip_notes.RIDES and was[0] - dt.timedelta(days=1) <= end <= was[0] and not (now and end <= now[0] <= end + dt.timedelta(days=1)):
-                why, sure = 'for_it', True  # it took them there
+                why, sure = 'for_it', bool(now)  # it took them there; without a new day it may still be wanted
             elif there and b['type'] in trip_notes.STAYS and start.date() <= was[0].date() <= end.date() and not (now and start.date() <= now[0].date() <= end.date()):
-                why, sure = 'for_it', True
+                why, sure = 'for_it', bool(now) and not self.busy_there(change, b, start, end)
             elif b['type'] == 'event' and b['start'][:10] == was[0].date().isoformat() and len(opportunities._words(b.get('name')) & opportunities._words(change['title'])) >= 2:
-                why, sure = 'for_it', True
+                why, sure = 'for_it', bool(now)
             else:
                 continue
             out.append(as_row(b, why, sure, why == 'same_time'))
         return out
+
+    def busy_there(self, change, b, start, end):
+        """Whether something else during a stay is in the same town, so the stay isn't only for what changed."""
+        return any(event_id != change['event_id'] and trip_notes.same_place(other.get('location'), b.get('where') or b.get('to'))
+                   for event_id, _, _, _, other in self.busy(change['area'], start, end + dt.timedelta(days=1)))
 
     # --- who was told, and what is open -------------------------------------------------------------------------------------
 
@@ -350,7 +359,10 @@ class Affected:
         if not was:
             return []
         at, day = utc(change['at']), was[0].date()
-        place = change.get('booking')
+        place, event = change.get('booking'), 'title' in change
+        row = self.db.execute('SELECT id,account_id,metadata FROM events WHERE id=?', (change['event_id'],)).fetchone() if change.get('plan') else None
+        there = row and self.conversation(row, meta(row))  # where it was agreed, they know
+        known, people_there = {g['email'] for g in change['guests']}, 0
         days = sorted({day, was[1].date()}) if place and place['type'] in trip_notes.RIDES else [day]  # a night train is there the next day
         since, before = (at - dt.timedelta(days=TOLD_DAYS)).isoformat(), at.isoformat()
         people, projects = self.around(change)
@@ -362,7 +374,7 @@ class Affected:
         now = change['now'] and self.when(change, 'now')
         same_day, last = bool(now) and now[0].date() == day, {}
         late = (was[1] - OUT, now[1] + OUT) if now and place and place['type'] in trip_notes.RIDES and now[1] > was[1] and was[1].hour + was[1].minute else None
-        if late:
+        if late or event:
             named |= {i for d in days for i in self.name_day(d, change['area'])}
         booked = {r[0] for r in self.db.execute('SELECT event_id FROM trip_bookings WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted((near | named) - mine)),))}
         for r in self.db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(:ids)) '
@@ -376,16 +388,25 @@ class Affected:
             if r['id'] not in named and not {('md', d.month, d.day) for d in days} & opportunities.dates_in(text):
                 continue
             waits = late and min((x for d in days if (x := self.says_time(text, d, *late))), default=None)  # somebody counts on the owner while they now travel
-            if not waits and (r['id'] not in near or place and not self.says_place(text, place)):
+            if event:
+                who = mail_senders.header_address(m.get('from'))
+                if there == self.conversation(r, m) or who in known or not (r['id'] in near or self.about_it(text, change, was) or change['area'] == 'personal' and people_there < LOOSE):
+                    continue
+                people_there += r['id'] not in near
+            elif not waits and (r['id'] not in near or place and not self.says_place(text, place)):
                 continue
             clock = any(c in text for x in (was if place else was[:1]) if x.hour or x.minute for c in (f'{x:%H:%M}', f'{x:%H.%M}', f'{x:%Hh%M}'))
             if same_day and not clock and not place:
                 continue  # the day still holds
             off = place and not now and place['type'] in trip_notes.RIDES  # they may still go, another way: nobody hears it is off on a guess
-            last[self.conversation(r, m)] = r, (clock or not same_day) and not off and not change['kind'].startswith('event_'), waits  # an event's guests may know it from the invite
+            last[self.conversation(r, m)] = r, (clock or not same_day) and not off and not event, waits  # an event's guests may know it from the invite
         rows = [{'what': 'told', 'why': 'waits' if waits else 'old_day', 'sure': sure, 'id': r['id'], 'at': r['occurred_at'], **({'when': waits} if waits else {})}
                 for key, (r, sure, waits) in last.items() if not self.newer(key, r, change)]
         return sorted(rows, key=lambda r: r['at'], reverse=True)[:TOLD_MOST]
+
+    def about_it(self, text, change, was):
+        """Whether a message that names the day is about what was planned then: a word of its name, or a time around it."""
+        return bool(opportunities._words(change['title']) & opportunities._words(text)) or bool(self.says_time(text, was[0].date(), was[0] - dt.timedelta(hours=1), was[1] + dt.timedelta(hours=1)))
 
     def says_time(self, text, day, start, end):
         """The first time of that day it gives in this stretch, or None."""
@@ -445,11 +466,12 @@ class Affected:
         for r in self.db.execute("SELECT id,event_id,account_id,due,event_id IN (SELECT value FROM json_each(:mine)) AS same FROM promises WHERE event_id IN (SELECT value FROM json_each(:ids)) "
                                  "AND created_at<:at AND (status IN ('open','carded') OR updated_at>:at) AND (due BETWEEN :low AND :high OR event_id IN (SELECT value FROM json_each(:mine)))", given):
             if r['id'] != change.get('promise') and self.areas.get(r['account_id']) == change['area']:
-                out.append({'what': 'promise', 'why': 'same_message' if r['same'] else 'around', 'sure': bool(r['same']), 'ref': f"promise:{r['id']}", 'at': r['due'] or ''})
+                out.append({'what': 'promise', 'why': 'same_message' if r['same'] else 'around', 'sure': bool(r['same']) and 'title' not in change, 'ref': f"promise:{r['id']}", 'at': r['due'] or ''})
         for r in self.db.execute('SELECT s.id,s.due,s.account_ids,max(j.ref IN (SELECT value FROM json_each(:mine))) AS same FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id '
-                                 'WHERE j.ref IN (SELECT value FROM json_each(:ids)) AND s.created_at<:at AND (s.status IN (SELECT value FROM json_each(:open)) OR EXISTS('
+                                 "WHERE j.ref IN (SELECT value FROM json_each(:ids)) AND NOT EXISTS(SELECT 1 FROM findings f WHERE f.suggestion_id=s.id AND f.maker='consequences') "  # what this made itself
+                                 'AND s.created_at<:at AND (s.status IN (SELECT value FROM json_each(:open)) OR EXISTS('
                                  'SELECT 1 FROM todo_moves m WHERE m.suggestion_id=s.id AND m.at>:at AND m.to_status IN (SELECT value FROM json_each(:closed)))) '
                                  'GROUP BY s.id HAVING same OR s.due BETWEEN :low AND :high', {**given, 'open': json.dumps(todo_states.OPEN), 'closed': json.dumps(todo_states.CLOSED)}):
-            if r['id'] != change.get('todo') and any(self.areas.get(a) == change['area'] for a in json.loads(r['account_ids'] or '[]')):
-                out.append({'what': 'todo', 'why': 'same_message' if r['same'] else 'around', 'sure': bool(r['same']), 'ref': f"todo:{r['id']}", 'at': r['due'] or ''})
+            if r['id'] not in (change.get('todo'), change.get('plan')) and any(self.areas.get(a) == change['area'] for a in json.loads(r['account_ids'] or '[]')):
+                out.append({'what': 'todo', 'why': 'same_message' if r['same'] else 'around', 'sure': bool(r['same']) and 'title' not in change, 'ref': f"todo:{r['id']}", 'at': r['due'] or ''})
         return out

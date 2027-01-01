@@ -54,6 +54,11 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await lines.first().locator('button').nth(1).click();await page.waitForFunction(()=>!document.querySelector('[data-mt-pick]'));
   assert.deepEqual([calls[0][1].to,calls[0][1].pick],['waiting',1]);
+  // In its chat, with one sent and others open: still one main button, the next Send, never Mark done beside it
+  reset();parts[0]={...parts[0],state:'sent',at:NOW.toISOString()};actions[0]={...actions[0],state:{status:'sent',sent_at:NOW.toISOString()}};
+  await page.reload();await lines.first().waitFor();await task.locator('a.card-chat-link').click();
+  const chat=page.locator('#chat-log');await chat.locator('.mt-line').first().waitFor();
+  assert.deepEqual(await chat.locator('button.primary').allTextContents(),['Send']);assert.equal(await chat.locator('.chat-options button').count()>0,true);
   await context.close();
  }
  assert.deepEqual(errors,[]);console.log('matter dashboard ok');

@@ -11,7 +11,7 @@ import next_actions
 from machine import todo_states
 from machine.owner_error import OwnerError
 from machine.prompts.result_check import data as prompt_data
-from machine.store import findings
+from machine.store import findings, outcomes
 from machine.store.machine_cards import close_by_itself
 from timeutil import now
 
@@ -89,7 +89,22 @@ def _steps(action):
 def prepared(db, suggestion_id, made, body, row, job, finished):
     """(the steps, the to-do's text) a preparation leaves (steps below). A to-do with lines keeps its own text: its lines say the rest."""
     made = steps(db, suggestion_id, made, row['next_action'] if row else None, job, finished)
-    return made, row['body'] if row and is_matter(db, suggestion_id) else body
+    if not row or not is_matter(db, suggestion_id):
+        return made, body
+    _answers(db, suggestion_id, _steps(made))
+    return made, row['body']
+
+
+def _asked(steps):
+    """Who these steps ask something."""
+    return list(dict.fromkeys(str(s.get('to_name') or ', '.join(s.get('to') or ()) or s.get('chat_name') or '')[:60] for s in steps if s.get('part') and '?' in str(s.get('body') or '')))
+
+
+def _answers(db, suggestion_id, steps):
+    """A question that goes out isn't the end of it: the to-do is done once they answered (outcomes.py), and comes back when nobody does."""
+    over = {k for k, x in _lines(db, suggestion_id).items() if x['state'] in ('skipped', 'done')}
+    who = [w for w in _asked([s for s in steps if s.get('part') not in over]) if w]
+    outcomes.set_done_when(db, suggestion_id, i18n.t('An answer from {}', ', '.join(who))[:outcomes.MAX] if who else '', 'run')
 
 
 def steps(db, suggestion_id, made, before, job=None, finished=False):
@@ -172,11 +187,15 @@ def open_steps(db, suggestion_id, actions):
 def settle(db, suggestion_id, emptied=False):
     """Closes the to-do when it has lines and none needs anything. emptied: all its lines just went. True when it closed."""
     lines = _lines(db, suggestion_id)
-    row = db.execute('SELECT status,next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     if not (lines or emptied) or not row or row['status'] not in (todo_states.PENDING, todo_states.PREPARED) or any(r['state'] in LEFT for r in lines.values()):
         return False
     if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending','uncertain')", (suggestion_id,)).fetchone():
         return False  # something is still on its way
+    if row['done_when'] and any(r['state'] == 'sent' for r in lines.values()) and not outcomes.result_reached(db, row):
+        if outcomes._outcome(row).get('state') not in ('waiting', 'still_waiting'):  # its last open line was put aside, and somebody still has to answer
+            outcomes.wait_for_result(db, row, '', now())
+        return False
     close_by_itself(db, suggestion_id, i18n.t('Everything this change touched is settled.'), now())
     return True
 
@@ -214,4 +233,7 @@ def answer(app, suggestion_id, part_id, to, pick=None):
         said = {'said': _chosen(db, part_id, pick)} if to == 'waiting' else {}
         if to != 'skipped':
             findings.part_state(db, part_id, to)
+        steps = _steps(db.execute('SELECT next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0])
+        if steps and to != 'waiting':
+            _answers(db, suggestion_id, steps)
         return {'state': to, 'closed': settle(db, suggestion_id), **said}

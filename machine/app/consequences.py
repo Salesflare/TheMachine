@@ -145,14 +145,17 @@ class ConsequencesApp:
         if not lines:
             self._see(change, **kept)
             return 'nothing'
-        quote = next((x.strip()[:300] for x in change['words'].split('\n') if len(x.strip()) >= 12), change['words'].strip()[:300])
+        says = change['event_id'], change['words']
+        if change['kind'] == 'event_canceled':  # it is gone from the calendar, so it rests on what was there for it
+            says = next(((r['id'], r['words']) for r in change['rows'] if r.get('id') and r.get('words')), says)
+        quote = next((x.strip()[:300] for x in says[1].split('\n') if len(x.strip()) >= 12), says[1].strip()[:300])
         clash = {r.get('ref') or f"{r['what']}:{r['id']}" for r in change['rows'] if r.get('clash')}
-        text = {'clash': any(x['sure'] and x['ref'] in clash for x in lines), 'title': title, 'why': lead, 'step': '; '.join(x['step'] for x in lines if x['step'])[:400], 'line': title, 'reason': 'changed', 'known': consequence_look.known(change), 'mine': {'title': title, 'why': lead},
-                'quotes': [{'event_id': change['event_id'], 'quote': quote}]}
+        text = {'clash': any(x['sure'] and x['ref'] in clash for x in lines), 'title': title, 'why': lead, 'step': '; '.join(x['step'] for x in lines if x['step'])[:400], 'line': title, 'reason': 'changed', 'known': consequence_look.known(change, lines), 'mine': {'title': title, 'why': lead},
+                'quotes': [{'event_id': says[0], 'quote': quote}]}
         first = ((change['now'] or change['was'])['start'] or '')[:10] or None
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            made = findings.add(db, FLAG, change['kind'], change['area'], text, self._evidence(db, change, lines), 3, True, matter=change['key'], due=first)
+            made = findings.add(db, FLAG, change['kind'], change['area'], text, list(dict.fromkeys([*self._evidence(db, change, lines), says[0]])), 3, True, matter=change['key'], due=first)
             if made:
                 findings.keep_parts(db, made, self._parts(change, lines))
         if not made:

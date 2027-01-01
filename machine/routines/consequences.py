@@ -3,14 +3,15 @@
 The change itself is a finding of maker `consequences` and what it affects are that finding's parts, both kept by machine/store/findings.py
 (keep_parts, part_state): this module has no table of its own.
 
-`assistant changes` counts, in plain code, what it would have had to say. Only bookings (SPEAK) become a to-do so far: look gives them to
-machine/app/consequences.py.
+`assistant changes` counts, in plain code, what it would have had to say. Bookings, appointments and plans from a chat (SPEAK) become a to-do so
+far: look gives them to machine/app/consequences.py.
 
 What changed (changes) is read from what is kept already, each with what it was before, so nothing has to be noted as it happens and the
 past can be looked at too:
 - a booking that moved or was canceled: the mails about it, one after the other (trip_bookings);
 - an event that moved, was canceled or was declined: its earlier readings, under today's rules (events.readings): one that is excluded,
   kept private or from someone deleted permanently is not looked at, and of a canceled one only the earlier times are;
+- a plan offered for the calendar that the same chat then settled for another time (the offer's `later`, machine/app/plan_later.py);
 - a promise with another date: the value the new one replaced (change_log);
 - a to-do whose plan a newer message overturned: the decision that closed it (Store.plan_changed).
 A fact that no longer holds and a price that went up are not read yet.
@@ -29,14 +30,17 @@ import json
 import re
 import zoneinfo
 
+import next_actions
+from machine import todo_states
 from machine.knowledge import trip_notes
 from machine.meetings import calendar_busy
 from machine.sources.calendar import all_day_span, calendar_owned, event_guests
 from machine.store import event_versions, events
 
 FLAG = 'consequences'
-KINDS = ('booking_moved', 'booking_canceled', 'event_moved', 'event_canceled', 'event_declined', 'promise_moved', 'plan_dropped')
-SPEAK = ('booking_moved', 'booking_canceled')  # what a to-do is made of so far; the others are only counted
+KINDS = ('booking_moved', 'booking_canceled', 'event_moved', 'event_canceled', 'event_declined', 'plan_moved', 'promise_moved', 'plan_dropped')
+EVENTS = ('event_moved', 'event_canceled', 'event_declined')
+SPEAK = ('booking_moved', 'booking_canceled', *EVENTS, 'plan_moved')  # what a to-do is made of so far; the others are only counted
 LEFT = ('small', 'over', 'ours', 'twin')
 SMALL = dt.timedelta(minutes=30)  # a shift under this counts only when something starts within this long after it
 LEAST = dt.timedelta(minutes=5)
@@ -271,7 +275,8 @@ def event_changes(db, since, owned, config):
             uid = m.get('ical_uid') or f"{row['account_id']}:{m.get('recurring_event_id') or row['source_id']}"
             change = {'kind': kind, 'key': matter('event', uid, json.dumps(m.get('original_start'), sort_keys=True) if m.get('recurring_event_id') else ''), 'at': began.isoformat(),
                       'account_id': row['account_id'], 'event_id': row['id'], 'was': _moments(first), 'now': _moments(now) if kind == 'event_moved' else None,
-                      'title': now['title'] or first['title'], 'guests': event_guests(m), 'ours': _ours(db, row['source_id'], began)}
+                      'title': now['title'] or first['title'], 'guests': event_guests(m),
+                      'mine': bool((m.get('organizer') or {}).get('self')) if isinstance(m.get('organizer'), dict) else False, 'no': not calendar_busy.mine({**m, 'status': ''}), 'ours': _ours(db, row['source_id'], began)}
             held = series.get((uid, kind))
             if m.get('recurring_event_id') and held and abs(utc(held['at']) - began) <= TOGETHER:  # a whole series: the first of it that is still to come
                 if (change['was']['start'] >= began.isoformat()) and change['was']['start'] < held['was']['start']:
@@ -281,6 +286,31 @@ def event_changes(db, since, owned, config):
                 continue
             series[uid, kind] = change
             out.append(change)
+    return out
+
+
+def plan_moves(db, since):
+    """A plan from a chat that is still offered for the calendar, or there already, and that the same chat settled for another time of its day. Only what
+    was agreed: a time somebody suggested changes nothing yet. Once it is in the calendar at the new time it is the owner's own step."""
+    out = []
+    for r in db.execute("SELECT id,account_ids,next_action FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) AND next_action LIKE '%\"later\"%'", (json.dumps(todo_states.OPEN),)).fetchall():
+        for a in next_actions.actions(r['next_action']):
+            later = a.get('later') or {}
+            start, end = utc(a.get('start')), utc(a.get('end'))
+            clock = re.fullmatch(r'(\d\d):(\d\d)', str(later.get('time') or ''))
+            said = db.execute('SELECT id,account_id,occurred_at FROM events WHERE id=? AND deleted=0', (later.get('event_id') or 0,)).fetchone()
+            if a['kind'] != 'calendar' or later.get('suggested') or later.get('edit') or a.get('all_day') or not start or not said or utc(said['occurred_at']) < since:
+                continue
+            if clock:
+                was = calendar_busy.moment(a['start']).replace(hour=int(clock[1]), minute=int(clock[2]))
+            else:
+                was = calendar_busy.moment((a.get('was') or {}).get('start')) if a.get('op') == 'update' else None
+            if not was or utc(was.isoformat()) == start:
+                continue
+            until = utc(was.isoformat()) + (end - start if end else dt.timedelta(0))
+            out.append({'kind': 'plan_moved', 'key': matter('plan', r['id']), 'at': utc(said['occurred_at']).isoformat(), 'account_id': said['account_id'], 'event_id': said['id'], 'plan': r['id'],
+                        'was': {'start': utc(was.isoformat()).isoformat(), 'end': until.isoformat()}, 'now': {'start': start.isoformat(), 'end': end.isoformat() if end else ''},
+                        'title': a.get('title') or (a.get('was') or {}).get('title') or '', 'guests': []})
     return out
 
 
@@ -340,8 +370,8 @@ def _twin(c, kept):
     for other in kept:
         if abs(utc(other['at']) - utc(c['at'])) > INSTEAD:
             continue
-        if other['key'] == c['key']:  # the same meeting on two calendars
-            return True
+        if other['key'] == c['key']:  # the same meeting on two calendars; on one it moved again
+            return other['event_id'] != c['event_id']
         ride = other.get('booking')
         if ride and other['was']['start'][:10] == c['was']['start'][:10] and (
                 trip_notes.same_place(c['title'], ride.get('to')) or trip_notes.same_place(c['title'], ride.get('name'))
@@ -355,7 +385,7 @@ def changes(db, since, config, zone, told=()):
     What came in on an account without an area, Work or Personal, is not looked at."""
     from machine.routines import affected
     areas, owner = affected.areas_of(config), affected.owners(config)
-    found = [*booking_changes(db, since, told), *event_changes(db, since, lambda m: calendar_owned(m, owner), config), *promise_changes(db, since), *plan_changes(db, since)]
+    found = [*booking_changes(db, since, told), *event_changes(db, since, lambda m: calendar_owned(m, owner), config), *plan_moves(db, since), *promise_changes(db, since), *plan_changes(db, since)]
     kept, left, it = [], collections.Counter(), None
     for c in sorted((c for c in found if c['account_id'] in areas), key=lambda c: (not c['kind'].startswith('booking'), areas[c['account_id']] == 'personal', c['at'])):
         c['area'], small = areas[c['account_id']], _small(c)
@@ -380,13 +410,13 @@ def look(db, config, since, zone, told):
     zone, out = zoneinfo.ZoneInfo(zone), []
     found, _ = changes(db, utc(since), config, zone, told)
     it = affected.Affected(db, config, zone)
-    for c in found:
+    for c in {c['key']: c for c in found}.values():  # what moved more than once is as it is now
         rows = it.rows({**c, 'was': told.get(c['key']) or c['was']}) if c['kind'] in SPEAK else ()
         given = (rows or c['key'] in told) and consequence_look.told(db, config, c, rows)
         if given and (given['rows'] or c['key'] in told):
             out.append(given)
         # What must change on the other side, Work or Personal, is a matter of its own there, which never names this one
-        for area in it.others(c['area']) if c['kind'] in SPEAK else ():
+        for area in it.others(c['area']) if c.get('booking') else ():
             key = matter('apart', area, c['key'])
             over = it.crossing({**c, 'was': told.get(key) or c['was']}, area)
             if not over and key not in told or not consequence_look.told(db, config, c, ()):
@@ -428,7 +458,7 @@ def report(db, config, now, zone, days=30):
 
 
 SAID = {'booking_moved': 'Bookings that moved', 'booking_canceled': 'Bookings canceled', 'event_moved': 'Events that moved', 'event_canceled': 'Events canceled',
-        'event_declined': 'Events declined', 'promise_moved': 'Promises with another date', 'plan_dropped': 'To-dos whose plan was dropped'}
+        'event_declined': 'Events declined', 'plan_moved': 'Plans from a chat with another time', 'promise_moved': 'Promises with another date', 'plan_dropped': 'To-dos whose plan was dropped'}
 TOUCHED = {'booking': 'bookings', 'event': 'calendar events', 'told': 'conversations that name the old date', 'promise': 'open promises', 'todo': 'open to-dos'}
 WHY = {'small': 'under 30 minutes', 'over': 'over already', 'ours': 'done from here', 'twin': 'told twice'}
 

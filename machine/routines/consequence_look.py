@@ -14,6 +14,7 @@ import re
 
 import i18n
 import locale_prefs
+import timeutil
 from machine import mail_senders
 from machine.knowledge import trip_notes
 from machine.prompts.result_check import data as prompt_data
@@ -43,8 +44,12 @@ def told(db, config, change, rows):
     ids = [change['event_id'], *(r['id'] for r in rows if r.get('id'))]
     events = {e['id']: dict(e) for e in db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
     mine = events.get(change['event_id'])
+    if not mine and change['kind'] == 'event_canceled':  # gone from the calendar: its name, time and people are still there
+        mine = dict(db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE id=?', (change['event_id'],)).fetchone() or {})
     if not mine or held(mine):
         return None
+    if 'title' in change:
+        change = {**change, 'who': ', '.join(g['name'] or g['email'] for g in change['guests'])[:200]}
     out = []
     for r in rows:
         if r['what'] in ('promise', 'todo'):
@@ -136,9 +141,16 @@ def _at(row):
     return f"{row['day']}T{row['hour']}" if row.get('hour') else row.get('at')
 
 
+def is_off(change):
+    """Whether it is canceled and what was around it may still be wanted: then that is a question with choices."""
+    return not change['now'] and ('title' in change or change['booking']['type'] in trip_notes.RIDES)
+
+
 def _old(change):
     """What others still count on: when a ride was to arrive, when anything else was to begin."""
     was = change['was']
+    if 'title' in change:
+        return _local(was['start'])
     return _when(change['booking']['type'] in trip_notes.RIDES and was.get('end') or was['start'])
 
 
@@ -158,8 +170,25 @@ def _apart(change):
     return title[:TITLE], i18n.t('Ask {} for another evening.', who) if late else i18n.t('Ask {} for another time.', who)
 
 
+def _local(value):
+    """_when of an aware moment, on the owner's clock."""
+    return _when(value if len(value or '') <= 10 else trip_notes._at(value).astimezone(timeutil.local_tz()).strftime('%Y-%m-%dT%H:%M'))
+
+
+def _event(change):
+    """(title, lead) of an appointment or a plan that changed."""
+    name, goes = named({'what': 'event', 'name': change['title'], 'who': change.get('who')}), i18n.t('This goes with it:')
+    if change['now']:
+        return i18n.t('{} is now on {}', name, _local(change['now']['start']))[:TITLE], i18n.t('It was on {}. This goes with it:', _local(change['was']['start']))
+    if change['kind'] == 'event_declined':
+        return (i18n.t('You won’t be at {}', name) if change.get('no') else i18n.t('Nobody can come to {}', name))[:TITLE], goes
+    return i18n.t('{} was canceled', name)[:TITLE], i18n.t('It was on {}. This goes with it:', _local(change['was']['start']))
+
+
 def heading(change):
     """(title, lead) of the to-do in plain words, out of the booking itself."""
+    if 'title' in change:
+        return _event(change)
     b, now, was = change['booking'], change['now'], change['was']
     if change.get('apart'):
         return _apart(change)
@@ -191,7 +220,9 @@ def by_code(change, row):
         return i18n.t('{}: you miss a night you booked.', name), 'Tell them the new days and ask them to keep the room.'
     if why == 'night_short':
         return i18n.t('{}: you need a night more.', name), 'Ask them for the extra night.'
-    if why in ('before_arrival', 'long_wait', 'wrong_time', 'returned_late', 'other_days'):
+    if why == 'same_time':
+        return i18n.t('{} is at the same time.', name), 'Ask the people of this one for another time, with two times that are free in the calendar.'
+    if why in ('for_it', 'before_arrival', 'long_wait', 'wrong_time', 'returned_late', 'other_days'):
         return i18n.t('{}: {} no longer fits.', name, _when(row['at'])), 'Ask them for a time that fits the new one.'
     if why == 'missed_connection':
         return i18n.t('{}: you can’t be there in time.', name), 'Look for a later one and what changing costs, with the link.'
@@ -211,13 +242,15 @@ def by_code(change, row):
 # --- a canceled ride ----------------------------------------------------------------------------------------------------------------------
 
 # What the owner can choose, and what is prepared for it; the one that changes nothing has no such words. Choosing sends and cancels nothing
-PICKS = {'booking': ('Keep it', 'Change the dates', 'Cancel it'), 'event': ('Keep it', 'Another day', 'Cancel it'), 'told': ('Still coming', 'Another day', 'Not coming'),
-         'ride': ('Rebook', 'Get a refund', 'It’s arranged')}
+PICKS = {'booking': ('Keep it', 'Change the dates', 'Cancel it'), 'event': ('Keep it', 'Another day', 'Cancel it'), 'again': ('Ask for another date', 'Let it go'), 'told': ('Still coming', 'Another day', 'Not coming'),
+         'ride': ('Rebook', 'Get a refund', 'It’s arranged'), 'hear': ('Write to them', 'Not needed')}
 SAY = {
     ('booking', 'Change the dates'): 'Ask them for other dates, and say what that costs and until when it is free.',
     ('booking', 'Cancel it'): 'Cancel it: the message or the page for it, with what that costs and until when it is free.',
     ('event', 'Another day'): 'Ask the people of this meeting for another day.',
     ('event', 'Cancel it'): 'Tell the people of this meeting it is off, and take it out of the calendar.',
+    ('again', 'Ask for another date'): 'Ask the people of this meeting for another date, with two times that are free in the calendar.',
+    ('hear', 'Write to them'): 'Tell them the new time and ask whether it still works, in the same conversation.',
     ('told', 'Another day'): 'Ask them for another day, in the same conversation.',
     ('told', 'Not coming'): 'Tell them kindly it is off, in the same conversation.',
     ('ride', 'Rebook'): 'Look for other ways to get there around the same time: for each the times, what it costs and the link. First what the company itself offers for free.',
@@ -225,7 +258,7 @@ SAY = {
 
 
 def _picks(what):
-    return [{'label': i18n.t(label), 'to': 'waiting' if say else 'done', **({'say': say} if say else {})} for label in PICKS[what] for say in [SAY.get((what, label))]]
+    return [{'label': i18n.t(label), 'to': 'waiting' if say else 'skipped' if label == 'Not needed' else 'done', **({'say': say} if say else {})} for label in PICKS[what] for say in [SAY.get((what, label))]]
 
 
 def choices(row):
@@ -243,8 +276,12 @@ def _off(change, row):
     return f"{i18n.t('{} counts on {}.', who, _old(change)) if row['what'] == 'told' else f'{named(row)}, {_when(row["at"])}.'} {_asks(row)}"
 
 
-def known(change):
-    """For the judges of a to-do on the other side: that they can't be there any more, never why or until when. None when their own message says it."""
+def known(change, lines=()):
+    """What the judges can't see in the messages: that an appointment changed, which no message says, or, on the other side, that the owner can't be
+    there any more, never why or until when. None for a booking, whose own mail says it."""
+    if 'title' in change:
+        touched = ' / '.join(x['text'] for x in lines if x['ref'] != 'again')
+        return f"{heading(change)[0]}. It was on {_old(change)}. That is certain, and nobody did anything about it yet. It touches: {touched}"[:300]
     if not change.get('apart') or not change['rows']:
         return None
     return f"Since these messages the owner can no longer be there at the time of this plan ({_at(change['rows'][0])}), and the others don't know it yet. What the owner said before about coming then no longer holds."
@@ -252,6 +289,9 @@ def known(change):
 
 def after_all(change, said=''):
     """The first question once a ride is off. said: what its own message offers."""
+    if 'title' in change:
+        return {'text': i18n.t('Should {} get another date?', named({'what': 'event', 'name': change['title'], 'who': change.get('who')}))[:SAYS], 'step': '', 'sure': False, 'event_id': None, 'ref': 'again', 'id': None,
+                'picks': _picks('again')}
     to = str(change['booking'].get('to') or '')[:60]
     asks = i18n.t('Do you still want to go to {}?', to) if to else i18n.t('Do you still want to go?')
     both = f'{said} {asks}' if said and said[-1] in '.!' else asks
@@ -262,9 +302,10 @@ def after_all(change, said=''):
 
 def prompt(change, lines=(), today=''):
     """The question. lines: what the to-do has already, when it changed again: [{'id', 'text', 'state', 'ask'}]."""
-    b = change['booking']
-    what = ', '.join(f'{k} {prompt_data(b[k], 80)}' for k in ('type', 'number', 'from', 'to', 'name', 'where', 'by') if b.get(k))
-    span = lambda s: f"{s['start']}{' to ' + s['end'] if s.get('end') else ''}" if s else 'canceled'  # noqa: E731
+    b = change.get('booking') or {'type': 'appointment', 'name': change.get('title'), 'with': change.get('who')}
+    what = ', '.join(f'{k} {prompt_data(b[k], 80)}' for k in ('type', 'number', 'from', 'to', 'name', 'where', 'by', 'with') if b.get(k))
+    clock = lambda v: v if len(v) <= 16 else f'{trip_notes._at(v).astimezone(timeutil.local_tz()):%Y-%m-%dT%H:%M}'  # noqa: E731
+    span = lambda s: f"{clock(s['start'])}{' to ' + clock(s['end']) if s.get('end') else ''}" if s else 'canceled'  # noqa: E731
     rows = '\n'.join(f"R{n} | {r['what']} | {r['why']} | {'sure' if r['sure'] else 'maybe'} | {r.get('at') or ''} | {prompt_data(r['name'], 100)} | {prompt_data(r['who'], 120)}"
                      + (f" | event {r['id']}" if r.get('id') else '') + (f"\n  means: {prompt_data(' '.join(by_code(change, r)), 300)}" if r['sure'] else '') + (f"\n  {prompt_data(r['words'], MAIL)}" if r['words'] else '') for n, r in enumerate(change['rows'], 1))
     had = '\n'.join(f"{x['id']} | {x['state']}{' | question' if x['ask'] else ''} | {prompt_data(x['text'], SAYS)}" for x in lines)
@@ -287,13 +328,13 @@ Look further with your tools, only for this matter: the messages about these boo
 
 Answer with one line per thing that needs something from the owner, the most at stake first:
 - "row": the number of its row (1 for R1), or 0 for something you found yourself. Then "event" is the message's number and "quote" its exact words that tie it to this change; else 0 and "".
-- "sure": true only when the times really collide or a message says it depends on this. A canceled ride can still become another one: then what was booked around it is a question, and the owner gets the choices for it (keep, change, cancel): say in one sentence what matters for that choice ("Casa Douro is free to cancel until April 9."); the question is added. What the company offers itself is a line with its own message as the event. In doubt false: then it is a question to the owner, and nobody gets a message about it.
-- "says": what it means for them, at most {SAYS} characters. Name the place or person first. Sure: what no longer works, with the time and never a question ("Hotel Rua closes its desk at 22:00. You arrive around 00:30"). Not sure: one question they can answer with yes or no. Where a row says what it means, say that, with what its message adds.
+- "sure": true only when the times really collide or a message says it depends on this. A canceled ride or appointment can still become another one: then what was booked around it is a question, and the owner gets the choices for it (keep, change, cancel): say in one sentence what matters for that choice ("Casa Douro is free to cancel until April 9."); the question is added. What the company offers itself is a line with its own message as the event. In doubt false: then it is a question to the owner, and nobody gets a message about it.
+- "says": what it means for them, at most {SAYS} characters. Name the place or person first. Sure: what no longer works, with the time and never a question ("Hotel Rua closes its desk at 22:00. You arrive around 00:30"). Not sure: one question to the owner they can answer with yes or no, never one put to the other person. Where a row says what it means, say that, with what its message adds.
 - "step": for a sure line what to prepare: the message and to whom, or the change in the calendar, with the cost, the last free day and the link when you found them. Say nothing of what you didn't find. "" for a question.
 - "line": "" unless it is a line the to-do has already.
 "aside": the rows that need nothing, because it still works, it went no better with the old time (the owner was away then too), somebody solved it or it is over. Put a row aside rather than guess.
 "more": how many other people are touched who don't fit in {LINES} lines, else 0.
-"title": what changed, at most {TITLE} characters ("Your flight to Rome now lands at 23:40"). "lead": one short sentence on how much it moved, without what it touches.
+"title": what changed, at most {TITLE} characters ("Your flight to Rome now lands at 23:40", "The board meeting is now on Thursday at 14:00"). "lead": one short sentence on how much it moved, without what it touches.
 Use only days and facts that are in the messages. Say "you" for the owner. Short sentences, no em dashes. {i18n.prompt_rule()}'''
 
 
@@ -315,10 +356,11 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
     event_of: a message the look found itself, as its words, or None when it may not be read or is of the other area. had: as in prompt."""
     rows, title, lead = change['rows'], *heading(change)
     given = {('md', d.month, d.day) for span in (change['was'], change['now']) if span for v in (span['start'], span.get('end')) if v and (d := trip_notes._at(v))}
+    given |= {('md', d.month, d.day) for d in (trip_notes._at(r.get('at') or '') for r in rows if r['what'] in ('booking', 'event')) if d}
     for text in (change['words'], *(f"{r['name']} {r['words']} {(r.get('at') or '')[:10]}" for r in rows)):
         given |= opportunities.dates_in(text)
     made_up = lambda text, more=(): bool({d for d in opportunities.dates_in(text) if d[0] == 'md'} - given - set(more))  # noqa: E731
-    off, offer = not change['now'] and change['booking']['type'] in trip_notes.RIDES, ''
+    off, offer = is_off(change), ''
     out, covered, open_ids = [], set(), {x['id'] for x in had if x['state'] in ('open', 'waiting')}
     went = {x['id']: x for x in had if x['state'] == 'sent'}  # who got one has the old time now
     # What they put aside or answered stays so, until the change is about another day than the one it was
@@ -326,7 +368,7 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
     if answer:
         for key, most in (('title', TITLE), ('lead', LEAD)):
             said = _clean(answer.get(key), most)
-            if said and not made_up(said) and (key == 'lead' or not change.get('booking') or _names(said, change['booking'])):
+            if said and not made_up(said) and (key == 'lead' or _names(said, change.get('booking') or {'name': change.get('title')})):
                 title, lead = (said, lead) if key == 'title' else (title, said if said.endswith(':') else f"{said} {i18n.t('This goes with it:')}")
         covered |= {n for n in answer['aside'] if 0 < n <= len(rows)}
         for x in answer['lines']:
@@ -338,7 +380,7 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
                 continue
             says = _clean(x['says'], SAYS)
             days = opportunities.dates_in(words) if quoted else ()
-            if not says or made_up(says, days) or made_up(x['step'], days) or row and not _names(says, row):
+            if not says or made_up(says, days) or made_up(x['step'], days) or row and (not _names(says, row) or row.get('clash') and not x['sure']):
                 continue  # a sure row still gets its line from code
             if off and not row and not old and x['event'] == change['event_id']:  # what the company offers: part of the first question
                 offer = offer or re.sub(r'\s*[^.!?]*\?$', '', says)
@@ -362,7 +404,7 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
             if row:
                 covered.add(x['row'])
             out.append({'text': says, 'step': _clean(x['step'], STEP) if sure else '', 'sure': sure, 'event_id': row.get('id') if row else x['event'] or None, 'ref': ref, 'id': x['line'] if x['line'] in open_ids else None,
-                        **({'picks': choices(row)} if off and row and not sure and row['what'] in ('booking', 'event', 'told') else {})})
+                        **({'picks': choices(row)} if off and row and not sure and row['what'] in ('booking', 'event', 'told') else {'picks': _picks('hear')} if row and not sure and row['what'] == 'told' else {})})
     for n, row in enumerate(rows, 1):
         if row['sure'] and n not in covered:
             says, step = by_code(change, row)
@@ -386,8 +428,10 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
             out.append({'text': i18n.t('{}: you asked for another time.', name)[:SAYS], 'step': 'Tell them the first time works after all, in the same conversation.', 'sure': True, 'event_id': None, 'ref': ref, 'id': None, 'name': name})
         else:
             out.append({'text': i18n.t('This went out with the old time: “{}”', x['text'][:90]), 'step': 'Tell them the new time, in the same conversation.', 'sure': True, 'event_id': None, 'ref': ref, 'id': None})
-    if off and out and 'ride' not in settled:
-        out.insert(0, after_all(change, offer))
+    if off and out and ('title' not in change or change['guests'] and not change.get('mine') and not change.get('no')):
+        first = after_all(change, offer)
+        if first['ref'] not in settled:
+            out.insert(0, first)
     names = {r.get('ref') or f"{r['what']}:{r['id']}": named(r) for r in rows} if change.get('apart') else {}
     taken = set()
     for o in out:  # the same thing keeps its line, also when the look didn't say which it was

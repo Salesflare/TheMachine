@@ -36,6 +36,8 @@ def load(store, config, base, many=False):
         row = {'account_id': account, 'source_id': 'sandbox:flight', 'title': title, 'start': when[0], 'end': when[1], 'all_day': False, 'guests': []}
         return calendar_writes.validate({'kind': 'calendar', 'op': 'update', 'event': event_id, 'start': start, 'end': end}, config, {event_id: row})
 
+    from machine.routines import consequence_look
+
     def make(key, account, area, title, line, source, lines):
         """source: the mail that says it; lines: [(text, the step or None for a question)]."""
         with store.connect() as db:
@@ -77,7 +79,6 @@ def load(store, config, base, many=False):
                 ('Home expects a call at 20:30.', whatsapp('Sam', 'I’m in the air until 23:40 now, so I’ll call you in the morning.'))]
         make('flight', 'work-gmail', 'work', 'Your flight to Lisbon now lands at 23:40', 'That is 4 hours later. This goes with it:', flight, [hotel, dinner, calendar, *more])
         # And one that is canceled: nothing is sure, so each thing is a question with its own choices
-        from machine.routines import consequence_look
         off = {'kind': 'booking_canceled', 'event_id': None, 'booking': {'type': 'flight', 'to': 'Porto'}, 'now': None}
         make('canceled', 'home-gmail', 'personal', 'Your flight to Porto was canceled', 'This goes with it:',
              mail('change:canceled', 20, 'home-gmail', 'Your flight is canceled', 'Example Air <bookings@air.example>', 'Your flight EX 30 to Porto is canceled. We can book you on another flight for free.'),
@@ -101,6 +102,12 @@ def load(store, config, base, many=False):
          mail('change:meeting', 50, 'work-gmail', 'Updated invitation: Board meeting', 'Priya Raman <priya@lumenlabs.example>', f'The board meeting is now on {said(5)} from 14:00 to 16:00.'),
          [('Offer Mila 16:30 that day, or the morning after.',
            write('work-gmail', 'mila@northwindanalytics.example', 'Mila', 'Our call this week', f'Hi Mila,\n\nSomething moved on my side, so I can’t make our call on {said(5)} at 14:00. Does 16:30 that day work, or {said(6)} morning?\n\nBest,\nAlex'))])
+    # A family evening on another day: the coach is asked, and who would babysit is a question with the choices for it
+    fourth, fifth = (f'{day(n):%b} {day(n).day}' for n in (4, 5))
+    make('evening', 'home-gmail', 'personal', f'Parents evening is now on {fifth}, 19:00', f'It was on {fourth}, 19:00. This goes with it:',
+         mail('change:evening', 35, 'home-gmail', 'Parents evening: new date', 'Oak School <office@oakschool.example>', f'The parents evening moves to {said(5)}, at 19:00.'),
+         [('Swimming with Coach Bram is at the same time.', write('home-gmail', 'bram@swim.example', 'Bram', f'Swimming on {said(5)}', f'Hi Bram,\n\nWe have the parents evening on {said(5)} at 19:00. Can Mila swim with the Friday group this once?\n\nAlex')),
+          ({'text': f'Can Nina babysit on {fifth} instead of {fourth}?', 'picks': consequence_look._picks('hear')}, None)])
     new, old, demo = (f'{d:%B} {d.day}' for d in (day(27), day(20), day(21)))
     make('release', 'work-gmail', 'work', f'The export release is now on {new}', f'That is a week later. You told these people {old}:',
          mail('change:release', 90, 'work-gmail', 'Export release: new date', 'Tomas Lind <tomas@lumenlabs.example>', f'We need one more week for the exports. The release is now on {new}.'),

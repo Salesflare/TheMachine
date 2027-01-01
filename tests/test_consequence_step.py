@@ -17,7 +17,7 @@ JUST_AFTER, AFTER_AGAIN = '2027-02-20T09:10:00+00:00', '2027-02-22T09:10:00+00:0
 HOTEL = {**base.HOTEL, 'start': '2027-03-08T15:00'}
 
 
-class Step(base.Base):
+class Setup(base.Base):
     def setUp(self):
         super().setUp()
         self.app = object.__new__(machine_main.App)
@@ -66,6 +66,8 @@ class Step(base.Base):
             db.execute("UPDATE preparations SET status='done' WHERE suggestion_id=?", (sid,))
             db.execute("UPDATE suggestions SET status='prepared' WHERE id=?", (sid,))
 
+
+class Step(Setup):
     def test_a_change_that_touches_nothing_asks_nothing_and_shows_nothing(self):
         self.moved()
         self.assertIsNone(self.turn(JUST_AFTER))
@@ -257,6 +259,8 @@ class Step(base.Base):
         after, lines = self.todo()
         self.assertEqual((after['id'], after['title'], after['status']), (row['id'], 'Your flight to Lisbon now lands at 21:15', 'accepted'))
         self.assertEqual([x['state'] for x in lines], ['open', 'sent'])
+        self.ready(row['id'])
+        self.assertIsNone(self.turn(AFTER_AGAIN))  # and the first time it moved is not looked at again
         self.assertIn('| sent |', self.asked[-1][1])
 
     def test_a_line_not_sent_yet_keeps_its_place_when_it_moves_again(self):

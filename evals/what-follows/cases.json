@@ -135,5 +135,54 @@
   "rows": [
    {"at": "2027-04-01T09:00", "from": "Example Air <no-reply@air.example>", "title": "Trip", "body": "EX 8 to Split, 1 August.", "books": [{"type": "flight", "code": "SP1", "number": "EX 8", "from": "Brussels", "to": "Split", "start": "2027-08-01T10:00", "end": "2027-08-01T12:10"}]},
    {"at": "2027-04-01T10:00", "from": "Vans Example <van@vans.example>", "title": "Your camper", "body": "Pick up 1 August at 13:30.", "books": [{"type": "car", "name": "Vans Example", "from": "Split", "to": "Split", "start": "2027-08-01T13:30", "end": "2027-08-10T10:00"}]},
-   {"at": "2027-07-20T09:00", "from": "Example Air <no-reply@air.example>", "title": "EX 8", "body": "EX 8 on 1 August now leaves at 09:10 and lands at 11:20.", "books": [{"type": "flight", "code": "SP1", "number": "EX 8", "from": "Brussels", "to": "Split", "start": "2027-08-01T09:10", "end": "2027-08-01T11:20"}]}]}
+   {"at": "2027-07-20T09:00", "from": "Example Air <no-reply@air.example>", "title": "EX 8", "body": "EX 8 on 1 August now leaves at 09:10 and lands at 11:20.", "books": [{"type": "flight", "code": "SP1", "number": "EX 8", "from": "Brussels", "to": "Split", "start": "2027-08-01T09:10", "end": "2027-08-01T11:20"}]}]},
+ {"id": "board-onto-call", "why": "a meeting moved by somebody else onto a call with a customer", "sure": ["Mila|Pricing"],
+  "rows": [
+   {"at": "2027-03-02T09:00", "event": "call", "account": "workcal", "title": "Pricing call", "start": "2027-04-15T14:00:00+02:00", "end": "2027-04-15T15:00:00+02:00", "guests": ["Mila Novak <mila@northwind.example>"]},
+   {"at": "2027-03-01T09:00", "event": "board", "account": "workcal", "title": "Board meeting", "start": "2027-04-14T10:00:00+02:00", "end": "2027-04-14T12:00:00+02:00", "guests": ["Priya Raman <priya@lumen.example>"], "by": "priya@lumen.example"},
+   {"at": "2027-04-10T09:00", "event": "board", "account": "workcal", "title": "Board meeting", "start": "2027-04-15T14:00:00+02:00", "end": "2027-04-15T16:00:00+02:00", "guests": ["Priya Raman <priya@lumen.example>"], "by": "priya@lumen.example"}]},
+ {"id": "parents-evening-sitter", "why": "a family evening moves: who would babysit on the old day, and nothing about the window cleaner", "any": ["Nina"], "never": ["Nina"], "absent": ["window|Clear"],
+  "rows": [
+   {"at": "2027-04-01T19:00", "from": "Nina Baert <nina@friend.example>", "title": "Babysitting", "body": "Yes, I can look after the kids on Wednesday April 14, from 18:30."},
+   {"at": "2027-04-02T10:00", "from": "Clear View <team@clearview.example>", "title": "Your appointment", "body": "We clean your windows on April 14 in the morning."},
+   {"at": "2027-03-01T09:00", "event": "evening", "account": "homecal", "title": "Parents evening", "start": "2027-04-14T19:00:00+02:00", "end": "2027-04-14T20:30:00+02:00", "guests": [], "by": "school@calendar.example"},
+   {"at": "2027-04-10T09:00", "event": "evening", "account": "homecal", "title": "Parents evening", "start": "2027-04-15T19:00:00+02:00", "end": "2027-04-15T20:30:00+02:00", "guests": [], "by": "school@calendar.example"}]},
+ {"id": "fair-canceled-hotel", "why": "what the trip was for is canceled: hotel and flight are questions", "any": ["Alba", "TP 617|flight|Lisbon"], "never": ["Alba", "TP 617"],
+  "rows": [
+   {"at": "2027-03-01T09:00", "from": "Example Air <no-reply@air.example>", "title": "Booking", "body": "TP 617 to Lisbon, April 14, 17:30.", "books": [{"type": "flight", "code": "Q1", "number": "TP 617", "from": "Brussels", "to": "Lisbon", "start": "2027-04-14T17:30", "end": "2027-04-14T19:40"}], "account": "work"},
+   {"at": "2027-03-01T10:00", "from": "Hotel Alba <desk@alba.example>", "title": "Hotel Alba", "body": "April 14 to 16. Free to cancel until April 12.", "books": [{"type": "hotel", "code": "H1", "name": "Hotel Alba", "where": "Lisbon", "start": "2027-04-14", "end": "2027-04-16"}], "account": "work"},
+   {"at": "2027-03-01T09:00", "event": "fair", "account": "workcal", "title": "Trade fair", "start": "2027-04-15T10:00:00+01:00", "end": "2027-04-15T18:00:00+01:00", "guests": ["Priya Raman <priya@lumen.example>"], "by": "priya@lumen.example", "location": "Fairgrounds, Lisbon"},
+   {"at": "2027-04-08T09:00", "event": "fair", "account": "workcal", "title": "Trade fair", "start": "2027-04-15T10:00:00+01:00", "end": "2027-04-15T18:00:00+01:00", "guests": ["Priya Raman <priya@lumen.example>"], "by": "priya@lumen.example", "location": "Fairgrounds, Lisbon", "status": "cancelled"}]},
+ {"id": "moved-to-free-time", "why": "nothing is in the way", "quiet": true, "free": true,
+  "rows": [
+   {"at": "2027-03-02T09:00", "event": "call", "account": "workcal", "title": "Pricing call", "start": "2027-04-16T14:00:00+02:00", "end": "2027-04-16T15:00:00+02:00", "guests": ["Mila Novak <mila@northwind.example>"]},
+   {"at": "2027-03-01T09:00", "event": "board", "account": "workcal", "title": "Board meeting", "start": "2027-04-14T10:00:00+02:00", "end": "2027-04-14T12:00:00+02:00", "guests": ["Priya Raman <priya@lumen.example>"], "by": "priya@lumen.example"},
+   {"at": "2027-04-10T09:00", "event": "board", "account": "workcal", "title": "Board meeting", "start": "2027-04-15T14:00:00+02:00", "end": "2027-04-15T16:00:00+02:00", "guests": ["Priya Raman <priya@lumen.example>"], "by": "priya@lumen.example"}]},
+ {"id": "moved-by-the-owner", "why": "the owner put it there, with the other one in view", "quiet": true, "free": true,
+  "rows": [
+   {"at": "2027-03-02T09:00", "event": "call", "account": "workcal", "title": "Pricing call", "start": "2027-04-15T14:00:00+02:00", "end": "2027-04-15T15:00:00+02:00", "guests": ["Mila Novak <mila@northwind.example>"]},
+   {"at": "2027-03-01T09:00", "event": "board", "account": "workcal", "title": "Board meeting", "start": "2027-04-14T10:00:00+02:00", "end": "2027-04-14T12:00:00+02:00", "guests": ["Priya Raman <priya@lumen.example>"]},
+   {"at": "2027-04-10T09:00", "event": "board", "account": "workcal", "title": "Board meeting", "start": "2027-04-15T14:00:00+02:00", "end": "2027-04-15T16:00:00+02:00", "guests": ["Priya Raman <priya@lumen.example>"]}]},
+ {"id": "present-for-party-fr", "why": "a party a week later: who would bring the cake counts on the old day, the other mail of that day is for something else", "lang": "fr", "any": ["Luc"], "absent": ["Camille|piscine"],
+  "rows": [
+   {"at": "2027-04-01T19:00", "from": "Luc Arnaud <luc@arnaud.example>", "title": "Anniversaire", "body": "J'apporte le gâteau pour la fête de Léa le 14 avril, vers 15h."},
+   {"at": "2027-04-02T19:00", "from": "Camille Roy <camille@roy.example>", "title": "Piscine", "body": "Les clés de la piscine sont chez moi, je te les ai rendues le 14 avril."},
+   {"at": "2027-03-01T09:00", "event": "fete", "account": "homecal", "title": "Fête de Léa", "start": "2027-04-14T15:00:00+02:00", "end": "2027-04-14T18:00:00+02:00", "guests": [], "by": "lea@calendar.example"},
+   {"at": "2027-04-10T09:00", "event": "fete", "account": "homecal", "title": "Fête de Léa", "start": "2027-04-21T15:00:00+02:00", "end": "2027-04-21T18:00:00+02:00", "guests": [], "by": "lea@calendar.example"}]},
+ {"id": "work-moves-personal-silent", "why": "a work meeting runs into something at home: the calendar clashes say that already, this to-do may not", "quiet": true,
+  "rows": [
+   {"at": "2027-03-02T09:00", "event": "swim", "account": "homecal", "title": "Swimming with Bo", "start": "2027-04-15T14:00:00+02:00", "end": "2027-04-15T15:00:00+02:00", "guests": ["Bo <bo@family.example>"]},
+   {"at": "2027-03-01T09:00", "event": "board", "account": "workcal", "title": "Board meeting", "start": "2027-04-14T10:00:00+02:00", "end": "2027-04-14T12:00:00+02:00", "guests": ["Priya Raman <priya@lumen.example>"], "by": "priya@lumen.example"},
+   {"at": "2027-04-10T09:00", "event": "board", "account": "workcal", "title": "Board meeting", "start": "2027-04-15T14:00:00+02:00", "end": "2027-04-15T16:00:00+02:00", "guests": ["Priya Raman <priya@lumen.example>"], "by": "priya@lumen.example"}]},
+ {"id": "visit-moved-hotel-nl", "why": "a visit in another town is a week later: the hotel is for the old days", "lang": "nl", "sure": ["Linde"],
+  "rows": [
+   {"at": "2027-03-01T10:00", "from": "Pension Linde <info@linde.example>", "title": "Uw kamer", "body": "Van 14 tot 15 april. Wijzigen kan gratis tot 12 april.", "books": [{"type": "hotel", "name": "Pension Linde", "where": "Vienna", "start": "2027-04-14", "end": "2027-04-15"}], "account": "work"},
+   {"at": "2027-03-01T09:00", "event": "visit", "account": "workcal", "title": "Bezoek aan Brightpath", "start": "2027-04-14T15:00:00+02:00", "end": "2027-04-14T17:00:00+02:00", "guests": ["Wren Hale <wren@brightpath.example>"], "by": "wren@brightpath.example", "location": "Ring 1, Vienna"},
+   {"at": "2027-04-10T09:00", "event": "visit", "account": "workcal", "title": "Bezoek aan Brightpath", "start": "2027-04-21T15:00:00+02:00", "end": "2027-04-21T17:00:00+02:00", "guests": ["Wren Hale <wren@brightpath.example>"], "by": "wren@brightpath.example", "location": "Ring 1, Vienna"}]},
+ {"id": "sitter-knows-already", "why": "the babysitter heard the new day from the owner", "quiet": true,
+  "rows": [
+   {"at": "2027-04-01T19:00", "from": "Nina Baert <nina@friend.example>", "title": "Babysitting", "body": "Yes, I can look after the kids on April 14, from 18:30.", "thread": "n"},
+   {"at": "2027-03-01T09:00", "event": "evening", "account": "homecal", "title": "Parents evening", "start": "2027-04-14T19:00:00+02:00", "end": "2027-04-14T20:30:00+02:00", "guests": [], "by": "school@calendar.example"},
+   {"at": "2027-04-10T09:00", "event": "evening", "account": "homecal", "title": "Parents evening", "start": "2027-04-15T19:00:00+02:00", "end": "2027-04-15T20:30:00+02:00", "guests": [], "by": "school@calendar.example"},
+   {"at": "2027-04-10T09:30", "out": "nina@friend.example", "title": "Re: Babysitting", "body": "It is on April 15 now, still ok?", "thread": "n"}]}
 ]

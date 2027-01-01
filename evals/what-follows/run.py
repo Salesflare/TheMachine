@@ -31,19 +31,22 @@ def utc(at):
 
 
 def fill(store, rows, keep):
+    import timeutil
     from machine.routines.consequences import utc as moment
     for n, r in enumerate(rows):
         account, at = r.get('account') or 'home', utc(r['at'])
         mine = next(a['email'] for a in CONFIG['accounts'] if a['id'] == account)
         event = {'account_id': account, 'source_id': r.get('event') or f'm{n}', 'deleted': False, 'title': r['title'], 'body': r.get('body') or ''}
         if r.get('event'):
-            event |= {'kind': 'calendar.event', 'occurred_at': moment(r['start']).isoformat(), 'metadata': {
-                'start': {'dateTime': r['start']}, 'end': {'dateTime': r['end']}, 'end_at': moment(r['end']).isoformat(), 'all_day': False, 'status': 'confirmed', 'ical_uid': r['event'] + '@x',
-                'organizer': {'email': mine, 'self': True}, 'attendees': [{'email': mine, 'self': True, 'responseStatus': 'accepted'}, *({'email': g, 'responseStatus': 'accepted'} for g in r['guests'])]}}
+            off, by = r.get('status') == 'cancelled', r.get('by') or mine
+            event |= {'kind': 'calendar.event', 'occurred_at': moment(r['start']).isoformat(), 'deleted': off, 'metadata': {
+                'start': {'dateTime': r['start']}, 'end': {'dateTime': r['end']}, 'end_at': moment(r['end']).isoformat(), 'all_day': False, 'status': r.get('status') or 'confirmed', 'ical_uid': r['event'] + '@x',
+                **({'location': r['location']} if r.get('location') else {}), 'organizer': {'email': by, **({'self': True} if by == mine else {})}, 'attendees': [{'email': mine, 'self': True, 'responseStatus': 'accepted'}, *({'email': g.rpartition('<')[2].rstrip('>'), **({'displayName': g.split(' <')[0]} if '<' in g else {}), 'responseStatus': 'accepted'} for g in r['guests'])]}}
         else:
             event |= {'kind': 'gmail.message', 'occurred_at': at, 'metadata': {
                 'from': f'Sam <{mine}>' if r.get('out') else r['from'], 'to': r.get('out') or mine, 'labels': ['SENT'] if r.get('out') else ['INBOX'], 'thread_id': r.get('thread') or f't{n}'}}
-        store.commit_page(account, {'cursor': at}, [event])
+        with pinned_at(timeutil, dt.datetime.fromisoformat(at)):  # a calendar keeps when it read each time
+            store.commit_page(account, {'cursor': at}, [event])
         with store.connect() as db:
             event_id = db.execute('SELECT id FROM events WHERE source_id=? AND account_id=?', (event['source_id'], account)).fetchone()[0]
             if r.get('books'):

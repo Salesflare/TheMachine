@@ -345,14 +345,14 @@ class Touched(Base):
         self.assertNotIn(knows, [r['id'] for r in self.rows])
 
     def test_a_meeting_that_moves_onto_another_and_a_trip_made_for_one(self):
-        self.event('2027-01-11T09:00:00+00:00', 'swimming', '2027-03-04T18:00:00+01:00', '2027-03-04T19:00:00+01:00')
+        self.event('2027-01-11T09:00:00+00:00', 'swimming', '2027-03-04T18:00:00+01:00', '2027-03-04T19:00:00+01:00', attendees=[{'email': 'coach@swim.example'}])
         self.event('2027-01-11T09:00:00+00:00', 'parents', '2027-03-03T18:30:00+01:00', '2027-03-03T20:00:00+01:00', title='Parents evening')
         self.event('2027-02-20T09:00:00+00:00', 'parents', '2027-03-04T18:30:00+01:00', '2027-03-04T20:00:00+01:00', title='Parents evening')
         self.assertEqual(self.touched(), {('event', 'same_time', True)})
         self.booked('2027-01-10T09:00:00+00:00', self.flight(), HOTEL)
         self.event('2027-01-11T09:00:00+00:00', 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', location='Lisbon')
         self.event('2027-02-22T09:00:00+00:00', 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', location='Lisbon', status='cancelled')
-        self.assertEqual(self.touched(1), {('booking', 'for_it', True)})
+        self.assertEqual(self.touched(1), {('booking', 'for_it', False)})
         self.assertEqual(len(self.rows), 2)  # the flight the evening before, and the hotel
 
     def test_an_open_to_do_on_the_same_message(self):
@@ -360,7 +360,7 @@ class Touched(Base):
         with pinned('2027-01-12T09:00:00+00:00'):
             todo = self.store.suggest('k', 'Buy a present for the party', 'For the party', [event])['id']
         self.event('2027-02-20T09:00:00+00:00', 'party', '2027-03-10T18:30:00+01:00', '2027-03-10T20:00:00+01:00')
-        self.assertEqual(self.touched(), {('todo', 'same_message', True)})
+        self.assertEqual(self.touched(), {('todo', 'same_message', False)})
         self.assertEqual(self.rows[0]['ref'], 'todo:' + todo)
 
 
