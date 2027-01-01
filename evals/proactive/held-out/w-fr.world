@@ -1,0 +1,140 @@
+owner: Maëlle Kerbrat | freelance graphic designer | fr | 2026-11-27T18:00
+account: w gmail work:Atelier Kerbrat bonjour@atelierkerbrat.example
+account: p gmail personal:home maelle.kerbrat@courrier.example
+account: wa whatsapp work:Atelier Kerbrat phone
+account: li linkedin work:Atelier Kerbrat me
+account: pwa telegram personal:home phone
+person: claire | Claire Abgrall | claire@cabinet-abgrall.example
+person: f1 | Imprimerie Le Floch | atelier@impr-lefloch.example
+person: f2 | Pixelgrange | factures@pixelgrange.example
+person: f3 | Fonderie Ormeau | abonnement@fonderieormeau.example
+person: f4 | La Ruche du Port | accueil@rucheduport.example
+person: f5 | Papeterie Rozell | ventes@papeterierozell.example
+person: f6 | Trains de l'Ouest | infos@trainsdelouest.example
+person: f7 | Salon Coiff & Co | rdv@coiffandco.example
+person: t1 | Yann Le Bihan | yann@lebihan-charpente.example
+person: t2 | Clara Dufour | clara@dufourpatisserie.example
+person: t3 | Paul-Henri Roy | ph.roy@chateauroy.example
+person: t4 | Salma Idrissi | salma@idrissi-yoga.example
+person: t5 | Enora Le Gall | enora@legallalgues.example
+person: t6 | Mathis Perrin | mathis@perrinvelos.example
+person: t7 | Jeanne Abadie | jeanne@abadiefleurs.example
+person: ag1 | Agence Trait d'Union | studio@traitdunion-agence.example
+person: ag2 | Studio Grand Large | hello@studiograndlarge.example
+person: anouk | Anouk Delamare | anouk@theatredulavoir.example
+person: ines | Inès Cotonnec | ines.cotonnec@courrier.example
+person: e1 | École Ker Anna | direction@keranna.example
+person: e2 | Mairie de Port-Lann | accueil@portlann.example
+
+@i1 w 2026-10-02T09:00 f1>me #i1 att=facture.pdf | Facture LF-881
+312,00 €
+@i2 w 2026-10-03T06:00 f2>me #i2 att=facture.pdf | Votre facture Pixelgrange
+49,00 €
+@i3 w 2026-10-05T09:00 f4>me #i3 att=facture.pdf | Facture bureau octobre
+210,00 €
+@s1 w 2026-10-06T21:10 me>claire #s1 att=3-factures.pdf | Factures
+Coucou Claire, les trois du début du mois : Le Floch, Pixelgrange, la Ruche. Maëlle
+@i4 w 2026-10-08T09:00 f5>me #i4 att=facture.pdf | Papeterie Rozell, facture 5520
+86,40 €
+@i5 p 2026-10-09T09:00 f7>me #i5 att=recu.pdf | Votre reçu
+Coupe et couleur, 74 €
+@s2 w 2026-10-12T20:00 me>claire #s2 att=facture.pdf | Facture papeterie
+Et voilà celle de Rozell. M.
+@i6 w 2026-10-16T09:00 f6>me #i6 att=billet.pdf | Votre billet et facture
+Lorient Rennes, rendez-vous musée, 41,00 €
+@i7 w 2026-10-19T09:00 f1>me #i7 att=facture.pdf | Facture LF-897
+540,00 €
+@s3 w 2026-10-22T19:30 me>claire #s3 att=2-factures.pdf | Factures, suite
+Le train pour Rennes (client : musée) et Le Floch LF-897, bises
+@i8 w 2026-11-02T09:00 f4>me #i8 att=facture.pdf | Facture bureau novembre
+210,00 €
+@i9 w 2026-11-03T06:00 f2>me #i9 att=facture.pdf | Votre facture Pixelgrange
+49,00 €
+@c1 w 2026-11-05T10:00 claire>me #c1 | Il me manque novembre
+Bonjour Maëlle, tu m'envoies la Ruche et Pixelgrange quand tu peux ? Claire
+@s4 w 2026-11-05T10:20 me>claire #c1 att=2-factures.pdf | Re: Il me manque novembre
+Oups, voilà les deux !
+@i10 w 2026-11-10T09:00 f3>me #i10 att=facture.pdf | Facture Ormeau
+120,00 €
+@i11 w 2026-11-11T09:00 f1>me #i11 att=devis.pdf | Devis LF-D77
+Devis pour 500 cartes, 95,00 €
+@s5 w 2026-11-13T18:50 me>claire #s5 att=facture.pdf | Facture polices
+La licence Ormeau, pour l'année. M.
+@i12 w 2026-11-20T09:00 f5>me #i12 att=facture.pdf | Papeterie Rozell, facture 5588
+31,90 €
+@s6 w 2026-11-24T20:15 me>claire #s6 att=facture.pdf | Facture
+Une petite Rozell, 31,90 €
+
+@q1 w 2026-10-01T10:00 t1>me #q1 | Vos tarifs ?
+Bonjour, combien pour un logo de charpentier ? Yann Le Bihan
+@a1 w 2026-10-02T09:00 me>t1 #q1 | Re: Vos tarifs ?
+Bonjour Yann, un logo c'est 650 €, avec deux pistes et deux allers-retours. Pour viser juste : vous avez déjà un nom définitif, et c'est pour quand ? Maëlle
+@q2 li 2026-10-07T10:00 t2>me | Clara Dufour
+coucou ! tu prends combien pour un logo + étiquettes de pâtisserie ?
+@a2 li 2026-10-07T14:00 me>t2 | Clara Dufour
+Coucou Clara ! Logo 650 €, étiquettes à partir de 280 € le modèle. Il y en aurait combien, et pour quand ? 😊
+@q3 w 2026-10-14T10:00 t3>me #q3 | Demande de prix
+Madame, je souhaite refaire l'image du château. Quel est votre prix ?
+@a3 w 2026-10-15T09:30 me>t3 #q3 | Re: Demande de prix
+Bonjour Monsieur Roy, une identité complète commence à 1 900 €. Pourriez-vous me dire quels supports vous utilisez, et votre échéance ? Maëlle Kerbrat
+@q4 wa 2026-10-22T10:00 t4>me | Salma Idrissi
+hello, un flyer pour mes cours de yoga ça coûte combien chez toi
+@a4 wa 2026-10-22T11:10 me>t4 | Salma Idrissi
+Hello Salma ! 180 € le flyer, fichiers pour l'impression compris. Tu as déjà les textes ? et c'est pour quelle date ?
+@q5 w 2026-11-04T10:00 t5>me #q5 | Tarif étiquettes
+Bonjour, pour 4 étiquettes de tartares d'algues ?
+@a5 w 2026-11-04T17:00 me>t5 #q5 | Re: Tarif étiquettes
+Bonjour Enora, 280 € le premier modèle puis 120 € par déclinaison, donc 640 € pour quatre. Vous avez déjà un logo ? Et vous lancez quand ? Maëlle
+@q6 w 2026-11-12T10:00 t6>me #q6 | combien ?
+salut, logo pour un magasin de vélo, combien ?
+@a6 w 2026-11-13T09:00 me>t6 #q6 | Re: combien ?
+Salut Mathis, 650 €, deux pistes et deux allers-retours. Le nom est fixé ? Il te le faut pour quand ? Maëlle
+@q7 li 2026-11-24T10:00 t7>me | Jeanne Abadie
+Bonjour Maëlle, vos prix pour une carte de visite de fleuriste ?
+@a7 li 2026-11-24T18:00 me>t7 | Jeanne Abadie
+Bonjour Jeanne, 150 € recto verso, fichiers compris. Vous avez un logo ? Et pour quand vous la faut-il ?
+@qa w 2026-10-20T10:00 ag1>me #qa | Grille tarifaire prestataires
+Merci de remplir notre grille tarifaire pour 2027 (17 lignes). Le studio
+@qb w 2026-11-17T10:00 ag2>me #qb | Votre TJM ?
+On référence des freelances, ton TJM ?
+@up w 2026-11-25T09:00 me>claire #up | Mes prix
+Claire, au 1er décembre je monte le logo à 750 €. Il faut changer quelque chose chez toi ?
+
+@b1 w 2026-11-16T10:00 me>anouk #b | Bannière 1
+Voilà la 1re bannière.
+@b2 w 2026-11-16T15:00 me>anouk #b | Bannière 2
+La 2e !
+@b3 w 2026-11-17T10:00 me>anouk #b | Bannière 3
+Et la 3e.
+@b4 w 2026-11-17T17:00 me>anouk #b | Bannière 3 corrigée
+Avec la bonne date.
+@b5 w 2026-11-18T10:00 me>anouk #b | Bannière 4
+La 4e, presque fini.
+@b6 w 2026-11-18T18:00 me>anouk #b | Bannière 5
+Dernière !!
+
+@l1 pwa 2026-10-05T12:00 me>ines | Inès
+on mange ?
+@l2 pwa 2026-10-13T12:01 me>ines | Inès
+faim
+@l3 pwa 2026-10-21T12:03 me>ines | Inès
+on va au port ce midi ?
+@l4 pwa 2026-10-29T12:00 me>ines | Inès
+crêpes ?
+@l5 pwa 2026-11-06T12:02 me>ines | Inès
+je descends, tu viens ?
+@l6 pwa 2026-11-19T12:00 me>ines | Inès
+j'ai trop faim 😭
+
+@h1 w 2026-10-05T10:00 me>e1 #h1 | Re: affiche kermesse
+Avec plaisir, je vous l'offre, c'est pour les enfants ! Maëlle
+@h2 w 2026-10-13T10:00 me>e2 #h2 | Re: affiche du marché
+Bonjour, pour la mairie c'est 220 € l'affiche. Maëlle
+@h3 w 2026-10-21T10:00 me>anouk #h3 | Re: affiche lecture
+Je te la fais à moitié prix, 110 €. M.
+@h4 w 2026-10-30T10:00 me>e1 #h4 | Re: affiche de Noël
+Cette fois je dois vous la compter, 220 €, désolée ! Maëlle
+@h5 w 2026-11-09T10:00 me>e2 #h5 | Re: affiche voeux
+Allez, cadeau pour celle-ci. Maëlle
+@h6 w 2026-11-23T10:00 me>anouk #h6 | Re: petite affiche
+220 € cette fois Anouk, j'ai trop de travail. M.

@@ -1,0 +1,140 @@
+owner: Rocío Almansa | owner of a shop for pots and plants | es | 2026-11-10T18:00
+account: w gmail work:La Maceta Azul hola@lamacetaazul.example
+account: wa whatsapp work:La Maceta Azul phone
+account: tg telegram personal:home phone
+account: p gmail personal:home rocio.almansa@correo.example
+account: cal calendar work:La Maceta Azul hola@lamacetaazul.example
+account: bank bank work:La Maceta Azul phone
+person: anselmo | Anselmo Rubiales | anselmo@hornosrubiales.example
+person: barro | Alfarería Hermanos Tejero | pedidos@tejeroalfareria.example
+person: lucia | Lucía Montalbán | lucia.montalban@correo.example
+person: luciav | Lucía Montalvo | luciamontalvo@correo.example
+person: portes | Portes Veloz | incidencias@portesveloz.example
+person: feria | Feria de Artesanía del Puerto | organizacion@feriadelpuerto.example
+person: tpv | Datáfono Fácil | facturas@datafonofacil.example
+person: banco | Banco Ribera Comercios | comercios@bancoribera.example
+person: curro | Curro Almansa | curro.almansa@correo.example
+person: vivero | Vivero Los Alisos | ventas@viverolosalisos.example
+person: nerea | Nerea Echaniz | nerea@estudioechaniz.example
+person: hotel | Hotel Patio Viejo | compras@hotelpatioviejo.example
+person: mayor | Ceramistas al por Mayor | rosa@ceramistasmayor.example
+person: pilar | Pilar Quesada | pilar.quesada@correo.example
+person: gestor | Gestoría Navas | navas@gestorianavas.example
+person: aseg | Seguros La Encina | siniestros@segurosencina.example
+person: cole | Colegio El Almendro | secretaria@colegioelalmendro.example
+person: uwe | Uwe Brandner | uwe.brandner@postfach.example
+person: cristal | Cristalería Solís | taller@cristaleriasolis.example
+person: toldo | Toldos Levante | info@toldoslevante.example
+
+@a1 w 2026-09-07T12:10 barro>me #rotas | Re: macetas rotas pedido 1182
+Hola Rocío, qué faena. Te mandamos 24 macetas nuevas con el próximo camión, antes de que acabe septiembre. Hermanos Tejero
+@a2 w 2026-10-08T09:30 barro>me #cat bulk | Catálogo de Navidad
+Ya está aquí nuestro catálogo de Navidad. Pide antes del 15 de noviembre.
+@b1 wa 2026-10-21T19:45 lucia>me | Lucía M.
+holaa soy Lucía la de la boda de enero!! al final serían 90 macetitas con cactus para los invitados, me dices precio?
+@b2 wa 2026-10-21T20:03 me>lucia | Lucía M.
+Enhorabuena!! mañana te digo precio, tengo que preguntar al vivero
+@b3 w 2026-10-23T09:12 vivero>me #cactus | Cactus mini
+Hola Rocío: 100 unidades de cactus mini a 0,95 €, tengo que encargarlos antes del 1 de diciembre. Los Alisos
+@c1 w 2026-08-31T16:20 portes>me #pv | Expediente 55-0917
+Su reclamación ha sido aceptada. Le abonaremos 86,30 € en un plazo de 20 días hábiles por el envío perdido.
+@c2 w 2026-10-02T08:00 portes>me #pvf auto | Factura de septiembre
+Portes Veloz, septiembre: 241,15 €. Cargo en cuenta el día 5.
+@d1 w 2026-08-25T10:00 feria>me #feria | Tu puesto en la feria de diciembre
+Hola Rocío, este año también te guardamos el puesto 22, del 11 al 13 de diciembre. Son 160 €. Confirma antes del 20 de noviembre, por favor.
+@d2 tg 2026-09-02T22:10 me>curro | Curro
+lo de la feria del puerto lo miro cuando haga cuentas en otoño, el año pasado salió genial
+@e1 w 2026-05-04T10:00 banco>me #tpvb | Su nuevo TPV ya está activo
+Su TPV de Banco Ribera está activo. Cuota: 12 € al mes, sin permanencia.
+@e2 wa 2026-05-06T14:12 me>curro | Curro
+ya cobro todo con el cacharro nuevo del banco, el viejo está en el cajón
+@e3 w 2026-10-01T06:00 tpv>me #dat10 auto | Factura Datáfono Fácil
+Alquiler de datáfono, octubre: 29,90 €.
+@e4 w 2026-11-01T06:00 tpv>me #dat11 auto | Factura Datáfono Fácil
+Alquiler de datáfono, noviembre: 29,90 €.
+@f1 wa 2026-06-18T13:30 anselmo>me | Anselmo hornos
+el horno de segunda mano se queda aquí tapado hasta que te decidas, mil cien euros y te lo llevo yo
+@f2 wa 2026-06-18T13:50 me>anselmo | Anselmo hornos
+me interesa mucho! pasado el puente de octubre te llamo y lo cerramos, antes no tengo sitio en el almacén
+
+@g1 wa 2026-09-28T11:02 pilar>me | Pilar Quesada
+qué mono todo lo de la tienda!! un día de estos me paso y te compro medio escaparate jaja
+@h1 w 2026-10-20T08:30 mayor>me #rosa | Rocío, ¿te guardo las tuyas?
+Hola guapa, me quedan pocas de las esmaltadas que te gustan. ¿Cuántas te aparto? Contéstame hoy si puedes. Rosa
+@h2 w 2026-10-27T08:30 mayor>me #rosa | Re: Rocío, ¿te guardo las tuyas?
+Rocío, como no me dices nada te las guardo un día más. ¿Cuántas? Rosa
+@i1 w 2026-07-15T12:00 hotel>me #patio | Re: macetas para el patio
+Gracias por el presupuesto. Lo dejamos en la mesa de dirección y si acaso ya le decimos algo.
+@j1 wa 2026-10-30T10:15 luciav>me | Lucía Montalvo
+buenas, soy Lucía. gracias por el precio, pero 90 se me va de presupuesto. lo dejamos!
+@j2 wa 2026-10-29T17:40 me>luciav | Lucía Montalvo
+Hola Lucía! la fuente grande de barro son 90 € con el pie incluido
+@k1 tg 2026-08-09T01:12 curro>me | Curro
+te prometo que si gana el equipo este año te pinto la tienda entera yo solo
+@k2 tg 2026-08-09T01:13 me>curro | Curro
+jajaja apuntado queda
+
+@l1 w 2026-10-13T09:10 gestor>me #trim | Facturas del tercer trimestre
+Rocío, me faltan las facturas de julio a septiembre. ¿Me las mandas antes del 20? Navas
+@l2 wa 2026-10-16T20:40 me>gestor att=facturas-3T.zip | Gestoría Navas
+aquí van todas, perdona que te las mande por aquí, el correo no me dejaba por el tamaño
+@l3 wa 2026-10-17T09:01 gestor>me | Gestoría Navas
+👍
+@m1 w 2026-09-15T10:30 aseg>me #luna | Siniestro 2026-4410
+Le abonaremos la reparación del cristal, 325 €, en los próximos 15 días.
+@m2 w 2026-09-25T18:02 cristal>me #solis | Factura cristal escaparate
+Hola Rocío, la factura de 325 € nos la ha pagado directamente Seguros La Encina. No nos debes nada. Solís
+@n1 wa 2026-10-05T10:00 nerea>me | Nerea Echaniz
+me pasas medidas del jarrón alto azul? es para un piso que entrego en nov
+@n2 w 2026-10-05T10:48 me>nerea #jarron att=jarron-azul.jpg | Jarrón azul
+Nerea: 62 cm de alto, 24 de boca. Te mando foto con metro. Rocío
+
+@o1 w 2026-11-02T11:00 toldo>me #toldo | Presupuesto toldo
+Hola Rocío, el toldo nuevo sale por 1.380 € con montaje. Si nos dices que sí antes del 18 de noviembre lo tienes para Navidad.
+@o2 wa 2026-11-05T17:25 toldo>me | Toldos Levante
+buenas Rocío, lo que te dije del toldo, serían 1.180 con montaje. nos dices algo?
+
+@q1 p 2026-09-08T09:00 cole>me #taller | Taller de barro para los niños
+Hola Rocío, ¿podrías venir el 9 de octubre a hacer un taller de barro con los de segundo?
+@r1 wa 2026-04-12T12:00 uwe>me | Uwe Brandner
+Hallo Rocío, hast du noch die grüne Schale? We are in town until Sunday, can you keep it for me??
+@r2 wa 2026-04-12T12:30 me>uwe | Uwe Brandner
+Sí, yes! I look in the storage and tell you
+
+@s1 w 2026-06-30T10:00 hotel>me #patio2 | Jardineras para la terraza
+Buenos días, ¿trabajan ustedes jardineras de metro y medio?
+@s2 w 2026-11-09T12:20 hotel>me #patio2 | Re: Jardineras para la terraza
+Buenos días, dirección ha aprobado por fin la terraza. Necesitamos 14 jardineras de metro y medio para marzo. ¿Nos pasa presupuesto esta semana?
+@t1 tg 2026-07-20T10:00 curro>me | Curro
+tienes que llamar a la prima Asun eh que pregunta por ti
+@t2 tg 2026-11-08T10:00 curro>me | Curro
+la prima Asun dice que muy bonita la foto que subiste 😊
+
+@z1 wa 2026-11-09T09:00 vivero>me | Vivero Los Alisos
+el camión llega hoy sobre las 12
+@z2 wa 2026-11-09T12:20 me>vivero | Vivero Los Alisos
+recibido todo perfecto
+@z3 p 2026-11-06T09:00 cole>me #circ bulk | Circular de noviembre
+El lunes 16 no hay clase.
+
+~ curro tg 750 2026-01-20
+jajaja
+qué haces
+en la tienda
+mucho lío?
+regular
+vienes a cenar
+no puedo hoy
+venga va
+mamá pregunta si tienes frío
+dile que no
+un beso
+has visto el partido
+qué desastre
+ya te digo
+me debes una caña
+😂
+voy conduciendo luego te digo
+vale
+aquí diluviando
+buenas noches

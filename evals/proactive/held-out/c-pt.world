@@ -1,0 +1,133 @@
+owner: Duarte Seixo | logistics planner looking for a new job | pt | 2027-05-20T18:00
+account: p gmail personal:home duarte.seixo@caixa.example
+account: li linkedin personal:home me
+account: wa whatsapp personal:home phone
+account: cal calendar personal:home duarte.seixo@caixa.example
+person: sofia | Sofia Landim | sofia.landim@frescosdonorte.example
+person: sofial | Sofia Landeiro | sofia.landeiro@caixa.example
+person: marta | Marta Figueiró | marta.figueiro@talentoporto.example
+person: zeca | Zeca Vilarinho | zeca.vilarinho@caixa.example
+person: ivo | Ivo Lameira | ivo.lameira@caixa.example
+person: nordica | Nórdica Frio | rh@nordicafrio.example
+person: comboio | Linha Norte Comboios | bilhetes@linhanorte.example
+person: curso | Academia Cais | secretaria@academiacais.example
+person: centro | Centro de Emprego | atendimento@centroemprego-maia.example
+person: cowork | Oficina 9 | ola@oficina9.example
+person: senhoria | D. Graça | graca.senhoria@caixa.example
+person: casa | Imobiliária Ponte | contratos@imobiliariaponte.example
+person: mana | Leonor Seixo | leonor.seixo@caixa.example
+person: voo | AeroLusa | reservas@aerolusa.example
+person: park | ParkFácil Aeroporto | reservas@parkfacil.example
+person: gato | Tia Nanda | nanda@caixa.example
+person: mae | Mãe | fernanda.seixo@caixa.example
+person: dentista | Clínica Sorriso | marcacoes@clinicasorriso.example
+person: tele | Rede Móvel Sul | cliente@redemovelsul.example
+person: kate | Kate Ormsby | kate.ormsby@portlinkrecruit.example
+person: abilio | Abílio Serpa | abilio.serpa@transserpa.example
+
+@a1 p 2027-01-08T10:00 sofia>me #ent | Entrevista a 19 de janeiro
+Olá Duarte, esperamos por si terça-feira, 19 de janeiro, às 10h, em Aveiro. Sofia Landim
+@a2 p 2027-01-08T11:00 comboio>me #bil auto | Bilhete LN-8120
+Terça, 19 de janeiro: Porto 8h05, Aveiro 8h58. Troca gratuita até à véspera.
+@a3 wa 2027-01-09T20:00 zeca>me | Zeca
+levo-te o fato no dia 18 à noite, mas preciso dele no dia 20 pro batizado eh
+@a4 li 2027-01-11T09:00 marta>me | Marta Figueiró
+Combinado então: quinta 21 às 10h, por vídeo, com o diretor.
+@a5 wa 2027-01-11T12:00 sofial>me | Sofia Landeiro
+quinta 21 há jantar da malta do secundário, vens?
+@a6 wa 2027-01-11T12:10 me>sofial | Sofia Landeiro
+vou! a partir das 20h30
+@a7 p 2027-01-13T15:00 sofia>me #ent | Re: Entrevista a 19 de janeiro
+Duarte, temos de passar a entrevista para quinta-feira, 21 de janeiro, às 10h. Pode confirmar? Sofia Landim
+
+@b1 p 2027-02-02T10:00 nordica>me #ofe | Proposta de trabalho
+Caro Duarte, temos o prazer de lhe oferecer o lugar de planeador em Gaia, início a 15 de março.
+@b2 p 2027-02-04T10:00 curso>me #cur | Curso de SAP
+Inscrição confirmada: 1 a 5 de março, das 9h às 17h. Desistência gratuita até 22 de fevereiro.
+@b3 p 2027-02-04T12:00 centro>me #cen | Convocatória
+Deve apresentar-se no dia 3 de março às 11h. Se começar a trabalhar antes, informe-nos por escrito.
+@b4 wa 2027-02-05T10:00 me>ivo | Ivo Lameira
+bora a pé a santiago de 6 a 12 de março, antes de eu começar!
+@b5 wa 2027-02-05T10:03 ivo>me | Ivo Lameira
+já marquei férias 💪
+@b6 p 2027-02-06T10:00 cowork>me #sec | A tua secretária
+A tua secretária gratuita fica até 31 de março, mesmo que arranjes trabalho.
+@b7 p 2027-02-15T10:00 nordica>me #ofe | Re: Proposta de trabalho
+Caro Duarte, o armazém abre mais cedo. Precisamos de si já a 1 de março. Conseguimos contar consigo? RH
+
+@c1 p 2027-03-22T10:00 casa>me #cas | Contrato do T1 em Aveiro
+O contrato está pronto. Assinatura quarta-feira, 31 de março, 15h, com caução de 900 €. Até lá pode desistir sem custos.
+@c2 li 2027-03-20T10:00 me>marta | Marta Figueiró
+Marta, obrigado por tudo, mas aceitei o lugar na Frescos do Norte. Podem seguir com outro candidato.
+@c3 li 2027-03-20T10:30 marta>me | Marta Figueiró
+Que pena! O processo fecha no fim do mês, se mudar de ideias diga.
+@c4 p 2027-03-23T10:00 me>senhoria #avi | Saída do apartamento
+D. Graça, a partir de maio deixo o apartamento, mudo-me para Aveiro.
+@c5 wa 2027-03-24T10:00 senhoria>me | D. Graça senhoria
+Está bem Sr. Duarte, ponho o anúncio só depois da Páscoa
+@c6 wa 2027-03-24T12:00 mae>me | Mãe
+na Páscoa faço cabrito, vens com a tua irmã?
+@c7 p 2027-03-26T17:45 sofia>me #prop | Infelizmente
+Duarte, custa-me muito: a administração congelou as contratações e temos de retirar a proposta que lhe fizemos. Peço imensa desculpa. Sofia Landim
+
+@d1 p 2027-04-01T10:00 voo>me #voo auto | Reserva AL 7K2QPD
+Sexta, 23 de abril: Porto 13:10, Genebra 16:40. Regresso segunda, 26 de abril, 18:00.
+@d2 p 2027-04-01T10:20 park>me #par auto | Reserva de estacionamento
+23 de abril 11:00 a 26 de abril 20:00. Alterações até 24 horas antes.
+@d3 wa 2027-04-02T10:00 mana>me | Leonor mana
+vou-te buscar ao aeroporto sexta às 16h40! sábado de manhã temos bilhetes pro museu
+@d4 wa 2027-04-03T10:00 gato>me | Tia Nanda
+passo a dar comida ao gato sexta à noite, sábado e domingo
+@d5 p 2027-04-10T10:00 dentista>me #den | Consulta
+Terça, 27 de abril, 9h30.
+@d6 p 2027-04-22T08:00 voo>me #voo auto | Voo cancelado AL 7K2QPD
+O seu voo de 23 de abril foi cancelado. Propomos sábado, 24 de abril, às 13:10, chegada a Genebra 16:40. Tem direito a troca gratuita ou reembolso.
+
+@e1 p 2027-05-03T10:00 tele>me #num | Novo número
+O seu número atual deixa de funcionar a 14 de maio. O novo já está ativo.
+@e2 p 2027-04-28T10:00 me>nordica #can | Candidatura turno B
+Seguem os meus dados. Podem ligar-me para o número do CV.
+@e3 p 2027-04-29T10:00 nordica>me #can | Re: Candidatura turno B
+Ligamos-lhe na semana de 17 de maio.
+@e4 li 2027-04-15T10:00 kate>me | Kate Ormsby
+Thanks Duarte, the role in Rotterdam is filled, all the best!
+@e5 wa 2027-05-02T10:00 abilio>me | Abílio Serpa
+dei o teu número a um amigo meu de Leixões, ele liga-te lá para o fim do mês
+@e6 wa 2027-05-03T12:00 me>mae | Mãe
+mãe, já tens o número novo, não te esqueças de gravar
+
+@f1 li 2027-02-10T10:00 marta>me | Marta Figueiró
+Amanhã ligo às 11h20 em vez das 11h.
+@f2 cal 2027-02-11T12:30/13:30 seen=2027-02-01T10:00 who=zeca | Almoço Zeca
+@g1 wa 2027-02-20T10:00 ivo>me | Ivo Lameira
+a entrevista do meu puto em Aveiro passou pra quinta, e ele já tinha comboio comprado pá
+@h1 p 2027-04-27T10:00 voo>me #pro | Alterações nos voos para Genebra
+A partir de junho voamos todos os dias. Alguns horários mudam. Veja a sua reserva.
+@i1 p 2027-05-05T10:00 curso>me #pal | Palestra aberta
+A palestra de dia 12 passa para dia 19. Entrada livre, sem inscrição.
+@j1 p 2027-05-06T10:00 dentista>me #den2 | Mudança de hora
+A sua consulta de 11 de maio passa das 9h30 para as 15h.
+@j2 cal 2027-05-11T15:00/16:00 seen=2027-05-01T10:00 who=zeca | Ajudar o Zeca na garagem
+@j3 wa 2027-05-06T10:30 me>zeca | Zeca
+dia 11 afinal só posso às 17h, dentista
+@j4 wa 2027-05-06T10:31 zeca>me | Zeca
+na boa
+@k1 p 2027-05-10T10:00 nordica>me #k | Visita ao armazém
+A visita de dia 18 passa para quarta, 19 de maio, às 9h. RH
+@k2 cal 2027-05-20T09:00/10:30 seen=2027-05-10T10:05 who=nordica | Visita ao armazém de Gaia
+@k3 p 2027-05-07T10:00 centro>me #ses | Sessão obrigatória
+Sessão de 19 de maio, das 9h às 12h. A falta tem de ser justificada antes.
+@l1 wa 2027-05-11T10:00 mana>me | Leonor mana
+afinal vou aí já dia 21 e não dia 28!
+@l2 wa 2027-05-11T10:30 mana>me | Leonor mana
+esquece, o chefe cortou-me a folga. dia 28 então
+@m1 cal 2027-05-22T10:00/12:00 seen=2027-04-20T10:00 who=ivo | Jogo do puto do Ivo
+@m2 p 2027-05-04T10:00 curso>me #exa | Exame SAP
+O exame passa para sábado, 22 de maio, às 10h.
+@m3 p 2027-05-14T10:00 curso>me #exa | Re: Exame SAP
+Lembramos: sábado, 22 de maio, às 10h. Boa sorte!
+
+@z1 wa 2027-05-15T10:00 mae>me | Mãe
+liga ao teu pai que ele não sabe do comando
+@z2 p 2027-05-12T10:00 cowork>me #caf | Café
+Há bolo na cozinha.

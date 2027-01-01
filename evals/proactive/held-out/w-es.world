@@ -1,0 +1,173 @@
+owner: Rocío Almansa | owner of a shop for pots and plants | es | 2026-11-28T18:00
+account: w gmail work:La Maceta Azul hola@lamacetaazul.example
+account: wa whatsapp work:La Maceta Azul phone
+account: tg telegram personal:home phone
+person: c1 | Mercedes Olmo | mercedes.olmo@correo.example
+person: c2 | Joaquín Rey | joaquin.rey@correo.example
+person: c3 | Amparo Gil | amparo.gil@correo.example
+person: c4 | Hannah Stone | hannah.stone@mailbox.example
+person: c5 | Paco Llorente | paco.llorente@correo.example
+person: c6 | Yasmina Haddad | yasmina.haddad@correo.example
+person: c7 | Begoña Arce | begona.arce@correo.example
+person: c8 | Elías Mora | elias.mora@correo.example
+person: c9 | Consuelo Vidal | consuelo.vidal@correo.example
+person: v1 | Vivero Los Alisos | ventas@viverolosalisos.example
+person: v2 | Viveros Costa Baja | pedidos@costabaja.example
+person: v3 | Plantas Jiménez | jimenez@plantasjimenez.example
+person: curro | Curro Almansa | curro.almansa@correo.example
+person: mama | Mamá | carmen.ruiz@correo.example
+person: iker | Iker Soto | iker@sotoweb.example
+person: gestor | Gestoría Navas | navas@gestorianavas.example
+person: feria | Feria del Puerto | organizacion@feriadelpuerto.example
+
+@q1 wa 2026-10-06T10:00 c1>me | Mercedes
+hola abrís los sábados por la tarde?
+@a1 wa 2026-10-06T10:20 me>c1 | Mercedes
+Hola! Sí, los sábados hasta las 20h. Y se aparca gratis detrás del mercado 😊
+@q2 wa 2026-10-10T10:00 c2>me | Joaquín
+a q hora cerrais hoy
+@a2 wa 2026-10-10T10:02 me>c2 | Joaquín
+A las 20h! parking detrás del mercado, gratis
+@q3 w 2026-10-15T10:00 c3>me #h3 | Consulta
+Buenos días, ¿abren ustedes los lunes? ¿Hay dónde aparcar?
+@a3 w 2026-10-15T12:00 me>c3 #h3 | Re: Consulta
+Buenos días Amparo, los lunes cerramos. De martes a sábado, de 10 a 14 y de 17 a 20. Puede aparcar gratis detrás del mercado. Rocío
+@q4 wa 2026-10-22T10:00 c4>me | Hannah
+Hi! Are you open on Sunday? we come by car
+@a4 wa 2026-10-22T10:31 me>c4 | Hannah
+Hi Hannah! Sunday closed, sorry. Saturday 10-14 and 17-20. Free parking behind the market!
+@q5 wa 2026-10-29T10:00 c5>me | Paco
+oye mañana abres? q es puente
+@a5 wa 2026-10-29T10:15 me>c5 | Paco
+Hola Paco! mañana sí, el lunes cerrado como siempre
+@q6 wa 2026-11-05T10:00 c6>me | Yasmina
+dónde puedo dejar el coche para recoger la maceta grande?
+@a6 wa 2026-11-05T10:12 me>c6 | Yasmina
+Detrás del mercado, gratis. Y si pesa mucho para en la puerta 5 min que te ayudo
+@q7 wa 2026-11-12T10:00 c7>me | Begoña
+horario porfa?
+@a7 wa 2026-11-12T10:03 me>c7 | Begoña
+De martes a sábado 10-14 y 17-20 😊
+@q8 wa 2026-11-19T10:00 c8>me | Elías
+cuánto cuesta el jarrón azul del escaparate?
+@a8 wa 2026-11-19T10:08 me>c8 | Elías
+62 €! te lo guardo?
+@q9 wa 2026-11-26T10:00 c9>me | Consuelo
+abren mañana por la tarde? y parking?
+@a9 wa 2026-11-26T10:21 me>c9 | Consuelo
+Sí! de 17 a 20. Aparque detrás del mercado, es gratis
+
+@p1a w 2026-10-05T08:00 me>v1 #l1 | Precio lavanda
+Buenos días, ¿precio de 40 lavandas para el jueves? Rocío
+@p1b w 2026-10-05T08:03 me>v2 #l2 | Precio lavanda
+Hola, ¿a cuánto 40 lavandas, entrega jueves? Rocío
+@p1c w 2026-10-05T08:05 me>v3 #l3 | Precio lavanda
+Hola Jiménez, 40 lavandas para el jueves, ¿precio? Rocío
+@p1r w 2026-10-05T11:00 v2>me #l2 | Re: Precio lavanda
+1,80 la unidad, portes incluidos
+@p1s w 2026-10-05T12:00 v1>me #l1 | Re: Precio lavanda
+2,10 €
+@p1o w 2026-10-05T17:00 me>v2 #l2 | Re: Precio lavanda
+Perfecto, las 40 con vosotros. Rocío
+@p2a w 2026-10-14T08:10 me>v1 #m1 | Ciclamen
+¿Precio de 60 ciclámenes para el viernes? Rocío
+@p2b w 2026-10-14T08:11 me>v2 #m2 | Ciclamen
+¿Y vosotros, 60 ciclámenes? Rocío
+@p2c w 2026-10-14T08:14 me>v3 #m3 | Ciclamen
+60 ciclámenes para el viernes, ¿precio? Rocío
+@p2r w 2026-10-14T10:00 v3>me #m3 | Re: Ciclamen
+1,40 pero sin portes, son 15 más
+@p2s w 2026-10-14T10:30 v1>me #m1 | Re: Ciclamen
+1,55 puesto en tienda
+@p2o w 2026-10-14T13:00 me>v1 #m1 | Re: Ciclamen
+Venga, las 60. Rocío
+@p3a w 2026-10-26T08:00 me>v1 #n1 | Crisantemos
+Precio de 80 crisantemos para el jueves 29, por favor. Rocío
+@p3b w 2026-10-26T08:02 me>v2 #n2 | Crisantemos
+80 crisantemos para el 29, ¿precio? Rocío
+@p3c w 2026-10-26T08:03 me>v3 #n3 | Crisantemos
+80 crisantemos para el 29, ¿a cuánto? Rocío
+@p3r w 2026-10-26T09:10 v2>me #n2 | Re: Crisantemos
+2,00 pero llegan el 31
+@p3s w 2026-10-26T09:30 v3>me #n3 | Re: Crisantemos
+2,35 con portes, el 29 a primera hora
+@p3o w 2026-10-26T10:00 me>v3 #n3 | Re: Crisantemos
+Los tuyos entonces, que el 31 es tarde. Rocío
+@p4a w 2026-11-09T08:00 me>v1 #o1 | Poinsettias
+¿Precio de 50 poinsettias para el 20? Rocío
+@p4b w 2026-11-09T08:01 me>v2 #o2 | Poinsettias
+50 poinsettias para el 20, ¿precio? Rocío
+@p4c w 2026-11-09T08:03 me>v3 #o3 | Poinsettias
+¿50 poinsettias para el 20? Rocío
+@p4r w 2026-11-09T10:00 v1>me #o1 | Re: Poinsettias
+3,10 con portes
+@p4s w 2026-11-09T11:00 v2>me #o2 | Re: Poinsettias
+2,90 con portes
+@p4o w 2026-11-09T16:00 me>v2 #o2 | Re: Poinsettias
+Me quedo las 50 con vosotros. Rocío
+@p5a w 2026-11-23T08:00 me>v1 #r1 | Romero
+30 romeros para el viernes, ¿precio? Rocío
+@p5b w 2026-11-23T08:02 me>v3 #r3 | Romero
+¿Precio de 30 romeros, viernes? Rocío
+@p5r w 2026-11-23T10:00 v1>me #r1 | Re: Romero
+1,20
+@p5s w 2026-11-23T10:30 v3>me #r3 | Re: Romero
+1,30
+@p5o w 2026-11-23T12:00 me>v1 #r1 | Re: Romero
+Vale, 30. Rocío
+@p5x w 2026-11-20T09:00 v2>me #ob | Cerramos del 21 al 29
+Cerramos una semana por obras. Costa Baja
+@p6 wa 2026-11-16T09:00 me>v1 | Vivero Los Alisos
+se me ha muerto el olivo de la entrada, tráeme otro igual el miércoles porfa
+
+@m1 tg 2026-10-07T22:00 me>mama | Mamá
+buenas noches mami
+@m2 tg 2026-10-15T22:03 me>mama | Mamá
+descansa mami ❤️
+@m3 tg 2026-10-23T22:00 me>mama | Mamá
+buenas noches!! mañana te llevo pan
+@m4 tg 2026-11-02T22:04 me>mama | Mamá
+a dormir eh
+@m5 tg 2026-11-10T22:01 me>mama | Mamá
+buenas noches guapa
+@m6 tg 2026-11-18T22:00 me>mama | Mamá
+un beso mami
+
+@f1 w 2026-11-17T09:00 me>feria #f | Medidas del puesto
+¿Cuánto mide el puesto 22? Rocío
+@f2 w 2026-11-17T12:00 me>feria #f | Luz
+¿Hay enchufe? Rocío
+@f3 w 2026-11-18T09:00 me>feria #f | Coche
+¿Puedo entrar con la furgoneta a las 7? Rocío
+@f4 w 2026-11-18T18:00 me>feria #f | Mesa
+¿Ponéis mesas? Rocío
+@f5 w 2026-11-19T09:00 me>feria #f | Lluvia
+¿Y si llueve? Rocío
+@f6 w 2026-11-20T09:00 me>feria #f | Pago
+Pagado, gracias por la paciencia. Rocío
+
+@g1 w 2026-10-02T20:00 me>gestor #g1 auto=machine | Caja de la semana
+Resumen de caja de la semana (preparado por The Machine, enviado por Rocío)
+@g2 w 2026-10-09T20:00 me>gestor #g2 auto=machine | Caja de la semana
+Resumen de caja de la semana (preparado por The Machine, enviado por Rocío)
+@g3 w 2026-10-16T20:00 me>gestor #g3 auto=machine | Caja de la semana
+Resumen de caja de la semana (preparado por The Machine, enviado por Rocío)
+@g4 w 2026-10-23T20:00 me>gestor #g4 auto=machine | Caja de la semana
+Resumen de caja de la semana (preparado por The Machine, enviado por Rocío)
+@g5 w 2026-10-30T20:00 me>gestor #g5 auto=machine | Caja de la semana
+Resumen de caja de la semana (preparado por The Machine, enviado por Rocío)
+@g6 w 2026-11-06T20:00 me>gestor #g6 auto=machine | Caja de la semana
+Resumen de caja de la semana (preparado por The Machine, enviado por Rocío)
+
+@d1 wa 2026-10-08T12:00 me>c1 | Mercedes
+se te rompió en casa? tranqui, te doy otra
+@d2 wa 2026-10-20T12:00 me>c2 | Joaquín
+lo siento Joaquín, si se cae en casa ya no te la puedo cambiar
+@d3 w 2026-10-28T12:00 me>c3 #d3 | Re: maceta rota
+Amparo, le hago la mitad en una nueva. Rocío
+@d4 wa 2026-11-04T12:00 me>c6 | Yasmina
+ven y te la cambio, faltaría más
+@d5 wa 2026-11-13T12:00 me>c7 | Begoña
+uy, eso no entra en la garantía...
+@d6 wa 2026-11-24T12:00 me>c8 | Elías
+se rompió? te pongo otra por 10 €

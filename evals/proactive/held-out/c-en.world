@@ -1,0 +1,163 @@
+owner: Imogen Tarrant | founder of a small software company for theaters | en | 2027-03-26T18:00
+account: w gmail work:Ledgerlark imogen@ledgerlark.example
+account: p gmail personal:home imogen.tarrant@mailbox.example
+account: sl slack work:Ledgerlark U0IMOGEN
+account: wa whatsapp personal:home phone
+account: cal calendar work:Ledgerlark imogen@ledgerlark.example
+account: pcal calendar personal:home imogen.tarrant@mailbox.example
+person: yusuf | Yusuf Denham | yusuf@ledgerlark.example
+person: kofi | Kofi Amankwah | kofi@ledgerlark.example
+person: beatriz | Beatriz Lomba | beatriz@ledgerlark.example
+person: gwen | Gwen Partridge | gwen@millgateplayhouse.example
+person: lidia | Lidia Marsh | lidia@kingfisherarts.example
+person: aisha | Aisha Renner | aisha@parkside-theatre.example
+person: nora | Nora Achterberg | nora@stadsschouwburg-oost.example
+person: gwenda | Gwenda Partrich | gwenda@oldmillchoir.example
+person: petra | Petra Novotna | petra@stagefinance-days.example
+person: petrah | Petra Nowak | petra.nowak@nordlichtbuehne.example
+person: air | Meridian Air | no-reply@meridianair.example
+person: hotelz | Hotel Zur Linde | empfang@zurlinde-leipzig.example
+person: hotelo | Fjordgata Hotel | desk@fjordgatahotel.example
+person: taxi | Taxi Brehme | fahrten@taxi-brehme.example
+person: rail | Northline Trains | alerts@northlinetrains.example
+person: sleeper | Coastal Sleeper | service@coastalsleeper.example
+person: inn | Harbor Inn | rooms@harborinn.example
+person: pinemark | Pinemark | invoices@pinemark.example
+person: cloudkeep | Cloudkeep Billing | billing@cloudkeep.example
+person: payroll | Oakfield Payroll | team@oakfieldpayroll.example
+person: northbank | Northbank Business | cards@northbank.example
+person: domain | Nameyard | renewals@nameyard.example
+person: samreyes | Sam Reyes | sam.reyes@oldfoundrystage.example
+person: tamsin | Tamsin Oyelaran | tamsin.o@mailbox.example
+person: erik | Erik Halvorsen | erik.halvorsen@nordscene.example
+person: print | Reyer Print | office@reyerprint.example
+person: mum | Mum | rosalind.tarrant@mailbox.example
+person: dentist | Elm Street Dental | desk@elmstreetdental.example
+person: caterer | Plum & Pepper | hello@plumandpepper.example
+
+@a1 w 2026-12-03T10:12 me>gwen #donor1 | Re: donations at the till
+Hi Gwen, the donations module comes out on January 12, so you'll have it for your gala on January 30. Imogen
+@a2 w 2026-12-03T10:40 gwen>me #donor1 | Re: donations at the till
+Wonderful, then I'll print the gala donation cards with the code on them. Gwen
+@a3 w 2026-12-09T15:00 me>lidia #prop | Proposal Kingfisher Arts 2027 att=proposal-kingfisher.pdf
+Hi Lidia, the proposal as discussed. Phase 2 (from February 1) starts with the donations module, live in January.
+@a4 sl 2026-12-15T11:00 kofi>#marketing | #marketing
+newsletter for jan 14 is scheduled, headline "Donations at the till are here"
+@a5 w 2026-12-10T09:20 aisha>me #park | Re: restart
+We restart in January anyway. The donations part would be nice for the friends' evening at some point, we haven't fixed a date. Aisha
+@a6 w 2026-12-11T13:00 nora>me #pass | Season passes
+Is the season pass overview also coming in January? Nora
+@a7 w 2026-12-11T13:20 me>nora #pass | Re: Season passes
+That one is live already, Nora: Reports > Passes.
+@a8 wa 2026-12-28T16:00 gwenda>me | Gwenda Partrich
+the choir would love to do the donation tin again in january dear
+@a9 sl 2027-01-05T09:31 yusuf>me | dm
+donations won't make it on the 12th. payment provider needs 7 more weeks for the certificate. realistic date is march 9. and between us: I'm also running on empty, doctor wants me to take it easy
+
+@b1 w 2027-01-20T12:00 air>me #pnr1 auto | Booking confirmation MQ7Z1P
+Meridian Air MA 418, Wednesday March 17, London City 16:05 to Leipzig 19:40. Passenger: Imogen Tarrant.
+@b2 w 2027-01-20T12:30 hotelz>me #linde | Ihre Reservierung / your reservation
+Dear Ms Tarrant, room for March 17 to 19 is confirmed. Our reception is open until 22:00. Hotel Zur Linde
+@b3 w 2027-02-22T10:00 petra>me #dinner | Dinner before Stage Finance Days
+Dear Imogen, the speakers have dinner together on Wednesday the 17th at 20:30, Gasthaus Adler. I put you down! Petra
+@b4 cal 2027-03-18T11:00/11:30 seen=2027-01-10T09:00 who=petra | Talk: closing the books during a festival
+Kongresshalle Leipzig
+@b5 w 2027-03-01T09:00 taxi>me #taxi | Ihre Fahrt am 17.03.
+We pick you up at Leipzig airport on March 17 at 19:55, drive to Hotel Zur Linde. Changes by phone or mail until 3 hours before.
+@b6 w 2027-02-26T11:00 hotelo>me #oslo | Your stay in March
+We look forward to seeing you on March 24. Our reception closes at 21:00. Fjordgata Hotel
+@b7 w 2027-03-10T14:00 petrah>me #nord | Call
+Shall we talk on the 17th in the evening, or is another day better? Petra Nowak
+@b8 w 2027-03-10T14:20 me>petrah #nord | Re: Call
+Let's do the week after, I'm traveling.
+@b9 w 2027-03-16T08:05 air>me #pnr1 auto | Schedule change MQ7Z1P
+Your flight MA 418 on March 17 has a new time: departure London City 20:05, arrival Leipzig 23:40.
+
+@c1 w 2027-01-12T09:00 northbank>me #card | Your new business card is on its way
+The card ending 0000 stops working on January 31, 2027. The new card ends in 1111. Please update it where you pay by card.
+@c2 w 2027-01-01T06:00 pinemark>me #pine1 auto | Invoice PM-3702
+Pinemark Business, January: $96.00, charged to the card ending 0000. Next charge: February 1.
+@c3 w 2027-01-05T09:00 cloudkeep>me #ck1 auto | Your January invoice
+Cloudkeep January 2027: £312.00, charged to your card ending 0000. Next charge: February 5. If a payment fails your servers pause after 48 hours.
+@c4 w 2026-12-29T10:00 payroll>me #pay auto | Payroll December
+£1,140.00 collected by direct debit from your bank account.
+@c5 w 2027-01-12T11:02 domain>me #ny auto | Payment method changed
+You changed the card for ledgerlark.example to the one ending 1111.
+
+@d1 w 2027-02-01T10:00 rail>me #nl77 auto | Your ticket NL-77-2
+Friday February 12: Ashford Cross 17:10, arrives Saltmouth 19:22.
+@d2 w 2027-02-01T10:05 sleeper>me #cs4 auto | Your ticket CS-4410
+Friday February 12: Coastal Sleeper leaves Saltmouth 19:40. Last boarding 19:35. There is no later train that day. Tickets can be changed for free until 2 hours before.
+@d3 w 2027-02-02T09:00 inn>me #inn | Breakfast room
+Your room is ready from 7:00 on the 13th. No rush, we're here all day. Harbor Inn
+@d4 w 2027-02-12T12:10 rail>me #nl77b auto | Change to your train today
+Engineering work: your 17:10 from Ashford Cross now arrives in Saltmouth at 19:47, 25 minutes later than planned.
+
+@e1 w 2027-01-18T10:00 me>samreyes #train | Training day
+Hi Sam, Beatriz gives the training for your box office on March 3, all day, at yours. Imogen
+@e2 w 2026-11-20T10:00 me>lidia #dpc | Data protection contact
+Lidia, for your contract: our data protection contact is Beatriz Lomba.
+@e3 cal 2027-02-25T10:00/11:00 seen=2027-01-20T10:00 who=beatriz,kofi | Budget round
+@e4 w 2027-02-08T17:40 beatriz>me #leaving | My last day
+Dear Imogen, as we said this morning: I'm leaving, and my last day is February 26. Please keep it inside the company until I told the team on the 15th. It has been a lovely five years. Beatriz
+
+@f1 cal 2027-02-18T14:00/14:30 seen=2027-02-10T10:00 who=erik | Catch-up Erik
+@f2 cal 2027-02-18T14:10/14:40 seen=2027-02-17T09:00 who=erik replaces=f1 | Catch-up Erik
+@f3 cal 2027-02-18T15:00/16:00 seen=2027-02-10T10:10 who=kofi | Hiring plan
+
+@g1 wa 2027-02-19T20:15 tamsin>me | Tamsin
+nightmare, Meridian moved our flight to Lisbon from the 3rd to the 5th!! hotel, car, everything wrong. rant over. how are you x
+@g2 pcal 2027-03-05T19:00/22:00 seen=2027-02-01T10:00 | Tamsin's leaving drinks for Jo
+
+@h1 w 2027-02-22T07:00 air>me #sched auto | Changes to our summer schedule
+From March 28 we fly to Leipzig twice a day. Some flight times change. Check your booking on our site.
+
+@i1 w 2027-02-15T10:00 print>me #pr | Your 400 program booklets
+Delivery on Tuesday February 23, between 9 and 12. Reyer Print
+@i2 w 2027-02-15T10:30 me>kofi #prk | Booklets
+Kofi, they come on the 23rd in the morning, can you be at the office to take them in? You need them for the fair on March 5, right?
+@i3 w 2027-02-15T10:44 kofi>me #prk | Re: Booklets
+I'm there all week, whenever they come is fine. And yes, the 5th.
+@i4 w 2027-02-22T16:00 print>me #pr | Re: Your 400 program booklets
+One day later, I'm afraid: Wednesday the 24th. Reyer Print
+
+@j1 w 2027-03-02T09:00 caterer>me #lunch | Lunch for the customer day, March 25
+Lunch for 30 at 12:30 on March 25. We need to know the final time a week before. Plum & Pepper
+@j2 cal 2027-03-25T10:00/16:00 seen=2027-03-01T10:00 | Customer day
+Lunch 12:30
+@j3 sl 2027-03-08T10:00 kofi>me | dm
+we start the customer day at 11 instead of 10, trains. so lunch at 13:15 then
+@j4 wa 2027-03-08T11:30 me>caterer | Plum & Pepper
+Hi, Imogen here. Lunch on the 25th at 13:15 instead of 12:30 please!
+@j5 wa 2027-03-08T11:41 caterer>me | Plum & Pepper
+noted, 13:15 👍
+
+@k1 w 2027-02-24T09:00 air>me #pnr2 auto | Booking confirmation RR2K8D
+Meridian Air MA 102, Wednesday March 24, London City 15:00 to Oslo 18:10.
+@k2 cal 2027-03-24T15:00/18:10 seen=2027-02-24T09:05 | Flight to Oslo MA 102
+@k3 w 2027-03-22T09:00 air>me #pnr2 auto | Schedule change RR2K8D
+Your flight MA 102 on March 24 now arrives in Oslo at 21:40.
+@k4 cal 2027-03-24T17:00/20:10 seen=2027-03-22T09:20 replaces=k2 | Flight to Oslo MA 102
+Updated by your travel app
+
+@l1 w 2027-02-02T09:00 samreyes>me #visit | Visit
+Could you come on Thursday 11 February at 10 and see our new box office? Then I ask our director to join. Sam Reyes
+@l2 w 2027-02-02T09:40 me>samreyes #visit | Re: Visit
+Yes, see you both on the 11th at 10!
+@l3 wa 2027-02-03T09:00 samreyes>me | Sam Reyes
+sorry, can we make it the 12th instead? director is out
+@l4 wa 2027-02-03T09:50 samreyes>me | Sam Reyes
+forget what I said, she's in after all. 11th at 10 as planned!!
+
+@m1 pcal 2027-02-10T08:30/09:00 seen=2026-12-01T10:00 | Dentist
+Elm Street
+@m2 p 2027-02-04T10:00 dentist>me #dent | Your appointment
+We have to move your appointment from February 10 to February 17, 8:30. Elm Street Dental
+@m3 cal 2027-02-17T08:30/09:30 seen=2027-01-28T10:00 who=erik,kofi | Demo Nordscene
+@m4 p 2027-02-09T10:00 dentist>me #dent | Re: Your appointment
+A reminder: February 17 at 8:30. Elm Street Dental
+
+@z1 w 2027-03-04T09:00 kofi>me #misc | Fair
+Fair is set up, looks good. Nothing needed.
+@z2 wa 2027-02-14T10:00 mum>me | Mum
+happy valentine's from your father's roses, he forgot he'd planted them

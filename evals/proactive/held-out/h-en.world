@@ -1,0 +1,191 @@
+owner: Imogen Tarrant | founder of a small software company for theaters | en | 2026-11-17T18:00
+account: w gmail work:Ledgerlark imogen@ledgerlark.example
+account: p gmail personal:home imogen.tarrant@mailbox.example
+account: sl slack work:Ledgerlark U0IMOGEN
+account: wa whatsapp personal:home phone
+account: li linkedin work:Ledgerlark me
+account: cal calendar work:Ledgerlark imogen@ledgerlark.example
+account: bank bank work:Ledgerlark phone
+person: nora | Nora Achterberg | nora@stadsschouwburg-oost.example
+person: beatriz | Beatriz Lomba | beatriz@ledgerlark.example
+person: kofi | Kofi Amankwah | kofi@ledgerlark.example
+person: yusuf | Yusuf Denham | yusuf@ledgerlark.example
+person: petra | Petra Novotna | petra@stagefinance-days.example
+person: erik | Erik Halvorsen | erik.halvorsen@nordscene.example
+person: gwen | Gwen Partridge | gwen@millgateplayhouse.example
+person: cloudkeep | Cloudkeep Billing | billing@cloudkeep.example
+person: sootlog | Sootlog | receipts@sootlog.example
+person: pinemark | Pinemark | invoices@pinemark.example
+person: harriet | Harriet Voss | harriet@copperbeechventures.example
+person: blake | Blake Summers | blake@growthpilot-reach.example
+person: tamsin | Tamsin Oyelaran | tamsin.o@mailbox.example
+person: rupert | Rupert Cale | rupert@calepartners.example
+person: samreyes | Sam Reyes | sam.reyes@oldfoundrystage.example
+person: samreyer | Sam Reyer | s.reyer@reyerprint.example
+person: reyerdesk | Joan at Reyer Print | office@reyerprint.example
+person: lidia | Lidia Marsh | lidia@kingfisherarts.example
+person: owen | Owen Brightwell | owen@brightwell-legal.example
+person: expo | Mina Castell | mina@venuetechexpo.example
+person: dominic | Dominic Farrow | dominic.farrow@harbourlights.example
+person: aisha | Aisha Renner | aisha@parkside-theatre.example
+person: callum | Callum Reid | callum@callumreidaudio.example
+person: mum | Mum | rosalind.tarrant@mailbox.example
+person: insta | Brightpath Insurance | claims@brightpath-insurance.example
+
+@a1 w 2026-09-28T10:14 nora>me #pilot | Re: pilot for the spring season
+Hi Imogen, board said yes on Friday :) We can start the pilot in January. Could you send the revised pilot terms, with the cap on tickets we talked about? Then I get it signed here. Nora
+@a2 w 2026-09-28T11:02 me>nora #pilot | Re: pilot for the spring season
+That's brilliant news! Beatriz needs to check the data paragraph first, you'll have the revised terms from me right after that. Imogen
+@a3 sl 2026-10-06T16:40 beatriz>me | dm
+pilot terms for the Schouwburg are checked, data paragraph is fine like this. you can send them
+@a4 sl 2026-10-06T16:58 me>beatriz | dm
+thank you!! will do
+
+@b1 w 2026-08-01T09:30 petra>me #speak | Would you speak at Stage Finance Days?
+Dear Imogen, on March 18 and 19 we hold Stage Finance Days in Leipzig, around 200 finance people from theaters. We would love a 30-minute talk from you on closing the books during a festival. We print the program in December, so an answer before December 1 is early enough. Travel is paid. Warm regards, Petra
+@b2 w 2026-09-15T14:20 petra>me #speak | Re: Would you speak at Stage Finance Days?
+Just so you know: the slot on the 18th at 11:00 is still yours if you want it. Petra
+
+@c1 w 2026-05-12T17:05 erik>me #nord | Re: Ledgerlark for our four stages
+Imogen, honest answer: nothing wrong with the product, but our auditors are in the house until the end of September and I am not allowed to change any finance system before they are out. Erik
+@c2 sl 2026-05-12T17:31 me>kofi | dm
+Nordscene is a not now. I'll go back to Erik myself once their audit is over, october-ish. four stages, would be our biggest
+
+@d1 sl 2026-05-20T09:12 yusuf>#dev | #dev
+errors all go to Pinemark since this morning. nobody needs Sootlog anymore, I removed it from the code
+@d2 w 2026-08-03T04:00 sootlog>me #soot8 auto | Your Sootlog receipt
+Receipt for August 3, 2026. Sootlog Team plan, 12 seats: $148.00. Paid with card ending 0000.
+@d3 w 2026-09-03T04:00 sootlog>me #soot9 auto | Your Sootlog receipt
+Receipt for September 3, 2026. Sootlog Team plan, 12 seats: $148.00. Paid with card ending 0000.
+@d4 w 2026-10-03T04:00 sootlog>me #soot10 auto | Your Sootlog receipt
+Receipt for October 3, 2026. Sootlog Team plan, 12 seats: $148.00. Paid with card ending 0000.
+@d5 w 2026-11-03T04:00 sootlog>me #soot11 auto | Your Sootlog receipt
+Receipt for November 3, 2026. Sootlog Team plan, 12 seats: $148.00. Paid with card ending 0000.
+@d6 w 2026-10-01T06:00 pinemark>me #pine auto | Invoice PM-3310
+Pinemark Business, October: $96.00. Thank you for your business.
+
+@e1 w 2026-04-16T12:44 gwen>me #millgate | Re: trial
+Hello Imogen. Front of house loved it, but our box office is in a cellar with no signal at all, and the till just stops when the line drops. Without something that works offline I can't put it forward. Sorry! Gwen
+@e2 w 2026-04-16T13:30 me>gwen #millgate | Re: trial
+Completely fair, Gwen. It's not on our list for this half year, I won't promise what I can't keep. Good luck with the season!
+@e3 sl 2026-11-11T15:03 kofi>#releases | #releases
+4.8 is out to everyone. Main thing: the till keeps selling without a connection and syncs when it's back. tested it in an actual basement lol
+
+@f1 w 2026-09-22T08:15 cloudkeep>me #ck | Re: double charge in August [CK-88213]
+Hi Imogen, you are right, August was charged twice. We are refunding £312.00 to your card. Please allow up to 14 days. Dev at Cloudkeep
+@f2 bank 2026-10-02T07:30 | Northbank
+Incoming £312.00 from KINGFISHER ARTS LTD, ref INV 0419
+@f3 w 2026-10-01T09:00 cloudkeep>me #ckoct auto | Your October invoice
+Cloudkeep October 2026: £312.00. Your card will be charged on October 5.
+
+@g1 w 2026-07-09T16:20 harriet>me #cbv | Re: seed round
+Dear Imogen, thank you for walking us through the numbers, we enjoyed it. We'll have a think about it internally and come back to you should it become a fit. Wishing you a great summer, Harriet
+@g2 w 2026-07-09T17:00 me>harriet #cbv | Re: seed round
+Thanks for your time, Harriet! Enjoy the summer too.
+
+@i1 w 2026-10-12T08:02 blake>me #reach | quick question, Imogen
+Hi Imogen, loved what you said about cash-up in small venues. Who looks after outbound at Ledgerlark? Blake
+@i2 w 2026-10-19T08:02 blake>me #reach | Re: quick question, Imogen
+Hi Imogen, did you get a chance to see my question? I promised my team I'd get you an answer on the 30 demos. Blake
+@i3 w 2026-10-26T08:02 blake>me #reach | Re: quick question, Imogen
+Still waiting for your reply :) should I send the proposal we discussed to you or to Kofi? Blake
+
+@j1 wa 2026-08-20T21:14 tamsin>me | Tamsin
+we HAVE to do that hut weekend again some time. miss you x
+@j2 wa 2026-08-20T21:40 me>tamsin | Tamsin
+yesss we really do. soon!!
+
+@k1 w 2026-06-03T18:11 rupert>me #cale | Re: good to meet you
+Good to meet you too. If I bump into someone from the Opera House over the summer I might mention you, no promises. Rupert
+
+@l1 sl 2026-09-09T11:20 kofi>#support | #support
+Old Foundry's receipt printer prints everything upside down again
+@l2 sl 2026-09-09T11:22 me>#support | #support
+I will personally fly over there tonight and turn the printer around myself
+@l3 sl 2026-09-09T11:23 kofi>#support | #support
+😂 it was the paper roll. they know, sorted
+
+@m1 w 2026-10-20T13:05 samreyes>me #foundry | Season passes
+Hi Imogen, can we give season pass holders a free program from our side of the till, or does someone at yours have to switch that on? Sam Reyes, Old Foundry
+@m2 wa 2026-10-20T18:45 me>samreyes | Sam Reyes
+Hi Sam, Imogen here, saw your mail on the train. You can do it yourself: Products > Passes > Extras. Shout if it's not there
+@m3 wa 2026-10-20T19:02 samreyes>me | Sam Reyes
+found it. thanks!!
+
+@n1 w 2026-09-30T10:00 samreyer>me #flyers | Flyers for the fair
+Hello Imogen, I work out the price for 5000 flyers and you get it from me this week. Sam Reyer
+@n2 w 2026-10-02T15:42 reyerdesk>me #q771 att=offer-771.pdf | Offer 771
+Good afternoon, attached our offer for your flyers: 5,000 pieces, 135 g, £284.00. Joan, Reyer Print
+@n3 w 2026-10-05T08:58 me>reyerdesk #q771 | Re: Offer 771
+Thanks Joan, go ahead please.
+
+@o1 p 2026-08-25T09:10 insta>me #claim | Your claim BP-55102
+Dear Ms Tarrant, we approved your claim for the water damage. You will receive £460.00 within 21 days on your account.
+@o2 bank 2026-09-04T07:30 | Northbank
+Incoming £400.00 from BRIGHTPATH INS, ref BP55102 1/2
+@o3 bank 2026-09-11T07:30 | Northbank
+Incoming £60.00 from BRIGHTPATH INS, ref BP55102 2/2
+
+@q1 w 2026-10-14T10:30 lidia>me #credit | Credit for the lost weekend
+Hi Imogen, as agreed on the phone you'd credit us for the weekend the till was down. I noted £1,240. When can we book it? Lidia
+@q2 w 2026-10-14T12:10 me>lidia #credit | Re: Credit for the lost weekend
+Hi Lidia, yes of course, I'll get the credit note to you before the end of the month.
+@q3 sl 2026-10-14T12:15 me>beatriz | dm
+can you make a credit note for Kingfisher Arts for the outage weekend, £1,420 like I told her on the phone
+@q4 sl 2026-10-14T13:01 beatriz>me | dm
+her mail says 1,240? tell me which one and I'll make it
+
+@r1 w 2026-08-11T09:00 expo>me #expo | Your booth at Venue Tech Expo
+Hi Imogen, we kept booth 14 free for you. Could you tell me by September 5 if you want it? The expo is on October 7 and 8. Mina
+@s1 w 2026-06-22T14:36 dominic>me #harbour | Re: budget export
+Could you send me the sample of the budget export you showed us? Then I can show it to our treasurer. Dominic
+@s2 w 2026-06-22T15:12 me>dominic #harbour | Re: budget export
+Will do, Dominic, I'll make a clean one for you.
+@s3 w 2026-08-31T09:01 dominic>me #harbour2 auto | Automatic reply: new till layout
+I no longer work at Harbour Lights. The theater closed on August 15 and mail to this address is not read.
+
+@t1 w 2026-07-02T11:40 aisha>me #parkside | Re: renewal
+Hi Imogen, we'll leave it for this year, the council cut our budget. Thank you for the kind offer! Aisha
+@t2 w 2026-11-12T10:05 aisha>me #parkside2 | We're back!
+Hi Imogen, guess what, the council gave us the money back last night. I'd like to restart from January on the same terms you offered in June. What do you need from me? Aisha
+@u1 w 2026-08-18T16:00 callum>me #sound | Sound library
+Hi, I make theater sound effects and could build a library into your product. Shall we have a call? Callum
+@u2 w 2026-11-13T09:20 callum>me #sound | Re: Sound library
+Thanks again for reading my mail, Imogen! Have a lovely weekend. Callum
+@v1 w 2026-11-05T12:30 owen>me #dpa | Signature needed on the processing agreement
+Imogen, one signature is missing on page 6 before I can file it. Could you sign and send it back? Owen
+@v2 sl 2026-11-10T09:12 beatriz>me | dm
+Owen called, he still needs your signature on page 6 of the processing agreement
+
+@z1 w 2026-11-16T09:00 beatriz>me #board | Numbers for October
+October numbers are in the folder. Nothing needed from you, we go through them on Thursday as always.
+@z2 p 2026-11-15T19:30 mum>me #sunday | Sunday
+Lovely to see you today. Dad found his glasses, they were in the freezer.
+@z3 w 2026-10-29T08:00 pinemark>me #pinenews bulk | New in Pinemark this month
+Five ways teams use alerts. Read more on our blog.
+@z4 sl 2026-10-27T10:00 yusuf>#dev | #dev
+I'm off on Friday, back on Monday
+
+~ mum wa 700 2026-01-10
+did you eat yet
+the neighbor's cat was in our kitchen again
+ok!
+call you later x
+look at this picture of the garden
+dad says hi
+haha no
+which train are you on
+it's raining here, there too?
+good night love
+I made the lemon cake
+you left your scarf here
+yes fine
+on my way
+😂😂
+did you see the thing about the library on the news
+ok speak tomorrow
+we're at the market, they have those pears
+home!
+your cousin passed her driving test
+can't talk now, in a meeting
+x

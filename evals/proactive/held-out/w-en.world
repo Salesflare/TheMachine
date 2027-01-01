@@ -1,0 +1,189 @@
+owner: Imogen Tarrant | founder of a small software company for theaters | en | 2026-12-18T18:00
+account: w gmail work:Ledgerlark imogen@ledgerlark.example
+account: p gmail personal:home imogen.tarrant@mailbox.example
+account: sl slack work:Ledgerlark U0IMOGEN
+account: wa whatsapp personal:home phone
+person: t1 | Marguerite Dunmore | marguerite@dunmorehall.example
+person: t2 | Ben Oakes | ben@riverboatstage.example
+person: t3 | Sunniva Lie | sunniva@fjordteater.example
+person: t4 | Terence Abbott | terence@abbottarts.example
+person: t5 | Joanna Pell | j.pell@pellandsons-circus.example
+person: t6 | Ravi Menon | ravi@lotusdance.example
+person: t7 | Cathal Burke | cathal@burkespuppets.example
+person: t8 | Ilse Graf | ilse.graf@kammerbuehne-sued.example
+person: t9 | Dot Hargreaves | dot@hargreavesbandstand.example
+person: t10 | Oscar Linde | oscar@lindeopera.example
+person: t11 | Fay Whitcombe | fay@whitcombetheatre.example
+person: t12 | Gil Serrano | gil@serranoflamenco.example
+person: carla | Carla Nesbitt | carla@riverboatstage.example
+person: board1 | Howard Finch | howard@finchholdings.example
+person: board2 | Adaeze Obi | adaeze@obiadvisory.example
+person: beatriz | Beatriz Lomba | beatriz@ledgerlark.example
+person: kofi | Kofi Amankwah | kofi@ledgerlark.example
+person: yusuf | Yusuf Denham | yusuf@ledgerlark.example
+person: mum | Mum | rosalind.tarrant@mailbox.example
+person: s1 | Ana Prieto | ana.prieto@stageprofs.example
+person: s2 | Colm Rafferty | colm@raffertysound.example
+person: s3 | Wen Li | wen@lilights.example
+person: s4 | Birgit Aas | birgit@aasscene.example
+person: s5 | Tobi Lang | tobi@langbuehnen.example
+person: s6 | Rhona Keir | rhona@keirhall.example
+person: s7 | Max Arlen | max@arlenmusic.example
+person: d1 | Perry Vance | perry@vancearcade.example
+person: d2 | Lotte Kranz | lotte@kranzkino.example
+person: d3 | Ned Sully | ned@sullysaloon.example
+person: d4 | Ruth Bexley | ruth@bexleyplayers.example
+person: d5 | Hamid Nouri | hamid@nourihall.example
+person: d6 | Ottilie Stern | ottilie@sternbuehne.example
+person: d7 | Jem Castle | jem@castlecomedy.example
+
+@p1 w 2026-10-20T10:00 me>t1 #q1 att=proposal.pdf | Proposal for Dunmore Hall
+Dear Marguerite, here's our proposal for your two tills, £2,160 a year. Happy to walk you through it. Imogen
+@c1 w 2026-10-27T09:12 me>t1 #q1 | Re: Proposal for Dunmore Hall
+Hi Marguerite, just checking the proposal reached you. Anything I can clear up? Imogen
+@p2 w 2026-10-28T15:00 me>t2 #q2 att=proposal.pdf | Proposal Riverboat Stage
+Hi Ben, as promised the proposal, £1,480 a year for the boat. Imogen
+@c2 w 2026-11-04T09:30 me>t2 #q2 | Re: Proposal Riverboat Stage
+Hi Ben, did you get to look at this yet? If the season pass part is too much, we can leave it out. Imogen
+@x2 w 2026-11-20T10:00 carla>me #q2 | Re: Proposal Riverboat Stage
+Hello, Ben retired, I'm Carla and I've taken over from him. I'd like to go ahead. Carla Nesbitt
+@p3 w 2026-10-29T10:00 me>t3 #q3 att=proposal.pdf | Proposal Fjordteater
+Hi Sunniva, here it is, three stages, £3,900 a year. Imogen
+@c3 w 2026-11-06T08:55 me>t3 #q3 | Re: Proposal Fjordteater
+Hi Sunniva, how does this look to you? Glad to answer questions from your board too. Imogen
+@c3b w 2026-11-13T09:05 me>t3 #q3 | Re: Proposal Fjordteater
+Hi Sunniva, last one from me, I don't want to fill your inbox :) The offer stands until the end of the year. Imogen
+@p4 w 2026-11-02T10:00 me>t4 #q4 att=proposal.pdf | Proposal Abbott Arts
+Hi Terence, good talking to you. Proposal attached, £1,980. Imogen
+@r4 w 2026-11-02T16:00 t4>me #q4 | Re: Proposal Abbott Arts
+Got it, thank you. Our trustees meet on December 21, you'll hear from me after that. Terence
+@p5 w 2026-11-05T11:00 me>t5 #q5 att=proposal.pdf | Proposal for the winter circus
+Hi Joanna, the proposal for the tent tills, £890 for the winter. Imogen
+@c5 w 2026-11-12T09:20 me>t5 #q5 | Re: Proposal for the winter circus
+Hi Joanna, you're probably putting up the tent right now! Is the proposal okay for you? Imogen
+@p6 w 2026-11-09T14:00 me>t6 #q6 att=proposal.pdf | Proposal Lotus Dance
+Hi Ravi, here you go, £1,200 a year. Imogen
+@c6 w 2026-11-16T09:01 me>t6 #q6 | Re: Proposal Lotus Dance
+Hi Ravi, any thoughts on the proposal? Imogen
+@p7 w 2026-11-12T10:00 me>t7 #q7 att=proposal.pdf | Proposal Burke's Puppets
+Hi Cathal, one till, one puppet, £640 a year. Imogen
+@r7 w 2026-11-13T10:00 t7>me #q7 | Re: Proposal Burke's Puppets
+Ah no, that's over what we have. Thanks though! Cathal
+@p8 w 2026-11-17T10:00 me>t8 #q8 att=proposal.pdf | Proposal Kammerbühne Süd
+Hi Ilse, here's the proposal we discussed, £2,700 a year. Imogen
+@c8 w 2026-11-24T09:15 me>t8 #q8 | Re: Proposal Kammerbühne Süd
+Hi Ilse, did the numbers make sense? I can also send a version in German. Imogen
+@p9 w 2026-11-23T10:00 me>t9 #q9 att=proposal.pdf | Proposal for the bandstand
+Hi Dot, proposal for next summer attached, £720. Imogen
+@c9 w 2026-12-01T09:10 me>t9 #q9 | Re: Proposal for the bandstand
+Hi Dot, just making sure this didn't get lost. Shall I keep the June dates free for your setup? Imogen
+@p10 w 2026-11-30T10:00 me>t10 #q10 att=proposal.pdf | Proposal Linde Opera
+Hi Oscar, the proposal, £5,400 a year for four tills and the cloakroom. Imogen
+@c10 w 2026-12-07T09:00 me>t10 #q10 | Re: Proposal Linde Opera
+Hi Oscar, checking in on the proposal. Would a call with your finance team help? Imogen
+@p11 w 2026-12-02T10:00 me>t11 #q11 att=proposal.pdf | Proposal Whitcombe Theatre
+Hi Fay, here's the proposal, £2,050 a year. Imogen
+@r11 w 2026-12-02T12:00 t11>me #q11 auto | Automatic reply: Proposal Whitcombe Theatre
+I am on leave until January 4 and will answer after that.
+@p12 w 2026-12-08T10:00 me>t12 #q12 att=proposal.pdf | Proposal Serrano Flamenco
+Hi Gil, proposal attached, £1,100 a year. Imogen
+@c12 w 2026-12-15T09:07 me>t12 #q12 | Re: Proposal Serrano Flamenco
+Hi Gil, did you have a moment for the proposal? Imogen
+
+@m1 w 2026-07-06T18:10 me>board1,board2 #b7 | Ledgerlark in June
+Hi Howard, hi Adaeze. June: 61 customers (+3), £14,200 a month, one left (Saltbox, closed down). Cash for 14 months. Worry: till printers. Imogen
+@m2 w 2026-08-06T19:02 me>board1,board2 #b8 | Ledgerlark in July
+Hi both. July: 63 customers (+2), £14,650 a month, nobody left. Cash for 13 months. Worry: everyone's on holiday. Imogen
+@m3 w 2026-09-07T18:45 me>board1,board2 #b9 | Ledgerlark in August
+Hi both. August: 63 customers, £14,650 a month, nobody left or came. Cash for 12 months. Worry: no offline mode yet. Imogen
+@m4 w 2026-10-06T20:15 me>board1,board2 #b10 | Ledgerlark in September
+Hi both. September: 67 customers (+4), £15,700 a month, one left (price). Cash for 12 months. Worry: two big deals wait on their audits. Imogen
+@m5 w 2026-11-06T18:30 me>board1,board2 #b11 | Ledgerlark in October
+Hi both. October: 70 customers (+3), £16,400 a month, nobody left. Cash for 11 months. Worry: support is stretched. Imogen
+@m6 w 2026-12-07T18:20 me>board1,board2 #b12 | Ledgerlark in November
+Hi both. November: 74 customers (+4), £17,500 a month, one left (Dockside, merged). Cash for 11 months. Worry: payment certificate for donations. Imogen
+@n4 sl 2026-10-06T17:00 beatriz>me | dm
+september is closed, 67 customers, 15.7k
+@n5 sl 2026-11-06T15:10 beatriz>me | dm
+october closed: 70 / 16.4k
+@n6 sl 2026-12-07T16:02 beatriz>me | dm
+nov closed, 74 customers, 17.5k, dockside gone
+
+@i1 w 2026-11-16T14:00 me>s1 #sp1 | Ten-year party of a small company
+Hi Ana, we turn ten! Would you say a few words on November 27? Imogen
+@i2 w 2026-11-16T14:12 me>s2 #sp2 | Ten-year party: sound
+Hi Colm, could you do the sound on November 27? Imogen
+@i3 w 2026-11-16T14:20 me>s3 #sp3 | Ten-year party: lights
+Hi Wen, are you free on the 27th to hang a few lamps? Imogen
+@i4 w 2026-11-17T09:00 me>s4 #sp4 | You're invited
+Hi Birgit, if you're in town on the 27th, please come to our party. Imogen
+@i5 w 2026-11-17T09:10 me>s5 #sp5 | You're invited
+Hi Tobi, we celebrate ten years on the 27th. Will you be there? Imogen
+@i6 w 2026-11-18T10:00 me>s6 #sp6 | Borrowing your hall's chairs
+Hi Rhona, may we borrow forty chairs for the 27th? Imogen
+@i7 w 2026-11-19T10:00 me>s7 #sp7 | Music
+Hi Max, an hour of piano on the 27th, what would that cost? Imogen
+
+@o1 wa 2026-10-25T18:00 me>mum | Mum
+yes I'll call you tonight
+@o2 wa 2026-11-01T18:04 me>mum | Mum
+calling you after dinner!
+@o3 wa 2026-11-08T18:10 me>mum | Mum
+call at 8?
+@o4 wa 2026-11-15T17:55 me>mum | Mum
+ringing you in a bit x
+@o5 wa 2026-11-22T18:01 me>mum | Mum
+I'll phone once the kids next door are quiet
+@o6 wa 2026-11-29T18:20 me>mum | Mum
+call you tonight, promise
+@o7 wa 2026-12-06T18:02 me>mum | Mum
+8 o'clock?
+@o8 wa 2026-12-13T18:07 me>mum | Mum
+phone you later x
+
+@u1 sl 2026-10-26T08:00 me>#releases auto=machine | #releases
+Weekly summary of customer wishes (sent by The Machine for Imogen)
+@u2 sl 2026-11-02T08:00 me>#releases auto=machine | #releases
+Weekly summary of customer wishes (sent by The Machine for Imogen)
+@u3 sl 2026-11-09T08:00 me>#releases auto=machine | #releases
+Weekly summary of customer wishes (sent by The Machine for Imogen)
+@u4 sl 2026-11-16T08:00 me>#releases auto=machine | #releases
+Weekly summary of customer wishes (sent by The Machine for Imogen)
+@u5 sl 2026-11-23T08:00 me>#releases auto=machine | #releases
+Weekly summary of customer wishes (sent by The Machine for Imogen)
+@u6 sl 2026-11-30T08:00 me>#releases auto=machine | #releases
+Weekly summary of customer wishes (sent by The Machine for Imogen)
+@u7 sl 2026-12-07T08:00 me>#releases auto=machine | #releases
+Weekly summary of customer wishes (sent by The Machine for Imogen)
+
+@v1 w 2026-10-26T11:00 me>d1 #dc1 | Re: discount?
+Hi Perry, sure, 10% off if you pay the year at once. Imogen
+@v2 w 2026-11-03T11:00 me>d2 #dc2 | Re: Rabatt
+Hi Lotte, we don't do discounts, the price is the price for everybody. Imogen
+@v3 w 2026-11-10T11:00 me>d3 #dc3 | Re: can you do better on price
+Hi Ned, for you 15%, but don't tell anyone. Imogen
+@v4 w 2026-11-18T11:00 me>d4 #dc4 | Re: charity price
+Hi Ruth, sorry, no charity price I'm afraid. Imogen
+@v5 w 2026-11-25T11:00 me>d5 #dc5 | Re: price
+Hi Hamid, let me think about it. Is the first month free of use to you? Imogen
+@v6 w 2026-12-03T11:00 me>d6 #dc6 | Re: discount
+Hi Ottilie, no discounts at the moment. Imogen
+@v7 w 2026-12-10T11:00 me>d7 #dc7 | Re: cheaper?
+Hi Jem, okay, 10%. Imogen
+
+@y1 w 2026-10-24T09:00 me>s1 #sw1 | Your setup call
+Hi Ana, here's the link to pick a time for your setup call. Imogen
+@y2 w 2026-10-26T09:00 me>s2 #sw2 | Setup call
+Hi Colm, pick a time here for your setup call. Imogen
+@y3 w 2026-10-29T09:00 me>s3 #sw3 | Setup
+Hi Wen, for the setup call, this link please. Imogen
+@y4 w 2026-11-03T09:00 me>s4 #sw4 | Setup call
+Hi Birgit, choose a time for the setup call here. Imogen
+@y5 w 2026-11-05T09:00 me>s5 #sw5 | Setup call
+Hi Tobi, here's the link for your setup call. Imogen
+@y6 w 2026-11-09T09:00 me>s6 #sw6 | Setup call
+Hi Rhona, pick any time for the setup call. Imogen
+@y7 sl 2026-11-10T10:00 kofi>me | dm
+I put the setup link in the welcome mail, so you never have to send it again. and I do the calls from now on
+@z1 w 2026-12-16T10:00 yusuf>me #none | Kitchen
+New coffee machine is here.

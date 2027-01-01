@@ -1,0 +1,139 @@
+owner: Jonas Wiedekind | customer support at a maker of laboratory scales | de | 2026-12-18T18:00
+account: w gmail work:Kessel & Rahn jonas.wiedekind@kesselrahn.example
+account: ic intercom work:Kessel & Rahn jonas.wiedekind@kesselrahn.example
+account: sl slack work:Kessel & Rahn U0JONAS
+account: wa whatsapp personal:home phone
+person: k1 | Biolabor Ahrens | labor@biolabor-ahrens.example
+person: k2 | Rösterei Nebelkrähe | moin@nebelkraehe.example
+person: k3 | Stefan Ostertag | ostertag@goldschmiede-ostertag.example
+person: k4 | Inga Thomsen | thomsen@teekontor-thomsen.example
+person: k5 | Apotheke am Ring | team@apotheke-ring.example
+person: k6 | Liam Doyle | liam@doylespices.example
+person: k7 | Frau Kuhnert | kuhnert@schulzentrum-west.example
+person: k8 | Brauhaus Specht | technik@brauhaus-specht.example
+person: k9 | Hr. Yilmaz | yilmaz@yilmaz-gewuerze.example
+person: k10 | Seifenmanufaktur Lotte | hallo@seifen-lotte.example
+person: k11 | Nora Veit | veit@analytik-veit.example
+person: heike | Heike Strobel | heike.strobel@kesselrahn.example
+person: mirko | Mirko Jansen | mirko.jansen@kesselrahn.example
+person: selin | Selin Aydogan | selin.aydogan@kesselrahn.example
+person: timo | Timo Radtke | timo.radtke@briefkasten.example
+person: paket | Paketdienst Falke | abholung@paketdienst-falke.example
+
+@q1 ic 2026-10-26T09:00 k1>me #c1 | Hilfe
+Unsere Waage zeigt Unsinn an.
+@a1 ic 2026-10-26T09:20 me>k1 #c1 | Hilfe
+Guten Morgen! Schicken Sie mir bitte kurz die Seriennummer (unten links) und ein Foto der Anzeige?
+@q2 ic 2026-10-29T09:00 k2>me #c2 | moin
+waage spinnt
+@a2 ic 2026-10-29T10:02 me>k2 #c2 | moin
+Moin! Welche Seriennummer hat sie denn? Steht unten links. Und ein Foto von der Anzeige wäre super.
+@q3 ic 2026-11-03T09:00 k3>me #c3 | Abweichung
+Meine KR-120 weicht um 0,03 g ab.
+@a3 ic 2026-11-03T09:31 me>k3 #c3 | Abweichung
+Guten Tag Herr Ostertag, das schauen wir uns an. Bräuchte noch die Seriennummer und ein Foto der Anzeige mit Prüfgewicht.
+@q4 ic 2026-11-06T09:00 k4>me #c4 | Error E7
+E7 on the display, was heißt das?
+@a4 ic 2026-11-06T09:12 me>k4 #c4 | Error E7
+Hallo Frau Thomsen, E7 ist meist der Sensor. Seriennummer und ein Foto bitte, dann weiß ich mehr.
+@q5 ic 2026-11-11T09:00 k5>me #c5 | Anzeige dunkel
+Die Anzeige bleibt dunkel. Seriennummer KR300-0000-51, Foto anbei.
+@a5 ic 2026-11-11T09:40 me>k5 #c5 | Anzeige dunkel
+Danke, perfekt beschrieben! Bitte einmal 30 Sekunden vom Strom nehmen.
+@q6 ic 2026-11-16T09:00 k6>me #c6 | Weird numbers
+Hi, the scale shows weird numbers since the move
+@a6 ic 2026-11-16T09:25 me>k6 #c6 | Weird numbers
+Hi Liam, can you send me the serial number (bottom left) and a photo of the display?
+@q7 ic 2026-11-20T09:00 k7>me #c7 | Schulwaage
+Waage im Chemieraum reagiert nicht.
+@a7 ic 2026-11-20T11:00 me>k7 #c7 | Schulwaage
+Hallo Frau Kuhnert, welche Seriennummer steht unten links? Gern auch ein Foto der Anzeige.
+@q8 ic 2026-11-26T09:00 k8>me #c8 | Waage
+geht net
+@a8 ic 2026-11-26T09:05 me>k8 #c8 | Waage
+Servus! Seriennummer und Foto der Anzeige bitte, dann krieg ma das hin.
+@q9 ic 2026-12-02T09:00 k9>me #c9 | Problem
+Hallo, Waage piept dauernd.
+@a9 ic 2026-12-02T09:18 me>k9 #c9 | Problem
+Hallo Herr Yilmaz, ich brauche bitte die Seriennummer und ein Foto der Anzeige.
+@q10 ic 2026-12-09T09:00 k10>me #c10 | Rechnung
+Wo finde ich meine Rechnung?
+@a10 ic 2026-12-09T09:30 me>k10 #c10 | Rechnung
+Im Kundenkonto unter Belege :)
+@q11 ic 2026-12-14T09:00 k11>me #c11 | Drift
+Messwerte driften seit gestern.
+@a11 ic 2026-12-14T09:22 me>k11 #c11 | Drift
+Hallo Frau Veit, bitte einmal Seriennummer und Foto der Anzeige, ich sehe es mir gleich an.
+
+@w1 w 2026-10-30T16:10 me>heike #r1 | Woche 44
+Hallo Heike, 41 Anfragen, 38 erledigt. Auffällig: viele fragen nach dem Netzteil. Jonas
+@w2 w 2026-11-06T16:22 me>heike #r2 | Woche 45
+Hallo Heike, 36 Anfragen, 35 erledigt. Auffällig: E7 dreimal. Jonas
+@w3 w 2026-11-13T15:58 me>heike #r3 | Woche 46
+Hallo Heike, 44 Anfragen, 39 erledigt. Auffällig: Updates, die hängen bleiben. Jonas
+@w4 w 2026-11-20T16:05 me>heike #r4 | Woche 47
+Hallo Heike, 29 Anfragen, alle erledigt. Nichts Auffälliges. Jonas
+@w5 w 2026-11-27T16:31 me>heike #r5 | Woche 48
+Hallo Heike, 47 Anfragen, 40 erledigt. Auffällig: Schulen mit alten Geräten. Jonas
+@w6 w 2026-12-04T16:12 me>heike #r6 | Woche 49
+Hallo Heike, 52 Anfragen, 44 erledigt. Auffällig: Firmware 4.2, fast alle zufrieden. Jonas
+@w7 w 2026-12-18T16:02 me>heike #r8 | Woche 51
+Hallo Heike, 33 Anfragen, 33 erledigt. Schöne Feiertage! Jonas
+@w0 w 2026-12-09T10:00 heike>me #r7 | Ich bin nächste Woche weg
+Den Wochenbericht am 11. kannst du dir sparen, ich bin ab morgen eine Woche im Urlaub. Heike
+
+@e1 w 2026-11-02T14:00 me>paket #e1 | Abholung
+Bitte morgen ein Paket abholen. Wiedekind
+@e2 w 2026-11-09T14:00 me>paket #e2 | Abholung
+Morgen bitte zwei Pakete. Wiedekind
+@e3 w 2026-11-16T14:00 me>paket #e3 | Abholung
+Bitte morgen abholen, ein Paket. Wiedekind
+@e4 w 2026-11-23T14:00 me>paket #e4 | Abholung
+Morgen drei Pakete. Wiedekind
+@e5 w 2026-11-30T14:00 me>paket #e5 | Abholung
+Bitte morgen ein Paket abholen. Wiedekind
+@e6 w 2026-12-07T14:00 me>paket #e6 | Abholung
+Morgen ein Paket, bitte. Wiedekind
+@e7 w 2026-12-14T14:00 me>paket #e7 | Abholung
+Morgen zwei Pakete bitte. Wiedekind
+
+@v1 sl 2026-11-04T10:00 me>mirko | dm
+kann der k2 kulanz kriegen? gerät 26 monate alt
+@v2 sl 2026-11-05T10:00 me>mirko | dm
+bei ostertag hab ich kulanz einfach zugesagt, 25 monate, netter mensch
+@v3 sl 2026-11-12T10:00 me>mirko | dm
+apotheke ring, 25 monate, keine kulanz, hab abgelehnt
+@v4 sl 2026-11-19T10:00 me>mirko | dm
+doyle 30 monate, tausch ich trotzdem
+@v5 sl 2026-11-30T10:00 me>mirko | dm
+specht 25 monate, abgelehnt, regeln sind regeln
+@v6 sl 2026-12-08T10:00 me>mirko | dm
+yilmaz 27 monate... was meinst du?
+
+@k1 wa 2026-10-27T17:30 me>timo | Timo
+bier?
+@k2 wa 2026-11-03T17:30 me>timo | Timo
+heute training?
+@k3 wa 2026-11-10T17:32 me>timo | Timo
+halle oder kneipe
+@k4 wa 2026-11-17T17:29 me>timo | Timo
+bin um 7 da
+@k5 wa 2026-11-24T17:31 me>timo | Timo
+training?
+@k6 wa 2026-12-01T17:30 me>timo | Timo
+heute nicht, kopfweh
+@k7 wa 2026-12-08T17:33 me>timo | Timo
+7 uhr halle
+
+@u1 sl 2026-12-07T09:00 me>selin | dm
+neuer bildschirmtext 1 für die hilfeseite: "waage einschalten"
+@u2 sl 2026-12-07T09:30 me>selin | dm
+text 2: "waage ausrichten"
+@u3 sl 2026-12-07T11:00 me>selin | dm
+text 3: "prüfgewicht auflegen"
+@u4 sl 2026-12-08T09:00 me>selin | dm
+text 4: "wert ablesen"
+@u5 sl 2026-12-08T10:00 me>selin | dm
+text 5: "abweichung eintragen"
+@u6 sl 2026-12-08T13:00 me>selin | dm
+text 6: "fertig". das wars!

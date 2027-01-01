@@ -1,0 +1,129 @@
+owner: Jonas Wiedekind | customer support at a maker of laboratory scales | de | 2027-04-30T18:00
+account: w gmail work:Kessel & Rahn jonas.wiedekind@kesselrahn.example
+account: ic intercom work:Kessel & Rahn jonas.wiedekind@kesselrahn.example
+account: sl slack work:Kessel & Rahn U0JONAS
+account: p gmail personal:home jonas.w@briefkasten.example
+account: wa whatsapp personal:home phone
+account: cal calendar work:Kessel & Rahn jonas.wiedekind@kesselrahn.example
+account: pcal calendar personal:home jonas.w@briefkasten.example
+person: pfeil | Dr. Annika Pfeil | pfeil@labor-suederelbe.example
+person: osei | Nana Osei | n.osei@cacao-check.example
+person: brandl | Toni Brandl | brandl@alpenkaeserei-brandl.example
+person: brandel | Tina Brandel | brandel@muehle-brandel.example
+person: heike | Heike Strobel | heike.strobel@kesselrahn.example
+person: mirko | Mirko Jansen | mirko.jansen@kesselrahn.example
+person: selin | Selin Aydogan | selin.aydogan@kesselrahn.example
+person: weidner | Prof. Weidner | weidner@uni-mittelstadt.example
+person: wagen | Mietwagen Krause | buchung@mietwagen-krause.example
+person: gasthof | Gasthof Zum Hirschen | zimmer@hirschen-oberau.example
+person: lenz | Petra Lenz | lenz@hofladen-lenz.example
+person: petersen | Frau Petersen | petersen@gewuerzkontor-petersen.example
+person: schroeter | Klaus Schröter | schroeter@apotheke-am-markt.example
+person: schule | Abendschule Technik | kurse@abendschule-technik.example
+person: timo | Timo Radtke | timo.radtke@briefkasten.example
+person: chor | Chor Querbeet | probe@chor-querbeet.example
+person: liefer | Netzteile Obermann | vertrieb@obermann-netzteile.example
+person: mama | Mama | ute.wiedekind@briefkasten.example
+person: bahn | Nordwestbahn Service | info@nordwestbahn-service.example
+
+@a1 ic 2027-01-12T10:00 me>pfeil #ic1 | Firmware 4.3
+Frau Dr. Pfeil, bitte installieren Sie Firmware 4.3, dann ist auch der Ausdruck wieder richtig.
+@a2 ic 2027-01-12T11:30 pfeil>me #ic1 | Firmware 4.3
+Danke, das mache ich am Wochenende vor unserem Audit am 2. Februar.
+@a3 ic 2027-01-13T09:00 me>osei #ic2 | Update
+Hi Nana, version 4.3 fixes the flicker too, here is the link.
+@a4 ic 2027-01-13T12:00 osei>me #ic2 | Update
+Done, updated all three scales this morning!
+@a5 ic 2027-01-13T14:00 me>lenz #ic3 | Update
+Frau Lenz, bleiben Sie ruhig bei 4.1, die 4.3 bringt Ihnen nichts.
+@a6 sl 2027-01-14T09:00 selin>me | dm
+hilfeartikel "auf 4.3 aktualisieren" geht morgen um 9 online
+@a7 ic 2027-01-14T10:00 petersen>me #ic4 | Waage piept
+Die Waage piept wieder, wir haben aber noch nichts aktualisiert. Ist das der Akku?
+@a8 sl 2027-01-14T14:12 mirko>#releases | #releases
+STOPP: 4.3 zurückgezogen! verliert nach 30 tagen die kalibrierung. bitte keiner mehr installieren. wer es schon drauf hat muss vor ablauf zurück auf 4.2
+
+@b1 cal 2027-02-16T10:00/15:00 seen=2027-01-20T10:00 who=brandl,mirko | Wartung vor Ort, Käserei Brandl
+@b2 w 2027-01-21T10:00 wagen>me #wag | Transporter 16.02.
+Ihr Transporter ist für Dienstag, 16. Februar, ab 6 Uhr reserviert. Umbuchen bis 24 Stunden vorher kostenlos.
+@b3 w 2027-01-21T11:00 gasthof>me #hir | Ihre Zimmer
+Zwei Zimmer vom 15. auf den 16. Februar, gern reserviert. Storno bis 3 Tage vorher.
+@b4 sl 2027-01-22T09:00 mirko>me | dm
+16. passt, am 18. und 19. bin ich auf der schulung in kassel. ersatzwaage bring ich am montag davor ins büro
+@b5 w 2027-02-02T10:00 brandel>me #mue | Termin
+Könnten Sie am 18. Februar kurz anrufen wegen der Mühlenwaage? Tina Brandel
+@b6 w 2027-02-08T08:15 brandl>me #wartung | Wartung verschieben
+Servus, am 16. kommt doch der Prüfer. Geht's am Donnerstag, 18. Februar, selbe Zeit? Toni Brandl
+
+@c1 w 2026-11-30T10:00 me>weidner #slang | Supportzeiten für Ihren Vertrag
+Herr Professor Weidner, in Ihrem Vertrag stehen telefonische Supportzeiten bis 18 Uhr, daran halten wir uns selbstverständlich.
+@c2 ic 2027-03-15T10:00 schroeter>me #ic5 | Rückruf
+Ich bin immer erst ab halb fünf erreichbar. Können Sie mich am 7. April anrufen?
+@c3 ic 2027-03-15T10:12 me>schroeter #ic5 | Rückruf
+Gern, Mittwoch, 7. April, 16:30 Uhr.
+@c4 sl 2027-03-10T10:00 selin>me | dm
+in unserer automatischen antwort steht "telefonisch bis 18 uhr", hab ich damals von dir übernommen
+@c5 ic 2027-03-16T09:00 lenz>me #ic6 | Öffnungszeiten
+Unser Hofladen macht ab April übrigens schon um 16 Uhr zu.
+@c6 w 2027-03-22T09:00 heike>me #zeiten | Telefon ab 1. April nur noch bis 16 Uhr
+An das Team: Ab 1. April ist die Telefonleitung nur noch bis 16 Uhr besetzt. Heike
+
+@d1 pcal 2027-04-14T19:30/21:30 seen=2027-01-10T10:00 who=chor | Probe Chor (mittwochs)
+@d2 wa 2027-03-20T18:00 timo>me | Timo
+hol dich dienstags immer ab zum kurs, liegt auf dem weg
+@d3 wa 2027-03-20T18:02 me>timo | Timo
+mega danke!! ab 13.4. dann
+@d4 cal 2027-04-14T12:00/20:00 seen=2027-03-15T10:00 | Spätdienst (jeden Mittwoch im April)
+@d5 wa 2027-03-21T10:00 chor>me | Chor Querbeet
+Konzert am 12. Juni, Plakate sind fertig!
+@d6 p 2027-03-29T10:00 schule>me #kurs | Ihr Technikerkurs: neuer Wochentag
+Der Kurs findet nun mittwochs statt dienstags statt, 19 bis 21 Uhr, Beginn 14. April.
+
+@e1 w 2027-04-12T09:00 liefer>me #obm | Abkündigung NT-80
+Das Netzteil NT-80 wird nicht mehr gefertigt. Letzte Bestellungen bis 23. April, lieferbar noch 40 Stück.
+@e2 ic 2027-04-08T10:00 me>lenz #ic7 | Netzteil für die KR-80
+Frau Lenz, das NT-80 ist bestellt, sobald es da ist, schicke ich es Ihnen.
+@e3 sl 2027-04-09T10:00 mirko>me | dm
+nt-80 für lenz noch nicht bestellt, mach ich wenn mehr zusammenkommt ok?
+@e4 ic 2027-04-07T10:00 schroeter>me #ic8 | NT-120
+Das Netzteil NT-120 ist angekommen, vielen Dank.
+@e5 w 2027-02-20T10:00 me>brandl #teile | Ersatzteile im Wartungsvertrag
+Herr Brandl, im Vertrag für beide KR-80 sind Netzteile fünf Jahre lang enthalten.
+
+@f1 cal 2027-03-02T11:00/11:30 seen=2027-02-20T10:00 who=selin | Ticketrunde
+@f2 cal 2027-03-02T11:10/11:40 seen=2027-03-01T10:00 who=selin replaces=f1 | Ticketrunde
+@f3 cal 2027-03-02T12:00/13:00 seen=2027-02-20T10:05 who=heike | Mittag mit Heike
+@g1 wa 2027-02-26T19:00 mama>me | Mama
+Papas Zug nach Kassel fällt aus, jetzt fährt er erst am 18. Der Arme, Hotel auch umbuchen.
+@h1 ic 2027-03-04T10:00 osei>me #ic9 | New office
+Hi, we open a second office in Accra in May instead of April. Just sharing the good news :)
+@i1 p 2027-04-02T07:00 bahn>me #fahrp bulk | Fahrplanwechsel
+Ab dem 12. April fahren einige Züge früher. Prüfen Sie Ihre Verbindung.
+@j1 cal 2027-04-20T09:00/10:00 seen=2027-04-01T10:00 who=weidner,mirko | Videocall Weidner
+@j2 w 2027-04-15T09:00 weidner>me #vc | Videocall
+Bitte erst um 14 Uhr am 20. April. Weidner
+@j3 sl 2027-04-15T09:20 me>mirko | dm
+weidner will am 20. erst um 14 uhr, geht das bei dir?
+@j4 sl 2027-04-15T09:22 mirko>me | dm
+ja passt
+@j5 cal 2027-04-20T14:00/15:00 seen=2027-04-15T09:25 who=weidner,mirko replaces=j1 | Videocall Weidner
+@k1 w 2027-04-19T10:00 petersen>me #umz | Wir ziehen um
+Ab 3. Mai finden Sie uns am Speicher 7. Bitte schicken Sie die reparierte Waage dorthin. Petersen
+@k2 ic 2027-04-19T15:00 petersen>me #ic10 | Umzug
+Kleine Korrektur meiner Kollegin: wir ziehen erst am 10. Mai um, bis dahin alte Adresse.
+@k3 sl 2027-04-16T10:00 selin>me | dm
+waage petersen ist repariert, geht am 4. mai raus
+@l1 sl 2027-04-22T09:00 heike>#support | #support
+Teamtag wird auf den 5. Mai verschoben
+@l2 sl 2027-04-22T09:40 heike>#support | #support
+Kommando zurück, Teamtag bleibt am 28. April. Entschuldigt das Durcheinander
+@m1 pcal 2027-05-08T10:00/18:00 seen=2027-03-10T10:00 who=timo | Radtour mit Timo
+@m2 p 2027-04-10T10:00 schule>me #prf | Zwischenprüfung
+Die Zwischenprüfung ist am Samstag, 8. Mai, 9 Uhr statt am 29. Mai.
+@m3 p 2027-04-24T10:00 schule>me #prf | Re: Zwischenprüfung
+Die Prüfung am 8. Mai beginnt nun schon um 8 Uhr, findet in Lüneburg statt und dauert bis 17 Uhr. Anmeldung mit Ausweis bis 30. April nötig.
+
+@z1 sl 2027-04-23T10:00 selin>me | dm
+kuchen in der küche
+@z2 ic 2027-04-22T10:00 lenz>me #ic11 | Danke
+Alles läuft, schönes Wochenende!

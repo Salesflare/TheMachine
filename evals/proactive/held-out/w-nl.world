@@ -1,0 +1,147 @@
+owner: Fenna Dijkhuis | parent of two, works three days a week at the town library | nl | 2026-12-11T18:00
+account: p gmail personal:home fenna.dijkhuis@postbus.example
+account: w gmail work:Bibliotheek fenna@bibliotheekterwolde.example
+account: sl slack work:Bibliotheek U0FENNA
+account: wa whatsapp personal:home phone
+person: k1 | Leesclub De Bladwijzer | bladwijzer@postbus.example
+person: k2 | Vogelwacht Terwolde | vogelwacht@postbus.example
+person: k3 | Schaakvereniging Mat | mat@postbus.example
+person: k4 | Taalcafé | taalcafe@postbus.example
+person: k5 | Anneke Wiersma | anneke.wiersma@postbus.example
+person: k6 | Repair Café | repair@postbus.example
+person: k7 | Historische Kring | kring@postbus.example
+person: k8 | Breiclub Averecht | averecht@postbus.example
+person: k9 | VvE Molenhof | vve.molenhof@postbus.example
+person: k10 | Partij voor Terwolde | campagne@partijterwolde.example
+person: k11 | Yogastudio Lente | hallo@yogalente.example
+person: dorien | Dorien Visscher | dorien@bibliotheekterwolde.example
+person: ruben | Ruben Slot | ruben@bibliotheekterwolde.example
+person: opvang | BSO Het Kwakersnest | administratie@kwakersnest.example
+person: muziek | Muziekschool Terwolde | planning@muziekschoolterwolde.example
+person: tand | Tandartspraktijk Molenweg | afspraak@tandartsmolenweg.example
+person: apo | Apotheek De Linde | info@apotheekdelinde.example
+person: fysio | Fysio Terwolde | info@fysioterwolde.example
+person: polis | Zorgpolis Direct | declaraties@zorgpolisdirect.example
+person: school | De Regenboogschool | info@deregenboogschool.example
+person: lotte | Lotte Bakema | lotte.bakema@postbus.example
+person: jelle | Jelle Roorda | jelle.roorda@postbus.example
+person: u1 | Uitgeverij Kraai | promo@uitgeverijkraai.example
+
+@a1 w 2026-10-19T10:00 k1>me #z1 | Zaaltje
+Kunnen wij 3 november 's avonds bij jullie in het zaaltje? Met 9 man
+@b1 w 2026-10-20T09:10 me>k1 #z1 | Re: Zaaltje
+Hoi! Dat kan, de kleine zaal is vrij op 3 november. Gratis voor leesclubs, sleutel bij de balie voor 18 uur. Groet, Fenna
+@a2 w 2026-10-23T10:00 k2>me #z2 | Ruimte ledenavond
+Goedendag, wij zoeken voor 12 november een ruimte voor 35 personen met beamer.
+@b2 w 2026-10-23T14:30 me>k2 #z2 | Re: Ruimte ledenavond
+Dag vogelvrienden, de grote zaal is die avond vrij. Voor verenigingen € 25, beamer staat er. Sleutel voor 18 uur bij de balie. Groet, Fenna
+@a3 w 2026-10-29T10:00 k3>me #z3 | zaal voor toernooi
+hallo, hebben jullie 21 nov plek voor 20 schakers, hele dag?
+@b3 w 2026-10-30T09:05 me>k3 #z3 | Re: zaal voor toernooi
+Hoi, zaterdag zijn we maar tot 13 uur open, dus tot dan kan het. Grote zaal, € 25. Groet, Fenna
+@a4 w 2026-11-03T10:00 k4>me #z4 | taalcafé woensdagen
+Mogen wij in december elke woensdagmiddag de kleine zaal?
+@b4 w 2026-11-03T16:10 me>k4 #z4 | Re: taalcafé woensdagen
+Leuk! Ja, kleine zaal alle woensdagen in december, gratis want jullie zijn een taalclub. Groet, Fenna
+@a5 w 2026-11-06T10:00 k5>me #z5 | feestje
+Hoi Fenna! kan ik de zaal huren voor m'n 50e, 28 november?
+@b5 w 2026-11-06T11:40 me>k5 #z5 | Re: feestje
+Hoi Anneke, gefeliciteerd alvast! Feestjes doen we helaas niet, probeer het dorpshuis eens. Groet, Fenna
+@a6 w 2026-11-11T10:00 k6>me #z6 | Repair Café
+Is er 5 december plek voor acht tafels?
+@b6 w 2026-11-12T09:20 me>k6 #z6 | Re: Repair Café
+Ja hoor, grote zaal tot 13 uur, € 25. Tafels moeten jullie zelf zetten. Groet, Fenna
+@a7 w 2026-11-18T10:00 k7>me #z7 | Lezing
+Wij willen graag op 10 december een lezing houden, ca. 40 bezoekers.
+@b7 w 2026-11-18T15:00 me>k7 #z7 | Re: Lezing
+Dag allemaal, grote zaal is vrij, € 25, beamer aanwezig, sleutel voor 18 uur bij de balie. Groet, Fenna
+@a8 w 2026-11-24T10:00 k8>me #z8 | breien
+Dinsdag 15 dec breien bij jullie? we zijn met 7
+@b8 w 2026-11-24T11:15 me>k8 #z8 | Re: breien
+Gezellig! Kleine zaal, verenigingen betalen daar € 10. Sleutel voor 18 uur. Groet, Fenna
+@a9 w 2026-12-02T10:00 k9>me #z9 | Vergadering VvE
+Kan onze VvE op 17 december bij u vergaderen?
+@b9 w 2026-12-02T13:00 me>k9 #z9 | Re: Vergadering VvE
+Dag, dat kan: kleine zaal, € 10, sleutel voor 18 uur bij de balie. Groet, Fenna
+@a10 w 2026-11-09T10:00 k10>me #z10 | Zaal verkiezingsavond
+Graag een zaal voor onze partijavond op 1 december.
+@d10 sl 2026-11-09T12:00 me>dorien | dm
+partijavond in de zaal? dit is er een voor jou denk ik
+@a11 w 2026-12-10T16:40 k11>me #z11 | Yoga
+Mogen wij wekelijks yogales geven in de grote zaal? Wij vragen € 12 per deelnemer.
+@f1 sl 2026-12-07T10:00 dorien>#algemeen | #algemeen
+vanaf 1 januari: kleine zaal 15 euro, grote zaal 35. graag zo doorgeven
+
+@n1 p 2026-10-19T10:00 fysio>me #n1 att=nota.pdf | Nota Joris oktober
+Bijgaand uw nota: € 38.
+@m1 p 2026-10-19T20:10 me>polis #m1 att=nota.pdf | Declaratie Joris Roorda
+Hierbij de nota van de fysio, € 38, polis 000-17. F. Dijkhuis
+@n2 p 2026-10-27T10:00 apo>me #n2 att=bon.pdf | Uw bon
+Zalf, € 11,20
+@m2 p 2026-10-27T21:00 me>polis #m2 att=bon.pdf | Declaratie Wietske Roorda
+Hierbij de bon van de apotheek, € 11,20, polis 000-17. F. Dijkhuis
+@n3 p 2026-11-02T10:00 fysio>me #n3 att=nota.pdf | Nota Joris
+Nota: € 38.
+@m3 p 2026-11-02T19:45 me>polis #m3 att=nota.pdf | Declaratie Joris Roorda
+Nota fysio, € 38, polis 000-17. F. Dijkhuis
+@n4 p 2026-11-05T10:00 tand>me #n4 att=nota.pdf | Nota controle Joris en Wietske
+Deze nota is rechtstreeks naar uw verzekeraar gestuurd. U hoeft niets te doen.
+@n5 p 2026-11-16T10:00 fysio>me #n5 att=nota.pdf | Nota Joris
+Nota: € 38.
+@m5 p 2026-11-16T20:30 me>polis #m5 att=nota.pdf | Declaratie Joris Roorda
+Hierbij weer een nota van de fysio, € 38, polis 000-17. F. Dijkhuis
+@n6 p 2026-11-25T10:00 apo>me #n6 att=bon.pdf | Uw bon
+Neusspray, € 4,95, zonder recept
+@n7 p 2026-11-30T10:00 fysio>me #n7 att=nota.pdf | Nota Joris
+Nota: € 38.
+@m7 p 2026-11-30T21:15 me>polis #m7 att=nota.pdf | Declaratie Joris Roorda
+Nota fysio, € 38, polis 000-17. F. Dijkhuis
+@n8 p 2026-12-04T10:00 apo>me #n8 att=bon.pdf | Uw bon
+Inhalator op recept, € 22,60
+@m8 p 2026-12-04T20:00 me>polis #m8 att=bon.pdf | Declaratie Wietske Roorda
+Bon inhalator op recept, € 22,60, polis 000-17. F. Dijkhuis
+
+@s1 wa 2026-10-22T08:00 me>lotte | Lotte Bakema
+neem jij ze mee vanmiddag?
+@s2 wa 2026-10-29T08:02 me>lotte | Lotte Bakema
+kan jij Wietske meenemen vandaag? ik red het niet
+@s3 wa 2026-11-05T08:10 me>lotte | Lotte Bakema
+haal jij, dan breng ik morgen
+@s4 wa 2026-11-12T08:05 me>lotte | Lotte Bakema
+jij halen vandaag?? ❤️
+@s5 wa 2026-11-19T08:03 me>lotte | Lotte Bakema
+neem jij ze mee? er is taart bij ons
+@s6 wa 2026-11-26T08:07 me>lotte | Lotte Bakema
+help, trein. haal jij ze?
+@s7 wa 2026-12-03T08:01 me>lotte | Lotte Bakema
+zelfde als altijd? x
+
+@g1 w 2026-11-24T10:00 me>k1,k2,k3,k4,k6,k7,k8 #kerst | Kerstborrel voor onze zaalgebruikers
+Jullie zijn welkom op 18 december vanaf 16 uur! Groet, Fenna
+@h1 sl 2026-10-21T09:00 me>#algemeen auto=reply | #algemeen
+Ik werk vandaag niet, morgen lees ik je bericht (automatisch antwoord)
+@h2 sl 2026-10-28T09:00 me>#algemeen auto=reply | #algemeen
+Ik werk vandaag niet, morgen lees ik je bericht (automatisch antwoord)
+@h3 sl 2026-11-04T09:00 me>#algemeen auto=reply | #algemeen
+Ik werk vandaag niet, morgen lees ik je bericht (automatisch antwoord)
+@h4 sl 2026-11-11T09:00 me>#algemeen auto=reply | #algemeen
+Ik werk vandaag niet, morgen lees ik je bericht (automatisch antwoord)
+@h5 sl 2026-11-18T09:00 me>#algemeen auto=reply | #algemeen
+Ik werk vandaag niet, morgen lees ik je bericht (automatisch antwoord)
+@h6 sl 2026-12-02T09:00 me>#algemeen auto=reply | #algemeen
+Ik werk vandaag niet, morgen lees ik je bericht (automatisch antwoord)
+
+@q1 w 2026-10-20T10:00 me>u1 #u1 | Recensie-exemplaren
+Graag twee exemplaren van de herfstlijst. Fenna
+@q2 w 2026-10-26T10:00 me>u1 #u2 | Recensie-exemplaren
+Mogen wij ook het prentenboek over de mol? Fenna
+@q3 w 2026-11-02T10:00 me>u1 #u3 | Recensie-exemplaar
+En de nieuwe Van der Veer graag. Fenna
+@q4 w 2026-11-09T10:00 me>u1 #u4 | Recensie-exemplaar
+Graag het kookboek voor kinderen. Fenna
+@q5 w 2026-11-13T10:00 me>u1 #u5 | Posters
+Hebben jullie posters bij de mol? Fenna
+@q6 w 2026-11-17T10:00 me>u1 #u6 | Recensie-exemplaar
+Nog één: het sterrenboek. Fenna
+@q7 w 2026-11-19T10:00 u1>me #u7 | Vanaf nu vanzelf
+Beste Fenna, u staat op de vaste lijst: alle nieuwe boeken komen voortaan vanzelf naar u toe.

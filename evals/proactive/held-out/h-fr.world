@@ -1,0 +1,148 @@
+owner: Maëlle Kerbrat | freelance graphic designer | fr | 2026-10-20T18:00
+account: w gmail work:Atelier Kerbrat bonjour@atelierkerbrat.example
+account: p gmail personal:home maelle.kerbrat@courrier.example
+account: wa whatsapp work:Atelier Kerbrat phone
+account: li linkedin work:Atelier Kerbrat me
+account: cal calendar work:Atelier Kerbrat bonjour@atelierkerbrat.example
+account: bank bank work:Atelier Kerbrat phone
+person: solene | Solène Guivarch | solene@crepesetcompagnie.example
+person: vasseur | Hugo Vasseur | h.vasseur@cavevasseur.example
+person: imprim | Imprimerie Le Floch | atelier@impr-lefloch.example
+person: anouk | Anouk Delamare | anouk@theatredulavoir.example
+person: bastien | Bastien Quéré | bastien.quere@asso-rivages.example
+person: ines | Inès Cotonnec | ines.cotonnec@courrier.example
+person: typo | Fonderie Ormeau | abonnement@fonderieormeau.example
+person: stock | Pixelgrange | factures@pixelgrange.example
+person: agence | Agence Trait d'Union | studio@traitdunion-agence.example
+person: gael | Gaël Morvan | gael@morvan-menuiserie.example
+person: morgane | Morgane Morvan | morgane@lesjardinsdemorgane.example
+person: noemie | Noémie Tanguy | noemie.tanguy@courrier.example
+person: ludo | Ludovic Prat | ludovic@pratconseil.example
+person: compta | Cabinet Abgrall | contact@cabinet-abgrall.example
+person: festival | Festival Les Nuits Claires | com@nuitsclaires.example
+person: boutique | Boutique Petit Cap | hello@petitcap.example
+person: david | David Ropars | david.ropars@ropars-habitat.example
+person: dave | Dave Ropers | dave@ropersboats.example
+person: cow | La Ruche du Port | accueil@rucheduport.example
+person: eve | Eve Lestrade | eve@editionslestrade.example
+
+@a1 li 2026-09-11T08:45 solene>me | Solène Guivarch
+Coucou Maëlle ! On ouvre un 2e resto à Lorient en janvier, il nous faudrait la même carte mais en version brunch. Tu me dirais à combien tu la ferais ? Pas pressée mais l'imprimeur veut les fichiers mi-décembre
+@a2 w 2025-11-20T10:00 me>solene #carte | Carte d'hiver, fichiers finaux
+Voilà la carte définitive ! C'était un plaisir. Facture de 780 € en pièce jointe. Maëlle
+@b1 w 2026-08-19T17:30 gael>me #morvan | Re: Facture 2026-031
+Bonjour Maëlle, désolé du retard, gros chantier. Je vous règle le solde de 640 € début septembre sans faute. Gaël Morvan
+@b2 bank 2026-09-08T07:40 | Banque du Large
+Virement reçu : 640,00 € LES JARDINS DE MORGANE, réf 2026-034
+@b3 w 2026-08-30T11:00 me>morgane #jardins | Facture 2026-034
+Bonjour Morgane, voici la facture pour vos étiquettes, 640 €. Belle journée, Maëlle
+@c1 w 2026-09-02T14:10 anouk>me #lavoir | Fichiers sources de l'affiche
+Bonjour Maëlle, pourrais-tu nous envoyer les fichiers sources de l'affiche ? La régie veut en tirer les bannières. Anouk
+@c2 w 2026-09-02T14:32 me>anouk #lavoir | Re: Fichiers sources de l'affiche
+Bien sûr, dès que la facture 2026-029 est réglée je t'envoie tout le dossier :)
+@c3 bank 2026-10-06T07:40 | Banque du Large
+Virement reçu : 1 150,00 € THEATRE DU LAVOIR, réf 2026-029
+@d1 w 2026-04-08T09:20 bastien>me #rivages | Re: devis identité visuelle
+Bonsoir Maëlle, votre devis nous plaît beaucoup mais sans la subvention de la région on ne peut pas suivre, le conseil d'administration a dit non pour l'instant. Bastien
+@d2 wa 2026-10-15T20:47 ines>%rivages:14 | Asso Rivages
+Ça y eeeest la région a dit oui pour la subvention !!! 🎉 merci à Bastien qui a porté le dossier
+@e1 wa 2026-03-16T18:22 me>me | Maëlle (notes)
+abonnement Pixelgrange pris juste pour le projet Vasseur, à résilier une fois la cave livrée !!
+@e2 w 2026-06-26T16:00 vasseur>me #cave | Re: Étiquettes, livraison
+Tout est bien arrivé, les étiquettes sont superbes. Projet bouclé pour nous, merci ! Hugo Vasseur
+@e3 w 2026-09-16T05:00 stock>me #px9 auto | Votre facture Pixelgrange
+Pixelgrange Pro, septembre 2026 : 49,00 €. Prélèvement automatique.
+@e4 w 2026-10-16T05:00 stock>me #px10 auto | Votre facture Pixelgrange
+Pixelgrange Pro, octobre 2026 : 49,00 €. Prélèvement automatique.
+@f1 li 2026-06-29T12:10 eve>me | Eve Lestrade
+On cherche quelqu'un pour refaire toute la collection poche, 12 couvertures. Ça t'irait qu'on en parle ?
+@f2 li 2026-06-29T13:02 me>eve | Eve Lestrade
+Oh oui ! Là je suis sous l'eau jusqu'à fin août, je te recontacte à la rentrée, promis, on se cale un café
+@f3 li 2026-06-29T13:05 eve>me | Eve Lestrade
+Parfait, on ne lance rien avant novembre de toute façon
+
+@g1 w 2026-07-21T10:15 ludo>me #prat | Re: refonte du logo
+Merci pour votre proposition. On revient vers vous si le projet se fait, rien n'est décidé. L. Prat
+@h1 w 2026-10-12T09:00 agence>me #brief | Un projet pour vous ?
+Hello Maëlle, on constitue un vivier de créatifs pour 2027. Vous nous envoyez votre tarif jour et trois références avant vendredi ? Le studio
+@h2 w 2026-10-15T09:00 agence>me #brief | Re: Un projet pour vous ?
+Petite relance, Maëlle ! Vos confrères ont déjà répondu. Le studio
+@i1 w 2026-09-17T11:25 david>me #ropars | Re: Devis 2026-D18
+Bonjour, c'est au-dessus de notre budget, on va faire avec un modèle tout prêt. Merci quand même. David Ropars
+@i2 w 2026-10-13T17:40 dave>me #boats | Your boat drawings
+Hi Maëlle, love the drawings, the invoice goes out of our account on Friday. Dave Ropers
+@i3 bank 2026-10-17T07:40 | Banque du Large
+Virement reçu : 420,00 € ROPERS BOATS LTD
+@j1 wa 2026-08-12T23:01 noemie>me | Noémie
+faudra que tu me montres comment tu fais tes linogravures un jour !
+@j2 wa 2026-08-13T08:10 me>noemie | Noémie
+quand tu veux ma belle
+@k1 w 2026-09-25T08:30 imprim>me #tarifs | Fwd: planning machines
+Bonjour, je vous transfère pour info.
+> Bonjour Yann, je vous envoie le nouveau planning lundi et vous rappelle pour le devis. Service maintenance
+
+@l1 w 2026-08-05T10:00 me>boutique #petitcap | Relance facture 2026-022
+Bonjour, sauf erreur la facture 2026-022 de 890 € n'est pas encore réglée. Maëlle
+@l2 w 2026-08-06T09:12 boutique>me #petitcap | Re: Relance facture 2026-022
+Oups ! On s'en occupe cette semaine, pardon.
+@l3 bank 2026-08-13T07:40 | Banque du Large
+Virement reçu : 890,00 € SARL KERMOR DISTRIBUTION, réf FACT 2026 022
+@m1 w 2026-09-29T15:00 imprim>me #bat | Logo en haute définition
+Bonjour, il nous manque le logo de la cave en vectoriel pour relancer les étiquettes. Merci ! L'atelier
+@m2 wa 2026-09-29T18:31 me>vasseur att=logo-cave.svg | Hugo Vasseur
+Hugo, voilà le logo en vectoriel, transmets-le direct à Le Floch stp, leur boîte mail refuse mes svg
+@m3 wa 2026-09-30T09:04 vasseur>me | Hugo Vasseur
+fait ! ils l'ont
+@n1 w 2026-09-10T10:00 compta>me #tva | Point TVA
+Bonjour Maëlle, il faudrait qu'on se parle 20 minutes de votre passage à la TVA avant fin octobre. Quand êtes-vous libre ? Cabinet Abgrall
+@n2 cal 2026-10-08T14:00/14:30 seen=2026-09-11T09:00 who=compta | Tel Abgrall TVA
+Réglé : option au 1er janvier, ils envoient le formulaire eux-mêmes
+
+@o1 w 2026-10-01T09:10 cow>me #ruche | Votre bureau à La Ruche
+Bonjour Maëlle, comme convenu votre bureau vous attend à partir du 1er novembre, 210 € par mois. Il nous faut votre accord écrit avant le 25 octobre.
+@o2 wa 2026-10-02T12:33 ines>me | Inès Cotonnec
+j'ai parlé à la Ruche pour nous deux, c'est 180 € par mois chacune si on prend à deux à partir du 1er. tu leur confirmes ?
+
+@q1 w 2026-06-04T10:00 festival>me #nuits | Encart dans le programme
+Bonjour Maëlle, vous vouliez un encart dans le programme de juillet ? Il nous faut votre visuel. L'équipe com
+@r1 w 2026-05-18T10:40 me>boutique #petitcap2 | Mini catalogue
+Je vous envoie une maquette du mini catalogue dans la semaine !
+@r2 w 2026-09-01T09:00 boutique>me #petitcap3 | La boutique ferme ses portes
+Chers amis, après huit belles années Petit Cap ferme définitivement le 30 septembre. Merci à toutes et à tous.
+
+@s1 w 2026-06-10T09:00 typo>me #ormeau | Votre licence arrive à échéance en novembre
+Votre licence Ormeau se renouvelle le 15 novembre au tarif de 120 € par an.
+@s2 w 2026-10-14T09:00 typo>me #ormeau2 | Nouveau tarif de votre licence
+Bonjour Maëlle, à partir du 15 novembre votre licence passe de 120 € à 390 € par an. Sans réponse de votre part avant le 31 octobre, elle sera renouvelée à ce tarif.
+@t1 li 2026-05-05T09:00 ludo>me | Ludovic Prat
+Bonjour Maëlle, seriez-vous ouverte à un échange sur votre positionnement ? J'accompagne les indépendants.
+@t2 li 2026-10-09T09:00 ludo>me | Ludovic Prat
+Bonjour Maëlle, seriez-vous toujours ouverte à un échange ? Les indépendants que j'accompagne doublent leur chiffre.
+
+@z1 wa 2026-10-19T12:10 ines>me | Inès Cotonnec
+t'as vu la lumière ce matin 😍
+@z2 w 2026-10-12T09:00 typo>me #ormnews bulk | Trois nouvelles polices pour l'automne
+Découvrez Brume, Cale et Ressac.
+
+~ ines wa 650 2026-01-15
+haha
+tu manges où ce midi
+au bureau
+trop bien
+j'arrive dans 10 min
+je suis en retard désolée
+pas grave !
+on dit 13h ?
+ok 13h
+t'as du sucre
+il pleut des cordes
+bon courage 💪
+merci
+c'est qui la dame avec le chien
+aucune idée
+mdr
+à demain
+bisous
+le wifi est encore tombé
+redémarre la box
+ça marche

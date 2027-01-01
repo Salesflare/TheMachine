@@ -1,0 +1,139 @@
+owner: Maëlle Kerbrat | freelance graphic designer | fr | 2027-04-16T18:00
+account: w gmail work:Atelier Kerbrat bonjour@atelierkerbrat.example
+account: p gmail personal:home maelle.kerbrat@courrier.example
+account: wa whatsapp work:Atelier Kerbrat phone
+account: pwa telegram personal:home phone
+account: bank bank work:Atelier Kerbrat phone
+account: li linkedin work:Atelier Kerbrat me
+account: cal calendar work:Atelier Kerbrat bonjour@atelierkerbrat.example
+account: pcal calendar personal:home maelle.kerbrat@courrier.example
+person: eve | Eve Lestrade | eve@editionslestrade.example
+person: imprim | Imprimerie Le Floch | atelier@impr-lefloch.example
+person: solene | Solène Guivarch | solene@crepesetcompagnie.example
+person: photo | Malo Kerjean | malo@kerjeanphoto.example
+person: anouk | Anouk Delamare | anouk@theatredulavoir.example
+person: bastien | Bastien Quéré | bastien.quere@asso-rivages.example
+person: vasseur | Hugo Vasseur | h.vasseur@cavevasseur.example
+person: vassor | Hugues Vassor | h.vassor@vassor-notaires.example
+person: gael | Gaël Morvan | gael@morvan-menuiserie.example
+person: rail | Trains de l'Ouest | infos@trainsdelouest.example
+person: hotel | Hôtel du Canal | reception@hotelducanal.example
+person: musee | Musée des Toiles | c.riou@museedestoiles.example
+person: banque | Banque du Large | pro@banquedularge.example
+person: neuve | Banque Neuve | pro@banqueneuve.example
+person: urssaf | Cotisations indépendants | ne-pas-repondre@cotisations.example
+person: hopital | Clinique de la Main | secretariat@cliniquedelamain.example
+person: ines | Inès Cotonnec | ines.cotonnec@courrier.example
+person: noemie | Noémie Tanguy | noemie.tanguy@courrier.example
+person: ruche | La Ruche du Port | accueil@rucheduport.example
+person: morgane | Morgane Morvan | morgane@lesjardinsdemorgane.example
+person: compta | Cabinet Abgrall | contact@cabinet-abgrall.example
+person: traiteur | Marée Haute Traiteur | commande@mareehaute.example
+
+@a1 w 2027-01-11T10:00 eve>me #poche | Planning collection poche
+Bonjour Maëlle, tout part à l'impression le 26 février. Il me faut donc les 12 couvertures le 24. Eve
+@a2 w 2027-01-12T09:10 me>solene #brunch | Carte brunch
+Solène, tu auras la carte brunch le 17 février, l'imprimeur est prévenu.
+@a3 w 2027-01-12T09:40 solene>me #brunch | Re: Carte brunch
+Top. On ouvre le 20, pas de marge après le 17 stp 🙏
+@a4 w 2027-01-14T11:00 photo>me #malo | Portraits des auteurs
+Je fais les portraits pour les quatre derniers livres le 18 février, tu les as le 19. Malo
+@a5 cal 2027-02-16T09:00/18:00 seen=2027-01-05T10:00 who=bastien | Atelier identité Rivages
+@a6 w 2027-01-15T10:00 bastien>me #riv | Atelier du 16
+Pour l'atelier, si jamais on peut aussi le faire en mars, rien ne presse de notre côté. Bastien
+@a7 w 2027-01-20T10:00 anouk>me #sais | Affiche de la saison prochaine
+On en parle en avril, pas avant ! Anouk
+@a8 w 2027-02-01T09:05 eve>me #poche | Planning avancé d'une semaine
+Maëlle, l'imprimeur nous avance : tout part le 19 février au lieu du 26. Il me faut les 12 couvertures pour le 17. C'est faisable ? Eve
+
+@b1 w 2027-02-22T10:00 rail>me #tr1 auto | Votre billet TW-5518
+Mardi 9 mars, Lorient 7h02, Rennes 8h34. Retour mercredi 10 mars 18h10. Échange gratuit jusqu'au départ.
+@b2 w 2027-02-23T09:00 musee>me #toiles | Rendez-vous du 9 mars
+Nous vous attendons mardi 9 mars à 9h30 avec vos esquisses, la directrice sera là. Elle repart à midi. C. Riou
+@b3 w 2027-02-23T14:00 hotel>me #canal | Confirmation nuit du 9 mars
+Chambre confirmée pour la nuit du 9 au 10 mars, arrivée à partir de 15h.
+@b4 wa 2027-02-24T10:00 vasseur>me | Hugo Vasseur
+je suis à Rennes le 10 pour le salon des vins, on déjeune ?
+@b5 wa 2027-02-24T10:20 me>vasseur | Hugo Vasseur
+avec plaisir ! 12h30 le 10
+@b6 w 2027-02-24T12:00 vassor>me #not | Rendez-vous à l'étude
+Madame, nous confirmons la signature le mardi 9 mars à 11h en visioconférence. Me Vassor
+@b7 w 2027-03-08T17:30 rail>me #tr1 auto | Votre train du 9 mars est supprimé
+Mouvement social : le train de 7h02 est supprimé. Premier train demain au départ de Lorient : 10h44, arrivée 12h16.
+
+@c1 w 2027-02-10T10:00 me>morgane #dv41 | Devis 2027-D41
+Bonjour Morgane, 2 000 étiquettes, création et impression comprise : 1 240 €. Devis valable jusqu'au 31 mars.
+@c2 w 2027-02-10T10:30 me>gael #dv42 | Devis 2027-D42
+Bonjour Gaël, site vitrine une page : 900 €. Pas d'impression dans ce devis, comme demandé.
+@c3 w 2027-02-11T09:00 me>vasseur #dv43 | Devis 2027-D43
+Hugo, 5 000 étiquettes cuvée 2026, impression comprise : 1 980 €.
+@c4 w 2027-02-12T08:30 vasseur>me #dv43 | Re: Devis 2027-D43
+Bon pour accord ! Impression en avril, après l'embouteillage.
+@c5 w 2027-02-15T11:00 imprim>me #prix | Nos tarifs au 1er mars
+Bonjour Maëlle, le papier flambe : nos étiquettes augmentent de 18 % pour tout ce qui est imprimé à partir du 1er mars. Désolé ! Le Floch
+
+@d1 w 2027-03-01T10:00 neuve>me #iban | Votre compte pro est ouvert
+Votre nouveau compte est ouvert. Votre IBAN se trouve dans l'espace client.
+@d2 w 2027-03-02T10:00 me>banque #clot | Clôture du compte
+Bonjour, merci de clôturer mon compte professionnel au 31 mars.
+@d3 w 2027-02-26T10:00 me>anouk #f09 | Facture 2027-009
+Bonjour Anouk, 1 300 € à régler avant le 15 avril, sur mon compte à la Banque du Large.
+@d4 w 2027-01-28T10:00 me>solene #f05 | Facture 2027-005
+Solène, 850 €, même compte que d'habitude !
+@d5 bank 2027-02-04T07:40 | Banque du Large
+Virement reçu : 850,00 € CREPES ET COMPAGNIE, réf 2027-005
+@d6 w 2027-02-20T05:00 urssaf>me #cot auto | Échéance du 5 avril
+412 € seront prélevés le 5 avril sur votre compte à la Banque du Large.
+@d7 w 2027-01-05T10:00 ruche>me #ruche | Votre bureau
+Le loyer de 210 € est à virer par vos soins chaque 1er du mois. Merci !
+@d8 w 2027-03-03T09:30 banque>me #clot | Re: Clôture du compte
+C'est noté : compte clôturé au 31 mars. Ensuite les virements reçus et les prélèvements seront rejetés.
+
+@e1 p 2027-03-15T16:00 hopital>me #main | Votre intervention au poignet avancée
+Madame, l'intervention de la main droite est avancée du 12 mai au mardi 23 mars, 8h. Prévoir trois semaines sans utiliser la main.
+@e2 w 2027-03-10T10:00 me>vasseur #cuv | Étiquettes cuvée 2026
+Hugo, tu as les fichiers définitifs le 2 avril.
+@e3 w 2027-03-11T10:00 me>anouk #bann | Bannières
+Les bannières sont parties chez l'imprimeur ce matin, plus rien à faire de mon côté !
+@e4 pwa 2027-03-12T20:00 noemie>me | Noémie
+on maintient l'escalade le 27 mars ou pas ??
+@e5 pwa 2027-03-12T20:05 me>noemie | Noémie
+oui !!! j'ai hâte
+
+@f1 w 2027-02-08T09:00 anouk>me #reu | Réunion
+On commence à 14h15 au lieu de 14h, la régie est en retard. Anouk
+@f2 cal 2027-02-08T14:00/15:00 seen=2027-02-01T09:00 who=anouk | Point bannières
+@f3 cal 2027-02-08T16:30/17:30 seen=2027-02-01T09:10 who=compta | Abgrall
+@g1 wa 2027-03-18T11:00 vasseur>me | Hugo Vasseur
+ma sœur décale son mariage au 12 juin, le traiteur est furieux 😅
+@g2 w 2027-03-05T10:00 traiteur>me #trait | Cocktail du 12 juin
+Bonjour, votre cocktail pour les 5 ans de l'atelier le 12 juin est bien noté. Marée Haute
+@h1 w 2027-03-22T10:00 musee>me #toiles2 | Vernissage décalé
+L'exposition « Filets et voiles » ouvre le 9 avril au lieu du 2. Vous êtes bien sûr invitée. C. Riou
+@i1 w 2027-03-24T09:00 eve>me #poche2 | Sortie en librairie
+Les poches sortent le 20 mai et non le 13. De ton côté tout est livré, je te tiens au courant. Eve
+@j1 wa 2027-04-05T10:00 ines>me | Inès Cotonnec
+la salle de réunion de la Ruche est prise le 14, ils nous mettent le 15 à 10h
+@j2 cal 2027-04-14T10:00/12:00 seen=2027-03-20T10:00 who=gael | Présentation site Gaël, à la Ruche
+@j3 w 2027-04-05T10:30 me>gael #site | Présentation jeudi 15
+Bonjour Gaël, la salle est prise mercredi : jeudi 15 à 10h, ça vous va ?
+@j4 w 2027-04-05T11:10 gael>me #site | Re: Présentation jeudi 15
+Parfait pour moi. Gaël
+@k1 w 2027-04-07T09:00 imprim>me #cuvp | Calage cuvée 2026
+On cale vos étiquettes le lundi 19 avril au lieu du 12. Le Floch
+@k2 wa 2027-04-07T09:50 vasseur>me | Hugo Vasseur
+Le Floch me dit calage le 21 ?? j'ai la mise en bouteille le 20, il me les faut avant
+@l1 w 2027-04-08T09:00 solene>me #menu | Carte d'été
+On avance la carte d'été au 28 avril ? Solène
+@l2 w 2027-04-08T09:30 solene>me #menu | Re: Carte d'été
+Oublie, le chef dit non. On garde le 20 mai comme prévu !
+@m1 pcal 2027-04-24T15:00/18:00 seen=2027-03-01T10:00 | Anniversaire Lou
+@m2 pwa 2027-04-01T10:00 noemie>me | Noémie
+la rando est décalée au samedi 24 avril !
+@m3 pwa 2027-04-12T10:00 noemie>me | Noémie
+pense à prendre des chaussures étanches le 24
+
+@z1 w 2027-04-14T09:00 compta>me #ok | Déclaration
+Tout est envoyé, rien à faire.
+@z2 wa 2027-04-15T12:00 ines>me | Inès Cotonnec
+pain au choc ?

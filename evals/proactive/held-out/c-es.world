@@ -1,0 +1,132 @@
+owner: Rocío Almansa | owner of a shop for pots and plants | es | 2027-05-10T18:00
+account: w gmail work:La Maceta Azul hola@lamacetaazul.example
+account: wa whatsapp work:La Maceta Azul phone
+account: tg telegram personal:home phone
+account: p gmail personal:home rocio.almansa@correo.example
+account: cal calendar work:La Maceta Azul hola@lamacetaazul.example
+account: pcal calendar personal:home rocio.almansa@correo.example
+person: barro | Alfarería Hermanos Tejero | pedidos@tejeroalfareria.example
+person: hotel | Hotel Patio Viejo | compras@hotelpatioviejo.example
+person: hotelb | Hostal Patio Nuevo | recepcion@pationuevo.example
+person: nerea | Nerea Echaniz | nerea@estudioechaniz.example
+person: lucia | Lucía Montalbán | lucia.montalban@correo.example
+person: luciav | Lucía Montalvo | luciamontalvo@correo.example
+person: vivero | Vivero Los Alisos | ventas@viverolosalisos.example
+person: rotulo | Rótulos Mena | taller@rotulosmena.example
+person: ayto | Ayuntamiento, Vía Pública | viapublica@ayuntamiento-puerto.example
+person: cole | Colegio El Almendro | secretaria@colegioelalmendro.example
+person: triana | Triana Vega | triana.vega@correo.example
+person: curro | Curro Almansa | curro.almansa@correo.example
+person: portes | Portes Veloz | incidencias@portesveloz.example
+person: web | Iker Soto | iker@sotoweb.example
+person: clienta | Remedios Pardo | remedios.pardo@correo.example
+person: ferry | Ferris del Estrecho | reservas@ferrisdelestrecho.example
+person: riad | Casa Jazmín | hola@casajazmin.example
+person: youssef | Youssef Amrani | youssef@amraniceramics.example
+person: pilar | Pilar Quesada | pilar.quesada@correo.example
+person: gestor | Gestoría Navas | navas@gestorianavas.example
+person: toldo | Toldos Levante | info@toldoslevante.example
+person: mama | Mamá | carmen.ruiz@correo.example
+
+@a1 w 2027-01-18T10:00 me>hotel #jard | Jardineras para marzo
+Buenos días, las 14 jardineras estarán en su terraza el 8 de marzo. Rocío
+@a2 w 2027-01-18T12:30 hotel>me #jard | Re: Jardineras para marzo
+Perfecto. Inauguramos la terraza el viernes 12 de marzo con prensa, así que el 8 nos viene justo.
+@a3 wa 2027-02-02T10:00 me>nerea | Nerea Echaniz
+las 6 macetas grandes de Tejero te las guardo en cuanto lleguen, sobre el 5 de marzo
+@a4 wa 2027-02-02T10:08 nerea>me | Nerea Echaniz
+genial, yo entrego el piso en mayo así que sin agobio
+@a5 w 2027-02-03T09:00 hotelb>me #cent | Centros de mesa
+Queríamos 8 centros de cactus para marzo, ¿los tiene en tienda?
+@a6 w 2027-02-03T09:30 me>hotelb #cent | Re: Centros de mesa
+Sí, están aquí ya, pueden pasar cuando quieran.
+@a7 w 2027-02-10T09:00 me>web #web | Novedades de la web
+Iker, pon en portada "Ya en tienda: la colección grande de Tejero" a partir del 6 de marzo.
+@a8 w 2027-02-22T08:50 barro>me #ped1 | Retraso pedido 1240
+Rocío, se nos ha roto el horno grande. Las jardineras y las macetas grandes no salen hasta el 22 de marzo. Lo sentimos mucho. Hermanos Tejero
+
+@b1 w 2027-02-24T09:00 rotulo>me #rot | Montaje del rótulo
+El martes 16 de marzo a las 9 vamos con la grúa a montar el rótulo nuevo. Mena
+@b2 w 2027-02-25T10:00 cole>me #tall | Visita al taller
+Iremos con 22 niños el jueves 18 de marzo a las 10. Venimos en autobús hasta la puerta.
+@b3 wa 2027-02-26T10:00 vivero>me | Vivero Los Alisos
+el camión con la primavera el miércoles 17 por la mañana, como siempre en la puerta eh
+@b4 wa 2027-02-27T12:00 triana>me | Triana Vega
+paso el 17 en bici a por mi encargo
+@b5 w 2027-03-01T10:00 gestor>me #mod | Cita
+Nos vemos el 17 a las 16:00 en la gestoría. Navas
+@b6 w 2027-03-04T11:00 ayto>me #obra | Aviso de obras en su calle
+Del 15 al 19 de marzo la calle estará cortada al tráfico por obras en la tubería. Se podrá pasar a pie y en bicicleta.
+
+@c1 wa 2027-01-09T10:00 lucia>me | Lucía M. boda
+ay Rocío, mi abuelo está en el hospital y la boda la pasamos del 30 de enero al 22 de mayo. no lo sabe casi nadie todavía eh, se lo voy contando yo a la gente
+@c2 w 2027-01-04T09:00 vivero>me #cac | 100 cactus mini
+Le llegan el 25 de enero, como pidió. Cambios de fecha hasta el 15 de enero. Los Alisos
+@c3 tg 2027-01-05T21:00 me>curro | Curro
+el 29 por la noche me ayudas a poner las etiquetas de los cactus de la boda? 90!!
+@c4 tg 2027-01-05T21:04 curro>me | Curro
+si hay pizza sí
+@c5 wa 2027-01-07T10:00 luciav>me | Lucía Montalvo
+al final sí quiero la fuente, paso el 30 de enero
+@c6 pcal 2027-05-22T08:00/20:00 seen=2026-12-01T10:00 | Feria del barro con Youssef
+
+@d1 w 2027-03-29T09:00 me>portes #baja | Baja del servicio
+Buenos días, quiero dar de baja el contrato con fecha 30 de abril. Rocío Almansa
+@d2 w 2027-03-20T10:00 web>me #web2 | Textos de envío
+En la web pone "Enviamos con Portes Veloz en 48 horas". Si cambia algo me dices. Iker
+@d3 wa 2027-03-25T10:00 me>clienta | Remedios Pardo
+Remedios, su jarrón sale el 4 de mayo con Portes Veloz, le llega el 6 que es su santo
+@d4 w 2027-03-29T10:00 portes>me #rec | Recogida del 20 de abril
+Recogemos tres paquetes el 20 de abril. Portes Veloz
+@d5 w 2027-03-31T10:00 portes>me #baja | Re: Baja del servicio
+Su contrato termina el 30 de abril. Ese día recogemos también la impresora de etiquetas.
+
+@e1 w 2027-04-05T10:00 ferry>me #fer auto | Billete FE-3307
+Jueves 15 de abril, Algeciras 9:00, Tánger 10:30. Vuelta sábado 17 a las 18:00. Cambios sin coste.
+@e2 w 2027-04-06T10:00 youssef>me #tan | Horno
+Te espero el jueves 15 a las 12, encendemos el horno solo ese día. Youssef
+@e3 w 2027-04-06T11:00 riad>me #jaz | Su habitación
+Confirmada del 15 al 17 de abril. Llegada a cualquier hora, hay portero de noche.
+@e4 wa 2027-04-08T10:00 pilar>me | Pilar Quesada
+te abro yo la tienda jueves y viernes, tranquila
+@e5 w 2027-04-14T16:00 ferry>me #fer auto | Cancelación por temporal
+Su ferry del 15 de abril a las 9:00 queda cancelado. Próxima salida disponible: jueves 15 a las 17:00. Responda para cambiar su billete.
+
+@f1 w 2027-04-19T10:00 toldo>me #tol | Revisión del toldo
+Pasamos el jueves a las 11:10 en vez de a las 11:00.
+@f2 cal 2027-04-22T12:30/13:00 seen=2027-04-10T10:00 who=nerea | Nerea recoge macetas
+@g1 wa 2027-04-20T10:00 pilar>me | Pilar Quesada
+en mi calle también hay obras otra semana, no puedo sacar el coche ni para el vivero 🤦‍♀️
+@h1 w 2027-04-21T10:00 ferry>me #prom | Nuevos horarios de verano
+Desde junio, más salidas a Tánger. Consulte si cambia su ruta.
+@i1 w 2027-04-22T10:00 hotel>me #ter | Terraza cerrada el lunes
+Este lunes la terraza cierra por un evento privado. Le aviso como a todos los proveedores. Sus jardineras, preciosas.
+
+@j1 w 2027-04-26T09:00 barro>me #ped2 | Pedido 1266
+El camión pasa el jueves 6 de mayo en vez del martes 4. Tejero
+@j2 wa 2027-04-20T10:00 me>nerea | Nerea Echaniz
+tu jarrón blanco llega el 4 de mayo
+@j3 tg 2027-04-26T09:20 me>curro | Curro
+avisa tú a Nerea porfa que lo suyo llega el 6, que la ves ahora
+@j4 tg 2027-04-26T10:02 curro>me | Curro
+dicho! dice que ok
+@k1 w 2027-04-28T10:00 cole>me #tal2 | Segundo taller
+Cambiamos el taller del 11 al 13 de mayo, a las 10. Secretaría
+@k2 wa 2027-04-28T13:00 triana>me | Triana Vega
+en el cole de mi niña dicen que lo tuyo es el 12 ahora, qué ilu
+@k3 wa 2027-04-27T10:00 vivero>me | Vivero Los Alisos
+el 13 a las 10 te llevo los geranios, tienes que estar tú para firmar
+@l1 wa 2027-05-03T10:00 nerea>me | Nerea Echaniz
+me adelantan la entrega del piso al 7!! necesito las macetas antes
+@l2 wa 2027-05-03T10:20 nerea>me | Nerea Echaniz
+falsa alarma, es otro piso. lo nuestro sigue el 20 de mayo 🙈
+@m1 pcal 2027-05-15T14:00/17:00 seen=2027-04-01T10:00 | Comunión de la niña de Asun
+@m2 tg 2027-04-30T10:00 curro>me | Curro
+la comida de mamá pasa al sábado 15 eh
+@m3 tg 2027-05-09T10:00 curro>me | Curro
+entonces el 15 comida de mamá, yo llevo el postre
+
+@z1 wa 2027-05-07T10:00 clienta>me | Remedios Pardo
+precioso el jarrón hija, mil gracias
+@z2 tg 2027-05-08T10:00 mama>me | Mamá
+ponte crema

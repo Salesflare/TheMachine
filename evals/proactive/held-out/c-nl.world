@@ -1,0 +1,142 @@
+owner: Fenna Dijkhuis | parent of two, works three days a week at the town library | nl | 2027-04-30T18:00
+account: p gmail personal:home fenna.dijkhuis@postbus.example
+account: w gmail work:Bibliotheek fenna@bibliotheekterwolde.example
+account: sl slack work:Bibliotheek U0FENNA
+account: wa whatsapp personal:home phone
+account: cal calendar personal:home fenna.dijkhuis@postbus.example
+account: wcal calendar work:Bibliotheek fenna@bibliotheekterwolde.example
+person: jelle | Jelle Roorda | jelle.roorda@postbus.example
+person: oma | Oma Hiske | hiske.roorda@postbus.example
+person: lotte | Lotte Bakema | lotte.bakema@postbus.example
+person: lottev | Lotte Verschuur | lotte.verschuur@postbus.example
+person: school | De Regenboogschool | info@deregenboogschool.example
+person: juf | Juf Ilse | ilse@deregenboogschool.example
+person: klim | Klimhal De Overhang | jeugd@deoverhang.example
+person: opvang | BSO Het Kwakersnest | administratie@kwakersnest.example
+person: dorien | Dorien Visscher | dorien@bibliotheekterwolde.example
+person: ruben | Ruben Slot | ruben@bibliotheekterwolde.example
+person: huisje | Familie Postma, Duinzicht | verhuur@duinzicht-postma.example
+person: boot | Rederij Noorderveer | reserveringen@noorderveer.example
+person: hond | Dierenpension Blaf | blaf@dierenpensionblaf.example
+person: sanne | Sanne Uildriks | sanne.uildriks@postbus.example
+person: witgoed | Witgoed Wouters | bezorging@witgoedwouters.example
+person: energie | Stroomlijn Energie | klantenservice@stroomlijnenergie.example
+person: notaris | Notariskantoor Elzinga | kantoor@elzinganotaris.example
+person: muziek | Muziekschool Terwolde | planning@muziekschoolterwolde.example
+person: schrijver | Mirthe Zandstra | mirthe@mirthezandstra.example
+person: juffrouwk | Meester Koen | koen@basisschooldelinde.example
+person: taart | Bakkerij Meel & Co | bestel@meelenco.example
+person: zwem | Marieke Otter | m.otter@zwemclubdewaterrat.example
+person: bregje | Bregje Talsma | bregje.talsma@postbus.example
+person: verf | Schildersbedrijf Kwast | info@schilderkwast.example
+person: fiets | Fietsenmaker Ronald | ronald@fietsenronald.example
+
+@a1 p 2027-01-06T09:00 school>me #oa | Ouderavond groep 7
+Beste ouders, de ouderavond van Joris is op woensdag 20 januari om 19.30 uur. Juf Ilse
+@a2 wa 2027-01-07T18:20 me>lotte | Lotte Bakema
+kun jij woensdag 20 jan oppassen? 19.15 tot een uur of 9
+@a3 wa 2027-01-07T18:33 lotte>me | Lotte Bakema
+ja hoor gezellig! neem m'n studieboeken mee
+@a4 cal 2027-01-21T19:00/20:30 seen=2026-12-20T10:00 who=klim | Joris klimles (wij rijden heen én terug)
+De Overhang
+@a5 wa 2027-01-12T21:00 jelle>me | Jelle
+volgende week heb ik late dienst op di en do, woensdag ben ik gewoon thuis, ik kan dan ook mee
+@a6 wa 2027-01-12T10:02 lottev>me | Lotte Verschuur
+hee zie ik je donderdag 21 bij de boekenclub? of is dat de week erna
+@a7 wa 2027-01-12T10:09 me>lottev | Lotte Verschuur
+week erna!
+@a8 p 2027-01-13T15:30 school>me #oa | Re: Ouderavond groep 7
+Beste ouders, door ziekte verschuift de ouderavond van groep 7 naar donderdag 21 januari, zelfde tijd. Juf Ilse
+
+@b1 wcal 2027-02-05T09:00/17:00 seen=2027-01-04T09:00 | Balie (ik sta alleen)
+@b2 wa 2027-01-15T12:00 oma>me | Oma Hiske
+Vrijdag kan ik altijd voor de kinderen hoor, alleen niet de eerste vrijdag van de maand, dan is het koor
+@b3 p 2027-01-20T10:00 opvang>me #studie | Studiedag 5 februari
+Beste ouders, op vrijdag 5 februari is Het Kwakersnest de hele dag dicht vanwege een studiedag van onze medewerkers.
+@b4 p 2026-12-18T10:00 school>me #vrij bulk | Vrije dagen 2027
+Vrij: 5 februari (studiedag), 22 t/m 26 februari (voorjaarsvakantie).
+
+@c1 p 2027-01-08T11:00 huisje>me #duin | Bevestiging Duinzicht 1 t/m 5 maart
+Beste Fenna, het huisje op het eiland staat voor jullie genoteerd, maandag 1 tot en met vrijdag 5 maart. Hond is welkom. Fam. Postma
+@c2 p 2027-01-08T12:00 boot>me #veer auto | Reservering NV-20931
+Heen maandag 1 maart 10.30 uur, terug vrijdag 5 maart 16.00 uur, auto + 4 personen. Kosteloos wijzigen of annuleren tot 7 dagen voor vertrek.
+@c3 wa 2027-01-09T20:00 me>sanne | Sanne Uildriks
+wij hebben een huisje op het eiland begin maart! kom je woensdag 3 een dagje langs met Bram?
+@c4 wa 2027-01-09T20:14 sanne>me | Sanne Uildriks
+JA. ik neem die woensdag vrij
+@c5 p 2027-01-11T09:00 hond>me #blaf | Uw aanvraag augustus
+Boris kan bij ons van 2 tot 16 augustus. Graag bevestigen voor 1 april.
+@c6 p 2027-02-16T19:40 huisje>me #duin | Slecht nieuws over Duinzicht
+Beste Fenna, door een lekkage kunnen we het huisje in maart niet verhuren. Jullie krijgen het geld natuurlijk terug. Het spijt ons zeer. Fam. Postma
+
+@d1 p 2027-02-08T10:00 notaris>me #sleutel | Overdracht Lijsterlaan 8
+De overdracht en de sleutels: donderdag 1 april om 10.00 uur. Kantoor Elzinga
+@d2 p 2027-02-20T10:00 witgoed>me #wasm | Uw wasmachine
+Wij bezorgen uw wasmachine op zaterdag 3 april tussen 9 en 12 uur op Lijsterlaan 8.
+@d3 p 2027-02-22T10:00 energie>me #verh | Uw verhuizing
+Uw contract gaat op 1 april over naar Lijsterlaan 8. Wijzigen kan tot 5 dagen vooraf.
+@d4 wa 2027-02-25T20:30 jelle>me | Jelle
+schilder komt 6 en 7 april in de lijsterlaan, heb ik geregeld met Kwast. huur van dit huis loopt tot eind april dus geen stress
+@d5 p 2027-02-23T09:00 muziek>me #voorj | Lesrooster voorjaar
+Wietske heeft vanaf april les op dinsdag om 16.00 uur.
+@d6 p 2027-03-16T14:00 notaris>me #sleutel | Nieuwe datum overdracht
+De verkopers hebben meer tijd nodig. De overdracht en de sleutels gaan naar donderdag 15 april, 10.00 uur. Kantoor Elzinga
+
+@e1 w 2027-02-10T10:00 schrijver>me #lezing | Lezing 18 maart
+Leuk, ik kom op donderdag 18 maart om 14.00 uur voorlezen. Mirthe Zandstra
+@e2 w 2027-02-12T09:00 juffrouwk>me #klas | Groep 6 komt!
+Wij komen op 18 maart met 27 kinderen naar Mirthe Zandstra, we huren er een bus voor. Koen, De Linde
+@e3 w 2027-02-15T11:00 taart>me #koek | Bestelling 60 boekenkoeken
+60 koeken voor 18 maart staan genoteerd, betalen bij ophalen. Afzeggen kan tot 2 dagen vooraf.
+@e4 sl 2027-03-01T10:00 ruben>#algemeen | #algemeen
+op 18 maart om 16u komt de monteur voor de lift, kan iemand hem opvangen
+@e5 sl 2027-03-02T12:00 dorien>me | dm
+ik heb de grote zaal op 18 maart voor je vrijgehouden tot 16u
+@e6 w 2027-03-15T08:10 schrijver>me #lezing | Re: Lezing 18 maart
+Lieve Fenna, ik lig met longontsteking op bed en kan donderdag echt niet komen. Het spijt me zo. Vertel maar gewoon dat ik ziek ben. Mirthe
+
+@f1 cal 2027-03-20T09:00/09:45 seen=2027-01-05T10:00 | Wietske zwemmen
+@f2 p 2027-03-17T10:00 zwem>me #tijd | Zaterdag een kwartier later
+We beginnen zaterdag om 9.15 uur in plaats van 9.00 uur. Marieke Otter
+@f3 cal 2027-03-20T11:00/12:00 seen=2027-03-01T10:00 | Kapper Joris
+@g1 wa 2027-03-22T20:00 bregje>%groep7:26 | Groep 7 ouders
+voor wie een kind in groep 5 heeft: daar is de ouderavond verzet naar 1 april
+@h1 wa 2027-03-24T12:00 sanne>me | Sanne Uildriks
+onze verhuizing is een maand later pfff, 15 mei nu. alles omzetten, wasmachine, internet, schilder...
+@i1 p 2027-03-02T10:00 school>me #disco | Schooldisco 9 april
+Kan iemand van de ouders helpen bij de garderobe?
+@i2 p 2027-03-02T19:00 me>school #disco | Re: Schooldisco 9 april
+Helaas, wij zijn er dan niet!
+@i3 p 2027-03-30T10:00 school>me #disco | Re: Schooldisco 9 april
+De disco gaat naar vrijdag 16 april.
+
+@j1 p 2027-03-31T10:00 klim>me #kamp | Klimkamp
+Het klimkamp begint op maandag 3 mei een uur eerder, om 8.30 uur.
+@j2 wa 2027-02-20T10:00 oma>me | Oma Hiske
+Ik breng Joris 3 mei naar dat klimmen, 9.30 toch?
+@j3 wa 2027-03-31T12:10 jelle>oma,me %roorda:3 | Familie Roorda
+mem, klimkamp begint 3 mei om 8.30 ipv 9.30, lukt dat?
+@j4 wa 2027-03-31T12:31 oma>me %roorda:3 | Familie Roorda
+Jawel, ben toch vroeg wakker
+@k1 cal 2027-04-20T15:10/15:30 seen=2027-03-01T09:00 | Oudergesprek Wietske
+@k2 p 2027-04-12T09:00 school>me #gesprek | Gesprek Wietske
+Het gesprek over Wietske is verplaatst naar donderdag 22 april, 15.10 uur.
+@k3 wa 2027-04-12T09:40 bregje>me | Bregje Talsma
+ik hoorde van de juf dat alle gesprekken nu vrijdag 23 zijn?
+@k4 wcal 2027-04-22T13:00/17:00 seen=2027-03-15T10:00 who=dorien,ruben | Inwerken nieuwe collega
+@l0 cal 2027-04-09T20:00/22:30 seen=2027-03-12T10:00 | Ouderborrel bij ons thuis (Bregje neemt hapjes mee)
+@l1 wa 2027-04-06T09:00 bregje>me | Bregje Talsma
+hoi! de borrel bij jullie moet toch naar zaterdag, Bas kan vrijdag niet
+@l2 wa 2027-04-06T09:25 bregje>me | Bregje Talsma
+laat maar, Bas heeft geruild. gewoon vrijdag!
+@m1 cal 2027-04-14T18:00/21:00 seen=2027-03-10T10:00 who=sanne | Eten bij Sanne
+@m2 wa 2027-04-01T10:00 sanne>me | Sanne Uildriks
+kan het eten ook een week later, de 21e?
+@m3 wa 2027-04-10T10:00 sanne>me | Sanne Uildriks
+oh en neem gewoon niks mee de 21e, ik heb alles al
+@m4 cal 2027-04-21T19:30/21:00 seen=2027-03-10T10:10 who=klim | Ouderuurtje klimhal (mag, hoeft niet)
+
+@z1 p 2027-03-20T10:00 fiets>me #ronald auto | Uw fiets is klaar
+Ophalen kan tot 18 uur.
+@z2 wa 2027-04-25T10:00 oma>me | Oma Hiske
+Wat een mooi filmpje van Joris op die muur!

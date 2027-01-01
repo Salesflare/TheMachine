@@ -1,0 +1,166 @@
+owner: Fenna Dijkhuis | parent of two, works three days a week at the town library | nl | 2026-11-30T18:00
+account: p gmail personal:home fenna.dijkhuis@postbus.example
+account: w gmail work:Bibliotheek fenna@bibliotheekterwolde.example
+account: sl slack work:Bibliotheek U0FENNA
+account: wa whatsapp personal:home phone
+account: cal calendar personal:home fenna.dijkhuis@postbus.example
+account: bank bank personal:home phone
+person: jelle | Jelle Roorda | jelle.roorda@postbus.example
+person: sanne | Sanne Uildriks | sanne.uildriks@postbus.example
+person: bregje | Bregje Talsma | bregje.talsma@postbus.example
+person: marieke | Marieke Otten | marieke.otten@postbus.example
+person: mariekeo | Marieke Otter | m.otter@zwemclubdewaterrat.example
+person: juf | Juf Ilse | ilse@deregenboogschool.example
+person: school | De Regenboogschool | info@deregenboogschool.example
+person: opvang | BSO Het Kwakersnest | administratie@kwakersnest.example
+person: orthoa | Praktijk Van Loo | balie@orthovanloo.example
+person: orthob | Beugelhuis Terwolde | info@beugelhuisterwolde.example
+person: ruben | Ruben Slot | ruben@bibliotheekterwolde.example
+person: dorien | Dorien Visscher | dorien@bibliotheekterwolde.example
+person: buur | Gerrit van hiernaast | gerrit.hiernaast@postbus.example
+person: kamp | Zomerkamp De Vossen | info@kampdevossen.example
+person: voetbal | VV Terwolde jeugd | jeugd@vvterwolde.example
+person: tandarts | Tandartspraktijk Molenweg | afspraak@tandartsmolenweg.example
+person: lotte | Lotte Bakema | lotte.bakema@postbus.example
+person: timmer | Klaas Hiddema | klaas@hiddematimmerwerk.example
+person: muziek | Muziekschool Terwolde | planning@muziekschoolterwolde.example
+person: energie | Stroomlijn Energie | klantenservice@stroomlijnenergie.example
+
+@a1 wa 2026-11-09T20:02 bregje>%groep7:26 | Groep 7 ouders
+Hoi allemaal! Musical is vrijdag 11 dec om 19u in de aula. Wie regelt een beamer? Die van school is stuk
+@a2 wa 2026-11-09T20:15 sanne>%groep7:26 | Groep 7 ouders
+ik doe de hapjes met Lotte
+@a3 wa 2026-11-09T20:31 me>%groep7:26 | Groep 7 ouders
+beamer doe ik wel, die van de bieb mag ik vast lenen
+@a4 wa 2026-11-09T20:32 bregje>%groep7:26 | Groep 7 ouders
+top Fenna!! 🙏
+@a5 sl 2026-11-24T11:10 dorien>#algemeen | #algemeen
+Wie de beamer in december nodig heeft: graag deze week bij mij melden, hij gaat daarna twee weken naar de filiaalbieb
+
+@b1 p 2026-11-08T16:45 mariekeo>me #zwem | Diplomazwemmen Wietske
+Dag Fenna, Wietske mag op 13 december op voor haar B! Kun je me doorgeven of ze komt en hoe haar naam op het diploma moet? Dat moet ik op 4 december doorgeven. Groet, Marieke Otter
+@b2 wa 2026-11-08T19:20 marieke>me | Marieke Otten
+heeft Wietske nou B of al C?
+@b3 wa 2026-11-08T19:25 me>marieke | Marieke Otten
+B! als het goed is half december
+
+@c1 p 2026-09-14T10:12 opvang>me #bso | Re: dubbele afschrijving augustus
+Beste mevrouw Dijkhuis, u heeft gelijk, augustus is twee keer afgeschreven. Wij storten € 212,40 binnen drie weken terug op uw rekening. Kenmerk KN-3081.
+@c2 bank 2026-09-28T07:12 | Terpbank
+Af € 212,40 BSO Het Kwakersnest, september
+@c3 bank 2026-10-28T07:12 | Terpbank
+Af € 212,40 BSO Het Kwakersnest, oktober
+
+@d1 wa 2026-07-19T22:03 me>sanne voice | Sanne Uildriks
+ja nee eh wat ik nog wou zeggen tante Riet die heb ik dus al een jaar niet gezien hè en dat kan eigenlijk niet, als die verbouwing klaar is in november dan eh nodig ik haar uit voor een weekend bij ons
+@d2 wa 2026-11-21T10:40 timmer>me | Klaas Hiddema
+Zo, laatste plint zit erop. Klaar! Logeerkamer kunt u weer in
+
+@e1 p 2026-09-21T13:00 orthoa>me #ova | Offerte beugel Joris
+Hierbij de offerte voor Joris: € 2.180. Deze is geldig tot 15 december. Praktijk Van Loo
+@e2 p 2026-09-23T09:30 orthob>me #ovb | Begroting behandeling Joris
+Begroting voor de behandeling van Joris: € 1.940, start mogelijk vanaf januari. Beugelhuis Terwolde
+@e3 wa 2026-09-25T21:14 jelle>me | Jelle
+van loo of het beugelhuis? ik vind van loo prettiger maar 240 euro is ook geld
+@e4 wa 2026-09-25T21:20 me>jelle | Jelle
+beslissen we voor de herfstvakantie goed? dan zitten we niet te haasten
+
+@f1 w 2026-10-29T15:10 ruben>me #subsidie att=aanvraag-v2.docx | Subsidieaanvraag leesclub
+Fenna, wil jij de aanvraag nog lezen voor ik hem instuur? Vooral het stuk over de jeugd. Ruben
+@f2 w 2026-10-29T16:02 me>ruben #subsidie | Re: Subsidieaanvraag leesclub
+Tuurlijk, kijk ik maandag naar.
+@f3 sl 2026-11-26T09:05 ruben>me | dm
+hee, de gemeente wil de leesclub-aanvraag voor 7 dec. ik wacht nog even op jouw opmerkingen hè
+
+@g1 wa 2026-10-02T23:10 lotte>me | Lotte Bakema
+we moeten echt snel weer eens wat drinken!!
+@g2 wa 2026-10-02T23:12 me>lotte | Lotte Bakema
+jaaa echt!
+
+@h1 p 2026-11-18T08:00 school>me #tevr bulk | Fenna, wij horen graag van u
+Beste Fenna, u heeft onze vragenlijst nog niet ingevuld. Uw mening telt! Invullen kan nog tot en met vrijdag 4 december. Directie De Regenboogschool
+@i1 wa 2026-11-25T18:20 bregje>%groep7:26 | Groep 7 ouders
+Wie kan zaterdag rijden naar het museum? Nog 1 auto nodig
+@i2 wa 2026-11-25T18:22 sanne>%groep7:26 | Groep 7 ouders
+@Fenna jij hebt toch die grote?
+@i3 wa 2026-11-25T18:41 lotte>%groep7:26 | Groep 7 ouders
+ik rijd wel, 4 plekken
+@i4 wa 2026-11-25T18:42 bregje>%groep7:26 | Groep 7 ouders
+dan zijn we rond, dank!
+
+@j1 wa 2026-08-30T12:00 buur>me | Gerrit hiernaast
+Je krijgt je ladder nog terug he, als ik klaar ben met de dakgoot
+@j2 wa 2026-08-30T12:04 me>buur | Gerrit hiernaast
+geen haast hoor, staat hier toch maar in de weg 😄
+
+@k1 p 2026-10-06T09:00 timmer>me #kast | Fwd: levering eiken planken
+Ter info, van mijn leverancier:
+> Beste Klaas, wij sturen je uiterlijk vrijdag de nieuwe prijslijst. Groet, Houthandel Brink
+
+@l1 wa 2026-11-14T17:02 sanne>me | Sanne Uildriks
+jij kreeg nog 38,50 van mij van de sinterklaasinkopen toch? maak ik vanavond over
+@l2 bank 2026-11-15T09:20 | Terpbank
+Bij € 38,50 S.M. Veldman-Uildriks
+@m1 p 2026-11-02T12:00 juf>me #briefje | Toestemming schoolfoto
+Hoi Fenna, ik mis nog het briefje van Joris met de toestemming voor de schoolfoto. Wil je het invullen?
+@m2 wa 2026-11-04T15:31 jelle>me | Jelle
+briefje foto heb ik vanochtend bij juf Ilse in de hand gedrukt
+@n1 p 2026-11-03T10:00 tandarts>me #controle | Tijd voor de controle
+U kunt weer een afspraak maken voor de controle van Joris en Wietske. Wilt u ons bellen?
+@n2 cal 2026-12-09T15:40/16:00 seen=2026-11-05T12:05 | Tandarts Joris + Wietske
+Molenweg 4
+
+@o1 p 2026-11-12T11:00 muziek>me #uitv | Voorspelavond Wietske
+Beste ouders van Wietske, de voorspelavond is op donderdag 17 december om 18.30 uur. Wilt u laten weten of zij meespeelt? Muziekschool Terwolde
+@o2 wa 2026-11-19T16:12 sanne>me | Sanne Uildriks
+juf viool zei net dat de voorspelavond woensdag 16 is geworden?? weet jij iets. Bram en Wietske moeten nog opgegeven worden
+
+@q1 p 2026-10-20T18:20 lotte>me #feest | Kinderfeestje Pim
+Komt Wietske ook op Pims feestje, 14 november om 14 uur? Laat je het even weten? Lotte
+@r1 p 2026-06-02T10:00 voetbal>me #shirt | Teamfoto en shirt Joris
+Hoi, kunnen jullie de maat van Joris doorgeven voor het nieuwe shirt van volgend seizoen?
+@r2 p 2026-08-24T20:15 me>voetbal #stop | Opzegging Joris Roorda
+Hoi, Joris stopt met voetbal, hij gaat op klimmen. Bedankt voor de leuke jaren!
+
+@s1 p 2026-08-10T09:30 energie>me #termijn | Uw termijnbedrag
+Uw termijnbedrag blijft € 164 per maand. Wilt u het aanpassen, laat het ons weten.
+@s2 p 2026-11-27T14:05 energie>me #termijn2 | Re: Uw termijnbedrag
+Beste mevrouw Dijkhuis, na uw meterstand blijkt dat u te veel betaalt. Als u vóór 10 december ja antwoordt op deze mail, gaat uw termijn naar € 118 en krijgt u € 230 terug.
+@t1 p 2026-08-15T12:00 kamp>me #kamp | Plek op het herfstkamp
+Hallo Fenna, we hebben nog een plek voor Joris op het herfstkamp in oktober. Interesse? Kamp De Vossen
+@t2 p 2026-11-20T12:00 kamp>me #kamp | Re: Plek op het herfstkamp
+Hallo Fenna, het herfstkamp was weer een succes! Foto's staan op de site. Kamp De Vossen
+
+@z1 wa 2026-11-29T08:10 jelle>me | Jelle
+melk is op, ik haal
+@z2 sl 2026-11-27T16:00 dorien>#algemeen | #algemeen
+fijn weekend allemaal, lampen uit graag
+@z3 p 2026-11-26T07:00 school>me #nb48 bulk | Nieuwsbrief week 48
+Maandag sportdag bovenbouw, gymschoenen mee. Gevonden: één groene want.
+
+~ jelle wa 800 2026-02-01
+ben onderweg
+heb jij Joris?
+ja
+nee die zit bij Bram
+wat eten we
+pasta
+ok 👍
+ik ben iets later
+brood halen?
+al gedaan
+waar ligt de sleutel
+in het bakje
+haha
+wietske wil niet slapen
+kom zo
+regent het bij jullie ook
+ja hard
+x
+bel je zo
+was vergeten, sorry
+is goed
+trein staat weer stil
+top
+hoe laat training
+half 6

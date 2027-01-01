@@ -1,0 +1,136 @@
+owner: Duarte Seixo | logistics planner looking for a new job | pt | 2026-12-04T18:00
+account: p gmail personal:home duarte.seixo@caixa.example
+account: li linkedin personal:home me
+account: wa whatsapp personal:home phone
+person: e1 | Rita Sampaio | rita.sampaio@docasnorte.example
+person: e2 | Bernardo Maia | b.maia@frutasmaia.example
+person: e3 | Cláudia Neto | claudia.neto@netotransportes.example
+person: e4 | Hugo Salgueiro | hugo@salgueirocargas.example
+person: e5 | Inês Falcão | ines.falcao@falcaoexpresso.example
+person: e6 | Tom Aldridge | tom.aldridge@tynefreight.example
+person: e7 | Graça Moura | graca.moura@mourafrio.example
+person: e8 | Nuno Bessa | nuno.bessa@bessalogistica.example
+person: g1 | Elsa Torrado | elsa@torradocargas.example
+person: g2 | Vítor Pimenta | vitor@pimentaerotas.example
+person: g3 | Lídia Queirós | lidia@queirosdistribui.example
+person: g4 | Óscar Lemos | oscar@lemosfrete.example
+person: g5 | Teresa Vaz | teresa@vazarmazem.example
+person: g6 | Jorge Sarmento | jorge@sarmentoexpedir.example
+person: r1 | Kate Ormsby | kate.ormsby@portlinkrecruit.example
+person: r2 | Marta Figueiró | marta.figueiro@talentoporto.example
+person: centro | Centro de Emprego | atendimento@centroemprego-maia.example
+person: ivo | Ivo Lameira | ivo.lameira@caixa.example
+person: mae | Mãe | fernanda.seixo@caixa.example
+person: zeca | Zeca Vilarinho | zeca.vilarinho@caixa.example
+person: alerta | Vagas+ Alertas | alertas@vagasmais.example
+person: curso | Academia Cais | secretaria@academiacais.example
+
+@i1 p 2026-10-13T15:00 e1>me #j1 | Entrevista hoje
+Obrigada por ter vindo, Duarte. Damos notícias na próxima semana. Rita
+@t1 p 2026-10-13T20:10 me>e1 #j1 | Re: Entrevista hoje
+Rita, obrigado pela conversa de hoje. Fiquei a pensar na vossa questão dos turnos de domingo, tenho uma ideia ou duas. Um abraço, Duarte
+@i2 p 2026-10-20T12:00 e2>me #j2 | Gostámos de o conhecer
+Duarte, foi um gosto mostrar-lhe a câmara frigorífica. B. Maia
+@t2 p 2026-10-20T19:30 me>e2 #j2 | Re: Gostámos de o conhecer
+Caro Bernardo, obrigado pela visita. Nunca tinha visto uma câmara tão bem organizada. Fico à espera de notícias. Duarte
+@i3 p 2026-10-27T17:00 e3>me #j3 | Entrevista
+Obrigada pelo seu tempo hoje. Cláudia Neto
+@t3 p 2026-10-28T09:00 me>e3 #j3 | Re: Entrevista
+Cláudia, obrigado eu. O que contou sobre as rotas de Espanha ficou-me na cabeça. Até breve, Duarte
+@i4 li 2026-11-03T16:00 e4>me | Hugo Salgueiro
+Foi bom falar consigo por vídeo!
+@t4 li 2026-11-03T21:00 me>e4 | Hugo Salgueiro
+Igualmente, Hugo! Gostei da franqueza sobre as avarias da frota. Conte comigo para a segunda volta.
+@i5 p 2026-11-10T13:00 e5>me #j5 | Obrigada pela visita
+Duarte, obrigada. Inês Falcão
+@t5 p 2026-11-10T18:45 me>e5 #j5 | Re: Obrigada pela visita
+Inês, obrigado pelo café e pela volta ao armazém. A parte das devoluções interessa-me mesmo. Duarte
+@i6 p 2026-11-17T17:00 e6>me #j6 | Good to meet you
+Good to meet you on the call, Duarte. Tom
+@t6 p 2026-11-17T20:00 me>e6 #j6 | Re: Good to meet you
+Thank you, Tom. I liked what you said about planning around the tides. Looking forward to hearing from you. Duarte
+@i7 p 2026-11-24T11:00 e7>me #j7 | Entrevista de hoje
+Duarte, não leve a mal, mas já escolhemos outra pessoa. Graça Moura
+@i8 p 2026-12-01T16:00 e8>me #j8 | Obrigado
+Obrigado por ter passado cá hoje. Nuno Bessa
+@t8 p 2026-12-02T08:40 me>e8 #j8 | Re: Obrigado
+Nuno, obrigado pela manhã de ontem. O vosso sistema de etiquetas é uma beleza. Até breve, Duarte
+@k1 li 2026-10-16T10:00 r1>me | Kate Ormsby
+Thanks for the quick chat on the phone! Will keep you posted.
+@k2 li 2026-11-06T10:00 r2>me | Marta Figueiró
+Obrigada pela chamada de 5 minutos 😊
+@x1 p 2026-11-25T10:00 e1>me #j1 | Re: Entrevista hoje
+Duarte, aquela sua ideia dos turnos em espelho foi parar à direção! Ainda não há decisão. Rita
+
+@c1 p 2026-10-16T18:00 me>centro #ce1 att=3-candidaturas.pdf | Prova de procura de emprego, semana 42
+Junto as três candidaturas desta semana. Duarte Seixo, processo 0000-D
+@c2 p 2026-10-23T18:10 me>centro #ce2 att=2-candidaturas.pdf | Prova de procura de emprego, semana 43
+Junto as duas candidaturas desta semana. Duarte Seixo, processo 0000-D
+@c3 p 2026-10-30T17:40 me>centro #ce3 att=4-candidaturas.pdf | Prova de procura de emprego, semana 44
+Junto as quatro candidaturas desta semana. Duarte Seixo, processo 0000-D
+@c4 p 2026-11-06T18:30 me>centro #ce4 att=2-candidaturas.pdf | Prova de procura de emprego, semana 45
+Junto as duas candidaturas desta semana. Duarte Seixo, processo 0000-D
+@c5 p 2026-11-13T18:00 me>centro #ce5 att=3-candidaturas.pdf | Prova de procura de emprego, semana 46
+Junto as três candidaturas desta semana. Duarte Seixo, processo 0000-D
+@c6 p 2026-11-17T10:00 centro>me #cex | Semana de curso
+Na semana 47 está em formação. Não é preciso enviar prova nessa semana.
+@c7 p 2026-11-27T18:05 me>centro #ce7 att=3-candidaturas.pdf | Prova de procura de emprego, semana 48
+Junto as três candidaturas desta semana. Duarte Seixo, processo 0000-D
+@c8 p 2026-12-04T17:30 me>centro #ce8 att=2-candidaturas.pdf | Prova de procura de emprego, semana 49
+Junto as duas candidaturas desta semana. Duarte Seixo, processo 0000-D
+
+@z1 wa 2026-10-12T19:00 me>zeca | Zeca
+bola quinta?
+@z2 wa 2026-10-19T19:00 me>zeca | Zeca
+quinta bola, quem leva a bola
+@z3 wa 2026-10-26T19:02 me>zeca | Zeca
+somos 9, falta um
+@z4 wa 2026-11-02T19:00 me>zeca | Zeca
+falta 1 pra quinta, perguntas ao teu cunhado?
+@z5 wa 2026-11-09T19:01 me>zeca | Zeca
+quinta às 21 como sempre
+@z6 wa 2026-11-16T19:00 me>zeca | Zeca
+campo marcado
+@z7 wa 2026-11-23T19:04 me>zeca | Zeca
+bola? chove...
+
+@m1 p 2026-11-16T09:00 me>curso #s1 | Dúvida 1
+Bom dia, a sala é a 3 ou a 4? Duarte
+@m2 p 2026-11-16T13:00 me>curso #s1 | Dúvida 2
+E o manual, onde se descarrega? Duarte
+@m3 p 2026-11-17T09:00 me>curso #s1 | Palavra-passe
+A palavra-passe não funciona. Duarte
+@m4 p 2026-11-18T09:00 me>curso #s1 | Exercício 4
+Falta a folha do exercício 4. Duarte
+@m5 p 2026-11-19T09:00 me>curso #s1 | Certificado
+Quando sai o certificado? Duarte
+@m6 p 2026-11-20T09:00 me>curso #s1 | Obrigado
+Recebido, obrigado! Duarte
+
+@f1 p 2026-10-12T10:00 me>g1 #fb1 | Uma pergunta
+Obrigado pela resposta. Pode dizer-me o que faltou na minha candidatura? Duarte
+@f2 p 2026-10-15T10:00 me>g2 #fb2 | Uma pergunta
+Obrigado por me avisar. O que poderia eu melhorar? Duarte
+@f3 p 2026-10-19T10:00 me>g3 #fb3 | Uma pergunta
+Entendo perfeitamente. Posso perguntar o que pesou na decisão? Duarte
+@f4 p 2026-10-22T10:00 me>g4 #fb4 | Uma pergunta
+Obrigado na mesma. Algum conselho para a próxima? Duarte
+@f5 p 2026-10-26T10:00 me>g5 #fb5 | Uma pergunta
+Compreendo. O que faltou? Duarte
+@f6 p 2026-10-29T10:00 me>g6 #fb6 | Uma pergunta
+Obrigado. Posso saber o que pesou? Duarte
+@f7 wa 2026-10-30T22:00 me>ivo | Ivo Lameira
+nunca mais pergunto porque é que me disseram não, ninguém responde e fico pior
+
+@h1 p 2026-10-14T10:00 me>alerta auto=forward #h1 | Fwd: novas vagas
+Reencaminhado automaticamente por uma regra
+@h2 p 2026-10-21T10:00 me>alerta auto=forward #h2 | Fwd: novas vagas
+Reencaminhado automaticamente por uma regra
+@h3 p 2026-10-28T10:00 me>alerta auto=forward #h3 | Fwd: novas vagas
+Reencaminhado automaticamente por uma regra
+@h4 p 2026-11-04T10:00 me>alerta auto=forward #h4 | Fwd: novas vagas
+Reencaminhado automaticamente por uma regra
+@h5 p 2026-11-11T10:00 me>alerta auto=forward #h5 | Fwd: novas vagas
+Reencaminhado automaticamente por uma regra
+@h6 p 2026-11-18T10:00 me>alerta auto=forward #h6 | Fwd: novas vagas
+Reencaminhado automaticamente por uma regra

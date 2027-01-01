@@ -1,0 +1,138 @@
+owner: Duarte Seixo | logistics planner looking for a new job | pt | 2026-10-05T18:00
+account: p gmail personal:home duarte.seixo@caixa.example
+account: li linkedin personal:home me
+account: wa whatsapp personal:home phone
+account: cal calendar personal:home duarte.seixo@caixa.example
+account: bank bank personal:home phone
+person: marta | Marta Figueiró | marta.figueiro@talentoporto.example
+person: nordica | Nórdica Frio | rh@nordicafrio.example
+person: abilio | Abílio Serpa | abilio.serpa@transserpa.example
+person: rhserpa | Transportes Serpa, RH | rh@transserpa.example
+person: ivo | Ivo Lameira | ivo.lameira@caixa.example
+person: helena | Helena Brito | h.brito@armazensbrito.example
+person: helenab | Helena Britto | helena.britto@caixa.example
+person: premium | Vagas+ | cobranca@vagasmais.example
+person: curso | Academia Cais | secretaria@academiacais.example
+person: alerta | Vagas+ Alertas | alertas@vagasmais.example
+person: zeca | Zeca Vilarinho | zeca.vilarinho@caixa.example
+person: mara | Mara Antunes | mara.antunes@lusocarga.example
+person: kate | Kate Ormsby | kate.ormsby@portlinkrecruit.example
+person: senhoria | D. Graça | graca.senhoria@caixa.example
+person: seg | Seguros Atlântida | apoio@segurosatlantida.example
+person: cowork | Oficina 9 | ola@oficina9.example
+person: rui | Rui Caldeira | rui.caldeira@logiporto.example
+person: mae | Mãe | fernanda.seixo@caixa.example
+person: sofia | Sofia Landim | sofia.landim@frescosdonorte.example
+
+@a1 li 2026-09-16T10:20 marta>me | Marta Figueiró
+Olá Duarte! Gostei muito do seu perfil para planeador de rotas na Maia. Qual é a sua expectativa salarial e quando poderia começar?
+@a2 li 2026-09-28T09:05 marta>me | Marta Figueiró
+Olá Duarte, o processo continua aberto até 9 de outubro. Ainda tem interesse?
+@b1 p 2026-05-14T15:00 nordica>me #frio | Re: Candidatura planeamento
+Caro Duarte, a vaga foi preenchida internamente, mas gostámos de o conhecer. Em outubro abrimos o armazém de Gaia e vamos precisar de dois planeadores. Escreva-nos nessa altura, por favor. RH Nórdica Frio
+@b2 wa 2026-05-14T16:10 me>ivo | Ivo Lameira
+a nórdica disse não mas em outubro abrem em gaia, aí volto à carga
+@c1 wa 2026-07-10T19:20 abilio>me | Abílio Serpa
+Ó Duarte, claro que te faço a carta de recomendação. Para a semana tens isso no mail. Abraço e cabeça levantada
+@c2 p 2026-09-30T11:40 sofia>me #frescos | Próximo passo
+Olá Duarte, correu muito bem. Para a fase final pedimos uma carta de recomendação do seu último empregador, até 16 de outubro. Sofia Landim, Frescos do Norte
+@d1 p 2026-07-31T12:00 rhserpa>me #acerto | Acerto de contas
+Bom dia Duarte, o subsídio de férias e os dias não gozados, no total de 1.134,20 €, serão pagos até 31 de agosto.
+@d2 bank 2026-08-28T07:10 | Banco da Foz
+Transferência recebida: 412,00 € TRANSPORTES SERPA LDA, VENC JUL
+@e1 p 2026-08-20T05:00 premium>me #vm8 auto | Recibo Vagas+ Premium
+Vagas+ Premium, conta duarte.seixo@caixa.example: 19,90 €.
+@e2 p 2026-08-22T05:00 premium>me #vm8b auto | Recibo Vagas+ Premium
+Vagas+ Premium, conta iniciada com LinkedIn (Duarte Seixo): 19,90 €.
+@e3 p 2026-09-20T05:00 premium>me #vm9 auto | Recibo Vagas+ Premium
+Vagas+ Premium, conta duarte.seixo@caixa.example: 19,90 €.
+@e4 p 2026-09-22T05:00 premium>me #vm9b auto | Recibo Vagas+ Premium
+Vagas+ Premium, conta iniciada com LinkedIn (Duarte Seixo): 19,90 €.
+@f1 wa 2026-09-18T21:00 ivo>me voice | Ivo Lameira
+então é assim pá, falei com o meu chefe da logística, ele quer ver o teu currículo, manda-me isso que eu entrego-lhe em mão, tá bem, mas em português que ele inglês nada
+@f2 wa 2026-09-18T21:06 me>ivo | Ivo Lameira
+és o maior! traduzo-o amanhã e mando-te
+
+@g1 p 2026-08-06T10:00 rui>me #logi | O seu processo na LogiPorto
+Caro Duarte, desta vez seguimos com outro candidato. Guardamos o seu CV e entraremos em contacto se surgir algo adequado. Rui Caldeira
+@h1 p 2026-10-02T06:00 alerta>me #al1 | Duarte, a LusoCarga quer falar consigo
+Duarte, encontrámos 14 vagas para si. A LusoCarga está à espera da sua candidatura. Responda ainda hoje!
+@i1 li 2026-09-09T13:00 kate>me | Kate Ormsby
+Hi Duarte, your background is impressive! I'm hiring for several confidential roles in Rotterdam. When can we talk?
+@i2 li 2026-09-11T13:00 kate>me | Kate Ormsby
+Hi Duarte, just floating this to the top of your inbox. When can we talk?
+@j1 wa 2026-08-29T23:40 zeca>me | Zeca
+um dia abrimos os dois uma empresa de mudanças e ficamos ricos
+@j2 wa 2026-08-29T23:41 me>zeca | Zeca
+bora 😂 eu trato do camião, tu tratas do resto
+@k1 wa 2026-09-04T12:00 helenab>me | Helena Britto
+se souber de alguma coisa na empresa do meu cunhado digo-te, ok?
+@k2 p 2026-09-03T17:00 helena>me #brito | Re: entrevista
+Caro Duarte, obrigada por ter vindo. Não avançamos, procuramos alguém com carta de pesados. Helena Brito
+
+@l1 p 2026-09-10T09:00 mara>me #luso | Disponibilidade para entrevista
+Olá Duarte, consegue vir na semana de 21 de setembro? Diga-me um dia. Mara Antunes, LusoCarga
+@l2 li 2026-09-10T18:22 me>mara | Mara Antunes
+Olá Mara, respondo por aqui que estou sem computador: terça 22 às 10h?
+@l3 cal 2026-09-22T10:00/11:00 seen=2026-09-10T18:40 who=mara | Entrevista LusoCarga
+@l4 p 2026-09-24T15:00 mara>me #luso2 | Decisão
+Duarte, ficámos com alguém com mais experiência em SAP. Boa sorte! Mara
+@m1 p 2026-08-18T14:00 seg>me #seg | Reembolso do seguro do carro
+Confirmamos o reembolso de 68,15 € pela anulação do seguro, no prazo de 30 dias, no cartão ou em conta.
+@m2 bank 2026-09-07T07:10 | Banco da Foz
+Estorno cartão: 68,15 € ATLANTIDA SEG PAGT WEB
+@n1 wa 2026-09-25T18:00 senhoria>me | D. Graça senhoria
+Sr. Duarte boa tarde quando posso mandar o canalizador ver a torneira
+@n2 wa 2026-09-29T20:10 mae>me | Mãe
+então a torneira já não pinga?
+@n3 wa 2026-09-29T20:31 me>mae | Mãe
+já não mãe, o canalizador da D. Graça veio hoje de manhã 😊
+
+@o1 p 2026-10-01T09:00 sofia>me #frescos2 | Entrevista final
+Duarte, a entrevista final fica para quinta-feira, 22 de outubro, às 14h30, em Matosinhos. Confirme, por favor.
+@o2 cal 2026-10-21T14:30/15:30 seen=2026-10-01T09:06 who=sofia | Entrevista final, Frescos do Norte
+Matosinhos
+
+@q1 p 2026-08-31T10:00 curso>me #cais | Vaga no curso de Excel avançado
+Olá Duarte, tem lugar reservado no curso que começa a 14 de setembro. Confirma?
+@r1 wa 2026-06-21T11:00 me>zeca | Zeca
+empresto-te o berbequim para a mudança, levo-to sábado
+@r2 wa 2026-07-05T17:00 zeca>me | Zeca
+mudança feita!! o meu sogro tinha ferramenta para tudo, estamos mortos
+
+@s1 p 2026-07-02T10:00 cowork>me #of9 | Secretária na Oficina 9
+Olá Duarte, quer uma secretária connosco enquanto procura trabalho? 90 € por mês.
+@s2 p 2026-10-04T10:00 cowork>me #of9 | Re: Secretária na Oficina 9
+Olá Duarte! A junta de freguesia paga agora a secretária a quem está desempregado. Fica a 0 € até março, se se inscrever até 15 de outubro. Quer?
+@t1 li 2026-06-11T09:00 rui>me | Rui Caldeira
+Se souber de alguém para o turno da noite, diga-me alguma coisa.
+@t2 li 2026-10-02T09:00 rui>me | Rui Caldeira
+Parabéns pelo seu aniversário, Duarte! 🎂
+
+@z1 wa 2026-10-04T13:00 mae>me | Mãe
+vens almoçar domingo? faço arroz de pato
+@z2 wa 2026-10-04T13:02 me>mae | Mãe
+vou pois!
+
+~ mae wa 700 2026-01-12
+já comeste
+sim mãe
+leva casaco
+está calor
+não te esqueças da sopa
+ok
+beijinhos
+o teu pai está na horta
+liga quando puderes
+estou no autocarro
+a vizinha manda cumprimentos
+outra vez sem rede
+chegaste bem?
+cheguei
+😘
+que dia é hoje
+terça
+dorme bem
+vi o teu primo no café
+então e ele
+igual

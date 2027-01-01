@@ -1,0 +1,143 @@
+owner: Jonas Wiedekind | customer support at a maker of laboratory scales | de | 2026-12-08T18:00
+account: w gmail work:Kessel & Rahn jonas.wiedekind@kesselrahn.example
+account: ic intercom work:Kessel & Rahn jonas.wiedekind@kesselrahn.example
+account: sl slack work:Kessel & Rahn U0JONAS
+account: p gmail personal:home jonas.w@briefkasten.example
+account: wa whatsapp personal:home phone
+account: cal calendar work:Kessel & Rahn jonas.wiedekind@kesselrahn.example
+account: bank bank personal:home phone
+person: pfeil | Dr. Annika Pfeil | pfeil@labor-suederelbe.example
+person: osei | Nana Osei | n.osei@cacao-check.example
+person: brandl | Toni Brandl | brandl@alpenkaeserei-brandl.example
+person: heike | Heike Strobel | heike.strobel@kesselrahn.example
+person: mirko | Mirko Jansen | mirko.jansen@kesselrahn.example
+person: selin | Selin Aydogan | selin.aydogan@kesselrahn.example
+person: bahn | Servicecenter Fahrgastrechte | fahrgastrechte@nordwestbahn-service.example
+person: schroeter | Klaus Schröter | schroeter@apotheke-am-markt.example
+person: schroeder | Klara Schröder | schroeder@goldwaage-schroeder.example
+person: lenz | Petra Lenz | lenz@hofladen-lenz.example
+person: vogt | Werkstatt Vogt | info@zweirad-vogt.example
+person: timo | Timo Radtke | timo.radtke@briefkasten.example
+person: keller | Hausverwaltung Keller | verwaltung@hv-keller.example
+person: umfrage | Kundenstimme | feedback@kundenstimme.example
+person: unilab | Prof. Weidner | weidner@uni-mittelstadt.example
+person: kita | Frau Petersen | petersen@gewuerzkontor-petersen.example
+person: fitness | Studio Kraftraum | mitglied@kraftraum.example
+person: messe | Messeteam Labortage | team@labortage.example
+
+@a1 ic 2026-07-14T10:05 pfeil>me #ic1 | Waage friert beim Export ein
+Guten Tag, unsere KR-300 friert seit dem Update beim Export ein, sobald mehr als 500 Wägungen drin sind. Im Moment schreiben wir alles ab.
+@a2 ic 2026-07-14T10:40 me>pfeil #ic1 | Waage friert beim Export ein
+Guten Tag Frau Dr. Pfeil, das ist ein bekannter Fehler. Er wird mit Firmware 4.2 behoben. Ich melde mich persönlich bei Ihnen, sobald sie da ist.
+@a3 sl 2026-11-30T09:30 mirko>#releases | #releases
+fw 4.2 ist raus 🎉 export-freeze gefixt, download liegt auf der serviceseite
+@b1 ic 2026-11-12T08:20 osei>me #ic2 | Display flackert
+Hello, display of our KR-120 is flickering since Monday, we can't read the last digit
+@b2 ic 2026-11-12T09:01 me>osei #ic2 | Display flackert
+Hi Nana, sorry to hear that. Could you send me a short video and the serial number? Then I can tell you whether it's the cable.
+@b3 ic 2026-11-16T07:44 osei>me #ic2 att=video.mp4 | Display flackert
+Here is the video. Serial is KR120-0000-17. Still flickering, a bit worse even.
+@c1 w 2026-10-21T14:00 brandl>me #kalib | Kalibrierschein
+Servus Herr Wiedekind, der Prüfer kommt im Jänner und mir fehlt der Kalibrierschein von der großen Waage. Toni Brandl
+@c2 sl 2026-10-21T14:20 me>mirko | dm
+kannst du den kalibrierschein für die käserei brandl neu ausstellen? der alte ist beim umzug verloren
+@c3 sl 2026-10-21T15:02 mirko>me | dm
+mach ich bis freitag und schick ihn dir
+@c4 w 2026-10-21T15:10 me>brandl #kalib | Re: Kalibrierschein
+Servus Herr Brandl, der Schein wird neu ausgestellt, Sie bekommen ihn von mir.
+@d1 p 2026-09-22T11:11 bahn>me #fgr | Ihr Antrag FG-771209
+Sehr geehrter Herr Wiedekind, Ihrem Antrag wurde stattgegeben. Die Entschädigung von 47,50 € überweisen wir innerhalb eines Monats.
+@e1 wa 2026-08-16T21:30 timo>me | Timo
+und machst du jetzt den techniker abendkurs oder nicht
+@e2 wa 2026-08-16T21:34 me>timo | Timo
+ja will ich, aber erst nach dem sommerloch. im dezember red ich mit heike ob die firma das zahlt, anmeldeschluss ist 15.1.
+@f1 w 2026-09-24T10:00 selin>me #hilfe | Gliederung Hilfeartikel
+Jonas, hier die Gliederung für die neuen Hilfeartikel. Sobald du sie freigibst, fang ich mit dem Schreiben an. Selin
+@f2 sl 2026-09-24T10:30 me>selin | dm
+cool, schau ich mir in ruhe an
+@f3 w 2026-11-20T16:15 heike>me #ziele | Jahresziele
+Kurze Erinnerung ans Team: Die neuen Hilfeartikel sollen bis Ende Januar online sein, das war unser Ziel für das Jahr. Heike
+
+@g1 ic 2026-10-08T13:10 kita>me #ic3 | Pieptöne
+Danke erst mal, seit dem Neustart ist Ruhe. Wir beobachten das und melden uns, falls es wiederkommt.
+@h1 w 2026-11-24T07:00 umfrage>me #cs | Jonas, Ihre Antwort fehlt uns noch
+Hallo Jonas, vor zwei Wochen haben wir Sie um Ihre Meinung gebeten. Nur 2 Minuten! Wann dürfen wir mit Ihrer Antwort rechnen?
+@i1 ic 2026-09-03T12:00 lenz>me #ic4 | Idee
+Schön wär ja, wenn die Waage auch Trinkgeld ausrechnen könnte 😄 Nur so eine Idee.
+@i2 ic 2026-09-03T12:12 me>lenz #ic4 | Idee
+Haha, das gebe ich gern so weiter! Schönen Tag Ihnen.
+@j1 sl 2026-10-30T16:58 mirko>#support | #support
+wenn noch einer fragt ob die waage spülmaschinenfest ist kündige ich am montag
+@k1 wa 2026-09-12T18:00 timo>me | Timo
+vielleicht komm ich im herbst mal für ein wochenende hoch, mal sehen wie ich freikriege
+
+@l1 ic 2026-11-18T09:15 schroeter>me #ic5 | Netzteil defekt
+Das Netzteil ist durchgebrannt. Bekommen wir ein neues?
+@l2 ic 2026-11-18T09:30 me>schroeter #ic5 | Netzteil defekt
+Guten Morgen Herr Schröter, ja, ich kümmere mich darum.
+@l3 w 2026-11-18T13:05 selin>schroeter,me #versand | Ihr Ersatznetzteil ist unterwegs
+Guten Tag Herr Schröter, Ihr neues Netzteil ging heute raus, Ankunft am Freitag. Selin Aydogan
+@l4 ic 2026-11-20T10:00 schroeder>me #ic6 | Netzteil
+Ich wollte nur sagen: das Netzteil von Ihnen läuft tadellos. Klara Schröder
+@m1 p 2026-10-02T09:00 keller>me #neben | Nebenkostenabrechnung 2025
+Sehr geehrter Herr Wiedekind, Ihr Guthaben von 183,20 € wird bis Ende Oktober erstattet.
+@m2 bank 2026-11-02T07:05 | Uferbank
+Gutschrift 133,20 € HV KELLER GMBH, Guthaben NK 2025 abzgl. Garagentor 50,00
+@n1 w 2026-11-25T11:00 unilab>me #uni | Rückfrage zur Messunsicherheit
+Herr Wiedekind, können Sie mir die Messunsicherheit der KR-500 im unteren Bereich nennen? Am liebsten kurz telefonisch. Weidner
+@n2 cal 2026-11-26T10:00/10:15 seen=2026-11-25T11:20 who=unilab | Telefonat Prof. Weidner KR-500
+@n3 sl 2026-11-26T10:25 me>selin | dm
+Weidner ist glücklich, war in 5 min erklärt. Nehm ich gleich in die FAQ
+
+@o1 w 2026-12-01T08:10 kita>me #austausch | Austausch der Waage
+Guten Tag, Sie wollten uns die Ersatzwaage schicken. Wir sind bis zum 18. Dezember da, dann ist Betriebsruhe. Lieferung bitte an das Lager, Tor 3.
+@o2 ic 2026-12-02T15:22 kita>me #ic7 | Austausch der Waage
+Bitte die Ersatzwaage doch nicht an das Lager, sondern ins Büro am Hafen. Letzter Tag ist bei uns der 11. Dezember.
+
+@q1 w 2026-08-28T09:00 messe>me #labor | Ihr Platz in der Expertenrunde
+Hallo Herr Wiedekind, sitzen Sie am 5. November bei unserer Expertenrunde auf dem Podium? Bitte um kurze Zusage.
+@r1 ic 2026-06-18T09:00 me>schroeder #ic8 | Firmware für KR-80
+Frau Schröder, ich suche Ihnen die alte Firmware für die KR-80 heraus und schicke sie Ihnen.
+@r2 ic 2026-08-04T09:00 schroeder>me #ic9 | Neue Waage
+Hallo, die alte KR-80 haben wir entsorgt und die neue KR-120 ist schon in Betrieb. Alles bestens.
+
+@s1 w 2026-08-12T09:00 brandl>me #wartung | Wartungsvertrag
+Wegen dem Wartungsvertrag: lassen Sie mal, das machen wir heuer nicht. Brandl
+@s2 w 2026-12-07T08:32 brandl>me #wartung2 | Wartungsvertrag doch
+Servus, der Prüfer verlangt jetzt doch einen Wartungsvertrag. Können Sie mir das Angebot vom Sommer nochmal schicken, diesmal für zwei Waagen? Toni Brandl
+@t1 p 2026-07-01T09:00 fitness>me #kraft | Wir vermissen dich!
+Hallo Jonas, du warst lange nicht da. Sollen wir einen Termin mit dem Trainer machen?
+@t2 p 2026-12-01T09:00 fitness>me #kraft2 | Jonas, wir vermissen dich immer noch
+Hallo Jonas, neues Jahr, neuer Start? Sag kurz Bescheid, dann reservieren wir deinen Trainer.
+
+@z1 p 2026-12-05T10:00 vogt>me #rad auto | Ihr Rad ist abholbereit
+Abholung Mo bis Fr bis 18 Uhr.
+@z2 wa 2026-12-06T09:00 me>timo | Timo
+rad hol ich dienstag nach der arbeit, stell ich dir dann in den keller
+@z3 sl 2026-12-04T15:00 heike>#support | #support
+Weihnachtsessen ist gebucht, 17.12., steht im Kalender
+
+~ selin sl 900 2026-02-01
+kurz kaffee?
+ja
+bin im lager
+der drucker spinnt wieder
+neu starten
+geht
+danke dir
+mittag?
+heute nicht
+ticket ist zu
+super
+wer hat die schere
+liegt bei mirko
+haha
+bin gleich da
+call dauert länger
+ok
+schönen feierabend
+dir auch
+moin
+moin moin
+paket für dich unten
+hol ich
