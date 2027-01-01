@@ -192,7 +192,8 @@ def _wording(said, found):
     words = {'title': clean('title', TITLE), 'why': clean('why', WHY), 'step': clean('step', STEP), 'line': clean('line', findings.LINE_CHARS)}
     if not words['title'] or not words['why'] or any(len(words[k]) > n for k, n in (('title', TITLE), ('why', WHY), ('step', STEP), ('line', findings.LINE_CHARS))):
         return None, 'words'
-    days = {d for d in opportunities.dates_in(' '.join(words.values())) if d[0] == 'md'}
+    # "the €39.00 November fee" names no day
+    days = {d for d in opportunities.dates_in(AMOUNT.sub(' ', ' '.join(words.values()))) if d[0] == 'md'}
     if days - given:
         return None, 'made_up_day'
     if opportunities.past_timing(words['title'] + '. ' + words['step'], found['now']):
