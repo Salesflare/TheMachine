@@ -641,13 +641,14 @@ class WearApp(WearTodo):
                           'occurred_at': started_at, 'title': title, 'body': transcript, 'metadata': json.dumps(meta),
                           'content_hash': digest, 'ingested_at': stamp}
                 row = db.execute('SELECT id,deleted FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
-                again = again or bool(row and not row['deleted'] and not earlier)
+                gone = bool(row and row['deleted'])  # the owner deleted it: asked again, it stays deleted
+                again = again or bool(row and not earlier)
                 if not again:
                     self.store.save_meeting_notes(db, ('update', row['id'], record) if row else ('insert', record))
                 event_id = None
                 writing = bool(getattr(self, 'notes_model', None) or has_model(self.config, wait=False))
                 # asked again: its notes are there or being written, unless a restart cut them off
-                write_notes = writing and not (again and (session_id in self._wear_writing() or db.execute(
+                write_notes = writing and not gone and not (again and (session_id in self._wear_writing() or db.execute(
                     'SELECT 1 FROM events WHERE account_id=? AND source_id=?', (account_id, f'{via}:{session_id}:notes')).fetchone()))
         if event_id is not None and writing and not heard:
             self.meeting_write_kick()
@@ -757,6 +758,8 @@ class WearApp(WearTodo):
                   'content_hash': hashlib.sha256(notes.encode()).hexdigest(), 'ingested_at': stamp}
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            if not db.execute('SELECT 1 FROM events WHERE account_id=? AND source_id=? AND deleted=0', (account_id, f'{via}:{session_id}:transcript')).fetchone():
+                return  # deleted while they were being written
             row = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
             saved = self.store.save_meeting_notes(db, ('update', row['id'], record) if row else ('insert', record))
         if getattr(self, 'graph_dirty', None):

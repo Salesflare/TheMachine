@@ -2128,6 +2128,7 @@
  "Delete the whole chat? What changed on your to-dos stays.": "删除整段聊天？待办上的变更会保留。",
  "Delete these {0} events from the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}": "从日历“{1}”中删除这{0}个活动：第一个是“{2}”，{3}，最后一个是“{4}”，{5}",
  "Delete this chat": "删除这段聊天",
+ "Delete this conversation with its notes and transcript?": "要删除此对话及其笔记和转录文本吗？",
  "Delete this event?": "要删除此活动吗？",
  "Delete this sequence? Nobody in it gets anything more.": "删除此序列？其中任何人都不会再收到后续内容。",
  "Delete this skill? Your Machine stops using it.": "要删除此技能吗？你的Machine将不再使用它。",
@@ -5872,6 +5873,7 @@
  "Only the owner connects iMessage, from The Machine desktop app on their Mac": "只有所有者可以通过自己Mac上的The Machine桌面端应用连接iMessage",
  "Only the owner copies an account number, on the dashboard": "只有所有者可以在控制面板中复制银行账号",
  "Only the owner decides this, on the dashboard": "只有所有者可以在控制面板上决定此事",
+ "Only the owner deletes a conversation, in the dashboard": "只有所有者可以在控制面板中删除对话",
  "Only the owner deletes data, from the dashboard": "只有所有者可以在控制面板中删除数据",
  "Only the owner deletes someone permanently, on their page in the dashboard": "只有所有者能在控制面板中对应的个人页面上永久删除某人",
  "Only the owner does this, on the dashboard": "只有所有者可以在控制面板中执行此操作",
@@ -8729,6 +8731,7 @@
  "That connection has no history to change here": "此连接没有可在此更改的历史记录",
  "That connection is gone": "这个连接已不存在",
  "That connector cannot be checked here": "无法在此处检查这个连接器",
+ "That conversation is not there anymore": "此对话已不存在",
  "That could not be read from Drive, so it can’t be offered": "无法从Google云端硬盘读取，因此无法提供",
  "That could not be saved. Try again.": "无法保存。请重试。",
  "That day isn’t in that month": "这个月没有这一天",
@@ -12093,6 +12096,9 @@
   "other": "{}位联系人未更新：Salesforce拒绝了更改"
  },
  "{} conversations": {
+  "other": "{}个对话"
+ },
+ "{} conversations (a recording)": {
   "other": "{}个对话"
  },
  "{} could not be decided.": "有{}项无法判断。",

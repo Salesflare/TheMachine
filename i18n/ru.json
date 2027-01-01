@@ -2248,6 +2248,7 @@
  "Delete the whole chat? What changed on your to-dos stays.": "Удалить весь чат? Изменения в задачах сохранятся.",
  "Delete these {0} events from the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}": "Удалить эти события, {0}, из календаря «{1}»: первое «{2}», {3}, последнее «{4}», {5}",
  "Delete this chat": "Удалить этот чат",
+ "Delete this conversation with its notes and transcript?": "Удалить этот разговор вместе с заметками и расшифровкой?",
  "Delete this event?": "Удалить это событие?",
  "Delete this sequence? Nobody in it gets anything more.": "Удалить эту последовательность? Участникам больше ничего не отправится.",
  "Delete this skill? Your Machine stops using it.": "Удалить этот навык? Ваша Machine перестанет им пользоваться.",
@@ -6223,6 +6224,7 @@
  "Only the owner connects iMessage, from The Machine desktop app on their Mac": "Подключить iMessage может только владелец, через приложение The Machine для Mac на своём Mac",
  "Only the owner copies an account number, on the dashboard": "Только владелец может скопировать номер счёта на панели управления",
  "Only the owner decides this, on the dashboard": "Решение принимает только владелец на панели управления",
+ "Only the owner deletes a conversation, in the dashboard": "Удалить разговор может только владелец на панели управления",
  "Only the owner deletes data, from the dashboard": "Удалить данные может только владелец, в панели управления",
  "Only the owner deletes someone permanently, on their page in the dashboard": "Навсегда удалить человека может только владелец на его странице на панели управления",
  "Only the owner does this, on the dashboard": "Только владелец может это сделать на панели управления",
@@ -9188,6 +9190,7 @@
  "That connection has no history to change here": "Для этого подключения здесь нечего менять в истории",
  "That connection is gone": "Этого подключения больше нет",
  "That connector cannot be checked here": "Этот коннектор здесь нельзя проверить",
+ "That conversation is not there anymore": "Этого разговора больше нет",
  "That could not be read from Drive, so it can’t be offered": "Это не удалось прочитать с Диска, поэтому это нельзя предложить",
  "That could not be saved. Try again.": "Не удалось сохранить. Попробуйте ещё раз.",
  "That day isn’t in that month": "В этом месяце нет такого дня",
@@ -12676,6 +12679,12 @@
   "many": "{} переписок",
   "one": "{} переписка",
   "other": "{} переписки"
+ },
+ "{} conversations (a recording)": {
+  "few": "{} разговора",
+  "many": "{} разговоров",
+  "one": "{} разговор",
+  "other": "{} разговора"
  },
  "{} could not be decided.": "Не удалось принять решение: {}.",
  "{} couldn’t check the key just now. Try again in a minute.": "Сейчас {} не может проверить ключ. Повторите попытку через минуту.",

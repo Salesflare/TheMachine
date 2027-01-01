@@ -18,7 +18,7 @@ import threading
 
 from machine import names as machine_names
 from machine.graph import core as graph
-from machine.meetings import calendar_busy
+from machine.meetings import calendar_busy, conversations
 from machine.sending import calendar_writes
 from machine.sources import calendar_ahead as ahead, live_lookup
 from machine.sources.exclusions import calendar_title_excluded, routine_rules
@@ -52,6 +52,7 @@ class CalendarApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {
         'calendar_write': 'calendar_write_action',
+        'conversation_delete': 'conversation_delete_action',
         'meeting_notes': 'meeting_notes_action',
         'meeting_notes_write': 'meeting_notes_write_action',
     }
@@ -61,6 +62,12 @@ class CalendarApp:
         if not owner_dashboard:
             raise OwnerError('Calendar changes come from your tap in the dashboard')
         return self.calendar_write(args)
+
+    def conversation_delete_action(self, name, args, owner_dashboard):
+        # Delete under a conversation's notes, in the dashboard (dashboard/calendar-conversations.js)
+        if not owner_dashboard:
+            raise OwnerError('Only the owner deletes a conversation, in the dashboard')
+        return self.conversation_delete(args)
 
     def meeting_notes_action(self, name, args, owner_dashboard):
         return self.meeting_notes(args, owner_dashboard)
@@ -194,6 +201,30 @@ class CalendarApp:
                                        {a['id']: n for a in accounts if (n := calendar_account_owner(a))}, found)
         return meetings, {'done': found.done, 'reading': found.reading, 'missed': self.calendar_names(found.missed),
                           'read': list(found.whole)} if found and found.needed else None
+
+    def calendar_conversations(self, start, end):
+        """The recordings that are on no meeting, in the Calendar's window (machine/meetings/conversations.py): apart from its
+        meetings, so nothing counts them. Only for the owner's dashboard."""
+        start, end = calendar_busy.moment(start), calendar_busy.moment(end)
+        if not start or not end:
+            return []
+        with self.store.connect() as db:
+            return conversations.listed(db, *(at.astimezone(dt.timezone.utc).isoformat() for at in (start, end)))
+
+    def conversation_delete(self, args):
+        """A conversation's notes and transcript go together, as a message deleted at its source does (Store.commit_page):
+        their words, and what quoted them."""
+        event_id = args.get('event_id')
+        with self.store.connect() as db:
+            halves = conversations.halves(db, event_id) if type(event_id) is int else None
+        if not halves:
+            raise OwnerError('That conversation is not there anymore')
+        account = next(iter(halves.values()))['account_id']
+        gone = [self.store.tombstone(account, half['source_id']) for half in halves.values()]
+        self.store.commit_page(account, None, [{**event, 'reviewed': True} for event in gone if event], record_sync=False)
+        if getattr(self, 'graph_dirty', None):
+            self.graph_dirty.set()
+        return {'deleted': [half['id'] for half in halves.values()]}
 
     def calendar_meeting(self, number, writable, owner):
         """One meeting as the Calendar shows it, also one that was read ahead."""
