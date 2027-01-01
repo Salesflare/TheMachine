@@ -66,13 +66,13 @@ try{
    await press('Open in The Machine’s app').click();await page.evaluate(()=>{away=true;looks=0});await page.waitForFunction(()=>looks>7);  // the page looks every half second whether they are back
    assert.equal(await sheet.getByText(GONE).count(),0,'away: nothing changes');await page.evaluate(()=>{away=false});
    await says(BACK);await calm();assert.equal(await press('Sign in with ChatGPT').count(),1);await shot('7-came-back');
-   own={...OUT,waiting:true,away:true};await says('Go on in the app.');own={...OUT,ended:false,signed_in:true,plan:true};await says('You’re signed in to ChatGPT.');await context.close()}
+   own={...OUT,waiting:true,away:true};await says('Go on in the app.');own={...OUT,ended:false,signed_in:true,plan:true,answered:true,without:'none'};await page.locator('#toast.show').getByText('ChatGPT does the work').waitFor({timeout:15000});await sheet.waitFor({state:'hidden'});await context.close()}
 
   { // it goes on in the app: said without a spinner, and this page follows
    const {context,page,sheet,press,says,calm,shot}=await open({known:1});
    await press('Open in The Machine’s app').click();await page.evaluate(()=>{away=true;looks=0});own={...OUT,waiting:true,away:true};await page.waitForFunction(()=>looks>1);await page.evaluate(()=>{away=false});
    await sheet.locator('.spin').waitFor({state:'detached',timeout:15000});await says('Go on in the app.');await shot('8-goes-on-there');
-   own={...OUT,ended:false,signed_in:true,plan:true};await says('You’re signed in to ChatGPT.');await context.close()}
+   own={...OUT,ended:false,signed_in:true,plan:true,answered:true,without:'none'};await page.locator('#toast.show').getByText('ChatGPT does the work').waitFor({timeout:15000});await sheet.waitFor({state:'hidden'});await context.close()}
 
   if(phone){ // our app from before it heard the answer: the steps, without a promise it can't keep. Today's: when it stops listening, the field
    const old=await open({userAgent:'Mozilla/5.0 (Linux; Android 14) TheMachineApp/1'});

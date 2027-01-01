@@ -410,10 +410,12 @@ this page only, codes never stored in the browser. Stop and Claude's code name t
 a link waits for one press, and coding to-dos move to the Machine only once that sign-in is finished. It asks by
 provider, not by a command's id, so a page that loads again, or an app that was in the background, goes on where it was
 (only which sheet was open is kept, 20 minutes). With an account without that route, or a sign-in only its page
-can do, the sheet says so and goes to the AI step on a press. After ChatGPT and Claude it asks the AI one short question (`machine/app/ai_test.py`) and says
-what came of it. While Included AI does the work there is nothing to ask, so it reads `GET /_machine/ai` instead
+can do, the sheet says so and goes to the AI step on a press. After ChatGPT and Claude it asks the AI one short question (`machine/app/ai_test.py`). When it worked,
+the window closes by itself and a short line (`asEnd`, the toast) says what is different now and that the to-dos that waited
+for the sign-in go on; a page in the background shows it once it is back in front. The window stays only with something to do or
+to decide, and its title says that. While Included AI does the work there is nothing to ask, so it reads `GET /_machine/ai` instead
 (`dashboard/shell-ai-switch.js`): someone who chose Included AI reads that it still does the work, with one button that
-switches to their own as Settings does (never by itself), then the short question; where Included AI only stands in, or
+switches to their own as Settings does (never by itself; **Not now** leaves it), then the short question; where Included AI only stands in, or
 its month is used up, their own takes over by itself, and it says so. One that is cut off or turned down leaves the
 sign-in before as it was.
 
