@@ -5,7 +5,7 @@ summary: 参加しているSlackの会話を読み取り、受信トレイから
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 2eda75c2f0714568
+translated: edcc831b29d29c8a
 ---
 ## 読み取る内容
 
@@ -42,6 +42,8 @@ Slackのリアクションはメッセージに表示されます。Slackでロ�
 チームで利用できる場合は、SlackでThe Machineにメンションするか、ダイレクトメッセージを送ると、自分のMachineが返信します。**接続**、**チャット**、**SlackのThe Machine**の順に開くと、自分のMachineが参加しているワークスペースが表示されます。Work Fleetのオーナーまたは管理者は、そこで**Slackに追加**を押し、Slackのページで**許可**を押します。ファイルをまだ読み取れないというメッセージが表示されたら、**ファイルを許可**を押してください。一部のチームで試験的に利用できます。
 
 The Machineを接続した状態でClaudeやChatGPTに尋ねるように、ToDoリストや今日の予定、誰かが書いた内容について質問したり、ToDoをスヌーズ、名前変更、完了したりできます。自分のMachineで、ClaudeやChatGPTと同じツールを使います。何かを書いたり送信したりする作業はToDoになり、承認なしに送信されることはありません。あいさつやお礼、**help**にはすぐに返信します。
+
+ダイレクトメッセージでは、返信の代わりに入力内容へリアクションすることがあります。たとえば、お礼を伝えるとハートを返します。試験運用中のため、一部のユーザーのみ利用できます。チームで許可されている場合は、自分宛てのメッセージに付けたリアクションも確認するため、👍で返事をすることもできます。それ以外のリアクションは無視します。[絵文字でリアクションする](main-chat.md#react-with-an-emoji)。
 
 チャンネルでの使い方と返信例：[SlackやTelegramでThe Machineに質問する](ask-in-chat.md)。
 

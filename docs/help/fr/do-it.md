@@ -5,7 +5,7 @@ summary: Faire prépare le travail. Rien n’est envoyé, payé ni modifié avan
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: 5f2025094684ae8a
+translated: f0e9ce0406ead846
 ---
 ## Ce que fait Faire
 
@@ -75,7 +75,7 @@ Selon la source, votre Machine peut envoyer un e-mail, un message privé Slack o
 - Si la tâche est bloquée parce que l’exécution a échoué, votre Machine la réessaie une fois après sa mise à jour.
 - Elle relance automatiquement une exécution ayant échoué au maximum deux fois. Ensuite, elle attend un nouvel élément, comme un nouveau message ou votre message dans son chat, ou que vous appuyiez sur **Réessayer**.
 - Si le service d’IA est surchargé ou cesse brièvement de répondre, la tâche vous l’indique et poursuit le travail avec une solution de secours que vous avez configurée. Si vous n’en avez pas, elle réessaie après quelques secondes, puis à intervalles de plus en plus espacés pendant un maximum de six heures, sans utiliser ses tentatives habituelles. Si elle ne peut toujours pas poursuivre, appuyez sur **Réessayer**.
-- Pendant la préparation, la tâche indique ce que fait votre Machine en une courte phrase, comme « Lecture des e-mails », « Lecture du PDF », « Réflexion » ou « Rédaction du brouillon ». Le robot à côté fait de même : il lit, écrit ou réfléchit. Il reste immobile si votre appareil limite les animations. Les étapes détaillées apparaissent dans le chat de la tâche.
+- Pendant la préparation, la tâche indique en une phrase ce que fait votre Machine, par exemple « Lit l’e-mail », « Lit le PDF », « Réfléchit » ou « Rédige le brouillon ». Le robot à côté fait de même : il lit, écrit ou réfléchit. Quand elle a besoin de quelque chose, il se tient à côté de la question avec un point d’exclamation. En cas de problème, il a l’air désolé à côté de la raison indiquée. Il reste immobile si votre appareil réduit les animations. Les étapes détaillées restent dans le chat de la tâche.
 - Lorsqu’elle rédige un message, le brouillon s’affiche au fur et à mesure dans la tâche et dans son chat. Les boutons d’envoi apparaissent une fois le brouillon vérifié et enregistré. Le texte final peut légèrement différer de ce que vous avez vu.
 - Une tâche marquée **En préparation…** démarre en quelques secondes. Si elle doit attendre, elle en indique la raison et donne une estimation, par exemple « Démarre après la tâche en cours ».
 - Votre Machine garde les tâches éligibles prioritaires dans **Pour vous**, prêtes lorsque les limites d’utilisation le permettent. Lorsque vous ouvrez le tableau de bord, elle prépare d’autres brouillons dans l’ordre de la liste. Les brouillons attendent pendant que vous utilisez **Faire** ou demandez quelque chose dans le chat d’une tâche. Rien n’est envoyé sans votre accord.

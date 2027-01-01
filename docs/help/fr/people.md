@@ -4,7 +4,7 @@ area: graph
 summary: Toutes les personnes avec qui vous êtes en contact : leur page, leur résumé et leur chronologie, ainsi que les façons d’ajouter, de modifier, de fusionner ou de supprimer une personne.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 20670566004d8c30
+translated: 2e73fb79d8a2d995
 ---
 Toutes les personnes avec qui vous êtes en contact, en commençant par les plus proches, à partir de vos messages et réunions. Les newsletters, reçus et autres envois ne créent aucune fiche tant que vous n’avez pas répondu. Ils se trouvent sous Expéditeurs masqués, sous la liste : **Afficher comme une personne** ajoute l’expéditeur. Les champs, tags et options d’import sont identiques dans les trois listes, mais chacune a ses propres filtres : voir [Le Graph](graph.md).
 
@@ -20,7 +20,7 @@ Le lien en haut de la page vous ramène à l’endroit d’où vous l’avez ouv
 
 La page commence par sa photo, son nom, son poste, son organisation et son lieu, puis une ligne indique vos échanges (« Échanges quotidiens · dernier contact hier · prochaine réunion mar. 27 oct. »). Le dernier contact est indiqué comme « à l’instant », « il y a 3 heures », « hier » ou « il y a 3 jours ». Pour les contacts plus anciens, une date s’affiche. Passez la souris dessus pour voir la date exacte. En dessous :
 
-- **Contact** : ses numéros de téléphone et ses adresses e-mail. Touchez-en une pour appeler ou écrire, ou **Copier** pour la copier. Son **Anniversaire** s’affiche aussi ici, avec sa source (Google contacts, Google Agenda, Facebook, vos notes ou vous-même) : voir [Le Graph](graph.md#birthday).
+- **Contact** : ses numéros de téléphone et adresses e-mail. Touchez-en un pour appeler ou écrire, ou **Copier** pour le copier. S’il y a plus de trois numéros de téléphone, **Tout afficher** affiche les autres. Son **Anniversaire** apparaît aussi ici, avec sa source (Google Contacts, Google Agenda, Facebook, vos notes ou vous-même) : voir [Le Graph](graph.md#birthday).
 - **Avec vous** : son rôle auprès de vous, le type de contact Travail ou Perso et votre Fleet Famille ou Fleet, avec **Voir dans Fleet**.
 - **Network** (sous **Avec vous**) : si aucune Machine n’est trouvée, **Inviter sur The Machine** permet de préparer une invitation. Sur téléphone, le bouton d’invitation se trouve sous le statut.
 - **Documents** : les fichiers et liens que vous vous êtes envoyés, ainsi que les documents et notes qui lui appartiennent ou la concernent, du plus récent au plus ancien. Voir [Documents](docs.md#on-people-and-projects).
@@ -139,7 +139,7 @@ Une personne que vous ajoutez reste dans la liste, même si vous n’avez encore
 
 Sur ordinateur, si un nom long ne tient pas dans l’en-tête de modification, il est tronqué par des points de suspension. Passez la souris dessus ou consultez le champ **Nom** pour le voir en entier.
 
-Les champs de modification occupent toute la largeur du contenu de la page. Les lignes de téléphone et d’adresse e-mail laissent de la place pour un bouton de suppression.
+Les champs de modification occupent toute la largeur du contenu de la page. **Modifier** répertorie tous les numéros de téléphone de sa page, chacun avec sa source. Supprimer un numéro ne supprime que celui-ci ; en ajouter un ne modifie pas les autres.
 
 Dans **Contact**, le lien LinkedIn affiche son nom d’utilisateur public s’il est disponible. Sinon, il indique **Profil LinkedIn**. Dans les deux cas, il ouvre le profil enregistré.
 

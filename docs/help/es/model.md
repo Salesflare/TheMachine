@@ -5,7 +5,7 @@ summary: Qué modelo de IA responde por ti, cuánto razonamiento aplica y qué p
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 58ae9ce2b02f6250
+translated: b46207be5546003d
 ---
 **Ajustes**, **Modelo** muestra qué modelos de IA hacen tu trabajo y cómo has iniciado sesión, por ejemplo, con ChatGPT. La línea de cada modelo indica para qué se usa: **Lectura y tareas**, **Borradores** o **Lectura, tareas y borradores** si un mismo modelo se encarga de todo. Si tu plan de ChatGPT o Claude no incluye el modelo elegido, el siguiente modelo más pequeño de tu plan hace el trabajo y la línea indica cuál es.
 
@@ -73,7 +73,9 @@ Tu pregunta y los mensajes necesarios para responderla se envían a OpenAI. Tamb
 
 El inicio de sesión se hace en la página de ChatGPT. Al volver a la app de The Machine, en el móvil o el ordenador, o al ordenador donde se ejecuta tu Machine, la sesión ya estará iniciada.
 
-En otro navegador, pulsa **Abrir en la app de The Machine** e inicia sesión allí. ¿No tienes la app en este dispositivo? Pulsa **Pegar una dirección en su lugar**. Después de confirmar, aparecerá una página que no se abrirá. Copia su dirección y pégala en la ventana que la está esperando. ¿La has cerrado? Pulsa **Mostrar**, debajo de **Ajustes**, **Modelo**, para abrirla de nuevo.
+En otro navegador, pulsa **Abrir en la app de The Machine** e inicia sesión allí. Si no tienes la app, inicia sesión directamente: después de aceptar, aparecerá una página que no se abrirá. Copia su dirección y pégala en la ventana que la espera antes de que pasen 30 minutos. Si pasa más tiempo, vuelve a iniciar sesión para obtener un enlace nuevo. Si la app no se abre, la ventana te muestra estos pasos automáticamente.
+
+¿La has cerrado? **Mostrar**, en **Ajustes**, **Modelo**, vuelve a abrirla.
 
 La sesión se guarda solo en el ordenador o servidor donde se ejecuta tu Machine. No se guarda en ningún otro sitio. Una vez iniciada la sesión, puedes verla y cerrarla desde cualquier dispositivo.
 

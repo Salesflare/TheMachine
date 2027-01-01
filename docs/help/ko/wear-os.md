@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: bb5e35784aa3b44d
+translated: 077f55a8fc4e364a
 ---
 Wear OS 컴패니언 앱은 Google Play에서 [Android용 The Machine](mobile-app.md)을 설치하면 함께 제공돼요(Wear OS 4 이상). 페어링된 Android 휴대전화의 기존 로그인 정보를 사용하므로 워치에서 따로 페어링하거나 로그인할 필요가 없어요.
 
@@ -41,6 +41,8 @@ Wear OS 컴패니언 앱은 Google Play에서 [Android용 The Machine](mobile-ap
 
 기본 화면에서 **대화**를 누르거나 **대화** 타일을 누르세요. 길게 누르는 어시스턴트에게 다른 질문을 해도 [채팅](main-chat.md#talk-with-it)에서와 같은 **대화**를 시작할 수 있어요.
 
+채팅의 마지막 몇 줄은 대화 화면 위쪽에 흐리게 표시돼요. 앱, Slack 또는 Telegram에서 작성한 내용도 볼 수 있어요. 용두를 돌려 읽어 보세요. 대화가 시작될 때 내용을 읽어 줘요. 그래서 대화 중 다른 곳에서 새로 온 내용은 다음에 대화를 시작할 때 표시돼요. 대화가 끝나도 화면을 닫을 때까지 내용이 남아 있어요. 할 일 하나에 대한 대화에는 이전 내용이 표시되지 않아요.
+
 **내 확인** 항목을 하나씩 살펴보고, 초안을 읽고 수정하고, 할 일을 미루거나 완료로 표시하고, 할 일을 추가하고, 사람, 프로젝트, 회의와 약속을 찾아보고, 이전 대화를 기억해요. “실행”과 “버그 신고”도 할 수 있어요. [실시간 대화](talk-live.md#on-your-watch)에서 자세히 알아보세요.
 
 다른 앱에서 The Machine을 열면 **대화**를 누를 때까지 대화가 대기해요.
@@ -48,6 +50,8 @@ Wear OS 컴패니언 앱은 Google Play에서 [Android용 The Machine](mobile-ap
 워치에서 할 일을 열고 **대화**를 누르면 해당 할 일에 대해서만 대화할 수 있어요(최대 10분). 모든 내용을 다루는 대화는 마지막 1분 카운트다운을 포함해 최대 30분 동안 진행돼요.
 
 오디오는 워치의 마이크와 스피커를 사용해요. 연결된 Bluetooth 이어폰이 있으면 이어폰을 사용하며, 오디오는 페어링된 Android 휴대전화를 통해 스트리밍돼요. 대화 도중 말을 시작하면 재생이 중단돼요. 마이크는 **대화 중** 상태이고 음소거가 아닐 때만 켜지며, 오디오는 저장되지 않아요. 화면이 꺼져도 진행 중인 활동이 대화를 계속 이어 줘요. 작별 인사를 하면 대화가 끝나요.
+
+로봇은 누구 차례인지 보여 줘요. 말할 때는 듣고, The Machine이 답할 때는 말하고, The Machine이 무언가를 찾아보는 동안에는 읽어요.
 
 휴대전화 연결이 잠시 끊기거나 음성 서비스가 통화를 종료하면 워치에 **다시 연결 중…**이 표시되고 같은 대화를 이어서 시작해요. 통화가 끝날 때 전송 확인을 기다리던 초안이 있으면 워치에서 열리고 **보내기** 버튼이 표시돼요. 컴퓨터에서 이미 대화가 열려 있으면 워치에 **종료하고 여기서 시작**이 표시돼요.
 

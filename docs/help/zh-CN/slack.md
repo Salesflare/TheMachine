@@ -5,7 +5,7 @@ summary: 在收件箱中查看你参与的Slack对话，并以自己的身份发
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 2eda75c2f0714568
+translated: edcc831b29d29c8a
 ---
 ## 它会读取什么
 
@@ -42,6 +42,8 @@ Slack不会提示旧消息收到新回复。The Machine会继续跟踪已知的�
 如果团队已开通此功能，可以在Slack中提及The Machine或给它发消息，你的Machine就会回复。在**连接**>**聊天**>**Slack里的The Machine**中，可以查看已加入的工作区。工作Fleet的所有者或管理员可以点击**添加到Slack**，然后在Slack页面点击**允许**。如果页面提示尚未获得读取文件的权限，请点击**允许访问文件**。此功能目前正面向部分团队开放试用。
 
 连接The Machine后，可以像向Claude或ChatGPT提问一样向它提问：你的待办列表里有什么、今天有什么安排、某人写了什么，或者让它稍后处理、重命名或完成待办。它会在你的Machine上使用相同的工具。需要创建或发送内容的操作会变成待办，未经你同意不会发出任何内容。打招呼、道谢或输入**help**，它会立即回复。
+
+在和它的私信中，它可能会用表情回应你，而不是回复你写的内容。例如，你道谢时，它可能会给你一个爱心回应。该功能目前正面向部分用户开放试用。如果团队允许，它也会看到你对它发给你的消息所作的表情回应，所以你可以用👍作答。其他表情回应它都会忽略。详见[用表情回应](main-chat.md#react-with-an-emoji)。
 
 频道中的示例及回复方式：[在Slack和Telegram中向The Machine提问](ask-in-chat.md)。
 

@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: d6c3a77bb45ebede
+translated: 12cdf27617cb2ed0
 ---
 Vous voulez moins de notifications, ou en recevoir d’autres ? Dans **Paramètres**, puis **Notifications**, choisissez où recevoir chaque type de notification :
 
@@ -78,7 +78,7 @@ Dans l’application mobile, vous devez déverrouiller votre téléphone avant d
 
 Les e-mails contiennent des liens Ouvrir, et Mettre en attente pour les éléments en attente. Ils ouvrent uniquement le tableau de bord.
 
-Si vous appuyez sur une notification, ou sur Ouvrir dans un e-mail ou sur Telegram, la tâche s’affiche dans votre liste, mise en évidence, où qu’elle se trouve : **Tout juste fait**, **Fait**, **Revient plus tard** ou dans une autre vue. Le chat ne s’ouvre jamais. Si la page n’était pas encore à jour, elle affiche la tâche dès qu’elle l’est.
+Appuyer sur une notification ou sur **Ouvrir** dans un e-mail ou sur Telegram affiche la tâche dans votre liste, mise en évidence, où qu’elle se trouve : **Tout juste fait**, **Fait**, **Revient plus tard** ou une autre vue. Cela n’ouvre jamais le chat. Si la page n’était pas encore à jour, elle affiche la tâche dès qu’elle l’est. Une notification concernant autre chose ouvre l’élément correspondant : une page prête, une routine ou une connexion à rétablir.
 
 ## Le récap du matin
 

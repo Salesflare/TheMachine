@@ -4,7 +4,7 @@ area: graph
 summary: Todas as pessoas com quem você tem contato: páginas, resumos e linha do tempo, além de como adicionar, editar, mesclar ou excluir alguém.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 20670566004d8c30
+translated: 2e73fb79d8a2d995
 ---
 Todas as pessoas com quem você tem contato, começando pelas mais próximas, com base nas suas mensagens e reuniões. Newsletters, recibos e outros e-mails enviados em massa não adicionam ninguém até você responder. Eles ficam em Remetentes ocultos, abaixo da lista: **Mostrar como pessoa** adiciona alguém à lista. Os campos, as tags e a importação funcionam da mesma forma nas três listas, e cada lista tem seus próprios filtros: veja [O Graph](graph.md).
 
@@ -20,7 +20,7 @@ O link no topo leva de volta ao lugar de onde você abriu a página: **Caixa de 
 
 A página começa com a foto, o nome, o cargo, a organização e a localização da pessoa, além de uma linha sobre como vocês mantêm contato ("Conversam todos os dias · último contato ontem · próxima reunião ter., 27 de out."). O contato recente aparece como "agora mesmo", "há 3 horas", "ontem" ou "há 3 dias". Contatos mais antigos aparecem com a data. Passe o cursor sobre a data para ver o dia exato. Abaixo:
 
-- **Contato**: telefones e e-mails da pessoa. Toque em um deles para ligar ou escrever, ou **Copiar**. O **Aniversário** também aparece aqui, com a fonte (Contatos do Google, Google Agenda, Facebook, suas notas ou você): veja [O Graph](graph.md#birthday).
+- **Contato**: telefones e e-mails da pessoa. Toque em um deles para ligar ou escrever, ou em **Copiar**. Se houver mais de três números de telefone, **Mostrar todas** exibe os demais. O **Aniversário** também aparece aqui, junto com a origem (Contatos do Google, Google Agenda, Facebook, suas notas ou você): veja [O Graph](graph.md#birthday).
 - **Com você**: o que essa pessoa representa para você, se é um contato de Trabalho ou Pessoal, e se faz parte da sua família ou Fleet, com **Ver no Fleet**.
 - **Network** (em **Com você**): se nenhuma Machine for encontrada, **Convidar para a The Machine** permite preparar um convite. No celular, o botão de convite fica abaixo do status.
 - **Documentos**: arquivos e links que vocês enviaram um ao outro, além de documentos e notas da pessoa ou sobre ela, dos mais recentes aos mais antigos. Veja [Documentos](docs.md#on-people-and-projects).
@@ -139,7 +139,7 @@ A pessoa que você adicionar continua na lista, mesmo que ainda não tenha mensa
 
 No computador, se o nome for longo demais para caber no cabeçalho de edição, ele termina com reticências. Passe o cursor sobre ele ou confira o campo **Nome** para ver o nome completo.
 
-Os campos de edição usam toda a largura do conteúdo da página. Nas linhas de telefone e e-mail, há espaço para o botão de remover.
+Os campos de edição ocupam toda a largura do conteúdo da página. **Editar** lista todos os números de telefone da página, cada um com a indicação de sua origem. Remover um número remove apenas aquele; adicionar um não altera os demais.
 
 Em **Contato**, o link do LinkedIn mostra o identificador público da pessoa, se houver. Caso contrário, aparece **Perfil do LinkedIn**. Ambos abrem o perfil salvo.
 

@@ -5,7 +5,7 @@ summary: Fallo prepara il lavoro. Non viene inviato, pagato o modificato nulla f
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: 5f2025094684ae8a
+translated: f0e9ce0406ead846
 ---
 ## Cosa fa Fallo
 
@@ -75,7 +75,7 @@ A seconda della fonte, può inviare un’email, un messaggio diretto su Slack o 
 - Se l’attività è bloccata perché l’esecuzione stessa non è riuscita, dopo l’aggiornamento la tua Machine riprova da sola una volta.
 - La tua Machine riprova da sola un’esecuzione non riuscita al massimo due volte. Poi aspetta un nuovo elemento, per esempio un nuovo messaggio o una tua indicazione nella chat, oppure che tu scelga **Riprova**.
 - Se il servizio di IA è sovraccarico o smette temporaneamente di rispondere, l’attività te lo segnala e prosegue con un modello alternativo funzionante che hai configurato. Se non ne hai configurato uno, riprova dopo pochi secondi, poi a intervalli più lunghi per un massimo di sei ore, senza usare i normali tentativi automatici. Se non riesce comunque a proseguire, scegli **Riprova**.
-- Durante la preparazione, l’attività indica in una riga semplice cosa sta facendo la tua Machine, per esempio «Legge le email», «Legge il PDF», «Ragiona» o «Scrive la bozza». Anche il robot accanto all’attività fa lo stesso: legge, scrive o ragiona. Resta fermo se il tuo dispositivo riduce le animazioni. I passaggi dettagliati sono nella chat dell’attività.
+- Mentre prepara l’attività, compare una frase semplice che indica cosa sta facendo la tua Machine, per esempio «Sta leggendo l’email», «Sta leggendo il PDF», «Sta ragionando» o «Sta scrivendo la bozza». Il robot accanto all’attività fa lo stesso: legge, digita o ragiona. Quando serve qualcosa da parte tua, si mette accanto alla domanda con un punto esclamativo; se qualcosa non va, appare accanto al motivo con un’aria dispiaciuta. Resta fermo se il dispositivo richiede meno movimento. I passaggi dettagliati restano nella chat dell’attività.
 - Mentre scrive un messaggio, puoi vedere la bozza prendere forma nell’attività e nella relativa chat. I pulsanti per inviarla compaiono dopo che è stata controllata e salvata. Il testo finale può differire leggermente da quello che hai visto.
 - Un’attività con stato **In preparazione…** inizia entro pochi secondi. Se deve attendere, spiega il motivo e indica all’incirca quando inizierà, per esempio «Inizia al termine dell’attività in corso».
 - Quando l’uso lo consente, la tua Machine tiene pronte le attività idonee più in alto nell’elenco **Per te**. Quando apri la dashboard, prepara altre bozze seguendo l’ordine dell’elenco. Le bozze restano in attesa mentre usi **Fallo** o chiedi qualcosa nella chat di un’attività. Non viene inviato nulla senza il tuo consenso.
