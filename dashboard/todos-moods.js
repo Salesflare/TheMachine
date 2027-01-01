@@ -1,24 +1,38 @@
 // A lazy part (dashboard_parts.LAZY 'moods'): the robot's moods (robot_moods), on top of the robot at work (todos-at-work.js).
 // In Talk he listens while the owner speaks, speaks while the voice does, works while a to-do Talk is about runs, and is calm
-// otherwise: only what Talk already knows (v.speaking, v.playing). On a to-do he stands where the Preparing line's robot
-// stands: "needs" beside its question, "sorry" beside why it stopped (data-mood, moodAt in todos-cards.js).
+// otherwise: only what Talk already knows (v.speaking, v.playing). In between, for a moment: thumbs up, on it or done (moodPose).
+// On a to-do he stands where the Preparing line's robot stands: "needs" beside its question, "sorry" beside why it stopped
+// (data-mood, moodAt in todos-cards.js).
 // From one to the next he goes through the calm pose, seven pictures of 70 ms, one picture at a time. He moves only on the
 // screen; with reduced motion he is one still picture per mood. The words always say it too.
 const MOOD_MS=70,moodStill=matchMedia('(prefers-reduced-motion:reduce)');
 // Talk's moods: where the three pictures of the way in are, where its own pictures start, how many, and how long each stays
 const MOODS={listen:['mood-listen',0,'mood-listen',3,12,200],speak:['mood-speak',0,'mood-speak',3,12,100],
- think:['mood-ways',3,'work-think',0,12,200],read:['mood-ways',6,'work-read',0,12,200],type:['mood-ways',9,'work-type',0,8,100],needs:['mood-ways',0,'mood-needs',0,1,1000],sorry:['mood-ways',0,'mood-sorry',0,1,1000]};
+ think:['mood-ways',3,'work-think',0,12,200],read:['mood-ways',6,'work-read',0,12,200],type:['mood-ways',9,'work-type',0,8,100],needs:['mood-ways',0,'mood-needs',0,1,1000],sorry:['mood-ways',0,'mood-sorry',0,1,1000],
+ on:['mood-ways',0,'mood-did',0,1,250],done:['mood-ways',0,'mood-did',1,1,250],yes:['mood-ways',0,'mood-did',2,1,250]};
 const moodPics={},moodPic=n=>{const p=moodPics[n];if(p)return p.in&&p;const i=moodPics[n]=new Image;i.src='brand/'+n+'.webp';i.decode().then(()=>{i.in=true;moodLook()},()=>{delete moodPics[n]})};
 // deep: 0 calm, 1 to 3 on the way in, 4 in his mood
 const mood={at:'calm',deep:0,frame:0,calm:0,seen:false,timer:0,box:null};
 const moodRun=()=>{const v=talk,runs=x=>['starting','running'].includes(x?.preparation_status),all=state?.suggestions||[],made=talkLog.map(x=>x.made).filter(Boolean);
  return all.find(x=>x.id===v.sid&&runs(x))||all.find(x=>made.includes(x.id)&&runs(x))};
+// For a moment, from what Talk knows happened, never from words (v.pose): 'yes', the owner's yes was taken and its step still waits; 'on', a to-do they
+// asked for has started; 'done', what they asked for is finished. by: too late to show it after that; so: whether it is true now. ms is
+// counted while he shows it, so he can after the voice's own words too. The owner speaking ends it: what comes next is about something else
+const POSE_MS={yes:1500,on:2500,done:2000},moodPose=(v,is,by,so=()=>true)=>{v.pose={is,by,so,ms:POSE_MS[is],at:Date.now()}};
+const poseNow=v=>{const p=v.pose;if(p&&(p.ms<=0||Date.now()>p.by))v.pose=null;return v.pose&&p.so()&&moodPic('mood-did')?p.is:''};
+const poseRuns=s=>[s?.preparation_status,s?.agent?.status].some(x=>x==='starting'||x==='running'),poseTodo=id=>state?.suggestions?.find(x=>x.id===id);
+// What Talk did: a to-do's work that started (followed in v.begun until it ends), a yes that waits with its Undo, or something finished at once
+function moodDid(v,id,act){const now=Date.now();if(act==='yes'){const x=v.sent;moodPose(v,'yes',x.until,()=>!x.undone&&!x.undoing&&Date.now()<x.until)}
+ else if(act==='do_it'||act==='try_again'){(v.begun||=new Map).set(id,0);moodPose(v,'on',now+2e4,()=>poseRuns(poseTodo(id)))}else moodPose(v,'done',now+8e3)}
+// Finished is the run's own word for it, with nothing left for the owner: not a draft that waits, a question, a stop or an error
+function moodEnds(v){const now=Date.now();for(const [id,ran] of v.begun||[]){const s=poseTodo(id);if(poseRuns(s))v.begun.set(id,now);else if(ran&&s?.preparation_status!=='queued'){v.begun.delete(id);
+  if(now-ran<1e4&&s?.status==='prepared'&&s.preparation_status==='done'&&outState(s)==='done'&&!s.needs_owner&&!taskActions(s).some(a=>a.revision&&!['sent','done'].includes(a.state?.status)))moodDid(v)}}}
 const moodStep=s=>(steps.get(s.id)||[]).slice(-1)[0]?.look;
-function moodWant(){const v=talk,s=v.playing||v.speaking&&!v.muted?0:moodRun(),want=v.state==='error'?v.setup&&v.setup.step!=='failed'?'calm':'sorry':v.playing?'speak':s===0?'listen':talkAsking(v)?'needs':v.step||v.work?MOODS[v.step?.look]?v.step.look:'think':s?MOODS[moodStep(s)]?moodStep(s):'think':'calm';
+function moodWant(){const v=talk,s=v.playing||v.speaking&&!v.muted?0:moodRun();if(s===0&&!v.playing&&Date.now()-v.pose?.at>1e3)v.pose=null;const pose=poseNow(v),want=v.state==='error'?v.setup&&v.setup.step!=='failed'?'calm':'sorry':v.playing?'speak':s===0?'listen':talkAsking(v)?'needs':pose?pose:v.step||v.work?MOODS[v.step?.look]?v.step.look:'think':s?MOODS[moodStep(s)]?moodStep(s):'think':'calm';
  return want==='calm'||moodPic(MOODS[want][2])?want:'calm'}
 function moodDraw(){const m=MOODS[mood.at],[n,i]=!mood.deep?['mood-ways',{1:1,2:2,3:1}[mood.calm-40]||0]:mood.deep<4?[m[0],m[1]+mood.deep-1]:[m[2],m[3]+mood.frame],c=mood.box.querySelector('canvas'),p=moodPic(n);
  if(!p||c.dataset.now===n+i)return;c.dataset.now=n+i;c.dataset.mood=mood.deep?mood.at:'calm';const x=c.getContext('2d');x.clearRect(0,0,240,228);x.drawImage(p,i*240,0,240,228,0,0,240,228)}
-function moodTick(){mood.timer=0;if(!mood.box?.isConnected||!mood.seen||document.hidden||!talk)return;const want=moodWant();let ms=MOOD_MS;
+function moodTick(){mood.timer=0;if(!mood.box?.isConnected||!mood.seen||document.hidden||!talk)return;const now=Date.now();if(talk.pose&&mood.deep===4&&mood.at===talk.pose.is)talk.pose.ms-=now-mood.was;mood.was=now;const want=moodWant();let ms=MOOD_MS;
  if(moodStill.matches){Object.assign(mood,{at:want,deep:want==='calm'?0:4,frame:0,calm:0});moodDraw();return}  // the next look (moodLook) sees a change
  if(mood.at!==want){mood.calm=0;if(!mood.deep||!--mood.deep)mood.at=want;if(!mood.deep&&mood.at==='calm')ms=100}
  else if(want==='calm'){mood.calm=(mood.calm+1)%44;ms=100}  // a blink every four seconds
@@ -29,8 +43,8 @@ function moodTick(){mood.timer=0;if(!mood.box?.isConnected||!mood.seen||document
 const moodIO=new IntersectionObserver(l=>{mood.seen=l.at(-1).isIntersecting;moodGo()});
 const moodGo=()=>{if(!mood.timer)moodTick()};
 function moodTalk(){const chat=state.main_chat,sec=$(chat?'#main-chat':'#talk-view');if(!sec?.firstElementChild)return;const v=talk,box=sec.querySelector('.mood-talk');
- if(sec.hidden||!v?.main||!chat&&v.state!=='live'){box?.remove();mood.box=null;return}
- if(!lazyIn('talk')|!moodPic('mood-ways')|!moodPic('mood-listen')|!moodPic('mood-speak'))return;for(const n in MOODS)if(MOODS[n][2].startsWith('work'))moodPic(MOODS[n][2]);
+ if(!state.robot_moods||sec.hidden||!v?.main||!chat&&v.state!=='live'){box?.remove();mood.box=null;return}
+ if(!lazyIn('talk')|!moodPic('mood-ways')|!moodPic('mood-listen')|!moodPic('mood-speak'))return;for(const n in MOODS)if(/work|did/.test(MOODS[n][2]))moodPic(MOODS[n][2]);moodEnds(v);
  if(!box||box!==mood.box){const log=sec.querySelector('.chat-log'),end=talkAtEnd(log);box?.remove();const b=mood.box=document.createElement('div');b.className='mood-talk';
   setHTML(b,html`<canvas class="mood-robot" width="240" height="228" aria-hidden="true"></canvas>`);log.after(b);talkStepPaint();if(end)log.scrollTop=log.scrollHeight;
   Object.assign(mood,{at:'calm',deep:0,calm:0,seen:false});moodDraw();moodIO.disconnect();moodIO.observe(b.firstElementChild)}
