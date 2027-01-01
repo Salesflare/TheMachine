@@ -51,6 +51,7 @@ try{
   await context.route('**/*',route=>{const h=new URL(route.request().url()).hostname;return h==='127.0.0.1'?route.continue():/claude/.test(h)?route.fulfill({contentType:'text/html',body:'<title>provider stand-in</title>'}):route.abort()});
   const page=await context.newPage();page.on('pageerror',e=>errors.push(`${width}: ${e.message}`));
   const sheet=page.locator('#ai-sheet'),press=k=>sheet.getByRole('button',{name:T(k),exact:true}),says=(k,...a)=>sheet.getByText(T(k,...a),{exact:true}).waitFor({timeout:15000}),title=(k,...a)=>sheet.getByRole('heading',{name:T(k,...a),exact:true}).waitFor({timeout:15000});
+  const ends=async(k,...a)=>{await page.locator('#toast.show').getByText(T(k,...a),{exact:true}).waitFor({timeout:15000});await sheet.waitFor({state:'hidden'})},quietToast=()=>page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));
   const close=()=>sheet.locator('.snooze-heading button').click(),goesOn=n=>sheet.getByText(T('{} keeps doing the work until then.',n)).waitFor({timeout:15000});
   const on=(ai,k)=>sheet.locator('.ap-list').getByRole('button',{name:`${NAMES[ai]}: ${T(k)}`,exact:true}),rows=()=>sheet.locator('.ap-list li').evaluateAll(l=>l.map(e=>[e.querySelector('b').textContent,(e.querySelector('button,.ap-used')||{}).textContent||'']));
   const shot=async n=>{await page.mouse.move(2,2);
@@ -67,17 +68,17 @@ try{
   await close();await sheet.waitFor({state:'hidden'});await line.click();await title('Pick your AI');
   // Included AI: one press, the question, then it works
   await on('included','Use it').click();await says('Trying {} with a short question. This can take a minute.','Included AI');assert.deepEqual(posts,[{ai:'included'}]);end();
-  await says('It works. Included AI is doing the work.');await press('Done').click();await sheet.waitFor({state:'hidden'});await line.waitFor({state:'detached'});
+  await ends('{} does the work from now on.','Included AI');await quietToast();await line.waitFor({state:'detached'});
   // From Settings, Model, with one that works: Claude, signed in to in the same window; the one in use is said to go on
   using='chatgpt';have=new Set(['chatgpt']);going=null;await page.goto(base+'/#settings/model');await page.reload();await change.click();await title('Change your AI');
   assert.deepEqual(await rows(),[['Included AI',T('Use it')],['ChatGPT',T('In use')],['Claude',T('Sign in')]]);await shot('change');
   await on('claude','Sign in').click();await title('Sign in to {}','Claude');const away=context.waitForEvent('page');await sheet.getByText(T('Open Claude'),{exact:true}).click();await (await away).close();
   await sheet.locator('input[name=code]').fill('stand-in-code');await press('Sign in').click();await says('Trying {} with a short question. This can take a minute.','Claude');await goesOn('ChatGPT');await shot('trying');
   assert.deepEqual(signins.map(b=>[b.do,b.use]),[['start',true],['code',undefined]]);why='rate_limit';end();
-  await says('{} is at its usage limit, so nothing changed.','Claude');await shot('stays');have.add('claude');
+  await says('{} is at its usage limit, so nothing changed.','Claude');await title('Your AI stays as it was');await shot('stays');have.add('claude');
   // Try again asks it again; closed meanwhile, the change goes on, and the next window follows it
   await press('Try again').click();await goesOn('ChatGPT');assert.deepEqual(posts.at(-1),{ai:'claude'});await close();await sheet.waitFor({state:'hidden'});
-  why=null;await change.click();await says('Trying {} with a short question. This can take a minute.','Claude');end();await title('Signed in to {}','Claude');await says('It works. Your {} is doing the work.','Claude');await shot('works');await press('Done').click();
+  why=null;await change.click();await says('Trying {} with a short question. This can take a minute.','Claude');end();await ends('{} does the work from now on.','Claude');if(shots&&width>320)await screenshot(page,`${shots}/works-${width}-${scheme}.png`);await quietToast();
   // A key: Back, one the provider refuses stays in its field, then one that works
   await change.click();await on('chatgpt','Use it').waitFor();await press('Use an API key').click();await title('Use an API key');await shot('key');await press('Back').click();await title('Change your AI');await press('Use an API key').click();
   const field=sheet.locator('input[name=key]'),count=posts.length;await press('Connect').click();await field.fill(KEY);await press('Connect').click();assert.equal(await sheet.locator('select').inputValue(),'');assert.equal(posts.length,count,'no key typed or no service chosen: nothing sent');
@@ -91,13 +92,15 @@ try{
   await close();start('anthropic');await change.click();await says('Trying {} with a short question. This can take a minute.',T('{} key','Anthropic'));end();await press('Try again').click();assert.equal(await sheet.locator('select').inputValue(),'anthropic');await press('Back').click();await title('Change your AI');going=null;why=null;
   // Another try goes on already, from another tab: said, and that one is followed
   using='chatgpt';busy=true;going=null;await close();await change.click();await on('included','Use it').waitFor();start('claude');await on('included','Use it').click();await says('Already trying another AI');await goesOn('ChatGPT');await shot('already');busy=false;why='no_answer';end();await press('Use another AI').click();await title('Change your AI');assert.equal(await sheet.getByText(T('Already trying another AI'),{exact:true}).count(),0);going=null;why=null;
+  // A key that works: the window goes, and the line names it
+  await close();going=null;why=null;using='chatgpt';await change.click();await press('Use an API key').click();await sheet.locator('select').selectOption('openai');await field.fill(KEY);await press('Connect').click();await says('Trying {} with a short question. This can take a minute.',T('{} key','OpenAI'));end();await ends('Your {} key does the work from now on.','OpenAI');await quietToast();
   // One key does the work: said above the choice. A sign-in that ended, and Included AI used up
-  await close();using='openai';await change.click();await says('Your {} key is doing the work.','OpenAI');
+  going=null;using='openai';await change.click();await says('Your {} key is doing the work.','OpenAI');
   await close();using='claude';ended='claude';full=true;await change.click();await says('Your sign-in ended.');assert.deepEqual((await rows()).map(r=>r[1]),['',T('Use it'),T('Sign in again')]);await shot('ended');
   // A switch to their own that failed before: the window is there, and closed halfway Settings follows the choice by itself until it is settled
   await close();going=null;ended=null;why=null;using='included';have=new Set(['claude','chatgpt']);old={want:'own',own:true,error:'x (timeout)',why:'timeout'};await page.goto('about:blank');await page.goto(base+'/#settings/model');
   const failed=settings.getByText(T('The switch didn’t finish.'));await failed.waitFor();await shotBox('unfinished');await change.click();await on('claude','Use it').click();await says('Trying {} with a short question. This can take a minute.','Claude');await close();await sheet.waitFor({state:'hidden'});
-  const again=()=>page.waitForResponse(r=>r.url().endsWith('/_machine/ai-pick'));await again();assert.ok(await failed.isVisible());const last=again();old=null;end();await last;await failed.waitFor({state:'detached',timeout:15000});await settings.locator('input[value="own"]:checked').waitFor();await shotBox('followed');
+  const again=()=>page.waitForResponse(r=>r.url().endsWith('/_machine/ai-pick'));await again();assert.ok(await failed.isVisible());const last=again();old=null;end();await last;await ends('{} does the work from now on.','Claude');await failed.waitFor({state:'detached',timeout:15000});await settings.locator('input[value="own"]:checked').waitFor();await shotBox('followed');
   assert.ok(!await sheet.isVisible());assert.ok(!await page.waitForRequest(r=>r.url().endsWith('/_machine/ai-pick'),{timeout:5600}).catch(()=>null),'settled: not asked any more');await change.click();await title('Change your AI');
   // Their account doesn't answer: said, with Try again; then a link in a message opens the same window
   await close();status=502;await change.click();await says('Can’t reach your account right now.');await shot('down');status=200;ended=null;await press('Try again').click();await on('chatgpt','Use it').waitFor();

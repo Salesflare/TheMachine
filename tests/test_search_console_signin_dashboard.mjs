@@ -71,10 +71,10 @@ try{
   const reconnect=async({page})=>{const article=page.locator('article[data-conn="acme-search"]');await article.waitFor({state:'attached'});
    await page.evaluate(()=>cardShow('acme-search'));await article.locator('summary',{hasText:'Details'}).click();await article.getByRole('button',{name:'Reconnect'}).click()};
   { // signed in with the own Google app, linked: Reconnect is the same button, says which account, and asks no sites again
-   const at=await open([own]),{context,pane,shot}=at;await reconnect(at);
+   const at=await open([own]),{context,page,pane,shot}=at;await reconnect(at);
    await pane.getByRole('button',{name:'Sign in with Google'}).waitFor();assert.match(await pane.innerText(),/sam@acme\.example/);await shot('5-reconnect');
    await signsIn(at,[{...own,transport:'broker',signin:'search_console'}]);
-   await pane.getByText('Connected to sam@acme.example.').waitFor({timeout:15000});
+   await page.locator('#toast.show').getByText('Connected.').waitFor({timeout:15000});assert.equal(await pane.locator('.connect-signin').count(),0,'its card, nothing to close');await page.locator('article[data-conn="acme-search"] .conn-body').waitFor();
    assert.ok(!calls.some(c=>c[0]==='connect_start'),'the sites it follows stay');await context.close();
   }
   { // not linked: the own app's step, as before
