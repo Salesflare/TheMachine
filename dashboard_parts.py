@@ -39,6 +39,8 @@ KINDS = ('js', 'css', 'html')
 # tests/test_lazy_parts_dashboard.mjs checks the page with them held back and with them refused.
 # The page fetches them in this order: what a tap on To-dos opens comes first (New to-do, Search, Send, a sign-in).
 LAZY = {
+    # a to-do's Repeat box (repeat chip, Repeat…, Skip this one) and New to-do's Repeats; before it, so each comes on its own
+    'repeatpick': ('todos-repeat-pick.js',),
     'newtodo': ('new-todo-dialog.js', 'shell-speed.js'),  # shell-speed.js: first in line, so it runs soon after the page is quiet
     # what a press on a to-do or a model picker opens: Read result, the project and area pickers, the model menu. One group:
     # asked for at the page's first touch (shell-core.js), so it's in before the press that needs it
@@ -159,7 +161,7 @@ LAZY = {
     'pageblocks': ('pages-blocks.css', 'pages-blocks.js'),  # what is on a page, charts too
     'pagechange': ('pages-change.css', 'pages-change.js'),  # a page changed, by saying it or by hand
     'graph': ('graph-pages.css', 'graph-crm.css', 'graph-notes.css', 'graph-lists.js', 'graph-boards.js',
-              'graph-followups-settings.js', 'graph-record.js', 'graph-tabs.js', 'graph-crm.js', 'graph-describe.js', 'graph-notes.js', 'graph-cache.js'),
+              'graph-followups-settings.js', 'graph-record.js', 'graph-tabs.js', 'graph-crm.js', 'graph-describe.js', 'graph-notes.js'),
     'facts': ('graph-facts.js',),  # the line under a fact, the Graph's and Learning's: loaded with either (lazyPeer)
     'fudialog': ('graph-followups-dialog.js',),
     'help': ('help-panel.css', 'help-panel.js'),
@@ -245,7 +247,6 @@ LAZY = {
     'toolsignin': ('connections-tool-signin.js',),  # Connections: The Machine's own sign-ins to the owner's tools, only without OpenClaw
     'standin': ('shell-standin.js',),  # the limit banner's Use Included AI line; not in 'aisource', which is at its budget  # Settings, Model's Included AI or your own; not in 'settings', which is at its budget
     'desk': ('settings-desk-link.js',),
-    'repeatpick': ('todos-repeat-pick.js',),  # a to-do's Repeat box (repeat chip, Repeat…, Skip this one)
     'promiseclose': ('todos-promise-close.js',),  # a promise's Done, Not needed (with Undo), Do it and Nudge  # a to-do's link opened in a browser: perhaps an offer of the desktop app
     'aioffer': ('shell-ai-offer.css', 'shell-ai-offer.js'),  # Needs you's Use Included AI on a hosted Machine with no working AI; not in 'aisource', which is at its budget
     'setupfirst': ('setup-first.css', 'setup-first.js'),  # the setup card's first step, for a Machine without mail or a calendar

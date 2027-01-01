@@ -131,7 +131,7 @@ const localCache=(()=>{const DB='tm-cache',MAX_AGE=7*864e5,MAX_BYTES=8e6,MAX_ITE
   await Promise.all([drop(),
    (async()=>{try{for(const k of await caches.keys())if(k.startsWith('tm-'))await caches.delete(k)}catch{}})()])}
  return {on,put,read,wipe}})();
-// The Graph's answers held for the next visit (graph-cache.js): when each came in
+// The Graph's answers held for the next visit (graph-tabs.js): when each came in
 const deltaNow=new Map();
 const hhmm=t=>fmtHM(t);
 // What the screen shows is older than now: "Offline · updated 10:42", quietly at the foot of the sidebar
