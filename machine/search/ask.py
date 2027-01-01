@@ -60,6 +60,7 @@ SOURCES = 8                 # messages that go in, best first
 SCOPED_SOURCES = 30         # one person's or one time's messages: more of them, as they are often short chat lines
 SOURCE_CHARS = 700          # of each message's text
 FIGURE_CHARS = 2800         # of a service's own numbers: a month by day, with the competitors
+RECORD_CHARS = 200        # of a task, a deal or a meeting in the calendar, in places of their own after the messages
 BROWSING = 4                # pages and searches from Browser history that go in at most, after the messages, with room kept for them
 WEB_SOURCES = 36            # of those, for a question about their web searches or pages themselves (WEB)
 BROWSING_CHARS = 200        # of a page's address
@@ -305,13 +306,14 @@ def parse_plan(text, today=None):
     # a connection that is only what the messages are about is no place to look: where says which it is
     where = str(got.get('where') or '')
     picks = got.get('connections') if where and isinstance(got.get('connections'), list) else []
+    unsaid = [int(c) for c in got['connections'][:PICKS] if str(c).isdecimal()] if not where and isinstance(got.get('connections'), list) else []  # numbers, and no word for the place
     picks = picks or [w for w in where.split() if '@' in w]  # an address it named and did not number
     heard = got.get('heard') is True
     if heard:  # "in the recordings" is no account; one it did pick from the list has what was written there
         picks = [c for c in picks if str(c).strip().isdecimal()]
         heard = not picks
     picks = [int(c) if str(c).strip().isdecimal() else ' '.join(str(c).split())[:80] for c in picks[:PICKS] if isinstance(c, (int, str)) and not isinstance(c, bool)]
-    return {**({'bought': wanted} if (wanted := _bought(got.get('bought'))) else {}), 'question': got.get('question') is not False, 'person': person, 'said_by': said if person or said == 'owner' and (picks or ago) else 'both',
+    return {**({'bought': wanted} if (wanted := _bought(got.get('bought'))) else {}), **({'unsaid': unsaid} if unsaid else {}), 'question': got.get('question') is not False, 'person': person, 'said_by': said if person or said == 'owner' and (picks or ago) else 'both',
             'start': start, 'end': end, 'ago': ago, 'day': None if ago or start else 'birthday' if got.get('day') == 'birthday' else _day(got.get('day')), 'about': ' '.join(str(got.get('about') or '').split())[:120], 'connections': [c for c in picks if c != ''], 'where': ' '.join(where.split())[:80] if picks else '',
             'words': list(dict.fromkeys(' '.join(w.split())[:30] for w in got['words'][:WORDS] if isinstance(w, str) and w.strip())) if isinstance(got.get('words'), list) and (own or got.get('about')) else [],
             'signs': list(dict.fromkeys(' '.join(s.split())[:30] for s in got['signs'][:SIGNS] if isinstance(s, str) and s.strip())) if isinstance(got.get('signs'), list) else [],
@@ -394,20 +396,23 @@ def sources(rows, body=lambda text: text, limit=SOURCES, mine=None, browsing=BRO
         web = _browser_label(r.get('kind'))
         coding = r.get('kind') in kinds.CODING_SESSIONS
         figures = r.get('kind') in kinds.FIGURE_KINDS
-        if web or coding or figures:
+        if web or coding or figures or r.get('record'):
             who = ''
         elif (mine or (lambda m: bool(m.get('from_me'))))(meta):
             who = 'You'
         else:
             who = _who(meta)
         text = (r.get('body') or '') if coding else ' '.join(str(body(r.get('body') or '')).split())
-        text = text[:BROWSING_CHARS if web else 3500 if coding else FIGURE_CHARS if figures else SOURCE_CHARS]
+        text = text[:BROWSING_CHARS if web else 3500 if coding else FIGURE_CHARS if figures else RECORD_CHARS if r.get('record') else SOURCE_CHARS]
         if r.get('kind') == 'calendar.event' and (no := claims.guests_of(meta, declined=True)):  # the stored text has everybody who was invited
             text += '\nSaid no: ' + ', '.join('you' if a.get('self') else ' '.join(str(a.get('displayName') or a.get('email') or '').split()) for a in no[:13])
         out.append({'id': r['id'], 'kind': r.get('kind') or '', 'title': ' '.join(str(r.get('title') or '').split())[:160],
                     'from': who, 'at': str(r.get('occurred_at') or '')[:32], 'text': text})
-        if r.get('near'):
-            out[-1]['near'] = True
+        for mark in ('near', 'record'):
+            if r.get(mark):
+                out[-1][mark] = True
+        if r.get('looked'):  # the search it was opened from, where its own title doesn't say what it is about
+            out[-1]['looked'] = ' '.join(str(r['looked']).split())[:160]
         if web and r.get('times'):
             out[-1]['times'] = [str(t or '')[:32] for t in r['times']]
         if web and meta.get('engine'):
@@ -442,6 +447,8 @@ def _connection_lines(scope):
             lines.append('What they get is what is new there, also when they ask to check or look at it: tell the newest and what matters most of it, '
                          'who wrote what. Only when they ask just whether it is connected, works or is up to date, leave that out.')
         lines.append(f'That is what their words mean, however they call it{"" if len(got["names"]) > 1 else ": never say you do not know which one"}.')
+    if not got['facts']:  # chats with an AI: how they come in is no question
+        return lines
     lines.append('Certain, and not in the messages:')
     lines += ['- ' + _data(f) for f in got['facts']]
     lines.append('Say of this only what the question asks, or what keeps newer mail unknown (then also up to when it was read). When it is '
@@ -672,13 +679,15 @@ def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=
     for n, s in enumerate(found, 1):
         at = local_at(s['at'], tz) + minutes_ago(s['at'], scope) if scope else s['at'][:16].replace('T', ' ')
         if _browser_label(s['kind']):  # the owner's own browsing: what it was, never a sender; one that repeats, once with each time
-            label = _browser_label(s['kind']) + (f" on {_data(s['engine'])}" if s.get('engine') else '')
+            label = _browser_label(s['kind']) + (f" on {_data(s['engine'])}" if s.get('engine') else '') + (f" from their search for “{_data(s['looked'])}”" if s.get('looked') else '')
             if s.get('times'):
                 label += f" {len(s['times'])} times"
                 at = ', '.join(local_at(t, tz) if scope else t[:16].replace('T', ' ') for t in s['times'][:TIMES]) + (', …' if len(s['times']) > TIMES else '')
             line = f"[{n}] {label}, {at}: {_data(s['title'])}\n" + (f"<<<{_data(s['text'])}>>>\n" if _browser_label(s['kind']) == BROWSER_LABELS['visit'] else '')
         elif s['kind'] in kinds.CODING_SESSIONS:
             line = f"[{n}] {kinds.KINDS[s['kind']]['name']}, {at}: {_data(s['title'])}\n<<<{s['text']}>>>\n"
+        elif s.get('record'):
+            line = f"[{n}] {kinds.KINDS[s['kind']]['name'] or 'calendar'}, {at}: {_data(s['title'])}\n<<<{_data(s['text'])}>>>\n"
         elif s['kind'] in kinds.FIGURE_KINDS:
             line = f"[{n}] numbers from {kinds.KINDS[s['kind']]['name']}, {at}: {_data(s['title'])}\n<<<{_data(s['text'])}>>>\n"
         else:

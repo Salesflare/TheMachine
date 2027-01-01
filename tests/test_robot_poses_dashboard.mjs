@@ -39,6 +39,8 @@ const talkIn=async(more={},set=()=>{})=>{reset();set();const context=await brows
  await page.tap(q);await page.waitForFunction(()=>talk?.state==='live');
  if(flag){await page.waitForFunction(()=>document.querySelector('.mood-robot')?.dataset.mood==='calm'&&moodPics['mood-did']?.in);
   await page.waitForFunction(()=>document.getAnimations().every(a=>!(a instanceof CSSTransition)||!a.effect.target.classList.contains('chat-box')));
+  // How often he looked at what to show (moodWant), and the page at him (moodLook, every half second)
+  await page.evaluate(()=>{window.__looks=[0,0];['moodWant','moodLook'].forEach((n,i)=>{const was=window[n];window[n]=(...a)=>{__looks[i]++;return was(...a)}})});
   // Every picture drawn, and when
   await page.evaluate(()=>{window.__seen=[];const c=document.querySelector('.mood-robot');new MutationObserver(()=>__seen.push([c.dataset.now,performance.now()])).observe(c,{attributes:true,attributeFilter:['data-now']})})}
  const t={page,context,seen:()=>page.evaluate(()=>__seen.map(x=>x[0])),clear:()=>page.evaluate(()=>{__seen.length=0}),
@@ -51,7 +53,9 @@ const talkIn=async(more={},set=()=>{})=>{reset();set();const context=await brows
   settled:()=>page.waitForFunction(()=>{talkStep(talk,'');return document.querySelector('.mood-robot').dataset.mood==='calm'},null,{timeout:8000,polling:100}),
   // how long a pose was on the screen, in ms
   long:x=>page.evaluate(x=>{const i=__seen.findIndex(s=>s[0]===x);return __seen[i+1][1]-__seen[i][1]},POSE[x]),
-  never:async(why,...poses)=>{await page.waitForTimeout(2500);const seen=await t.seen();for(const x of poses)assert.ok(!seen.includes(POSE[x]),`${why}: ${x} showed (${seen})`)},
+  // he had every chance to show something else
+  looked:async()=>{await page.evaluate(()=>{__looks.fill(0)});await page.waitForFunction(()=>__looks[0]>3&&__looks[1]>5)},
+  never:async(why,...poses)=>{await t.looked();const seen=await t.seen();for(const x of poses)assert.ok(!seen.includes(POSE[x]),`${why}: ${x} showed (${seen})`)},
   // the question is open, and he shows it
   ask:async()=>{await t.calls('ask_to_send',{});await page.waitForFunction(()=>!!talk.asked);await t.shows('mood-needs0');await t.clear()},
   shot:async name=>{if(SHOTS)await screenshot(page,`${SHOTS}/${name}.png`)}};
@@ -68,7 +72,7 @@ try{
   await t.over('on');const on=await t.long('on');assert.ok(on>=2200&&on<4000,`on it for ${on} ms`);await page.evaluate(()=>talkStep(talk,''));await page.waitForFunction(()=>document.querySelector('.mood-robot').dataset.now.startsWith('work-'),null,{timeout:6000});
   await t.clear();await t.todo(DONE);await page.evaluate(()=>talkStep(talk,''));await t.shows('done');assert.equal(await places(),was,'done moves nothing');const said=await words();await t.shot('done-'+colorScheme);
   await t.over('done');const done=await t.long('done');assert.ok(done>=1700&&done<3500,`done for ${done} ms`);await t.settled();assert.equal(await words(),said,'no words of its own');
-  await page.waitForTimeout(2500);assert.equal((await t.seen()).filter(x=>x===POSE.done).length,1);await t.context.close()}
+  await t.looked();assert.equal((await t.seen()).filter(x=>x===POSE.done).length,1);await t.context.close()}
 
  // A run that ends any other way is never finished: an error, a stop, a question, a draft that waits, only an answer, closed meanwhile, or gone
  {const t=await talkIn();await focus(t);const ends={error:{status:'accepted',preparation_status:'blocked',preparation_error:'no_result',preparation_reason:'The page didn’t load.'},stopped:{status:'accepted',preparation_status:'blocked',preparation_error:'stopped'},
@@ -87,13 +91,13 @@ try{
  {const t=await talkIn();await focus(t);await t.calls('todo_action',{id:ID,action:'rename',title:'Book the big room'});await t.shows('done');await t.over('done');await t.settled();
   await t.clear();await t.calls('undo_last_action');await t.never('undone','done');
   // The owner speaks: he listens, and the check doesn't come back after it
-  await t.calls('create_todo',{title:'Buy name tags'});await t.shows('done');await t.page.waitForTimeout(1000);await t.say('input_audio_buffer.speech_started');await t.page.waitForFunction(()=>document.querySelector('.mood-robot').dataset.now.startsWith('mood-listen'));
+  await t.calls('create_todo',{title:'Buy name tags'});await t.shows('done');await t.page.waitForFunction(()=>Date.now()-talk.pose?.at>1000);await t.say('input_audio_buffer.speech_started');await t.page.waitForFunction(()=>document.querySelector('.mood-robot').dataset.now.startsWith('mood-listen'));
   await t.clear();await t.say('input_audio_buffer.speech_stopped');await t.never('they spoke','done');
   // The voice speaks: that goes first, and the check is for after it
-  await t.say('output_audio_buffer.started');await t.page.waitForFunction(()=>document.querySelector('.mood-robot').dataset.now.startsWith('mood-speak'));await t.clear();await t.page.evaluate(()=>moodDid(talk));await t.page.waitForTimeout(1200);
+  await t.say('output_audio_buffer.started');await t.page.waitForFunction(()=>document.querySelector('.mood-robot').dataset.now.startsWith('mood-speak'));await t.clear();await t.page.evaluate(()=>moodDid(talk));await t.page.waitForFunction(()=>Date.now()-talk.pose?.at>1000);await t.looked();
   assert.ok((await t.seen()).every(x=>x.startsWith('mood-speak')),'the voice goes first');await t.say('output_audio_buffer.stopped');await t.shows('done');await t.over('done');
   // and not when it talked on for long
-  await t.say('output_audio_buffer.started');await t.page.evaluate(()=>{moodDid(talk);talk.pose.by=Date.now()-1});await t.page.waitForTimeout(600);await t.clear();await t.say('output_audio_buffer.stopped');await t.never('long ago','done');await t.context.close()}
+  await t.say('output_audio_buffer.started');await t.page.evaluate(()=>{moodDid(talk);talk.pose.by=Date.now()-1});await t.page.waitForFunction(()=>!talk.pose);await t.clear();await t.say('output_audio_buffer.stopped');await t.never('long ago','done');await t.context.close()}
 
  // A yes: thumbs up while the send still waits, then the check once it went out
  {const t=await talkIn();await focus(t);await t.ask();await t.calls('send_answer');await t.shows('yes');assert.ok(await t.page.evaluate(()=>Date.now()<talk.sent.until),'before it goes out');await t.shot('yes-light');
@@ -118,6 +122,6 @@ try{
   assert.deepEqual((await t.seen()).filter(x=>!x.startsWith('work-')),[POSE.done,'mood-ways0'],'no pictures in between');await t.context.close()}
 
  // The flag is off: nothing of it is there or asked for
- {const t=await talkIn({},()=>{flag=false});await t.calls('create_todo',{title:'Buy name tags'});await t.page.waitForTimeout(1500);assert.equal(await t.page.locator('.mood-robot').count(),0);assert.deepEqual(asked.filter(x=>x.includes('mood-')),[]);await t.context.close()}
+ {const t=await talkIn({},()=>{flag=false});await t.calls('create_todo',{title:'Buy name tags'});await t.page.waitForFunction(()=>talkLog.some(x=>x.made));await t.page.evaluate(()=>refresh().then(()=>refresh()));assert.equal(await t.page.locator('.mood-robot').count(),0);assert.deepEqual(asked.filter(x=>x.includes('mood-')),[]);await t.context.close()}
  assert.deepEqual(errors,[]);console.log('ok robot poses');
 }finally{await browser.close();server.close()}

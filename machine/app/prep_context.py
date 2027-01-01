@@ -102,6 +102,7 @@ class PrepContextApp:
         were read, the others in `pool`."""
         before = self.parts_before(suggestion_id)
         memory = recall(self, 'preparation', {'todo': suggestion_id, 'first': {b: [i.row_id for i in items if i.kind in ('fact', 'rule')] for b, (_, items) in before.items()}}, budget)
+        start.ready = self.ready_why(suggestion_id)
         doing = self.ready_doing(suggestion_id)  # first: a part that ends in between is then in both, not in neither
         kept = self.ready_parts(suggestion_id)
         for block in SIDE_BY_SIDE + (('team',) if getattr(self, 'fleet', None) else ()):
@@ -430,8 +431,25 @@ class PrepContextApp:
             return [tuple(r) for r in db.execute('SELECT id,version FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY id',
                                                  (json.dumps(ids),))] if ids else []
 
+    def ready_why(self, suggestion_id):
+        """One word for the log: whether this start finds what was read ahead ('ahead'), or why not: 'never' read (or let go for
+        others), 'partly' (still being read, or a part that couldn't be), 'old', or what changed since: 'card', 'facts', 'accounts', or the owner's own 'words' (then only some parts)."""
+        ready = self._ready()
+        with ready['lock']:
+            entry = ready['kept'].get(suggestion_id)
+        if not entry:
+            return 'never'
+        if time.monotonic() - entry['at'] > READY_SECONDS:
+            return 'old'
+        try:
+            now = self.ready_key(suggestion_id)
+            changed = next((name for name, a, b in zip(('card', 'facts', 'accounts'), entry['key'], now or (None,)) if a != b), None)
+            return changed or ('words' if entry['note'] != self.ready_note(suggestion_id) else 'ahead' if len(entry['parts']) == len(READY) else 'partly')
+        except (sqlite3.Error, ValueError):
+            return 'unread'
+
     def ready_key(self, suggestion_id):
-        """What the parts read ahead rest on, as a digest; None for a to-do no Do it can start on now."""
+        """What the parts read ahead rest on, as digests (the to-do, what was learned, the accounts); None for a to-do no Do it can start on now."""
         with self.store.connect() as db:
             card = db.execute(f'SELECT title,body,account_ids,area,event_ids FROM suggestions WHERE id=? AND status NOT IN {todo_states.sql(todo_states.CLOSED)}',
                               (suggestion_id,)).fetchone()
@@ -441,7 +459,8 @@ class PrepContextApp:
             for row in db.execute('SELECT * FROM facts ORDER BY id'):
                 learned.update(repr([row[k] for k in row.keys() if k != 'used_at']).encode())
         accounts = [[a.get('id'), a.get('service'), a.get('boundary')] for a in self.config.get('accounts') or ()]
-        return hashlib.sha256(repr([list(card), learned.hexdigest(), accounts, self.store.exclusions]).encode()).hexdigest()
+        digest = lambda value: hashlib.sha256(repr(value).encode()).hexdigest()  # noqa: E731
+        return digest(list(card)), learned.hexdigest(), digest([accounts, self.store.exclusions])
 
     def ready_note(self, suggestion_id):
         """The owner's latest words on the to-do, by id."""

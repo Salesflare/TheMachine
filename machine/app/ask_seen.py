@@ -157,6 +157,8 @@ class Seen(SearchAskApp):
                 embeddings.visible_ids(db, new, db.seen)
         return [r for r in rows if self._read.get(r['id'])]
 
+    search_ask_records = frozenset()
+
     def search_ask_coding(self):
         return []
 

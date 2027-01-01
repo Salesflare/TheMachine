@@ -218,7 +218,7 @@ class Command:
         self.wanted = self.late = False  # its end was asked for; it took too long
         place = _place()
         self.status, self.file, self.kept = place / f'{self.id}.exit', place / f'{self.id}.txt', False
-        env = {'OPENCLAW_SHELL': 'exec', **{k: os.environ[k] for k in ('PATH', 'ASSISTANT_CONFIG', 'OPENCLAW_WORKSPACE', 'OPENCLAW_STATE_DIR', 'SHELL')
+        env = {'OPENCLAW_SHELL': 'exec', 'ASSISTANT_RUN': job, **{k: os.environ[k] for k in ('PATH', 'ASSISTANT_CONFIG', 'OPENCLAW_WORKSPACE', 'OPENCLAW_STATE_DIR', 'SHELL')
                                               if k in os.environ}, **env}
         owner = _owner()
         self.unit = f'the-machine-command-{self.id}.service' if owner else None

@@ -9,6 +9,10 @@ ON_BY_DEFAULT = frozenset({'admin', 'ai_apps', 'ai_calendar', 'ai_setup', 'ai_sk
                            'routines_by_default', 'search_time', 'signatures', 'steering', 'voice_codex', 'whatsapp_voice_included'})
 
 
+# Ask, a to-do's run and the live voice also look where they didn't yet: chats with other AIs, Admin, browsing (docs/configuration.md)
+ALL_DATA = 'all_data'
+
+
 # Our own engine (machine/engine) on a self-hosted Machine that says nothing about it, for every kind of work; OpenClaw stays for what it can't
 # do. The same two in openclaw-plugin/route/model-route.ts (tests/test_own_engine_default.py)
 EVERYONE = False  # until then only where FIRST is true

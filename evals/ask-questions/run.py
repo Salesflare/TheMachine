@@ -65,6 +65,14 @@ def ask(prompt, args, model, effort, used):
             time.sleep(2 ** attempt)
 
 
+def other(row):
+    """What is no message: [account, kind, days ago, title, text, metadata]."""
+    account, kind, days, title, body, meta = row
+    at = NOW - dt.timedelta(days=days)
+    meta = {k: (NOW - dt.timedelta(days=v)).isoformat() if k == 'end_at' else v for k, v in meta.items()}
+    return {'account_id': account, 'source_id': f'{kind}:{title}:{days}', 'kind': kind, 'occurred_at': at.isoformat(), 'title': title, 'body': body, 'deleted': False, 'metadata': meta}
+
+
 def message(world, n, row):
     from machine import services
     account, days, sender, title, body, *to = row
@@ -95,6 +103,7 @@ def with_small_talk(world):
 def machine(world, folder, lang, flags=(), without=()):
     """The app of a Machine with these connections and messages, its Graph built."""
     from machine.graph import core as graph
+    from machine.knowledge import trip_notes
     from machine.people import person_birthday
     from machine.search import newest
     import machine.main as main
@@ -111,6 +120,13 @@ def machine(world, folder, lang, flags=(), without=()):
             clock.pin(NOW - dt.timedelta(days=world['read'].get(row[0], 0)))  # when it was last read
             store.commit_page(row[0], {}, [message(world, n, row)])
         clock.pin(NOW)
+        for row in world.get('other', ()):
+            store.commit_page(row[0], {}, [other(row)])
+        for days, rows in world.get('bookings', ()):  # of a mail of that many days ago
+            store.commit_page(world['accounts'][0]['id'], {}, [other([world['accounts'][0]['id'], 'gmail.message', days, 'Your booking', 'Booked. The details are attached.', {'from': 'stay@travel.example'}])])
+            with store.connect() as db:
+                event, at = db.execute('SELECT id,occurred_at FROM events ORDER BY id DESC LIMIT 1').fetchone()
+                trip_notes.keep(db, event, world['accounts'][0]['id'], at, rows)
         for account, failing in world['failing'].items():
             store.failed(account, SourceError(failing))
         with store.connect() as db:
@@ -217,6 +233,7 @@ def main():
     p.add_argument('--only')
     p.add_argument('--flags', nargs='*', default=[], help='features to turn on')
     p.add_argument('--without', nargs='*', default=[], help='features to turn off')
+    p.add_argument('--beside', help='a file of questions whose `other` rows and bookings every made-up Machine has too: does what else is kept cost an ordinary question anything')
     p.add_argument('--folder', help='where the made-up Machines are kept for a next run')
     p.add_argument('--make', action='store_true', help='only make them, without a model')
     p.add_argument('--out')
@@ -228,6 +245,10 @@ def main():
     got = []
     for file in args.cases or sorted(HERE.glob('cases*.json')):
         world = with_small_talk(json.loads(Path(file).read_text(encoding='utf-8')))
+        if args.beside:
+            more = json.loads(Path(args.beside).read_text(encoding='utf-8'))
+            world['accounts'] += [a for a in more['accounts'] if a['id'] not in {x['id'] for x in world['accounts']}]
+            world.update(other=more['other'], bookings=more.get('bookings', ()))
         cases = [c for c in world['cases'] if not args.only or re.search(args.only, c['id'])]
         with tempfile.TemporaryDirectory() as own:
             folder = Path(args.folder, Path(file).stem) if args.folder else Path(own)

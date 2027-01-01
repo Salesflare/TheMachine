@@ -16,10 +16,11 @@ from machine.graph import core as graph
 import i18n
 from machine import own_addresses
 from machine.search import ask as search_ask
-from machine import names
+from machine import feature_flags, names
 from machine import connection_state
 from machine.connection_state import UNREAD, unfinished
 from machine.kinds import KINDS
+from machine.sources import coding_chats
 
 LISTED = 12        # connections the first turn can pick from, mailboxes first
 NAME_CHARS = 60    # of each one's name there
@@ -29,7 +30,13 @@ MESSAGE_SERVICES = frozenset(own_addresses.MAIL_SERVICES) | {KINDS[k]['service']
 # What a mailbox or chat account is called by its kind, also one this app doesn't connect
 KIND_WORDS = re.compile(r'\b(?:' + '|'.join(sorted({re.escape(n.casefold()) for k in KINDS.values() if (n := names.service_name(k.get('service')))}
                                                  | {r'\w*mail', 'mailbox', 'inbox', 'yahoo', 'hotmail', 'icloud', 'proton', 'aol'})) + r')\b')
+# Their chats with other AIs (machine/sources/coding_chats.py), as one more place to pick, in the words an answer can use too
+AI_CHATS = {'coding-chatgpt': 'their own chats with ChatGPT', 'coding-claude_ai': 'their own chats with Claude',
+            'coding-claude': 'their coding chats (Claude Code)', 'coding-codex': 'their coding chats (Codex)'}
 CATCHING_UP = 'that read did not get to the end yet, so some messages of the last hours or days can be missing here'
+
+
+AI = re.compile(r'\b(?:(?i:chat ?gpt|openai|claude|codex)|AI|KI|IA)\b')  # the short ones in capitals: "j’ai" is no AI
 
 
 def _clean(text):
@@ -50,13 +57,26 @@ def name(account, accounts=()):
     return _clean(said + (f' ({detail})' if detail and detail.casefold() not in title.casefold() else ''))[:NAME_CHARS]
 
 
-def listed(app, area):
+def ai_chats(app, area, question):
+    """The same of the AIs whose chats are kept here, for a question that names one: any other question's first turn stays as it was (a longer list
+    made it forget which mailbox was meant, 2027-01-01). Only with All, as a chat has no area, and never for a connected AI."""
+    if area is not None or not AI.search(question) or getattr(app, 'sees_part', False) or not feature_flags.on(app.config, feature_flags.ALL_DATA):
+        return []
+    kept = set(coding_chats.account_ids({}, app.store))  # one that is on without a chat yet has nothing to look in
+    return [{'id': i, 'name': said, 'side': '', 'mail': False} for i, said in AI_CHATS.items() if i in kept]
+
+
+def only_ai_chats(ids):
+    return bool(ids) and set(ids) <= set(AI_CHATS)
+
+
+def listed(app, area, question=''):
     """[{'id', 'name', 'side', 'mail'}] of the owner's own connections in the area in view, mailboxes first, each kind in the
-    order of Connections: what the first turn may pick from."""
+    order of Connections: what the first turn may pick from. question: what was typed, and what was asked before it."""
     ids, accounts = set(app.search_ask_accounts(area)), own_addresses.own_accounts(app.config)
     found = sorted((a for a in own(app.config) if a['id'] in ids), key=lambda a: names.account_service(a) not in own_addresses.MAIL_SERVICES)
     return [{'id': a['id'], 'name': name(a, accounts), 'side': graph.account_side(a) or '',
-             'mail': names.account_service(a) in own_addresses.MAIL_SERVICES} for a in found[:LISTED]]
+             'mail': names.account_service(a) in own_addresses.MAIL_SERVICES} for a in found[:LISTED]] + ai_chats(app, area, question)
 
 
 def by_address(db, config, address):
@@ -93,7 +113,10 @@ def resolve(app, db, plan, found, area, question):
     ids, missing, elsewhere, other, outside = [], [], [], [], []
     addresses, words = [], []
     picks, works = plan.get('connections') or (), _orgs(app, db, plan) if plan.get('connections') else []
-    if _company(works, plan, said) or _made_up(plan, said, found):
+    ais = [p for p in picks or plan.get('unsaid') or () if isinstance(p, int) and 1 <= p <= len(found) and found[p - 1]['id'] in AI_CHATS]
+    if ais and (len(ais) == len(picks) or not picks and AI.search(question)):  # the place asked about, also when the plan took the AI for a person or gave its number alone
+        picks = ais
+    elif _company(works, plan, said) or _made_up(plan, said, found):
         picks = ()
     for pick in picks:
         if isinstance(pick, int):
@@ -131,14 +154,17 @@ def resolve(app, db, plan, found, area, question):
             ids += same
         elif area and any(a['id'] not in in_view for a in own(config)):
             outside.append(w)
-        elif len(found) < LISTED and not _known(config, w) and not _theirs(works, w):
+        elif sum(c['id'] not in AI_CHATS for c in found) < LISTED and not _known(config, w) and not _theirs(works, w):
             missing.append(w)
     ids = list(dict.fromkeys(ids))
     if not (ids or missing or elsewhere or other or outside):
         return None
     by_id = {c['id']: c['name'] for c in found}
     accounts = own_addresses.own_accounts(config)
-    called = {a['id']: by_id.get(a['id']) or name(a, accounts) for a in accounts if a.get('id') in ids}
+    called = {a['id']: by_id.get(a['id']) or name(a, accounts) for a in accounts if a.get('id') in ids} | {i: by_id[i] for i in ids if i in AI_CHATS}
+    if only_ai_chats(ids):  # an AI is no person with messages, and whoever they told it about is the subject
+        who = '' if AI.search(plan.get('person') or '') else plan.get('person') or plan.get('called') or ''
+        plan.update(person='', said_by=None, node=None, nodes=None, called='', relation=False, about=' '.join(x for x in (who, plan.get('about')) if x))
     return {'ids': ids, 'names': [called[i] for i in ids if i in called], 'missing': missing, 'elsewhere': elsewhere, 'other': other, 'outside': outside}
 
 
@@ -213,6 +239,9 @@ def facts(app, db, got, area, lang, tz):
     if getattr(app, 'sees_part', False):  # a connected AI sees some of their connections (machine/app/ask_seen.py): what it doesn't is not "not connected"
         return out + [f'“{_clean(address)[:80]}” is none of the connections in view here.' for address in got['missing']], readable
     for address in got['missing']:
+        if feature_flags.on(app.config, feature_flags.ALL_DATA) and AI.search(address):  # its chats, which are no connection to add
+            out.append(f'Their chats with “{_clean(address)[:80]}” are not kept here, so nothing is known of what was said in them.')
+            continue
         out.append(f'“{_clean(address)[:80]}” is not connected: none of their connections is it. They can add it on the page “{page}”.')
     for address, kind in got['other']:
         out.append(f'{address} is connected as {kind} only, so its mail is not read. They can add it as a mailbox on the page “{page}”.')

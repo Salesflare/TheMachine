@@ -53,7 +53,7 @@ const mcRecord=r=>lazyIn('talk')?talkRecordHtml(r):(lazyPart('talk').then(()=>mc
 function mcNow(at=Date.now()){return new Date(at+(mc.skew||0)).toISOString()}
 const mcByTime=l=>l.map(x=>[Date.parse(x.at),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loading…')}</p>`;
- // A line's box, with the reactions, its time and Delete, is the message viewer's picker (events-react-picker.js)
+ // A line's box, with the reactions, its time, Copy and Delete, is the message viewer's picker (events-react-picker.js)
  if(!self.mcReact)lazyPart('rx').then(()=>mcPaint(),()=>{});const rx=l=>l.id&&self.mcReact?mcReact(l):'';
  const known=new Set(d.lines.map(l=>l.ident)),aloud=mcAloud(known),rows=mcByTime([...mc.older,...d.lines.map(l=>({...l,...aloud[l.ident]})),...[...mc.mine,...Object.values(aloud)].filter(m=>!known.has(m.ident))]),out=[],at={};
  if(!rows.length&&!talk?.main)return html`<div class="mc-hello"><img class="sticker" src="brand/wave.webp" data-look="brand/wave-look.webp" data-hand="brand/wave-hand.webp" alt=""><h3>${state.first_name?t('Hi {}, what are we tackling?',state.first_name):t('Hi, what are we tackling?')}</h3><p>${t('Ask me anything, or tell me what to do. Type it or say it.')}</p></div>`;
@@ -78,7 +78,7 @@ async function mcRemove(id){try{await sharePost('main_chat_remove',{id});mc.olde
 async function mcPoll(){clearTimeout(mc.timer);if(!mcOn())return;
  if(!document.hidden)try{const was=mc.d,r=await sharePost('main_chat_view',mc.d?.mark?{mark:mc.d.mark}:{});mc.fails=0;if(r.now&&!talk)mc.skew=Date.parse(r.now)-Date.now();
   if(!r.same){mc.d=r;const known=new Set(r.lines.map(l=>l.ident));mc.mine=mc.mine.filter(m=>!known.has(m.ident));localCache.put('main-chat',{...r,thinking:0});
-   if(was&&(was.thinking||was.working)&&(!was.thinking!==!r.thinking||was.working?.todo!==r.working?.todo))await refresh().catch(()=>{})}
+   if(was&&(was.thinking||was.working)&&(!was.thinking!==!r.thinking||was.working?.todo!==r.working?.todo))refresh().then(()=>mcOn()&&mcPaint(),()=>{})}  // never waited for: the answer shows while the list is still read
   mcPaint(!was);if(mc.to)await mcTo(mc.to)}catch(e){mc.fails++;if(e.status===400){errCaught(e);toast(e.message,true)}}
  clearTimeout(mc.timer);mc.timer=setTimeout(mcPoll,mc.fails?Math.min(6e4,4e3*2**(mc.fails-1)):mc.d?.thinking||mc.d?.working||mc.mine.length?1000:talk?.main?2000:1e4)}
 // ---- the voice in it (todos-chat-talk-*.js, talkViewPaint): the same thread and box, with its bar above the box and the robot, large, above that

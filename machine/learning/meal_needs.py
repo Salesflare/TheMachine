@@ -22,6 +22,7 @@ BEHIND = re.compile(r'(?:c(?:o?e)liac|diabet|crohn|disease|syndrome|condition|pr
 NEEDS = '''Someone (the owner) has a to-do, or a message to answer. Does what they or their family can't eat have to be told, or gone by? Answer in this order, with JSON only:
 {{"food": true when food for people is chosen, ordered, booked or cooked in this (a table, a lunch, catering, a dinner at someone's home, groceries, half board, a cooking class), when they are asked what they
 eat, or when they tell who makes or serves a coming meal that they come (how many, what time); false for anything else, also when a meal is only mentioned, is over, or is just the moment of a meeting; a coffee or a drink is no food,
+(with food false: {{"food": false}} is the whole reply)
 "eats": who eats it, in a few words,
 "owner_eats": true when the owner eats it too: it is for themselves, their household, or a group, team, meeting, trip or dinner they are part of or host, also when nobody says so. False when it is only for others (a gift, a
 team or class they aren't with, guests they don't join), or they say they won't be there or won't eat,

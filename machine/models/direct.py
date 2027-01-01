@@ -94,6 +94,19 @@ def cache_key(seed, purpose, model_ref):
     return 'the-machine-' + hashlib.sha256(made.encode()).hexdigest()[:32]
 
 
+class Opening(str):
+    """A prompt that starts with The Machine's own words, the same in every turn of its kind (`fixed`: how many characters of them, never
+    with anything somebody else wrote). Where the model is asked over the owner's ChatGPT plan those go as a message of their own, as the host's:
+    OpenAI reuses a prompt only up to the end of one (measured 2027-01-01: 96% of it so, nothing as one message). Anywhere else it is the one text it always was."""
+    fixed = 0
+
+    @classmethod
+    def of(cls, fixed, rest):
+        made = cls(fixed + rest)
+        made.fixed = len(fixed)
+        return made
+
+
 class _Refused(Exception):
     """OpenAI ended the turn (response.failed, response.incomplete, error) before any of the answer came: nothing was answered.
     code: OpenAI's own word for why, when it gave one."""

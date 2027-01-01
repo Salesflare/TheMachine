@@ -37,7 +37,9 @@ only when the owner wrote that name themselves. It is kept in memory until the a
 their run's own steps.
 
 Where an answer's time went is in the service's log, in seconds and without a word of what was asked: `main chat waited=… seconds=…`, and in the
-`owner ask` line `steps` (each model turn and tool in order) and `ask` (the parts of the search).
+`owner ask` line `steps` (each model turn and tool in order) and `ask` (the parts of the search). When a question that goes on from an earlier one is
+looked up both as it was typed and as the first turn completed it, the first of the two with an answer is used. The page shows an answer as soon as it
+is there, while the to-do list is still read again.
 
 ## The same chat in Telegram and Slack
 
@@ -83,7 +85,7 @@ With `chat_reactions` on (off by default; `machine/app/chat_reactions.py`), the 
   was the whole answer, and else nothing is said about it.
 - **Telegram.** The Machine asks Telegram for `message_reaction` only with the switch on. A line keeps the numbers of its messages there (`there`). A bot may use only some emojis, so 😂 goes as 🤣.
 - **Slack.** The Machine's go with its last reply (`react`), when the cloud's job says it takes them (`reacts`). The owner's come as a job of kind `reaction`, if the workspace allowed `reactions:read`.
-- A click or a tap on a line opens one box: the emojis, where it can be reacted to, and below them its time and Delete. Without `chat_reactions` it has only those two. Delete this chat is at the top of the thread.
+- A click or a tap on a line opens one box: the emojis, where it can be reacted to, and below them its time, Copy and Delete. Without `chat_reactions` it has only that row. Copy takes the words without their markup; a sticker or a line with only files has no Copy. Delete this chat is at the top of the thread.
 - A reaction added in the app doesn't show in Telegram or Slack: a bot can't react in someone's name.
 
 `evals/main-chat/reactions.py` checks when it reacts, on twenty made-up messages.

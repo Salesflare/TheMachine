@@ -15,6 +15,7 @@ Pick **Chat** in the menu. It opens where you left off, on your phone and your c
 Type it, or press the microphone and say it. You can add photos and files: see [Add files](card-chat.md#add-files). A photo you send during a live talk is answered in writing, and the talk goes on.
 
 - "What should I do next?" or "Who's still waiting for me?" is answered from your to-dos, messages and calendar.
+- "When is the boiler check?" also finds tasks, CRM deals, comments on documents and your calendar. "What did Kim write me in Teams?" looks in Teams, and iMessage works the same.
 - "Snooze it until Friday" or "mark the second one as done" happens at once, with **Undo** under it.
 - "Write Sam that Friday is fine" becomes a to-do, and The Machine starts on it. The result comes back in the chat.
 
@@ -60,5 +61,6 @@ The to-do's own chat gets a short line, like "Made shorter, as you asked in Chat
 
 Your chat is kept until you delete it. It is stored encrypted on your Machine, and it is part of an [export](knowledge-export.md).
 
+- To copy a message, tap or click it, then press **Copy**.
 - To delete one message, tap or click it, then press **Delete**. That also goes for what you said out loud.
 - To delete everything, press **Delete this chat** at the top of the chat. What changed on your to-dos stays, and so do the messages in Telegram and Slack themselves.

@@ -61,7 +61,7 @@ try{
   assert.deepEqual(calls,[{node_id:ID,fields:{phones:{add:[],remove:['+32470000062']}}}]);
   await more.click();assert.deepEqual(await shown(),plain(SIX.filter(v=>v!=='+32470000062')),tag);assert.equal(await more.count(),0);
   assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'tel:+32470000063','the keyboard goes on at the first new one');
-  await page.evaluate(()=>people(graphNode,true));await page.waitForTimeout(200);assert.equal((await shown()).length,5,'still open after a refresh');
+  await page.evaluate(()=>people(graphNode,true));assert.equal((await shown()).length,5,'still open after a refresh');
   await wide();await shot('3-all');
   // One added, one corrected, and a wrong one says why
   await card.locator('[data-org-edit]').first().click();await card.locator('[data-pf-add=phones]').click();await list.locator('input').last().fill('call me');

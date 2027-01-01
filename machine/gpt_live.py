@@ -335,7 +335,7 @@ def cut_log(kind, events=None):
     known here, else 'other', whatever the page passes; '' when it wasn't cut."""
     if not kind:
         return ''
-    known = {*SENT_KINDS, 'none', *(tool['name'] for tool in talk_live.TOOLS + talk_live.MAIN_TOOLS)}
+    known = {*SENT_KINDS, 'none', *(tool['name'] for tool in (*talk_live.TOOLS, *talk_live.MAIN_TOOLS, talk_live.ASK))}
     word = lambda x, words: x if isinstance(x, str) and x in words else 'other'  # noqa: E731
     found, left = {'reason': [], 'code': [], 'filter': []}, 400
 
@@ -368,7 +368,7 @@ def cut_log(kind, events=None):
 def sent_log(entries):
     """What the page sent the voice, for the log: when (seconds into the conversation), the kind (a tool's name for its answer)
     and the to-do. Only kinds and ids known here: never words, whatever the page passes."""
-    known, out = {*SENT_KINDS, *(tool['name'] for tool in talk_live.TOOLS + talk_live.MAIN_TOOLS)}, []
+    known, out = {*SENT_KINDS, *(tool['name'] for tool in (*talk_live.TOOLS, *talk_live.MAIN_TOOLS, talk_live.ASK))}, []
     for entry in entries[:200] if isinstance(entries, list) else ():
         if isinstance(entry, list) and len(entry) == 3 and type(entry[0]) is int:
             at, kind, sid = entry

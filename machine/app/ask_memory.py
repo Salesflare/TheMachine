@@ -37,10 +37,11 @@ from machine.graph import core as graph
 from machine.learning import memory_use, private_matters
 from machine.search import passages
 from machine.people import person_summary
-from machine import kinds
+from machine import feature_flags, kinds
+from machine.knowledge import trip_notes
 from machine.app import admin as app_admin, ask_heard, ask_owner, ask_todos, retained_facts
 from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
-from machine.store import row_sides
+from machine.store import events, row_sides
 from machine.store.promise_aside import NOT_ASIDE
 from machine.store.promises import promise_card, promise_state, who_named
 from machine.text import shown_body
@@ -63,6 +64,9 @@ PROMISE_CHARS = 220
 FACT_CHARS = 260
 SUMMARY_CHARS = 500
 MEETING_CHARS = 450   # of one meeting's notes: the part that matched
+DAYS, DAYS_CHARS = 10, 1100  # bookings and calendar of the days asked about, beside the room of the others
+CALENDAR_DAYS = 15    # and no calendar for a longer time than this
+DAYS_HEAD = 'E: their bookings and calendar of the days asked about.'
 DOCUMENTS = 3         # parts of the owner's notes and documents (machine/search/passages.py), two a document at most
 DOCUMENT_CHARS = 300  # of one part: the sentences around the asked words
 RESULTS = 2           # parts of earlier Do it results (machine/search/result_search.py)
@@ -536,6 +540,40 @@ def meetings(app, about, room):
     return _block(*_lines(rows[:MEETINGS], room, line_of))
 
 
+def days(app, about, room):
+    """Where the owner was and what was on in the days asked about: their bookings (machine/knowledge/trip_notes.py), and for a week or two also
+    the calendar. With a person, only what names them. Only with all_data."""
+    start, until = about['days'] or ('', '')
+    if not (start and until and about['accounts'] and feature_flags.on(app.config, feature_flags.ALL_DATA)):
+        return _block([], [])
+    tz = local_tz()
+    first, end = (dt.datetime.fromisoformat(d).astimezone(tz) for d in (start, until))
+    last = end - dt.timedelta(seconds=1)
+    with app.store.connect() as db:
+        booked = [b for b in trip_notes.bookings_now(db)[0] if b['account_id'] in about['accounts'] and not b.get('others')
+                  and b['start'][:10] <= last.date().isoformat() and (b.get('end') or b['start'])[:10] >= first.date().isoformat()]
+        ids = events.on_days(db, about['accounts'], first.date().isoformat(), last.date().isoformat()) if (end - first).days <= CALENDAR_DAYS else []
+        sources = {r['id']: r['title'] for r in app.store.events(about['accounts'], event_ids=[b['event_id'] for b in booked])} if booked else {}
+    found = [(b['start'], 'message', b['event_id'], sources[b['event_id']], trip_notes.lines({**b, 'code': '', 'seat': '', 'ticket': ''}, 'en')[0][2], b.get('end')) for b in booked if b['event_id'] in sources]
+    for r in about['keep'](app.store.events(about['accounts'], event_ids=ids, kinds=['calendar.event'])) if ids else ():
+        m = r['metadata'] if isinstance(r['metadata'], dict) else {}
+        if m.get('status') != 'cancelled' and (m.get('end_at') or _within(r['occurred_at'], about['days'])):  # one without an end is of its own day
+            who = ', '.join(str(a.get('displayName') or a.get('email') or '') for a in (m.get('attendees') or ())[:6] if isinstance(a, dict) and not a.get('self'))
+            at = str(r['occurred_at'])
+            at = dt.datetime.fromisoformat(at.replace('Z', '+00:00')).astimezone(tz).isoformat() if 'T' in at and not m.get('all_day') else at
+            found.append((at, 'meeting', r['id'], r['title'], f"{r['title']}{f', with {who}' if who else ''}{', at ' + str(m['location']) if m.get('location') else ''}", ''))
+    named = [s['name'].casefold().split()[0] for s in about['subjects'] if s.get('scoped') and s.get('name')]
+    found = sorted((f for f in found if not named or any(n in f'{f[3]} {f[4]}'.casefold() for n in named)), key=lambda f: str(f[0]))
+
+    def line_of(n, f):
+        at, kind, event, title, text, ends = f
+        line = f"[E{n}] {str(at)[:16].replace('T', ' ')}{f' to {str(ends)[:10]}' if ends else ''}: <<<{_data(' '.join(app.search_ask_clean(text).split()))[:200]}>>>"
+        note = lambda: memory_use.note('signal', event, line, 'match', source='signal', at=str(at))
+        return note, f'E{n}', line, {'type': kind, 'id': event, 'title': ' '.join(str(title or '').split())[:160], 'from': '', 'at': str(at)[:32]}
+    lines, entries = _lines(found[:DAYS], min(room, DAYS_CHARS) - len(DAYS_HEAD) - 1, line_of)
+    return _block([DAYS_HEAD, *lines] if lines else [], entries)
+
+
 def documents(app, about, room):
     """The parts of the area's notes and documents (machine/search/passages.py: every notes kind) and of its email files
     (machine/search/attachment_passages.py, under Ask's own gate for the email) that answer the question, two a document or email at
@@ -622,8 +660,8 @@ def todos(app, about, room):
 
 
 BLOCKS = {  # in the prompt's order
-    'owner': owner, 'admin': admin, 'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings, 'documents': documents, 'results': results, 'todos': todos}
-MORE = {'todos': ask_todos.CHARS}  # beside the room of the others, so none of them gives way
+    'owner': owner, 'admin': admin, 'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings, 'documents': documents, 'results': results, 'todos': todos, 'days': days}
+MORE = {'todos': ask_todos.CHARS, 'days': DAYS_CHARS}  # beside the room of the others, so none of them gives way
 
 
 def add(memory, app):
