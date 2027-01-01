@@ -13,13 +13,16 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 const AP_NAME={included:'Included AI',chatgpt:'ChatGPT',claude:'Claude'},AP_BAD='That key didn’t work. Check it and paste it again.';
 // What the account can say about a key (its ai_keys.py)
 const AP_SAID=['Your {} account has no credits, or it reached its spending limit. Add credits or raise the limit, then save the key again.','Your {} account has no credits, or it reached its spending limit. Use another AI, or save the key again once that is solved.','This key isn’t allowed to use {}’s models. Give it full access there, or make a new key.','Your OpenAI key can’t use {}. Allow it in your OpenAI project and save the key again, or use another AI.','Your {} key can’t use {}. Allow it there and save the key again, or use another AI.','{} couldn’t check the key just now. Try again in a minute.','Couldn’t reach {} to check the key. Try again in a minute.'];
+// The page behind the window says what the account says now; after it closed halfway, until the choice is settled (apOn)
+const apSaid=()=>{refresh().then(needsYouPlace,()=>{});if(lazyIn('aisource'))aiSourceCall()},apOn=()=>aiSi||apCall().then(v=>{apSaid();if(apGoing(v?.going))setTimeout(apOn,5e3)},()=>setTimeout(apOn,9e3));
+let apLast;
 const apGoing=g=>['adding','trying'].includes(g?.step);
 // null: this account or Machine can't do it here
 async function apCall(body){const r=await asSoon(fetch('/_machine/ai-pick',{credentials:'same-origin',redirect:'manual',cache:'no-store',...body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}}),body?.key?3e4:15e3);
  if([401,404,409].includes(r.status))return null;if(!r.ok)throw Error('unavailable');return r.json()}
-async function aiPick({from,watch,already}={}){await lazyPart('aisheet');const s=aiSi={p:'pick',from,watch,already,gone:1,v:{state:'pick'},view:watch?'going':'list'};asKept(null);
+async function aiPick({from,watch,already}={}){await lazyPart('aisheet');const s=apLast=aiSi={p:'pick',from,watch,already,gone:1,v:{state:'pick'},view:watch?'going':'list'};asKept(null);
  s.title=()=>s.view==='key'?t('Use an API key'):s.view==='end'&&s.d.going.step==='done'&&/^(chatgpt|claude)$/.test(s.d.going.ai)?t('Signed in to {}',s.d.going.name):s.d?.using!=null?t('Change your AI'):t('Pick your AI');s.pick=()=>apBody(s);
- const d=asDialog(),open=()=>{if(aiSi!==s)return;delete d.dataset.shown;d.classList.remove('as-setup');asDraw();if(!d.open)d.showModal()};if(!d.apReady){d.apReady=1;d.addEventListener('click',apClick);d.addEventListener('submit',apSubmit);d.addEventListener('change',e=>{if(e.target.name==='service'&&aiSi)aiSi.service=e.target.value})}
+ const d=asDialog(),open=()=>{if(aiSi!==s)return;delete d.dataset.shown;d.classList.remove('as-setup');asDraw();if(!d.open)d.showModal()};if(!d.apReady){d.apReady=1;d.addEventListener('click',apClick);d.addEventListener('submit',apSubmit);d.addEventListener('close',()=>{if(apLast.watch){apLast.watch=0;setTimeout(apOn,2e3)}});d.addEventListener('change',e=>{if(e.target.name==='service'&&aiSi)aiSi.service=e.target.value})}
  // most answers are there at once: the window opens whole, not empty first
  const got=apLoad(s);if(d.open||await Promise.race([got,new Promise(r=>setTimeout(r,500,'slow'))])==='slow')open();if(await got&&!d.open)open()}
 // false: this window is over, or their account's page opens
@@ -27,7 +30,7 @@ async function apLoad(s,body){clearTimeout(s.timer);let v;try{v=await apCall(bod
  if(aiSi!==s)return false;if(!v){const d=$('#ai-sheet');if(d.open)d.close();else aiSi=null;asAway();return false}
  s.fails=0;s.slow=false;s.d=v;const g=v.going;if(v.busy)s.already=1;
  if(v.refused&&s.view==='key')s.said=v.refused;else if(apGoing(g)||s.watch&&g?.step==='signin'){s.watch=1;s.view='going';s.timer=setTimeout(()=>apLoad(s),3000)}
- else if(s.watch&&g){s.watch=0;s.view='end';refresh().then(needsYouPlace,()=>{});if(lazyIn('aisource'))aiSourceCall()}
+ else if(s.watch&&g){s.watch=0;s.view='end';apSaid()}
  else if(s.view==='going')s.view='list';
  asDraw();return true}
 const apName=g=>AP_NAME[g.ai]||t('{} key',g.name);

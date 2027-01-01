@@ -11,12 +11,15 @@ const aiHop=(d,label,cls)=>d.hop?html`<button type="button" class="${cls}" data-
 // The own sign-in as the Machine sees it: its name, and whether it ended (Needs you's line, machine/app/status.py)
 const aiOwn=()=>{const m=state.model_status||{};return{name:m.chatgpt?'ChatGPT':m.claude_plan?'Claude':'',ended:(state.needs_you||[]).some(i=>/-signed-out$/.test(i.id))}},
  aiAgain=n=>n?t('Sign in to {} again',n):t('Sign in again');
-// The quiet way to another AI or sign-in, on the model's own line (renderModelPanel) and away from the choice: one that works needs nothing
-const aiSourceAgain=()=>{const d=upkeepCloud(),a=d?.ai&&{...d.ai,...aiSrc.busy},o=aiOwn();return a?.offered&&a.want==='own'&&a.source==='own'&&a.own&&!o.ended?html`<div class="ai-other">${aiHop(d,t('Change your AI'),'link')}</div>`:''};
+// The account's view with a pick on its way. A switch that failed is old news once the AI they want does the work
+const aiSourceOf=()=>{const v=upkeepCloud()?.ai,a=v&&{...v,...aiSrc.busy};if(a?.want===a?.source)delete a?.error;return a?.offered&&a};
+// The quiet way to another AI, on the model's own line (renderModelPanel) and away from the choice: whenever Included AI or an own
+// one does the work, also after a switch that failed. Not where the one button is the way to their own
+const aiSourceAgain=()=>{const a=aiSourceOf();return a&&(a.error||a.want===a.source&&(a.want==='own'?a.own&&!aiOwn().ended:a.own||!a.used_up))?html`<div class="ai-other">${aiHop(upkeepCloud(),t('Change your AI'),'link')}</div>`:''};
 // Included AI picked while the model below is still the one before: that one and its plan's limits are not shown
-const aiSourceOther=()=>{const d=upkeepCloud(),a=d?.ai&&{...d.ai,...aiSrc.busy};return !!a?.offered&&a.want==='included'&&state.model_status?.provider!=='included'&&!['on','going'].includes(a.over?.state)};
-function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai&&{...d.ai,...aiSrc.busy},panel=$('#model-panel');if(!panel)return;let box=$('#ai-source');
- if(!a?.offered){if(box)box.hidden=true;return}
+const aiSourceOther=()=>{const a=aiSourceOf();return !!a&&a.want==='included'&&state.model_status?.provider!=='included'&&!['on','going'].includes(a.over?.state)};
+function aiSourceDraw(){const d=upkeepCloud(),a=aiSourceOf(),panel=$('#model-panel');if(!panel)return;let box=$('#ai-source');
+ if(!a){if(box)box.hidden=true;return}
  if(!box){box=document.createElement('div');box.id='ai-source';box.className='model-panel';panel.before(box)}box.hidden=false;$('#settings-model').hidden=false;
  // the month's use and a used-up month while Included AI runs, also when a switch to their own didn't finish (then
  // its Try again is the one way on)
@@ -30,6 +33,8 @@ function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai&&{...d.ai,...aiSrc.busy},p
  const none=!inc&&!a.own&&!full;
  // why it didn't finish, from the account's `why` (the probe's word, or not_listed); none from an older account
  const why=w=>({timeout:t('Your AI didn’t answer in time.'),rate_limit:t('Your AI is at its usage limit.'),billing:t('Your AI is at its usage limit.'),auth:t('Your sign-in didn’t work.')}[w]||'');
+ // No answer from ChatGPT while the sign-in they had here is gone: that is why
+ const cg=state.chatgpt_own;if(/^openai\/.*no_answer/.test(a.error)&&cg?.background_at&&!cg.signed_in)a.why='auth';
  // Their own plan at its limit: the sign-in works, so Included AI until the reset is the one button. Standing in: until when
  const mine=!inc&&!on&&a.own&&!moving&&!a.error,own=aiOwn(),p=state.model_pause,test=mine&&a.signed_in&&state.ai_test?.at===a.signed_in.at?state.ai_test:null,going=['starting','testing'].includes(test?.state),bad=test?.state==='failed',ended=mine&&!going&&(own.ended||bad&&test.why==='auth'),stands=mine&&!ended&&!going&&(p?.included||a.standin),limit=mine&&!ended&&!stands&&!going&&!bad&&(p?.standin||test?.state==='limit'),when=pauseWhen(p?.until);aiSrc.said=!!(stands||limit||full&&!(o?.state==='on'&&p));
  const said=none?t('Nothing of your own is connected yet. Included AI keeps working until you connect one.'):moving?(inc?t('Switching to Included AI…'):t('Switching to your own AI…')):a.error&&on&&!inc&&!full?t('Included AI is still doing the work.')
@@ -58,7 +63,7 @@ function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai&&{...d.ai,...aiSrc.busy},p
   :pct>=80?named?t('When Included AI is used up, your {} takes over until {}.',o.name,day):t('When Included AI is used up, your own AI takes over until {}.',day):null;
  const next=overSaid?html`<p class="limit-note">${overSaid}</p>`:o&&!full?'':full?html`<p class="limit-note">${a.error?t('Included AI is used up for this month.'):html`${t('Included AI is used up for this month. Connect your own model to keep going.')}${connect()}`}</p>`
   :'';
- const h=html`<div class="list settings-list"><div><span class="grow"><strong>${t('AI')}</strong><small>${said}</small>${a.error&&!none?html`<small class="upkeep-error">${t('The switch didn’t finish.')} ${why(a.why)} <button type="button" class="link" data-ai-retry${off}>${t('Try again')}</button></small>`:''}</span>
+ const h=html`<div class="list settings-list"><div><span class="grow"><strong>${t('AI')}</strong><small>${said}</small>${a.error&&!none?html`<small class="upkeep-error">${t('The switch didn’t finish.')} ${why(a.why)}${a.why==='auth'?'':html` <button type="button" class="link" data-ai-retry${off}>${t('Try again')}</button>`}</small>`:''}</span>
 <span class="seg" role="radiogroup" aria-label="${t('AI')}">${pick('included',t('Included'))}${pick('own',t('Your own'))}</span></div>${main?html`<div>${main}</div>`:''}${bar||next?html`<div><span class="grow">${bar}${next}</span></div>`:''}</div>`;
  if(box.dataset.shown!==h.s){box.dataset.shown=h.s;setHTML(box,h);renderModelPanel();limitHide()}
  clearTimeout(aiSrc.timer);if(moving||['going','back'].includes(o?.state))aiSrc.timer=setTimeout(()=>aiSourceCall(),10000);
