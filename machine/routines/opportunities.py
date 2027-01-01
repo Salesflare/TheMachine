@@ -87,11 +87,11 @@ those very want week what when where which while will with would year your yours
 WORD = re.compile(r"[^\W_]{3,}", re.U)
 MONTHS = {}
 for _n, _names in enumerate((
-        'january jan januari janvier enero januar janeiro', 'february feb februari février fevrier febrero februar fevereiro',
-        'march mar maart mars marzo märz maerz março marco', 'april apr avril abril', 'may mei mai mayo maio',
-        'june jun juni juin junio junho', 'july jul juli juillet julio julho', 'august aug augustus août aout agosto',
-        'september sep sept septembre septiembre setembro', 'october oct oktober octobre octubre outubro',
-        'november nov novembre noviembre novembro', 'december dec dezember décembre decembre diciembre dezembro'), 1):
+        'january jan januari janvier enero januar janeiro gennaio январь января', 'february feb februari février fevrier febrero februar fevereiro febbraio февраль февраля',
+        'march mar maart mars marzo märz maerz março marco март марта', 'april apr avril abril aprile апрель апреля', 'may mei mai mayo maio maggio май мая',
+        'june jun juni juin junio junho giugno июнь июня', 'july jul juli juillet julio julho luglio июль июля', 'august aug augustus août aout agosto август августа',
+        'september sep sept septembre septiembre setembro settembre сентябрь сентября', 'october oct oktober octobre octubre outubro ottobre октябрь октября',
+        'november nov novembre noviembre novembro ноябрь ноября', 'december dec dezember décembre decembre diciembre dezembro dicembre декабрь декабря'), 1):
     for _name in _names.split():
         MONTHS[_name] = _n
 WEEKDAYS = {w: n for n, names in enumerate(('monday maandag lundi lunes montag segunda-feira', 'tuesday dinsdag mardi martes dienstag terça-feira',
@@ -496,6 +496,10 @@ def _words(text):
     return {w.casefold() for w in WORD.findall(str(text or '')) if w.casefold() not in STOP}
 
 
+NUMBERS = re.compile(r'\b(\d{1,2})\.(\d{1,2})\.(?:\d{4}|\d{2}|(?!\d))|\b(\d{1,2})-(\d{1,2})-\d{4}\b')  # 20.12. and 20-12-2026: the day first
+EAST = re.compile(r'(\d{1,2})\s*[月월]\s*(\d{1,2})\s*[日일号號]')  # 12月20日, 12월 20일
+
+
 def dates_in(text):
     """{('md', month, day)} and {('wd', weekday)} the text gives."""
     out = set()
@@ -509,6 +513,8 @@ def dates_in(text):
         else:  # 4/12: either way round
             a, b = int(m.group(8)), int(m.group(9))
             out |= {('md', b, a), ('md', a, b)}
+    pairs = [(m[1] or m[3], m[2] or m[4]) for m in NUMBERS.finditer(str(text or ''))] + [(m[2], m[1]) for m in EAST.finditer(str(text or ''))]
+    out |= {('md', int(month), int(day)) for day, month in pairs if 1 <= int(month) <= 12 and 1 <= int(day) <= 31}
     for m in RANGE.finditer(str(text or '')):
         first, last = int(m.group(1)), int(m.group(2))
         if first < last <= 31:

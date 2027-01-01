@@ -101,11 +101,13 @@ def events(cases):
             out.append((cid, one(cid, f'{cid}:{n}', side, channel, who, subject, 't-' + cid, day, by, text, n)))
             if cc:
                 out[-1][1]['metadata']['cc'] = cc
-        for n, (day, by, text) in enumerate(more.get('before', ())):
-            out.append((cid + ':before', one(cid, f'{cid}:b{n}', side, channel, who, 'Re: earlier', f't-{cid}-b', day, by, text, n)))
+        out[-1][1]['metadata']['attachments'] = [{'name': f} for f in more.get('files', ())]
+        for n, (day, by, text, *other) in enumerate(more.get('before', ())):
+            out.append((cid + ':before', one(cid, f'{cid}:b{n}', side, channel, other[0] if other else who, 'Re: earlier', f't-{cid}-b', day, by, text, n)))
         for m, (where, title, talk, *other) in enumerate(more.get('since', ())):
             for n, (day, by, text) in enumerate(talk):
-                out.append((cid + ':since', one(cid, f'{cid}:s{m}.{n}', side, where, other[0] if other else who, title, f't-{cid}-s{m}', day, by, text, n)))
+                out.append((cid + ':since', one(cid, f'{cid}:s{m}.{n}', side, where, other[0] if other and other[0] else who, title, f't-{cid}-s{m}', day, by, text, n)))
+                out[-1][1]['metadata']['attachments'] = [{'name': f} for f in (other[1] if other[1:] else ())]
     return out, numbers
 
 
@@ -181,9 +183,12 @@ class Machine:
         return out
 
 
-def grade(cases, results, read):
-    """Lines and totals. read: the cases whose words a model saw."""
-    lines, total = [], collections.Counter()
+SECOND = ('not_both', 'wrong_words')  # what only the second judge says; 'words' and 'made_up_day' are code's, on the first one's words
+
+
+def grade(cases, results, read, named):
+    """Lines and totals. read: the cases whose words a model saw. named: those the small model gave a reason for, whatever code made of it."""
+    lines, total, lost = [], collections.Counter(), collections.Counter()
     for cid, what, side, channel, language, *_, more in cases.CASES:
         r = results.pop(cid, None)
         passed = bool(r and r['state'] in ('waiting', 'shown'))
@@ -196,14 +201,23 @@ def grade(cases, results, read):
         total['wrong fact'] += bool(passed and wrong)
         total['open point not named'] += bool(missing)
         mark = 'ok ' if passed == good and not (passed and (wrong or missing)) else 'BAD'
-        where = 'passed' if passed else f"gate: {r['reason'] or r['state']}" if r else 'reader' if cid in read else 'finder'
+        where = 'passed' if passed else f"gate: {r['reason'] or r['state']}" if r else 'code on the reader' if cid in named else 'reader' if cid in read else 'finder'
+        if good:
+            total['right'] += 1
+            lost[('no room' if r['state'] == 'waiting' else 'shown') if passed else where if not r else 'second judge' if r['reason'] in SECOND else 'code on the words' if r['reason'] in ('words', 'made_up_day') else 'first judge'] += 1
         lines.append(f'{mark} {cid:22} {channel:8} {language} {where}' + (f"\n      {r['title']}\n      {r['why']}\n      {r['step']}" if passed else '')
                      + (f'\n      WRONG FACT {wrong}' if passed and wrong else '') + ('\n      OPEN POINT NOT NAMED' if missing else ''))
     for cid, r in results.items():  # a finding from what was said before or since: nothing planted there
         if r['state'] in ('waiting', 'shown'):
             total['unplanted passed'] += 1
             lines.append(f"BAD {cid:22} unplanted\n      {r['title']}\n      {r['why']}")
-    return lines, dict(total)
+    return lines, {**total, 'the right ones, by where they end': dict(lost)}
+
+
+def reasons(entry, case_of):
+    """The cases the small model named in one answer, by the message it pointed at."""
+    import re
+    return {case_of[int(i)] for i in re.findall(r'"message":\s*"E(\d+)', entry['answer']) if int(i) in case_of}
 
 
 def main():
@@ -236,7 +250,8 @@ def main():
         did = m.go(read, judge)
         took = time.monotonic() - began
         shown = {cid for i, cid in m.case_of.items() if any(f'\nE{i} |' in t for t in seen)}
-        lines, total = grade(cases, m.results(), shown)
+        named = {cid for entry in asked.log if 'Below are older conversations' in entry['prompt'] for cid in reasons(entry, m.case_of)}
+        lines, total = grade(cases, m.results(), shown, named)
     print('\n'.join(lines))
     right = [c for c in cases.CASES if c[1] in GOOD]
     print(json.dumps({'finder kept of the right ones': f'{sum(c[0] in shown for c in right)} of {len(right)}', 'of the others': f'{sum(c[0] in shown for c in cases.CASES if c[1] not in GOOD)} of '
