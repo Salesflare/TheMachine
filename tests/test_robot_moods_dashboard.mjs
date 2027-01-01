@@ -58,6 +58,9 @@ try{
   // The words start where the source line's text does and where the running step's do; he stands on the first line's middle
   const row=await page.evaluate(ids=>ids.map(([id,sel])=>{const c=document.getElementById('task-'+id),ink=n=>{const r=document.createRange();r.selectNodeContents(n);return r.getClientRects()[0]},p=c.querySelector(sel),s=getComputedStyle(p,'::before'),b=p.getBoundingClientRect(),l=ink(p);
    return {column:l.left-ink(c.querySelector('.card-source .src')).left,middle:b.top+parseFloat(s.top)+8.5-(l.top+l.bottom)/2}}),[[ASK,'[data-mood]'],[TWO,'[data-mood]'],[STUCK,'[data-mood]']]);
+  // His room is there before his picture is: a slow phone sees no words move when he comes
+  const moved=await page.evaluate(()=>{const at=()=>[...document.querySelectorAll('.card [data-mood]')].map(n=>{const r=document.createRange();r.selectNodeContents(n);const b=r.getClientRects()[0];return [b.left,b.top]}).join(),now=at();document.documentElement.classList.remove('mood-on');const before=at();document.documentElement.classList.add('mood-on');return [before,now]});
+  assert.equal(moved[0],moved[1],at);
   for(const r of row)assert.ok(Math.abs(r.column)<=.5&&Math.abs(r.middle)<=1,`${at}: ${JSON.stringify(row)}`);
   // The run ends in a question: seven pictures, from typing through calm to asking, then he stands; and back to work on an answer
   await page.evaluate(id=>{window.__seen=[];const look=()=>{const c=document.getElementById('task-'+id),n=[...c.querySelectorAll('.prep-main,[data-mood]')].map(x=>{const s=getComputedStyle(x,'::before');return /mood-s/.test(s.backgroundImage)?Math.round(-parseFloat(s.backgroundPositionX)/18):/work-(\w+)/.exec(s.backgroundImage)?.[1]});const k=n.join('+');if(__seen.at(-1)!==k)__seen.push(k);requestAnimationFrame(look)};look()},RUN);

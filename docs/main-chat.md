@@ -13,6 +13,12 @@ second set of tools.
 
 It runs on the lighter model background work uses. On Included AI that model (GPT-6 Luna) often misses which to-do is meant, so there a turn goes on the model Do it uses
 (GPT-6.1 Terra, `App.included_better`), until 80% of the month is used. That needs `own_loop` only, whatever `own_loop_kinds` and `own_loop_terra` say.
+**Which to-do it goes to** (`machine/app/about_todo.py`, for every place: typed, spoken, Telegram, Slack's private chat). The first reply also names the open to-do a message is about (`todo`), by what it
+means: never the open one only because it is open. "Sure" goes with what it was an answer to, also an offer the voice made by itself. About no to-do, a new one is made with a short title of its own (`title`)
+and their own words under "You asked"; when two could be meant, it asks one short question. Before a new one is made, also by a tool, the open ones with a word of it get the check of `machine/prompts/same_ask.py`,
+and the same thing goes on with the one that is there. What a short answer stood for (`ask`) goes to the to-do's run beside their words as `meant`, marked as The Machine's: a send is judged by the owner's own words alone.
+`evals/main-chat/subjects.py` holds made-up conversations for it.
+
 On a small model (`App.chat_model_small`) plain code checks which to-do is meant before a tool changes one (`machine/app/which_todo.py`): when their words fit more than one,
 or none, nothing changes and it asks. When no answer comes, Chat says why where that is known (`App.why_no_answer`): Included AI is used up,
 the AI is signed out, or its usage limit is reached.
@@ -100,6 +106,8 @@ Machine has. On a self-hosted Machine without an own key it is [Codex's voice](t
   a typed message, and the answer is a written line, once, and not when the voice said most of it already (`main_chat_voice.left`). A question Chat hadn't begun waits like a typed one
   (`talk_end` with `asked`). Nothing is asked, sent or undone for a call that is over. On GPT-Live the model that answers is part of the call and ends with it, so there it must be asked again.
 - The watch and Android's assistant gesture start the same voice, so they talk in the same chat.
+- A Talk from the watch gets the last 8 lines as it starts (`talkEarlier`), read once: nothing polls for it during the call. Their key, `e` and the line's number,
+  tells the watch that they're from before. The phone's app hands keys on as they are, so an older one does too, and an older watch shows them like any other line.
 - Earlier conversations of the menu's Talk are its history: added once, before everything else (`main_chat_voice.earlier`). No message goes on from them, but `look_in_chat` finds
   them. A to-do that was talked about has one line saying so, which opens Chat at that place (`main_chat_view`, `until`).
 - Deleting a line takes its words out of `talk_lines` too, and a yes that was being asked for is asked again.
@@ -127,7 +135,8 @@ where a to-do's own chat needs it for its short line.
 There is one, in a row that always ends the thread and keeps its height. With nothing to do he blinks and makes a small move every 15 to 30 seconds, as the
 mascot does elsewhere (`shell-touch.js`); in an empty chat the one that waves does. While a message or a to-do is under way he is at work (`robot_at_work`), with the to-do chat's own pictures
 and size, his step, and its time after five seconds. He holds still with reduced motion and in a hidden tab.
-While the voice is on he stands large above the message box instead, with Talk's moods (`robot_moods`), always as high, so nothing moves when someone starts or stops talking. Three poses show for a moment, from what really happened and never from words (`moodPose`): thumbs up once the owner's yes
-was taken and its step still waits, a wrench once a to-do they asked for runs, and a check once it is finished, a confirmed step went through or something they asked for was changed. A run
+While the voice is on he stands large above the message box instead, with Talk's moods (`robot_moods`), always as high, so nothing moves when someone starts or stops talking. Three poses come from what really happened and never from words (`moodPose`): thumbs up once the owner's yes
+was taken and its step still waits, a wrench while a to-do they asked for there runs and the pill says something it does (`does`, `machine/browser.py` `AT_IT`; never a look-up or "Thinking"), and a check once it is finished, a confirmed step went through or something they asked for was changed.
+The pill and the robot show a to-do's run while the talk is about it and no longer (`moodRun`); after that it stays on its own card. A run
 counts as finished only when it says `done` and leaves no draft, question or step; Chat's own turn says it with `did` (`talk_turn`). What he does stands on a small
 pill under him, and mute and **×** beside the box ([Talk live](talk-live.md#what-it-is-doing-on-the-screen)). With a phone's keyboard open he is small.

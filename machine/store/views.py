@@ -76,7 +76,7 @@ from machine.store.conversation import ConversationStore
 from machine.store.decisions import checking_in, delivery_rows, delivery_state, handoff_wait, handoffs_of, owner_area_open, skill_update_view, UNDO_MERGE
 from machine.store.events import SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
-from machine.store import message_view, sent_echo
+from machine.store import main_chat as main_chat_lines, message_view, sent_echo
 from machine.store import action_effects, browsing_refs, proposals, review_last_look, review_wait, send_later
 from machine.store.review import intercom_admin_ids, own_message, owner_wrote, REVIEW_SESSION_PREFIX
 from machine.text import _address
@@ -115,14 +115,14 @@ import timeutil
 # that). Kept as deep copies: the status changes what it is handed, never the kept copy.
 CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'decision_annotations', 'decision_asks', 'decisions', 'digest_items', 'draft_edits', 'email_bounces',
                'events', 'experiment_steps', 'experiments', 'facebook_birthdays', 'facts', 'feedback_prompts', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
-               'identity_names', 'mail_cleanup_items', 'person_facts', 'preparation_calls', 'preparation_runs', 'preparations', 'projects',
+               'identity_names', 'mail_cleanup_items', 'main_chat', 'person_facts', 'preparation_calls', 'preparation_runs', 'preparations', 'projects',
                'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'result_files', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
                'slack_members', 'subs_items', 'suggestions', 'task_pages', 'thread_snoozes', 'todo_moves', 'whatsapp_photos')
 CARD_KEEP_S = 120
 # Of those, what changes all day, with nearly every message or round of the Fleet (fleet_meta: when it last asked, what it
 # sent): when nothing else did, the to-dos' own reads of it are made again and compared (stamps.Reads), and their views
 # stay when none found anything new.
-CARD_READS = ('events', 'graph_events', 'fleet_meta')
+CARD_READS = ('events', 'graph_events', 'fleet_meta', 'main_chat')  # main_chat: the owner's line in Chat a to-do's latest feedback came from
 CARDS = stamps.Kept(4, word='cards')
 
 
@@ -1091,6 +1091,8 @@ class ViewsStore(ConversationStore):
                 feedback = suggestion['id'] in with_feedback and db.execute("SELECT id,feedback,choice,created_at,source FROM decisions WHERE suggestion_id=? AND trim(feedback)<>'' AND source IN ('telegram','dashboard') AND id NOT IN (SELECT decision_id FROM decision_annotations) ORDER BY created_at DESC,rowid DESC LIMIT 1", (suggestion['id'],)).fetchone()
                 suggestion['latest_feedback'] = dict(feedback) if feedback else None
                 asked = feedback and db.execute('SELECT questions FROM decision_asks WHERE decision_id=?', (feedback['id'],)).fetchone()
+                if feedback and (meant := main_chat_lines.meant(db, feedback['id'])):
+                    suggestion['latest_feedback']['meant'] = meant  # in The Machine's words, from Chat: no words of the owner's
                 if asked:  # it answers the to-do's question(s): `asked` says which, `feedback` is the answer alone
                     suggestion['latest_feedback']['asked'] = json.loads(asked['questions'])
             for sid, files in chat_files.of_cards(db, [c['id'] for c in cards if c.get('origin') == 'owner']).items():

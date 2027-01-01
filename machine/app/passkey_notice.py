@@ -10,11 +10,12 @@ from machine.delivery.telegram import fleet_telegram
 from machine.model_usage import telegram_on
 
 TAG = 'ai-passkey'
+PLACE = '#settings/apps'  # where the dashboard says it; the phone app by its tag (pushRoute, dashboard/shell-tabs.js)
 
 
 def tell(app, push=push_send, telegram=fleet_telegram):
     """What went out: 'push', 'telegram', both or neither. Never raises: the passkey is kept either way."""
-    return notice(app, TAG, i18n.t('Passkey added'), i18n.t('For connecting AIs to your Machine. Not you? Run: assistant passkey reset'), push, telegram)
+    return notice(app, TAG, i18n.t('Passkey added'), i18n.t('For connecting AIs to your Machine. Not you? Run: assistant passkey reset'), push, telegram, fragment=PLACE)
 
 
 def notice(app, tag, title, body, push=push_send, telegram=fleet_telegram, *, fragment=''):

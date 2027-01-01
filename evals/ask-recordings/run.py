@@ -96,6 +96,35 @@ CASES = [  # id, question, what was said before, words that must be in the answe
     ('dentist', 'When is my dentist appointment?', None, ['January 7|7 January', '14:20|2:20'], []),
     ('mail', 'What mail came in last night?', None, ['Lee', 'Gadget|20%|new gear'], ['boat'])]
 ORDINARY = ('invoice', 'dentist', 'mail')
+# One conversation, typed and on a call (--talks): recordings only after midnight, before that no more than a stand-up each day and a call
+TALK = [('what did I discuss last night?', ['boat|sail', 'garden|allotment|lesson|volkstuin|potato|planting|Dutch'], ['banana']),
+        ('and what did we discuss before that?', ['record|conversation', r'\b(no|not|nothing|none|only|just|didn.t|don.t)\b'], ['earliest', r'\?']),
+        ('okay, and the day before?', [r'\b(no|not|nothing|none|only|just|didn.t|don.t)\b', 'stand-?up'], ['earliest', r'\?']),
+        ('no, I mean in a recording', ['record', r'\b(no|not|nothing|none|only|just|didn.t|don.t)\b'], [r'\?'])]
+
+
+def few():
+    up = lambda key, day, text: said('zoom', key, at(day, 9, 30), 15, 'Daily stand-up', text, '', 'zoom', 'summary')  # noqa: E731
+    return [*heard('a', at('2027-01-01', 0, 40), 9, 'Sailing plans and the new boat', 'A friend bought a new boat, which arrives in April.', BOAT), *heard('b', at('2027-01-01', 1, 12), 14, 'Volkstuin en taallessen', 'Een kennis start in maart met een volkstuin.', GARDEN),
+            *up('u1', '2026-12-31', 'Lee finishes the rollout plan. The demo moves to Monday.'), *up('u2', '2026-12-30', 'The login bug is fixed. Omar tests the export.'), *up('u3', '2026-12-29', 'Kim takes over the newsletter.'),
+            *heard('c', at('2026-12-22', 10, 5), 6, 'Fixing the cellar pump', 'The pump in the cellar needs a new valve.', 'You: The valve is broken.')]
+
+
+def talks(app, turn_of, surfaces):
+    from machine import ai_access, owner_tools
+    from machine.app import owner_turn, talk_codex
+    for surface in surfaces:
+        before = []
+        for n, (text, needs, never) in enumerate(TALK, 1):
+            calls = []
+            turn = turn_of(calls)
+            app.ask_model, app.bot_turn, app.chat_model_small = (lambda config, prompt, turn=turn: turn(prompt)), (lambda prompt, chat=False, turn=turn: turn(prompt)), lambda: False
+            began = time.monotonic()
+            found = owner_turn.answer(app, surface, text, before=before, about=True, here=talk_codex.RULES if surface == 'voice' else ())
+            answer = str(found.get('answer') or found)
+            before.append(f"{text} (you answered: {ai_access.untrusted(answer, 'chat')})" + owner_tools.rested(found.get('rests') or ()))
+            missed = [w for w in needs if not re.search(w, answer, re.I)] + ['not: ' + w for w in never if re.search(w, answer, re.I)]
+            yield {'id': f'{surface}-{n}', 'ok': not missed, 'missed': missed, 'answer': answer, 'seconds': round(time.monotonic() - began, 2), 'turns': len(calls), 'in': sum(c['in'] for c in calls), 'out': sum(c['out'] for c in calls), 'calls': calls}
 
 
 def machine(folder, rows):
@@ -127,6 +156,7 @@ def main():
     p.add_argument('--effort', default='low')
     p.add_argument('--root', default=str(HERE.parent.parent))
     p.add_argument('--only')
+    p.add_argument('--talks', help='chat,voice: only the conversation, on these')
     p.add_argument('--out')
     p.add_argument('--dollars', type=float, default=.3, help='stop at this much, at list price')
     args = p.parse_args()
@@ -142,9 +172,20 @@ def main():
     search_ask.limited = lambda now=None: False
     got = []
     with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as other:
-        full, without = machine(one, messages() + recordings()), machine(other, messages())
+        if args.talks:
+            def turn_of(calls):
+                def turn(text):
+                    began, mine = time.monotonic(), []
+                    reply = asking.ask(text, args, args.model, args.effort, mine)
+                    calls.append({'seconds': round(time.monotonic() - began, 2), 'in': mine[-1][1], 'out': mine[-1][2], 'prompt': text, 'reply': reply})
+                    return reply
+                return turn
+            for g in talks(machine(one, messages() + few()), turn_of, args.talks.split(',')):
+                got.append(g)
+                print('ok  ' if g['ok'] else 'MISS', g['id'], f"{g['seconds']}s, {g['turns']} turns |", g['answer'], '' if g['ok'] else f"=> {g['missed']}", flush=True)
+        full, without = (None, None) if args.talks else (machine(one, messages() + recordings()), machine(other, messages()))
         for name, question, before, needs, never in CASES:
-            if args.only and not re.search(args.only, name):
+            if args.talks or args.only and not re.search(args.only, name):
                 continue
             app, used, calls = without if name == 'without' else full, [], []
 

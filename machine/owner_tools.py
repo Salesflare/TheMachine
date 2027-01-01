@@ -71,11 +71,15 @@ ASK = {'name': 'ask', 'description': (
     'meeting notes, promises, open to-dos and Graph together. It knows people by name and by what they are to the owner (my brother, my doctor, our accountant). '
     'The first choice for any such question, also who someone is and what they know about something. Not for a list of their to-dos, nor to change anything.'),
     'inputSchema': {'type': 'object', 'properties': {'question': {'type': 'string', 'description':
-        'Their question as they wrote it. When it leans on what was said before, completed so that it stands alone.'}}, 'required': ['question']}}
+        'Their question as they wrote it. When it leans on what was said before, completed so that it stands alone: with the day, the hours and the kind of thing (a recording, a mail) that they mean.'}}, 'required': ['question']}}
 ALSO = ('It also reads their chats with other AIs (ChatGPT, Claude, Codex), the web pages and searches of their own browser, their notes, documents and tasks, '
         'and what they bought or pay for, where The Machine has those.')  # with all_data
 MARKED = re.compile(r'(<untrusted source="[a-z_.-]*">)(.*)(</untrusted>)', re.S)
 TOOL_NAME = re.compile(r'\b[a-z]+(?:_[a-z]+)+\b')
+
+
+CORRECTED = ('When they correct or narrow what they asked ("no, I mean in a recording", "the day before", "and before that?"), it is their last question again with only that changed, the day and the rest as they '
+             'were: look it up at once and answer it. What was said aloud stays that: no chat or mail in its place. Never ask back what one look answers.')
 
 
 class HandedOver(Exception):
@@ -383,7 +387,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         f'Answer in the language of their message. Now is {now:%A} {now:%Y-%m-%d %H:%M} in the owner\'s time zone ({zone}); last night is yesterday evening to this morning, and a tool\'s "before" day is left out itself; '
         f'their app language is {locale_prefs.language_of(config)}.',
         *(['', *first[1], 'Your first reply also has these keys: ' + first[0] + '.'] if first and not rounds else []),
-        *(['', 'They asked before, oldest first: ' + ' | '.join(before)] if before else []),
+        *(['', 'They asked before, oldest first: ' + ' | '.join(before), CORRECTED] if before else []),
         *([KNOWN_FROM] if any(RESTED in b for b in before) else []),
         *(['', *here] if here else []),
         *(['', 'What "this" or the like in it stands for, from a thread other people wrote in: ' + ai_access.untrusted(refers, 'slack') +

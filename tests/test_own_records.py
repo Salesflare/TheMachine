@@ -10,6 +10,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import seams  # noqa: E402
 import test_ai_purchases as buys  # noqa: E402
 from machine import talk_live  # noqa: E402
 from machine.app import own_records as app_records  # noqa: E402
@@ -106,7 +107,7 @@ class OwnRecords(buys.Base):
 
     def test_the_command_line_says_which_run_asks(self):
         calls = []
-        with mock.patch.object(cli.urllib.request, 'Request', side_effect=lambda url, data, headers: calls.append(data) or (_ for _ in ()).throw(KeyError)), mock.patch.object(cli.assistant, 'credential', return_value='x'):
+        with mock.patch.object(cli.urllib.request, 'Request', side_effect=lambda url, data, headers: calls.append(data) or (_ for _ in ()).throw(KeyError)), seams.patch_everywhere(cli.assistant, 'credential', return_value='x'):
             for env in ({}, {'ASSISTANT_RUN': 'job-1'}):
                 with mock.patch.dict(os.environ, env), self.assertRaises(KeyError):
                     cli.call({'port': 1}, 'events', {'account_ids': ['all']})

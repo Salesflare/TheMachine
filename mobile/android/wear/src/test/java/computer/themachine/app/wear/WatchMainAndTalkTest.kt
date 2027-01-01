@@ -249,6 +249,28 @@ abstract class WatchMainAndTalkTest(private val size: String) {
     }
 
     @Test
+    fun theEndOfChatStandsAboveInAQuieterLook() {
+        val before = arrayOf(TalkLine.Said("e1", true, "Is the hall booked for Friday?"), TalkLine.Said("e2", false, "Yes, until 22:00. Robin asked for the key by noon."), TalkLine.Said("e3", true, "Remind me on Friday morning"), TalkLine.Said("e4", false, "I will, at 9:00."))
+        var now by mutableStateOf<LiveTalkUiState>(live(3))
+        var said by mutableStateOf(emptyList<TalkLine>())
+        var look by mutableStateOf(WordsLook.FULL)
+        show("talk-earlier", clock = false) { Talk(now, *before, *said.toTypedArray(), look = look) }
+        rule.onNodeWithText("I will, at 9:00.").assertIsDisplayed() // it starts at the newest
+        said = listOf(mine("What is next?"), its("The budget call with Alex, at 15:30."))
+        rule.waitForIdle()
+        shot("talk-earlier-and-now")
+        rule.onNodeWithText("The budget call with Alex, at 15:30.").assertIsDisplayed()
+        look = WordsLook.LOCKED // locked, or off the wrist
+        rule.waitForIdle()
+        assertEquals(0, rule.onAllNodesWithText("I will, at 9:00.").fetchSemanticsNodes().size)
+        look = WordsLook.FULL
+        now = LiveTalkUiState.Ended(main = true, reason = "goodbye")
+        rule.waitForIdle()
+        shot("talk-earlier-ended")
+        rule.onNodeWithText("The budget call with Alex, at 15:30.").assertIsDisplayed()
+    }
+
+    @Test
     fun lookingUpShowsAFixedLine() {
         val lines = arrayOf(its("Sam asks if Friday at 14:00 still works."), mine("Am I free then?"))
         show("talk-looks-up", clock = false) { Talk(live(21), *lines, doing = "calendar") }
