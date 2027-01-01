@@ -389,8 +389,9 @@ const CLIP=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5l
 const CAMERA=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.5-2.2h5.6l1.5 2.2h2.2a2 2 0 0 1 2 2v9.2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.6"/></svg>`;
 // The button left of the box in Chat, a to-do's chat and New to-do. On a phone or tablet a +, for Camera, Photos or Files (shell-attach.js); on a
 // computer a paperclip, for the file chooser, which has the photos too. add takes the files, have says how many wait already.
-const attachMany=matchMedia('(pointer:coarse)').matches,attachIco=attachMany?html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`:CLIP;
-const attachOpen=(b,file,add,have)=>attachMany?lazyRun('attach',()=>attachMenu(b,file,add,have)):file.click();
+const attachMany=matchMedia('(pointer:coarse)').matches,PLUS=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,attachIco=attachMany?PLUS:CLIP;
+// pick: the robot's stickers too, only in Chat and while it isn't a talk
+const attachOpen=(b,file,add,have,pick=b.matches('[data-mc-attach]')&&!talk&&state.chat_sticker_pick)=>attachMany||pick?lazyRun('attach',()=>attachMenu(b,file,add,have,pick)):file.click();
 const STOP=html`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>`;
 const FILE_ICO=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.8h8l4.2 4.2V21.2H6z M14 2.8V7h4.2"/></svg>`;
 let chatPending=[];

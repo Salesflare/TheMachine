@@ -87,6 +87,12 @@ BRAND_ASSETS = {
     '/brand/mood-ways.webp': ROOT / 'brand/mood-ways.webp',
     '/brand/mood-s.webp': ROOT / 'brand/mood-s.webp',
     '/brand/party.webp': ROOT / 'brand/party.webp',
+    # His stickers (machine/stickers.py), with sad, sleepy, thinking, wave, laugh and party above: in Chat, and sent in Telegram.
+    '/brand/sticker-idea.webp': ROOT / 'brand/sticker-idea.webp',
+    '/brand/sticker-love.webp': ROOT / 'brand/sticker-love.webp',
+    '/brand/sticker-thumbs-up.webp': ROOT / 'brand/sticker-thumbs-up.webp',
+    '/brand/sticker-unicorn.webp': ROOT / 'brand/sticker-unicorn.webp',
+    '/brand/sticker-working.webp': ROOT / 'brand/sticker-working.webp',
     '/brand/party-512.webp': ROOT / 'brand/party-512.webp',  # the milestone image to share, drawn at 1080 px
     # Home-screen app icons; maskable ones keep the robot inside Android's crop.
     '/brand/app-icon-192.png': ROOT / 'brand/app-icon-192.png',

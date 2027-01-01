@@ -48,6 +48,21 @@ Channels, and threads with others, never do. Its replies, progress, Stop and the
 said in its Slack goes with it (`main_chat.left`).
 A message from Slack keeps its workspace (`team` in its data), so that workspace's own emojis show as pictures in it and in its answers (`machine/sources/slack_emoji.py`).
 
+## Stickers
+
+`machine/stickers.py` has the robot's eleven stickers and which emoji gets which back. A message that is only such an emoji, in Chat or in Telegram, and a sticker from the owner in Telegram, gets one
+back without words and without a model turn (`machine/app/sticker_back.py`). Not while something waits for the owner: a question in the last answer, a to-do the chat is about that asks
+something or has a draft ready, **Ask for changes**, and for a thumbs up in Telegram also a new to-do or request there. Not with the voice on, in a to-do's chat or in Slack either. Then, and for an
+emoji without a match, it goes to the model. An emoji they typed is their answer there, under the rules of any typed word; a sticker gets only the tools that look something up (`owner_turn.answer`, `nod`) and is never a yes. When Telegram doesn't take the sticker, the answer comes in words.
+
+With `chat_sticker_pick` on, the + of Chat's message box has **Stickers** too (`dashboard/main-chat-stickers.js`): one tap sends one (`main_chat_say` with its name), never in a to-do's chat or during a talk. Without a
+connection it waits on the page and goes once there is one. It has the rules of a sticker from Telegram: one back, or to the model with only the tools that look something up. Sent together with words, it isn't in the message the model gets.
+
+Which comes back is a fixed table (`BACK`): a heart for a sad one, an idea for a thinking one, a thumbs up for an idea or a working one, else the same.
+
+A line keeps the sticker's name (`sticker` in its data) and its emoji as text, never a picture. The owner's own sticker from another pack shows as its emoji, large. A bot of the
+owner's own gets each picture once per start of the app and then its `file_id`, which only that bot can use; the bot that is everybody's has them in our cloud and gets the name.
+
 ## Talking in it
 
 The menu's Talk is the voice of this chat (`machine/app/main_chat_voice.py`, [Talk live](talk-live.md)): the same thread, on the newer voice or the older one, whichever the

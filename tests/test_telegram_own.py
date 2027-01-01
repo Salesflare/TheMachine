@@ -34,7 +34,7 @@ class Own(unittest.TestCase):
 
             def do_POST(self):
                 _, token, method = self.path.split('/')
-                params = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                params = self.params(self.rfile.read(int(self.headers['Content-Length'])))
                 if token != 'bot' + OURS:
                     return self.reply(401, json.dumps({'description': 'Unauthorized'}).encode())
                 if method == 'getUpdates':
@@ -47,8 +47,15 @@ class Own(unittest.TestCase):
                 case.calls.append((method, params))
                 code, body = case.answers[method].pop(0) if case.answers.get(method) else (200, {'result': {
                     'getMe': {'id': 67890, 'username': 'larkspur_todo_bot', 'first_name': 'Larkspur To-dos'}, 'getWebhookInfo': {'url': ''},
-                    'getFile': {'file_path': 'voice/1.oga'}}.get(method, {'message_id': 40 + len(case.calls)})})
+                    'getFile': {'file_path': 'voice/1.oga'}, 'sendSticker': {'message_id': 40 + len(case.calls), 'sticker': {'file_id': 'its-id'}}}.get(method, {'message_id': 40 + len(case.calls)})})
                 self.reply(code, json.dumps(body).encode())
+
+            def params(self, body):
+                """JSON, or the fields of a form with a file."""
+                if 'multipart' not in self.headers['Content-Type']:
+                    return json.loads(body)
+                parts = [p.partition(b'\r\n\r\n') for p in body.split(b'--' + self.headers['Content-Type'].partition('boundary=')[2].encode())[1:-1]]
+                return {head.split(b'name="')[1].split(b'"')[0].decode(): value[:-2] if b'filename=' in head else value[:-2].decode() for head, _, value in parts}
 
             def reply(self, code, data):
                 self.send_response(code)

@@ -10,7 +10,7 @@ import re
 import threading
 
 import i18n
-from machine import ai_access, chat_files, feature_flags, owner_tools, talk_live, todo_states, turn_steps
+from machine import ai_access, chat_files, feature_flags, owner_tools, stickers, talk_live, todo_states, turn_steps
 from machine.app import owner_turn, sent_files
 from machine.bot import jobs, run
 from machine.cards import said_day
@@ -80,7 +80,7 @@ class MainChatApp:
         out = {'lines': [{'id': r['id'], 'ident': r['ident'], 'at': r['at'], 'who': r['who'], 'via': r['via'], 'text': r['text'],
                           **({'todo': r['suggestion_id']} if r['suggestion_id'] else {}), **({'cards': r['data']['cards']} if r['data'].get('cards') else {}),
                           **({'files': r['data']['files']} if r['data'].get('files') else {}),
-                          **({'record': r['data']['record']} if r['data'].get('record') else {}), **({'emoji': emoji[r['id']]} if emoji.get(r['id']) else {}),
+                          **({'record': r['data']['record']} if r['data'].get('record') else {}), **({'sticker': stickers.shown(r['data']['sticker']) or {}} if r['data'].get('sticker') else {}), **({'emoji': emoji[r['id']]} if emoji.get(r['id']) else {}),
                           **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') or r['data'].get('back') else {})} for r in rows],
                'older': older, 'todos': todos, 'thinking': (self.__dict__.get('_main_chat_step') or True) if busy else voice or False, 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
         mark = hashlib.sha256(json.dumps(out, sort_keys=True).encode()).hexdigest()[:16]
@@ -100,6 +100,10 @@ class MainChatApp:
         ident, text, files = str(args.get('id') or ''), str(args.get('text') or '').strip(), args.get('files') or []
         if not IDENT.fullmatch(ident):
             raise ValueError('id is the page\'s own id for this message')
+        if sticker := args.get('sticker'):
+            if sticker not in stickers.STICKERS or not feature_flags.on(self.config, stickers.PICK):
+                raise ValueError('sticker is the name of one of the robot\'s')
+            text, files = stickers.emoji(sticker), []
         if len(text) > TEXT_MAX:
             raise OwnerError(i18n.t('That is too long for one message: 20,000 characters at most. Add it as a file instead.'))
         if not text and not files:
@@ -108,7 +112,7 @@ class MainChatApp:
             db.execute('BEGIN IMMEDIATE')
             kept = db.execute('SELECT 1 FROM main_chat WHERE ident=?', (ident,)).fetchone()
             found = [] if kept else chat_files.waiting(db, self.config, 'new:' + str(args.get('draft') or ''), files)
-            lines.add(db, ident, 'owner', text, state='waits', data={'files': [name for _, name, _ in found], 'draft': str(args.get('draft')), 'ids': [i for i, _, _ in found]} if found else None)
+            lines.add(db, ident, 'owner', text, state='waits', data={'files': [name for _, name, _ in found], 'draft': str(args.get('draft')), 'ids': [i for i, _, _ in found]} if found else {'sticker': sticker} if sticker else None)
         self.main_chat_wake()
         return {'ok': True}
 
@@ -218,7 +222,10 @@ def finish(app, rows, words, *, sid=None, state=None, data=None):
 
 def turn(app, rows):
     """Answers these messages, or does what they ask. Returns why it couldn't, in words, or None."""
-    text = '\n'.join(r['text'] for r in rows if r['text'])
+    stuck = sticker_back.picked(rows)  # beside words a sticker isn't in the message: it would read as their word
+    text = '\n'.join(r['text'] for r in rows if r['text'] and (stuck or not r['data'].get('sticker')))
+    if sticker_back.in_chat(app, rows, text):
+        return None
     if not any(r['data'].get('ids') for r in rows) and (quick := run.quick(text, help_text())):
         return finish(app, rows, quick)
     files, read = [], []
@@ -230,15 +237,15 @@ def turn(app, rows):
         if said:
             with app.store.connect() as db:
                 lines.change(db, r['id'], data={'read': said})
-    found = respond(app, rows, text, files, read)
+    found = respond(app, rows, text, files, read, nod=stuck)
     if found.get('problem'):
         return found['problem']
     finish(app, rows, **found)
 
 
-def respond(app, rows, text, files, read, *, surface='chat', about=None, own=None, here=(), did=None):
+def respond(app, rows, text, files, read, *, surface='chat', about=None, own=None, here=(), did=None, nod=False):
     """What these messages come to: finish's words and more, or {'problem': why not, in words}. read: what others wrote that came along.
-    about: the to-do whose message they reply to, where a place knows that (Telegram). own, here, did: that place's own tools, lines for the model, and what the tools did."""
+    about: the to-do whose message they reply to, where a place knows that (Telegram). own, here, did: that place's own tools, lines for the model, and what the tools did. nod: owner_turn.answer's."""
     last = rows[-1]
     with LOCK:
         settle(app)  # what a to-do came back with goes before this
@@ -266,7 +273,7 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
             return {'error': str(error)}
     try:
         found = owner_turn.answer(app, surface, text, card=card, waits=waits, before=[told(t) for t in before], given=read, files=earlier + read, keys=NOTE_KEY, lines=[NOTE_LINE],
-                                  about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look), UNDO['name']: (UNDO, undo), **(own or {})}, did=did)
+                                  about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look), UNDO['name']: (UNDO, undo), **(own or {})}, did=did, nod=nod)
     finally:
         changed = events(app, last, did)
     note = short(found.get('note'))
@@ -291,11 +298,11 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     return {'words': found.get('answer') or help_text(), 'sid': cards[0] if len(cards) == 1 else None, 'data': data or None}
 
 
-def elsewhere(app, via, ident, text, *, files=(), read=(), fleet=None, team=None):
-    """What the owner wrote in another place that has this chat (their Telegram bot, the private chat in Slack), as its line here. fleet: the one it came through; team: the Slack workspace. After a restart the one that is there."""
+def elsewhere(app, via, ident, text, *, files=(), read=(), fleet=None, team=None, sticker=None):
+    """What the owner wrote in another place that has this chat (their Telegram bot, the private chat in Slack), as its line here. fleet: the one it came through; team: the Slack workspace; sticker: sticker_back.theirs. After a restart the one that is there."""
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        lines.add(db, ident, 'owner', text, via=via, data={k: v for k, v in (('files', list(files)), ('read', list(read)), ('fleet', fleet), ('team', team)) if v} or None)
+        lines.add(db, ident, 'owner', text, via=via, data={k: v for k, v in (('files', list(files)), ('read', list(read)), ('fleet', fleet), ('team', team), ('sticker', sticker)) if v} or None)
         return lines.by_ident(db, ident)
 
 
@@ -447,4 +454,4 @@ def in_todo(db, sid):
     return [(at, i18n.t('{}, as you asked in Chat', note)) for at, note in lines.changed(db, sid)]
 
 
-from machine.app import main_chat_voice  # noqa: E402 - it builds on what is above
+from machine.app import main_chat_voice, sticker_back  # noqa: E402 - they build on what is above

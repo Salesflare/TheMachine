@@ -21,6 +21,7 @@
 .mc-done{font-size:var(--chat-meta);color:var(--chat-quiet)}
 .mc-files{margin:4px 0 0;font-size:var(--chat-meta);color:var(--chat-quiet)}
 .mc-via>span{font-weight:400}
+.mc-sticker{display:block;width:120px;height:120px;object-fit:contain}.mc-emoji{font-size:4rem;line-height:1.15}
 .mc-undo{padding:0;min-height:0;border:0;background:none;color:var(--c-accent);font:inherit;font-weight:600;cursor:pointer}.mc-undo:hover{text-decoration:underline;text-underline-offset:3px}
 /* A line's time and Delete: on hover, on a tap or with the keyboard; they take no room */
 .mc-told{position:absolute;top:100%;left:0;z-index:1;display:flex;gap:8px;white-space:nowrap;font-size:var(--chat-meta);line-height:22px;color:var(--chat-quiet);opacity:0;pointer-events:none}

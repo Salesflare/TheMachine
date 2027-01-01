@@ -13,7 +13,7 @@ import threading
 from machine import ai_access
 import i18n
 from machine import chat_files, owner_tools, todo_states
-from machine.app import main_chat, owner_turn, sent_files
+from machine.app import main_chat, owner_turn, sent_files, sticker_back
 from machine.bot import run
 from machine.config import LOG
 from machine.dashboard_link import dashboard_link
@@ -73,7 +73,7 @@ def resume(app, hear=None):
         if message and hear and not asked['text'] and (message.get('voice') or message.get('audio')):
             hear(message, key)
         else:
-            put(app, {'key': key, 'message': message} if message else {'key': key, 'asked': asked})
+            put(app, {'key': key, 'message': {**message, 'again': True}} if message else {'key': key, 'asked': asked})
 
 
 def tell_owed(app):
@@ -101,7 +101,7 @@ def answer_all(app, waiting):
             for item in messages:
                 if 'asked' in item:
                     asked = item['asked']
-                    attempt(app, item['key'], asked['text'], asked['given'], asked.get('files') or [], asked.get('reply'))
+                    attempt(app, item['key'], asked['text'], asked['given'], asked.get('files') or [], asked.get('reply'), asked.get('nod', False))
                 elif 'message' not in item:
                     tell(app, item['key'])
             if new := [m for m in messages if 'message' in m]:
@@ -133,7 +133,10 @@ def together(app, messages):
     own, keys = [], []
     with app.store.connect() as db:
         messages = {item['key']: item['message'] for item in messages if telegram_said.waits(db, item['key'])}
+    alone = all(map(sticker_back.alone, messages.values()))
     for key, m in messages.items():
+        if alone and sticker_back.in_telegram(app, key, m, lambda key=key, m=m: in_chat(app, key, m['text'], sticker=sticker_back.theirs(m))):
+            continue
         words = str(m.get('text') or m.get('caption') or '').strip()
         if words == '/new':
             with app.store.connect() as db:
@@ -151,13 +154,16 @@ def together(app, messages):
             keys.append(key)
     if not own:
         return
+    stuck = all(m.get('sticker') for m, _ in own)
+    if not stuck:  # a sticker sent together with words is left out: in the message it would read as their word. The turn is that of the last words
+        own, keys = [(m, words) for m, words in own if not m.get('sticker')], sorted(keys, key=lambda k: not messages[k].get('sticker'))
     text = '\n'.join(words for m, words in own if words and not m.get('forward_origin'))
     files = [m for m, _ in own if m.get('photo') or m.get('document')]
     given = [words for m, words in own if words and m.get('forward_origin')]
     if not files and not given and (quick := run.quick(text, help_text())):
         main_chat.came_to(app, in_chat(app, keys[-1], text), quick)
         return only_say(app, keys[-1], quick, keys[:-1])
-    asked = {'text': text, 'given': given, 'files': files, 'reply': own[-1][0].get('reply_to_message')}
+    asked = {'text': text, 'given': given, 'files': files, 'reply': own[-1][0].get('reply_to_message'), **({'nod': True} if stuck else {})}
     with app.store.connect() as db:
         telegram_said.asks(db, keys[-1], json.dumps(asked), keys[:-1])
     if given and not files and not text:  # forwarded without a word: something to go on from
@@ -165,7 +171,7 @@ def together(app, messages):
         main_chat.came_to(app, in_chat(app, keys[-1], '', read=given), got)
         finish(app, keys[-1], got)
         return tell(app, keys[-1])
-    attempt(app, keys[-1], text, given, files, asked['reply'])
+    attempt(app, keys[-1], text, given, files, asked['reply'], stuck)
 
 
 def help_text():
@@ -184,19 +190,19 @@ def only_say(app, key, words, others=()):
     tell(app, key)
 
 
-def attempt(app, key, text, given, files, reply):
-    """One turn, start to end. Whatever goes wrong is said in one line."""
+def attempt(app, key, text, given, files, reply, nod=False):
+    """One turn, start to end. Whatever goes wrong is said in one line. nod: stickers only (owner_turn.answer)."""
     problem, line = None, in_chat(app, key, text, files=[named(m) for m in files], read=given)
     with typing(app):
         try:
             found = [read(app, m, text) for m in files]
-            asked = {'text': text, 'given': given, 'files': files, 'reply': reply, 'read': [words for _, _, words in found if words]}
+            asked = {'text': text, 'given': given, 'files': files, 'reply': reply, 'read': [words for _, _, words in found if words], **({'nod': True} if nod else {})}
             given = [*given, *asked['read']]
             with app.store.connect() as db:
                 if not telegram_said.waits(db, key):
                     return
                 telegram_said.asks(db, key, json.dumps(asked))
-            problem = (joined if line else turn)(app, key, text, given, [(name, data) for name, data, _ in found], reply)
+            problem = (joined if line else turn)(app, key, text, given, [(name, data) for name, data, _ in found], reply, nod)
         except OwnerError as error:
             problem = str(error)
         except (Exception, SystemExit) as error:  # noqa: BLE001 - the owner is waiting: never silence
@@ -219,13 +225,13 @@ def in_chat(app, key, text, **along):
     return main_chat.elsewhere(app, 'telegram', line_of(key), text, **along) if main_chat.on(app.config) else None
 
 
-def joined(app, key, text, given, files, reply):
+def joined(app, key, text, given, files, reply, nod):
     """turn(), in the one conversation the app shows too. Its words go to both; what it changed is a line of its own there."""
     line = in_chat(app, key, text)
     with app.store.connect() as db:
         chat_lines.change(db, line['id'], data={'read': given})
         card = card_of(db, (), reply)
-    found = main_chat.respond(app, [line], text, attached(files, given), given, surface='telegram', about=card and card['id'])
+    found = main_chat.respond(app, [line], text, attached(files, given), given, surface='telegram', about=card and card['id'], nod=nod)
     if found.get('problem'):
         return found['problem']
     words = found['words'] or owner_turn.under_way(False)
@@ -233,14 +239,14 @@ def joined(app, key, text, given, files, reply):
     finish(app, key, words, found.get('sid'))
 
 
-def turn(app, key, text, given, files, reply):
+def turn(app, key, text, given, files, reply, nod):
     """Answers or does it. Returns why it couldn't, in words, or None."""
     with app.store.connect() as db:
         before = telegram_said.before(db, key)
         card = card_of(db, before or [('', '', telegram_said.last_todo(db, key))], reply)
         waits = run.asked(db, card['id']) if card else []
     told_files = [words for asked, _, _ in before for words in json.loads(asked).get('read') or ()] + given
-    found = owner_turn.answer(app, 'telegram', text, card=card, waits=waits, before=[told(*t) for t in before], given=given, files=told_files)
+    found = owner_turn.answer(app, 'telegram', text, card=card, waits=waits, before=[told(*t) for t in before], given=given, files=told_files, nod=nod)
     if found.get('problem'):
         return found['problem']
     if 'work' in found:
