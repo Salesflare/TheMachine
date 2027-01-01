@@ -1,5 +1,5 @@
-"""One look with tools for a finding: a run of our own engine (kind `finding`) that reads the owner's messages and calendar, and pages on the web, and
-hands over one answer. It can change nothing: no sending, no saving, no sign-in, no browser, no commands, no files.
+"""One look with tools for a finding: a run of our own engine (kind `finding`) that reads the owner's messages and calendar and
+hands over one answer. It can change nothing and reaches nobody: no web, as what it reads is private, no sending, no saving, no sign-in, no browser, no commands, no files.
 
 Whoever asks fixes the area: the run's lookups get that area's connections whatever it asks for (machine/engine/tools/signals.py), and every
 message is checked against it once more (App.for_a_finding). The notes memory has no area, so it isn't there.

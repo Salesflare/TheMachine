@@ -152,6 +152,37 @@ class Kept(Base):
             self.assertEqual(set(json.loads(self.rows(db, 'SELECT event_ids FROM suggestions')[0][0])), {one, two})
             self.assertEqual(self.rows(db, 'SELECT state,reason,text FROM findings'), [('dropped', 'has_todo', None)])
 
+    def test_work_and_personal_never_share_a_to_do_or_its_words(self):
+        accounts = [{'id': 'work', 'boundary': 'work:Acme', 'service': 'gmail'}, {'id': 'home', 'boundary': 'personal', 'service': 'gmail'}]
+        self.store.accounts = accounts
+        for n, (mine, other) in enumerate((('work', 'personal'), ('personal', 'work'))):
+            with self.store.connect() as db:
+                one, two, three = (self.mail(db, 10 * n + k, f'area{n}{k // 3}') for k in (1, 2, 3))  # one and two are in one conversation
+            there = self.store.suggest(f'review:{n}', f'A {other} matter', 'She asked.', [one], **({'personal': True} if other == 'personal' else {'company': 'work:Acme'}))['id']
+            with self.subTest(finding=mine), self.store.connect() as db:
+                self.assertEqual([k['id'] for k in findings.known(db, mine, [two])], [])  # nothing of it for the judge to read
+                self.assertEqual([(k['id'], k['area']) for k in findings.known(db, None, [two])], [(there, other)])
+                db.execute('UPDATE events SET side=? WHERE id IN (?,?)', (mine, two, three))
+                joins, own = (findings.add(db, 'look_further', 'asked', mine, self.TEXT, [e], 2, True) for e in (two, three))
+                for fid in (joins, own):
+                    findings.looked(db, fid, True, 2, True)
+            self.assertIsNone(findings.show(self.app, joins, f'k{n}'))
+            made = findings.show(self.app, own, f'own{n}')
+            with self.store.connect() as db:
+                self.assertEqual(json.loads(db.execute('SELECT event_ids FROM suggestions WHERE id=?', (there,)).fetchone()[0]), [one])
+                self.assertEqual(tuple(db.execute('SELECT state,reason FROM findings WHERE id=?', (joins,)).fetchone()), ('dropped', 'has_todo'))
+                self.assertEqual(db.execute('SELECT area FROM suggestions WHERE id=?', (made,)).fetchone()[0], {'work': 'work:Acme', 'personal': 'personal'}[mine])
+            self.time = f'2026-12-0{n + 2}T10:00:00+00:00'
+
+    def test_four_changes_wait_for_the_owner_at_most(self):
+        todos = []
+        for n in range(6):
+            self.time = f'2026-12-{n // 2 + 1:02}T09:00:00+00:00'
+            todos.append(self.shown(n, maker='consequences', vein='changed', matter=f'change {n}'))
+        self.assertEqual([bool(t) for t in todos], [True] * 4 + [False] * 2)
+        self.say(todos[0], 'accept')
+        self.assertTrue(self.shown(7, maker='consequences', vein='changed', matter='change 7'))
+
     def test_what_follows_from_a_change_hangs_on_the_to_do_that_was_there_and_counts_nowhere(self):
         with self.store.connect() as db:
             one = self.mail(db, 1)
@@ -310,6 +341,18 @@ class Kept(Base):
             self.assertEqual(findings.left(db, included), 2.0)
         with mock.patch('machine.admin.cost.free', return_value=True), self.store.connect() as db:
             self.assertEqual((findings.spend(db, {}, 10**9, 10**9, 'x/y'), findings.left(db, {})), (0, float('inf')))
+
+    def test_two_at_once_never_share_the_last_of_the_purse(self):
+        included, model = {'openclaw_config': '/nowhere'}, 'machine/gpt-6-terra'
+        with mock.patch('models.included', return_value=True), self.store.connect() as db:
+            held = findings.reserve(db, included, 1_000_000, 50_000, model)
+            self.assertEqual(held, 1.25)
+            self.assertIsNone(findings.reserve(db, included, 1_000_000, 50_000, model))
+            self.assertEqual(findings.left(db, included), 0.75)  # a refused one takes nothing
+            findings.spend(db, included, 500_000, 0, model, held=held)
+            self.assertAlmostEqual(findings.left(db, included), 1.5)
+        with mock.patch('machine.admin.cost.free', return_value=True), self.store.connect() as db:
+            self.assertEqual(findings.reserve(db, {}, 10**9, 10**9, 'x/y'), 0)
 
     def test_a_part_keeps_its_id_and_state_when_a_new_look_moves_it(self):
         with self.store.connect() as db:
