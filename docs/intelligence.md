@@ -864,13 +864,16 @@ that rested on it, and the words of a shown one. What was learned about a kind o
 
 Between a finding and a to-do stands one check (`machine/routines/finding_gate.py`). Code goes first: a reason that is quoted
 word for word (somebody promised, asked, the owner meant to, or something changed; never silence alone), nothing that is over,
-one area. Then the model reads it with everything the same people and the owner said since, on any channel, and a second time
-without knowing the first answer. Unsure is a no. What is on a to-do already gets the new messages there, never a second to-do.
+one area. Then the model reads it with everything the same people and the owner said since, on any channel, and writes the to-do.
+A second time it gets the exact words that would be shown and decides on those. Unsure is a no, and words changed after that are
+judged again. What is on a to-do already gets the new messages there, never a second to-do. Work and Personal never mix: a
+finding only meets to-dos of its own area, and a new one is made in it.
 Not needed rests a matter until something newer comes in, a second one for good, and three in a row rest that kind for 90 days.
 
 At most three wait for the owner at a time: three on the first day, then one a day and four a week, and with `findings` on
-Connect the dots, What changed? and Discoveries share those four. They arrive without a notification. The model's turns come
-out of one purse a month: $2 of Included AI, $1.50 on a key paid per use; on a plan they wait as other background work does.
+Connect the dots, What changed? and Discoveries share those four. They arrive without a notification. What follows from a
+change has its own count: two a day, and none while four wait. The model's turns come out of one purse a month, where each is
+taken from before it starts and settled after: $2 of Included AI, $1.50 on a key paid per use; on a plan they wait as other background work does.
 
 ### Goals
 
