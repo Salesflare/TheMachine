@@ -80,6 +80,58 @@ class InSlack(Case):
         self.assertIn('Added Friday, as you asked in Chat', own)
         self.assertNotIn('my mother', own)
 
+    def private_work(self, ident='c1', text='Plan lunch with Kim, just tell me', asks='Which day?'):
+        """Work asked for in a channel, whose question went to the person alone."""
+        self.app.ask_model = lambda _config, _prompt: json.dumps({'is': 'work', 'private': True})
+        self.send(ident, 'mention', text, conversation='channel-' + ident)
+        sid = self.row(ident)['suggestion_id']
+        self.ran(sid, 'blocked', questions=[{'question': asks}])
+        self.tick()
+        self.assertTrue(self.cloud.last(ident)['asks'])
+        self.app.ask_model = self.model
+        return sid
+
+    def owners(self, sid):
+        return self.rows("SELECT choice,feedback FROM decisions WHERE suggestion_id=? AND actor='owner' ORDER BY rowid", sid)
+
+    def test_an_answer_reaches_private_work_from_a_channel_and_it_stays_private(self):
+        thread = {'quoted': [{'name': 'The Machine', 'text': 'Which day?', 'bot': True}]}
+        for n, more in enumerate((thread, {})):  # in the question's thread, and as a plain message
+            with self.subTest(more=more):
+                sid = self.private_work(f'c{n}')
+                self.replies = [{'is': 'more'}]
+                self.send(f'j{n}', text='Friday', conversation=f'channel-c{n}', **more)
+                self.assertIn('It waits for their answer to: ', self.asked[-1])
+                self.assertEqual(self.owners(sid), [('accept', ''), ('other', 'Friday')])
+                self.ran(sid, 'done', 'Lunch is on Friday.')
+                self.tick(2)
+                self.assertEqual(sum('Lunch is on Friday.' in r['text'] for r in self.cloud.replies if r['job'] == f'j{n}'), 1)
+                self.assertEqual(self.row(f'j{n}')['state'], 'done')
+                self.app.ask_model = lambda _config, _prompt: json.dumps({'is': 'more'})
+                self.send(f'f{n}', 'followup', 'And book a table', conversation=f'channel-c{n}')  # written in the channel, saying nothing of where
+                self.ran(sid, 'done', 'A table is booked.')
+                self.tick()
+                self.assertEqual(self.cloud.last(f'f{n}').get('to'), 'dm')
+                self.app.ask_model = self.model
+
+    def test_no_guess_when_two_wait_or_the_chat_went_on(self):
+        lunch = self.private_work()
+        with self.store.connect() as db:
+            db.execute('UPDATE bot_jobs SET said_at=?', (jobs.in_seconds(-60),))  # asked a minute ago
+        self.replies = [{'is': 'question', 'answer': 'Two things.'}]  # another question doesn't take the place of the answer
+        self.send('q1', text='What is on my list?', conversation='channel-c1')
+        self.replies = [{'is': 'work'}]
+        self.send('w1', text='Draft a reply to Kim', conversation='dm')
+        self.replies = [{'is': 'question', 'answer': 'For which one?'}]
+        self.send('j1', text='Friday', conversation='dm')
+        self.assertIn('Plan lunch with Kim', self.asked[-1].split('They wait: ')[1])
+        self.assertNotIn('It waits for their answer to: ', self.asked[-1])
+        room = self.private_work('c2', 'Book a room, just tell me')
+        self.replies = [{'is': 'question', 'answer': 'For which one?'}]
+        self.send('j2', text='Friday', conversation='dm')
+        self.assertIn('Book a room', self.asked[-1].split('They wait: ')[1])
+        self.assertEqual((self.owners(lunch), self.owners(room)), ([('accept', '')],) * 2)
+
     def test_a_yes_there_needs_the_draft_shown_there(self):
         sid = self.work()
         self.ran(sid, 'done', 'Here is a reply.')

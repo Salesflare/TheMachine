@@ -224,6 +224,18 @@ def open_card(db, entry):
     return {**dict(row), 'alone': now['alone']} if row and row['status'] not in todo_states.CLOSED else None
 
 
+def asking(db, entry):
+    """The open to-dos whose question went to this person in private and that still wait for the answer, newest first: as open_card gives them, with
+    the question and when it was told."""
+    out = []
+    for job in jobs.told_privately(db, entry['fleet']):
+        row = db.execute('SELECT id,title,status FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
+        waits = asked(db, job['suggestion_id'])
+        if waits and row and row['status'] not in todo_states.CLOSED_OR_SNOOZED:
+            out.append({**dict(row), 'alone': int(bool(job['body'].get('alone'))), 'asks': ' | '.join(q['question'] for q in waits), 'at': job['said_at']})
+    return out
+
+
 def asked(db, suggestion_id):
     """What the to-do waits to hear from the owner, as it asked it: [] when it waits on nothing."""
     row = db.execute("SELECT questions FROM preparations WHERE suggestion_id=? AND status='blocked'", (suggestion_id,)).fetchone()
