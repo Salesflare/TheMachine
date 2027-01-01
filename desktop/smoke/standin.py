@@ -149,6 +149,7 @@ class Machine(http.server.ThreadingHTTPServer):
         self.account = self.machine = None  # its account's address; whose account this is
         self.window, self.away = False, None  # the dashboard is the app's window's; where a signed-out one is sent
         self.desks, self.notices, self.meeting = [], [], None  # what the robot says of itself with each look; what waits for it to say
+        self.hands = []  # with each look: whether it has a robot that raises its hand, and whether somebody is there
         self.paired, self.says = [], []  # which robot opened it in the browser; what a look said besides
         self.browser = 0  # a browser that may be on the robot's computer has notifications on (its number of them)
         self.named, self.odd = [], None  # the to-dos whose words it asked; the status that answers it instead
@@ -232,6 +233,7 @@ class Page(http.server.BaseHTTPRequestHandler):
             if 'desk' in q:
                 m.desks.append((q['desk'], q.get('up')))
                 m.says.append((q.get('on'), q.get('none')))
+                m.hands.append((q.get('hand'), q.get('there')))
                 if q.get('up') == '1':
                     m.notices = [n for n in m.notices if n['key'] not in q.get('got', '').split(',')]
                     waits = m.notices
@@ -244,6 +246,9 @@ class Page(http.server.BaseHTTPRequestHandler):
             own = m.status.get(q['tag'], {}).get('status', 'pending' if q['tag'] == 'aa01' else 'prepared')
             first = {'pending': ['prepare'], 'accepted': []}.get(own, ['draft'])
             named = dict(TODOS).get(q['tag'])
+            if q.get('kind') == 'hand':
+                return self.answer({'title': named, 'body': 'Ravi has the old one. The kitchen moved to the other side, so this one is new.', 'hand': True, 'actions': ['open', 'snooze2h'],
+                                    'labels': {'open': 'Show me', 'snooze2h': 'Later'}, 'events': {'snooze2h': 'Snoozed it'}})
             return self.answer({'title': named, 'body': 'Made up, for the stand-in.', 'actions': [*first, 'snooze2h', 'done', 'send'],
                                 'labels': {'open': 'Open', 'prepare': 'Do it', 'draft': 'See draft', 'snooze2h': 'Snooze', 'done': 'Mark done', 'send': 'Send'},
                                 'events': {'prepare': 'Preparing it', 'snooze2h': 'Snoozed it', 'done': 'Marked it done', 'send': 'Sent'}})

@@ -57,7 +57,7 @@
   // What is known at once, then what the Machine says now
   async function load() {
     const s = await show();
-    if (s.wanted && connected && !notice) openTodo({id: s.wanted});
+    if (s.wanted && connected && !notice) openTodo({id: s.wanted, hand: s.hand});
     else if (s.menu) menu(true); else focus();
     if (!machine) return;
     const before = connected;
@@ -614,7 +614,7 @@
     if (!card) return;
     clearTimeout(over);
     const id = card.id;
-    if (state === 'done' || state === 'snoozed') over = setTimeout(cardBack, 8000);
+    if (!card.hand && (state === 'done' || state === 'snoozed')) over = setTimeout(cardBack, 8000);
     if (['back', 'gone', 'offline'].includes(state)) cardBack();
     if (state === 'failed' || state === 'signed-out') { cardBack(); native.openDashboard(id).catch(fail); }
   }

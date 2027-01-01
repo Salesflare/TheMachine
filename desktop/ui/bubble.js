@@ -54,6 +54,7 @@
     waits = s.waits;
     $('panel').hidden = false;
     $('panel').classList.toggle('below', s.below);
+    $('panel').classList.toggle('hand', !!say.hand);
     $('tail').style.left = s.tail + 'px';
     $('said').className = '';
     $('open').hidden = $('close').hidden = false;

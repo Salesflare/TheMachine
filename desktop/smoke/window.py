@@ -608,6 +608,39 @@ def _():
     return f'{stayed:.1f} s'
 
 
+@step('it raises its hand, until someone has seen it')
+def _():
+    if app.box():
+        press(app, '#close')
+    need(until(app.robot, 8) and until(lambda: not app.bubble(), 20), 'the robot is there')
+    up = lambda: page('robot', 'document.querySelector("#robot").classList.contains("hand")')
+    offers = lambda: (on.move(60, 500), setattr(machine, 'notices', [{'key': f'{time.time_ns():x}', 'id': 'aa02', 'kind': 'hand', 'snooze': []}]), until(app.bubble, 45, 0.05))[2]
+    need(offers(), f'its bubble {machine.hands[-2:]}')
+    need(machine.hands[-1][0] == '1', machine.hands[-2:])
+    need(until(up, 5) and until(lambda: says('#buttons', 'bubble').split() == ['Show', 'me', 'Later']), says('#panel', 'bubble'))
+    time.sleep(1)
+    png('raises-its-hand')
+    asked = len(machine.hands)
+    need(until(lambda: len(machine.hands) > asked, 45), 'another look')
+    need(machine.notices and app.bubble(), 'nobody touched the mouse or the keys: the Machine still has it')
+    on.move(64, 504)
+    need(until(lambda: not machine.notices, 8), 'seen: it is got')
+    need(machine.hands[-1] == ('1', '1') or until(lambda: machine.hands[-1] == ('1', '1'), 45), f'somebody is there {machine.hands[-3:]}')
+    need(app.bubble() or offers(), 'it is there')
+    press(app, '#buttons .first', 'bubble')
+    need(until(app.card, 15), 'in the box')
+    need(until(lambda: told('h1', 'card') == 'To-do aa02', 10) and page('card', 'location.hash') == '#card=aa02&hand', page('card', 'location.hash'))
+    need(until(lambda: not up(), 5) and not app.bubble(), 'its hand is down')
+    press(app, '#card-close')
+    need(until(lambda: not app.box(), 5), 'the box closes')
+    machine.notices = []
+    # Nobody saw it, and the Machine gave it to the browser and the phone
+    time.sleep(3)
+    need(offers(), 'another')
+    machine.notices = []
+    need(until(lambda: not app.bubble(), 45) and not up(), 'its hand goes down')
+
+
 @step('closing quits, when the person wants that')
 def _():
     back_to_it()
@@ -701,6 +734,10 @@ def _():
     menu()
     press(app, '#menu-screenshot')
     need(until(app.window, 8) and until(lambda: told().startswith('New to-do Screenshot.png'), 30), told())
+    # By a key the person binds
+    page('app', 'says("")')
+    app.again('--screenshot')
+    need(until(lambda: told().startswith('New to-do Screenshot.png'), 20), told())
 
 
 @step('a page that ends')

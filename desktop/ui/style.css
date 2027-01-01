@@ -22,6 +22,9 @@ button,input,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:no-preference){#face{transition:transform .15s}#robot:hover #face{transform:translateY(-2px)}}
 #robot.over #face{transform:scale(1.08)}
 .robot #robot.over{box-shadow:inset 0 0 0 2px var(--accent)}
+/* He raises his hand: up once, then still */
+@media (prefers-reduced-motion:no-preference){#robot.hand #face{animation:hand .5s ease-out}@keyframes hand{0%{transform:translateY(3px) rotate(-5deg)}45%{transform:translateY(-5px) rotate(4deg)}75%{transform:translateY(0) rotate(-1.5deg)}}}
+#robot.hand #dot{display:none}
 #face.carried,#face.carried+#dot{opacity:0}
 #dot{position:absolute;right:14px;top:10px;width:13px;height:13px;border-radius:50%;background:var(--dot);border:2px solid #fff}
 #rec{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:1px 7px 1px 5px;border-radius:9px;background:var(--surface);color:var(--text);font:600 11px/16px system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap}
@@ -79,6 +82,11 @@ svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke
 .bubble #buttons button{border-radius:8px;padding:4px 8px;font-size:13px;font-weight:500;color:var(--text-2);white-space:nowrap}
 .bubble #buttons button:hover,.bubble [aria-expanded=true],.bubble .choices .name:hover{background:var(--raised);color:var(--text)}
 .bubble #buttons button.first{color:var(--accent)}
+.bubble .hand #title{font-weight:600}
+.bubble .hand .sub{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;color:var(--text)}
+.bubble .hand #buttons{gap:6px;margin:8px 0 4px 4px}
+.bubble .hand #buttons button{padding:5px 12px}
+.bubble .hand #buttons button.first{background:var(--accent);color:var(--accent-ink)}
 .bubble #said.error{color:var(--error)}
 .bubble #said.error .sub{color:inherit}
 .bubble .choices{margin:2px 0 0}

@@ -70,6 +70,8 @@ Its box says when your Machine is restarting, or doesn't answer three tries in a
 
 Choose Screenshot to The Machine in the app's menu: its icon by the clock on Windows, or in the menu bar on a Mac. On every system it's in the robot's menu too (right-click the robot). Pick an area or a window, and New to-do opens with the picture in it. Press Escape and nothing is taken. Nothing is added until you add it.
 
+Or press Ctrl+Shift+9 (Command-Shift-9 on a Mac) in any program. Settings turns these keys off. On Linux with Wayland they start off: turn them on in Settings, and your desktop asks you first. If another program uses the same keys, they stay with that program.
+
 On a Mac, macOS asks once whether The Machine may record the screen. If you said no, allow it in System Settings, Privacy & Security, Screen & System Audio Recording. With the Mac App Store's app you pick a window or a screen, and macOS asks nothing. Windows asks nothing. On Linux your desktop may ask first, and some desktops can't take one: then the menu doesn't have it.
 
 ## Record a meeting

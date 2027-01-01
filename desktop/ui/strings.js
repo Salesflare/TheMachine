@@ -48,6 +48,7 @@ window.MachineText = {
   setBrowserHint: 'It’s quiet here until you say.',
   setBrowserYes: 'Yes, open it',
   setBrowserNo: 'No',
+  setShot: 'Keys for a screenshot to The Machine',
   setExit: 'Let my Machine browse through this computer',
   setExitHint: 'Sites like LinkedIn see its sign-ins come from here',
   exitOn: 'Your Machine is browsing through this computer',
@@ -148,6 +149,7 @@ window.MachineText = {
     file: 'That can’t be added. Try a file.',
     long: 'Cut to 2,000 characters.',
     shot: 'Couldn’t take a screenshot.',
+    shortcut: 'Your desktop didn’t give these keys. You can bind your own to the-machine-desktop --screenshot.',
     vault: 'That folder isn’t there.',
     login: {
       Mac: 'Couldn’t change that. Try System Settings, General, Login Items.',

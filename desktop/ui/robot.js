@@ -18,9 +18,17 @@
   }
   show(false, false);
   listen('dot', e => show(e.payload === true, hidden));
+  // His hand is up while he has something to tell (src/speak.rs)
+  let pose = 'machine';
+  function raise(on) {
+    pose = on ? 'hand' : 'machine';
+    face.src = `img/${pose}.png`;
+    robot.classList.toggle('hand', on);
+  }
+  listen('hand', e => raise(e.payload === true));
   listen('hidden', e => show(fresh, e.payload === true));
   listen('box', e => robot.setAttribute('aria-expanded', String(e.payload === true)));
-  invoke('robot_state').then(s => show(s.dot, s.hidden));
+  invoke('robot_state').then(s => { show(s.dot, s.hidden); raise(s.hand); });
 
   // The dashboard's list (list.js), from what the Machine answered
   let list = new window.ForYou(), of = null;
@@ -123,11 +131,11 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   function blink() {
     if (!still.matches && !document.hidden) {
-      face.src = 'img/machine-blink.png';
-      setTimeout(() => { face.src = 'img/machine.png'; }, 150);
+      face.src = `img/${pose}-blink.png`;
+      setTimeout(() => { face.src = `img/${pose}.png`; }, 150);
     }
     setTimeout(blink, 4000 + Math.random() * 5000);
   }
-  new Image().src = 'img/machine-blink.png';
+  for (const name of ['machine-blink', 'hand', 'hand-blink']) new Image().src = `img/${name}.png`;
   setTimeout(blink, 3000);
 })();

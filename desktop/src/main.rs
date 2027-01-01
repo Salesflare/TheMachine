@@ -57,6 +57,7 @@ mod record;
 mod saved;
 mod seen;
 mod settings;
+mod shortcut;
 mod signin;
 mod snip;
 mod speak;
@@ -148,6 +149,8 @@ pub struct Shared {
     browser: AtomicU64,
     /// The to-do the box opens on.
     pub wanted: Mutex<Option<String>>,
+    /// That to-do's hand was raised: the box opens on Chat about it (card.rs).
+    pub hand: Mutex<Option<String>>,
     given: Mutex<Option<Given>>,
     /// What was added in the box since it opened.
     pub added: Mutex<Vec<String>>,
@@ -314,8 +317,9 @@ fn ask_status(app: &AppHandle, shared: &Shared, machine: &Machine) -> Result<(Va
         let saved = shared.saved.lock().unwrap();
         (saved.desk.clone(), saved.none)
     };
-    let up = speak::up(app);
-    let mut status = match machine.status(since.as_deref(), &desk, up, &speak::got(shared), none) {
+    let (up, hand) = (speak::up(app), !shared.saved.lock().unwrap().no_robot);
+    let there = hand && speak::there(shared);
+    let mut status = match machine.status(since.as_deref(), &desk, up, &speak::got(shared), none, hand, there) {
         Ok(status) => status,
         Err(error) => {
             if error == "notowner" {
@@ -475,11 +479,12 @@ fn robot_notify(app: AppHandle, id: String, title: String, line: String, buttons
 struct RobotState {
     dot: bool,
     hidden: bool,
+    hand: bool,
 }
 
 #[tauri::command]
 fn robot_state(shared: State<Shared>) -> RobotState {
-    RobotState { dot: shared.dot.load(Ordering::Relaxed), hidden: shared.hidden.load(Ordering::Relaxed) }
+    RobotState { dot: shared.dot.load(Ordering::Relaxed), hidden: shared.hidden.load(Ordering::Relaxed), hand: speak::raised(&shared).is_some() }
 }
 
 #[tauri::command]
@@ -531,6 +536,16 @@ fn box_given(shared: State<Shared>) -> Option<Given> {
 #[tauri::command]
 fn robot_click(app: AppHandle) {
     trace!("robot click");
+    // Its hand is up: a press on it is its Show me
+    if let Some(todo) = speak::raised(&app.state::<Shared>()) {
+        tauri::async_runtime::spawn(async move {
+            match bubble_open(app.clone(), todo).await {
+                Ok(()) => later(&app, speak::done),
+                Err(_) => later(&app, show_or_toggle),
+            }
+        });
+        return;
+    }
     later(&app, show_or_toggle);
 }
 
@@ -673,6 +688,8 @@ struct BoxState {
     open: bool,
     speaks: speak::Speak,
     wanted: Option<String>,
+    /// It opens on Chat about that one: it stays when the to-do is done.
+    hand: bool,
     /// The Machine's browser is going out through this computer (exit.rs).
     exit: bool,
 }
@@ -683,6 +700,7 @@ fn box_state(shared: State<Shared>) -> BoxState {
     let waiting = shared.waiting.lock().unwrap().clone();
     let speaks = shared.saved.lock().unwrap().speak;
     let wanted = shared.wanted.lock().unwrap().clone();
+    let hand = wanted.is_some() && *shared.hand.lock().unwrap() == wanted;
     trace!("box state: machine {}, problem {problem:?}, {} to-dos", shared.machine().is_some(), waiting.todos.len());
     let machine = shared.machine().map(|m| m.url);
     BoxState {
@@ -699,6 +717,7 @@ fn box_state(shared: State<Shared>) -> BoxState {
         open: shared.open.load(Ordering::Relaxed),
         speaks,
         wanted,
+        hand,
         exit: exit::carrying(),
     }
 }
@@ -745,18 +764,23 @@ fn bubble_fit(app: AppHandle, height: f64) {
 #[tauri::command]
 fn bubble_hold(shared: State<Shared>) {
     speak::hold(&shared);
+    speak::seen(&shared);
 }
 
 /// It opens as a row of the box does.
 #[tauri::command]
 async fn bubble_open(app: AppHandle, todo: String) -> Result<(), String> {
     todo_id(&todo)?;
+    let hand = speak::raised(&app.state::<Shared>()).as_ref() == Some(&todo);
+    speak::seen(&app.state::<Shared>());
     if has_card(&app).await? {
-        *app.state::<Shared>().wanted.lock().unwrap() = Some(todo);
+        let shared = app.state::<Shared>();
+        *shared.hand.lock().unwrap() = hand.then(|| todo.clone());
+        *shared.wanted.lock().unwrap() = Some(todo);
         later(&app, open);
         return Ok(());
     }
-    open_path(&app, &format!("#card={todo}"))
+    open_path(&app, &format!("#card={todo}{}", if hand { "&hand" } else { "" }))
 }
 
 /// The call of the meeting it says, in the browser.
@@ -768,6 +792,7 @@ fn bubble_join(app: AppHandle, todo: String) -> Result<(), String> {
 
 #[tauri::command]
 fn bubble_done(app: AppHandle) {
+    speak::seen(&app.state::<Shared>());
     later(&app, speak::done);
 }
 
@@ -1395,7 +1420,7 @@ fn watch(app: AppHandle) {
     let _ = app;
 }
 
-/// Started again: --toggle (for a key the person binds), --quit, or just show the robot. Or a sign-in comes back. Its own
+/// Started again: --toggle or --screenshot (for a key the person binds), --quit, or just show the robot. Or a sign-in comes back. Its own
 /// link (link.rs) is as a start again, or opens a to-do's place in the dashboard; one of its scheme with anything more
 /// does nothing.
 fn started_again(app: &AppHandle, args: Vec<String>) {
@@ -1410,6 +1435,7 @@ fn started_again(app: &AppHandle, args: Vec<String>) {
     }
     later(app, move |app| match args.get(1).map(String::as_str) {
         Some("--toggle") => toggle(app),
+        Some("--screenshot") => chosen(app, "screenshot"),
         #[cfg(feature = "sandbox")]
         Some("--hang") => std::thread::sleep(Duration::from_secs(args.get(2).and_then(|s| s.parse().ok()).unwrap_or(60))), // for smoke/: --quit still has to work
         Some(link) if link.starts_with(signin::SCHEME) => {
@@ -1551,6 +1577,7 @@ fn main() {
                 added: Mutex::default(),
                 speaking: Mutex::default(),
                 wanted: Mutex::default(),
+                hand: Mutex::default(),
                 given: Mutex::default(),
                 tall: Mutex::new(90.0),
                 browser: AtomicU64::new(0),
@@ -1603,6 +1630,7 @@ fn main() {
             debug(app.handle());
             #[cfg(feature = "updates")]
             app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+            shortcut::ready(app.handle());
             hangs::watch(app.handle());
             #[cfg(target_os = "macos")]
             {
@@ -1631,8 +1659,12 @@ fn main() {
             imessage::start(app.handle());
             let here = app.handle().clone();
             std::thread::spawn(move || {
-                here.state::<Shared>().snip.store(snip::there(), Ordering::Relaxed);
+                let there = snip::there();
+                here.state::<Shared>().snip.store(there, Ordering::Relaxed);
                 later(&here, follow_tray);
+                if there {
+                    shortcut::start(&here);
+                }
             });
             front::watch(app.handle());
             updates::watch(app.handle());
