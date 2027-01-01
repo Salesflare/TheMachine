@@ -22,7 +22,7 @@ import re
 import threading
 import time
 
-from machine import ai_access
+from machine import ai_access, feature_flags
 from machine.graph import core as graph
 from machine.briefings import titles as meeting_titles
 from machine.runs import preparation_state
@@ -345,7 +345,8 @@ def own_held(app, suggestion_id, views, sources=False):
 
 def browsing_block(app, job):
     """Private context at the start of a preparation. No browsing IDs leave this function or become evidence."""
-    if not browser_history.prepare_on(app.config) or str(job.get('decision_id') or '').startswith(('ai-', 'chat-')):
+    asked = str(job.get('decision_id') or '').startswith('chat-')  # Ask for changes
+    if not browser_history.prepare_on(app.config) or str(job.get('decision_id') or '').startswith('ai-') or asked and not feature_flags.on(app.config, feature_flags.ALL_DATA):
         return ''
     account = browser_history.app_account(app.config)
     if not account:
@@ -361,10 +362,11 @@ def browsing_block(app, job):
         area = todo_areas.current(row['account_ids'], accounts, row['area'])
         if not area or todo_areas.area_of_account(account) != area or with_fleet(db, sid):
             return ''
+        said = db.execute('SELECT feedback FROM decisions WHERE id=?', (job['decision_id'],)).fetchone() if asked else None
         people, _ = graph.card_people(db, source_ids(db, dict(row))[:SOURCES], card=dict(row))
         org = todo_org.card_org_view(db, row['org']) or {}
     names = [p.get('name') for p in people] + [(p.get('org') or {}).get('name') for p in people]
-    query = ' '.join(dict.fromkeys(clamp(x, 160) for x in [row['title'], org.get('name'), *names] if x))
+    query = ' '.join(dict.fromkeys(clamp(x, 160) for x in [said and said[0], row['title'], org.get('name'), *names] if x))
     end = dt.datetime.fromisoformat(now())
     days = ((end - dt.timedelta(days=BROWSING_DAYS)).isoformat(), end.isoformat())
     found = app.search_ask_browsing(query, [account['id']], days, limit=BROWSING_ROWS, matches_only=True)

@@ -1238,6 +1238,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
         start.base+=self.ready_line(job)
         start.add('draft',self.one_turn_left(job),start_message.OWNER)  # what one turn saved since: the session doesn't have it
+        if feature_flags.on(self.config,feature_flags.ALL_DATA):request['_browsing_for']={k:job.get(k) for k in ('suggestion_id','decision_id')}
         return memory
 
     @embeddings.preparing()
