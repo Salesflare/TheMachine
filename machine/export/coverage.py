@@ -12,6 +12,8 @@ EXPORTED = {
     'events': 'sources (id, kind, date; the text only with message text on)',
     'fact_about': 'facts (about)',
     'facts': 'facts, rules',
+    'finding_parts': 'findings (parts)',
+    'findings': 'findings (shown, or waiting to be)',
     'fleet_briefs': 'team_briefs',
     'graph_links': 'relationships',
     'graph_nodes': 'entities',
@@ -22,6 +24,7 @@ EXPORTED = {
     'skills': 'skills',
     'suggestions': 'todos (open ones), closed_todos',
     'voices': 'writing_style',
+    'work_kinds': 'work_kinds',
     # the experience (schema version 2, experience_records.py), on the to-dos and records the export has
     'action_effects': 'actions (receipt)',
     'action_jobs': 'actions',
@@ -45,10 +48,13 @@ EXPORTED = {
 READ = {
     'draft_seen': 'when a proposal\'s draft was shown (proposals: shown)',
     'event_projects': 'which messages belong to an Only-you project (left out unless private is on)',
+    'finding_events': 'which messages a finding rests on (findings: sources)',
     'fleet_meta': 'which Work Fleets are Careful',
     'graph_events': 'which records a source message is about',
     'private_gone': 'which messages that went were private then (what rests on them stays out unless private is on)',
     'run_inputs': 'which fixed prompt parts a run started from (runs: prompts; kind instructions only)',
+    'time_drain_times': 'when each piece of work that comes back was seen (work_kinds: sources, todos)',
+    'work_kind_items': 'which of those times is of which kind of work (work_kinds)',
     'share_threads': 'threads kept private or judged sensitive (left out unless private is on)',
 }
 
@@ -143,7 +149,7 @@ LEFT_OUT = {
         'ai_activity', 'ai_draft_reads', 'ai_writes', 'analyses', 'android_feed_health', 'android_receipts', 'board_backfill_asks', 'board_backfills',
         'board_backfills_queued', 'board_fit_undo', 'board_offers', 'bring_in_items', 'bring_in_lines', 'bring_in_state', 'calendar_clashes', 'calendar_writes', 'card_moves', 'card_uses', 'todo_moves', 'decision_asks', 'data_stamps', 'chat_fast_sessions',
         'chat_stops', 'tool_servers', 'checkpoints', 'signal_state', 'signal_receipts', 'decision_annotations', 'deliveries', 'draft_saves', 'outcome_reply_scan', 'done_elsewhere_judged', 'done_elsewhere_turns',
-        'doc_mentions', 'doc_mention_mark', 'time_drain_times', 'time_drain_mark', 'findings', 'finding_events', 'finding_state', 'finding_parts', 'work_kinds', 'work_kind_items', 'doc_about', 'doc_about_state', 'doc_about_names', 'doc_meaning', 'doc_meaning_state', 'doc_meaning_projects', 'doc_off', 'edits_offered', 'email_bounce_backfill', 'email_bounce_cc', 'email_bounce_cc_scan', 'email_bounce_events', 'email_bounce_scan', 'email_bounces', 'error_feed', 'fact_search', 'fact_vectors', 'forgotten_vectors', 'fault_versions',
+        'doc_mentions', 'doc_mention_mark', 'time_drain_mark', 'finding_state', 'doc_about', 'doc_about_state', 'doc_about_names', 'doc_meaning', 'doc_meaning_state', 'doc_meaning_projects', 'doc_off', 'edits_offered', 'email_bounce_backfill', 'email_bounce_cc', 'email_bounce_cc_scan', 'email_bounce_events', 'email_bounce_scan', 'email_bounces', 'error_feed', 'fact_search', 'fact_vectors', 'forgotten_vectors', 'fault_versions',
         'faults', 'feedback_prompts', 'first_look_ahead', 'ahead_holds', 'gateway_starts', 'follow_up_advice', 'follow_up_basis', 'follow_up_cards', 'follow_up_days_off', 'follow_up_changes',
         'follow_up_ends', 'follow_up_holds', 'follow_up_pace', 'follow_up_pauses', 'follow_up_sends', 'follow_up_threads',
         'forgotten_people', 'forgotten_salt', 'graph_edits', 'graph_history', 'graph_history_events', 'graph_imports', 'graph_parted', 'graph_probable', 'graph_offers', 'graph_org_asks', 'graph_role_asks',

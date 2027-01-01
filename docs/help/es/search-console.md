@@ -5,7 +5,7 @@ summary: Consulta el rendimiento de tus sitios en Google Search con Google Searc
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: 74fa8cfe6952f7c2
+translated: bb720ee1c56fd8ce
 ---
 ## Qué datos lee
 
@@ -23,22 +23,27 @@ Nada en Search Console. Solo lee datos y nunca cambia tus sitios, sitemaps ni us
 
 Permiso para consultar los datos de Search Console en la cuenta de Google que elijas. Es un inicio de sesión independiente: lo que esa cuenta ya hace aquí, como gestionar el correo y el calendario, no cambia.
 
-En tu propio ordenador, se usa tu propia app de Google si tienes Gmail o Google Calendar conectado. Si no, se usa **Iniciar sesión con Google**, también en las Machines que alojamos.
+Esa opción es **Iniciar sesión con Google**, tanto en las Machines que alojamos como en tu propio ordenador, una vez que lo hayas [vinculado a tu cuenta](friends.md#a-machine-on-your-own-computer). Después, volverás por tu cuenta. Un ordenador que no esté vinculado usa tu propia app de Google.
 
 ## Conectarla
 
-1. En el panel: **Conexiones**, **Analítica**, Google Search Console. En tu propio ordenador, `assistant connect search_console` hace lo mismo.
-2. Deja **Trabajo** seleccionado (o elige **Personal**) y pulsa **Conectar**.
-3. Elige la cuenta de Google con la que abres Search Console, pulsa **Abrir Google** y permite el acceso. Con **Iniciar sesión con Google**, eliges la cuenta en la página de Google.
-4. Marca los sitios que quieras seguir, tantos como quieras, y pulsa **Seguir**. Los que han recibido clics en los últimos 28 días ya aparecen marcados. Si solo hay un sitio, se sigue automáticamente.
+1. En el panel: **Conexiones**, **Analítica**, Google Search Console.
+2. Pulsa **Iniciar sesión con Google**, elige la cuenta de Google con la que abres Search Console y permite el acceso.
+3. Marca los sitios que quieras seguir, tantos como quieras, y pulsa **Seguir**. Los que hayan recibido clics en los últimos 28 días ya están marcados. Solo se puede seguir un sitio a la vez.
 
 Una **Propiedad de dominio** incluye todo un dominio y todas sus direcciones. Un **Prefijo de URL** solo incluye las direcciones que empiezan exactamente por esa dirección. Si una dirección pertenece a un dominio de la lista, aparece debajo sin marcar: las cifras del dominio ya cuentan sus visitas. Márcala también para verla por separado. Cada una tiene sus propias cifras, así que no las sumes.
 
-Con **Iniciar sesión con Google**, volverás automáticamente y se abrirá la lista de sitios. ¿La has cerrado? Search Console, en **Conexiones**, tiene **Elegir sitios**. No se importarán datos hasta que elijas alguno.
+La lista de sitios se abre automáticamente cuando inicias sesión. ¿La has cerrado? En Search Console, dentro de **Conexiones**, encontrarás **Elegir sitios**. No se importarán datos hasta que elijas los sitios.
 
-Si usas tu propia app de Google, hazlo en la app de The Machine, en tu móvil o en tu ordenador: el proceso continúa automáticamente cuando permitas el acceso. Lo mismo ocurre si usas un navegador en el ordenador de la propia Machine.
+¿Ya te habías conectado con tu propia app de Google? Seguirá funcionando. **Reconectar** cambiará la conexión a **Iniciar sesión con Google** y conservará tus sitios y datos si eliges la misma cuenta de Google.
 
-En otro navegador, pulsa **Abrir en la app de The Machine**: la configuración continúa allí y la página que has dejado se abre automáticamente. ¿No tienes la app en este dispositivo? Pulsa **Descargar la app** o **Pegar una dirección en su lugar**: permite el acceso, copia la dirección de la página que no se abre y pégala en el panel.
+## Con tu propia app de Google
+
+Solo en un ordenador que no esté vinculado a una cuenta. `assistant connect search_console` también sirve. Deja **Trabajo** o elige **Personal**, pulsa **Conectar**, elige la cuenta de Google, pulsa **Abrir Google** y permite el acceso allí.
+
+Hazlo en la app de The Machine, desde el móvil o el ordenador: la configuración continuará automáticamente cuando permitas el acceso. Lo mismo ocurre en un navegador del ordenador de The Machine.
+
+En otro navegador, pulsa **Abrir en la app de The Machine**: la configuración continuará allí y la página que dejaste se abrirá automáticamente. Si no tienes la app, hazlo directamente en esa página: permite el acceso y luego copia la dirección de la página que no se abre y pégala en el panel. Si la app no se abre, la página muestra estos pasos automáticamente.
 
 ¿Has cerrado la página de Google o has vuelto tarde? La configuración sigue abierta: pulsa **Abrir Google de nuevo**.
 

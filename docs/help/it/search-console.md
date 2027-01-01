@@ -5,7 +5,7 @@ summary: Scopri come vanno i tuoi siti nella Ricerca Google con Google Search Co
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: 74fa8cfe6952f7c2
+translated: bb720ee1c56fd8ce
 ---
 ## Cosa legge
 
@@ -23,22 +23,27 @@ Nulla in Search Console. Legge soltanto e non modifica mai i tuoi siti, le sitem
 
 L’autorizzazione a visualizzare i dati di Search Console nell’account Google che scegli. È un accesso separato: ciò che quell’account già gestisce qui, come la posta e il calendario, resta invariato.
 
-Sul tuo computer usa la tua app Google se Gmail o Google Calendar sono collegati. Altrimenti compare **Accedi con Google**, anche sulle Machine ospitate da noi.
+È **Accedi con Google**, sulle Machine che ospitiamo e sul tuo computer, una volta [abbinato al tuo account](friends.md#a-machine-on-your-own-computer). Torni automaticamente. Un computer non abbinato usa la tua app Google.
 
 ## Collegala
 
-1. Nella dashboard: **Connessioni**, **Statistiche**, Google Search Console. Sul tuo computer, `assistant connect search_console` fa lo stesso.
-2. Lascia selezionato **Lavoro** (o scegli **Personale**) e premi **Collega**.
-3. Scegli l’account Google che usi per accedere a Search Console, premi **Apri Google** e autorizza l’accesso. Con **Accedi con Google**, scegli l’account nella pagina di Google.
-4. Seleziona i siti da seguire, quanti ne vuoi, e premi **Segui**. I siti con clic negli ultimi 28 giorni sono già selezionati. Se c’è un solo sito, viene seguito subito.
+1. Nella dashboard: **Connessioni**, **Statistiche**, Google Search Console.
+2. Premi **Accedi con Google**, scegli l’account Google con cui accedi a Search Console e autorizza l’accesso.
+3. Seleziona i siti da seguire, quanti ne vuoi, poi premi **Segui**. Sono già selezionati quelli che hanno ricevuto clic negli ultimi 28 giorni. Puoi seguire un solo sito alla volta.
 
 Una **Proprietà di dominio** include un intero dominio e tutti i suoi indirizzi. Un **Prefisso URL** include solo gli indirizzi che iniziano esattamente con quello. Un indirizzo contenuto in un dominio del tuo elenco compare sotto di esso, non selezionato: i suoi accessi sono già conteggiati nei dati del dominio. Selezionalo anche per visualizzarlo separatamente. Ognuno ha i propri dati, quindi non sommarli.
 
-Con **Accedi con Google** torni alla dashboard automaticamente e si apre l’elenco dei siti. Hai chiuso la pagina? In Search Console, in **Connessioni**, trovi **Scegli i siti**. Non arrivano dati finché non hai scelto i siti.
+L’elenco dei siti si apre automaticamente dopo l’accesso. L’hai chiuso? In Search Console, dentro **Connessioni**, trovi **Scegli i siti**. Non arrivano dati finché non hai scelto i siti.
 
-Se usi la tua app Google, completa questi passaggi nell’app di The Machine, sul telefono o sul computer: dopo aver autorizzato l’accesso, la procedura prosegue automaticamente. Lo stesso vale se usi un browser sul computer della Machine.
+Hai già effettuato la connessione con la tua app Google? Continuerà a funzionare. Quando scegli lo stesso account Google, **Riconnetti** passa a **Accedi con Google** e mantiene i siti e i dati attuali.
 
-In un altro browser, premi **Apri nell’app di The Machine**: la configurazione continua lì e la pagina che avevi lasciato si apre da sola. Non hai l’app su questo dispositivo? Premi **Scarica l’app** oppure **Incolla un indirizzo invece**: autorizza l’accesso, poi copia l’indirizzo della pagina che non si apre e incollalo nella dashboard.
+## Con la tua app Google
+
+Solo su un computer non abbinato a un account. Anche `assistant connect search_console` si occupa di questo. Lascia selezionato **Lavoro** (oppure scegli **Personale**), premi **Collega**, scegli l’account Google, premi **Apri Google** e autorizza l’accesso.
+
+Fallo nell’app di The Machine, sul telefono o sul computer: dopo aver autorizzato l’accesso, la procedura continua automaticamente. Lo stesso vale per un browser sul computer della Machine.
+
+In un altro browser, premi **Apri nell’app di The Machine**: la configurazione continua nell’app e la pagina che hai lasciato si aggiorna automaticamente. Se non hai l’app, completa la procedura lì: autorizza l’accesso, poi copia l’indirizzo della pagina che non si apre e incollalo nella dashboard. Se l’app non si apre, la pagina mostra automaticamente questi passaggi.
 
 Hai chiuso la pagina di Google o è passato un po’ di tempo? La configurazione è ancora aperta: premi **Apri di nuovo Google**.
 

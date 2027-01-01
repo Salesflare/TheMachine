@@ -1362,7 +1362,10 @@ class HistoryApp:
         source.profile()  # the right mailbox, as every sync checks
         if not until and (led := self.history_lead(account, source, event, state)) is not None:
             return led
-        stretch = self.imap_stretch(state) if account.get('service') == 'imap' and not until else None
+        by_stretch = account.get('service') == 'imap' and not until and feature_flags.on(self.config, 'look_further')
+        if state.get('stretch') and not until and not by_stretch:  # switched off halfway: the whole walk again, where what is here is only listed
+            state.pop('stretch'), state.pop('token', None)
+        stretch = self.imap_stretch(state) if by_stretch else None
         after, before = (int(dt.datetime.fromisoformat(at).timestamp()) for at in stretch or (state['target'], state['upper']))
         if before <= after:
             return 0, None, True

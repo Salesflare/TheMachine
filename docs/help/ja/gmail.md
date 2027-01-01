@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: 473390dd6407e16a
+translated: 4cde9009485b2e34
 ---
 ## 読み取る内容
 
@@ -63,7 +63,7 @@ Googleで登録し、その画面でGmailとCalendarを許可した場合は、�
 
 スマートフォンやコンピューターのThe Machineのアプリ、またはMachineのコンピューター上のブラウザーでは、アクセスを許可するとセットアップが自動的に続きます。
 
-別のブラウザーでは、**The Machineのアプリで開く**を押します。セットアップはアプリで続き、離れたページも自動的に更新されます。このデバイスにアプリがない場合は、**アプリをダウンロード**するか、**代わりにアドレスを貼り付ける**を押します。アクセスを許可してから、開かないページのアドレスをコピーし、ダッシュボードに貼り付けます。
+別のブラウザーで「**The Machineのアプリで開く**」を押すと、アプリでセットアップが続き、開いていたページも自動で引き継がれます。アプリを使わない場合は、その場で操作します。アクセスを許可したら、開かなかったページのアドレスをコピーしてダッシュボードに貼り付けます。アプリが開かない場合は、そのページに手順が自動で表示されます。
 
 Googleのページを閉じた場合や、戻るのが遅れた場合も、セットアップは開いたままです。**Googleをもう一度開く**を押します。
 

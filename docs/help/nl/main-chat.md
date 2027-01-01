@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Eén doorlopende chat met The Machine. Stel er al je vragen of geef werk uit handen, voor al je to-do's.
 covers: main-chat
-code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: d971b70aaf322cbd
+translated: 06af53843e1973e8
 ---
 ## Openen
 
@@ -16,12 +16,21 @@ Kies **Chat** in het menu. De chat opent waar je gebleven was, op je telefoon en
 Typ je vraag, of druk op de microfoon en zeg het hardop. Je kunt foto's en bestanden toevoegen: zie [Bestanden toevoegen](card-chat.md#add-files). Op een foto die je tijdens een spraakchat verstuurt, krijg je schriftelijk antwoord. De spraakchat gaat gewoon door.
 
 - Op “Wat moet ik hierna doen?” of “Wie wacht er nog op me?” krijg je antwoord op basis van je to-do's, berichten en agenda.
+- “Wanneer is de controle van de cv-ketel?” vindt ook to-do's, CRM-deals, reacties op documenten en afspraken in je agenda. “Wat heeft Kim me in Teams geschreven?” doorzoekt Teams. Voor iMessage werkt het net zo.
 - “Zet het op snooze tot vrijdag” of “markeer de tweede als gedaan” wordt meteen uitgevoerd. Daaronder staat **Ongedaan maken**.
 - “Schrijf Sam dat vrijdag goed uitkomt” wordt een to-do en The Machine gaat ermee aan de slag. Het resultaat verschijnt in de chat.
 
 Terwijl hij aan een antwoord werkt, zie je wat hij doet, zoals “To-do's controleren” of “14 berichten lezen”, en hoelang hij al bezig is.
 
+Stuur alleen een emoji, zoals ❤️, 😂 of 🎉, en The Machine stuurt een sticker terug. Als hij op een antwoord wacht of een concept klaarstaat, geldt je emoji als antwoord, net alsof je het in woorden had geschreven.
+
 The Machine onthoudt wat je eerder hebt gezegd, dus je kunt gewoon verdergaan. Als twee to-do's passen, vraagt hij welke je bedoelt.
+
+## Reageren met een emoji
+
+Deze functie is tijdens de test beschikbaar voor een aantal mensen. Klik op een bericht van The Machine, of tik erop op je telefoon, en kies een emoji. Kies dezelfde emoji nog een keer om je reactie te verwijderen. Vroeg dat bericht je iets, dan geldt je reactie één keer als antwoord. Verander je die later, dan wordt er niets ongedaan gemaakt. Er wordt nooit iets verstuurd.
+
+The Machine reageert ook op je berichten, soms in plaats van te antwoorden, bijvoorbeeld met een hartje als je bedankt zegt. Niet tijdens een spraakchat.
 
 ## Praten met hem
 
@@ -53,5 +62,6 @@ De chat bij de to-do krijgt een korte regel, zoals “Verkort, zoals je in Chat 
 
 Je chat blijft bewaard totdat je hem verwijdert. Hij wordt versleuteld opgeslagen op je Machine en is onderdeel van een [export](knowledge-export.md).
 
-- Verwijder één bericht door er met de muis op te gaan staan of erop te tikken en daarna op **Verwijderen** te drukken. Dat geldt ook voor wat je hardop hebt gezegd.
-- Verwijder alles door daarnaast op **Deze chat verwijderen** te drukken. Wat er aan je to-do's is veranderd, blijft bewaard, net als de berichten zelf in Telegram en Slack.
+- Tik of klik op een bericht en druk daarna op **Kopiëren**.
+- Tik of klik op een bericht en druk daarna op **Verwijderen** om dat ene bericht te verwijderen. Dat geldt ook voor wat je hardop hebt gezegd.
+- Druk bovenaan de chat op **Deze chat verwijderen** om alles te verwijderen. Wijzigingen aan je to-do's blijven bewaard, net als de berichten zelf in Telegram en Slack.

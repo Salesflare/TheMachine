@@ -164,7 +164,7 @@ class Whole(Base):
     def judge(self, config, text):
         self.judged.append(text)
         return json.dumps({'open': True, 'value': 3, 'sure': True, 'title': 'Send Sam the contract', 'why': 'Sam asked for it. Nothing was sent since.',
-                           'step': 'A late reply.', 'line': 'Sam still waits.'})
+                           'step': 'A late reply.', 'line': 'Sam still waits.', 'right': True})
 
     def go(self, most=200):
         """Every step until nothing is left, the clock two hours on each time. What they did."""
