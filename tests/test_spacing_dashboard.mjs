@@ -49,7 +49,7 @@ try{
  // every count in it ends on one line, the pages' and the groups'
  const ends=await page.evaluate(()=>[...document.querySelectorAll('.app-side nav button>:last-child,.side-head .count')].filter(e=>/^\d+$/.test(e.textContent.trim())&&e.checkVisibility()).map(e=>e.getBoundingClientRect().right));
  assert.ok(ends.length>1&&Math.max(...ends)-Math.min(...ends)<=1.5,'counts end at '+ends);
- await open('#chat='+id(1));await page.locator('#chat-menu>summary').tap();await look('chat menu','#chat-menu .chat-menu-list',5);
+ await open('#chat='+id(1));await page.locator('#chat-menu>summary').tap();await look('chat menu','#chat-menu .chat-menu-list',4);
  await open('#conversations');await page.locator('.ib-more>summary').tap();await look('inbox menu','.ib-more [role=menu]',2);
  await look('inbox','#ib-bar',3);
  assert.deepEqual(faults,[]);assert.deepEqual(errors,[]);
