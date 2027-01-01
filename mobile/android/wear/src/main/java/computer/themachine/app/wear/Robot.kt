@@ -65,7 +65,7 @@ internal object RobotSheets {
 
 /**
  * The robot, the one and only in this app: in the [pose] from the list, looking at [look] when his eyes are free. [moves]
- * false (always-on, the watch off the wrist, a Talk that ended) or the watch's animations off: a still. Between two
+ * false (a Talk that ended), a dim screen, the watch off the wrist or its animations off: a still. Between two
  * things he does nothing is drawn, and nothing at all while the screen isn't on. [onTap]: he blinks and hops, and then that.
  */
 @Composable
@@ -87,7 +87,8 @@ internal fun Robot(pose: String, modifier: Modifier, moves: Boolean = true, look
         wake.trySend(Unit)
     }
     LaunchedEffect(look) { wake.trySend(Unit) }
-    val runs = moves && animated
+    // Whatever page he is on: a dim, locked or hidden screen and a watch off the wrist don't see him move
+    val runs = moves && animated && rememberWordsLook() == WordsLook.FULL
     if (runs) LaunchedEffect(owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var before = wants
