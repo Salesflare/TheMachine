@@ -12,7 +12,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import test_main_chat_voice
 import timeutil
@@ -369,6 +369,27 @@ class InACall(Stand, test_main_chat_voice.InChat):
         self.line('user', 'And now?', 2000, 2900, 2000)
         self.assertIn('went wrong', self.act('talk_turn', {'id': self.talk})['say'])
         self.assertNotIn('step', self.act('talk_alive', {'id': self.talk}))
+
+    def test_the_first_words_are_said_before_the_rest_is_there(self):
+        self.app.config['chat_first_words'] = True
+        self.begin()
+        self.line('user', 'Who was against it?', 0, 900, 0)
+        goes_on = threading.Event()
+
+        def ask(question, **more):
+            tell = turn_steps.telling()
+            tell('Kim said March.')
+            goes_on.wait(10)
+            tell('Kim said March. It costs 700.', True)
+            return {'answer': 'Kim said March. It costs 700.\n\nI looked further: Lee was against it.', 'sources': [{'type': 'message', 'id': 1}]}
+        with patch.object(self.app, 'ask_tool', ask, create=True):
+            first = self.turn({'is': 'question', 'calls': [{'tool': 'ask', 'args': {'question': 'Who was against it?'}}]}, more=False)
+            goes_on.set()
+            self.assertEqual([first, self.act('talk_turn', {'id': self.talk, 'more': True}), self.act('talk_turn', {'id': self.talk, 'more': True})],
+                             [{'say': 'Kim said March.', 'more': True}, {'say': 'It costs 700. I’m looking a bit further.', 'more': True}, {'say': 'I looked further: Lee was against it.'}])
+        self.line('user', 'Thanks.', 2000, 2900, 2000)
+        self.app.ask_model = Mock(side_effect=ValueError('no'))
+        self.assertIn('went wrong', self.act('talk_turn', {'id': self.talk, 'more': False})['say'])
 
     def read_and_asked(self, said='To Dana, re Offsite: Hi Dana, Thursday works. See you then.'):
         self.ready_draft()

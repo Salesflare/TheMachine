@@ -61,6 +61,9 @@ try{for(const [width,scheme] of [[1440,'light'],[390,'dark'],...(SHOTS?[[1440,'d
  turns=[{say:'She asks for a day.',sid:ID}];await speak('user','What does Dana want?');await hand('What does Dana want?');
  await until(()=>told().length===1);assert.match(told()[0],/She asks for a day\./);assert.deepEqual(of('talk_focus').map(a=>a.suggestion_id),[ID]);
  await hand('What does Dana want?');await page.waitForFunction(()=>!talk.turnsLeft);assert.equal(of('talk_turn').length,1,'the same words twice are one question');
+ // An answer in parts: its first words at once, then the rest, in order
+ {const n=told().length,asked=of('talk_turn').length;turns=[{say:'Kim said March.',more:true},{say:'Lee was against it.'}];await speak('assistant','She asks for a day.');await speak('user','Who was against it?');await hand('Who was against it?');
+  await until(()=>told().length===n+2);assert.match(told()[n],/Kim said March\./);assert.match(told()[n+1],/Lee was against it\./);assert.deepEqual(of('talk_turn').slice(asked).map(a=>a.more),[false,true])}
  await speak('assistant','She asks for a day.');
 
  // A draft: read, asked, and one yes counts once
@@ -71,7 +74,7 @@ try{for(const [width,scheme] of [[1440,'light'],[390,'dark'],...(SHOTS?[[1440,'d
  answers=[{status:'not_read',say:'Not read.'}];await speak('user','Yes, send it.');await hand('Yes, send it.');await until(()=>of('talk_ask_send').length===1);assert.equal(of('talk_ask_send')[0].read,true);
  await until(()=>told().filter(x=>x===READOUT[0]).length===2);await hand('Yes, send it.');await speak('assistant','Hi Dana, Thursday works.');await until(()=>told().filter(x=>x===READOUT[1]).length===2);await speak('assistant',QUESTION);
  answers=[{status:'queued',approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'}];await speak('user','Yes.');await hand('Yes.');await until(()=>told().includes('Say it goes out.'));
- await hand('Yes.');await page.waitForFunction(()=>!talk.turnsLeft);assert.equal(of('talk_send').length,2);assert.equal(of('talk_turn').length,2,'a yes is no message to Chat');
+ await hand('Yes.');await page.waitForFunction(()=>!talk.turnsLeft);assert.equal(of('talk_send').length,2);assert.equal(of('talk_turn').length,4,'a yes is no message to Chat');
  // Stop in time: from the words, before the voice hands anything over
  const asked=of('talk_turn').length;await speak('user','Oh no, please don’t send it.');await until(()=>of('talk_undo').length===1);assert.equal(of('talk_turn').length,asked);assert.equal(of('talk_undo')[0].approval_id,'voice:1');
  await until(()=>told().some(x=>x.startsWith('Canceled.')));await hand('Oh no, please don’t send it.');await until(()=>of('talk_turn').length===asked+1);assert.equal(of('talk_turn').at(-1).stopped,true);

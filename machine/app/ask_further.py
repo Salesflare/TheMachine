@@ -14,7 +14,7 @@ from timeutil import local_tz, now
 
 LOG = logging.getLogger('assistant')
 FLAG = 'ask_further'
-APART = ('connections', 'web', 'maybe')  # answered from their own mailbox search or pages, or by asking who someone is
+APART = ('connections', 'web', 'maybe', 'open')  # answered from their own mailbox search or pages, by asking who someone is, or from all that is open
 
 
 def on(app):
@@ -67,7 +67,7 @@ def owner_sees(app, area):
                        lambda row: area is None or row_sides.promise_side(row, accounts) == area, todo, lambda rows: app.search_ask_keep(rows, area))
 
 
-def answer(app, question, area, run, rows, first='', hint='', before=(), later=lambda wait: (), mine=None, sees=None):
+def answer(app, question, area, run, rows, first='', hint='', before=(), later=lambda wait: (), mine=None, sees=None, stands=False):
     """The answer of the loop as search_ask gives one, {'same': True} when it adds nothing, or None when it couldn't be made."""
     def screen(found):
         held, _ = app.search_ask_accounts_held(found, area, mine)
@@ -89,7 +89,7 @@ def answer(app, question, area, run, rows, first='', hint='', before=(), later=l
     began = time.monotonic()
     look = looks.Looks(app.store, sees or owner_sees(app, area), lambda words, days: app.search_ask_rows(words, area, days, pages=False), screen, ahead, heard)
     got = loop.further(question, run, look, app.search_ask_today(), owner_name.full_name(app.config) or '', first, look.read([r['id'] for r in rows]), before, later,
-                       languages.named(languages.of_area(app, (area or 'all', look.sees.accounts, area))), hint)
+                       languages.named(languages.of_area(app, (area or 'all', look.sees.accounts, area))), hint, stands)
     LOG.info('ask further looks=%s answered=%s missing=%s left_out=%s seconds=%.1f', len((got or {}).get('steps') or ()), bool((got or {}).get('answer')), bool((got or {}).get('missing')),
              ','.join(why for why, _ in (got or {}).get('left_out') or ()) or '-', time.monotonic() - began)
     if not got or got.get('same'):

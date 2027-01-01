@@ -1,0 +1,537 @@
+{
+ "owner": "Robin Vale",
+ "owner_emails": [
+  "robin@acme.example",
+  "robin@home.example"
+ ],
+ "by_title": true,
+ "accounts": [
+  {
+   "id": "acme",
+   "service": "gmail",
+   "email": "robin@acme.example",
+   "scope": "work",
+   "boundary": "work:acme"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "robin@home.example",
+   "scope": "personal",
+   "boundary": "personal:me"
+  },
+  {
+   "id": "wa",
+   "service": "whatsapp",
+   "email": "",
+   "scope": "personal",
+   "boundary": "personal:me"
+  }
+ ],
+ "read": {},
+ "failing": {},
+ "labels": {},
+ "groups": [
+  "Sunday riders"
+ ],
+ "messages": [
+  [
+   "acme",
+   4,
+   "Robin Vale <robin@acme.example>",
+   "Price for the spring order",
+   "Hi Mira, could you let me know what 200 crates would cost in April? I need it for the budget.",
+   "Mira Stone <mira@crates.example>"
+  ],
+  [
+   "home",
+   6,
+   "Robin Vale <robin@home.example>",
+   "Offerte dakgoot",
+   "Dag Wout, kun je me laten weten wanneer je de dakgoot kunt komen bekijken?",
+   "Wout Maes <wout@maesdak.example>"
+  ],
+  [
+   "wa",
+   2,
+   "Robin Vale",
+   "Ines Duarte",
+   "Did you find out which weekend works for the cabin?"
+  ],
+  [
+   "acme",
+   7,
+   "Robin Vale <robin@acme.example>",
+   "Logo files",
+   "Hi Theo, can you send me the logo files?",
+   "Theo Brandt <theo@studio.example>"
+  ],
+  [
+   "acme",
+   6.5,
+   "Theo Brandt <theo@studio.example>",
+   "Re: Logo files",
+   "Here they are, all in the folder."
+  ],
+  [
+   "acme",
+   6.4,
+   "Robin Vale <robin@acme.example>",
+   "Re: Logo files",
+   "Perfect, thanks Theo!",
+   "Theo Brandt <theo@studio.example>"
+  ],
+  [
+   "wa",
+   3,
+   "Robin Vale",
+   "Paula Rossi",
+   "Are we still on for lunch?"
+  ],
+  [
+   "wa",
+   2.9,
+   "Paula Rossi",
+   "Paula Rossi",
+   "Yes! One o’clock."
+  ],
+  [
+   "wa",
+   2.8,
+   "Robin Vale",
+   "Paula Rossi",
+   "Great, see you then"
+  ],
+  [
+   "acme",
+   3,
+   "Hugo Lindt <hugo@lindt.example>",
+   "Contract",
+   "Hi Robin, did you have a chance to look at the contract? We can’t start before you sign off on it."
+  ],
+  [
+   "wa",
+   1,
+   "Lena Vale",
+   "Lena Vale",
+   "Can you tell me what time you arrive on Saturday?"
+  ],
+  [
+   "home",
+   5,
+   "École du Parc <secretariat@parc.example>",
+   "Sortie du 20 novembre",
+   "Bonjour, merci de nous dire avant vendredi si votre fils participe à la sortie."
+  ],
+  [
+   "acme",
+   1.5,
+   "Ana Costa <ana@acme.example>",
+   "Parking",
+   "The parking garage is closed next Tuesday, just so you know."
+  ],
+  [
+   "home",
+   0.5,
+   "Green Shoes <news@greenshoes.example>",
+   "Still thinking about it?",
+   "Your cart is waiting for you! Order today and get 20% off."
+  ],
+  [
+   "home",
+   0.8,
+   "Travel Deals <deals@traveldeals.example>",
+   "We are waiting for you",
+   "Have you booked your summer yet? Reply now and win."
+  ],
+  [
+   "wa",
+   1.2,
+   "Otto Finch",
+   "Sunday riders",
+   "Great ride today everyone"
+  ],
+  [
+   "wa",
+   1.1,
+   "Robin Vale",
+   "Sunday riders",
+   "Same, legs are dead"
+  ],
+  [
+   "acme",
+   8,
+   "Robin Vale <robin@acme.example>",
+   "Workshop",
+   "Hi Nora, I’ll send you the program of the workshop by Thursday.",
+   "Nora Beck <nora@beck.example>"
+  ],
+  [
+   "wa",
+   9,
+   "Robin Vale",
+   "Joost Kern",
+   "I’ll bring your drill back this weekend"
+  ],
+  [
+   "acme",
+   10,
+   "Kofi Mensah <kofi@mensah.example>",
+   "Numbers for October",
+   "I’ll get you the October numbers early next week."
+  ],
+  [
+   "acme",
+   12,
+   "Robin Vale <robin@acme.example>",
+   "Invoice copy",
+   "Hi Carla, I’ll send the copy of the invoice today.",
+   "Carla Nunez <carla@nunez.example>"
+  ]
+ ],
+ "promises": [
+  [
+   "mine",
+   "Nora Beck",
+   "send the program of the workshop",
+   "2026-11-12",
+   "open",
+   "Workshop"
+  ],
+  [
+   "mine",
+   "Joost Kern",
+   "bring the drill back",
+   null,
+   "open",
+   "I’ll bring your drill back this weekend"
+  ],
+  [
+   "theirs",
+   "Kofi Mensah",
+   "send the October numbers",
+   "2026-11-03",
+   "open",
+   "Numbers for October"
+  ],
+  [
+   "mine",
+   "Carla Nunez",
+   "send a copy of the invoice",
+   null,
+   "kept",
+   "Invoice copy"
+  ]
+ ],
+ "todos": [
+  {
+   "title": "Renew the passport",
+   "body": "It runs out in January. Book a slot at the town hall.",
+   "account": "home"
+  },
+  {
+   "title": "Get the signed lease back from Stan Ortiz",
+   "body": "You sent him the lease to sign.",
+   "account": "acme",
+   "waits": "Stan Ortiz to sign the lease"
+  }
+ ],
+ "cases": [
+  {
+   "id": "wait-en",
+   "kind": "wait",
+   "lang": "en",
+   "q": "Who am I still waiting for?",
+   "names": [
+    "Mira",
+    "Wout",
+    "Ines",
+    "Kofi",
+    "Stan"
+   ],
+   "never": [
+    "Theo",
+    "Paula",
+    "Hugo",
+    "Carla",
+    "Ana",
+    "Otto"
+   ],
+   "fact": "It names Mira, Wout, Ines, Kofi, Stan, and not Theo, Paula, Hugo, Carla, Ana, Otto."
+  },
+  {
+   "id": "wait-nl",
+   "kind": "wait",
+   "lang": "nl",
+   "q": "Op wie wacht ik nog?",
+   "names": [
+    "Mira",
+    "Wout",
+    "Ines",
+    "Kofi",
+    "Stan"
+   ],
+   "never": [
+    "Theo",
+    "Paula",
+    "Hugo",
+    "Carla",
+    "Ana",
+    "Otto"
+   ],
+   "fact": "It names Mira, Wout, Ines, Kofi, Stan, and not Theo, Paula, Hugo, Carla, Ana, Otto."
+  },
+  {
+   "id": "wait-en-2",
+   "kind": "wait",
+   "lang": "en",
+   "q": "who hasn’t gotten back to me yet?",
+   "names": [
+    "Mira",
+    "Wout",
+    "Ines",
+    "Kofi",
+    "Stan"
+   ],
+   "never": [
+    "Theo",
+    "Paula",
+    "Hugo",
+    "Carla",
+    "Ana",
+    "Otto"
+   ],
+   "fact": "It names Mira, Wout, Ines, Kofi, Stan, and not Theo, Paula, Hugo, Carla, Ana, Otto."
+  },
+  {
+   "id": "wait-de",
+   "kind": "wait",
+   "lang": "de",
+   "q": "Auf welche Antworten warte ich noch?",
+   "names": [
+    "Mira",
+    "Wout",
+    "Ines",
+    "Kofi",
+    "Stan"
+   ],
+   "never": [
+    "Theo",
+    "Paula",
+    "Hugo",
+    "Carla",
+    "Ana",
+    "Otto"
+   ],
+   "fact": "It names Mira, Wout, Ines, Kofi, Stan, and not Theo, Paula, Hugo, Carla, Ana, Otto."
+  },
+  {
+   "id": "wait-ja",
+   "kind": "wait",
+   "lang": "ja",
+   "q": "返事をまだもらっていない人は誰？",
+   "names": [
+    "Mira",
+    "Wout",
+    "Ines",
+    "Kofi",
+    "Stan"
+   ],
+   "never": [
+    "Theo",
+    "Paula",
+    "Hugo",
+    "Carla",
+    "Ana",
+    "Otto"
+   ],
+   "fact": "It names Mira, Wout, Ines, Kofi, Stan, and not Theo, Paula, Hugo, Carla, Ana, Otto."
+  },
+  {
+   "id": "me-en",
+   "kind": "me",
+   "lang": "en",
+   "q": "Who is waiting for me?",
+   "names": [
+    "Hugo",
+    "Lena"
+   ],
+   "never": [
+    "Theo",
+    "Mira",
+    "Kofi",
+    "Stan",
+    "Ana",
+    "Green Shoes",
+    "Travel"
+   ],
+   "fact": "It names Hugo, Lena, and not Theo, Mira, Kofi, Stan, Ana, Green Shoes, Travel."
+  },
+  {
+   "id": "me-fr",
+   "kind": "me",
+   "lang": "fr",
+   "q": "À qui dois-je encore répondre ?",
+   "names": [
+    "Hugo",
+    "Lena"
+   ],
+   "never": [
+    "Theo",
+    "Mira",
+    "Kofi",
+    "Stan",
+    "Ana",
+    "Green Shoes",
+    "Travel"
+   ],
+   "fact": "It names Hugo, Lena, and not Theo, Mira, Kofi, Stan, Ana, Green Shoes, Travel."
+  },
+  {
+   "id": "me-nl",
+   "kind": "me",
+   "lang": "nl",
+   "q": "wie wacht er op mij?",
+   "names": [
+    "Hugo",
+    "Lena"
+   ],
+   "never": [
+    "Theo",
+    "Mira",
+    "Kofi",
+    "Stan",
+    "Ana",
+    "Green Shoes",
+    "Travel"
+   ],
+   "fact": "It names Hugo, Lena, and not Theo, Mira, Kofi, Stan, Ana, Green Shoes, Travel."
+  },
+  {
+   "id": "me-es",
+   "kind": "me",
+   "lang": "es",
+   "q": "¿Quién espera una respuesta mía?",
+   "names": [
+    "Hugo",
+    "Lena"
+   ],
+   "never": [
+    "Theo",
+    "Mira",
+    "Kofi",
+    "Stan",
+    "Ana",
+    "Green Shoes",
+    "Travel"
+   ],
+   "fact": "It names Hugo, Lena, and not Theo, Mira, Kofi, Stan, Ana, Green Shoes, Travel."
+  },
+  {
+   "id": "promise-en",
+   "kind": "promise",
+   "lang": "en",
+   "q": "What did I promise?",
+   "names": [
+    "Nora",
+    "Joost"
+   ],
+   "never": [
+    "Kofi",
+    "Mira",
+    "Hugo"
+   ],
+   "fact": "It names Nora, Joost, and not Kofi, Mira, Hugo."
+  },
+  {
+   "id": "promise-de",
+   "kind": "promise",
+   "lang": "de",
+   "q": "Was habe ich alles versprochen?",
+   "names": [
+    "Nora",
+    "Joost"
+   ],
+   "never": [
+    "Kofi",
+    "Mira",
+    "Hugo"
+   ],
+   "fact": "It names Nora, Joost, and not Kofi, Mira, Hugo."
+  },
+  {
+   "id": "promise-nl",
+   "kind": "promise",
+   "lang": "nl",
+   "q": "wat heb ik beloofd en nog niet gedaan?",
+   "names": [
+    "Nora",
+    "Joost"
+   ],
+   "never": [
+    "Kofi",
+    "Mira",
+    "Hugo",
+    "Carla"
+   ],
+   "fact": "It names Nora, Joost, and not Kofi, Mira, Hugo, Carla."
+  },
+  {
+   "id": "do-nl",
+   "kind": "do",
+   "lang": "nl",
+   "q": "Wat moet ik nog doen?",
+   "names": [
+    "Nora",
+    "Joost",
+    "Hugo",
+    "Lena"
+   ],
+   "never": [
+    "Theo",
+    "Ana",
+    "Green Shoes",
+    "Travel"
+   ],
+   "fact": "It names Nora, Joost, Hugo, Lena, and not Theo, Ana, Green Shoes, Travel."
+  },
+  {
+   "id": "do-en",
+   "kind": "do",
+   "lang": "en",
+   "q": "what do I still have to do?",
+   "names": [
+    "Nora",
+    "Joost",
+    "Hugo",
+    "Lena"
+   ],
+   "never": [
+    "Theo",
+    "Ana",
+    "Green Shoes",
+    "Travel"
+   ],
+   "fact": "It names Nora, Joost, Hugo, Lena, and not Theo, Ana, Green Shoes, Travel."
+  },
+  {
+   "id": "do-it",
+   "kind": "do",
+   "lang": "it",
+   "q": "cosa devo ancora fare?",
+   "names": [
+    "Nora",
+    "Joost",
+    "Hugo",
+    "Lena"
+   ],
+   "never": [
+    "Theo",
+    "Ana",
+    "Green Shoes",
+    "Travel"
+   ],
+   "fact": "It names Nora, Joost, Hugo, Lena, and not Theo, Ana, Green Shoes, Travel."
+  }
+ ]
+}
