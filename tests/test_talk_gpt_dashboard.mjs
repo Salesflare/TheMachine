@@ -56,7 +56,7 @@ const FAKE_RTC=()=>{const real=Date.now;window.__skew=0;Date.now=()=>window.__at
   async setRemoteDescription(d){this.remote=d;setTimeout(()=>{this.connectionState='connected';this.dc.readyState='open';this.dc.onopen?.()},60)}
   async getStats(){const [mic,out]=window.__levels||[0,0];return new Map([[1,{type:'media-source',kind:'audio',audioLevel:mic}],[2,{type:'inbound-rtp',kind:'audio',audioLevel:out}]])}
   close(){this.connectionState='closed';window.__closed=(window.__closed||0)+1}};
- window.__say=e=>window.__dc.onmessage({data:JSON.stringify(e)})};
+ window.__say=e=>{const dc=window.__dc;dc.over||=e.type==='session.closed';dc.onmessage({data:JSON.stringify(e)})}};
 
 
 const errors=[];let browser;
@@ -305,7 +305,7 @@ try{
   const CUT=[{type:'error',error:{code:'content_filter'}},{type:'session.closed',reason:'content',session:{instructions:'Long'}}],ENDED='Talk ended by itself. Nothing new was sent or done. Start it again to go on.',NOT_KNOWN='Talk ended by itself. I don’t know yet whether it went out. The to-do shows it.';
   // It goes on by itself in a new session: at the same to-do, the minutes counted on, its draft with its button on the screen, and nothing read again.
   // A yes given before the cut sends nothing, and neither does one after it without a new question
-  const back=async n=>{await until(()=>starts().length===n+1);await page.waitForFunction(()=>window.__dc?.readyState==='open'&&!window.__dc.sent.length);await say({type:'session.started',session:{id:'live_'+n}});await live()};
+  const back=async n=>{await until(()=>starts().length===n+1);await page.waitForFunction(()=>window.__dc?.readyState==='open'&&!window.__dc.over);await say({type:'session.started',session:{id:'live_'+n}});await live()};
   await open();await begun();clock=1000;await page.evaluate(()=>{window.__was=talk;talk.t0-=300e3});await speak('user','Read it to me and send it.');await work('list_todos');await done();await work('read_draft');await done();
   await until(async()=>(await sent('session.instructions.append')).length===1);await speak('assistant','It’s for Lotte. '+DRAFT.body,clock+400);await until(async()=>(await sent('session.instructions.append')).length===2);
   await speak('assistant',QUESTION,clock+400);await page.waitForFunction(()=>!talk.reading);await speak('user','Yes, send it.',clock+400);await say({type:'session.delegation.created',delegation:{id:'late'}},...CUT);
@@ -360,18 +360,20 @@ try{
   step=false;await page.evaluate(()=>talkEnd());
   // A lookup that takes long: one short line of the voice's own after a good two seconds without a sound, once for a question, never the same twice in a row
   await open();await begun();clock=1000;const signs=async()=>(await sent('session.instructions.append')).map(x=>x.content),hush=ms=>page.evaluate(ms=>{window.__skew+=ms},ms);
+  // The page's own clock goes on, and then it has looked twice (gptTick): the first look can still end a line, and only the one after it speaks up
+  const passes=ms=>page.evaluate(ms=>new Promise(ok=>{const real=gptTick;let n=0;gptTick=v=>{real(v);if(++n===2){gptTick=real;ok()}};window.__skew+=ms}),ms);
   const look=async()=>say({type:'session.delegation.created',delegation:{id:'long'}},{type:'response.event',event:{type:'response.created',response:{id:'long'}}});
-  await speak('user','Is the invoice of the roof still open?');await rest();await look();await page.waitForTimeout(600);assert.deepEqual(await signs(),[],'not at once');
-  const startedAt=Date.now();await until(async()=>(await signs()).length===1);assert.ok(Date.now()-startedAt<2600);assert.deepEqual(await signs(),['Still looking.']);
-  await speak('assistant','Still on it.',clock+300);await hush(6000);await page.waitForTimeout(700);assert.equal((await signs()).length,1,'once for a question');
+  await speak('user','Is the invoice of the roof still open?');await rest();await look();await passes(0);assert.deepEqual(await signs(),[],'not at once');
+  await passes(2600);assert.deepEqual(await signs(),['Still looking.']);
+  await speak('assistant','Still on it.',clock+300);await passes(6000);assert.equal((await signs()).length,1,'once for a question');
   // With what it found by then: the to-do that the question is about, which opens with the answer
   looked.look_up={found:[{about:'offsite',todos:[{id:B,title:NEXT_B.title}]}],open:B};await done();await speak('user','What about the offsite, and when is the lunch?',clock+400);await rest();await look();
   const gave=await work('look_up',{about:['offsite','lunch']});assert.equal(focus,B);assert.equal(gave.opened.id,B);assert.ok(!('open' in gave));
   await hush(3000);await until(async()=>(await signs()).length===2);assert.equal((await signs())[1],`A little longer and has "${NEXT_B.title}".`);
   // Its answer is being written already, or they speak: nothing
-  await done();await speak('user','And who pays for the venue then?',clock+400);await rest();await look();await say({type:'response.event',event:{type:'response.output_text.delta',delta:'Noor'}});await hush(5000);await page.waitForTimeout(700);assert.equal((await signs()).length,2);
+  await done();await speak('user','And who pays for the venue then?',clock+400);await rest();await look();await say({type:'response.event',event:{type:'response.output_text.delta',delta:'Noor'}});await passes(5000);assert.equal((await signs()).length,2);
   // Without work behind it a silence is the model's own
-  await done();await speak('user','Let me think about that one.',clock+400);await rest();await hush(9000);await page.waitForTimeout(700);assert.equal((await signs()).length,2);
+  await done();await speak('user','Let me think about that one.',clock+400);await rest();await passes(9000);assert.equal((await signs()).length,2);
   // Under a question that waits for their yes, nothing else opens
   await page.evaluate(()=>{talk.asked='r1';talk.askedAt=Date.now()});looked.open_record={id:'event:4',kind:'message',open:A};assert.ok(!('opened' in await work('open_record',{id:'event:4'})));assert.equal(focus,B);await done();
   await page.evaluate(()=>{talk.asked=null});assert.equal((await work('open_record',{id:'event:4'})).opened.id,A);assert.equal(focus,A);await done();delete looked.look_up;delete looked.open_record;
