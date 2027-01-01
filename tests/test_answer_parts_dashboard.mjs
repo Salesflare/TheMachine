@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Rows under an answer in Chat that they can change (dashboard/answer-parts.js): remove, order, pick and undo by tap and by keyboard, what a screen
+// Rows under an answer in Chat that they can change (dashboard/main-chat-rows.js): remove, order, pick and undo by tap and by keyboard, what a screen
 // reader gets, what stays in place, and nothing wider than a phone. The server here stands in for the Machine. Made-up data.
 const raw=await dashboardPage(process.env.PAGE),SCOPE='a1'.repeat(16),DAYS=['Tuesday, January 5','Wednesday, January 6','Thursday, January 7'];
 let lines,calls,n,refuse,was;

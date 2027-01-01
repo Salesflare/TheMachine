@@ -217,7 +217,7 @@ LAZY = {
     'talk': ('todos-chat-talk-view.js', 'todos-chat-talk-live.js', 'todos-chat-talk-gpt.js', 'todos-chat-talk-stop.js', 'todos-chat-talk-codex.js'),
     'talkstep': ('todos-talk-step.css', 'todos-talk-step.js'),  # what it does while an answer is awaited, loaded with 'talk' (lazyPeer); not in it, which is at its budget
     'mainchat': ('main-chat.css', 'main-chat.js'),  # Chat, the one ongoing conversation (main_chat)
-    'parts': ('answer-parts.css', 'answer-parts.js'),  # rows under an answer that they can change (answer_parts)
+    'parts': ('main-chat-rows.css', 'main-chat-rows.js'),  # rows under an answer that they can change (answer_parts)
     'during': ('todos-chat-during.css', 'todos-chat-during.js'),  # a message sent while The Machine works on the to-do (steering)
     'atwork': ('todos-at-work.css', 'todos-at-work.js'),  # the robot next to a running to-do's step and in Talk (robot_at_work)
     'moods': ('todos-moods.css', 'todos-moods.js'),  # he listens and speaks in Talk, asks and is sorry on a to-do (robot_moods)

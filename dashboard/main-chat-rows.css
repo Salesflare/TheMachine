@@ -1,5 +1,5 @@
 /*@lazy*/
-/* The rows under an answer in Chat (answer-parts.js): a card as a to-do's (.chat-result), with a hairline between its rows and one quiet line at its foot */
+/* The rows under an answer in Chat (main-chat-rows.js): a card as a to-do's (.chat-result), with a hairline between its rows and one quiet line at its foot */
 .rw{flex:none;align-self:stretch;border:1px solid var(--c-line);border-radius:16px;background:var(--surface);color:var(--text);overflow:hidden}
 :root[data-theme="dark"] .rw{background:var(--c-raised)}
 .rw-title{padding:14px 18px 2px;font-weight:600;line-height:1.4}

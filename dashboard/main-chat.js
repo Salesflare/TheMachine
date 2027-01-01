@@ -39,7 +39,7 @@ function mcCard(id,last){const s=mcTodo(id),was=mc.d.todos?.[id];if(!s&&!was)ret
  if(!last||!s||closed(s))return html`<div class="chat-result earlier">${head}</div>`;
  const p=chatParts(s),sends=chatSends(s),on=sends.length&&chatSendOn(),a=!sends.length&&s.status==='prepared'&&(s.next_actions||[]).find(x=>x.revision&&SENDS.includes(x.kind)&&(x.body||x.message));
  return html`<div class="chat-result current" data-about="${id}">${head}${a?mcDraft(a):''}${on?sends.map(x=>chatSendLine({kind:x.a.kind,to:[].concat(x.a.to_name||x.a.to||[])},x)):''}${!sends.length&&p.lead?html`<div class="chat-card-send mc-btns">${p.lead}${a?html`<button type="button" class="ghost" data-mc-edit="${a.revision}" data-id="${id}">${t('Edit')}</button>`:''}</div>`:''}</div>`}
-// Rows they can change (answer-parts.js) are drawn into their place by rwPaint, where they came up last; earlier only their name
+// Rows they can change (main-chat-rows.js) are drawn into their place by rwPaint, where they came up last; earlier only their name
 const mcPart=(p,last)=>{if(!last)return html`<div class="chat-result earlier"><div class="chat-result-head"><span class="chat-result-title" translate="no">${p.name}</span></div></div>`;(mc.parts??={})[p.id]=p;if(!self.rwPaint)lazyPart('parts').then(()=>mcPaint(),()=>{});return html`<div class="rw" data-rw="${p.id}"></div>`};
 // Everything that goes out is on it: a yes is only for a draft that showed whole (draftSeenBoxes)
 function mcDraft(a){const to=a.to_name||[].concat(a.to||[]).join(', '),rest=[...['cc','bcc'].filter(k=>a[k]?.length).map(k=>t(k==='cc'?'Cc':'Bcc')+': '+a[k].join(', ')),...(a.attachments||[]).map(f=>f.name)],mail=a.kind==='email';
