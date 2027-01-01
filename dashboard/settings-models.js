@@ -41,7 +41,7 @@ let cmOpen=null;
 // Other pickers open the same menu: cmLists[kind]={label,choices()->[{value,label,name}],value(),pick(value)}, the trigger is
 // cmTrigger(kind,...) and the menu's box is the trigger's parent
 const cmLists={};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-cm-pick]');if(b){e.preventDefault();lazyRun('press',()=>cmPress(b))}});  // settings-model-menu.js
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cm-pick]');if(b){e.preventDefault();lazyRun('press',()=>cmPress(b))}});  // todos-press.js
 document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-cm-pick]');if(b&&/^Arrow(Down|Up)$/.test(e.key)){e.preventDefault();lazyRun('press',()=>cmPress(b,e.key))}},true);
 // Use a reset (Settings, the limit banner, a to-do) and Done on the line about training: settings-model-actions.js
 document.addEventListener('click',e=>{const b=e.target.closest('[data-model-reset],[data-ai-train-done],[data-model-trial]');if(b)lazyRun('modelacts',()=>modelAct(b))});

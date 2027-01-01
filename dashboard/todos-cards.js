@@ -626,7 +626,7 @@ const ownerStepChoices=(choices,s)=>[...(s?.origin==='machine'&&s.machine_fix?[[
 // Set by hand it stays; otherwise the review or the project its thread or people are on chose it.
 // The chip opens the project's page; Project under Details opens the picker. Its Save waits for a new choice.
 const projectChip=s=>s.project_node?html`<a class="chip project-link" href="${graphHash(s.project_node.node_id)}" title="${s.project_node.name}">${raw(CHIP_ICON.project)}<span>${s.project_node.name}</span></a>`:'';
-document.addEventListener('click',e=>{const b=e.target.closest('[data-card-project]');if(!b)return;e.preventDefault();lazyRun('press',()=>cardProjectPick(b.dataset.cardProject,b))});  // todos-card-picks.js, as the area's
+document.addEventListener('click',e=>{const b=e.target.closest('[data-card-project]');if(!b)return;e.preventDefault();lazyRun('press',()=>cardProjectPick(b.dataset.cardProject,b))});  // todos-press.js, as the area's
 // A to-do's area (machine/todo_areas.py): a tap on its area chip opens a small picker; Move moves it, with Undo on the toast.
 // Its accounts become that area's, so what it may read and send from follows. A run that stopped to ask for a move (preparation_move_to) gets it as the to-do's lead button.
 // A company by the name Connections shows (Work · Acme), from api/status areas: only real companies, never a profile's
