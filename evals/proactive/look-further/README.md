@@ -36,3 +36,18 @@ finished draft in all 5.
 the same thing, a project with an open decision, a message that changes an older one. Luna reads, Terra checks, $0.03 a round: 4 of 7 found, then 5, 5 and 6;
 0 of 6 wrong in all four. What it taught: a judge never believed in an outstanding refund (the bank can't be seen), so now a term that is well over is enough and the
 to-do says to look first; and "the November fee" was taken for a day that is over.
+
+`play.py`: one import of made-up mail on the clock of the real steps, until the first to-do. The clock starts when the first look ended; how long that takes is
+not played, and the mailbox answers at once.
+
+| Mails a day | 30 days are here | First to-do |
+|---|---|---|
+| 15 | 5.7 min | 5.9 min |
+| 40 | 15.3 min | 15.6 min |
+| 100 | 38.3 min | 38.6 min |
+
+Before the look back was told that mail came in, and the Graph was asked for a build, it was 32 minutes at 15 a day, most of it waiting.
+
+`unused.py`: 24 made-up services, 5 to ask about. Luna, three rounds: 72 of 72 right. Eight of them work without their site (a domain, a backup, a VPN,
+passwords, an API, a desktop program, a donation, a newsletter) and were only open to sign up: 24 of 24, all by code. With `--browsed` those eight were open often and
+the model alone has to know: 24 of 24 again, and it left out two of the others it should have asked about (46 of 48).
