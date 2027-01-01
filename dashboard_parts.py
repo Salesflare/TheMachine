@@ -95,6 +95,7 @@ LAZY = {
     'replymarks': ('events-reply-marks.js',),  # what the owner did, as lines in an email's reply window; loaded by msgview
     'convpeople': ('events-conv-people.js',),
     'cpop': ('events-person-pop.js',),
+    'ownemoji': ('events-own-emoji.css', 'events-own-emoji.js'),  # a Slack workspace's own emojis as pictures, with the first message that has one
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
     'quote': ('events-quote.css', 'events-quote.js'),  # a quoted reply's block on its bubble, loaded with 'mailtext' (lazyPeer)
     'reactpick': ('events-react-picker.css', 'events-react-picker.js'),
@@ -264,6 +265,7 @@ LAZY_WITH = {
     'aiedit': ('settings',), 'aitools': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'inboxclean': ('routinetodos', 'routines', 'emailframe', 'mailtext', 'mailhtml'), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',), 'famwindow': ('fleetcosts',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks', 'graph'),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
+    'ownemoji': ('reactpick',),  # asks for 'rx' first, which brings it (lazyPeer)
     'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message
     'calsteps': ('compose', 'caledit'),  # calAsk: only sendOpen runs it, once both are in
     'caledit': ('compose',),  # only in the open send dialog

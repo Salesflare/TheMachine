@@ -61,7 +61,7 @@ from machine.chat import chat_result_files
 from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
-from machine.sources import browser_history, groups
+from machine.sources import browser_history, groups, slack_emoji
 from machine.store import event_counts, message_delivery, open_drafts, own_cards
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
@@ -731,6 +731,8 @@ class ViewsStore(ConversationStore):
                 result[-1]['rxActor'] = 'owner' if mine else str(m.get('sender_id') or m.get('user_id') or sent_by or '')
             if m.get('reaction_counts'):
                 result[-1]['rxCounts'] = m['reaction_counts']
+            if r['kind'] == 'slack.message' and (own_emoji := slack_emoji.of_event(self.config, accounts.get(r['account_id']), body, m)):
+                result[-1]['emoji'] = own_emoji
             if m.get('reaction_observed_at'):
                 result[-1]['rxObservedAt'] = m['reaction_observed_at']
             if r['id'] in rx_targets:
@@ -1515,7 +1517,9 @@ class ViewsStore(ConversationStore):
                                   'deferred_threads': sum(bool(c.get('deferred_thread')) for c in channels),
                                   'conversation_errors': sum(bool(c.get('error')) for c in channels),
                                   'first_import': slack_first_import_progress(state),
-                                  **({'reconnect': i18n.t('Reconnect to add reactions.')} if reaction_send.slack_reconnect(account) else {})}
+                                  **({'reconnect': i18n.t('Reconnect to add reactions.')} if reaction_send.slack_reconnect(account) else
+                                     {'reconnect': i18n.t('Your workspace’s own emojis show as text.'), 'reconnect_label': i18n.t('Allow emojis')}
+                                     if slack_emoji.ask(account) else {})}
             if account.get('service') == 'salesflare':  # its round of accounts, what it set aside, Stop and Restart
                 channel_health = {'salesflare': salesflare_progress(account, state)}
             if account.get('service') == 'salesforce':  # Update contact details: on or off, and what it updated last

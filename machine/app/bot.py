@@ -254,7 +254,7 @@ class BotApp:
         body = entry['body']
         if entry['kind'] != 'dm' or (body.get('place') or {}).get('type') not in (None, 'dm') or not main_chat.on(self.config):
             return None
-        return main_chat.elsewhere(self, 'slack', entry['id'], str(body.get('text') or '').strip(), files=[name for name, _ in entry.get('sent') or ()], read=read, fleet=entry['fleet'])
+        return main_chat.elsewhere(self, 'slack', entry['id'], str(body.get('text') or '').strip(), files=[name for name, _ in entry.get('sent') or ()], read=read, fleet=entry['fleet'], team=body.get('tenant'))
 
     def bot_said(self, entry, words, read=()):
         """An answer that needed no model."""

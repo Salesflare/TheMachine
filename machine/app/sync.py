@@ -11,7 +11,7 @@ import threading
 import time
 
 from machine import abilities
-from machine.sources import chat_groups
+from machine.sources import chat_groups, slack_emoji
 from connectors import ticktick
 from machine.sources import enrichment
 from machine.graph import core as graph
@@ -150,6 +150,7 @@ def sync_slack(store, config, account, source=None):
     source.profile()
     if isinstance(source, Slack):  # its channels' members, once a day each, with the sign-in's own scopes (machine/sources/chat_groups.py)
         chat_groups.refresh('slack', store, config, account, source, now())
+        slack_emoji.refresh(config, account, source)
     state = store.checkpoint(account['id']) or {}
     if not state:
         state = {'mode': 'bootstrap', 'phase': 'discover', 'channels': [],

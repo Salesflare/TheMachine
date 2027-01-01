@@ -34,6 +34,8 @@ A to-do can still draft a direct message to one person. A reply to the Slack mes
 
 Slack reactions show on the message. With Sign in with Slack, you can add or take back your own reaction from the dashboard; it goes out only when you press it. A sign-in from before reactions were added has no react button. Its Slack card says **Reconnect to add reactions**; reconnect when you want them. Slack read through a Maton API key can’t send reactions.
 
+Your workspace's own emojis, such as `:party-blob:`, show as their pictures in Chat, the Inbox and the messages you open, also as reactions. Connect Slack and they come along. If you connected it before, Slack in **Connections** may show **Allow emojis**: press it once and allow it in Slack. Without it you see their names, and everything else works the same. Search and copied text always have the name.
+
 ## The Machine in Slack
 
 Where your team has it, mention The Machine or write to it in Slack, and your own Machine answers. **Connections**, **Chat**, **The Machine in Slack** shows the workspaces it is in. The owner or an admin of a Work Fleet can press **Add to Slack** there, then **Allow** on Slack's page. If it says it can't read files yet, press **Allow files**. It is open to some teams while it's tried.

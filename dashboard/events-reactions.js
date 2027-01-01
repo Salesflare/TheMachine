@@ -10,5 +10,5 @@ function reactsIn(list){const key=(o,k)=>[o.rxScope,k].join('|'),by=new Map(list
  return list.filter(o=>{const r=o.react,m=r&&by.get(key(o,r.to));if(m){const who=o.rxActor||o.from;(m.rx||=new Map).delete(who);m.rx.set(who,[o.from,r.emoji,o.occurred_at])}return !r})}
 // A message's reactions as a badge, "👍 2 ❤️ 1" (counts once there are more), which opens to who put which; then what
 // the view adds under the bubble (o.extra: the reply window's Slack channel, its Reply in thread, events-reply-slack.js)
-function rxBadge(o){return html`${self.rxRender?.(o)||''}${o.extra||''}`}
+function rxBadge(o){return html`${ownEmo(o,self.rxRender?.(o)||'')}${o.extra||''}`}
 function rxBadgeHTML(title,label,lines){return html`<details class="msg-rx" data-rx-badge><summary title="${title}">${label}</summary><p>${lines}</p></details>`}
