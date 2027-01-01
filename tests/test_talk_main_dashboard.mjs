@@ -130,7 +130,7 @@ try{
   assert.deepEqual(listed.counts,{prepared:1,'needs you':1,preparing:1,snoozed:1});assert.equal(listed.count,4);
   assert.equal(listed.todos[0].from,'Lotte');
   // No send question yet: the bar has no "say yes" hint
-  assert.equal(await page.locator(viewBar+' .talk-hint').textContent(),'');
+  assert.equal(await page.locator(viewBar+' .talk-step.on[data-kind=ask]').count(),0);
   assert.match((await call('l2','ask_to_send')).error,/open_todo first/);
   // The voice opens one: the Machine is told, Talk's view shows it with its draft, the page stays where it is
   const opened=await call('o1','open_todo',{id:A});
@@ -163,7 +163,7 @@ try{
   await said('s1b','Read it to me.');
   await page.waitForFunction(()=>document.querySelector('#talk-view .talk-log').textContent.includes('Read it to me.'));
   await until(()=>lines.length>=2);assert.equal(lines.at(-1).sid,A);
-  assert.equal(await page.locator(viewBar+' .talk-hint').textContent(),'','a draft on screen, but nothing asked yet');
+  assert.equal(await page.locator(viewBar+' .talk-step.on[data-kind=ask]').count(),0,'a draft on screen, but nothing asked yet');
   await page.waitForTimeout(300);await shot('m2-talk-about-a-todo');
   // A long talk: the page stays put (the to-do fully in view under the header, the bar at the bottom); the transcript
   // scrolls on its own, keeps the newest line in view, and leaves the owner where they are once they scroll up
@@ -189,12 +189,12 @@ try{
   // Sending by voice, from Talk's view: the same rules, about the draft it shows
   const q=await call('q1','ask_to_send');
   assert.equal(q.question,'Send this reply to Lotte by email?');
-  await page.waitForFunction(sel=>document.querySelector(sel+' .talk-hint').textContent==='Say yes to send it.',viewBar);  // asked: the hint, until answered
+  await page.waitForFunction(sel=>document.querySelector(sel+' .talk-step.on[data-kind=ask] .ts-band')?.textContent==='Say yes to send it.',viewBar);  // asked: the hint, until answered
   assert.equal(actions.find(a=>a.action==='talk_ask_send').args.revision,'r1');
   await said('s2','Send this reply to Lotte by email?','assistant');await said('s3','Yes, send it.');
   assert.equal((await call('q2','send_answer')).status,'queued');
   assert.equal(sends.length,1);assert.equal(await page.evaluate(()=>location.hash),'#talk');
-  await page.waitForFunction(sel=>document.querySelector(sel+' .talk-hint').textContent==='',viewBar);
+  await page.waitForFunction(sel=>!document.querySelector(sel+' .talk-step.on[data-kind=ask]'),viewBar);
 
   // A change goes through the to-do's chat, which isn't open: its answer still comes back to the voice
   const asked=await call('c1','ask_chat',{request:'Make it Friday instead.'});
@@ -305,8 +305,8 @@ try{
   // Its own limit, on another page: a warning a minute before 30 minutes, then it ends
   await page.evaluate(()=>document.querySelector('nav [data-tab="inbox"]').click());await live(dockBar);
   // 29:05 into this session, however long the steps above took on a busy runner
-  await page.evaluate(()=>{window.__skew=0;window.__skew=talk.t0+1745000-Date.now()});
-  await page.waitForFunction(()=>document.querySelector('#talk-dock .talk-live.near'));
+  await page.evaluate(()=>{window.__skew=0;window.__skew=talk.t0+1745000-Date.now();talkStep(talk,'')});
+  await page.waitForFunction(()=>document.querySelector('#talk-dock .talk-step.on[data-kind=left]'));
   await shot('m3-one-minute-left');
   await page.evaluate(()=>{window.__skew=1801000});
   await page.waitForFunction(()=>!document.querySelector('#talk-dock'));
@@ -398,7 +398,7 @@ try{
   // The lock screen's pause is Mute, play unmutes; the bar follows
   await page.evaluate(()=>navigator.mediaSession.handlers.pause());
   assert.equal(await page.evaluate(()=>window.__stream.getAudioTracks()[0].enabled),false);m=await media();assert.deepEqual([m.state,m.mic],['paused',false]);
-  assert.equal(await page.locator('#talk-view [data-talk-mute]').textContent(),'Unmute');
+  assert.equal(await page.locator('#talk-view [data-talk-mute]').getAttribute('aria-pressed'),'true');
   await page.evaluate(()=>navigator.mediaSession.handlers.play());assert.equal(await page.evaluate(()=>window.__stream.getAudioTracks()[0].enabled),true);
   // Hidden and back: the wake lock the browser let go is taken again
   await page.evaluate(()=>{__show(true);window.__wakes[0].released=true;__show(false)});

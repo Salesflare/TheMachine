@@ -33,11 +33,10 @@
 /* The thread runs to the phone's edges, so a card's shadow isn't cut */
 @media(max-width:860px){.mc-page .chat-log{margin-inline:-20px;padding-inline:20px}}
 /* The voice: he stands large between the thread and the bar, always as high, so nothing moves when someone starts or stops talking */
-#main-chat:has(.mood-talk) .mc-robot{display:none}
-.mc-page .mood-talk{padding:2px 0 0;gap:0}.mc-page .mood-talk+.chat-compose{padding-top:6px}.mc-page .mood-robot{width:120px;height:114px}
+#main-chat:has(.mood-talk,.talk) .mc-robot{display:none}
+.mc-page .mood-talk{padding:2px 0 0;gap:0}.mc-page .mood-talk+.chat-compose{padding-top:0}.mc-page .mood-robot{position:relative;z-index:6;width:120px;height:114px}
 @media(max-width:860px){.mc-page .mood-robot{width:96px;height:91px}}
 @media(max-width:520px){.mc-page .talk-err:has([data-talk-again]) .grow{flex:1 0 100%}}
 /* With the phone's keyboard open the thread gets the room, and he sits small in the bar */
 .kb-open .mc-page .mood-talk{display:none}
-.kb-open .mc-page .talk-live::before{content:'';width:26px;height:25px;margin-right:2px;background:url(brand/avatar.png) center/contain no-repeat}
 /*@eager*/

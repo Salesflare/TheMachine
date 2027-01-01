@@ -9,15 +9,15 @@ keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt
 ---
 ## Start a conversation
 
-In a to-do's chat, tap the wave next to the mic and allow the microphone if asked. When the bar says **Live**, talk as on a call. The Machine answers out loud. Talk over it to interrupt.
+In a to-do's chat, tap the wave next to the mic and allow the microphone if asked. When the microphone and **×** stand next to the message box, talk as on a call. The Machine answers out loud. Talk over it to interrupt.
 
 It knows this to-do: its messages, draft and chat, and it can look up your other to-dos. Say "mark this as done", "snooze it until tomorrow at 9" or "not needed" and it does it. Say "no, not that" right after to take it back. "Tomorrow" is tomorrow, on a weekend too, and it says the day the to-do comes back. Times follow your [Work hours](work-hours.md) time zone.
 
 It listens in the app's language, the languages your browser lists and the ones you write your messages in, three at most. On a hosted Machine with the newer voice, it speaks one language, the one set for Voice input or else the app's. Ask for another and it switches. Coughs, noise and other languages get no answer and stay out of the transcript.
 
-While it looks something up, a line shows what it is doing, like "Searching your messages", with the seconds once it takes longer. It goes when the answer comes. In Chat it's under the robot, in a to-do's chat above the bar.
+While it looks something up, a small pill under the robot shows what it is doing, like "Searching your messages". It goes when the answer comes. The same pill says when it's connecting, when it waits for your yes and when the time is nearly up.
 
-The bar has **Mute** and **End**. If you end while it is still looking something up with your ChatGPT plan, the answer comes in the chat in writing. Say goodbye and it ends by itself. A conversation lasts up to 10 minutes, with a countdown in the last minute. Start again to go on.
+Next to the message box, the microphone mutes and **×** ends the talk. If you end while it is still looking something up with your ChatGPT plan, the answer comes in the chat in writing. Say goodbye and it ends by itself. A conversation lasts up to 10 minutes, with a countdown in the last minute. Start again to go on.
 
 ## Talk through all your to-dos
 

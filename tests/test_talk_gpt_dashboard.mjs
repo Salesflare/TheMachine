@@ -286,7 +286,7 @@ try{
   // A yes just before the question's mark: the mark is kept, so the Machine knows it was asked and has it asked again
   await say({type:'session.output_transcript.delta',delta:' Shall I send it',start_ms:1000,end_ms:1800},{type:'session.input_transcript.delta',delta:' Yes',start_ms:1850,end_ms:2000},{type:'session.output_transcript.delta',delta:'?',start_ms:2050,end_ms:2200});
   await page.waitForFunction(()=>!talk.open?.assistant);await until(()=>actions.some(a=>a.action==='talk_line'&&a.args.role==='assistant'&&a.args.text==='?'));
-  assert.deepEqual(starts().map(a=>a.agreed),[undefined,true]);await page.waitForFunction(()=>talk.limit===61&&/left/.test(document.querySelector('.talk-time').textContent));
+  assert.deepEqual(starts().map(a=>a.agreed),[undefined,true]);await page.waitForFunction(()=>talk.limit===61&&/left/.test(document.querySelector('.talk-step.on[data-kind=left] .ts-band')?.textContent));
   await page.evaluate(()=>{talk.t0-=61e3});await page.waitForFunction(w=>!talk&&$('#toast').textContent===w,USED_UP);consent=false;few=0;
   // Ten minutes left of the month: said once, and the talk goes on
   few=1500;await open();await begun();await page.evaluate(()=>{talk.t0-=890e3});await new Promise(ok=>setTimeout(ok,700));assert.ok(!await page.locator('#toast.show',{hasText:'this month'}).count());

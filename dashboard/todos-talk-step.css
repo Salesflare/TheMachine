@@ -1,14 +1,37 @@
-/* What it does while an answer is awaited in Talk (todos-talk-step.js): one pill of a fixed size, there and see-through until there is a step */
+/* Talk while it is on (todos-talk-step.js): the robot, under him one small desk with what he does or what Talk has to say, and mute and close beside the message box */
+@media(prefers-reduced-motion:no-preference){.chat-compose .chat-box{transition:margin .25s}}
 /*@lazy*/
-.talk-step{flex:none;display:grid;grid-template-columns:2.6em minmax(0,1fr) 2.6em;align-items:center;justify-self:center;box-sizing:border-box;width:min(400px,100%);height:32px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--c-accent) 24%,var(--bg));color:var(--text);font:500 .9rem/20px var(--sans);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility .2s}
-.talk-step.on{opacity:1;visibility:visible}
-/* Under the large robot, like a desk he stands on: it covers the edge of his feet in every pose */
-.talk-step.big{position:relative;margin-top:-5px}
-.talk-step .prep-main{width:18px;min-height:18px;margin-left:12px;padding:0}.aw-on .talk-step .prep-main::before{left:0}
-.talk-step small{justify-self:center;color:var(--muted);font:400 .78rem/20px var(--sans);font-variant-numeric:tabular-nums}
-.ts-band{position:relative;height:20px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px calc(100% - 12px),transparent)}
-.ts-band span{position:absolute;left:0;top:0;box-sizing:border-box;width:max-content;min-width:100%;padding:0 12px;text-align:center;white-space:nowrap}
-/* Over another page (the floating bar) it takes no room of its own */
-#talk-dock .talk-step{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%)}
-@media(prefers-reduced-motion:reduce){.talk-step{transition:none}.ts-band{-webkit-mask-image:none;mask-image:none}.ts-band span{width:100%;padding:0;overflow:hidden;text-overflow:ellipsis}}
+/* The one place for all Talk says keeps its height, so nothing moves when a line comes, changes or goes */
+.ts-at{display:grid;min-height:46px;margin:0;align-items:start;justify-items:center}.ts-at>*{grid-area:1/1}.ts-at>.talk-err{justify-self:stretch;margin-bottom:8px}
+.ts-at>.talk-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.talk-step{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;box-sizing:border-box;width:min(236px,100%);height:28px;color:var(--text);font:500 .8rem/18px var(--sans);pointer-events:none}
+.talk-step::before{content:'';position:absolute;inset:0}
+/* One material for all he stands on: a pill of tinted glass, with an edge only where --ts-edge is more than none. Plain where there is no blur, or see-through isn't wanted */
+.talk-step::before,.talk>.talk-undo{--ts-fill:color-mix(in srgb,var(--c-accent) 22%,var(--bg));--ts-edge:none;border-radius:999px;background:var(--ts-fill);box-shadow:var(--ts-edge)}
+@media not (prefers-reduced-transparency:reduce){@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){.talk-step::before,.talk>.talk-undo{background:color-mix(in srgb,var(--ts-fill) 78%,transparent);-webkit-backdrop-filter:blur(8px) saturate(1.4);backdrop-filter:blur(8px) saturate(1.4)}}}
+.talk-step::before,.talk-step>*{opacity:0;transition:opacity .2s}.talk-step.on::before,.talk-step.on>*{opacity:1}
+/* Right under the large robot: his feet just touch it in every pose */
+.talk-step.big{margin-top:-4px}
+.talk-step .prep-main{position:relative;width:18px;min-height:18px;margin-left:12px;padding:0}.aw-on .talk-step .prep-main::before{left:0}
+.talk-step[data-kind=left].on{color:var(--orange)}
+/* Without the large robot the small one waits here, and moves a little with either voice */
+.talk-step>.ts-rest{position:absolute;left:calc(50% - 16px);top:0;width:32px;height:32px;background:url(brand/avatar.png) center/contain no-repeat;opacity:1}.talk-step:is(.on,.busy)>.ts-rest{opacity:0}.talk-step.big>.ts-rest{display:none}.kb-open .talk-step.big>.ts-rest{display:block}
+.ts-rest.alive{animation:ts-alive 1.1s ease-in-out infinite}@keyframes ts-alive{50%{transform:translateY(-2px) scale(1.06)}}
+.ts-band{position:relative;height:18px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px calc(100% - 14px),transparent)}
+.ts-band span{position:absolute;left:0;top:0;box-sizing:border-box;width:max-content;min-width:100%;padding:0 14px;text-align:center;white-space:nowrap}
+.ts-band .round::after{content:attr(data-said);position:absolute;left:calc(100% + 10px)}
+.talk-keys{display:flex;gap:8px}.chat-box>.talk-keys{position:absolute;left:calc(100% + 9px);bottom:-1px;animation:ts-in .25s}@keyframes ts-in{from{opacity:0;transform:translateX(12px)}}
+.chat-box.ts-box{margin-right:128px}.chat-box.ts-box :is(.chat-mic,.chat-send:disabled){display:none}
+.talk-key{display:grid;place-items:center;flex:none;width:56px;height:56px;min-height:0;margin:0;padding:0;border:1px solid var(--c-line-strong);border-radius:50%;background:var(--surface);color:var(--text);box-shadow:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.talk-key svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.talk-key:disabled{opacity:.5}
+.talk-key.end{border-color:transparent;background:var(--text);color:var(--bg)}.talk-key.end svg{stroke-width:2.2}
+.talk-key[aria-pressed=true]{position:relative;background:color-mix(in srgb,var(--text) 18%,var(--surface))}
+.talk-key[aria-pressed=true]::after{content:'';position:absolute;width:25px;height:2px;border-radius:1px;background:currentColor;box-shadow:0 2.5px 0 color-mix(in srgb,var(--text) 18%,var(--surface));transform:rotate(45deg)}
+.chat-box.ts-box textarea::placeholder{overflow:hidden;text-overflow:ellipsis}
+.talk-err .talk-key{margin-left:auto;width:36px;height:36px;border-color:transparent;background:none}.talk-err .talk-key svg{width:18px;height:18px}
+/* Over another page: the same, in one small floating row */
+#talk-dock .ts-at:not(.ts-err){grid-template-columns:min(236px,calc(100vw - 168px)) auto;width:max-content;min-height:0;margin:auto;padding:6px 6px 6px 12px;gap:10px;align-items:center;border:1px solid var(--c-line-strong);border-radius:30px;background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.14)}#talk-dock .talk-keys{grid-area:1/2}#talk-dock .talk-key{width:44px;height:44px}#talk-dock .ts-rest{top:-3px}
+/* In Talk's own view (Chat off) there is no message box: mute stands left of it and close right */
+.talk-foot .ts-at:not(.ts-err){min-height:48px}.talk-foot .talk-keys{width:min(100%,420px);justify-content:space-between;pointer-events:none}.talk-foot .talk-key{width:48px;height:48px;pointer-events:auto}.talk-foot .talk>.talk-undo{z-index:1;max-width:calc(100% - 108px)}
+@media(prefers-reduced-motion:reduce){.talk-step::before,.talk-step>*{transition:none}.ts-rest.alive,.chat-box>.talk-keys{animation:none}.ts-band{-webkit-mask-image:none;mask-image:none}.ts-band span{width:100%;overflow:hidden;text-overflow:ellipsis}}
 /*@eager*/

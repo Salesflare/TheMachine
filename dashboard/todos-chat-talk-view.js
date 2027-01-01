@@ -33,7 +33,7 @@ function talkViewPaint(){if(state?.main_chat){self.mcVoice?.();return}const sec=
  const key=talkLog.length+'|'+(v?.shown||0)+'|'+live+(v?.state==='error');if(log.dataset.k===key)return;const end=!log.dataset.k||talkAtEnd(log);log.dataset.k=key;
  setHTML(log,html`${talkLog.map(x=>x.record?talkRecordHtml(x.record):x.made?html`<p class="talk-mark talk-made">${t('Added a to-do: {}',x.title)}</p>`:!x.text?'':html`<div class="chat-msg ${x.role==='user'?'you':'machine'}"><div class="bubble" translate="no">${x.text}</div></div>`)}${!talkLog.length&&live&&v.state!=='error'?html`<p class="talk-mark">${t('Say something to start.')}</p>`:''}`);
  if(end)log.scrollTop=log.scrollHeight}
-// The bar sits above the chat's message box; Talk's own floats at the bottom of the page when no chat is open
+// What Talk says stands above the chat's message box (todos-talk-step.js), mute and close beside it; outside a chat they float at the bottom of the page
 const talkDoes=x=>(x.items||[]).some(i=>i.kind&&!SENDS.includes(i.kind));  // more than messages: events, a last step
 // Who Talk's yes sends to, on its Undo bar: "Sending to Sam in 10 s", then "Sent to Sam"; several, "Sending 3 emails in 10 s"
 function talkSendingText(x,wait){const items=x.items||[],n=items.length;if(talkDoes(x))return wait==null?t('Done'):t('Doing it in {} s',wait);const mail=items.every(i=>i.kind==='email'),to=n===1?String(items[0].to||''):'';
@@ -62,26 +62,25 @@ function talkPaint(){const v=talk;if(!v)return;const box=v.main&&talkViewOn()?$(
  document.querySelectorAll('.talk').forEach(x=>{if(x!==bar&&!x.closest('#settings'))x.remove()});if(box)$('#talk-dock')?.remove();
  if(!bar){bar=document.createElement('div');bar.className='talk';if(box)box.insertBefore(bar,box.querySelector('.chat-box'));else host.append(bar)}
  if(!box&&!host.dataset.ro){host.dataset.ro=1;new ResizeObserver(()=>document.body.style.setProperty('--talk-dock-h',host.offsetHeight+'px')).observe(host)}
- const key=v.state+'|'+v.muted+'|'+(v.error||'')+'|'+(v.setup?.step||'');
+ const key=v.state==='error'?'error|'+(v.error||'')+'|'+(v.setup?.step||''):'on';
  if(bar.dataset.k!==key){bar.dataset.k=key;
-  setHTML(bar,v.state==='error'?html`<div class="talk-bar talk-err${v.ask||v.setup?html` talk-ask`:''}" role="alert"><span class="grow">${v.error}</span>${v.setup?codexButton(v.setup):''}${v.ask?html`<button type="button" class="primary talk-here" data-talk-ok>${t('Start talking')}</button>`:''}${v.settings?SETTINGS_BTN('talk-end'):''}${v.other?html`<button type="button" class="primary talk-here" data-talk-here>${t('End it and start here')}</button>`:''}${v.again?html`<button type="button" class="primary talk-here" data-talk-again>${t('Try again')}</button>`:''}<button type="button" class="talk-end" data-talk-close>${t('Close')}</button></div>`
-   :html`<div class="talk-bar" role="status"><span class="talk-live"><i class="talk-dot${v.state==='live'?'':html` wait`}" aria-hidden="true"></i><strong>${t(v.state==='live'?'Live':'Connecting…')}</strong><span class="talk-time"></span></span><span class="talk-hint"></span><button type="button" class="talk-mute" data-talk-mute aria-pressed="${v.muted}"${v.state==='live'?'':html` disabled`}>${t(v.muted?'Unmute':'Mute')}</button><button type="button" class="talk-end" data-talk-end>${t('End (a button)')}</button></div>${v.per_use?html`<small class="talk-cost">${t('OpenAI charges your API key per minute of talk.')}</small>`:''}`)}
- talkStepPaint();if(v.state==='error'){v.wear?.sync?.(v);return}
- const left=v.limit-v.secs,near=v.state==='live'&&left<=v.limit-v.warn;
- bar.querySelector('.talk-time').textContent=near?t('{} left',micClock(Math.max(0,Math.ceil(left)))):v.state==='live'?micClock(v.secs):'';
- bar.querySelector('.talk-hint').textContent=v.muted?t('Muted'):v.state==='live'&&talkAsking(v)?t(v.does?'Say yes to do it.':'Say yes to send it.'):'';
+  setHTML(bar,key!=='on'?html`<div class="talk-bar talk-err${v.ask||v.setup?html` talk-ask`:''}" role="alert"><span class="grow">${v.error}</span>${v.setup?codexButton(v.setup):''}${v.ask?html`<button type="button" class="primary talk-here" data-talk-ok>${t('Start talking')}</button>`:''}${v.settings?SETTINGS_BTN('talk-end'):''}${v.other?html`<button type="button" class="primary talk-here" data-talk-here>${t('End it and start here')}</button>`:''}${v.again?html`<button type="button" class="primary talk-here" data-talk-again>${t('Try again')}</button>`:''}<button type="button" class="talk-key" data-talk-close aria-label="${t('Close')}" title="${t('Close')}">${TALK_X}</button></div>`
+   :html`<div class="talk-live" role="status"><strong></strong></div>`)}
+ talkKeys(v,box?.querySelector('.chat-box')||bar);
+ if(v.state==='error'){talkStepPaint();v.wear?.sync?.(v);return}
+ const name=t(v.state!=='live'?'Connecting…':v.muted?'Muted':'Live'),live=bar.querySelector('strong');if(live.textContent!==name)live.textContent=name;
  // A send by voice waits UNDO_SECONDS with Undo here (tap, or say "undo"), then says Sent for a moment
  const x=v.sent,wait=x?Math.ceil((x.until-Date.now())/1000):0,ok=x?.results?.every(o=>o.state==='sent'),
   kind=x?.undoing?'canceling':x&&Date.now()-x.lateAt<4000?'late':x&&!x.undone&&wait>0?'undo':x&&!x.undone&&!x.results?'going':x?.results&&Date.now()-x.settledAt<6000?(ok?'sent':'failed'):x?.undone&&(wait>-3||Date.now()-x.undoneAt<4000)?'undone':'';
  if(kind==='going'||kind==='late')talkSentWatch(v,x);
- let u=bar.querySelector('.talk-undo');if(!u){u=document.createElement('div');u.className='talk-undo';bar.querySelector('.talk-bar')?.after(u)}
+ let u=bar.querySelector('.talk-undo');if(!u){u=document.createElement('div');u.className='talk-undo';bar.append(u)}
  if(u.dataset.kind!==kind){u.dataset.kind=kind;  // the button stays the same element while the count goes down, so a tap never misses
   setHTML(u,kind==='undo'?html`<span class="talk-sending" role="status"></span><button type="button" class="talk-undo-btn" data-talk-undo>${t('Undo')}</button>`
    :kind==='sent'?html`<span class="talk-sending sent" role="status">${talkSendingText(x)}</span>`:kind==='going'?html`<span class="talk-sending" role="status">${talkDoes(x)?t('Working on it…'):t('Sending…')}</span>`
    :kind==='failed'?html`<span class="talk-sending failed" role="alert">${t('Didn’t go out.')}</span>`:kind==='canceling'?html`<span class="talk-sending" role="status">${t('Canceling…')}</span>`:kind==='late'?html`<span class="talk-sending failed" role="alert">${t('It was already on its way.')}</span>`:kind==='undone'?html`<span class="talk-sending" role="status">${talkDoes(x)?t('Canceled'):t('Canceled. It won’t be sent.')}</span>`:'')}
  if(kind==='undo'){const c=u.querySelector('.talk-sending'),text=talkSendingText(x,wait);if(c.textContent!==text)c.textContent=text}
- u.hidden=!kind;
- bar.querySelector('.talk-live').classList.toggle('near',near);v.wear?.sync?.(v,kind,wait)}
+ u.hidden=!kind||kind==='going'&&v.secs>=v.warn;  // the last minute is said nowhere else
+ talkStepPaint();v.wear?.sync?.(v,kind,wait)}
 function talkFail(v,msg){if(talk!==v)return;v.state='error';v.error=msg;talkClose(v,1);talk=v;talkPaint();talkViewPaint()}
 // A record the voice opened (open_record): a small card in the transcript, opening its own page or the meeting
 const TALK_KIND={person:'Person',organization:'Organization',project:'Project',meeting:'Meeting',message:'Message',promise:'Promise'};

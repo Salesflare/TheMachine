@@ -40,32 +40,31 @@ try{for(const [width,scheme] of SIZES)for(const [voice,main] of RUNS){way=voice;
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  const shot=async name=>{if(SHOTS)await screenshot(page,`${SHOTS}/${name}-${voice}-${main?'chat':'todo'}-${width}-${scheme}.png`)};
  const shows=(x,ms=1000)=>page.waitForFunction(x=>document.querySelector('.talk-step.on .ts-band span:last-child')?.textContent===x,x,{timeout:ms}).catch(()=>assert.fail(`${at}: no "${x}" within ${ms} ms`));
- const gone=async why=>{await page.waitForFunction(()=>getComputedStyle(document.querySelector('.talk-step')).visibility==='hidden',null,{timeout:1500}).catch(()=>assert.fail(`${at}: still there ${why}`))};
+ const gone=async why=>{await page.waitForFunction(()=>getComputedStyle(document.querySelector('.ts-band')).opacity==='0',null,{timeout:1500}).catch(()=>assert.fail(`${at}: still there ${why}`))};
  // Where everything on the page stands, the pill's own words left out
- const places=()=>page.evaluate(()=>[...document.querySelectorAll('main *')].filter(x=>!x.closest('.ts-band,.talk-step small,.talk-time,#toast,svg,script,style')&&x.getClientRects().length).map(x=>{const r=x.getBoundingClientRect();return [x.tagName,x.id||String(x.className).replace(/ ?\bon\b/,''),r.x,r.y,r.width,r.height].join()}).join('\n'));
+ const places=()=>page.evaluate(()=>[...document.querySelectorAll('main *')].filter(x=>!x.closest('.ts-band,.ts-rest,.talk-live,#toast,svg,script,style')&&x.getClientRects().length).map(x=>{const r=x.getBoundingClientRect();return [x.tagName,x.id||String(x.className).replace(/ ?\bon\b/,''),r.x,r.y,r.width,r.height].join()}).join('\n'));
  let clock=1000;const speak=text=>{const from=clock,words=text.match(/\S+\s*/g);clock+=words.length*200+3000;return page.evaluate(x=>x.forEach(e=>__say(e)),voice==='realtime'?[{type:'input_audio_buffer.speech_started'}]
   :words.map((w,n)=>voice==='codex'?{type:'input_transcript.added',start_ms:from+n*200,end_ms:from+n*200+200,item:{type:'x',text:w}}:{type:'session.input_transcript.delta',delta:w,start_ms:from+n*200,end_ms:from+n*200+200}))};
  const hand=()=>page.evaluate(w=>__say({type:w==='codex'?'delegation.created':'session.delegation.created',item:{type:'delegation'}}),voice);
  const calls=(name,args={})=>page.evaluate(([w,name,a])=>{const item={type:'function_call',name,call_id:'c',arguments:JSON.stringify(a)};__say(w==='gpt'?{type:'response.event',event:{type:'response.output_item.done',item}}:{...item,type:'response.function_call_arguments.done'})},[voice,name,args]);
  const start=async()=>{await page.goto('about:blank');await page.goto(base+(main?'#chat':'#chat='+ID));const q=main?'#main-chat [data-talk-main]':'#suggestions [data-talk]';await page.waitForSelector(q+':not([hidden])');await (phone?page.tap(q):page.click(q));
-  await page.waitForFunction(()=>document.querySelector('.talk-live strong')?.textContent==='Live');await page.waitForSelector(main?'.mood-talk .talk-step':'.chat-compose .talk-step',{state:'attached'});
-  await page.evaluate(()=>document.fonts.ready);if(main)await page.waitForFunction(()=>document.querySelector('.mood-talk canvas')?.dataset.now)};
+  await page.waitForFunction(()=>document.querySelector('.talk-live strong')?.textContent==='Live');await page.waitForSelector(main?'#main-chat .talk-step.big':'.chat-compose .talk-step',{state:'attached'});
+  await page.evaluate(()=>document.fonts.ready);await page.waitForFunction(()=>document.getAnimations().every(a=>!(a instanceof CSSTransition)||!a.effect.target.classList.contains('chat-box')));if(main)await page.waitForFunction(()=>document.querySelector('.mood-talk canvas')?.dataset.now)};
  await start();const still=await places(),same=async why=>{const now=await places();assert.ok(now===still,`${at}: the page moved ${why}: `+now.split('\n').filter((x,i)=>x!==still.split('\n')[i]).slice(0,3).join(' | '))};
  const pose=look=>main?page.waitForFunction(x=>document.querySelector('.mood-talk canvas').dataset.now.startsWith(x),'work-'+look,{timeout:6000}):0;
 
  if(voice==='codex'){const quiet=alive;
   // the same lines typed Chat has, from the Machine
   await speak('Do we have other recordings?');await hand();await shows('Thinking…');step={title:'Searching your messages for recordings',look:'read'};await shows(step.title,4000);await pose('read');
-  if(SHOTS)await page.waitForFunction(()=>talk.stepAt&&Date.now()-talk.stepAt>6500);await shot('read');step={title:'Writing the draft',look:'type'};await shows(step.title,2500);await pose('type');await shot('type');
-  step={title:'Nachrichten und angehängte Aufzeichnungen der letzten Wochen werden durchsucht',look:'think'};await shows(step.title,2500);await pose('think');await shot('think-long');
+  await shot('read');step={title:'Writing the draft',look:'type'};await shows(step.title,4000);await pose('type');await shot('type');
+  step={title:'Nachrichten und angehängte Aufzeichnungen der letzten Wochen werden durchsucht',look:'think'};await shows(step.title,4000);await pose('think');await shot('think-long');
   assert.ok(await page.evaluate(()=>document.querySelector('.ts-band span:last-child').getAnimations().length>0),at+': a long one goes through the pill');
-  await page.waitForFunction(()=>talk.stepAt=Date.now()-6000);await page.waitForFunction(()=>/^0:0\d$/.test(document.querySelector('.talk-step small').textContent));
   // a mute changes nothing about the work, and the answer ends it
   await page.evaluate(()=>talkMute(talk,true));await page.evaluate(()=>talkMute(talk,false));answer({say:'Two recordings.'});await gone('after the answer');step=null;
   await page.waitForFunction(()=>!talk.turnsLeft);const looked=alive;await page.waitForFunction(()=>new Promise(ok=>setTimeout(()=>ok(true),1500)));assert.ok(alive-looked<=1&&quiet<=1,`${at}: it looks only while an answer is awaited (${alive-looked}, ${quiet})`);
   // over it, and then the next step
   await speak('And from June?');await hand();await shows('Thinking…');step={title:'Reading the messages',look:'read'};await shows(step.title,4000);await speak('No wait, from May.');await gone('when they talk over it');
-  step={title:'Reading 4 messages',look:'read'};await shows(step.title,2500);answer({});await gone('after an empty answer')}
+  step={title:'Reading 4 messages',look:'read'};await shows(step.title,4000);answer({});await gone('after an empty answer')}
  else{const gpt=voice==='gpt';
   if(gpt){await speak('Did Mila write about the offsite?');await hand();await shows('Thinking…')}
   // the tools the page runs for the voice; a name only when they said it
@@ -74,24 +73,33 @@ try{for(const [width,scheme] of SIZES)for(const [voice,main] of RUNS){way=voice;
    await calls('search',{words:'Theo'});await shows('Looking up people and projects',4000);tool({output:{}});await shows('Going through the results',4000)}
   await page.evaluate(w=>{if(w==='gpt')for(const type of ['response.created','response.completed'])__say({type:'response.event',event:{type}});else __say({type:'output_audio_buffer.started'})},voice);await gone('at the answer');
   if(!gpt)await page.evaluate(()=>__say({type:'output_audio_buffer.stopped'}));
+  if(!gpt){await calls('calendar');await shows('Reading your calendar',4000);tool({output:{}});await shows('Going through the results',4000);await page.evaluate(()=>__say({type:'response.done',response:{id:'r',output:[]}}));await gone('after an answer without words')}
   await calls('calendar');await shows('Reading your calendar',4000);await speak('No wait, never mind that.');await gone('when they talk over it');tool({output:{}});await shows('Going through the results',4000);
   if(gpt){await page.evaluate(()=>__say({type:'error',error:{code:'server_error'}}));await gone('after an error')}}
  // The words in between are theirs in Chat's thread, so only the room around the robot is held to its place there
- if(main){const room=()=>page.evaluate(()=>['.mood-talk','.mood-robot','.talk-step','.chat-compose','.talk-bar','.chat-box','#mc-log'].map(q=>{const r=document.querySelector('#main-chat '+q).getBoundingClientRect();return [q,r.x,r.y,r.width,r.height].join()}).join('\n'));
+ if(main){const room=()=>page.evaluate(()=>['.mood-talk','.mood-robot','.talk','.talk-step','.chat-compose','.talk-keys','.chat-box','#mc-log'].map(q=>{const r=document.querySelector('#main-chat '+q).getBoundingClientRect();return [q,r.x,r.y,r.width,r.height].join()}).join('\n'));
   const was=await room();for(const s of [{title:'Checking your to-dos',look:'read'},{title:'Nachrichten und angehängte Aufzeichnungen der letzten Wochen werden durchsucht',look:'type'},null]){await page.evaluate(s=>talkStep(talk,s||''),s);assert.equal(await room(),was,at+': the page moved')}
   await start();const before=await places(),stays=async why=>{const now=(await places()).split('\n'),was=before.split('\n');assert.equal(now.filter((x,i)=>x!==was[i]).slice(0,3).join(' | '),'',`${at}: the page moved ${why}`)};await page.evaluate(()=>talkStep(talk,{title:'Nachrichten und angehängte Aufzeichnungen der letzten Wochen werden durchsucht',look:'read'}));await stays('as it came');
-  await page.evaluate(()=>{talk.stepAt-=7000;talkStepPaint()});await stays('for the seconds');await page.evaluate(()=>talkStep(talk,''));await stays('as it went')}
+  await page.evaluate(()=>talkStep(talk,''));await stays('as it went')}
  else if(voice==='realtime')await same('in all of that');
  // Never an empty pill: the first step is whole at once, and it goes with its words in it
- assert.deepEqual(await page.evaluate(()=>{const pill=()=>[document.querySelector('.talk-step').classList.contains('on'),document.querySelector('.ts-band').textContent,document.querySelector('.ts-band').getAnimations({subtree:true}).length];talkStep(talk,'');talkStep(talk,'calendar');const came=pill();talkStep(talk,'');return [came,pill()]}),
+ assert.deepEqual(await page.evaluate(()=>{const pill=()=>[document.querySelector('.talk-step').classList.contains('on'),document.querySelector('.ts-band').textContent,document.querySelector('.ts-band').lastChild.getAnimations().length];talkStep(talk,'');talkStep(talk,'calendar');const came=pill();talkStep(talk,'');return [came,pill()]}),
   [[true,'Reading your calendar',0],[false,'Reading your calendar',0]],at+': an empty pill');
+ // A step stays long enough to read: what goes by faster is left out, and the newest comes after it
+ await page.evaluate(()=>{talkStep(talk,'calendar');talkStep(talk,{title:'Too quick to read',look:'read'});talkStep(talk,{title:'The newest step',look:'read'})});await shows('Reading your calendar',100);
+ assert.ok(await page.evaluate(()=>!document.querySelector('.ts-band').textContent.includes('Too quick')));await shows('The newest step',2500);
+ // One row: the box, mute and close as high as it is, on one line and in reach; with words in it Send comes inside and the two stay where they are
+ {const row=()=>page.evaluate(()=>{const c=[...document.querySelectorAll('.chat-compose')].find(x=>x.getClientRects().length),r=q=>{const b=c.querySelector(q).getBoundingClientRect();return [b.x,b.y,b.width,b.height].map(Math.round)};return {box:r('.chat-box'),mute:r('[data-talk-mute]'),end:r('[data-talk-end]'),wide:innerWidth,over:document.documentElement.scrollWidth>innerWidth}}),a=await row();
+  assert.ok(a.mute[1]===a.box[1]&&a.mute[3]===a.box[3]&&a.end[1]===a.box[1]&&a.box[0]+a.box[2]<a.mute[0]&&a.mute[0]+a.mute[2]<a.end[0]&&a.end[0]+a.end[2]<=a.wide&&!a.over,at+JSON.stringify(a));
+  const q=main?'#mc-input':'#chat-input';await page.fill(q,'Hi');const b=await row();assert.deepEqual([b.mute,b.end,b.box],[a.mute,a.end,a.box],at+': typing moved the row');assert.ok(await page.isVisible(main?'[data-mc-send]':'[data-chat-send]'));await page.fill(q,'');
+  await page.evaluate(()=>{talk.sent={items:[{suggestion_id:'d0d0d0d0d0d0d0d0',kind:'email',to:'Dana'}],until:Date.now()+9e3};talkPaint()});assert.deepEqual(await row(),a,at+': Undo moved the row');assert.ok(await page.isVisible('[data-talk-undo]'));assert.ok(!await page.locator('.talk-step.on').count());await page.evaluate(()=>{talk.sent=null;talkStep(talk,'');talkPaint()})}
  // An error on the line, and End: no pill at all
  await page.evaluate(()=>{talkStep(talk,'calendar');talkFail(talk,'It stopped.')});assert.equal(await page.locator('.talk-step').count(),0,at+': still there after an error');
  await start();await page.evaluate(()=>talkStep(talk,'calendar'));await shows('Reading your calendar');await page.evaluate(()=>talkEnd());await page.waitForFunction(()=>!document.querySelector('.talk-step'),null,{timeout:500}).catch(()=>assert.fail(at+': still there after End'));
  await context.close()}
  // Reduced motion: one line at a time, cut with an ellipsis, nothing slides
  {way='codex';const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',locale:'en-US',serviceWorkers:'block'});await context.addInitScript(FAKE);const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
- await page.goto(base+'#chat');await page.waitForSelector('#main-chat [data-talk-main]:not([hidden])');await page.click('#main-chat [data-talk-main]');await page.waitForSelector('.mood-talk .talk-step',{state:'attached'});await page.waitForFunction(()=>talk?.state==='live');
- const found=await page.evaluate(()=>{talkStep(talk,'calendar');talkStep(talk,{title:'A step that is a good deal longer than the pill it has to fit in, so it is cut',look:'read'});const all=[...document.querySelectorAll('.ts-band span')];return [all.length,all[0].getAnimations().length,getComputedStyle(all[0]).textOverflow,all[0].scrollWidth>all[0].clientWidth]});
+ await page.goto(base+'#chat');await page.waitForSelector('#main-chat [data-talk-main]:not([hidden])');await page.click('#main-chat [data-talk-main]');await page.waitForSelector('#main-chat .talk-step',{state:'attached'});await page.waitForFunction(()=>talk?.state==='live');
+ const found=await page.evaluate(()=>{talkStep(talk,'calendar');ts.at=0;talkStep(talk,{title:'A step that is a good deal longer than the pill it has to fit in, so it is cut',look:'read'});const all=[...document.querySelectorAll('.ts-band span')];return [all.length,all[0].getAnimations().length,getComputedStyle(all[0]).textOverflow,all[0].scrollWidth>all[0].clientWidth]});
  assert.deepEqual(found,[1,0,'ellipsis',true]);if(SHOTS)await screenshot(page,`${SHOTS}/still-390.png`);await context.close()}
  assert.deepEqual(errors,[]);console.log('ok talk step')}finally{await browser.close();server.close()}

@@ -44,7 +44,7 @@ function talkClose(v,err){clearInterval(v.tick);v.closed=true;if(!err)v.wear?.cl
 // the limit's toast is about that session only: cleared when another starts or ends
 let talkLimitToast='';
 function talkToastClear(){const t=$('#toast');if(talkLimitToast&&t?.textContent===talkLimitToast)t.classList.remove('show');talkLimitToast=''}
-function talkEnd(){const v=talk;if(!v)return;talk=null;if(v.setup)codexLeave(v);talkToastClear();talkClose(v);document.querySelectorAll('.chat-compose>.talk,.talk-foot>.talk').forEach(x=>x.remove());$('#talk-dock')?.remove();document.body.style.removeProperty('--talk-dock-h');talkSide();talkViewPaint()}
+function talkEnd(){const v=talk;if(!v)return;talk=null;if(v.setup)codexLeave(v);talkToastClear();talkClose(v);document.querySelectorAll('.chat-compose>.talk,.talk-foot>.talk').forEach(x=>x.remove());self.talkKeysOff?.();$('#talk-dock')?.remove();document.body.style.removeProperty('--talk-dock-h');talkSide();talkViewPaint()}
 function talkTurnDone(items){const v=talk;if(!v||talk.state!=='live')return;if(!items){if(chatOpen()?.id!==v.sid)return;items=chat?.items||[]}
  if(v.relay){const relay=v.relay,said=talkReplies(items).slice(relay.replies).map(i=>String(i.text||'').trim()).filter(Boolean).join(' ').slice(0,3000);v.relay=null;
   talkChatSaid(v,relay.sid,said,relay.request)}

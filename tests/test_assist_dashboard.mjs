@@ -53,7 +53,7 @@ try{
   await context.close()}
  // With Chat (main_chat): the voice starts in it, and Back ends it and leaves, as before
  chat=true;{const {context,page}=await open();await page.evaluate(()=>{machineAssist(false)});
-  await page.locator('#main-chat .chat-compose .talk-bar').waitFor();const started=await began();assert.equal(started.length,1);assert.equal(started[0].args.main,true);
+  await page.locator('#main-chat .chat-compose [data-talk-end]').waitFor();const started=await began();assert.equal(started.length,1);assert.equal(started[0].args.main,true);
   assert.equal(await page.evaluate(()=>location.hash),'#chat');assert.equal(await page.locator('#talk-view').isVisible(),false);
   assert.equal(await back(page),true);await page.locator('#main-chat').waitFor({state:'hidden'});await page.locator('#task-'+card.id).waitFor();
   assert.equal(await page.evaluate(()=>talk),null);assert.equal(await back(page),false);await context.close()}
