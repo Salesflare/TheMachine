@@ -5047,6 +5047,7 @@
  "No": "No",
  "No AI connected yet.": "No AI connected yet.",
  "No AI is connected to your Machine. Connect one in Settings.": "No AI is connected to your Machine. Connect one in Settings.",
+ "No AI is connected. Nothing gets checked until you choose one.": "No AI is connected. Nothing gets checked until you choose one.",
  "No AI is set up in The Machine to rewrite it. The owner can edit the draft there.": "No AI is set up in The Machine to rewrite it. The owner can edit the draft there.",
  "No AI is set up to draft it. Write it yourself.": "No AI is set up to draft it. Write it yourself.",
  "No Android phone is paired with OpenClaw": "No Android phone is paired with OpenClaw",
@@ -8172,6 +8173,9 @@
  "Sign in with {} isn’t available yet. Use your own app instead.": "Sign in with {} isn’t available yet. Use your own app instead.",
  "Sign in without it": "Sign in without it",
  "Sign out": "Sign out",
+ "Sign out of ChatGPT here? Included AI keeps doing the work, but ChatGPT no longer takes over when it’s used up.": "Sign out of ChatGPT here? Included AI keeps doing the work, but ChatGPT no longer takes over when it’s used up.",
+ "Sign out of ChatGPT here? Included AI keeps doing the work.": "Sign out of ChatGPT here? Included AI keeps doing the work.",
+ "Sign out of ChatGPT here? Your Machine keeps working with the AI it uses now.": "Sign out of ChatGPT here? Your Machine keeps working with the AI it uses now.",
  "Sign out of ChatGPT here? Your Machine keeps working, with answers a little slower.": "Sign out of ChatGPT here? Your Machine keeps working, with answers a little slower.",
  "Sign out of ChatGPT here? Your Machine stops working until you choose an AI again.": "Sign out of ChatGPT here? Your Machine stops working until you choose an AI again.",
  "Sign out of the app on this device?": "Sign out of the app on this device?",
@@ -11131,6 +11135,7 @@
   "other": "You were away: {} to-dos can’t wait until {}."
  },
  "You: {}": "You: {}",
+ "Your AI": "Your AI",
  "Your AI account is out of credits. Add credits with your provider, and your first look starts by itself.": "Your AI account is out of credits. Add credits with your provider, and your first look starts by itself.",
  "Your AI account is out of credits. Your first look starts by itself once it has credits again.": "Your AI account is out of credits. Your first look starts by itself once it has credits again.",
  "Your AI builds it and tests it on your Machine.": "Your AI builds it and tests it on your Machine.",
@@ -12597,6 +12602,7 @@
  "{} is {} {}": "{} is {} {}",
  "{} isn’t available on this Machine yet": "{} isn’t available on this Machine yet",
  "{} isn’t connected, so its numbers aren’t shown.": "{} isn’t connected, so its numbers aren’t shown.",
+ "{} isn’t connected. Nothing gets checked until you connect it or choose another AI.": "{} isn’t connected. Nothing gets checked until you connect it or choose another AI.",
  "{} isn’t responding right now. I’ll carry on as soon as it answers.": "{} isn’t responding right now. I’ll carry on as soon as it answers.",
  "{} isn’t taking it right now. Nothing was sent; tap Send again later.": "{} isn’t taking it right now. Nothing was sent; tap Send again later.",
  "{} items": {
