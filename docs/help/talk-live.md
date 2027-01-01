@@ -106,6 +106,10 @@ On your own computer, the voice in [Chat](main-chat.md#talk-with-it) can run on 
 
 It speaks as **Cedar** or Marin, and takes a few seconds longer to answer than with an OpenAI key. When the plan has nothing left for talking, it says so, and typing keeps working.
 
+## Talk in the Claude app
+
+Only have Claude? Talk in the Claude app with The Machine connected: see [Talk to it in the Claude app](ai-connections.md#talk-to-it-in-the-claude-app).
+
 ## When it doesn't work
 
 - **The microphone is blocked**: allow the microphone for this site in your browser's settings.

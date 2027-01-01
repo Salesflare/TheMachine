@@ -37,6 +37,12 @@ As in the app, Undo doesn't take back what a shared task page or your Fleet alre
 
 A draft waits for you to approve it. Press **Send** yourself, or give one connected AI permission to send a ready email when you ask.
 
+## Talk to it in the Claude app
+
+With The Machine connected, start a voice chat in the Claude app and ask things like "What needs me today?" or "What is that project about?". Claude looks it up in your Machine and answers out loud, on your own Claude plan.
+
+If Claude waits for a tap before it looks something up, set The Machine's tools to always allowed in Claude's connector settings.
+
 ## Send when I say so
 
 In **Settings**, **Apps**, open **Change** for the connected AI and turn on **Send when I say so**. It's off for every new and existing connection. Sending from chat also needs **Read & edit** and **Messages**.
