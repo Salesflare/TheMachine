@@ -22,7 +22,7 @@ function talkSays(v,big){if(v.state!=='live')return {title:t('Connecting…'),ki
  if(talkAsking(v))return {title:t(v.does?'Say yes to do it.':'Say yes to send it.'),kind:'ask'};
  const run=!v.step&&big?moodRun():null,s=v.step||run&&(steps.get(run.id)||[]).at(-1),left=v.limit-v.secs,near=v.limit-v.warn;
  // Nothing else says that the time is nearly up, so it goes before a step as the last minute begins and as it ends
- if(s&&(left>near||left>15&&left<near-6))return {title:s.title,look:s.look,kind:'step',run:run?.id};
+ if(s&&(left>near||left>15&&left<near-6))return {title:s.title,look:run?moodStep(run):s.look,kind:'step'};
  if(left<=near)return {title:t('{} left',micClock(Math.max(0,Math.ceil(left)))),kind:'left'};
  return v.per_use&&v.secs<8?{title:t('OpenAI charges your API key per minute of talk.'),kind:'cost'}:null}
 function talkStepPaint(){const v=talk,host=v&&!v.wear&&v.state!=='error'&&document.querySelector('.chat-compose>.talk,.talk-foot>.talk,#talk-dock .talk');
@@ -31,10 +31,10 @@ function talkStepPaint(){const v=talk,host=v&&!v.wear&&v.state!=='error'&&docume
  const el=ts.el,[rest,me,band,read]=el.children,big=v.main&&talkViewOn()&&state.robot_moods,fresh=!el.classList.contains('on'),busy=host.querySelector('.talk-undo:not([hidden])'),s=busy?null:talkSays(v,big),now=Date.now();
  if(el.parentNode!==host)host.prepend(el);
  el.classList.toggle('big',!!big);el.classList.toggle('busy',!!busy);me.className=big?'':'prep-main';if(!big)lazyPart('atwork').catch(()=>{});rest.classList.toggle('alive',!!(v.playing||v.speaking&&!v.muted));
- if(s?.run)read.dataset.steps=s.run;else delete read.dataset.steps;  // its steps are read while this is on the page, and written in it, unseen (shell-toast.js)
+ const run=big&&moodRun();if(run)read.dataset.steps=run.id;else delete read.dataset.steps;  // its steps are read while this is on the page, and written in it, unseen (shell-toast.js)
  if(!s){el.classList.remove('on');ts.said='';return}  // it fades out with its last words in it: never an empty pill
  if(ts.said===s.title||!fresh&&s.kind==='step'&&ts.kind==='step'&&now-ts.at<TS_STAY)return;  // the next look has it, or a newer one: what goes by faster is left out
- const same=!fresh&&ts.kind===s.kind&&s.kind!=='step';Object.assign(ts,{said:s.title,kind:s.kind,at:now});el.classList.add('on');el.dataset.kind=s.kind;me.firstChild.dataset.look=s.look||'think';
+ const same=!fresh&&ts.kind===s.kind&&s.kind!=='step';Object.assign(ts,{said:s.title,kind:s.kind,look:s.look,at:now});el.classList.add('on');el.dataset.kind=s.kind;me.firstChild.dataset.look=s.look||'think';
  if(same)band.lastChild.textContent=s.title;else tsPut(band,s.title,fresh)}
 // The first one is there at once. The next glides in from the right while the one before glides out, with air between them. One that is wider than the pill goes round through it
 function tsPut(band,said,fresh){const before=[...band.children],still=tsStill.matches||document.hidden;

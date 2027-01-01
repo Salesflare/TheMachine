@@ -17,6 +17,8 @@ It listens in the app's language, the languages your browser lists and the ones 
 
 While it looks something up, a small pill under the robot shows what it is doing, like "Searching your messages". It goes when the answer comes. The same pill says when it's connecting, when it waits for your yes and when the time is nearly up.
 
+The robot shows it too. He listens while you speak, speaks when The Machine answers, and reads or thinks while it looks something up. He gives a thumbs up when it has heard your yes, holds a wrench while it works on a to-do you asked for, and holds up a check when that's done. He stands still if your device asks for less motion.
+
 Next to the message box, the microphone mutes and **×** ends the talk. If you end while it is still looking something up with your ChatGPT plan, the answer comes in the chat in writing. Say goodbye and it ends by itself. A conversation lasts up to 10 minutes, with a countdown in the last minute. Start again to go on.
 
 ## Talk through all your to-dos

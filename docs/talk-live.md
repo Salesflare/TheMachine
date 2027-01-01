@@ -70,7 +70,7 @@ OpenAI's server-side turn detection lets the owner interrupt: the voice stops an
 
 While an answer is awaited, the page shows the step in the words and poses typed Chat uses (`machine/turn_steps.py`), in the owner's language. It is never
 spoken and costs no model turn. `dashboard/todos-talk-step.js` draws it (`talkStep`, `talkStepPaint`): one glassy pill of a fixed size under the large robot,
-with the small one in it where he isn't (a to-do's own Talk, the floating row, `robot_moods` off). Its room is kept for as long as Talk is open, so nothing moves when a line comes, changes or goes.
+with the small one in it where he isn't (a to-do's own Talk, the floating row, `robot_moods` set to `false`). Its room is kept for as long as Talk is open, so nothing moves when a line comes, changes or goes.
 It is the one place for all Talk has to say (`talkSays`), the most pressing first: an error with what to do about it, a send with its countdown and **Undo**, connecting, **Say yes to send it.**, a step,
 the time left in the last minute, and for the first seconds what a key costs. Mute and **×** stand beside the message box, as high as it (`talkKeys`); muted shows as a crossed microphone.
 Screen readers get Connecting, Live and Muted as words.

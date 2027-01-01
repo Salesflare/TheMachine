@@ -52,6 +52,9 @@ const WN_ART={
  // A round watch: the time, the robot, and the count of what needs you
  face:()=>'<path class="c" d="M188 6h64l8 24h-80zM188 174h64l8-24h-80z"/>'+wnC('c',220,90,72)+wnBar(192,44,56,'s',12)+wnR('m',194,72,52,42,13)+wnC('t',209,93,5)+wnC('t',231,93,5)
   +wnC('f',250,70,10)+wnBar(196,128,48,'m',5),
+ // The robot three times: he listens, works with his wrench, and is done
+ moods:()=>[72,220,368].map((x,i)=>wnR('c',x-58,18,116,144,12)+wnR(i===2?'m':'f',x-30,52,60,46,13)+(i===1?`<path class="l" d="M${x-16} 70l8 5-8 5M${x+16} 70l-8 5 8 5"/>`:i?wnTick(x,75,11):wnC('m',x-12,74,5)+wnC('m',x+12,74,5))+wnBar(x-20,104,14,'s')+wnBar(x+6,104,14,'s')+wnBar(x-34,134,68)).join('')
+  +'<path class="l" d="M36 66a14 14 0 0 0 0 18M29 59a25 25 0 0 0 0 32"/>'+'<path class="l" d="M256 93l8-16M260 64a7 7 0 1 0 12 4l-5 3-5-3z"/>',
  // A list of events with their days, and the one button for all of them
  calsteps:()=>wnR('c',90,10,260,160,12)+[0,1,2].map(i=>wnR('f',108,26+i*32,24,22,6)+wnBar(114,34+i*32,12,'m')+wnBar(146,30+i*32,[110,84,132][i],'s')+wnBar(146,40+i*32,70)+wnTick(328,37+i*32,8)).join('')
   +wnR('m',108,130,96,26,13)+wnBar(128,140,56,'t'),
