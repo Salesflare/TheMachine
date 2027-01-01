@@ -17,7 +17,7 @@ It listens in the app's language, the languages your browser lists and the ones 
 
 While it looks something up, a line shows what it is doing, like "Searching your messages", with the seconds once it takes longer. It goes when the answer comes. In Chat it's under the robot, in a to-do's chat above the bar.
 
-The bar has **Mute** and **End**. Say goodbye and it ends by itself. A conversation lasts up to 10 minutes, with a countdown in the last minute. Start again to go on.
+The bar has **Mute** and **End**. If you end while it is still looking something up with your ChatGPT plan, the answer comes in the chat in writing. Say goodbye and it ends by itself. A conversation lasts up to 10 minutes, with a countdown in the last minute. Start again to go on.
 
 ## Talk through all your to-dos
 

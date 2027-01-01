@@ -274,6 +274,8 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
         if name == 'talk_end':
             # audio: the watch Talk's summary from the phone (sample rates, packet timing, buffer fill, underruns): numbers
             # under short names only, one line, so a crackle report can be read from the log
+            if args.get('asked') is True:
+                main_chat_voice.hand_on(self, args.get('id'))
             return self.talk.end(args.get('id'), env, closed=args.get('closed') is True,
                                  sound=talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None, cut=gpt_live.cut_log(args.get('cut'), args.get('why')))
         if name == 'talk_line':

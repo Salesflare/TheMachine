@@ -61,6 +61,7 @@ class MainChatApp:
         with LOCK:
             main_chat_voice.earlier(self)
             settle(self)
+            voice = main_chat_voice.left(self)
         self.main_chat_wake()
         before, until = (args[k] if type(args.get(k)) is int else None for k in ('before', 'until'))
         with self.store.connect() as db:
@@ -76,7 +77,7 @@ class MainChatApp:
                           **({'files': r['data']['files']} if r['data'].get('files') else {}),
                           **({'record': r['data']['record']} if r['data'].get('record') else {}),
                           **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') or r['data'].get('back') else {})} for r in rows],
-               'older': older, 'todos': todos, 'thinking': busy and (self.__dict__.get('_main_chat_step') or True), 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
+               'older': older, 'todos': todos, 'thinking': (self.__dict__.get('_main_chat_step') or True) if busy else voice or False, 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
         mark = hashlib.sha256(json.dumps(out, sort_keys=True).encode()).hexdigest()[:16]
         return {'same': True, 'mark': mark} if args.get('mark') == mark else {**out, 'mark': mark}
 
@@ -236,6 +237,7 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     last = rows[-1]
     with LOCK:
         settle(app)  # what a to-do came back with goes before this
+        main_chat_voice.left(app)
     with app.store.connect() as db:
         before = lines.recent(db, rows[0]['id'])
         sid, old = (about, False) if about else lines.focus(db, rows[0]['id'])

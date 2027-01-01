@@ -59,6 +59,9 @@ Machine has. On a self-hosted Machine without an own key it is [Codex's voice](t
 - The voice starts with the last few turns of the chat, quoted, never as instructions. "Undo that" as the first words takes back what the chat changed last, if that was in the last
   ten minutes (`main_chat_voice.undo_last`).
 - What is typed while the voice is on goes to the voice, so there is one answer. A file or a long text is answered in writing. While it waits for a spoken yes, a typed one doesn't count.
+- A call through Codex that ends (**End**, the limit, a lost connection, moved elsewhere) before its answer was said loses nothing: Chat finishes the turn, the small robot shows it as for
+  a typed message, and the answer is a written line, once, and not when the voice said most of it already (`main_chat_voice.left`). A question Chat hadn't begun waits like a typed one
+  (`talk_end` with `asked`). Nothing is asked, sent or undone for a call that is over. On GPT-Live the model that answers is part of the call and ends with it, so there it must be asked again.
 - The watch and Android's assistant gesture start the same voice, so they talk in the same chat.
 - Earlier conversations of the menu's Talk are its history: added once, before everything else (`main_chat_voice.earlier`). No message goes on from them, but `look_in_chat` finds
   them. A to-do that was talked about has one line saying so, which opens Chat at that place (`main_chat_view`, `until`).

@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 import test_main_chat_voice
 from test_gpt_live import OFFER, QUESTION, SID
-from machine import turn_steps
+from machine import talk_live, turn_steps
 from machine.app import talk_codex
 from machine.voice import codex_voice
 
@@ -427,6 +427,78 @@ class InACall(Stand, test_main_chat_voice.InChat):
             raise ValueError('no')
         self.app.ask_model = broken
         self.assertIn('went wrong', self.act('talk_turn', {'id': self.talk})['say'])
+
+    def view(self):
+        return self.act('main_chat_view', {})
+
+    def written(self):
+        return [r['text'] for r in self.view()['lines'] if r['who'] == 'machine' and r['text'] and r['ident'].startswith('answer-')]
+
+    def during(self, do):
+        """do() happens while Chat is on its first reply."""
+        ask, once = self.app.ask_model, [1]
+        self.app.ask_model = lambda config, text: (once and once.pop() and do(), ask(config, text))[1]
+
+    def test_an_answer_that_was_still_coming_at_end_is_written_once(self):
+        self.ready_draft()
+        self.begin()
+        self.line('user', 'Can you look for other recordings?', 0, 900, 0)
+        self.line('assistant', 'Got it, I’ll look for other recordings.', 1000, 1900, 1000)
+        seen = []
+        self.during(lambda: (self.act('talk_end', {'id': self.talk}), seen.append(self.view()['thinking'])))
+        self.turn({'is': 'none', 'calls': [{'tool': 'todo_details', 'args': {'id': SID}}, {'tool': 'ask_to_send', 'args': {'id': SID}}, {'tool': 'undo_send', 'args': {}}]},
+                  {'is': 'none', 'answer': 'There are two more recordings.', 'about': [SID]})
+        self.assertTrue(seen[0]['at'])   # the small robot works, as for a typed message
+        self.assertIn('ended the call meanwhile', self.prompts[-1])   # no send is asked or undone any more
+        self.assertIn('"drafts":[{"kind":"email"', self.prompts[-1])   # looking goes on
+        self.assertEqual(self.jobs(), [])
+        self.assertEqual(self.written(), ['There are two more recordings.'])
+        self.assertEqual(self.written(), ['There are two more recordings.'])
+        self.assertEqual([r['cards'] for r in self.view()['lines'] if r.get('cards')], [[SID]])
+        self.assertFalse(self.view()['thinking'])
+        self.assertEqual(len(self.prompts), 2)
+
+    def test_only_what_the_voice_did_not_say_is_written_after_the_call(self):
+        said = 'Mila wrote on Thursday that the recordings are in the shared folder.'
+        for spoken, want in (('One moment.', [said]), ('Mila wrote Thursday: the recordings are in the shared folder.', [])):
+            with self.subTest(spoken=spoken):
+                self.act('main_chat_clear', {})
+                self.begin()
+                self.line('user', 'Where are they?', 0, 900, 0)
+                self.turn({'is': 'none', 'answer': said})
+                self.line('assistant', spoken, 2000, 2900, 2000)
+                self.assertEqual(self.written(), [])   # it is still to be said
+                self.act('talk_end', {'id': self.talk})
+                self.assertEqual(self.written(), want)
+
+    def test_a_page_that_went_away_or_a_moved_call_loses_no_answer(self):
+        self.begin()
+        self.act('talk_alive', {'id': self.talk})
+        self.line('user', 'Any news?', 0, 900, 0)
+        self.turn({'is': 'none', 'answer': 'Nothing new from Dana.'})
+        self.assertEqual(self.written(), [])
+        self.app.talk.get(self.talk)['seen'] -= talk_live.QUIET_SECONDS + 1
+        self.assertEqual(self.written(), ['Nothing new from Dana.'])
+        self.during(lambda: self.begin(replace=True))
+        self.line('user', 'And from Mila?', 2000, 2900, 2000)
+        self.turn({'is': 'none', 'answer': 'Mila says hello.'})
+        self.assertEqual(self.written(), ['Nothing new from Dana.', 'Mila says hello.'])
+
+    def test_a_question_that_did_not_get_to_chat_is_answered_like_a_typed_one(self):
+        self.begin()
+        self.line('user', 'Can you look for other recordings?', 0, 900, 0)
+        woken = []
+        self.app.main_chat_wake = lambda: woken.append(1)
+        self.act('talk_end', {'id': self.talk, 'asked': True})
+        self.assertTrue(self.view()['thinking'])
+        self.replies[:] = [{'is': 'none', 'answer': 'There are two.'}]
+        self.app.main_chat_each()
+        self.assertEqual(self.written(), ['There are two.'])
+        self.assertTrue(woken)
+        self.begin()
+        self.line('user', 'Bye.', 0, 900, 0)
+        self.act('talk_end', {'id': self.talk})
+        self.assertFalse(self.view()['thinking'])   # nothing was asked
 
     def test_once_the_program_is_gone_the_page_hears_why(self):
         self.begin()
