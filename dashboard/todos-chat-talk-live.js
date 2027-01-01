@@ -254,7 +254,7 @@ async function talkEvent(v,data){if(talk!==v)return;let e;try{e=JSON.parse(data)
    if(to&&v.pending.has(to)){(v.after[to]||=[]).push(keep);setTimeout(()=>talkHeard(v,{item_id:to,transcript:null}),4000)}else keep()}  // a reply to words not yet written down waits for them
   talkTellNext(v)}
  else if(e.type==='output_audio_buffer.started'){v.playing=true;talkStep(v,'')}
- else if(e.type==='output_audio_buffer.stopped'||e.type==='output_audio_buffer.cleared')v.playing=false;
+ else if(e.type==='output_audio_buffer.stopped'||e.type==='output_audio_buffer.cleared'){v.playing=false;if(v.speaking)self.moodCut?.()}
  else if(e.type==='response.function_call_arguments.done')talkTool(v,e);
  if(v.ending&&e.type==='output_audio_buffer.stopped')v.byeHeard=true;
  talkDue(v,false)}  // every event of the voice's: the goodbye heard, the limit (a waiting note goes on response.done)
