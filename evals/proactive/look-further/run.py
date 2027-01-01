@@ -131,7 +131,8 @@ class Machine:
             for a in self.accounts:
                 first_look.note_first_import(db, a['id'], {'mode': 'incremental'})
                 history.save(db, a['id'], {}, NOW.isoformat(), 1, '2025-12-01T00:00:00+00:00', True, 365)
-            graph_history.advance(db, '2025-12-01T00:00:00+00:00', NOW.isoformat())
+            while graph_history.advance(db, '2025-12-01T00:00:00+00:00', NOW.isoformat()):
+                pass  # a full mailbox comes into the Graph in steps
         for _ in range(2):  # again once the same person's two addresses are one
             with store.connect() as db:
                 db.isolation_level = None
