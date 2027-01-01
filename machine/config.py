@@ -86,6 +86,7 @@ BRAND_ASSETS = {
     '/brand/mood-speak.webp': ROOT / 'brand/mood-speak.webp',
     '/brand/mood-ways.webp': ROOT / 'brand/mood-ways.webp',
     '/brand/mood-s.webp': ROOT / 'brand/mood-s.webp',
+    '/brand/mood-did.webp': ROOT / 'brand/mood-did.webp',  # on it, done and thumbs up, from the owner's sticker pack
     '/brand/party.webp': ROOT / 'brand/party.webp',
     # His stickers (machine/stickers.py), with sad, sleepy, thinking, wave, laugh and party above: in Chat, and sent in Telegram.
     '/brand/sticker-idea.webp': ROOT / 'brand/sticker-idea.webp',

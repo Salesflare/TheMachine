@@ -336,6 +336,15 @@ class InACall(Stand, test_main_chat_voice.InChat):
         self.turn({'is': 'none', 'answer': 'Thursday.'})
         self.assertIn('Their message:\nAnd when?', self.prompts[1])
 
+    def test_the_page_hears_that_something_was_done_only_when_it_was(self):
+        self.begin()
+        call = lambda tool, **args: {'is': 'question', 'calls': [{'tool': tool, 'args': args}]}  # noqa: E731
+        ask = lambda n, *replies: (self.line('user', f'Do number {n}.', n * 1000, n * 1000 + 900, 0), self.turn(*replies))[1]  # noqa: E731
+        self.assertIs(ask(1, call('rename_todo', id=SID, title='The offsite, a day for it'), {'answer': 'Renamed it.'}).get('did'), True)
+        self.assertNotIn('did', ask(2, call('list_todos'), {'answer': 'One to-do.'}))               # only read
+        self.assertNotIn('did', ask(3, call('mark_done', id='f' * 16), {'answer': 'I can’t find it.'}))   # it failed
+        self.assertIs(ask(4, call('mark_done', id=SID), {'answer': 'Marked it done.'}).get('did'), True)
+
     def test_the_page_sees_what_chat_does_meanwhile_and_nothing_after(self):
         started = self.act('talk_start', {'main': True})['steps']
         self.assertEqual(started['calendar'], ['Reading your calendar', 'read'])
