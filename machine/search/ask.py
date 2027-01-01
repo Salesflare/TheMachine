@@ -60,6 +60,7 @@ SOURCES = 8                 # messages that go in, best first
 SCOPED_SOURCES = 30         # one person's or one time's messages: more of them, as they are often short chat lines
 SOURCE_CHARS = 700          # of each message's text
 FIGURE_CHARS = 2800         # of a service's own numbers: a month by day, with the competitors
+RECORD_CHARS = 200        # of a task, a deal or a meeting in the calendar, in places of their own after the messages
 BROWSING = 4                # pages and searches from Browser history that go in at most, after the messages, with room kept for them
 WEB_SOURCES = 36            # of those, for a question about their web searches or pages themselves (WEB)
 BROWSING_CHARS = 200        # of a page's address
@@ -394,20 +395,21 @@ def sources(rows, body=lambda text: text, limit=SOURCES, mine=None, browsing=BRO
         web = _browser_label(r.get('kind'))
         coding = r.get('kind') in kinds.CODING_SESSIONS
         figures = r.get('kind') in kinds.FIGURE_KINDS
-        if web or coding or figures:
+        if web or coding or figures or r.get('record'):
             who = ''
         elif (mine or (lambda m: bool(m.get('from_me'))))(meta):
             who = 'You'
         else:
             who = _who(meta)
         text = (r.get('body') or '') if coding else ' '.join(str(body(r.get('body') or '')).split())
-        text = text[:BROWSING_CHARS if web else 3500 if coding else FIGURE_CHARS if figures else SOURCE_CHARS]
+        text = text[:BROWSING_CHARS if web else 3500 if coding else FIGURE_CHARS if figures else RECORD_CHARS if r.get('record') else SOURCE_CHARS]
         if r.get('kind') == 'calendar.event' and (no := claims.guests_of(meta, declined=True)):  # the stored text has everybody who was invited
             text += '\nSaid no: ' + ', '.join('you' if a.get('self') else ' '.join(str(a.get('displayName') or a.get('email') or '').split()) for a in no[:13])
         out.append({'id': r['id'], 'kind': r.get('kind') or '', 'title': ' '.join(str(r.get('title') or '').split())[:160],
                     'from': who, 'at': str(r.get('occurred_at') or '')[:32], 'text': text})
-        if r.get('near'):
-            out[-1]['near'] = True
+        for mark in ('near', 'record'):
+            if r.get(mark):
+                out[-1][mark] = True
         if web and r.get('times'):
             out[-1]['times'] = [str(t or '')[:32] for t in r['times']]
         if web and meta.get('engine'):
@@ -681,6 +683,8 @@ def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=
             line = f"[{n}] {label}, {at}: {_data(s['title'])}\n" + (f"<<<{_data(s['text'])}>>>\n" if _browser_label(s['kind']) == BROWSER_LABELS['visit'] else '')
         elif s['kind'] in kinds.CODING_SESSIONS:
             line = f"[{n}] {kinds.KINDS[s['kind']]['name']}, {at}: {_data(s['title'])}\n<<<{s['text']}>>>\n"
+        elif s.get('record'):
+            line = f"[{n}] {kinds.KINDS[s['kind']]['name'] or 'calendar'}, {at}: {_data(s['title'])}\n<<<{_data(s['text'])}>>>\n"
         elif s['kind'] in kinds.FIGURE_KINDS:
             line = f"[{n}] numbers from {kinds.KINDS[s['kind']]['name']}, {at}: {_data(s['title'])}\n<<<{_data(s['text'])}>>>\n"
         else:
