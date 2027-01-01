@@ -1,9 +1,9 @@
 // The installed dashboard app: push notifications, and a copy of the page itself (the app shell) so the app opens at
 // once. The shell holds no data and never its CSRF token; the last cards, chats and Graph lists are kept by the page,
 // encrypted (docs/architecture.md, "On the device"). Brand images and fonts are kept too, up front (Inter's Cyrillic letters once shown). Nothing else is cached.
-// A new ASSETS name drops the kept brand files once (2: the moods became stickers, not the app icon; 3: his own eyes while he listens and with the "!").
+// A new ASSETS name drops the kept brand files once (2: the moods became stickers, not the app icon).
 // And SHELL the kept pages (3: they keep the page's security headers).
-const SHELL = 'tm-shell-3', ASSETS = 'tm-assets-3', SHARE = 'tm-share', SHELL_AGE = 7 * 864e5;
+const SHELL = 'tm-shell-3', ASSETS = 'tm-assets-2', SHARE = 'tm-share', SHELL_AGE = 7 * 864e5;
 // The server no longer puts the token in the page (api/session has it); an older page still may, and it is taken out.
 const CSRF = /(\bconst csrf=')(?:[0-9a-f]{64})?(')/;
 const scopeUrl = () => new URL(self.registration.scope);
