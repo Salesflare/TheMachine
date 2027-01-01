@@ -329,7 +329,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pers
 const INVITE_SITE='https://themachine.computer';
 const inviteWords=v=>({subject:t('Have a look at The Machine'),body:[v.first?t('Hi {},',v.first):t('Hi,'),t('I use The Machine, an AI assistant that turns my email and chats into to-dos and prepares the work. I think you would like it: {}',INVITE_SITE)].join('\n\n')});
 function inviteFamilyGo(f){if(!state.manage_url)return html`<a class="link" href="${safeHref(f.url)}" target="_blank" rel="noopener">${t('Invite to your Family')}</a>`;
- return html`<form method="post" action="/_machine/account-hop" class="inline"><input type="hidden" name="to" value="family_invite"><input type="hidden" name="email" value="${f.email}"><input type="hidden" name="name" value="${f.name||''}"><button class="link">${t('Invite to your Family')}</button></form>`}
+ return html`<button type="button" class="link" data-family-window="${JSON.stringify({email:f.email,name:f.name})}">${t('Invite to your Family')}</button>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-family-window]');if(b)lazyOpen('famwindow',()=>familyWindow(JSON.parse(b.dataset.familyWindow)))});  // family-invite-window.js
 let machineInvite=null;
 function machineInviteOpen(v){machineInvite=v;const w=inviteWords(v),d=$('#machine-invite'),mail=v.email?'mailto:'+encodeURIComponent(v.email)+'?subject='+encodeURIComponent(w.subject)+'&body='+encodeURIComponent(w.body):'';
  setHTML(d,html`<div class="snooze-heading"><h2 id="machine-invite-title">${t('Invite {} to The Machine',v.first||v.name||t('them'))}</h2><button type="button" data-mi-close aria-label="Close">×</button></div>

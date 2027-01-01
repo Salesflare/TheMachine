@@ -4,11 +4,13 @@
 // where a device token never gets an owner's powers, or before the control plane answers: who is in it and their roles,
 // and a link to that Fleet's part of the account. Each Fleet ends with its Fleet settings step on the account, by hop or
 // in a new tab.
-let manageData=null,manageAt=0,manageBusy=false;const manageAsk=new Map(),manageInviting=new Set();  // manageAsk: fleet id -> the change waiting for its confirmation, shown under the row it is about; manageInviting: the Fleets whose invite form is open
+let manageData=null,manageAt=0,manageBusy=null;const manageAsk=new Map(),manageInviting=new Set();  // manageAsk: fleet id -> the change waiting for its confirmation, shown under the row it is about; manageInviting: the Fleets whose invite form is open
 const MANAGE_ROLE={owner:'Owner',admin:'Admin',member:'Member'},MANAGE_SIZE={standard:'Standard',big:'Bigger'},MANAGE_KIND={work:'Work Fleet',family:'Family Fleet'};
 const manageMine=x=>(x.people||[]).find(p=>p.me)?.role;
-async function manageLoad(force){if(!state?.manage_url||manageBusy||(!force&&Date.now()-manageAt<60000))return;manageBusy=true;
- try{const r=await fetch('/_machine/fleet',{credentials:'same-origin',redirect:'manual'});if(r.ok)manageSet(await r.json())}catch{}finally{manageBusy=false;manageAt=Date.now()}}
+// One reading at a time; one asked for after a change (force) starts once the one under way is in, and is waited for
+async function manageLoad(force){if(!state?.manage_url)return;if(manageBusy){if(!force)return;await manageBusy}else if(!force&&Date.now()-manageAt<60000)return;
+ return manageBusy=(async()=>{const first=!manageAt;try{const r=await fetch('/_machine/fleet',{credentials:'same-origin',redirect:'manual'});if(r.ok)manageSet(await r.json())}catch{}
+  manageBusy=null;manageAt=Date.now();if(first&&!manageData&&!$('#fleet').hidden)fleetView(false,true)})()}
 function manageSet(next){const {ok,made,skipped,confirm,...view}=next||{};if(!Array.isArray(view.fleets))return;const changed=JSON.stringify(view)!==JSON.stringify(manageData);manageData=view;if(changed&&!$('#fleet').hidden)fleetView(false,true)}
 // Back from the account's confirmation (or another tab): read again
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state?.manage_url&&!$('#fleet').hidden)manageLoad(true)});
@@ -27,5 +29,5 @@ function managePane(f){if(state?.manage_url){manageLoad();if(!lazyIn('fleetedit'
 function manageRead(x,head){const people=x.people||[],tag=s=>html`<span class="fp-tag">${s}</span>`;
  const go=state.manage_url?html`<form method="post" action="/_machine/account-hop" class="manage-go" data-buy><input type="hidden" name="to" value="fleet"><button class="primary">${t('Manage on your account')}</button></form>`
   :state.account_url?html`<p class="manage-go" data-buy><a class="button primary" href="${safeHref(state.account_url+'?tab=fleet&part=settings&fleet='+encodeURIComponent(x.id))}" target="_blank" rel="noopener">${t('Manage on your account')} ↗</a></p>`:'';
- return html`<section class="manage-fleet" id="manage-${x.id}">${head(x,people.length)}${fleetAcct(x,'Start another Fleet')}<div class="fleet-box"><h3>${t('People')}</h3><ul class="fleet-people">${people.map(p=>html`<li class="fp-row"><span class="fp-who"><span class="fp-name"><strong>${p.label||p.name}</strong>${p.me?tag(t('you')):''}${tag(t(MANAGE_ROLE[p.role]||p.role||'Member'))}</span><small class="fp-meta">${p.email||''}</small></span></li>`)}</ul><p class="muted">${t('Invites, roles and removing people are on your account.')}</p>${go}</div></section>`}
-fleetOn('click',e=>{const go=e.target.closest('[data-manage-open]');if(!go)return;showFleetPane('manage');if(manageData&&lazyIn('fleetedit'))manageInviteOpen(go.dataset.manageOpen);else document.getElementById('manage-'+go.dataset.manageOpen)?.scrollIntoView({block:'start',behavior:'smooth'})});
+ return html`<section class="manage-fleet" id="manage-${x.id}">${head(x,people.length)}${fleetAcct(x,'Start another Fleet')}<div class="fleet-box"><h3>${t('People')}</h3><ul class="fleet-people">${people.map(p=>html`<li class="fp-row"><span class="fp-who"><span class="fp-name"><strong>${p.label||p.name}</strong>${p.me?tag(t('you')):''}${tag(t(MANAGE_ROLE[p.role]||p.role||'Member'))}</span><small class="fp-meta">${p.email||''}</small></span></li>`)}</ul>${state.manage_url&&(!manageAt||manageData)?html`<p class="muted">${t('Loading…')}</p>`:html`<p class="muted">${t('Invites, roles and removing people are on your account.')}</p>${go}`}</div></section>`}
+fleetOn('click',e=>{const go=e.target.closest('[data-manage-open]');if(!go)return;showFleetPane('manage');if(manageData)lazyRun('fleetedit',()=>manageInviteOpen(go.dataset.manageOpen));else document.getElementById('manage-'+go.dataset.manageOpen)?.scrollIntoView({block:'start',behavior:'smooth'})});

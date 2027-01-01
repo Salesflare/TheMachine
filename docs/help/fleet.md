@@ -19,13 +19,15 @@ With version 2 of the Network's message format, Machines use hybrid post-quantum
 
 ## The Fleet tab
 
-It shows once you're in a Fleet, with a pane for each Fleet, then Friends, Network, Sharing and Activity. Owners and admins also get **Manage**, and a Work Fleet that shares its Graph gets **What’s shared**.
+On a hosted Machine it's always there. On your own computer it shows once you're in a Fleet. It has a pane for each Fleet, then Friends, Network, Sharing and Activity. Owners and admins also get **Manage**, and a Work Fleet that shares its Graph gets **What’s shared**.
 
 ## What it costs, leaving and starting a Fleet
 
-Under each Fleet's name, **What it costs** shows what each member's Machine costs and the total, who pays for your Machine and, for the owner, the Fleet's billing details. **Leave this Fleet** leaves it; an owner first hands it to someone else. **Start another Fleet** starts a new one.
+Under each Fleet's name, **What it costs** shows what each member's Machine costs and the total, who pays for your Machine and, for the owner, the Fleet's billing details. **Leave this Fleet** leaves it; an owner first hands it to someone else. **Start another Fleet** starts a new one. Not in a Fleet yet? **Start a Fleet** is under **Friends**.
 
-On a hosted Machine they open right in the app. Anything that changes what someone pays (starting to pay, paying for your Machine yourself, the card, invoices, canceling, or leaving a Fleet that pays for your Machine) opens that step of your account, which shows the amount to confirm first. On a self-hosted Machine they open your account in a new tab, where you sign in.
+On a hosted Machine they open right in the app, and a new Fleet goes straight to inviting people.
+
+Anything that changes what someone pays (starting to pay, paying for your Machine yourself, the card, invoices, canceling, or leaving a Fleet that pays for your Machine) opens that step of your account, which shows the amount to confirm first. On a self-hosted Machine they open your account in a new tab, where you sign in.
 
 When you leave a Work Fleet, your Machine removes that company's work data and what it learned from it. Your other companies' accounts stay, and so does any account it isn't sure about: the email you get names those.
 
@@ -121,6 +123,6 @@ With a hosted Machine and a self-hosted one, **Your Machine in it**, in each Fle
 
 **Next owner**, in Manage, asks the owner once who takes the Fleet over if they delete their account.
 
-**Fleet settings**, under each Fleet's name in its pane and in Manage, opens that Fleet's settings on your account: shared connections, and on a self-hosted Machine also the settings above.
+**Fleet settings**, under each Fleet's name in its pane and in Manage, opens the settings above for an owner or admin on a hosted Machine. For a member, and on your own computer, it opens that Fleet's settings on your account.
 
 After **Stop sharing**, a shared connection shows "Removed, confirmed" once every Machine lost access to it.

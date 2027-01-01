@@ -5,15 +5,14 @@ kids, a plan, a back-and-forth about the weekend) and that person is family as t
 it passes `family_with` (their Graph node) with the to-do. This module decides whether the to-do then says
 "Invite Sasha? Your Machines can sort this out without you asking each other.", by plain checks:
 
-- the owner can invite to a Family Fleet: theirs (as its owner or an admin, with room left) or a new one from their
-  account page; a Machine without the Network has no Family Fleet feature and never gets one;
+- the owner can invite to a Family Fleet: theirs (as its owner or an admin, with room left) or a new one; a Machine without the Network has no Family Fleet feature and never gets one;
 - the person is no Work contact (a Work to-do, the Graph's Work side, a Work Fleet member), is not in the Family
   already and has no open invite to it (the directory lists open ones for its managers), and has an email address;
 - at most once per person: one to-do carries it; Not now hides it for HIDE_DAYS; Invite never brings it back;
 - the owner's switch (Settings, Fleet: Suggest inviting family) is on.
 
-Invite opens the account page's existing invite form, prefilled with that one address, where the owner sees the email
-before anything goes out. Nothing is sent from here. Every step is a line in Activity (Fleet).
+Invite opens the app's own window on a hosted Machine (dashboard/family-invite-window.js) and the account page's invite form
+on a self-hosted one, prefilled with that one address, where the owner sees the email before anything goes out. Nothing is sent from here. Every step is a line in Activity (Fleet).
 
 A person's page offers it too, when the owner presses Invite to The Machine there (person_invite): for someone the
 Family invite fits, it is one of the ways to invite them."""
