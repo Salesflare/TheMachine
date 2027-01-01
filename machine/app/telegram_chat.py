@@ -132,7 +132,8 @@ def together(app, messages):
     """What was sent at once, as one: the owner's own words, and what they sent along."""
     own, keys = [], []
     with app.store.connect() as db:
-        messages = {item['key']: item['message'] for item in messages if telegram_said.waits(db, item['key'])}
+        # One that comes in just as the app starts is here twice: as it came counts, not as cut off (resume)
+        messages = {item['key']: item['message'] for item in sorted(messages, key=lambda i: not i['message'].get('again')) if telegram_said.waits(db, item['key'])}
     for key in [k for k, m in messages.items() if m.get('reacted')]:  # a turn of its own (chat_reactions.in_telegram)
         attempt(app, key, messages.pop(key)['text'], [], [], None)
     alone = all(map(sticker_back.alone, messages.values()))
