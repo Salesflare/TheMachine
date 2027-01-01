@@ -88,7 +88,7 @@ def message(world, n, row):
                              'sender_id': None if mine else number(sender)}}
     return {'account_id': account, 'source_id': f'm{n}', 'kind': 'outlook.message' if service == 'outlook' else 'gmail.message', 'occurred_at': at, 'title': title, 'body': body,
             'deleted': False, 'metadata': {'from': sender, 'to': to[0] if to else address, 'labels': ['SENT'] if mine else ['INBOX'],
-                                           'message-id': f'<{n}@x.example>', 'thread_id': f't{n}'}}
+                                           'message-id': f'<{n}@x.example>', 'thread_id': title.removeprefix('Re: ') if world.get('by_title') else f't{n}'}}
 
 
 def with_small_talk(world):
@@ -158,8 +158,16 @@ def machine(world, folder, lang, flags=(), without=()):
                     store.commit_page(t['account'], {}, [{'account_id': t['account'], 'source_id': f'todo{n}', 'kind': 'owner.card', 'occurred_at': NOW.isoformat(), 'title': t['title'],
                                                           'body': t['body'], 'deleted': False, 'metadata': {}}])
                 made = next(r['id'] for r in store.events([t['account']], limit=1000) if r['title'] == (t.get('message') or t['title']))
-                store.suggest(f'todo{n}', t['title'], t['body'], [made], due=t.get('due'))
+                listed = store.suggest(f'todo{n}', t['title'], t['body'], [made], due=t.get('due'))
+                if t.get('waits'):
+                    store.decide(listed['id'], 'accept', '', f'eval-{n}', 'dashboard')
+                    store.prepare(listed['id'], t['body'], outcome={'state': 'waiting', 'waiting_on': t['waits']})
             clock.pin(NOW)
+        for direction, who, what, due, status, said in world.get('promises', ()):  # said: the title or words of its message
+            event = next(r for r in store.events([a['id'] for a in world['accounts']], limit=1000) if said in (r['title'], r['body']))
+            kept = store.promise({'direction': direction, 'who': who, 'what': what, 'due': due, 'event_id': event['id']})
+            if status != 'open':
+                store.update_promise({'id': kept['id'], 'status': status}, source='dashboard')
         newest.late(store.connect)  # the indexes a running service has made
         (Path(folder) / f'{lang}.ready').touch()
     return app

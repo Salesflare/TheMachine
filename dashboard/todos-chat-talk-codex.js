@@ -21,12 +21,13 @@ async function codexAnswer(v,typed){await gptSettle(v);let judged=false;
   if(CODEX_AGAIN.includes(out.status)&&v.askArgs){const args=v.askArgs;codexSays(v,{...await talkAskSend(v,{...args,...(out.status==='not_read'?{read:true}:{})}),args});return}
   if(!CODEX_ON.includes(out.status)){gptSay(v,out.tell||out.say||v.notes.failed,'tell');return}
   judged=true}
- const spoke=v.spoke,stopped=!!v.halted;v.halted=false;const done=talkLooks(v);v.given=1;const r=await micPost('talk_turn',{id:v.id,judged,stopped}).finally(()=>{v.given=0;done()});if(talk!==v)return;
+ const spoke=v.spoke,stopped=!!v.halted;v.halted=false;const done=talkLooks(v);const ask=more=>micPost('talk_turn',{id:v.id,judged,stopped,more}),say=x=>gptSay(v,v.notes.say.replace('{}',()=>x),'tell');v.given=1;let r;
+ try{r=await ask(false);while(r.more&&talk===v){say(r.say);r=await ask(true)}}finally{v.given=0;done()}if(talk!==v)return;  // its first sentences at once
  v.off=!r.sid;if(r.sid)v.known.add(r.sid);if(r.sid&&r.sid!==v.sid)await talkFocus(v,r.sid);  // one they just added or brought back isn't announced as new
  if(r.call==='undo_send'){const u=await(v.sent?.halt?talkHalted(v):talkUndoSend(v));gptSay(v,u.note||u.error,'tell')}
  else if(r.end)v.ending=Date.now();
  else if(r.readout){if(v.spoke===spoke)codexSays(v,r)}  // talked over meanwhile: nothing is read or asked, their new words are the next turn
- else if(r.say)gptSay(v,v.notes.say.replace('{}',()=>r.say),'tell');
+ else if(r.say)say(r.say);
  if(r.did)self.moodDid?.(v);for(const id of r.follow||[]){self.moodDid?.(v,id,'do_it');codexFollow(v,id)}
  talkChatNew(v);refresh().catch(()=>{})}
 function codexSays(v,r){if(r?.readout){v.askArgs=r.args||null;talkAsked(v,r);gptRead(v,r.readout)}else if(r?.error||r?.note)gptSay(v,r.error||r.note,'tell')}

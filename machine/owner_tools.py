@@ -160,13 +160,14 @@ class NotWanted(Exception):
 class Ahead:
     """Ask on the message itself, started before the first turn says whether it is wanted. Not wanted: it stops at its next step."""
     def __init__(self, app, text, refers, before=(), own=False):
-        self.own, self.show, self.step, self.parts = own, None, None, {}
+        self.own, self.show, self.step, self.parts, self.first = own, None, None, {}, None
+        self.tell, self.aloud, self.lock = turn_steps.telling(), False, threading.Lock()
         self.text, self.before, self.used, self.stop, self.done = text, [ai_access.unmarked(b) for b in before], False, threading.Event(), concurrent.futures.Future()
         threading.Thread(target=self.run, args=(app, refers), daemon=True, name='owner-ask').start()
 
     def run(self, app, refers):
         try:
-            with timing.beside(self.parts), turn_steps.showing(self.at):
+            with timing.beside(self.parts), turn_steps.showing(self.at, tell=self.words if self.tell else None):
                 found = app.ask_tool(self.text, refers=refers, over=self.over, before=self.before, via=True, **own_only(self.own))
             self.done.set_result(found)
         except BaseException as error:  # noqa: BLE001 - told where the answer is awaited
@@ -178,7 +179,20 @@ class Ahead:
         if self.show:
             self.show(*step)
 
-    def wanted(self):
+    def words(self, *first):
+        """The first words of its answer: kept until this answer is the one they get (wanted)."""
+        with self.lock:
+            self.first = first
+            if self.aloud:
+                self.tell(*first)
+
+    def wanted(self, alone=True):
+        """alone: no other look-up may answer in its place."""
+        if alone and turn_steps.telling():
+            with self.lock:
+                self.aloud = True
+                if self.first:
+                    self.tell(*self.first)
         self.used, self.show = True, turn_steps.shown()
         if self.show and self.step:
             self.show(*self.step)
@@ -230,20 +244,24 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
         words = args.get('words') if isinstance(args.get('words'), list) else [args.get('words') or '']
         return {'found': ai_access.untrusted('\n\n'.join(file_look.look(f, words[:12]) for f in named[-1:]), surface)}
     if name == ASK['name']:
-        question = str((args if isinstance(args, dict) else {}).get('question') or '').strip()
+        args = args if isinstance(args, dict) else {}
+        question, rows = str(args.get('question') or '').strip(), args.get('rows') is True
         ready = ahead and not ahead.used
+        both = ready and ahead.before and adds(question, ahead.text)
         if ready:
-            ahead.wanted()  # asked once more, it looks anew
+            ahead.wanted(alone=not both and not rows)  # asked once more, it looks anew
         try:
-            if ready and ahead.before and adds(question, ahead.text):
-                return sooner(ahead, Ahead(app, question, refers, own=alone))
-            found = ahead.done.result() if ready else None
-            if found and (not ahead.before or answered(found)):
-                return found
-            if not question:
-                return {'error': 'question is missing'}
-            with timing.beside(ahead.parts if ahead else {}):
-                return app.ask_tool(question, refers=refers, via=True, **own_only(alone))  # what goes on from before, as the turn completed it
+            # With rows its answer goes back to the turn, so its first words aren't the ones they get
+            with turn_steps.showing(turn_steps.shown(), turn_steps.mood_here(), tell=None if rows else turn_steps.telling()):
+                if both:
+                    return sooner(ahead, Ahead(app, question, refers, own=alone))
+                found = ahead.done.result() if ready else None
+                if found and (not ahead.before or answered(found)):
+                    return found
+                if not question:
+                    return {'error': 'question is missing'}
+                with timing.beside(ahead.parts if ahead else {}):
+                    return app.ask_tool(question, refers=refers, via=True, **own_only(alone))  # what goes on from before, as the turn completed it
         except Exception as error:  # noqa: BLE001 - the other tools may still answer
             LOG.warning('owner ask failed error=%s', type(error).__name__)
             return {'error': 'This tool failed just now'}

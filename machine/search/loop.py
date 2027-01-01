@@ -42,6 +42,7 @@ LATER = 'Older mail, just found in their mailbox:'
 AGAIN = '\n\nYou answered: {answer}\nThese sentences do not hold against the lines they name:\n{wrong}\nGive the whole answer once more, with each of them put right from those lines or left out. Leave out what you worked out yourself.'
 REASONS = {'source': 'it names no line that was given', 'name': 'a name in it is not in its lines', 'day': 'a day in it is not in its lines', 'link': 'a link in it is not in its lines',
            'number': 'a number in it is not in its lines', 'meeting': 'someone in it is not invited to that meeting, or "meeting" is not its number in the calendar'}
+STANDS = '\nThey have that first answer already, and it stays above yours: say only what you add to it or put right, never what it says already.'
 LAST = '\n\nNo more looks: answer now with what is there, and say in "missing" what you did not find.'
 
 
@@ -135,10 +136,10 @@ def one(looks, look):
     return ['That look could not be read.']
 
 
-def further(question, run, looks, today, owner='', first='', rows=(), before=(), later=lambda wait: (), spoken='', hint=''):
+def further(question, run, looks, today, owner='', first='', rows=(), before=(), later=lambda wait: (), spoken='', hint='', stands=False):
     """{'answer', 'from': [the ids it rests on], 'links', 'missing'?, 'steps', 'left_out'} for a question whose first answer fell short, {'same': True}
     when there is nothing to add, or None when no turn could be read. run(prompt): the model's reply. first: that answer, as it was shown.
-    hint: what that answer's turn said is worth looking for. rows: the messages it read. later(wait): the messages found meanwhile in their mailboxes, once; waited for only before giving up."""
+    stands: that first answer stays with them, above this one. hint: what that answer's turn said is worth looking for. rows: the messages it read. later(wait): the messages found meanwhile in their mailboxes, once; waited for only before giving up."""
     given, steps = Given(looks), []
 
     def show(title, lines):
@@ -153,6 +154,8 @@ def further(question, run, looks, today, owner='', first='', rows=(), before=(),
     prompt += f'\nQuestion: <<<{question}>>>\nThe first answer: ' + (f'<<<{first}>>>' if first else 'nothing found')
     if hint:
         prompt += f'\nWhat it still misses: <<<{hint}>>>'
+    if stands and first:
+        prompt += STANDS
     prompt += show('What it read:', looks.lines(list(rows)[:FIRST]) or ['no messages'])
     found = None
     for turn in range(ROUNDS + 1):

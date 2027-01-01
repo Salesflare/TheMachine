@@ -12,13 +12,14 @@ import threading
 
 from machine import ai_access
 import i18n
-from machine import chat_files, owner_tools, todo_states
+from machine import chat_files, owner_tools, todo_states, turn_steps
 from machine.app import chat_reactions, main_chat, owner_turn, sent_files, sticker_back
 from machine.bot import run
 from machine.config import LOG
 from machine.dashboard_link import dashboard_link
 from machine.delivery import telegram_bot as bot
 from machine.owner_error import OwnerError
+from machine.search import ask as search_ask
 from machine.store import main_chat as chat_lines, telegram_said
 
 GATHER = .7       # seconds a message waits for what is sent with it: more photos, or what is forwarded after a word about it
@@ -244,7 +245,13 @@ def joined(app, key, text, given, files, reply, nod):
     with app.store.connect() as db:
         chat_lines.change(db, line['id'], data={'read': given})
         card = card_of(db, (), reply)
-    found = main_chat.respond(app, [line], text, attached(files, given), given, surface='telegram', about=card and card['id'], nod=nod)
+    told = []
+
+    def first(words, further=False):  # an answer that fell short goes at once: what a further look adds is a message of its own
+        if further and words and say(app, words + '\n\n' + i18n.t('I’m looking a bit further.')):
+            told.append(words)
+    with turn_steps.showing(None, turn_steps.mood_here(), first):
+        found = main_chat.respond(app, [line], text, attached(files, given), given, surface='telegram', about=card and card['id'], nod=nod)
     if found.get('problem'):
         return found['problem']
     tell, words = found.pop('tell', None), found['words']
@@ -252,7 +259,8 @@ def joined(app, key, text, given, files, reply, nod):
     if found.get('react') and not chat_reactions.to_telegram(app, key, found['react']):
         del found['react']
     main_chat.finish(app, [line], **{**found, 'words': words})
-    if found.get('react') and found['react']['only']:
+    words = search_ask.unsaid(words, told[0]) if told else words
+    if found.get('react') and found['react']['only'] or not words:
         return only_reacted(app, key)
     finish(app, key, tell or words, found.get('sid'))
 
