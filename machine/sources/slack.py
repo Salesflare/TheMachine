@@ -77,8 +77,9 @@ def slack_read_wait(config, account, waiting):
 
 class Slack:
     # conversations.members: a channel's members (chat_groups.refresh_slack), under the read scopes the sign-in has.
+    # emoji.list: the workspace's own emojis, only where the sign-in has emoji:read (slack_emoji.refresh).
     METHODS = {'auth.test', 'users.info', 'users.conversations', 'conversations.history',
-               'conversations.replies', 'conversations.info', 'conversations.members'}
+               'conversations.replies', 'conversations.info', 'conversations.members', 'emoji.list'}
     # Seconds between two calls of a method, by Slack's tier for it: users.conversations is Tier 2 (20 a minute), the
     # others here allow more. A first import lists a large workspace's conversations page after page: at the 2 seconds
     # every other call waits, that went over Tier 2 and came back as 429s.

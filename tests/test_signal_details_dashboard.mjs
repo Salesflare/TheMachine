@@ -13,7 +13,7 @@ const reactions=await readFile(new URL('../dashboard/events-reactions.js',import
 const media=await readFile(new URL('../dashboard/events-message-media.js',import.meta.url),'utf8');
 const noop=()=>{},doc={addEventListener:noop,head:{append:noop}};
 const built=new Function('esc','sender','safeURL','fileSize','t','groupSender','document','addEventListener','make','self',
- [fmt,tag,htmlT,media,block,people,reactions,'return messageHTML'].join('\n'))(esc,sender,safeURL,fileSize,t,s=>s,doc,noop,noop,{});
+ [fmt,tag,htmlT,media,block,people,'const ownEmo=(o,h)=>h;',reactions,'return messageHTML'].join('\n'))(esc,sender,safeURL,fileSize,t,s=>s,doc,noop,noop,{});
 const messageHTML=(...a)=>String(built(...a));
 const at='2026-10-20T20:04:00Z';
 const bare=messageHTML({kind:'signal',from:'',occurred_at:at,title:'A signal',body:'Something happened'},'s1',1);

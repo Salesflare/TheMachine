@@ -18,9 +18,12 @@ the reader paces itself (sources/slack.py SLACK_LIMITS, the one place to change 
 The user token's scopes (the control plane's cloud/slack_app.py USER_SCOPES) are what the reader and the Slack
 transport use, nothing more: read the conversations the owner is in, the people in them, send messages the owner
 approved, and add or remove the owner's own reaction when they press it (reactions:write, optional: a sign-in from
-before it has no react button, and its card asks to reconnect, machine/reaction_send.py slack_reconnect)."""
+before it has no react button, and its card asks to reconnect, machine/reaction_send.py slack_reconnect), and the
+workspace's own emojis (emoji:read, optional too: machine/sources/slack_emoji.py). `can_add` in the broker's answer: the
+optional ones it can ask Slack for that this sign-in was never asked."""
 from __future__ import annotations
 
+import hashlib
 import http.client
 import json
 import os
@@ -32,6 +35,7 @@ from pathlib import Path
 
 API = 'https://slack.com/api/'
 _tokens = {}
+_about = {}  # a sign-in's name -> (the optional scopes the hosting can ask for, which sign-in kept here it was)
 _lock = threading.Lock()
 
 
@@ -111,10 +115,15 @@ def broker_token(config, account, fresh=False, scope=None):
             mail_grants.rotate(config, 'slack', name, kept, rotated)  # the one sent may be spent now: keep the new one
         left = max(0, int(answer.get('expires_in') or 0) - 300)
         scopes = frozenset(answer.get('scopes') or ())
+        _about[name] = (frozenset(answer.get('can_add') or ()), _mark(mail_grants.get(config, 'slack', name)))
         _tokens[name] = (access, time.monotonic() + left, scopes)
         if scope and scope not in scopes:
             raise TokenError('slack_missing_scope')
         return access, left
+
+
+def _mark(kept):
+    return hashlib.sha256(str(kept or '').encode()).digest()
 
 
 def forget_token(account):
@@ -127,3 +136,18 @@ def cached_scopes(account):
     """Scopes from the last successful sign-in; the transport rechecks before writing."""
     hit = _tokens.get(key(account))
     return hit[2] if hit else ()
+
+
+def cached_offers(account):
+    """The optional scopes the last answer said can be asked for (Allow on its card)."""
+    return _about.get(key(account), ((), b''))[0]
+
+
+def signed_in_again(config, account):
+    """Whether the sign-in kept here is another one than the cached token came from: its scopes may be others."""
+    from machine.sources import mail_grants
+    name = key(account)
+    try:
+        return name in _about and _about[name][1] != _mark(mail_grants.get(config, 'slack', name))
+    except mail_grants.GrantError:
+        return False

@@ -69,6 +69,9 @@ const chatDayOf=at=>{const d=new Date(at),t=new Date();t.setHours(0,0,0,0);const
 let emojiSoon=null;
 const emojiLoad=()=>{emojiSoon??=lazyPart('msgmedia').then(()=>{for(const e of document.querySelectorAll('.emo-raw')){const x=e.textContent,y=chatEmoji(x);if(y!==x)e.replaceWith(y)}paintChat()},()=>{}).finally(()=>{emojiSoon=null})};
 const chatEmoji=t=>String(t).replace(/:([a-z0-9_+-]{1,40}):(?::skin-tone-([2-6]):)?(?!:)/g,(m,k,tone)=>lazyIn('msgmedia')?EMOJI[k]?EMOJI[k]+(tone?String.fromCodePoint(0x1F3F9+ +tone):''):m:(emojiLoad(),m));
+// h with a Slack workspace's own emojis (o.emoji: {name: picture}) as pictures; without any, as it is. Drawn before
+// that part is in (events-own-emoji.js), it waits for it in [data-emo].
+const ownEmo=(o,h,big)=>!o.emoji?h:self.emoPics?emoPics(o,h,big):(lazyPart('ownemoji').catch(()=>{}),html`<span data-emo="${JSON.stringify([o.emoji,big])}">${h}</span>`);
 // The one markdown renderer for what people and sources wrote (a reply here, a message in the viewer: events-email.js):
 // `code` and ``` blocks as written, ~~strike~~, and a custom :emoji: code nobody can show as quiet text.
 const mdPieces=(s,mark)=>s.replace(/~~([^~\n]+)~~/g,(m,x)=>mark(html`<del>`)+x+mark(html`</del>`))

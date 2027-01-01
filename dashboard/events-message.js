@@ -128,7 +128,7 @@ const marksAmong=(c,first,from)=>(c.marks||[]).filter(x=>Date.parse(x.at)>=from)
 // an email's reply window draws lines of its own (markThread, events-reply-marks.js) once it has some
 new MutationObserver(()=>{const d=$('#send-dialog'),c=typeof sendDraft<'u'&&around.get('event='+sendDraft?.event);if(d.ctx?.mails&&c?.marks?.length)lazyRun('replymarks',()=>markThread(d))}).observe($('#send-dialog'),{childList:true,subtree:true});
 function convSaid(o,text){
- const body=chatMarkdown(text);if(!o.mentions)return body;
+ const body=ownEmo(o,chatMarkdown(text),1);if(!o.mentions)return body;
  const el=make('template');setHTML(el,body);
  const walk=document.createTreeWalker(el.content,NodeFilter.SHOW_TEXT),nodes=[];
  for(let n;(n=walk.nextNode());)if(n.data.includes('\ue000'))nodes.push(n);
