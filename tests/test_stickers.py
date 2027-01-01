@@ -176,6 +176,14 @@ class InTelegram(test_telegram_chat.Chat):
             db.execute("UPDATE suggestions SET feedback_until='2099-01-01T00:00:00+00:00' WHERE id=?", (self.sid,))
         self.assertEqual(self.sends(sticker('❤️')), (['Nothing today.'], []))
 
+    def test_one_that_comes_in_as_the_app_starts_is_not_taken_for_cut_off(self):
+        message = {'message_id': 301, 'from': {'id': int(own.OWNER)}, 'chat': {'id': int(own.OWNER)}, **sticker('❤️')}
+        with mock.patch.object(chat, 'GATHER', .5):
+            taps.handle(self.app, {'message': {**message, 'date': 4102444800}})
+            chat.resume(self.app)  # the start finds it unanswered
+            self.until(lambda: self.sent('sendSticker') or self.prompts)
+        self.assertEqual((len(self.sent('sendSticker')), self.prompts), (1, []))
+
     def test_cut_off_by_a_restart_it_is_answered_in_words_never_twice(self):
         message = {'message_id': 300, 'from': {'id': int(own.OWNER)}, 'chat': {'id': int(own.OWNER)}, 'text': '❤️', **sticker('❤️')}
         chat.came(self.app, message)
