@@ -60,13 +60,14 @@ class Mood:
 
 
 @contextlib.contextmanager
-def showing(show, mood=None):
-    """On this thread each step goes to show(words, look), within the with. None: to nobody."""
-    before, _HERE.show, _HERE.mood = (shown(), mood_here()), show, mood or Mood()
+def showing(show, mood=None, tell=None):
+    """On this thread each step goes to show(words, look), within the with. None: to nobody. tell: who takes the first words of the answer
+    while the rest is still made (telling)."""
+    before, _HERE.show, _HERE.mood, _HERE.tell = (shown(), mood_here(), telling()), show, mood or (Mood() if show else None), tell
     try:
         yield
     finally:
-        _HERE.show, _HERE.mood = before
+        _HERE.show, _HERE.mood, _HERE.tell = before
 
 
 def shown():
@@ -76,6 +77,12 @@ def shown():
 def mood_here():
     """The Mood of what is shown on this thread, None when nobody looks."""
     return getattr(_HERE, 'mood', None)
+
+
+def telling():
+    """tell(text, further=False) of whoever shows or says an answer before it is whole, or None. text: all of it so far, whole sentences that
+    hold; it stands, and the whole answer starts with it. further: it fell short, and more is looked for now (text is '' when none of it is sure)."""
+    return getattr(_HERE, 'tell', None)
 
 
 def step(words, look='read'):
@@ -123,14 +130,16 @@ class Beside:
 
     def __init__(self, count):
         self.show, self.mood, self.lines, self.lock = shown(), mood_here(), [None] * count, threading.Lock()
+        self.tell = telling() if count == 1 else None  # what one of several finds isn't the answer yet
 
     @contextlib.contextmanager
     def one(self, n):
         if not self.show:
-            yield
+            with showing(None, self.mood, self.tell):
+                yield
             return
         try:
-            with showing(lambda *line: self.put(n, line), self.mood):
+            with showing(lambda *line: self.put(n, line), self.mood, self.tell):
                 yield
         finally:
             self.put(n, None)

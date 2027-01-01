@@ -55,6 +55,10 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  await told('Looking up <b>Mila</b>','read',65e3);assert.match((await step()).join('|'),/^Looking up <b>Mila<\/b>\|read\|1:0\d$/);assert.equal(await page.evaluate(()=>shownAt),listed,'a step doesn’t read the whole list again');
  assert.equal(await high(),busy,'as high with its seconds');add({who:'machine',text:'One more.'});await told('Going through the results','think',2e3);assert.deepEqual(await step(),['Going through the results','think','']);
  assert.equal(await page.evaluate(()=>document.querySelector('.mc-robot')===robot&&robot===document.querySelector('#mc-log').lastElementChild),true);
+ // The first words of the answer stand above him, as text, and the whole one takes their place
+ const last=()=>page.evaluate(()=>[...document.querySelectorAll('#mc-log .chat-msg.machine')].at(-1).textContent),shown=await page.locator('#mc-log .chat-msg.machine').count();
+ thinking={title:'Checking',look:'read',at:new Date().toISOString(),words:'Kim <b>said</b> March.'};await page.evaluate(()=>mcPoll());assert.equal((await last()).trim(),'Kim <b>said</b> March.');assert.equal(await page.locator('#mc-log .chat-msg.machine').count(),shown+1);
+ thinking={title:'Checking',look:'read',at:thinking.at};await page.evaluate(()=>mcPoll());assert.equal(await page.locator('#mc-log .chat-msg.machine').count(),shown);
  lines.pop();n--;thinking=false;await page.evaluate(()=>mcPoll());assert.equal(await step(),null);assert.equal(await page.isVisible('.mc-robot img'),true);
  // Everything that goes out is on the card, as text; it is the draft Talk's rule counts as seen
  const draft=await page.textContent('#mc-log .chat-draft');for(const part of ['Dana Reed','lee@example.com','Offsite','<b>works</b>'])assert.ok(draft.includes(part),part);

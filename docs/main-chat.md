@@ -41,6 +41,13 @@ Where an answer's time went is in the service's log, in seconds and without a wo
 looked up both as it was typed and as the first turn completed it, the first of the two with an answer is used. The page shows an answer as soon as it
 is there, while the to-do list is still read again.
 
+With `chat_first_words` on, an answer from Ask starts before it is whole (`turn_steps.telling`), but only where Ask is the one tool the turn called, so its answer is
+the turn's. What comes early is whole sentences from its start that name their message and hold against it (`search/ask.py`, `Written`); the first one that
+doesn't, or says something isn't there, waits for the whole answer. Drafts, "it's done" and what the turn itself writes never come early. The page gets the
+words so far in `thinking`. The voice says the first part at once and the rest in one go: its page asks `talk_turn` for each part (`main_chat_voice.Saying`).
+When the answer falls short and more is looked for (`ask_further`, or older mail in the mailboxes), what is sure of it stands at once, with "I’m looking a bit further" in the voice,
+Telegram and Slack. What the look adds comes under it: in Telegram as a second message, in Slack in place of the first with both in it.
+
 ## The same chat in Telegram and Slack
 
 With The Machine's Telegram bot on, what the owner writes there is a line of the same conversation (`via`: `telegram`), so either place goes on from the

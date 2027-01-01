@@ -65,6 +65,8 @@ function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loadin
   if(l.who==='event')out.push(html`<div class="chat-event">${mcEvent(l)}${l.undone?html` <span class="learned-sep" aria-hidden="true">·</span> ${t('Undone')}`:l.undo?html` <span class="learned-sep" aria-hidden="true">·</span> <button type="button" class="mc-undo" data-mc-undo="${l.id}">${t('Undo')}</button>`:''}</div>`);
   else if(l.who==='owner')out.push(html`<div class="chat-msg you mc-said${on}" data-rx-wrap data-line="${l.id||''}">${MC_PLACES[l.via]?html`<div class="chat-from mc-via"><span><i class="via-ico via-${l.via}" aria-hidden="true"></i>${MC_PLACES[l.via]}</span></div>`:''}${l.sticker?mcSticker(l):html`<div class="bubble">${l.text?html`<div class="say" translate="no">${ownEmo(l,chatMarkdown(l.text),1)}</div>`:''}${(l.files||[]).map(f=>html`<div class="mc-files" translate="no">${f}</div>`)}</div>`}${rx(l)}</div>`);
   else{if(l.text)out.push(html`<div class="chat-msg machine mc-said${on}" data-rx-wrap data-line="${l.id||''}">${l.sticker?mcSticker(l):html`<div class="bubble" translate="no">${ownEmo(l,chatMarkdown(l.text),1)}</div>`}${rx(l)}</div>`);if(l.record)out.push(mcRecord(l.record));for(const id of l.cards||[])out.push(mcCard(id,at[id]===i))}});
+ // The answer so far, while the rest of it is made
+ if(d.thinking?.words)out.push(html`<div class="chat-msg machine mc-said"><div class="bubble" translate="no">${chatMarkdown(d.thinking.words)}</div></div>`);
  // A typed yes while it asks for a spoken one: it stays in the box, and here is why
  if(mc.aloud&&talk?.main&&(talkAsking(talk)||talk.reading||talk.judging))out.push(html`<div class="chat-event">${t('Say yes out loud, or press the button on the draft.')}</div>`);
  mc.waits=d.thinking||mc.mine.some(m=>!m.off&&!known.has(m.ident));
@@ -80,7 +82,7 @@ async function mcPoll(){clearTimeout(mc.timer);if(!mcOn())return;
   if(!r.same){mc.d=r;const known=new Set(r.lines.map(l=>l.ident));mc.mine=mc.mine.filter(m=>!known.has(m.ident));localCache.put('main-chat',{...r,thinking:0});
    if(was&&(was.thinking||was.working)&&(!was.thinking!==!r.thinking||was.working?.todo!==r.working?.todo))refresh().then(()=>mcOn()&&mcPaint(),()=>{})}  // never waited for: the answer shows while the list is still read
   mcPaint(!was);if(mc.to)await mcTo(mc.to)}catch(e){mc.fails++;if(e.status===400){errCaught(e);toast(e.message,true)}}
- clearTimeout(mc.timer);mc.timer=setTimeout(mcPoll,mc.fails?Math.min(6e4,4e3*2**(mc.fails-1)):mc.d?.thinking||mc.d?.working||mc.mine.length?1000:talk?.main?2000:1e4)}
+ clearTimeout(mc.timer);mc.timer=setTimeout(mcPoll,mc.fails?Math.min(6e4,4e3*2**(mc.fails-1)):mc.d?.thinking||mc.mine.length?500:mc.d?.working?1000:talk?.main?2000:1e4)}
 // ---- the voice in it (todos-chat-talk-*.js, talkViewPaint): the same thread and box, with its bar above the box and the robot, large, above that
 function mcVoice(){if(mc.wait||!mcOn())return;mc.wait=requestAnimationFrame(()=>{mc.wait=0;if(!mcOn())return;moodAt(talk?.main?1:0);self.moodTalk?.();mcPaint()})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)mcPoll()});

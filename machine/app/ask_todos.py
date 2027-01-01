@@ -37,7 +37,7 @@ def _made_from(row):
     return {i for i in json.loads(row['event_ids'] or '[]') if isinstance(i, int)}
 
 
-def _in_view(app, db, rows, about):
+def in_view(app, db, rows, about):
     """Those of the area in view (App.ai_sees has the same rule for a connected AI)."""
     area = about['area']
     if not area:
@@ -74,7 +74,7 @@ def matching(app, about, distinct):
         rows = [dict(r) for r in db.execute('SELECT * FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC,id',
                                             (json.dumps(todo_states.OPEN),))]
         scored = sorted(((s, n, r) for n, r in enumerate(rows) if (s := score(r))), key=lambda x: (-x[0], x[1]))
-        found = _in_view(app, db, [r for _, _, r in scored], about)[:TODOS]
+        found = in_view(app, db, [r for _, _, r in scored], about)[:TODOS]
         if not found:
             return []
         states, drafts = app.ai_states(db, found), ai_drafts.for_todos(db, found, app.store.accounts)

@@ -6,6 +6,7 @@ import unittest
 import unittest.mock
 
 import i18n
+from machine import ai_access, turn_steps
 from machine.app import ask_further
 from machine.search import ask as search_ask, claims, loop, looks
 import test_graph as tg
@@ -47,6 +48,47 @@ class AskFurther(unittest.TestCase):
         self.assertEqual([s['id'] for s in rest['sources']], [lee])
         self.assertIn('March is too late for us', self.prompts[-1])
         self.assertIn('The first answer: <<<Kim said the pilot moves to March.>>>', self.prompts[1])
+
+    def told(self, *replies, **config):
+        """Ask as Chat has it, with what was told before the whole answer."""
+        self.app.config = {**self.app.config, 'chat_first_words': True, **config}
+        self.reply, told = [x if isinstance(x, str) else json.dumps(x) for x in replies], []
+        with turn_steps.showing(None, None, lambda text, further=False: told.append((text, further))):
+            return told, self.app.ask_tool('who was against the pilot moving?', via=True, own=True)
+
+    def test_in_chat_what_is_sure_stands_and_the_rest_comes_under_it(self):
+        lee, kim = self.ids['Timeline'], self.ids['Pilot timing']
+        told, found = self.told(SHORT + LOOK, {'answer': [self.says('Lee Park was against it.', lee, names=['Lee Park'])]})
+        self.assertEqual(told, [('Kim said the pilot moves to March.', True)])
+        self.assertEqual(ai_access.unmarked(found['answer']), 'Kim said the pilot moves to March.\n\nI looked further: Lee Park was against it.')
+        self.assertEqual({s['id'] for s in found['sources']}, {lee, kim})
+        self.assertIn('it stays above yours', self.prompts[-1])
+        told, found = self.told(SHORT + LOOK, {'same': True})  # nothing to add: what isn't there is said now
+        self.assertEqual(ai_access.unmarked(found['answer']), 'Kim said the pilot moves to March. I found nothing on who objected.')
+        told, found = self.told('I found nothing about it [0].' + LOOK, {'answer': [self.says('Lee Park was against it.', lee)]})
+        self.assertEqual((told, ai_access.unmarked(found['answer'])), ([('', True)], 'Lee Park was against it.'))
+        # What was told while it was written stands too, also the word that leaned on the sentence after it
+        with unittest.mock.patch.object(search_ask, 'Written', lambda found, kept, tell: tell('Yes. Kim said the pilot moves to March.')):
+            told, found = self.told('Yes. ' + SHORT + LOOK, {'answer': [self.says('Lee Park was against it.', lee)]})
+        self.assertEqual(told, [('Yes. Kim said the pilot moves to March.', False), ('Yes. Kim said the pilot moves to March.', True)])
+        self.assertEqual(ai_access.unmarked(found['answer']), 'Yes. Kim said the pilot moves to March.\n\nI looked further: Lee Park was against it.')
+        told, found = self.told(SHORT + LOOK, {'answer': [self.says('Lee Park was against it.', lee)]}, chat_first_words=False)
+        self.assertEqual((told, ai_access.unmarked(found['answer'])), ([], 'Lee Park was against it.'))
+
+    def test_the_first_sentences_while_the_rest_is_written(self):
+        """Whole ones that hold, from the start; never what it couldn't find, nor anything after a sentence that doesn't hold."""
+        found = [{'id': 5, 'kind': 'gmail.message', 'title': 'Pilot', 'from': 'Kim Vale', 'at': '2026-11-01', 'text': 'To March, at 700, for three weeks'}]
+        for reply, parts in {'Kim said March [1]. It costs 700. [1] \nABOUT 1\nLOOK 0': ['Kim said March.', 'Kim said March. It costs 700.'],
+                             'Three weeks. Kim said so [1].\nABOUT 1': ['Three weeks. Kim said so.'], 'Kim said March [1]. [0]\nABOUT 1': [], 'I found nothing on it [0].\nABOUT 1': [],
+                             'It costs 900 [1]. Kim said March [1].\nABOUT 1': [], 'Kim said March [1]. Lee objected.\nABOUT 1': ['Kim said March.'], 'NONE': [], 'Kim said March [1]': []}.items():
+            told = []
+            written = search_ask.Written(found, '', told.append)
+            for n in range(1, len(reply) + 1):
+                written(reply[:n])
+            self.assertEqual(told, parts, reply)
+            if told:
+                self.assertTrue(search_ask.parse(reply, found)['answer'].startswith(told[-1]))
+        self.assertEqual(search_ask.unsaid('Kim said March. Nothing on Lee. It costs 700.', 'Kim said March. It costs 700.'), 'Nothing on Lee.')
 
     def test_it_says_so_only_where_an_answer_was_shown_and_changes(self):
         lee, kim = self.ids['Timeline'], self.ids['Pilot timing']
