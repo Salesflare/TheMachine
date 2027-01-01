@@ -426,6 +426,8 @@ and the window says why. A sign-in started there carries `use`. A ChatGPT plan a
 not in the short question either (`model_check.ask_by`). Without it nothing was chosen, and the sign-in goes before the key. One
 try at a time: a second one is answered `busy`, and the window follows the one that runs. An API key goes out in that one request and is never kept in
 the browser. An account without that route (404): its own AI step, as before.
+**Change your AI** is under the model in Settings while Included AI or an own AI does the work, and after a switch that failed. Closed
+halfway, the page asks on until the choice is settled, so Settings shows how it ended.
 
 **No working AI on a hosted Machine.** While Needs you links to the account's AI step (no model yet, or one that can't
 run), the dashboard reads `GET /_machine/ai` (at most once a minute, `dashboard/shell-ai-offer.js`) and, where the account

@@ -13,10 +13,11 @@ const words=ui==='en'?{}:JSON.parse(await readFile(new URL(`../i18n/${ui}.json`,
 const T=(k,...a)=>{let s=words[k]||k;for(const x of a)s=s.replace('{}',x);return s};
 const CLAUDE='https://claude.ai/oauth/authorize?code=true&client_id=stand-in',MANAGE='https://account.example/setup',KEY='made-up-example-value-only',ago=m=>new Date(Date.now()-m*6e4).toISOString();
 const NAMES={included:'Included AI',chatgpt:'ChatGPT',claude:'Claude',openai:'OpenAI',anthropic:'Anthropic',mistral:'Mistral'};
-let using,have,ended,going,refused,posts,signins,login,status,hops,why,own,full,hold,busy;
-const reset=()=>{using=null;have=new Set;ended=null;going=null;refused=null;posts=[];signins=[];login={state:'none'};status=200;hops=[];why=null;own=null;full=false;hold=null;busy=false};reset();
+let asked=0,using,have,ended,going,refused,posts,signins,login,status,hops,why,own,full,hold,busy,old;
+const reset=()=>{using=null;have=new Set;ended=null;going=null;refused=null;posts=[];signins=[];login={state:'none'};status=200;hops=[];why=null;own=null;full=false;hold=null;busy=false;old=null};reset();
 const row=ai=>({ai,...ai==='chatgpt'&&own?{own:true}:{},state:ended===ai?'ended':using===ai?'in_use':ai==='included'?full?'used_up':'use':have.has(ai)?'use':'sign_in',...ai==='included'&&full?{resets_at:Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth()+1,1)/1e3}:{}});
 const view=()=>({using,name:NAMES[using]||'',rows:['included','chatgpt','claude'].map(row),keys:['openai','anthropic','mistral'].map(id=>({id,name:NAMES[id]})),going});
+const box=()=>{const source=using==='included'?'included':'own';return {offered:true,source,want:source,used:1,cap:20,unit:'usd',used_up:false,own:!!using&&using!=='included',error:null,...old}};
 const start=ai=>{going={ai,name:NAMES[ai],step:'trying'}},end=()=>{going=why?{...going,step:'failed',why}:{...going,step:'done'};if(!why){using=going.ai;have.add(going.ai);if(ended===going.ai)ended=null}};
 const answer=()=>({suggestions:[{id:'a1'.repeat(8),title:'Answer Dana about the workshop on Thursday',body:'Dana asks whether fourteen chairs are enough.',status:'pending',scope:'work',created_at:ago(40),event_ids:[1],source_line:'Gmail'}],
  promises:[],suggestion_counts:{pending:1},decisions:[],analyses:[],deliveries:[],review_health:{last_completed:ago(4)},review_runs:[],review_live:{runs:[]},reviews_on:true,check:{reviewed:ago(4),waiting:0},setup_hints:[],
@@ -31,13 +32,13 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   try{const b=await readFile(file),ext=url.pathname.split('.').pop();res.setHeader('Content-Type',{svg:'image/svg+xml',png:'image/png',woff2:'font/woff2'}[ext]||'application/octet-stream');res.end(b)}catch{res.statusCode=404;res.end()}return}
  if(url.pathname==='/api/i18n'||url.pathname.startsWith('/i18n')){res.end(JSON.stringify(words));return}
  if(url.pathname==='/_machine/account-hop'){hops.push(body);res.setHeader('Content-Type','text/html');res.end('<title>account</title>');return}
- if(url.pathname==='/_machine/account'){res.end(JSON.stringify({email:'robin@larkspur.example',hop:true,plan:null,server:null,connections:[],fleets:[],actions:['account'],links:{},ai:{offered:true,source:using==='included'?'included':'own',want:using==='included'?'included':'own',used:1,cap:20,unit:'usd',used_up:false,own:using&&using!=='included',error:null}}));return}
- if(url.pathname==='/_machine/ai-pick'){res.statusCode=status;if(status!==200){res.end('');return}
+ if(url.pathname==='/_machine/account'){res.end(JSON.stringify({email:'robin@larkspur.example',hop:true,plan:null,server:null,connections:[],fleets:[],actions:['account'],links:{},ai:box()}));return}
+ if(url.pathname==='/_machine/ai-pick'){asked++;res.statusCode=status;if(status!==200){res.end('');return}
   if(req.method==='POST'){const b=JSON.parse(body);posts.push(b);if(hold)await hold;if(busy){res.end(JSON.stringify({...view(),busy:true}));return}if(b.key){if(refused){res.end(JSON.stringify({...view(),refused}));return}start(b.provider)}else start(b.ai)}
   res.end(JSON.stringify(view()));return}
  if(url.pathname==='/_machine/ai-signin'){if(req.method==='POST'){const b=JSON.parse(body);signins.push(b);login=b.do==='stop'?{state:'none'}:b.do==='code'?{state:'done',at:new Date().toISOString()}:{state:'link',url:CLAUDE};if(b.do==='code')start(b.provider)}
   res.end(JSON.stringify({provider:'claude',...login,...login.state==='none'?{}:{mark:'first'}}));return}
- if(url.pathname==='/_machine/ai'){res.end(JSON.stringify({offered:true,source:'own',want:'own',own:true}));return}
+ if(url.pathname==='/_machine/ai'){res.end(JSON.stringify(box()));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(answer()));return}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -57,6 +58,8 @@ try{
     acts:[...d.querySelectorAll('.ap-list :is(button,.ap-used)')].map(e=>Math.round(e.getBoundingClientRect().left)),out:[...d.querySelectorAll('button,a,p,input,select,small')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left<b.left||r.right>b.right+.5)}).map(e=>e.textContent)}});
    assert.ok(!r.wide&&r.left>=0&&r.right>=0&&!r.out.length&&new Set(r.acts).size<=1,`${n} ${width} ${JSON.stringify(r)}`);assert.ok(r.main<=(/^(choose|change|ended|used)/.test(n)?0:1),n);
    if(shots&&width>320){await page.evaluate(()=>document.activeElement?.blur?.());await quiet(page,undefined,{frames:3});await screenshot(page,`${shots}/${n}-${width}-${scheme}.png`)}};
+  const shotBox=async n=>{if(shots&&width>320)await page.locator('#settings-model').screenshot({path:`${shots}/${n}-${width}-${scheme}.png`})};
+  const settings=page.locator('#ai-source'),change=page.locator('#settings-model [data-ai-sheet="pick"]').first();
   await page.goto(base+'/');
   // From Needs you: the first time. Escape and × close it, and the focus goes back to what opened it
   const line=page.locator('#needs-you a[data-ai-sheet="pick"]');await line.waitFor();await line.click();await title('Pick your AI');
@@ -66,7 +69,7 @@ try{
   await on('included','Use it').click();await says('Trying {} with a short question. This can take a minute.','Included AI');assert.deepEqual(posts,[{ai:'included'}]);end();
   await says('It works. Included AI is doing the work.');await press('Done').click();await sheet.waitFor({state:'hidden'});await line.waitFor({state:'detached'});
   // From Settings, Model, with one that works: Claude, signed in to in the same window; the one in use is said to go on
-  using='chatgpt';have=new Set(['chatgpt']);going=null;await page.goto(base+'/#settings/model');await page.reload();const change=page.locator('#settings-model [data-ai-sheet="pick"]').first();await change.click();await title('Change your AI');
+  using='chatgpt';have=new Set(['chatgpt']);going=null;await page.goto(base+'/#settings/model');await page.reload();await change.click();await title('Change your AI');
   assert.deepEqual(await rows(),[['Included AI',T('Use it')],['ChatGPT',T('In use')],['Claude',T('Sign in')]]);await shot('change');
   await on('claude','Sign in').click();await title('Sign in to {}','Claude');const away=context.waitForEvent('page');await sheet.getByText(T('Open Claude'),{exact:true}).click();await (await away).close();
   await sheet.locator('input[name=code]').fill('stand-in-code');await press('Sign in').click();await says('Trying {} with a short question. This can take a minute.','Claude');await goesOn('ChatGPT');await shot('trying');
@@ -91,6 +94,11 @@ try{
   // One key does the work: said above the choice. A sign-in that ended, and Included AI used up
   await close();using='openai';await change.click();await says('Your {} key is doing the work.','OpenAI');
   await close();using='claude';ended='claude';full=true;await change.click();await says('Your sign-in ended.');assert.deepEqual((await rows()).map(r=>r[1]),['',T('Use it'),T('Sign in again')]);await shot('ended');
+  // A switch to their own that failed before: the window is there, and closed halfway Settings follows the choice by itself until it is settled
+  await close();going=null;ended=null;why=null;using='included';have=new Set(['claude','chatgpt']);old={want:'own',own:true,error:'x (timeout)',why:'timeout'};await page.goto('about:blank');await page.goto(base+'/#settings/model');
+  const failed=settings.getByText(T('The switch didn’t finish.'));await failed.waitFor();await shotBox('unfinished');await change.click();await on('claude','Use it').click();await says('Trying {} with a short question. This can take a minute.','Claude');await close();await sheet.waitFor({state:'hidden'});
+  await page.waitForTimeout(2600);assert.ok(await failed.isVisible());old=null;end();await failed.waitFor({state:'detached',timeout:15000});await settings.locator('input[value="own"]:checked').waitFor();await shotBox('followed');
+  assert.ok(!await sheet.isVisible());const calls=asked;await page.waitForTimeout(5600);assert.equal(asked,calls,'settled: not asked any more');await change.click();await title('Change your AI');
   // Their account doesn't answer: said, with Try again; then a link in a message opens the same window
   await close();status=502;await change.click();await says('Can’t reach your account right now.');await shot('down');status=200;ended=null;await press('Try again').click();await on('chatgpt','Use it').waitFor();
   await page.goto('about:blank');await page.goto(base+'/#signin-ai=pick');await title('Change your AI');

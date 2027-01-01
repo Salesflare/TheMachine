@@ -83,6 +83,8 @@ try{
   await box.locator('label',{hasText:'Included'}).click();await box.getByText('Included AI is doing the work, with smaller models.').waitFor();await page.waitForFunction(()=>!aiSrc.busy);
   refuse=true;await box.locator('label',{hasText:'Your own'}).click();await page.waitForFunction(()=>!aiSrc.busy);refuse=false;
   assert.ok(await box.locator('input[value="included"]').isChecked());
+  // Whenever Included AI does the work, the way to another AI is there
+  assert.equal(await page.locator('#model-panel button[data-ai-sheet="pick"]').innerText(),'Change your AI');
   // On one's own sign-in: today's panel (the plan's weekly bar) under the choice, which says who does the work and what the
   // other press does; signing in again is a quiet link on the model's own line, away from the choice
   ai=view({source:'own',want:'own',own:true});await open('hosted');await box.locator('input[value="own"]:checked').waitFor();
@@ -185,8 +187,9 @@ try{
   if(width<600)assert.ok(await box.evaluate(b=>b.querySelector('.seg').getBoundingClientRect().top>=b.querySelector('.grow').getBoundingClientRect().bottom-1),tag);
   assert.ok(await fits(page),tag);await shot(page,`model-own-unfinished-used-up-${tag}`);
   for(const [why,said] of [['timeout','Your AI didn’t answer in time.'],['auth','Your sign-in didn’t work.'],['not_listed',''],[undefined,'']]){
-   ai=view({want:'own',own:true,used:10.003,used_up:true,error:'x',why});await open('hosted');await box.locator('[data-ai-retry]').waitFor();
-   assert.equal(await box.locator('.upkeep-error').innerText(),['The switch didn’t finish.',said,'Try again'].filter(Boolean).join(' '),String(why));
+   ai=view({want:'own',own:true,used:10.003,used_up:true,error:'x',why});await open('hosted');await box.locator('.upkeep-error').waitFor();
+   assert.equal(await again.innerText(),'Change your AI');
+   assert.equal(await box.locator('.upkeep-error').innerText(),['The switch didn’t finish.',said,why==='auth'?'':'Try again'].filter(Boolean).join(' '),String(why));
    // only a sign-in that really didn't work asks to sign in again
    assert.deepEqual(await box.locator('button[data-ai-sheet]').allInnerTexts(),why==='auth'?['Sign in again']:[],String(why));
    assert.ok(await fits(page),tag)}
@@ -195,6 +198,17 @@ try{
   assert.equal(await box.locator('small').first().innerText(),'Included AI is still doing the work.');
   calls.length=0;await box.locator('[data-ai-retry]').click();await box.getByText('Switching to your own AI…').waitFor();
   assert.deepEqual(calls,['own']);assert.equal(await box.locator('[data-ai-retry]').count(),0);
+  // No answer, while the ChatGPT sign-in they had here is gone: signing in again at once, not a try that can only fail. A key's no
+  // answer, or one that never signed in here, stays what it is
+  const silent='openai/gpt-6.2-sol did not answer a test message (no_answer), so Included AI stays.',before={offered:true,signed_in:false,background_at:'2026-12-20T10:00:00+00:00'};
+  for(const [own,gone] of [[before,true],[{...before,signed_in:true},false],[{...before,background_at:null},false],[undefined,false]]){
+   limited=own?{chatgpt_own:own}:{};ai=view({want:'own',own:true,error:silent,why:'no_answer'});await open('hosted');await box.locator('.upkeep-error').waitFor();
+   assert.equal(await box.locator('.upkeep-error').innerText(),gone?'The switch didn’t finish. Your sign-in didn’t work.':'The switch didn’t finish. Try again');
+   assert.deepEqual(await box.locator('button[data-ai-sheet]').allInnerTexts(),gone?['Sign in again']:[]);assert.equal(await again.innerText(),'Change your AI');
+   assert.ok(await fits(page),tag);if(gone)await shot(page,`model-own-signed-out-${tag}`)}
+  // That failure is old news once their own does the work, chosen in the window since
+  limited={};ai=view({want:'own',source:'own',own:true,error:silent,why:'no_answer'});await open('hosted');await again.waitFor();
+  assert.equal(await box.locator('.upkeep-error').count(),0);assert.equal(await box.locator('small').innerText(),'Your ChatGPT is doing the work. Included uses smaller models and needs no sign-in.');
   // The control plane's values are data: none becomes markup
   ai=view({want:'"><img src=x onerror="window.__aiXss=1">',models:{main:'<img src=x onerror="window.__aiXss=1">',drafts:'x'}});await open('hosted');await box.locator('.seg').waitFor();
   assert.equal(await box.locator('img').count(),0);assert.equal(await page.evaluate(()=>window.__aiXss),undefined);
