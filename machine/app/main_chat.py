@@ -193,9 +193,14 @@ class MainChatApp:
                     self._main_chat_on = False
                     return
             began, last = timeutil.now(), rows[-1]['at']
-            self._main_chat_step = {'title': '', 'at': began}
+            doing = {'title': '', 'at': began}
+            self._main_chat_step = {**doing}
+
+            def now(doing=doing, **more):
+                doing.update(more)
+                self._main_chat_step = {**doing}
             try:
-                with turn_steps.showing(lambda words, look: setattr(self, '_main_chat_step', {'title': clamp(words, 120), 'look': look, 'at': began})):
+                with turn_steps.showing(lambda words, look, now=now: now(title=clamp(words, 120), look=look), tell=lambda text, further=False, now=now: now(words=text)):
                     problem = turn(self, rows)
             except OwnerError as error:
                 problem = str(error)
