@@ -93,7 +93,7 @@ def listed(config):
     """The tools these surfaces run, as tools/list describes them to a connected AI (the flags on here decide, as there)."""
     tools = ai_access.tool_list(learnings=ai_learnings.on(config), flags=ai_access.flags_on(config))
     ask = {**ASK, 'description': f"{ASK['description']} {ALSO}"} if feature_flags.on(config, feature_flags.ALL_DATA) else ASK
-    return [ask, *(placed(t) if t['name'] == 'create_todo' else t for t in tools if t['name'] not in (ASK['name'], *EXCLUDED))]  # ask as told for these surfaces
+    return [ask, *(placed(t) if t['name'] == 'create_todo' else {**t, 'inputSchema': ai_access.own_search(t['inputSchema'])} if t['name'] == 'search_messages' else t for t in tools if t['name'] not in (ASK['name'], *EXCLUDED))]  # ask as told for these surfaces
 
 
 def placed(tool):
@@ -232,7 +232,7 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
         except Exception as error:  # noqa: BLE001 - the other tools may still answer
             LOG.warning('owner ask failed error=%s', type(error).__name__)
             return {'error': 'This tool failed just now'}
-    args, wrong = ai_access.check_args(name, args)
+    args, wrong = ai_access.check_args(name, args, own=True)
     wrong = wrong or sure and sure(name, args)
     if wrong:
         return {'error': wrong}

@@ -308,7 +308,7 @@ MAIN_TOOLS = [
          'sent_by': {'type': 'string', 'enum': ['owner', 'others']},
          'after': {'type': 'string', 'description': 'From this day on, YYYY-MM-DD.'},
          'before': {'type': 'string', 'description': 'Before this day, YYYY-MM-DD.'},
-         'channel': {'type': 'string', 'description': 'Only this channel: email, slack, whatsapp, telegram, signal, linkedin, intercom or x.'},
+         'channel': {'type': 'string', 'description': 'Only this channel: email, slack, whatsapp, telegram, signal, linkedin, intercom, teams, imessage or x.'},
          'same_conversation_as': {'type': 'string', 'description': 'A message’s id, event:…: only its conversation.'},
          'words': {'type': 'string', 'description': 'Words that must all be in them.'},
          'order': {'type': 'string', 'enum': ['newest', 'oldest']}},

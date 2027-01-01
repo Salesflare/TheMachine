@@ -15,6 +15,7 @@ Pick **Chat** in the menu. It opens where you left off, on your phone and your c
 Type it, or press the microphone and say it. You can add photos and files: see [Add files](card-chat.md#add-files). A photo you send during a live talk is answered in writing, and the talk goes on.
 
 - "What should I do next?" or "Who's still waiting for me?" is answered from your to-dos, messages and calendar.
+- "When is the boiler check?" also finds tasks, CRM deals, comments on documents and your calendar. "What did Kim write me in Teams?" looks in Teams, and iMessage works the same.
 - "Snooze it until Friday" or "mark the second one as done" happens at once, with **Undo** under it.
 - "Write Sam that Friday is fine" becomes a to-do, and The Machine starts on it. The result comes back in the chat.
 
