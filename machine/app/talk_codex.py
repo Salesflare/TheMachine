@@ -11,6 +11,7 @@ from machine.app import main_chat, main_chat_voice, owner_turn
 from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.store import main_chat as lines
+from machine.text import clamp
 from machine.voice import codex_voice
 
 SAY_MAX = 6000
@@ -81,6 +82,11 @@ class TalkCodex:
         if not isinstance(found['held'], codex_voice.Call):
             raise OwnerError('This live conversation has ended.')
         return found
+
+    def talk_step(self, talk_id):
+        """What Chat does for this call's question right now, as typed Chat shows it: {'step': {'title', 'look'}}, or {}."""
+        step = (self.talk.open.get(str(talk_id or '')) or {}).get('step')
+        return {'step': step} if step else {}
 
     def talk_say(self, args):
         """What the page gives the voice, in order."""
@@ -166,10 +172,12 @@ class TalkCodex:
         plain = lambda name, out: ({'name': name, 'description': talk_live.TOOL[name]['description'], 'inputSchema': talk_live.NONE}, hand(out))  # noqa: E731
         own = {**{name: (tool(name), about(name)) for name in ABOUT_IT}, 'end_talk': plain('end_talk', {'end': True}), UNDO: plain(UNDO, {'call': UNDO})}
         try:
-            with turn_steps.showing(lambda words, look: None):
+            with turn_steps.showing(lambda words, look: found.update(step={'title': clamp(words, 120), 'look': look})):   # the page asks for it (talk_alive)
                 came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *now, self.talk_list()])
         except owner_tools.HandedOver as handed:
             return handed.out
+        finally:
+            found.pop('step', None)
         if came.get('problem'):
             return {'say': came['problem']}
         sid = came.get('sid')

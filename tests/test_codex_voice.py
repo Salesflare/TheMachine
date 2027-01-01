@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 import test_main_chat_voice
 from test_gpt_live import OFFER, QUESTION, SID
+from machine import turn_steps
 from machine.app import talk_codex
 from machine.voice import codex_voice
 
@@ -334,6 +335,27 @@ class InACall(Stand, test_main_chat_voice.InChat):
         self.line('user', 'And when?', 1000, 1900, 0)
         self.turn({'is': 'none', 'answer': 'Thursday.'})
         self.assertIn('Their message:\nAnd when?', self.prompts[1])
+
+    def test_the_page_sees_what_chat_does_meanwhile_and_nothing_after(self):
+        started = self.act('talk_start', {'main': True})['steps']
+        self.assertEqual(started['calendar'], ['Reading your calendar', 'read'])
+        self.begin(replace=True)
+        self.assertNotIn('step', self.act('talk_alive', {'id': self.talk}))
+        self.line('user', 'What is on my list?', 0, 900, 0)
+        seen, ask = [], self.app.ask_model
+        self.app.ask_model = lambda config, text: seen.append(self.act('talk_alive', {'id': self.talk}).get('step')) or ask(config, text)
+        self.turn({'is': 'none', 'calls': [{'tool': 'list_todos', 'args': {}}]}, {'is': 'none', 'answer': 'One to-do.'})
+        self.assertEqual(seen[-1]['look'], 'think')
+        self.assertIn('Going through', seen[-1]['title'])
+        self.assertNotIn('step', self.act('talk_alive', {'id': self.talk}))
+
+        def broken(config, text):
+            turn_steps.step('Reading')
+            raise ValueError('no')
+        self.app.ask_model = broken
+        self.line('user', 'And now?', 2000, 2900, 2000)
+        self.assertIn('went wrong', self.act('talk_turn', {'id': self.talk})['say'])
+        self.assertNotIn('step', self.act('talk_alive', {'id': self.talk}))
 
     def read_and_asked(self, said='To Dana, re Offsite: Hi Dana, Thursday works. See you then.'):
         self.ready_draft()

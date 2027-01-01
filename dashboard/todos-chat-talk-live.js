@@ -11,7 +11,7 @@ async function talkStart(main,first=null,wear=null,here=false,agreed=false){cons
 // after it couldn't start, the Gateway's Realtime session.
 async function talkConnect(v,old){const {main,wear,first}=v;
  try{const r=await micPost('talk_start',{...(main?{main:true}:{suggestion_id:v.sid}),...wear?.args,...(old?{old:true}:{}),...(v.here?{replace:true}:{}),...(v.agreed?{agreed:true}:{}),...(v.from?{after:v.from}:{}),...(wear?{}:{client:talkClient()}),languages:(wear?.langs||navigator.languages||[]).slice(0,8)});if(talk!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
-  Object.assign(v,{id:r.id,gpt:!!r.gpt,codex:!!r.codex,limit:r.limit||600,warn:r.warn||540,per_use:!!r.per_use,usedUp:r.used_up||'',tools:r.tools||[],instructions:r.instructions||'',note:r.ask_note||'',notes:r.notes||{},voice:r.voice||'',speed:r.speed||0,turn:r.turn||null,noise:r.noise||null,transcription:r.transcription||null,transcriptionNext:r.transcription_next||null,languages:r.languages||['en']});talkPaint();
+  Object.assign(v,{id:r.id,gpt:!!r.gpt,codex:!!r.codex,limit:r.limit||600,warn:r.warn||540,per_use:!!r.per_use,usedUp:r.used_up||'',tools:r.tools||[],instructions:r.instructions||'',note:r.ask_note||'',notes:r.notes||{},steps:r.steps||{},voice:r.voice||'',speed:r.speed||0,turn:r.turn||null,noise:r.noise||null,transcription:r.transcription||null,transcriptionNext:r.transcription_next||null,languages:r.languages||['en']});talkPaint();
   if(v.from){if(v.main&&v.sid)v.focusing=micPost('talk_focus',{id:v.id,suggestion_id:v.sid}).catch(()=>{})}
   else if(v.main&&(first||!wear&&chatOpen()))talkFocus(v,first||chatOpen().id);  // started from a to-do's chat: that one first
   const pc=v.pc=new RTCPeerConnection();v.audio=document.createElement('audio');v.audio.autoplay=true;v.audio.hidden=true;document.body.append(v.audio);
@@ -242,7 +242,7 @@ function talkNew(v){if(!v.dc||v.state!=='live')return;for(const [s,l] of talkTod
 // ("The chat is on…") never lands in the chat.
 async function talkEvent(v,data){if(talk!==v)return;let e;try{e=JSON.parse(data)}catch{return}
  v.wear?.ev?.(e.type);if(v.gpt){(v.codex?codexEvent:gptEvent)(v,e);return}
- if(e.type==='input_audio_buffer.speech_started')v.speaking=true;
+ if(e.type==='input_audio_buffer.speech_started'){v.speaking=true;talkStep(v,'')}
  else if(e.type==='input_audio_buffer.speech_stopped'){v.speaking=false;setTimeout(()=>talkTellNext(v),1200)}
  else if(e.type==='input_audio_buffer.committed'){v.lastItem=e.item_id;if(e.item_id)v.pending.add(e.item_id)}
  else if(e.type==='conversation.item.input_audio_transcription.completed')talkHeard(v,e);
@@ -253,7 +253,7 @@ async function talkEvent(v,data){if(talk!==v)return;let e;try{e=JSON.parse(data)
   if(e.response?.status!=='cancelled'&&!v.dropped.has(to)){const keep=()=>said.forEach(([text,item])=>talkLine(v,'assistant',text,item));
    if(to&&v.pending.has(to)){(v.after[to]||=[]).push(keep);setTimeout(()=>talkHeard(v,{item_id:to,transcript:null}),4000)}else keep()}  // a reply to words not yet written down waits for them
   talkTellNext(v)}
- else if(e.type==='output_audio_buffer.started')v.playing=true;
+ else if(e.type==='output_audio_buffer.started'){v.playing=true;talkStep(v,'')}
  else if(e.type==='output_audio_buffer.stopped'||e.type==='output_audio_buffer.cleared')v.playing=false;
  else if(e.type==='response.function_call_arguments.done')talkTool(v,e);
  if(v.ending&&e.type==='output_audio_buffer.stopped')v.byeHeard=true;
@@ -326,7 +326,7 @@ function talkForeign(text,languages){const mine=new Set((languages||['en']).map(
 // A Talk from the watch (v.wear) shows both sides there too, in the phone app and on the watch only while it lasts. What
 // goes: the words, what was done, and which tool runs (its name; the watch has a fixed line for each). Never a draft being
 // read out: that it was read.
-function talkDoing(v,name){if(v.wear&&(v.doing||'')!==name){v.doing=name;v.wear.step?.(name)}}
+function talkDoing(v,name,args){talkStep(v,name,args);if(v.wear&&(v.doing||'')!==name){v.doing=name;v.wear.step?.(name)}}
 function talkToWatch(v,role,text){if(!v.wear?.say)return;talkDoing(v,'');
  if(role==='assistant'&&talkAsking(v)){v.wear.say({did:'read'});text=text.match(/[^.!?…。！？]*[?？][^\p{L}]*$/u)?.[0]?.trim()||'';if(!text)return}
  v.wear.say({mine:role!=='assistant',...(role==='typed'?{typed:true}:{}),text})}
@@ -362,7 +362,7 @@ const talkUnclear=(v,e)=>!!v.odd||v.dropped.has(v.respFor[e.response_id])||!!v.l
 // The session was told the day it began: past midnight, "tomorrow" is another one. Told once, before anything with a day in it is done
 const talkDay=()=>localeDate(new Date(Date.now()),'en-US',{timeZone:talkZone(),weekday:'long',month:'long',day:'numeric',year:'numeric'});
 const TALK_DAYS=['todo_action','calendar','ask_chat','ask_machine','create_todo'];
-async function talkTool(v,e){let args={},output,day=talkDay();talkDoing(v,e.name);try{args=JSON.parse(e.arguments||'{}')}catch{}
+async function talkTool(v,e){let args={},output,day=talkDay();try{args=JSON.parse(e.arguments||'{}')}catch{}talkDoing(v,e.name,args);
  if(!v.day||v.day===day)day='';else v.day=day;
  // The owner said they're done: it ends the way End does, once its goodbye has been heard (talkTick)
  if(e.name==='end_talk'&&!talkUnclear(v,e)){v.ending=Date.now();if(v.gpt)gptOut(v,e,{ok:true},true);else if(v.dc?.readyState==='open')v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:e.call_id,output:JSON.stringify({ok:true})}}));return}
@@ -392,7 +392,7 @@ async function talkTool(v,e){let args={},output,day=talkDay();talkDoing(v,e.name
  for(const o of [output,output?.opened])if(o?.steps||o?.screen||o?.on_screen)o.on_screen=!document.hidden&&(v.main?talkViewOn():chatOpen()?.id===v.sid);  // said only when it is true
  talkChatNew(v);if(talk!==v||v.dc?.readyState!=='open')return;
  if(v.gpt){gptOut(v,e,output);return}
- v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:e.call_id,output:JSON.stringify(output)}}));
+ talkStep(v,'after');v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:e.call_id,output:JSON.stringify(output)}}));
  v.dc.send(JSON.stringify({type:'response.create'}))}
 // The draft the voice may ask to send: the current one in this chat, on screen (scrolled into view). On a phone or with
 // the screen off, the owner may not see it, so the voice reads it out in full before the question.

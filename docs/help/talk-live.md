@@ -15,6 +15,8 @@ It knows this to-do: its messages, draft and chat, and it can look up your other
 
 It listens in the app's language, the languages your browser lists and the ones you write your messages in, three at most. On a hosted Machine with the newer voice, it speaks one language, the one set for Voice input or else the app's. Ask for another and it switches. Coughs, noise and other languages get no answer and stay out of the transcript.
 
+While it looks something up, a line shows what it is doing, like "Searching your messages", with the seconds once it takes longer. It goes when the answer comes. In Chat it's under the robot, in a to-do's chat above the bar.
+
 The bar has **Mute** and **End**. Say goodbye and it ends by itself. A conversation lasts up to 10 minutes, with a countdown in the last minute. Start again to go on.
 
 ## Talk through all your to-dos

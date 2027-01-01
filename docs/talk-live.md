@@ -66,6 +66,19 @@ fail (a crash, a phone without a connection), so an old one never blocks a new o
 
 OpenAI's server-side turn detection lets the owner interrupt: the voice stops and listens.
 
+## What it is doing, on the screen
+
+While an answer is awaited, the page shows the step in the words and poses typed Chat uses (`machine/turn_steps.py`), in the owner's language. It is never
+spoken and costs no model turn. `dashboard/todos-talk-step.js` draws it (`talkStep`, `talkStepPaint`): one pill of a fixed size under the large robot, or above the bar
+where he isn't (a to-do's own Talk, the floating bar). Its room is kept for as long as Talk is open, so nothing moves when a step comes, changes or goes.
+
+- **GPT-Live and Realtime**: the page runs the tools itself, so it knows the step. `talk_start` sends the words of each tool along (`steps`, `turn_steps.TALK`).
+- **Through Codex**: Chat answers on the Machine. While the page waits for `talk_turn`, and only then, it asks `talk_alive` once a second for the step (`talkLooks`).
+- It starts with "Thinking…" when the voice hands a question over, and has the seconds after five. A name is in it only when the owner said it.
+- It goes when the answer is there, when the owner talks over it (the next step shows again), at an error, and at End.
+- With reduced motion a step replaces the one before without sliding, and a long one is cut with an ellipsis.
+- The watch keeps its own fixed lines (`v.wear.step`).
+
 ## On GPT-Live
 
 Off by default. GPT-Live is full duplex: it listens while it speaks, so it stops at once when talked over, and one model

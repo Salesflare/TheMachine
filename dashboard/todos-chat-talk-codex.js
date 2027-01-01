@@ -19,7 +19,7 @@ async function codexAnswer(v,typed){await gptSettle(v);let judged=false;
   if(CODEX_AGAIN.includes(out.status)&&v.askArgs){const args=v.askArgs;codexSays(v,{...await talkAskSend(v,{...args,...(out.status==='not_read'?{read:true}:{})}),args});return}
   if(!CODEX_ON.includes(out.status)){gptSay(v,out.tell||out.say||v.notes.failed,'tell');return}
   judged=true}
- const spoke=v.spoke,stopped=!!v.halted;v.halted=false;const r=await micPost('talk_turn',{id:v.id,judged,stopped});if(talk!==v)return;
+ const spoke=v.spoke,stopped=!!v.halted;v.halted=false;const done=talkLooks(v),r=await micPost('talk_turn',{id:v.id,judged,stopped}).finally(done);if(talk!==v)return;
  if(r.sid)v.known.add(r.sid);if(r.sid&&r.sid!==v.sid)await talkFocus(v,r.sid);  // one they just added or brought back isn't announced as new
  if(r.call==='undo_send'){const u=await(v.sent?.halt?talkHalted(v):talkUndoSend(v));gptSay(v,u.note||u.error,'tell')}
  else if(r.end)v.ending=Date.now();
