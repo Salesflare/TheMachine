@@ -125,7 +125,7 @@ def machine(world, folder, lang, flags=(), without=()):
         for days, rows in world.get('bookings', ()):  # of a mail of that many days ago
             store.commit_page(world['accounts'][0]['id'], {}, [other([world['accounts'][0]['id'], 'gmail.message', days, 'Your booking', 'Booked. The details are attached.', {'from': 'stay@travel.example'}])])
             with store.connect() as db:
-                event, at = db.execute("SELECT id,occurred_at FROM events WHERE title='Your booking' ORDER BY id DESC LIMIT 1").fetchone()
+                event, at = db.execute('SELECT id,occurred_at FROM events ORDER BY id DESC LIMIT 1').fetchone()
                 trip_notes.keep(db, event, world['accounts'][0]['id'], at, rows)
         for account, failing in world['failing'].items():
             store.failed(account, SourceError(failing))

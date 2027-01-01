@@ -36,7 +36,7 @@ AI_CHATS = {'coding-chatgpt': 'their own chats with ChatGPT', 'coding-claude_ai'
 CATCHING_UP = 'that read did not get to the end yet, so some messages of the last hours or days can be missing here'
 
 
-AI = re.compile(r'\b(?:chat ?gpt|openai|claude|codex|ai)\b', re.I)
+AI = re.compile(r'\b(?:(?i:chat ?gpt|openai|claude|codex)|AI|KI|IA)\b')  # the short ones in capitals: "j’ai" is no AI
 
 
 def _clean(text):
@@ -57,9 +57,10 @@ def name(account, accounts=()):
     return _clean(said + (f' ({detail})' if detail and detail.casefold() not in title.casefold() else ''))[:NAME_CHARS]
 
 
-def ai_chats(app, area):
-    """The same of the AIs whose chats are kept here. Only with All, as a chat has no area, and never for a connected AI."""
-    if area is not None or getattr(app, 'sees_part', False) or not feature_flags.on(app.config, feature_flags.ALL_DATA):
+def ai_chats(app, area, question):
+    """The same of the AIs whose chats are kept here, for a question that names one: any other question's first turn stays as it was (a longer list
+    made it forget which mailbox was meant, 2027-01-01). Only with All, as a chat has no area, and never for a connected AI."""
+    if area is not None or not AI.search(question) or getattr(app, 'sees_part', False) or not feature_flags.on(app.config, feature_flags.ALL_DATA):
         return []
     kept = set(coding_chats.account_ids({}, app.store))  # one that is on without a chat yet has nothing to look in
     return [{'id': i, 'name': said, 'side': '', 'mail': False} for i, said in AI_CHATS.items() if i in kept]
@@ -69,13 +70,13 @@ def only_ai_chats(ids):
     return bool(ids) and set(ids) <= set(AI_CHATS)
 
 
-def listed(app, area):
+def listed(app, area, question=''):
     """[{'id', 'name', 'side', 'mail'}] of the owner's own connections in the area in view, mailboxes first, each kind in the
-    order of Connections: what the first turn may pick from."""
+    order of Connections: what the first turn may pick from. question: what was typed, and what was asked before it."""
     ids, accounts = set(app.search_ask_accounts(area)), own_addresses.own_accounts(app.config)
     found = sorted((a for a in own(app.config) if a['id'] in ids), key=lambda a: names.account_service(a) not in own_addresses.MAIL_SERVICES)
     return [{'id': a['id'], 'name': name(a, accounts), 'side': graph.account_side(a) or '',
-             'mail': names.account_service(a) in own_addresses.MAIL_SERVICES} for a in found[:LISTED]] + ai_chats(app, area)
+             'mail': names.account_service(a) in own_addresses.MAIL_SERVICES} for a in found[:LISTED]] + ai_chats(app, area, question)
 
 
 def by_address(db, config, address):

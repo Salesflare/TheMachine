@@ -62,9 +62,15 @@ NEWEST = 120        # of the connections asked about, the newest looked at for w
 RECENT = 200        # newest messages looked at for who sent them: the Graph has what came in since its last build only later
 # What else the search finds: their tasks, project tools, CRM, comments on documents and calendar. Never the phone's notifications,
 # The Machine's own notices, feeds or what a Fleet sent; meeting notes, documents and purchases have a place of their own (ask_memory.py)
-RECORDS = frozenset(k for k, v in event_kinds.KINDS.items() if k.endswith('.task') or v['service'] in ('linear', 'shortcut', 'trello', 'salesforce')
-                    or v['family'] == event_kinds.MEETING and k.endswith(('.event', '.meeting'))
-                    or v['service'] in ('github', 'docs', 'notion') and k.endswith(('.notification', '.comment', '.mention', '.suggestion')))
+def _record(kind, v):
+    if v['family'] == event_kinds.MEETING:
+        return kind.endswith(('.event', '.meeting'))
+    group = (services.SERVICES.get(v['service']) or {}).get('group') if v['family'] == event_kinds.CARD else None
+    return group in (services.WORK, services.CODE) and not kind.endswith(('.ci', '.check')) or v['service'] == 'salesforce' \
+        or group == services.DOCS and kind.endswith(('.task', '.comment', '.mention', '.suggestion'))
+
+
+RECORDS = frozenset(k for k, v in event_kinds.KINDS.items() if _record(k, v))
 RECORDS_SHOWN, RECORDS_EACH = 3, 2  # of those beside the messages, and of one service
 FIGURES = 2         # overviews of a service's own numbers (Rankshift, Trakkr)
 LATELY = dt.timedelta(hours=3)  # someone else with the name asked about who wrote in this time may be the one meant
@@ -1217,7 +1223,7 @@ class SearchAskApp:
         today = self.search_ask_today()
         read = search_ask.given_plan(plan, today)
         counted = False
-        listed = ask_connections.listed(self, area) if read is None else []
+        listed = ask_connections.listed(self, area, ' '.join([question, *before])) if read is None else []
         settings = embeddings.settings(self.config)
         vector = ask_people.QuestionVector(self.store, settings, question) if settings else None  # it comes while the first turn runs
         browsing = read is None and bool(browsers(self.config, self.search_ask_accounts(area)))

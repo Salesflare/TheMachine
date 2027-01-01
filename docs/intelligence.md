@@ -257,7 +257,7 @@ window read never pushes the real contact aside once the owner has dealt with th
 <a id="all-your-data"></a>
 - With `all_data` on (off by default), more of what is kept is used where it helps:
   - **Ask** has your chats with ChatGPT, Claude, Claude Code and Codex as places a question can name ("what did I ask ChatGPT about the shed?"), only with All
-    picked and only when chats are kept (`ask_connections.ai_chats`). A question about some days also gets the bookings and, up to 15 days, the calendar of those
+    picked, only when chats are kept and only when it names an AI, so any other question's first turn stays as it was (`ask_connections.ai_chats`). A question about some days also gets the bookings and, up to 15 days, the calendar of those
     days (`ask_memory.days`, no booking codes). A question about pages you opened also finds those opened right after a search for the subject.
   - **A to-do's run in our own engine** has `own_records` (`machine/app/own_records.py`): what you bought and pay for, in the to-do's own area, and your chats
     with other AIs. It looks only when the to-do calls for it. A chat is background for you: never quoted or named in what goes out, and told beside the draft

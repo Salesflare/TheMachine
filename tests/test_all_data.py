@@ -25,7 +25,7 @@ class AiChatsInAsk(unittest.TestCase):
         asks.OwnConnections.setUp(self)
         self.app.config = {**self.app.config, 'all_data': True}
         self.add(*[chat(*c) for c in CHATS])
-        self.number = {c['name']: n for n, c in enumerate(ask_connections.listed(self.app, None), 1)}
+        self.number = {c['name']: n for n, c in enumerate(ask_connections.listed(self.app, None, 'ChatGPT'), 1)}
 
     def pick(self, question, name, **plan):
         return self.about(question, connections=[self.number[ask_connections.AI_CHATS[name]]], **plan)
@@ -35,6 +35,8 @@ class AiChatsInAsk(unittest.TestCase):
         self.assertIn('their own chats with ChatGPT; ', self.plans[-1])
         self.assertIn('their coding chats (Claude Code)', self.plans[-1])
         self.assertNotIn('Codex', self.plans[-1])
+        self.about('what did Kim say last week?')  # any other question: the prompt it always had
+        self.assertNotIn('their own chats with', self.plans[-1])
         for area in ('work', 'personal'):
             self.about('what did I ask ChatGPT?', area)
             self.assertNotIn('their own chats with', self.plans[-1])
@@ -77,7 +79,7 @@ class AiChatsInAsk(unittest.TestCase):
 
     def test_a_connected_ai_gets_none(self):
         self.app.sees_part = True
-        self.assertNotIn('their own chats with ChatGPT', [c['name'] for c in ask_connections.listed(self.app, None)])
+        self.assertNotIn('their own chats with ChatGPT', [c['name'] for c in ask_connections.listed(self.app, None, 'ChatGPT')])
 
     def test_the_tool_says_so_only_with_the_flag(self):
         told = lambda config: owner_tools.listed(config)[0]['description']
