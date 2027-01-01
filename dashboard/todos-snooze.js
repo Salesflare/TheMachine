@@ -63,7 +63,6 @@ async function unsnooze(id){const s=state.suggestions.find(x=>x.id===id);if(s?.s
 function quickSnoozed(id,done){toast(remindBack(done?.snoozed_until).line);toastEl.append(' ',make('button',{type:'button','data-quick-undo':id},t('Undo')));toastFor(15000)}
 $('#toast').addEventListener('click',async e=>{const b=e.target.closest('[data-quick-undo]');if(!b)return;b.disabled=true;
  try{await decidePost(b.dataset.quickUndo,{choice:'accept',feedback:'',decision_id:crypto.randomUUID()});await refresh();toast(t('Unsnoozed it'))}catch(err){errCaught(err);toast(err.message,true)}});
-const todoSnoozed=(when,tomorrow)=>when?t(tomorrow?'Snoozed until tomorrow {}.':'Snoozed until {}.',when):t('Snoozed.');
 // When a snooze comes back (in this device's time zone; the owner's day starts at 03:00, as Tomorrow means it) and how, said honestly: the server's channels (state.reminders: Telegram, devices with notifications)
 // plus this browser's own subscription. With neither it waits here, and this device is offered notifications when it
 // can have them (iPhone outside the app: Add to Home Screen first, as the device nudge says).
