@@ -1,13 +1,17 @@
 """What the proactive work keeps before it is a to-do (machine/store/findings.py, and the tables of the two finders beside it): every flag off,
 nothing runs, and a deletion reaches it. Made-up data, no model, no send."""
+import datetime as dt
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
 import machine.main as machine_main
+import timeutil
+from seams import patch_everywhere
 from machine import feature_flags, steps_apart
-from machine.routines import finding_gate, finding_steps
+from machine.routines import defaults, discoveries, finding_steps, opportunities
 from machine.store import findings
 
 AT = '2026-12-01T09:00:00+00:00'
@@ -84,16 +88,246 @@ class Deleting(Base):
             self.assertEqual(self.rows(db, 'SELECT label FROM work_kinds') + self.rows(db, 'SELECT ref FROM work_kind_items'), [])
 
 
+class Kept(Base):
+    """Doubles, noes, room, the purse and the one way to a to-do, without any model."""
+    TEXT = {'title': 'Send Nora the contract', 'why': 'Nora said yes on October 14.', 'step': 'Reply with it.', 'line': 'Nora still waits for the contract.'}
+
+    def setUp(self):
+        super().setUp()
+        self.time = '2026-12-01T09:00:00+00:00'
+        clock = patch_everywhere(timeutil, 'now', side_effect=lambda: self.time)
+        clock.start()
+        self.addCleanup(clock.stop)
+        self.app = mock.Mock(store=self.store, config={})
+
+    def mail(self, db, n, thread='t', at=AT, kind='gmail.message'):
+        meta = {'thread_id': thread, 'from': 'nora@client.example'} if kind == 'gmail.message' else {'chat_id': thread, 'sender_name': 'Nora'}
+        return db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at,history) '
+                          "VALUES('work',?,?,?,'Quote','Please send it',?,?,?,1)", (f'm{n}', kind, at, json.dumps(meta), f'h{n}', at)).lastrowid
+
+    def found(self, db, *events, vein='asked', maker='look_further', value=2, **more):
+        return findings.add(db, maker, vein, 'work', self.TEXT, events, value, True, **more)
+
+    def shown(self, n, **more):
+        with self.store.connect() as db:
+            fid = self.found(db, self.mail(db, n, f't{n}'), **more)
+            if fid:
+                findings.looked(db, fid, True, 2, True)
+        return fid and findings.show(self.app, fid, f'look_further:{n}')
+
+    def say(self, todo, choice):
+        self.store.decide(todo, choice, '', f'{todo}-{choice}-{self.time}', 'dashboard')
+
+    def test_a_finding_becomes_one_quiet_to_do_and_never_a_second_for_its_thread(self):
+        with self.store.connect() as db:
+            one = self.mail(db, 1)
+            fid = self.found(db, one)
+            self.assertIsNone(self.found(db, one))
+            self.assertIsNone(self.found(db, self.mail(db, 2)))  # the same thread
+        self.assertIsNone(findings.show(self.app, fid, 'k'))  # nobody checked it yet
+        with self.store.connect() as db:
+            findings.looked(db, fid, True, 3, True, text={'line': 'Nora waits.'})
+        todo = findings.show(self.app, fid, 'k')
+        self.assertIsNone(findings.show(self.app, fid, 'k'))
+        with self.store.connect() as db:
+            self.assertEqual(self.rows(db, 'SELECT title,body FROM suggestions'), [('Send Nora the contract', 'Nora said yes on October 14.\nReply with it.')])
+            self.assertEqual(self.rows(db, 'SELECT status FROM deliveries'), [('not_sent',)])
+            self.assertEqual((findings.line(db, todo), findings.unasked(db, todo)), ('Nora waits.', True))
+            self.assertIsNone(self.found(db, self.mail(db, 3, at='2026-12-01T10:00:00+00:00')))  # the owner has it in front of them
+        self.say(todo, 'accept')
+        with self.store.connect() as db:
+            self.assertFalse(findings.unasked(db, todo))
+
+    def test_an_open_to_do_of_another_feature_gets_the_messages(self):
+        with self.store.connect() as db:
+            one, two = self.mail(db, 1), self.mail(db, 2)
+        other = self.store.suggest('review:x', 'Contract for Nora', 'She asked.', [one])['id']
+        with self.store.connect() as db:
+            self.assertEqual([(k['what'], k['id'], k['same']) for k in findings.known(db, 'work', [two])], [('todo', other, 'conversation')])
+            fid = self.found(db, two)
+            findings.looked(db, fid, True, 2, True)
+        self.assertEqual(findings.show(self.app, fid, 'k'), other)
+        with self.store.connect() as db:
+            self.assertEqual(self.rows(db, 'SELECT title,body FROM suggestions'), [('Contract for Nora', 'She asked.')])
+            self.assertEqual(set(json.loads(self.rows(db, 'SELECT event_ids FROM suggestions')[0][0])), {one, two})
+            self.assertEqual(self.rows(db, 'SELECT state,reason,text FROM findings'), [('dropped', 'has_todo', None)])
+
+    def test_a_chat_holds_many_matters_so_only_the_same_message_is_the_same_one(self):
+        with self.store.connect() as db:
+            one, two = self.mail(db, 1, 'chat', kind='whatsapp.message'), self.mail(db, 2, 'chat', kind='whatsapp.message')
+        self.store.suggest('review:x', 'Bring the ladder', 'For Saturday.', [one])
+        with self.store.connect() as db:
+            self.assertEqual(findings.known(db, 'work', [two]), [])
+            self.assertTrue(self.found(db, two))
+
+    def test_what_is_done_or_refused_comes_back_only_with_something_newer_and_after_two_noes_never(self):
+        todo = self.shown(1)
+        self.time = '2026-12-02T09:00:00+00:00'
+        self.say(todo, 'reject')
+        with self.store.connect() as db:
+            self.assertIsNone(self.found(db, self.mail(db, 'old', 't1', '2026-11-20T09:00:00+00:00')))  # older mail, only now brought in
+            self.assertEqual(self.rows(db, 'SELECT state,noes,reason FROM findings'), [('resting', 1, 'not_needed')])
+            self.time = '2026-12-09T09:00:00+00:00'
+            fid = self.found(db, self.mail(db, 'new', 't1', '2026-12-08T09:00:00+00:00'))
+            self.assertEqual(self.rows(db, 'SELECT id,state,noes FROM findings'), [(fid, 'found', 1)])
+            findings.looked(db, fid, True, 2, True)
+        again = findings.show(self.app, fid, 'look_further:1b')
+        self.say(again, 'reject')
+        with self.store.connect() as db:
+            self.time = '2026-12-20T09:00:00+00:00'
+            self.assertIsNone(self.found(db, self.mail(db, 'newer', 't1', '2026-12-19T09:00:00+00:00')))
+        with self.store.connect() as db:  # a to-do the owner finished, of any feature
+            done = self.mail(db, 'd', 'done', '2026-12-01T08:00:00+00:00')
+        other = self.store.suggest('review:d', 'Done thing', 'Done.', [done])['id']
+        self.say(other, 'complete')
+        with self.store.connect() as db:
+            self.assertIsNone(self.found(db, self.mail(db, 'd2', 'done', '2026-12-02T08:00:00+00:00')))
+            self.assertTrue(self.found(db, self.mail(db, 'd3', 'done', '2026-12-21T08:00:00+00:00')))
+
+    def test_a_no_of_the_gate_keeps_a_code_and_no_words(self):
+        with self.store.connect() as db:
+            fid = self.found(db, self.mail(db, 1))
+            findings.looked(db, fid, False, reason='over', tokens=900)
+            self.assertEqual(self.rows(db, 'SELECT state,reason,text,tokens FROM findings'), [('dropped', 'over', None, 900)])
+            self.assertIsNone(self.found(db, self.mail(db, 2)))
+
+    def test_three_noes_in_a_row_rest_a_vein_and_an_undo_takes_one_back(self):
+        last = None
+        for n in range(3):
+            self.time = f'2026-12-0{n + 1}T{9 + n:02}:00:00+00:00'
+            last = self.shown(n) or self.fail(n)
+            self.say(last, 'reject')
+        with self.store.connect() as db:
+            self.assertIsNone(self.found(db, self.mail(db, 'x', 'x')))
+            self.assertTrue(self.found(db, self.mail(db, 'y', 'y'), vein='promised'))
+        self.say(last, 'undo')
+        with self.store.connect() as db:
+            self.assertTrue(self.found(db, self.mail(db, 'z', 'z')))
+            self.assertEqual(self.rows(db, "SELECT noes,state FROM findings WHERE suggestion_id='" + last + "'"), [(0, 'shown')])
+        self.time = '2026-12-03T12:00:00+00:00'
+        self.say(last, 'reject')
+        with self.store.connect() as db:
+            findings.settle(db)
+            self.assertTrue(findings.resting(db, 'look_further', 'asked'))
+            self.time = '2027-03-10T09:00:00+00:00'
+            self.assertFalse(findings.resting(db, 'look_further', 'asked'))
+
+    def test_three_the_first_day_then_one_a_day_and_four_a_week_and_none_while_three_wait(self):
+        todos = [self.shown(n) for n in range(5)]
+        self.assertEqual([bool(t) for t in todos], [True, True, True, False, False])
+        self.time = '2026-12-03T09:00:00+00:00'
+        self.assertIsNone(self.shown(10))  # three wait for the owner
+        for todo in todos[:3]:
+            self.say(todo, 'accept')
+        self.assertTrue(self.shown(11))
+        self.assertIsNone(self.shown(12))  # one a day
+        self.time = '2026-12-05T09:00:00+00:00'
+        self.assertIsNone(self.shown(13))  # four this week
+        with self.store.connect() as db:
+            self.assertEqual(findings.room(db, 'consequences', self.time), 2)
+            self.time = '2026-12-12T09:00:00+00:00'
+            self.assertEqual((findings.room(db, 'look_further', self.time), findings.room(db, 'takeover', self.time)), (1, 1))
+            opportunities.ensure(db)
+            db.executemany("INSERT INTO opportunity_items(suggestion_id,threads,created_at) VALUES(?,'[]',?)", [(f's{n}', self.time) for n in range(4)])
+            self.assertEqual(findings.room(db, 'look_further', self.time), 0)  # the others' to-dos count
+
+    def test_the_weekly_routines_see_them_for_everybody_and_leave_one_matter_alone(self):
+        todo = self.shown(1)
+        with self.store.connect() as db:
+            opportunities.ensure(db)
+            discoveries.ensure(db)
+            now = dt.datetime.fromisoformat(self.time)
+            self.assertEqual((defaults.week_left(db, now), defaults.week_left(db, now, True)), (None, 3))
+            one, two, other = self.mail(db, 'a', 't1'), self.mail(db, 'b', 't1'), self.mail(db, 'c', 'else')
+            self.assertEqual([findings.covered(db, ids) for ids in ([one, two], [one, other], [other])], [True, False, False])
+        self.say(todo, 'reject')
+        with self.store.connect() as db:
+            findings.settle(db)
+            self.assertTrue(findings.covered(db, [one, two]))
+            self.assertFalse(findings.covered(db, [one, self.mail(db, 'd', 't1', '2026-12-09T09:00:00+00:00')]))
+
+    def test_a_judgment_of_over_a_week_ago_is_made_again_first(self):
+        with self.store.connect() as db:
+            fid = self.found(db, self.mail(db, 1))
+            findings.looked(db, fid, True, 2, True)
+        self.time = '2026-12-09T09:00:00+00:00'
+        self.assertIsNone(findings.show(self.app, fid, 'k'))
+
+    def test_a_write_cut_off_halfway_leaves_nothing_and_the_next_one_makes_one(self):
+        with self.store.connect() as db:
+            fid = self.found(db, self.mail(db, 1))
+            findings.looked(db, fid, True, 2, True)
+        suggest = self.store.suggest
+
+        def cut(*args, **more):
+            suggest(*args, **more)
+            raise KeyboardInterrupt
+        with mock.patch.object(self.store, 'suggest', cut), self.assertRaises(KeyboardInterrupt):
+            findings.show(self.app, fid, 'k')
+        with self.store.connect() as db:
+            self.assertEqual(self.rows(db, 'SELECT count(*) FROM suggestions'), [(0,)])
+        self.assertTrue(findings.show(self.app, fid, 'k'))
+
+    def test_the_best_goes_first(self):
+        with self.store.connect() as db:
+            ids = {}
+            for name, value, due, tie in (('plain', 2, None, False), ('tie', 2, None, True), ('due', 2, '2026-12-05', False), ('big', 3, '2026-12-05', True)):
+                ids[name] = self.found(db, self.mail(db, name, name), value=value, due=due, tie=tie)
+                findings.looked(db, ids[name], True, value, True)
+            self.assertEqual(findings.best(db), [ids[n] for n in ('big', 'due', 'tie', 'plain')])
+
+    def test_the_purse_is_one_for_the_month_and_says_when_it_is_empty(self):
+        included = {'openclaw_config': '/nowhere'}
+        with mock.patch('models.included', return_value=True), self.store.connect() as db:
+            self.assertEqual(findings.left(db, included), 2.0)
+            self.assertEqual(findings.spend(db, included, 1_000_000, 100_000, 'machine/gpt-6-terra'), 1.5)
+            self.assertEqual(findings.spend(db, included, 1_000_000, 200_000, 'machine/gpt-6-luna'), 0.2)
+            self.assertAlmostEqual(findings.left(db, included), 0.3)
+            findings.spend(db, included, 1_000_000, 0, 'machine/gpt-6-terra')
+            self.assertEqual(findings.left(db, included), 0)
+            self.time = '2027-01-01T00:00:00+00:00'
+            self.assertEqual(findings.left(db, included), 2.0)
+        with mock.patch('machine.admin.cost.free', return_value=True), self.store.connect() as db:
+            self.assertEqual((findings.spend(db, {}, 10**9, 10**9, 'x/y'), findings.left(db, {})), (0, float('inf')))
+
+    def test_a_part_keeps_its_id_and_state_when_a_new_look_moves_it(self):
+        with self.store.connect() as db:
+            fid = self.found(db, self.mail(db, 1))
+            part = lambda text, pid=None: {'id': pid, 'text': {'what': text}, 'sure': 'certain', 'event_id': None, 'ref': 'event:1'}  # noqa: E731
+            hotel, car, nora = findings.keep_parts(db, fid, [part('hotel'), part('car'), part('nora')])
+            self.assertTrue(findings.part_state(db, hotel, 'sent'))
+            self.assertFalse(findings.part_state(db, hotel, 'sent'))
+            findings.looked(db, fid, True, 2, True)
+        todo = findings.show(self.app, fid, 'k')
+        self.assertTrue(findings.skip_part(self.app, car))
+        self.assertFalse(findings.skip_part(self.app, hotel))  # it was sent: nothing takes that back
+        self.assertFalse(findings.skip_part(self.app, 'none'))
+        with self.store.connect() as db:
+            new = findings.keep_parts(db, fid, [part('school'), part('nora later', nora)])
+            self.assertEqual([(p['id'], p['text']['what'], p['state']) for p in findings.parts(db, todo)],
+                             [(new[0], 'school', 'open'), (nora, 'nora later', 'open'), (hotel, 'hotel', 'sent'), (car, 'car', 'skipped')])
+            self.assertEqual(self.rows(db, "SELECT id,revision FROM finding_parts WHERE revision>1"), [(nora, 2)])
+
+    def test_the_night_forgets_old_noes_and_what_never_got_its_turn(self):
+        with self.store.connect() as db:
+            no, yes, late = (self.found(db, self.mail(db, n, str(n))) for n in range(3))
+            findings.looked(db, no, False, reason='over')
+            self.time = '2027-01-15T09:00:00+00:00'
+            late = self.found(db, self.mail(db, 9, '9'))
+            self.time = '2027-02-20T09:00:00+00:00'
+            findings.prune(db)
+            self.assertEqual({r[0] for r in self.rows(db, 'SELECT id FROM findings')}, {no, late})
+            self.time = '2028-02-20T09:00:00+00:00'
+            findings.prune(db)
+            self.assertEqual(self.rows(db, 'SELECT id FROM findings') + self.rows(db, 'SELECT finding_id FROM finding_events'), [])
+
+
 class Agreed(Base):
-    def test_what_the_finders_write_against_gives_its_empty_answer(self):
+    def test_an_empty_machine_has_nothing_and_says_so(self):
         with self.store.connect() as db:
             self.assertEqual((findings.known(db, 'work', [1]), findings.add(db, 'look_further', 'asked', 'work', {}, [1], 2, True),
-                              findings.room(db, 'look_further', AT), findings.left(db, {}), findings.spend(db, {}, 1, 1, 'x')), ([], None, 0, 0.0, 0.0))
-            self.assertEqual((findings.keep_parts(db, 'x', []), findings.part_state(db, 'x', 'sent'), findings.parts(db, 'x'), findings.line(db, 'x'),
-                              findings.unasked(db, 'x')), ([], False, [], None, False))
-        self.assertFalse(findings.skip_part(None, 'x'))
-        self.assertIsNone(findings.show(None, 'x', 'key'))
-        self.assertFalse(finding_gate.passes(None, 'x')['ok'])
+                              findings.room(db, 'look_further', AT), findings.best(db), findings.parts(db, 'x'), findings.line(db, 'x'), findings.unasked(db, 'x')),
+                             ([], None, 3, [], [], None, False))
 
     def test_a_finders_reading_has_a_process_of_its_own(self):
         for name in steps_apart.FINDERS:

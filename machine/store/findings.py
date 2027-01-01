@@ -20,10 +20,34 @@ A message that goes takes its finding_events row along, and with it every findin
 words, which may quote that message, and goes when no message of it is left. A to-do that goes takes its finding."""
 from __future__ import annotations
 
+import datetime as dt
+import hashlib
+import json
+import logging
+import sqlite3
+import uuid
+
+from machine import todo_states
+from machine.store import thread_rows
+from machine.store.newer_messages import ROWS
+
+LOG = logging.getLogger('personal-assistant')
 FLAG = 'findings'  # doubles, caps and the gate for the three that run already (Connect the dots, What changed?, Discoveries)
 FLAGS = ('look_further', 'consequences', 'takeover')  # one per finder
 MAKERS = (*FLAGS, 'dots', 'what_changed', 'discover')
 STATES = ('found', 'waiting', 'shown', 'dropped', 'resting')
+OPEN_MOST = 3           # shown and not decided on: until the owner does, nothing new comes
+FIRST_DAY, A_DAY, A_WEEK = 3, 1, 4
+CHANGES_A_DAY = 2       # of maker consequences, outside the week's count: it has a date
+OFFERS_A_WEEK = 1       # of maker takeover
+STALE_DAYS = 7          # judged longer ago than this: judged again before it is shown
+REST_AFTER, REST_DAYS = 3, 90  # so many noes in a row rest a vein
+FORGET_DAYS = 400       # what was dropped or refused is remembered this long, as a hash and a code
+UNCHECKED_DAYS = 60     # found, and never got its turn
+CONVERSATION = 200      # messages of one conversation that are looked at for a to-do on it
+PEOPLE_DAYS = 120       # closed to-dos with the same people count this far back
+INCLUDED_MONTH, KEY_MONTH = 2.0, 1.5  # dollars a month for the three together: on Included AI, on a key paid per use
+LINE_CHARS = 140
 PART_STATES = ('open', 'sent', 'waiting', 'done', 'skipped')
 SCHEMA = (
     'CREATE TABLE IF NOT EXISTS findings(id TEXT PRIMARY KEY,maker TEXT NOT NULL,vein TEXT NOT NULL,area TEXT NOT NULL,matter TEXT NOT NULL,'
@@ -60,71 +84,384 @@ def ensure(db):
         db.execute(sql)
 
 
-# What the finders write against, agreed in the first commit so that the three are built side by side. Until the rest of this module
-# is here each gives its empty answer: nothing known, nothing kept, no room.
+def _rows(db, event_ids):
+    return [(r, json.loads(r['metadata'] or '{}')) for r in db.execute(
+        'SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at,id',
+        (json.dumps([int(i) for i in event_ids or ()]),))]
+
+
+def _conversation(row, m):
+    """(its key, its Slack thread) where one conversation is one matter: an email thread, a Slack thread. None for a chat, which holds everything
+    two people talk about: there only the same messages are the same matter."""
+    if row['kind'] == 'gmail.message' and m.get('thread_id'):
+        return str(m['thread_id']), ''
+    if row['kind'] == 'slack.message' and m.get('channel_id') and m.get('thread_ts'):
+        return str(m['channel_id']), str(m['thread_ts'])
+    return None
+
+
+def _together(db, rows):
+    """The messages in the same conversations as these, without them: the newest CONVERSATION of each."""
+    out, read = set(), set()
+    for row, m in rows:
+        place = _conversation(row, m)
+        if not place or (row['account_id'], *place) in read:
+            continue
+        read.add((row['account_id'], *place))
+        field = 'channel_id' if place[1] else 'thread_id'
+        for e in db.execute(ROWS[field, thread_rows.short(db, field, place[0]), False], (row['account_id'], row['kind'], '', '9999', place[0], CONVERSATION)):
+            theirs = json.loads(e['metadata'] or '{}') if place[1] else {}
+            if not place[1] or place[1] in (theirs.get('thread_ts'), theirs.get('ts')):
+                out.add(e['id'])
+    return out - {row['id'] for row, _ in rows}
+
 
 def known(db, area, event_ids, people=()):
     """What is there already on the matter of these messages, in any state: [{'what': 'todo' or 'finding', 'id', 'status', 'at', 'same':
-    'event', 'conversation' or 'people'}], the closest first. Look here before any model is asked."""
-    return []
+    'event', 'conversation' or 'people'}], the closest first. Look here before any model is asked. people: graph ids it is about; a to-do that only
+    shares those (open, or closed lately, in this area) may be another matter: that is for the judge, never for code."""
+    rows = _rows(db, event_ids)
+    found = {}
+    for same, ids in (('event', [row['id'] for row, _ in rows]), ('conversation', _together(db, rows))):
+        asked = json.dumps(sorted(ids))
+        for r in db.execute('SELECT DISTINCT s.id,s.status,s.created_at FROM ref_suggestion_events r CROSS JOIN suggestions s ON s.id=r.suggestion_id '
+                            'WHERE r.ref IN (SELECT value FROM json_each(?))', (asked,)):
+            found.setdefault(('todo', r['id']), {'what': 'todo', 'id': r['id'], 'status': r['status'], 'at': r['created_at'], 'same': same})
+        for r in db.execute('SELECT DISTINCT f.id,f.state,coalesce(f.no_at,f.shown_at,f.looked_at,f.found_at) at FROM finding_events x CROSS JOIN findings f ON f.id=x.finding_id '
+                            'WHERE x.event_id IN (SELECT value FROM json_each(?))', (asked,)):
+            found.setdefault(('finding', r['id']), {'what': 'finding', 'id': r['id'], 'status': r['state'], 'at': r['at'], 'same': same})
+    if people:
+        since = (_time(_now()) - dt.timedelta(days=PEOPLE_DAYS)).isoformat()
+        for r in db.execute('SELECT s.id,s.status,s.created_at FROM suggestions s WHERE (s.status IN (SELECT value FROM json_each(?)) OR s.created_at>=?) AND EXISTS('
+                            'SELECT 1 FROM ref_suggestion_events r CROSS JOIN events e ON e.id=r.ref WHERE r.suggestion_id=s.id AND (e.side IS NULL OR e.side=?) AND ('
+                            'EXISTS(SELECT 1 FROM graph_events g WHERE g.node_id IN (SELECT value FROM json_each(?)) AND g.event_id=r.ref AND g.direct=1) OR '
+                            'EXISTS(SELECT 1 FROM graph_history_events g WHERE g.node_id IN (SELECT value FROM json_each(?)) AND g.event_id=r.ref AND g.direct=1))) '
+                            'ORDER BY s.created_at DESC LIMIT 40', (json.dumps(todo_states.OPEN), since, area, *[json.dumps(list(people))] * 2)):
+            found.setdefault(('todo', r['id']), {'what': 'todo', 'id': r['id'], 'status': r['status'], 'at': r['created_at'], 'same': 'people'})
+    return list(found.values())
 
 
-def add(db, maker, vein, area, text, event_ids, value, sure, matter=None):
+def _now():
+    from timeutil import now
+    return now()
+
+
+def _time(text):
+    return dt.datetime.fromisoformat(str(text))
+
+
+def _later(row, than):
+    """Whether this message came after that moment. Older mail that is only now brought in says nothing new."""
+    return not than or _time(row['occurred_at']) > _time(than)
+
+
+def _matter(rows, said):
+    """A hash of what it is about: what its maker says, else the first thread among its messages, else the oldest message."""
+    place = next(((row['account_id'], row['kind'], *at) for row, m in rows if (at := _conversation(row, m))), None)
+    return hashlib.sha256(json.dumps(said or place or rows[0][0]['id'], default=str).encode()).hexdigest()[:32]
+
+
+def add(db, maker, vein, area, text, event_ids, value, sure, matter=None, due=None, tie=False):
     """Keeps a finding (state `found`) and gives its id, or None when the matter rests, was refused for good or is there already.
-    text: {'title', 'why', 'step', 'line' (the gate's one sentence), 'quotes': [{'event_id', 'quote'}], ...}. matter: what it is about, when the messages alone don't say it
-    (a change's own key). In the caller's write transaction."""
-    return None
+    text: {'title', 'why', 'step', 'line' (the gate's one sentence), 'quotes': [{'event_id', 'quote'}], ...}. matter: what it is about, when the
+    messages alone don't say it (a change's own key). due: the day it is tied to. In the caller's write transaction.
+
+    After a no, of the owner (Not needed) or of the gate, a matter comes back only with a message newer than that no, and after a second
+    no of the owner never. Whether that message gives a new reason is the judge's to say."""
+    event_ids = list(dict.fromkeys(int(i) for i in event_ids))
+    rows = _rows(db, event_ids)
+    settle(db)
+    if maker not in MAKERS or not rows or len(rows) != len(event_ids) or resting(db, maker, vein):
+        return None
+    key, newest = _matter(rows, matter), rows[-1][0]
+    old = db.execute('SELECT * FROM findings WHERE matter=? AND maker=? ORDER BY found_at DESC LIMIT 1', (key, maker)).fetchone()
+    there = [] if matter else [k for k in known(db, area, event_ids) if not old or k['id'] not in (old['id'], old['suggestion_id'])]
+    for k in there:
+        if k['what'] == 'todo' and k['status'] in todo_states.CLOSED:
+            shut = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND choice IN ('complete','reject')", (k['id'],)).fetchone()[0]
+            if not _later(newest, shut or k['at']):
+                return None
+        elif k['what'] == 'finding':
+            other = db.execute('SELECT state,noes FROM findings WHERE id=?', (k['id'],)).fetchone()
+            if other['state'] in ('found', 'waiting', 'shown') or other['noes'] > 1 or not _later(newest, k['at']):
+                return None
+    if old:
+        if old['state'] in ('found', 'waiting') or old['noes'] > 1:
+            return None
+        if not _later(newest, old['no_at'] or old['looked_at'] or old['shown_at'] or old['found_at']):
+            return None
+        if old['state'] == 'shown' and old['reason'] is None:  # the owner still has to look at it: its to-do is the place for news
+            return None
+    stamp, fid = _now(), old['id'] if old else uuid.uuid4().hex[:16]
+    values = (vein, area, 'found', int(value or 0), int(bool(sure)), int(bool(tie)), due, json.dumps(text, ensure_ascii=False), newest['occurred_at'])
+    if old:  # the same matter again: its noes stay with it
+        db.execute('UPDATE findings SET vein=?,area=?,state=?,value=?,sure=?,tie=?,due=?,text=?,newest_at=?,found_at=?,looked_at=NULL,shown_at=NULL,'
+                   'suggestion_id=NULL,reason=NULL WHERE id=?', (*values, stamp, fid))
+    else:
+        db.execute('INSERT INTO findings(vein,area,state,value,sure,tie,due,text,newest_at,id,maker,matter,found_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                   (*values, fid, maker, key, stamp))
+    db.executemany('INSERT OR IGNORE INTO finding_events(finding_id,event_id) VALUES(?,?)', [(fid, i) for i in event_ids])
+    return fid
+
+
+def looked(db, finding_id, ok, value=None, sure=None, reason=None, text=None, tokens=0):
+    """What the gate said of a finding: waiting for room, or dropped, when its words go at once and a code stays."""
+    if ok:
+        row = db.execute('SELECT text FROM findings WHERE id=?', (finding_id,)).fetchone()
+        if not row:
+            return
+        kept = {**json.loads(row['text'] or '{}'), **(text or {})}
+        db.execute("UPDATE findings SET state='waiting',value=?,sure=?,reason=NULL,text=?,looked_at=?,looks=looks+1,tokens=tokens+? WHERE id=?",
+                   (int(value or 0), int(bool(sure)), json.dumps(kept, ensure_ascii=False), _now(), tokens, finding_id))
+    else:
+        db.execute("UPDATE findings SET state='dropped',reason=?,text=NULL,looked_at=?,looks=looks+1,tokens=tokens+? WHERE id=?",
+                   (str(reason or 'no')[:40], _now(), tokens, finding_id))
+
+
+def settle(db):
+    """Takes over what the owner said to the to-dos made from findings. `reason` of a shown one: NULL while it waits for them, else `taken`, or
+    `closed` when it ended without their word. Not needed rests the matter, and so many in a row (REST_AFTER) rest their vein; an Undo of
+    it counts as if it was never said."""
+    rows = db.execute("SELECT f.id,f.maker,f.vein,f.state,f.noes,s.id todo,s.status FROM findings f LEFT JOIN suggestions s ON s.id=f.suggestion_id "
+                      "WHERE f.suggestion_id IS NOT NULL AND (f.state='shown' AND f.reason IS NULL OR f.state='resting' OR f.state='shown' AND s.status=?)",
+                      (todo_states.REJECTED,)).fetchall()
+    for r in rows:
+        if r['state'] == 'resting':
+            if r['status'] != todo_states.REJECTED:
+                db.execute("UPDATE findings SET state='shown',reason=NULL,noes=max(0,noes-1),no_at=NULL WHERE id=?", (r['id'],))
+                _count(db, r['maker'], r['vein'], -1)
+            continue
+        if r['status'] == todo_states.REJECTED:
+            said = db.execute("SELECT created_at FROM decisions WHERE suggestion_id=? AND choice='reject' ORDER BY rowid DESC LIMIT 1", (r['todo'],)).fetchone()
+            if said:
+                db.execute("UPDATE findings SET state='resting',reason='not_needed',noes=noes+1,no_at=? WHERE id=?", (said['created_at'], r['id']))
+                _count(db, r['maker'], r['vein'], 1)
+            else:
+                db.execute("UPDATE findings SET reason='closed' WHERE id=?", (r['id'],))
+        elif not unasked(db, r['todo']):
+            db.execute("UPDATE findings SET reason='taken' WHERE id=?", (r['id'],))
+            _count(db, r['maker'], r['vein'], 0)
+        elif r['status'] == todo_states.COMPLETED:
+            done = db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND choice='complete' AND source<>'assistant' LIMIT 1", (r['todo'],)).fetchone()
+            db.execute('UPDATE findings SET reason=? WHERE id=?', ('taken' if done else 'closed', r['id']))
+            if done:
+                _count(db, r['maker'], r['vein'], 0)
+
+
+def state(db, maker, name, account_id=''):
+    """A value of finding_state, None without."""
+    row = db.execute('SELECT value FROM finding_state WHERE maker=? AND account_id=? AND name=?', (maker, account_id, name)).fetchone()
+    return row['value'] if row else None
+
+
+def set_state(db, maker, name, value, account_id=''):
+    db.execute('INSERT INTO finding_state(maker,account_id,name,value,at) VALUES(?,?,?,?,?) ON CONFLICT(maker,account_id,name) DO UPDATE SET '
+               'value=excluded.value,at=excluded.at', (maker, account_id, name, None if value is None else str(value), _now()))
+
+
+def _count(db, maker, vein, step):
+    """Noes in a row of a vein: 1 more, 1 back (an Undo, which also ends a rest it began), 0 after a yes."""
+    noes = 0 if not step else max(0, int(state(db, maker, 'noes:' + vein) or 0) + step)
+    set_state(db, maker, 'noes:' + vein, noes)
+    if step > 0 and noes >= REST_AFTER:
+        set_state(db, maker, 'rest:' + vein, (_time(_now()) + dt.timedelta(days=REST_DAYS)).isoformat())
+    elif step < 0 and noes < REST_AFTER:
+        set_state(db, maker, 'rest:' + vein, None)
+
+
+def resting(db, maker, vein):
+    until = state(db, maker, 'rest:' + vein)
+    if not until:
+        return False
+    if _time(until) > _time(_now()):
+        return True
+    set_state(db, maker, 'rest:' + vein, None)
+    set_state(db, maker, 'noes:' + vein, 0)
+    return False
 
 
 def room(db, maker, now):
-    """How many more this maker may show now."""
-    return 0
+    """How many more this maker may show now. What follows from a change has its own count, as it has a date. The rest share one: so many
+    waiting for the owner at most, the first day FIRST_DAY, after that A_DAY and A_WEEK, where the week also has the to-dos of Connect the dots,
+    What changed? and Discoveries."""
+    since = lambda days: (_time(now) - dt.timedelta(days=days)).astimezone(dt.timezone.utc).isoformat()  # noqa: E731
+    shown = lambda sql, *values: db.execute('SELECT count(*) FROM findings WHERE shown_at IS NOT NULL AND ' + sql, values).fetchone()[0]  # noqa: E731
+    if maker == 'consequences':
+        return max(0, CHANGES_A_DAY - shown("maker='consequences' AND shown_at>=?", since(1)))
+    others = "maker<>'consequences' AND "
+    left_open = OPEN_MOST - shown(others + "state='shown' AND reason IS NULL")
+    first = db.execute("SELECT min(shown_at) FROM findings WHERE maker<>'consequences'").fetchone()[0]
+    today = shown(others + 'shown_at>=?', since(1))
+    if first is None or _time(first) > _time(now) - dt.timedelta(days=1):
+        rest = FIRST_DAY - today
+    else:
+        there = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('opportunity_items','discover_finds')")}
+        week = shown(others + 'shown_at>=?', since(7)) + sum(db.execute(sql, (since(7),)).fetchone()[0] for table, sql in (
+            ('opportunity_items', 'SELECT count(*) FROM opportunity_items WHERE created_at>=?'),
+            ('discover_finds', 'SELECT count(*) FROM discover_finds WHERE created_at>=?')) if table in there)  # made when they first run
+        rest = min(A_DAY - today, A_WEEK - week)
+    if maker == 'takeover':
+        rest = min(rest, OFFERS_A_WEEK - shown("maker='takeover' AND shown_at>=?", since(7)))
+    return max(0, min(left_open, rest))
+
+
+def shown_since(db, since):
+    """To-dos made from findings since then that share the week's count."""
+    return db.execute("SELECT count(*) FROM findings WHERE maker<>'consequences' AND shown_at>=?", (since,)).fetchone()[0]
+
+
+def covered(db, event_ids):
+    """Whether one to-do or finding already has the thread or the message of every one of these: then it is the same matter and not a tie between
+    several. What came back after the owner's no or Done with something newer isn't covered by that."""
+    rows, left = _rows(db, event_ids), None
+    for row, m in rows:
+        here = {(k['what'], k['id']) for k in known(db, None, [row['id']]) if k['status'] not in (*todo_states.CLOSED, 'resting', 'dropped') or not _later(rows[-1][0], k['at'])}
+        left = here if left is None else left & here
+    return bool(left)
+
+
+def _purse(config):
+    """Dollars a month, or None where words cost nothing."""
+    import models
+    from machine.admin import cost
+    if models.included(config):
+        return INCLUDED_MONTH
+    return None if cost.free(config, None, models.openclaw_model(config) or '') else KEY_MONTH
 
 
 def left(db, config):
-    """Dollars left in this month's purse, the three together."""
-    return 0.0
+    """Dollars left in this month's purse, the three together; infinite on a plan or a model at home, where the week's share holds them back."""
+    most = _purse(config)
+    return float('inf') if most is None else max(0.0, most - float(state(db, 'all', 'purse:' + _now()[:7]) or 0))
 
 
 def spend(db, config, tokens_in, tokens_out, model):
-    """Takes a turn's tokens from the purse; gives the dollars it was."""
-    return 0.0
+    """Takes a turn's tokens from the purse; gives the dollars it was. In a write transaction."""
+    from machine.admin import cost
+    price = cost.price(config, model) if _purse(config) is not None else (0, 0)
+    dollars = (tokens_in * price[0] + tokens_out * price[1]) / 1e6
+    if dollars:
+        name = 'purse:' + _now()[:7]
+        set_state(db, 'all', name, round(float(state(db, 'all', name) or 0) + dollars, 6))
+        db.execute("DELETE FROM finding_state WHERE maker='all' AND name LIKE 'purse:%' AND name<>?", (name,))
+    return dollars
 
 
-def show(app, finding_id, key, steps=None):
-    """Makes the to-do of a finding that passed the gate, or adds to the open one on the same matter: its id, or None when there is no
-    room or it isn't true any more. The only way from a finding to a to-do. key: the to-do's own dedupe key."""
-    return None
+def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
+    """Makes the to-do of a finding that passed the gate, or adds its messages to the open one on the same matter: its id, or None when there is
+    no room or it isn't true any more. The only way from a finding to a to-do. key: the to-do's own dedupe key. quiet: no notification.
+    ahead: prepared by itself, in the budget for that. Pressed twice or cut off halfway, it makes one: all of it is one transaction."""
+    store = app.store
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        settle(db)
+        row = db.execute("SELECT * FROM findings WHERE id=? AND state='waiting'", (finding_id,)).fetchone()
+        if not row or not row['text'] or _time(row['looked_at']) < _time(_now()) - dt.timedelta(days=STALE_DAYS) or resting(db, row['maker'], row['vein']):
+            return None
+        ids = [r[0] for r in db.execute('SELECT x.event_id FROM finding_events x JOIN events e ON e.id=x.event_id WHERE x.finding_id=? ORDER BY e.occurred_at DESC,e.id DESC', (finding_id,))]
+        text = json.loads(row['text'])
+        there = next((k for k in known(db, row['area'], ids) if k['what'] == 'todo' and k['status'] in todo_states.OPEN), None)
+        if not there and room(db, row['maker'], _now()) < 1:
+            return None
+        db.execute('SAVEPOINT shown')
+        try:
+            if there:
+                card = db.execute('SELECT title,body,event_ids FROM suggestions WHERE id=?', (there['id'],)).fetchone()
+                sid = there['id']
+                if not set(ids) <= set(json.loads(card['event_ids'] or '[]')):
+                    store.suggest(key, card['title'][:90], card['body'][:700], ids, match=True, card_id=sid, quiet=True, _db=db)
+                db.execute("UPDATE findings SET state='dropped',reason='has_todo',text=NULL,looked_at=? WHERE id=?", (_now(), finding_id))
+            else:
+                body = '\n'.join(x for x in (text.get('why'), text.get('step')) if x)
+                made = store.suggest(key, text['title'], body, ids, due=row['due'], ahead=ahead, quiet=quiet, _db=db)
+                sid = made['id']
+                db.execute("UPDATE findings SET state='shown',shown_at=?,suggestion_id=?,reason=NULL WHERE id=?", (_now(), sid, finding_id))
+            db.execute('RELEASE shown')
+        except (sqlite3.Error, ValueError, KeyError, TypeError) as error:  # OwnerError is one: evidence the owner keeps out of to-dos
+            db.execute('ROLLBACK TO shown')
+            db.execute('RELEASE shown')
+            LOG.warning('finding not shown error=%s', type(error).__name__)
+            looked(db, finding_id, False, reason='refused')
+            return None
+        return sid
+
+
+def best(db, maker=None):
+    """The ids of what waits for room, the best first: its value, a day within two weeks, a tie, then the newest."""
+    soon = (_time(_now()) + dt.timedelta(days=14)).date().isoformat()
+    return [r[0] for r in db.execute("SELECT id FROM findings WHERE state='waiting' AND (?1 IS NULL OR maker=?1) ORDER BY value*2+(due IS NOT NULL AND due<=?2)*2+tie DESC,"
+                                     'sure DESC,newest_at DESC,id', (maker, soon))]
+
+
+def prune(db):
+    """The nightly cleaning: a no is forgotten after FORGET_DAYS, and what was found and never got its turn goes after UNCHECKED_DAYS."""
+    at = _time(_now())
+    db.execute("DELETE FROM findings WHERE state IN ('dropped','resting') AND coalesce(no_at,looked_at,found_at)<?", ((at - dt.timedelta(days=FORGET_DAYS)).isoformat(),))
+    db.execute("DELETE FROM findings WHERE state IN ('found','waiting') AND found_at<?", ((at - dt.timedelta(days=UNCHECKED_DAYS)).isoformat(),))
 
 
 def keep_parts(db, finding_id, parts):
     """Writes what a change affects after a look: [{'id' (None for a new one), 'text', 'sure', 'event_id', 'ref'}], in the order to show them.
     One that keeps its id keeps its state; one sent, done or skipped is never taken away. Gives their ids. In the caller's write transaction."""
-    return []
+    old = {r['id']: r for r in db.execute('SELECT * FROM finding_parts WHERE finding_id=? ORDER BY n', (finding_id,))}
+    ids, stamp = [], _now()
+    for n, part in enumerate(parts, 1):
+        pid, text = part.get('id'), json.dumps(part['text'], ensure_ascii=False)
+        was = old.pop(pid, None) if pid else None
+        if pid and not was:
+            raise ValueError('a part id is one this finding has, or None')
+        if was:
+            db.execute('UPDATE finding_parts SET n=?,text=?,sure=?,event_id=?,ref=?,revision=revision+?,at=? WHERE id=?',
+                       (n, text, part['sure'], part.get('event_id'), part.get('ref'), int(was['text'] != text), stamp, pid))
+        else:
+            pid = uuid.uuid4().hex[:16]
+            db.execute('INSERT INTO finding_parts(id,finding_id,n,text,sure,event_id,ref,at) VALUES(?,?,?,?,?,?,?,?)',
+                       (pid, finding_id, n, text, part['sure'], part.get('event_id'), part.get('ref'), stamp))
+        ids.append(pid)
+    for pid, was in old.items():
+        if was['state'] == 'open':
+            db.execute('DELETE FROM finding_parts WHERE id=?', (pid,))
+        else:
+            ids.append(pid)
+            db.execute('UPDATE finding_parts SET n=? WHERE id=?', (len(ids), pid))
+    return ids
 
 
 def part_state(db, part_id, state):
     """Where a part stands now (PART_STATES); True when it changed. A skip goes through skip_part."""
-    return False
+    if state not in PART_STATES:
+        raise ValueError('state is one of PART_STATES')
+    return db.execute('UPDATE finding_parts SET state=?,at=? WHERE id=? AND state<>?', (state, _now(), part_id, state)).rowcount > 0
 
 
 # What Chat, the welcome and the robot read of a to-do that was made from a finding
 
+def _of(db, suggestion_id):
+    return db.execute("SELECT * FROM findings WHERE suggestion_id=? ORDER BY found_at DESC LIMIT 1", (suggestion_id,)).fetchone()
+
+
 def parts(db, suggestion_id):
     """[{'id', 'n', 'text', 'sure', 'state'}] in their order, [] for a to-do without. Keep the id, never the place: a new look can change it."""
-    return []
+    return [{**dict(r), 'text': json.loads(r['text'] or 'null')} for r in db.execute(
+        'SELECT p.id,p.n,p.text,p.sure,p.state FROM findings f CROSS JOIN finding_parts p ON p.finding_id=f.id WHERE f.suggestion_id=? ORDER BY p.n', (suggestion_id,))]
 
 
 def skip_part(app, part_id):
     """The one way to skip a part, for a tap, voice and typing alike. Cancels nothing that was sent and approves nothing. True when it is skipped."""
-    return False
+    with app.store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        db.execute("UPDATE finding_parts SET state='skipped',at=? WHERE id=? AND state='open'", (_now(), part_id))
+        return db.execute("SELECT 1 FROM finding_parts WHERE id=? AND state='skipped'", (part_id,)).fetchone() is not None
 
 
 def line(db, suggestion_id):
     """One sentence of at most 140 characters that says the finding, in the owner's language, or None. It goes with the finding's words."""
-    return None
+    row = _of(db, suggestion_id)
+    said = json.loads(row['text']).get('line') if row and row['text'] else None
+    return said if isinstance(said, str) and 0 < len(said) <= LINE_CHARS else None
 
 
 def unasked(db, suggestion_id):
     """True for a to-do `show` made, until the owner presses Do it or Start preparing on it."""
-    return False
+    return bool(_of(db, suggestion_id)) and not db.execute(
+        "SELECT 1 FROM decisions WHERE suggestion_id=? AND choice IN ('accept','other') AND source<>'assistant' LIMIT 1", (suggestion_id,)).fetchone()

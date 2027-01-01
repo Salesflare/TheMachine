@@ -11,7 +11,8 @@ import time
 
 from machine.routines import goals
 from machine.graph import core as graph
-from machine import locale_prefs
+from machine import feature_flags, locale_prefs
+from machine.store import findings
 from machine import model_reply
 from models import background_model, openclaw_model
 from machine.routines import opportunities
@@ -346,6 +347,9 @@ class SummariesApp:
                 db.execute('BEGIN IMMEDIATE')
                 for p in kept:
                     if revisit and not what_changed.still_current(db, p):
+                        continue
+                    if feature_flags.on(self.config, findings.FLAG) and findings.covered(db, p['event_ids']):
+                        dropped['known'] = dropped.get('known', 0) + 1  # one matter already has all of it: a to-do, or what the owner said no to
                         continue
                     db.execute('SAVEPOINT opportunity')
                     try:

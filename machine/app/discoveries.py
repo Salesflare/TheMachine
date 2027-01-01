@@ -19,7 +19,8 @@ from machine.routines import defaults, discoveries, opportunities
 from machine.graph import core as graph
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
-from machine import model_reply, openclaw_cli, signin_search
+from machine import feature_flags, model_reply, openclaw_cli, signin_search
+from machine.store import findings
 from machine.sources import enrichment
 from models import background_model
 import timeutil
@@ -83,7 +84,7 @@ class DiscoverTemplate(routine_templates.Template):
         with self.store.connect() as db:
             discoveries.ensure(db)
             opportunities.ensure(db)
-            left = defaults.week_left(db, timeutil.clock())
+            left = defaults.week_left(db, timeutil.clock(), feature_flags.on(self.config, findings.FLAG))
         return discoveries.FINDS if left is None else min(discoveries.FINDS, left)
 
     def discover_spend(self, budget, cost):

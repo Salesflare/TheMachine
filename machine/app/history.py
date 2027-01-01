@@ -61,6 +61,7 @@ WAIT_SECONDS = 300  # after a step found a reason to wait
 MAIL_MET_SECONDS = 5  # at a step: two million messages are in within a few hours
 SHORT_WAITS = {'review', 'first_import', 'sync', 'run'}  # over soon: tried again after STEP_GAP_SECONDS, so steps slot in between them
 MAIL_PAGE = 20  # messages per mail step: one list call and at most this many reads, far inside Gmail's and Graph's limits
+IMAP_STRETCHES = (30, 90, 180, 365)  # days: an IMAP walk ends one before it starts the next (imap_stretch)
 MAIL_SPACING_PAGE = 8  # one profile and up to eight full reads; IMAP and the CRM have one message per step
 MAIL_SPACING_DAYS = 30  # do these before the ordinary history walk; older mail takes the gaps after it
 MONTH_MAIL, MONTH_SECONDS = 200, 60  # history_month reads at most this many messages, for at most this long
@@ -400,7 +401,7 @@ class HistoryApp:
             elif again:
                 state = {**{k: v for k, v in state.items() if k == 'bookings'}, 'signin': account['connected_at']}
             elif uncut:  # what is here already is only listed, not read again; its bookings pass (state['bookings']) stays
-                for key in ('upper', 'target', 'token'):
+                for key in ('upper', 'target', 'token', 'stretch'):
                     state.pop(key, None)
             elif found and found['done_at']:  # a deeper setting since: walk on from where it stopped
                 state.update(upper=state.get('target'), target=None, cursor=None, token=None)
@@ -1242,14 +1243,27 @@ class HistoryApp:
             whole = whole and done
         return whole
 
+    @staticmethod
+    def imap_stretch(state):
+        """The stretch of an IMAP walk's days it is at, (from, to). A folder is listed in the order mail came into it, so what was moved in
+        from elsewhere is anywhere between the rest: only a whole stretch says that all of it is here (state `through`), which the server
+        picks by date. None for a walk from before the stretches, which ends as it began."""
+        if not state.get('stretch'):
+            if state.get('token'):
+                return None
+            state['stretch'] = [state['upper'], state['upper']]
+        top, begin = state['stretch']
+        found = next((at for days in IMAP_STRETCHES if (at := history.before(begin, days)) < top), state['target'])
+        return max(found, state['target']), top
+
     def history_mail(self, account, state, until=None):
         """One page of the mailbox's older mail (Gmail or Outlook, the read-only sign-in it has), newest first. until:
         history_month's, by time.monotonic(): then no more is read, and Gmail leaves out what the look back never chooses."""
         reader, event = self.HISTORY_SOURCES['mail']
         source = reader(self.config, account)
         source.profile()  # the right mailbox, as every sync checks
-        after = int(dt.datetime.fromisoformat(state['target']).timestamp())
-        before = int(dt.datetime.fromisoformat(state['upper']).timestamp())
+        stretch = self.imap_stretch(state) if account.get('service') == 'imap' and not until else None
+        after, before = (int(dt.datetime.fromisoformat(at).timestamp()) for at in stretch or (state['target'], state['upper']))
         if before <= after:
             return 0, None, True
         aside = ' -category:promotions -category:social -category:forums' if until and account.get('service', 'gmail') == 'gmail' else ''
@@ -1296,6 +1310,9 @@ class HistoryApp:
         if skipped.check().note(state):
             LOG.info('history account=%s skipped=%s', account['id'], ','.join(f'{k}:{n}' for k, n in sorted(skipped.items())))
         state['token'] = page.get('nextPageToken')
+        if stretch and not state['token']:  # all of it is here: the next one
+            state['through'], state['stretch'] = stretch[0], [stretch[0], state['stretch'][1]]
+            return kept, oldest, stretch[0] <= state['target']
         return kept, oldest, not state['token']
 
     def history_calendar(self, account, state):

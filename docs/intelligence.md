@@ -862,6 +862,16 @@ rests on), `finding_state` (how far each connection was looked at, the month's p
 `time_drains` is; its name and how you do it are sealed). A message that goes takes along every finding not shown yet
 that rested on it, and the words of a shown one. What was learned about a kind of work from it goes too.
 
+Between a finding and a to-do stands one check (`machine/routines/finding_gate.py`). Code goes first: a reason that is quoted
+word for word (somebody promised, asked, the owner meant to, or something changed; never silence alone), nothing that is over,
+one area. Then the model reads it with everything the same people and the owner said since, on any channel, and a second time
+without knowing the first answer. Unsure is a no. What is on a to-do already gets the new messages there, never a second to-do.
+Not needed rests a matter until something newer comes in, a second one for good, and three in a row rest that kind for 90 days.
+
+At most three wait for the owner at a time: three on the first day, then one a day and four a week, and with `findings` on
+Connect the dots, What changed? and Discoveries share those four. They arrive without a notification. The model's turns come
+out of one purse a month: $2 of Included AI, $1.50 on a key paid per use; on a plan they wait as other background work does.
+
 ### Goals
 
 `machine/routines/goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. On by default.

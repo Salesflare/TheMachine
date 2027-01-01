@@ -10,6 +10,7 @@ import urllib.parse
 import chat_model
 import models
 from machine.admin import pace, papers
+from machine.engine import trial_price
 
 ALONE = 1.5    # dollars, for all of papers.TOKENS_ALL
 AGREED = 'agreed'
@@ -58,6 +59,22 @@ def other(used, ref):
     return any(u.get('model') and name not in str(u['model']) for u in used)
 
 
+def listed(config, ref, prices=()):
+    """(in, out) in dollars per million tokens of this model: what the owner's settings say, else its family's; None when nobody says."""
+    name = ref.rpartition('/')[2].replace('.', '-') if '/claude-' in ref else ref.rpartition('/')[2]
+    entry = models._provider_model(config, ref) or {}
+    own = entry.get('cost') if isinstance(entry.get('cost'), dict) else {}
+    price = tuple(own.get(k) or 0 for k in ('input', 'output'))  # OpenClaw writes 0 where nobody filled it in
+    return price if all(price) else next((p for of, p in (*prices, *PRICES) if of.match(name)), None)
+
+
+def price(config, ref):
+    """The same, for a purse: Included AI's two at their list price, and the dearest people usually pick for one nobody has a price of."""
+    if models.included(config) or any(ref == small for _, small, _ in KEY_SMALL):
+        return (0.1, 0.5) if 'luna' in ref or 'haiku' in ref else (1, 5)
+    return listed(config, ref, trial_price.PRICES) or trial_price.UNKNOWN
+
+
 def offer(config, left, prices=()):
     """What reading on the main model costs, in whole dollars at most: {'first', 'month'}; without them when nobody says its price. left: tokens the first
     reading may still take, 0 once it is over ('over'). Half of the tokens are answers in evals/admin-papers."""
@@ -65,11 +82,7 @@ def offer(config, left, prices=()):
     if not main:
         return None
     ref = '/'.join(models.background_model(config) or ()) or main
-    name = ref.rpartition('/')[2].replace('.', '-') if '/claude-' in ref else ref.rpartition('/')[2]
-    entry = models._provider_model(config, ref) or {}
-    own = entry.get('cost') if isinstance(entry.get('cost'), dict) else {}
-    price = tuple(own.get(k) or 0 for k in ('input', 'output'))  # OpenClaw writes 0 where nobody filled it in
-    price = price if all(price) else next((p for of, p in (*prices, *PRICES) if of.match(name)), None)
+    price = listed(config, ref, prices)
     over = {} if left else {'over': True}
     if not price:
         return over

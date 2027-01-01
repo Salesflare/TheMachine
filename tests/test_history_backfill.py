@@ -526,10 +526,8 @@ class MailHistory(Base):
         self.imap_history(done, 5200)
         self.store.commit_page('work', None, [a.message_event(MAIL, mail(1, '2026-10-20T10:00:00+00:00'))], record_sync=False, history=True)
         with mock.patch.object(self.app, 'history_bookings', return_value=False):
-            self.assertTrue(self.app.history_step())
-            self.assertTrue(self.app.history_step())
-            self.assertFalse(self.app.history_step())  # once
-        self.assertEqual([r for r, _ in FakeGmail.reads], ['messages', 'messages', 'messages/m3'])  # what is here is only listed
+            self.assertLess(self.steps(), 20)  # once: the next step has nothing to do
+        self.assertEqual([r for r, _ in FakeGmail.reads if r != 'messages'], ['messages/m3'])  # what is here is only listed
         with self.store.connect() as db:
             found = history.get(db, 'work')
         self.assertTrue(found['done_at'])
@@ -550,10 +548,45 @@ class MailHistory(Base):
                 raise a.SourceError('imap_uidvalidity_reset', 400)
             return get(source, resource, params)
         with mock.patch.object(FakeGmail, 'get', refusing), mock.patch.object(self.app, 'history_bookings', return_value=False):
-            for _ in range(3):
-                self.assertTrue(self.app.history_step())
-            self.assertFalse(self.app.history_step())
+            self.steps()
         self.assertEqual(self.rows('SELECT source_id FROM events ORDER BY source_id'), [('m1',), ('m3',)])
+
+    def steps(self):
+        """How many steps history takes until it has nothing to do."""
+        return next(n for n in range(50) if not self.app.history_step())
+
+    def test_an_imap_stretch_is_whole_before_the_next_one_starts(self):
+        # a folder lists mail in the order it came in: m3 and m5 are old ones moved in yesterday, so they come first
+        dates = {'m5': '2026-10-05T10:00:00+00:00', 'm3': '2026-02-01T10:00:00+00:00', 'm1': '2026-10-20T10:00:00+00:00',
+                 'm4': '2026-09-28T10:00:00+00:00', 'm2': '2026-07-20T10:00:00+00:00'}
+        at = lambda day: dt.datetime.fromisoformat(day).timestamp()
+        begin = {'upper': '2026-10-30T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00', 'token': None}
+        self.imap_history({**begin, 'uncut': True}, 0)
+        with self.store.connect() as db:
+            db.execute("UPDATE history_backfill SET done_at=NULL")
+        FakeGmail.messages = {m: mail(int(m[1]), day) for m, day in dates.items()}
+        get, seen = FakeGmail.get, []
+
+        def by_date(source, resource, params=None):
+            if resource != 'messages':
+                return get(source, resource, params)
+            after, before = (int(x.split(':')[1]) for x in params['q'].split()[:2])
+            found = [m for m, day in dates.items() if after <= at(day) < before]
+            place = int(params.get('pageToken') or 0)
+            return {'messages': [{'id': m} for m in found[place:place + 1]], **({'nextPageToken': str(place + 1)} if place + 1 < len(found) else {})}
+        with mock.patch.object(FakeGmail, 'get', by_date), mock.patch.object(self.app, 'history_bookings', return_value=False):
+            for _ in range(50):
+                if not self.app.history_step():
+                    break
+                with self.store.connect() as db:
+                    here, state = {r[0] for r in db.execute('SELECT source_id FROM events')}, history.get(db, 'work')['state']
+                if state.get('through'):
+                    seen.append(state['through'])
+                    self.assertEqual({m for m, day in dates.items() if day >= state['through']} - here, set())
+        self.assertEqual([(dt.datetime.fromisoformat(begin['upper']) - dt.datetime.fromisoformat(x)).days for x in dict.fromkeys(seen)], [30, 90, 180, 358])
+        with self.store.connect() as db:
+            self.assertTrue(history.get(db, 'work')['done_at'])
+        self.assertEqual(len(here), 5)
 
     def test_outlook_reads_the_same_window(self):
         calls = []
