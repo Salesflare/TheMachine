@@ -157,6 +157,10 @@ only for a draft that showed whole in the app.
 Its card stands under the answer that is about it, in full only where it came up last, with the same button as on the list. Its own chat gets one short line
 of what changed ("Made shorter, as you asked in Chat"), and never the conversation.
 
+## When the robot raised its hand
+
+**Show me** on the desktop robot (`robot_invites`, `machine/delivery/hand.py`) opens `#card=<to-do>&hand`. `main_chat_show` answers with the line to show: the one that says what the to-do came back with, while the chat is still about it, or one more line with its card. Nothing is asked of a model.
+
 ## What is kept
 
 `main_chat` (`machine/store/main_chat.py`) holds the lines until the owner deletes one or all of them. The words are sealed like messages

@@ -66,6 +66,8 @@ The robot goes away while the app's window is in front, and comes back when anot
 
 Its box says when your Machine is restarting, or doesn't answer three tries in a row. The line goes as soon as it answers.
 
+When work you asked for is ready, it can raise its hand in place of a notification. This is being tried out: see [Notifications](notifications.md#the-robot-raises-its-hand).
+
 ## Screenshot to a to-do
 
 Choose Screenshot to The Machine in the app's menu: its icon by the clock on Windows, or in the menu bar on a Mac. On every system it's in the robot's menu too (right-click the robot). Pick an area or a window, and New to-do opens with the picture in it. Press Escape and nothing is taken. Nothing is added until you add it.

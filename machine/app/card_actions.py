@@ -454,6 +454,7 @@ class CardActionsApp:
         if outcome:outcome.update({k:undated_card(outcome[k])[0][0] for k in ('needs','waiting_on') if outcome.get(k)})
         if outcome and outcome['state']=='needs_you':
             with self.store.connect() as db:outcome=nudge_wait(db,args['suggestion_id'],args.get('job_id'),outcome,next_actions.actions(action))
+        if outcome and args.get('nothing') is True and outcome['state'] in ('done','answered'):outcome['nothing']=True  # no raised hand for it (hand.says)
         if 'do_now' in args and not isinstance(args['do_now'],bool):raise ValueError('do_now is true or false')
         # A step the owner asked for in this message runs on their word (do_now): their instruction is the OK. A new
         # step for their Confirm first gets the question, with their message and the step side by side (ask_do_now).

@@ -57,6 +57,18 @@ If a phone's notifications stop by themselves, **Settings**, **Notifications** k
 
 Progress and edits never notify. A newer result on a to-do you haven't seen yet updates it without a new notification. A burst buzzes once. The app's icon shows how many to-dos need you.
 
+## The robot raises its hand
+
+This is being tried out and isn't on for everyone yet. When work you asked for is ready, or is stuck on a question, the desktop robot raises its hand in place of the notification, without a sound. Beside it is what it found, or the question. It does the same for something you didn't ask for when that can't wait.
+
+Work you asked for that can wait may raise a hand too, only in your work hours. Work that came to nothing stays a quiet line in your list. What you opened this way isn't repeated in the next morning summary, unless it's due that day.
+
+**Show me** opens [Chat](main-chat.md) with the answer and the next step there. **Later** snoozes it for two hours. If you do nothing, the hand goes down and the to-do stays in your list.
+
+It only happens on the computer you're at, in your work hours, and never while you're in a talk or using the dashboard. With a locked or full screen, while you present, or with the app closed, the usual way applies. So does a to-do whose text notifications may not show.
+
+At most three a day; after that they're usual notifications. Leave three in a row alone and it stops raising its hand for a week.
+
 ## Buttons on notifications
 
 Each notification has buttons for the next step. On the phone app:

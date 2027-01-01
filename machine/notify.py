@@ -337,6 +337,22 @@ def calm_reason(db, why, work_day, day, clock=wall):
     return ''
 
 
+# -- he raises his hand (flag robot_invites): the same notice as an invitation into Chat, by the robot on the computer in use
+# (machine/delivery/hand.py), in place of the notice and never on top of it
+HANDS = 3  # a day at most, then plain notices
+HANDS_LEFT = 3  # this many in a row without an answer: plain notices for HANDS_REST
+HANDS_REST = 7 * 86400
+
+
+def invites(item):
+    """Whether a to-do's notification is one he raises his hand for. Asked after every check that decides on a notification today.
+    item: goes (a notification would go out now), asked (the owner asked for this work), why (why_now's; 'urgent' and 'due' can't wait,
+    asked for or not), says (the finding in one sentence, or the one question), talking (the owner is in a talk), up (his hand is up for
+    something else), today (hands today), rests (hands were left alone: HANDS_REST)."""
+    return bool(item['goes'] and (item['asked'] or item['why'] in ON_A_COMPUTER) and item['says']
+                and not item['talking'] and not item['up'] and item['today'] < HANDS and not item['rests'])
+
+
 def hold(db, channel, kind, title, due, ref=None, payload=None, show=True, clock=wall):
     """Queue a push (channel 'push', its payload) or an email line (channel 'email') to go at `due` unless seen. A to-do
     has one line in a waiting email: a newer state of one still queued (Needs you, then Ready) replaces its words, never

@@ -13,8 +13,8 @@ import next_actions
 from machine.cards import card, card_draft, controls, delivery_time
 from machine.dashboard_link import dashboard_link
 from machine.config import LOG
-from machine.delivery.push import first_result, hold_mail, push_notify, push_reach, push_send, reply_waits, result_lead, shown_as_reminder
-from machine.delivery import first_todo, telegram_bot
+from machine.delivery.push import first_result, hand_says, hold_mail, push_notify, push_reach, push_send, reply_waits, result_lead, shown_as_reminder
+from machine.delivery import first_todo, hand, telegram_bot
 from machine.delivery.telegram import DeliveryNotSent, telegram
 from machine.owner_error import OwnerError
 from machine.text import code_text, encoded
@@ -148,10 +148,10 @@ def unseen_ping(db, row):
                           (row['id'], (pinged - PING_ANSWERED).isoformat(), json.dumps(touches))).fetchone()
 
 
-def deliver(store, config):
+def deliver(store, config, talking=lambda: False):
     # Owner approved grouped delivery. Bounded batches avoid a notification flood.
     for _ in range(max(1, min(10, int(config.get('delivery_batch_size', 5))))):
-        if not deliver_one(store, config, edit_cards=(_ == 0)):
+        if not deliver_one(store, config, edit_cards=(_ == 0), talking=talking):
             break
 
 
@@ -186,6 +186,7 @@ QUEUED = (" FROM deliveries d JOIN suggestions s ON s.id=d.suggestion_id WHERE d
           "AND coalesce(json_extract(s.outcome,'$.state'),'') NOT IN ('already_done','waiting'))) "
           "AND ((d.reminder=1 AND s.early=0) OR s.deliver_after IS NULL OR s.deliver_after<=?) "
           "AND (? IS NULL OR d.suggestion_id IN (SELECT value FROM json_each(?)))")
+BUT_HANDS = ' AND d.suggestion_id IS NOT ?'  # he may still raise his hand for this one (hand.waiting)
 INTERRUPTED = "WHERE status='sending' AND updated_at<?"
 CLAIM_ROW = ('SELECT s.*,d.reminder,d.message_id,d.previous_message_ids,d.last_notified_at,d.pushed_at,d.error delivery_error,'
              'd.needs_edit,d.edit_failures,' + CARD_COLUMNS +
@@ -321,7 +322,18 @@ def link_only(store, config, row):
     telegram(config, row, 'edit', row['message_id'])
 
 
-def deliver_one(store, config, edit_cards=True):
+def raise_hand(db, config, row, local, told_there, talking):
+    """hand.before for this to-do's notification. Work the owner asked for may also raise a hand when it could have waited for the
+    morning summary (calm_reason's 'later'): every other reason to stay quiet still counts."""
+    day, calm = local.date().isoformat(), row['_calm'] == 'later'
+    asked = calm and hand.asked(db, row['id']) and not notify.calm_reason(db, 'asked', is_work_day(local), day)
+    goes = (not row['_calm'] or asked) and not (row['_quiet'] or row['_silent'] or row['_push_silent'] or row['_pushed'] or told_there) \
+        and not notify.active() and 'desktop' in notify.push_to(db, notify.kind_of(row))
+    return hand.before(db, row, goes=goes, calm=calm, said=goes and hand_says(db, config, row), day=day, talking=talking)
+
+
+def deliver_one(store, config, edit_cards=True, talking=lambda: False):
+    # talking: whether the owner is in a talk (hand.before)
     # One existing OpenClaw bot, never a second getUpdates consumer.
     root = dashboard_link(config)
     store.wake_snoozed()
@@ -348,8 +360,9 @@ def deliver_one(store, config, edit_cards=True):
     with store.connect() as db:
         interrupted_at = (timeutil.clock() - dt.timedelta(minutes=3)).isoformat()
         interrupted = [r[0] for r in db.execute('SELECT suggestion_id FROM deliveries ' + INTERRUPTED, (interrupted_at,))]
-        eligible = ((timeutil.clock() - dt.timedelta(minutes=1)).isoformat(), now(), only, only)
-        picked = db.execute('SELECT d.suggestion_id' + QUEUED + ' ORDER BY d.reminder DESC,s.created_at LIMIT 1', eligible).fetchone()
+        hands = feature_flags.on(config, hand.FLAG) and feature_flags.on(config, 'main_chat')
+        eligible = ((timeutil.clock() - dt.timedelta(minutes=1)).isoformat(), now(), only, only, hand.waiting(db) if hands else None)
+        picked = db.execute('SELECT d.suggestion_id' + QUEUED + BUT_HANDS + ' ORDER BY d.reminder DESC,s.created_at LIMIT 1', eligible).fetchone()
         if picked and edit_cards and config.get('dashboard_host') and db.execute(
                 'SELECT 1 FROM deliveries WHERE suggestion_id=? AND reminder=1 AND message_id IS NOT NULL '
                 'AND needs_edit=1 AND coalesce(edit_failures,0)<3', (picked[0],)).fetchone():
@@ -367,7 +380,7 @@ def deliver_one(store, config, edit_cards=True):
             return
         sid = picked[0]
         # The unary + keeps SQLite from choosing the status index over the selected delivery's key.
-        if not db.execute('SELECT 1' + QUEUED.replace("d.status='queued'", "+d.status='queued'", 1) +
+        if not db.execute('SELECT 1' + QUEUED.replace("d.status='queued'", "+d.status='queued'", 1) + BUT_HANDS +
                           ' AND d.suggestion_id=?', (*eligible, sid)).fetchone():
             return  # canceled, snoozed, or claimed while we waited for the lock
         # The reply it waits for may have come in since the look above: no nudge then
@@ -420,6 +433,12 @@ def deliver_one(store, config, edit_cards=True):
         local=timeutil.clock(local_tz())
         row['_why']=why_now(row,local.date().isoformat()) or ('' if row['_quiet'] else first_todo.why(db,row))
         row['_calm']=notify.calm_reason(db,row['_why'],is_work_day(local),local.date().isoformat())
+        raised = hands and raise_hand(db, config, row, local, row['id'] in asked, talking)
+        if raised == 'wait':
+            return True
+        if raised:  # instead of the notification: nothing else buzzes, and it counts as one
+            row.update(_hand=True, _why=row['_why'] or 'asked', _calm='', _silent=True)
+            notify.count_push(db, local.date().isoformat())
         if row['_calm']:
             row['_silent']=True
         elif row['_why']=='first':
@@ -450,11 +469,11 @@ def deliver_one(store, config, edit_cards=True):
     except (subprocess.TimeoutExpired, ValueError):
         error = UNKNOWN_DIRECT if telegram_bot.direct(config) else 'delivery_outcome_unknown'
     told_there = status == 'sent' and row['id'] in asked and feature_flags.on(config, 'main_chat')  # asked for in Telegram, and it is there: once is enough
-    push = not row['_quiet'] and not row['_calm'] and not row['_pushed'] and not told_there
+    push = not row['_quiet'] and not row['_calm'] and not row['_pushed'] and not told_there and not row.get('_hand')
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         # Kept before the push goes, with the failure it belongs to: however often Telegram is tried, it goes once
-        pushed = None if status == 'sent' else now() if push and notify.allowed(db, notify.kind_of(row), 'push') else row['_pushed']
+        pushed = None if status == 'sent' else now() if row.get('_hand') or push and notify.allowed(db, notify.kind_of(row), 'push') else row['_pushed']
         db.execute('UPDATE deliveries SET pushed_at=? WHERE suggestion_id=?', (pushed, row['id']))
         if row['_result_notice']:
             current=db.execute(shown_rows(db, EDIT_ROWS).replace('WHERE d.needs_edit=1 AND','WHERE')+' AND s.id=?',(row['id'],)).fetchone()
@@ -489,7 +508,9 @@ def deliver_one(store, config, edit_cards=True):
     # that failed, or whose outcome isn't known, leaves the push as it is. A batch buzzes once (_silent), but every card
     # of it reaches the phone, as it reaches Telegram.
     if not row['_quiet'] and not row['_calm']:
-        try:deliver_mail(store, config, row, status, str(message_id or ''), silenced)
+        try:
+            if not row.get('_hand') or row['_why'] in notify.ON_A_COMPUTER:
+                deliver_mail(store, config, row, status, str(message_id or ''), silenced or bool(row.get('_hand')))
         except Exception as failure:LOG.warning('mail hold error=%s', type(failure).__name__)
         try:
             if push:push_notify(store, config, {**row, '_silent': row['_push_silent']})
