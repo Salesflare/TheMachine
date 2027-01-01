@@ -7,15 +7,18 @@ import threading
 import time
 import uuid
 
+import i18n
 import models
-from machine import abilities, kinds, steps_apart
+from machine import abilities, kinds, locale_prefs, steps_apart
 from machine.admin import cost, pace
 from machine.app.promise_checks import activity_since
 from machine.graph import core as graph
-from machine.routines import finding_gate, finding_run, look_further
+from machine.routines import finding_gate, finding_run, look_further, subscriptions, unused
+from machine.sources import browser_history
 from machine.sources.calendar import company_domains
 from machine.sources.slack import slack_named
 from machine.store import events as event_store, findings, first_look, graph_history, history, look_back
+from machine.todos import refunds
 from machine.work_or_personal import account_side
 import timeutil
 
@@ -315,9 +318,71 @@ class FindingsApp:
             named, waiting, room = findings.best(db, look_further.MAKER, 'found'), findings.best(db, look_further.MAKER), findings.room(db, look_further.MAKER, timeutil.now())
         if named and checks < look_further.CHECKS:
             return self.look_further_think(lambda: self.look_further_check(named[0]), 'checked')
-        if not waiting or not room:
+        if not room:
             return None
-        return self.look_further_show(waiting[0])
+        return self.look_further_show(waiting[0]) if waiting else self.look_further_unused()
+
+    def look_further_unused(self):
+        """Once a week, with room left: asks about one subscription whose site was not opened for long (machine/routines/unused.py). Its to-do is the Subscriptions one."""
+        today = _moment().date()
+        browsers = [a['id'] for a in self.config.get('accounts') or [] if a.get('service') == browser_history.SERVICE]
+        with self.store.connect() as db:
+            asked = findings.state(db, look_further.MAKER, 'unused') or ''
+            if not browsers or asked > (today - dt.timedelta(days=look_further.WEEK)).isoformat() or not any(browser_history.ask_allowed(db, b) for b in browsers):
+                return None
+        rows = steps_apart.finder(self.store, 'unused', browsers, today.isoformat())
+        if rows is None:
+            return None
+        if not rows:
+            return self.look_further_asked(today)
+        with self.store.connect() as db:
+            bodies = dict(db.execute('SELECT id,body FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps([r['event'] for r in rows]),)).fetchall())
+            left = findings.left(db, self.config)
+        rows = [(r, bodies[r['event']]) for r in rows if r['event'] in bodies]
+
+        def work():
+            model, thinking, _ = self.look_further_model()
+            text = unused.prompt(rows)
+            if not finding_gate.affords(self.config, left, text, model):
+                return False
+            said, used = finding_gate.turn(self, text, model, thinking, reading=True)
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                findings.spend(db, self.config, *used, model or '')
+            if row := next(iter(unused.answers(said, rows)), None):
+                self.look_further_ask(row)
+            self.look_further_asked(today)
+            return True
+        return self.look_further_think(work, 'asked')
+
+    def look_further_asked(self, today):
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            findings.set_state(db, look_further.MAKER, 'unused', today.isoformat())
+
+    def look_further_ask(self, row):
+        """The to-do of one: the question, its price, since when, and Keep or Cancel. Nothing is claimed, sent or canceled."""
+        money = refunds.money_text(row)
+        last = locale_prefs.day_text(dt.date.fromisoformat(row['last']))
+        title = i18n.t('Do you still use {}?', row['name'])
+        text = (i18n.t('It costs {} a year, and I haven’t seen you open it in your browser since {}.', money, last) if row['period'] == 'year' else
+                i18n.t('It costs {} a month, and I haven’t seen you open it in your browser since {}.', money, last))
+        key = unused.MADE + row['key']
+        event = self.store.reviewed_event(row['account'], key, subscriptions.KIND, title, text, {'sender_display': i18n.t('Subscriptions and trials'), 'subs': True, 'rows': [row]})
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            finding = findings.add(db, look_further.MAKER, 'unused', 'personal', {'title': title, 'why': text, 'quotes': []}, [event], 2, False, matter=key)
+            if not finding:
+                return None
+            findings.looked(db, finding, True, 2, False)
+        todo = findings.show(self, finding, key, ahead=False)
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if todo:
+                subscriptions.record(db, todo, [row], timeutil.now())
+            else:  # never shown later without its Keep and Cancel
+                findings.looked(db, finding, False, reason='room')
+        return todo
 
     def look_further_show(self, finding):
         if findings.show(self, finding, f'{look_further.MAKER}:{finding}'):

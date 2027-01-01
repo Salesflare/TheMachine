@@ -54,12 +54,12 @@ def _time_drains(db, *given):
     return drains.look(db, *given)
 
 
-FINDERS = ('look_further', 'consequences', 'takeover')  # machine/routines/<name>.py look
+FINDERS = ('look_further', 'consequences', 'takeover', 'unused')  # machine/routines/<name>.py look
 
 
 def _finder(db, name, *given):
-    from machine.routines import consequences, look_further, takeover
-    return dict(zip(FINDERS, (look_further, consequences, takeover)))[name].look(db, *given)
+    from machine.routines import consequences, look_further, takeover, unused
+    return dict(zip(FINDERS, (look_further, consequences, takeover, unused)))[name].look(db, *given)
 
 
 READS = {'routine patterns': _patterns, 'quoting': _quoting, 'documents about': _documents_about, 'documents by meaning': _documents_meaning, 'documents again': _documents_again,

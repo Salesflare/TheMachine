@@ -2281,6 +2281,7 @@
  "Do it tapped": "Do it tapped",
  "Do it was right first time in {} of {}.": "Do it was right first time in {} of {}.",
  "Do these {0} together: {1}": "Do these {0} together: {1}",
+ "Do you still use {}?": "Do you still use {}?",
  "Do your to-dos come on Telegram? Give me a bot of my own there, under Settings, Notifications. Then ask me anything, by text, voice or photo.": "Do your to-dos come on Telegram? Give me a bot of my own there, under Settings, Notifications. Then ask me anything, by text, voice or photo.",
  "Doc": "Doc",
  "Doc changes": "Doc changes",
@@ -3844,6 +3845,8 @@
   "other": "It comes with {} script or code files ({}) your agent could run."
  },
  "It costs about {} a year.": "It costs about {} a year.",
+ "It costs {} a month, and I haven’t seen you open it in your browser since {}.": "It costs {} a month, and I haven’t seen you open it in your browser since {}.",
+ "It costs {} a year, and I haven’t seen you open it in your browser since {}.": "It costs {} a year, and I haven’t seen you open it in your browser since {}.",
  "It could not be opened on this Machine. Pair it again, then sign in again.": "It could not be opened on this Machine. Pair it again, then sign in again.",
  "It couldn’t be turned on. Your Machine tries again by itself.": "It couldn’t be turned on. Your Machine tries again by itself.",
  "It couldn’t start today.": "It couldn’t start today.",
