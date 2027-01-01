@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: d6c3a77bb45ebede
+translated: 12cdf27617cb2ed0
 ---
 Weniger Benachrichtigungen oder andere? Wähle unter **Einstellungen** und **Benachrichtigungen** aus, wo dich die einzelnen Arten erreichen:
 
@@ -78,7 +78,7 @@ In der Handy-App musst du dein Handy erst entsperren, bevor du **Zurückstellen*
 
 E-Mails enthalten Links zum Öffnen (und zum Zurückstellen, wenn etwas noch aussteht). Sie öffnen nur das Dashboard.
 
-Wenn du auf eine Benachrichtigung oder in einer E-Mail oder Telegram-Nachricht auf **Öffnen** tippst, wird die Aufgabe in deiner Liste hervorgehoben, egal wo sie sich gerade befindet: **Gerade erledigt**, **Erledigt**, **Kommt später zurück** oder eine andere Ansicht. Der Chat wird dabei nie geöffnet. Wenn die Seite noch nicht auf dem aktuellen Stand war, wird die Aufgabe angezeigt, sobald sie es ist.
+Wenn du auf eine Benachrichtigung oder in einer E-Mail oder auf Telegram auf **Öffnen** tippst, wird die Aufgabe hervorgehoben in deiner Liste angezeigt, egal wo sie gerade steht: **Gerade erledigt**, **Erledigt**, **Kommt später zurück** oder in einer anderen Ansicht. Der Chat wird nie geöffnet. Wenn die Seite noch nicht aktualisiert war, folgt sie der Aufgabe, sobald sie es ist. Eine Benachrichtigung zu etwas anderem öffnet das entsprechende Element: eine fertige Seite, eine Routine oder eine Verbindung, bei der du dich erneut anmelden musst.
 
 ## Die morgendliche Zusammenfassung
 

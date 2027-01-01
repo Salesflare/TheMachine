@@ -3,9 +3,9 @@ title: 聊天
 area: cards
 summary: 与The Machine持续聊天，询问任何问题或交办工作，涵盖你的所有待办事项。
 covers: main-chat
-code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: d971b70aaf322cbd
+translated: 06af53843e1973e8
 ---
 ## 打开聊天
 
@@ -16,12 +16,21 @@ translated: d971b70aaf322cbd
 输入文字，或点击麦克风直接说。你也可以添加照片和文件，详见[添加文件](card-chat.md#add-files)。在语音对话中发送照片后，回复会以文字形式显示，对话会继续。
 
 - “我接下来该做什么？”或“还有谁在等我回复？”会根据你的待办事项、消息和日历作答。
+- “锅炉检查是什么时候？”也会查找待办、CRM商机、文档评论和日历。“Kim在Teams里给我写了什么？”会搜索Teams，iMessage也一样。
 - “推迟到周五处理”或“把第二项标记为已完成”会立即执行，并在下方显示**撤销**。
 - “告诉Sam，周五没问题”会变成一条待办，The Machine会开始处理。结果会在聊天中发回给你。
 
 处理答案时，你可以看到它正在做什么，例如“正在检查待办”或“正在读取14条消息”，以及它已经处理了多久。
 
+只发送一个表情符号，比如❤️、😂或🎉，The Machine就会回复一张贴纸。等待你回复或草稿已备好时，你发送的表情符号就算作回复，就像你用文字回复一样。
+
 它会记住你之前说过的话，所以你可以接着聊。如果有两条待办都符合，它会问你指的是哪一条。
+
+## 用表情符号回应
+
+目前正在向部分用户开放试用。点击The Machine的一条消息，或在手机上点击它，然后选择一个表情符号。再次选择即可撤回。如果那条消息是在问你问题，你的表情回应只算一次，之后更改不会撤销任何操作。它不会发送任何内容。
+
+The Machine也会回应你的消息，有时会用回应代替文字，比如你说谢谢时回复一个爱心。语音对话时不会这样。
 
 ## 语音对话
 
@@ -53,5 +62,6 @@ translated: d971b70aaf322cbd
 
 你的聊天会一直保留，直到你将其删除。聊天会以加密形式存储在你的Machine上，也会包含在[导出内容](knowledge-export.md)中。
 
-- 要删除一条消息，将鼠标移到消息上或点击它，然后点击**删除**。你通过语音说的话也可以这样删除。
-- 要删除全部聊天内容，点击旁边的**删除这段聊天**。待办上的更改会保留，Telegram和Slack中的消息也不会删除。
+- 要复制消息，请点击它，然后点击**复制**。
+- 要删除一条消息，请点击它，然后点击**删除**。你说出的内容也可以这样删除。
+- 要删除所有内容，请点击聊天顶部的**删除这段聊天**。待办中已经发生的更改会保留，Telegram和Slack中的消息也会保留。
