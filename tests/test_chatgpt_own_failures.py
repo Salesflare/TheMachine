@@ -16,6 +16,7 @@ from unittest import mock
 import assistant
 import fake_openai
 import timeutil
+from machine.config import LOG
 from machine import chatgpt_plan, openclaw_switch
 from machine.app import chatgpt_own
 from machine.credentials import openclaw_side
@@ -98,6 +99,25 @@ class Failures(unittest.TestCase):
             self.assertNotIn(secret, kept + ' '.join(self.logs.output))
 
     # --- on OpenAI's page
+    def test_what_goes_on_without_it_is_what_sign_out_says(self):
+        """Settings, Model's question at Sign out (dashboard/settings-chatgpt.js CG_OUT)."""
+        place = self.base / 'openclaw/openclaw.json'
+
+        def without(model, signed_in=True, **config):
+            place.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': model}}},
+                                         'auth': {'profiles': {'openai:default': {'provider': 'openai', 'mode': 'oauth'}} if signed_in else {}}}))
+            self.app.config = {**self.config, **config}
+            return self.app.chatgpt_own_without()
+        self.assertEqual(without('openai/gpt-fake'), 'openclaw')
+        self.assertEqual(without('openai/gpt-fake', openclaw_off='lean'), 'openclaw')
+        self.assertEqual(without('openai/gpt-fake', signed_in=False), 'none')
+        self.assertEqual(without('openai/gpt-fake', openai_by='key'), 'other')
+        self.assertEqual(without('anthropic/claude-fake'), 'other')
+        self.assertEqual(without('included/gpt-fake'), 'included')
+        for model, goes_on in (('openai/gpt-fake', 'none'), ('anthropic/claude-fake', 'other'), ('included/gpt-fake', 'included')):  # without OpenClaw
+            self.assertEqual(without(model, openclaw_off=True, openclaw_want='off'), goes_on)
+        LOG.info('looked')  # setUp waits for a line
+
     def test_a_no_on_the_page(self):
         self.paste(self.address(self.press(), code=None, error='access_denied'))
         self.old_way_goes_on('declined', 'page', 'access_denied')
