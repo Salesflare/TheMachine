@@ -5,7 +5,6 @@ was an answer to. About none of them, it is a new to-do with a title of its own.
 the question a review's new to-do gets (machine/prompts/same_ask.py), so the same thing isn't on their list twice."""
 from machine import ai_access, todo_states
 from machine.app import same_ask, which_todo
-from machine.owner_error import OwnerError
 from machine.prompts.same_ask import same_ask_answer, same_ask_prompt
 from machine.text import clamp
 
@@ -84,4 +83,4 @@ def only_once(app, connection, text):
     if len(text) > 2000:
         raise ValueError('Keep it under 2000 characters')
     if connection.get('owner_surface') and (there := same(app, '', text)):
-        raise OwnerError(f"Nothing was added: their open to-do {there['id']} is for the same: {ai_access.untrusted(there['title'], 'messages')}. Go on with that one, and tell them it is on their list.")
+        raise ValueError(f"Nothing was added: their open to-do {there['id']} is for the same: {ai_access.untrusted(there['title'], 'messages')}. Go on with that one, and tell them it is on their list.")

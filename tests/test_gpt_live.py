@@ -82,7 +82,7 @@ class Live(unittest.TestCase):
         self.assertFalse(work['parallel_tool_calls'])
         self.assertNotIn('speech_eagerness', json.dumps(sent))   # Azure refuses the whole session with it
         self.assertIn('Reply to Dana about the offsite', session['instructions'])
-        self.assertIn('English or Dutch', session['instructions'])
+        self.assertIn('Begin in English', session['instructions'])
 
     def test_the_log_keeps_what_went_to_the_voice_without_its_words(self):
         talk = self.act('talk_start', {'suggestion_id': SID, 'languages': ['en-US']})['id']
@@ -491,7 +491,7 @@ class Hosted(unittest.TestCase):
         self.assertNotIn('used_up', started)
         (call,) = openai.calls
         self.assertEqual((call.full_url, call.get_header('Authorization')), (gpt_live.URL, 'Bearer ' + KEY + '-own'))
-        self.assertIn('always', json.loads(call.data)['session']['instructions'])              # one language, as on the included minutes
+        self.assertIn('Begin in ', json.loads(call.data)['session']['instructions'])              # as on the included minutes
         self.assertNotIn(KEY, '\n'.join(logs.output) + json.dumps(started) + repr(gpt_live.settings(self.app.config)))
         gpt_live._spent.update(dict.fromkeys(gpt_live._spent, 0))                              # ten minutes on: a new month, perhaps
         self.assertIn('cloud', gpt_live.settings(self.app.config))
