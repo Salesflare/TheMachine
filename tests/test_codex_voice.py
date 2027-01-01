@@ -103,8 +103,9 @@ class TheProgram(Stand, unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.stand(Path(folder.name) / 'machine.sqlite3')
 
-    def test_only_with_the_flag_and_never_on_a_hosted_machine(self):
-        self.assertFalse(codex_voice.on({'database': 'x'}))
+    def test_on_by_default_and_never_on_a_hosted_machine(self):
+        self.assertTrue(codex_voice.on({'database': 'x'}))
+        self.assertFalse(codex_voice.on({'database': 'x', 'voice_codex': False}))
         self.assertTrue(codex_voice.on(self.config))
         self.assertFalse(codex_voice.on({**self.config, 'manage_url': 'https://cloud.example'}))
         with patch.object(codex_voice, 'made_for', lambda: ('freebsd', 'x86_64')):
@@ -113,10 +114,8 @@ class TheProgram(Stand, unittest.TestCase):
     def test_an_own_key_goes_first_unless_somebody_set_the_flag(self):
         with patch.object(codex_voice.gpt_live, 'ready', lambda config: True):
             self.assertTrue(codex_voice.first(self.config))
-            with patch.object(codex_voice.feature_flags, 'ON_BY_DEFAULT', frozenset({codex_voice.FLAG})):
-                self.assertFalse(codex_voice.first({'database': 'x'}))
-        with patch.object(codex_voice.feature_flags, 'ON_BY_DEFAULT', frozenset({codex_voice.FLAG})):
-            self.assertTrue(codex_voice.first({'database': 'x'}))
+            self.assertFalse(codex_voice.first({'database': 'x'}))
+        self.assertTrue(codex_voice.first({'database': 'x'}))
 
     def packed(self, name='codex-app-server-x86_64-unknown-linux-musl', body=b'the program'):
         out = io.BytesIO()

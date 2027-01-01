@@ -324,12 +324,12 @@ the watch, `up` the microphone on its way to the voice. `w_app` is the watch app
 
 ## Through Codex
 
-`voice_codex`, off by default, self-hosted Machines only: Chat's voice on the owner's own ChatGPT plan, through OpenAI's own Codex
+`voice_codex`, on by default, self-hosted Machines only: Chat's voice on the owner's own ChatGPT plan, through OpenAI's own Codex
 program. `machine/voice/codex_voice.py` runs the program, `machine/app/talk_codex.py` answers, and `dashboard/todos-chat-talk-codex.js`
 is the page's part. A to-do's own Talk, the watch and meeting practice stay on the other ways.
 
 **Which way Chat's voice goes**: the owner's own OpenAI or Azure key when one is set, else Codex, never OpenClaw. `voice_codex: true` in
-`config.json` goes before a key too, for a trial: without it everything is as it was (`codex_voice.first`).
+`config.json` goes before a key too, for a trial: without it the key goes first (`codex_voice.first`). It needs a paid ChatGPT plan: on a free one OpenAI refuses the call, and the page says so.
 
 **The program** is one version (`VERSION`), downloaded from OpenAI's release at the owner's press and checked against the size and
 SHA-256 in `FILES` before anything opens it, and the program itself is checked again before every start. It is never changed, and it hears our own name (`the_machine`). It runs while somebody talks or

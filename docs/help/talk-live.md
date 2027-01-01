@@ -99,7 +99,7 @@ On your own computer, your Machine needs one of these:
 
 ## Talk on your ChatGPT plan
 
-New, and not on every Machine yet. On your own computer, the voice in [Chat](main-chat.md#talk-with-it) can run on your paid ChatGPT plan, through OpenAI's Codex, with nothing to pay per minute.
+On your own computer, the voice in [Chat](main-chat.md#talk-with-it) can run on your paid ChatGPT plan, through OpenAI's Codex, with nothing to pay per minute.
 
 1. Tap the wave. The first time, press **Download** (about 100 MB).
 2. Press **Start talking**, or **Open ChatGPT** if Codex isn't signed in there yet.

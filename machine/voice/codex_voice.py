@@ -1,5 +1,5 @@
 """Talking on the person's own ChatGPT plan, on a self-hosted Machine (docs/talk-live.md, Through Codex): OpenAI's own Codex program, as OpenAI
-publishes it, holds the call, and The Machine answers in it. Behind `voice_codex` in config.json (off by default).
+publishes it, holds the call, and The Machine answers in it. `voice_codex` in config.json: on by default, for self-hosted Machines only.
 
 - The program is one version (VERSION), checked against the checksum OpenAI published (FILES) and never changed. It is told our own name.
 - Its sign-in is its own. Nothing here opens, copies or passes on what it keeps: it says itself whether it is signed in (`account/read`), and
