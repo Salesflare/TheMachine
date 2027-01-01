@@ -61,6 +61,7 @@ LINE_CHARS = 120    # what a to-do is about, in a list
 ANSWER_CHARS = 3000
 GIVEN_CHARS = 24_000  # of all that was sent along, as the model reads it at once
 NOTHING_SECONDS = 7  # once Ask found nothing, a further look gets the rest of this
+OFFER_SECONDS = 15   # and where it may say which source would know
 LOOK = {'name': 'look_in_file', 'description': (
     'Looks in the whole of a file they sent, of which you may see only the beginning. In a table it gives the rows that have all the words, with each number column '
     'added up and its lowest and highest: use it for any total, count, average or highest over more than a few rows, never your own sum. In a text it gives the lines with any of the words.'),
@@ -368,7 +369,7 @@ LIGHT = ('light: whether the screen may show a small joke while they wait. true 
          'they said just before it, has anything sad, worried, angry, private, medical, legal, about money trouble or otherwise serious in it, and in doubt.')
 
 
-def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(), first=None, rounds=(), last=False, tone='', about=False, here=(), mood=False, parts=None):
+def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(), first=None, rounds=(), last=False, tone='', about=False, here=(), mood=False, parts=None, offer=None):
     """One round's prompt. given: what they sent along that others wrote (a photo's words, a forwarded message). first: (keys, lines) the first reply also says, for the surface's own reading of the message."""
     tz = timeutil.local_tz()
     now, zone = timeutil.clock(tz), getattr(tz, 'key', None) or str(tz)
@@ -386,6 +387,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         '{"answer": string}: your reply to them' + (f', short, in {marks}.' if marks else ', a few short spoken sentences, no lists or links.'),
         *([ABOUT] if about else []),
         *(parts.words if parts else ()),
+        *(offer.words if offer else ()),
         *([LIGHT] if light else []),
         'Answer at once, without tools, when the message needs nothing of theirs. For their to-dos, calendar, promises, people and messages, '
         'use the tools and answer from what they return, never from memory. Ask for everything you need in one round, and answer as soon as the '
@@ -435,7 +437,7 @@ def beginning(text, room):
     return head + f'\n(Only its first {head.count(chr(10)) + 1} of {text.count(chr(10)) + 1} lines. {LOOK["name"]} looks in all of it.)'
 
 
-def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False, readers='', about=False, here=(), own=None, did=None, alone=False, sure=None, parts=None):
+def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False, readers='', about=False, here=(), own=None, did=None, alone=False, sure=None, parts=None, offer=None):
     """{'answer': text} (with the first reply's own keys), {'first': the first reply} when it says only what the message
     is (first's keys: work for a to-do, a "this" to read first), or {'message': why there is none, 'error': True}.
     files: the texts of files they sent, now or before, to look in. hand: Do it on a to-do comes back as {'work_on': its id}, for a surface that starts it itself and tells what comes of it.
@@ -444,6 +446,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
     {name: (as tools/list gives it, what runs it)}. did: gets what each tool did, {'tool', 'result', 'write'}. alone: nobody else reads this one, on a surface where others may.
     sure(name, args, the round's calls): why this change waits for the owner to say which to-do they mean (machine/app/which_todo.py), or None.
     parts: rows that go with an answer and that they can change (answer_parts.Turn): its 'part' then comes along, checked. An own tool whose result has 'said' ends the turn with those words.
+    offer: what could be connected for it (ask_connect.Turn): the answer's 'connect' then comes along, checked.
     turn(prompt) is one model turn: its text, or {'message'} when it couldn't run."""
     started, model_ms, tool_ms, called, rounds, took = time.monotonic(), 0, 0, [], [], []
     tone = character.text(readers)
@@ -451,6 +454,8 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
     tools = [*([LOOK] if files else []), *(tool for tool, _ in (own or {}).values()), *listed(app.config)]
     if parts:
         tools = [{**t, 'inputSchema': {**t['inputSchema'], 'properties': {**t['inputSchema']['properties'], 'rows': FOR_ROWS}}} if t['name'] == ASK['name'] else t for t in tools]
+    if offer:  # it offers with its answer, here; the link is for other AIs
+        tools = [t for t in tools if t['name'] != 'connect_source']
     names = {t['name'] for t in tools}
     gave, sent_back = [], False  # what the tools gave, for the rows of a part; whether one came back with what was wrong with it
     stands = []  # what the answer stands on, for when they ask that next
@@ -459,8 +464,8 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
     try:
         for n in range(ROUNDS):
             at = time.monotonic()
-            asks = prompt(app.config, surface, text, names, tools, before=before, refers=refers, given=given, first=first, rounds=rounds, last=n == ROUNDS - 1, tone=tone, about=about, here=here, mood=bool(mood), parts=parts)
-            reply = within(lambda: turn(asks), max(1, NOTHING_SECONDS - (at - started))) if nothing else turn(asks)
+            asks = prompt(app.config, surface, text, names, tools, before=before, refers=refers, given=given, first=first, rounds=rounds, last=n == ROUNDS - 1, tone=tone, about=about, here=here, mood=bool(mood), parts=parts, offer=offer)
+            reply = within(lambda: turn(asks), max(1, (OFFER_SECONDS if offer else NOTHING_SECONDS) - (at - started))) if nothing else turn(asks)
             model_ms += int((time.monotonic() - at) * 1000)
             took.append(('turn', time.monotonic() - at))
             if reply is None:
@@ -486,8 +491,13 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
                         sent_back = True
                         rounds.append(([], [f'Your "part" can\'t be shown: {wrong}. Reply again with one that can, or with an answer that says it in words.']))
                         continue
+                connect, wrong = offer.check(data['connect']) if offer and data.get('connect') else (None, None)
+                if wrong and n < ROUNDS - 1:  # "if you connect it" would be wrong too: once more, with how it is
+                    LOG.info('owner ask offer refused')
+                    rounds.append(([], [f'Your "connect" can\'t be shown: {wrong}. Go on without it.']))
+                    continue
                 outcome = 'answer'
-                return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls', 'part')}, 'answer': clean(answer), **({'part': part} if part else {}), **({'rests': stands} if stands else {}), **({'about': ids} if about and (ids := stands_for(data, rounds)) else {})}
+                return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls', 'part', 'connect')}, 'answer': clean(answer), **({'part': part} if part else {}), **({'connect': connect} if connect else {}), **({'rests': stands} if stands else {}), **({'about': ids} if about and (ids := stands_for(data, rounds)) else {})}
             wanted = [c for c in wanted if isinstance(c, dict)][:CALLS] if isinstance(wanted, list) else []
             if n == ROUNDS - 1:  # the last round answers: what it asks for still is never run
                 break

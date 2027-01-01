@@ -67,7 +67,8 @@ function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loadin
   if(l.who==='event')out.push(html`<div class="chat-event">${mcEvent(l)}${l.undone?html` <span class="learned-sep" aria-hidden="true">·</span> ${t('Undone')}`:l.undo?html` <span class="learned-sep" aria-hidden="true">·</span> <button type="button" class="mc-undo" data-mc-undo="${l.id}">${t('Undo')}</button>`:''}</div>`);
   else if(l.who==='owner')out.push(html`<div class="chat-msg you mc-said${on}" data-rx-wrap data-line="${l.id||''}">${MC_PLACES[l.via]?html`<div class="chat-from mc-via"><span><i class="via-ico via-${l.via}" aria-hidden="true"></i>${MC_PLACES[l.via]}</span></div>`:''}${l.sticker?mcSticker(l):html`<div class="bubble">${l.text?html`<div class="say" translate="no">${ownEmo(l,chatMarkdown(l.text),1)}</div>`:''}${(l.files||[]).map(f=>html`<div class="mc-files" translate="no">${f}</div>`)}</div>`}${rx(l)}</div>`);
   else{if(l.text)out.push(html`<div class="chat-msg machine mc-said${on}" data-rx-wrap data-line="${l.id||''}">${l.sticker?mcSticker(l):html`<div class="bubble" translate="no">${ownEmo(l,chatMarkdown(l.text),1)}</div>`}${rx(l)}</div>`);if(l.record)out.push(mcRecord(l.record));for(const id of l.cards||[])out.push(mcCard(id,at[id]===i))}
-  if(l.part)out.push(mcPart(l.part,at[l.part.id]===i))});
+  if(l.part)out.push(mcPart(l.part,at[l.part.id]===i));
+  if(l.connect){if(self.acHtml)out.push(acHtml(l.connect));else lazyPart('askconn').then(()=>mcPaint(),()=>{})}});
  // The answer so far, while the rest of it is made
  if(d.thinking?.words)out.push(html`<div class="chat-msg machine mc-said"><div class="bubble" translate="no">${chatMarkdown(d.thinking.words)}</div></div>`);
  // A typed yes while it asks for a spoken one: it stays in the box, and here is why

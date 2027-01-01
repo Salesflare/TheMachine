@@ -45,7 +45,7 @@ def on(config):
 
 
 class MainChatApp:
-    ACTIONS = dict.fromkeys(('main_chat_view', 'main_chat_say', 'main_chat_undo', 'main_chat_react', 'main_chat_remove', 'main_chat_clear', 'main_chat_stop', 'main_chat_part'), 'main_chat_action')
+    ACTIONS = dict.fromkeys(('main_chat_view', 'main_chat_say', 'main_chat_undo', 'main_chat_react', 'main_chat_remove', 'main_chat_clear', 'main_chat_stop', 'main_chat_part', 'main_chat_connect'), 'main_chat_action')
 
     def main_chat_action(self, name, args, owner_dashboard):
         if not owner_dashboard:
@@ -55,6 +55,7 @@ class MainChatApp:
         return {'main_chat_view': self.main_chat_view, 'main_chat_say': self.main_chat_say, 'main_chat_undo': self.main_chat_undo,
                 'main_chat_remove': self.main_chat_remove, 'main_chat_clear': self.main_chat_clear, 'main_chat_stop': self.main_chat_stop,
                 'main_chat_part': lambda args: answer_parts.tapped(self, args),
+                'main_chat_connect': lambda args: ask_connect.pressed(self, args),
                 'main_chat_react': lambda args: chat_reactions.in_app(self, args)}[name](args)
 
     # ------------------------------------------------------------------ the page
@@ -65,6 +66,7 @@ class MainChatApp:
             main_chat_voice.earlier(self)
             settle(self)
             voice = main_chat_voice.left(self)
+        ask_connect.wake(self, fresh=False)
         self.main_chat_wake()
         before, until = (args[k] if type(args.get(k)) is int else None for k in ('before', 'until'))
         with self.store.connect() as db:
@@ -81,12 +83,16 @@ class MainChatApp:
         emoji = {r['id']: slack_emoji.used(self.config, teams.get(re.sub('^(?:answer|came)-', '', r['ident'])) or lone, r['text'])
                  for r in rows if r['via'] == 'slack' and r['who'] != 'event'}
         parts = answer_parts.in_view(self, rows) if answer_parts.on(self.config) else {}
+        connects = {}
+        if ask_connect.on(self.config):
+            with self.store.connect() as db:
+                connects = ask_connect.in_view(db, rows)
         out = {'lines': [{'id': r['id'], 'ident': r['ident'], 'at': r['at'], 'who': r['who'], 'via': r['via'], 'text': r['text'],
                           **({'todo': r['suggestion_id']} if r['suggestion_id'] else {}), **({'cards': r['data']['cards']} if r['data'].get('cards') else {}),
                           **({'files': r['data']['files']} if r['data'].get('files') else {}),
                           **({'react': [chat_reactions.shown(r), r['data']['react']['at']]} if reacts and r['data'].get('react') else {}),
                           **({'record': r['data']['record']} if r['data'].get('record') else {}), **({'sticker': stickers.shown(r['data']['sticker']) or {}} if r['data'].get('sticker') else {}), **({'emoji': emoji[r['id']]} if emoji.get(r['id']) else {}),
-                          **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') or r['data'].get('back') else {}), **parts.get(r['id'], {})} for r in rows],
+                          **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') or r['data'].get('back') else {}), **parts.get(r['id'], {}), **connects.get(r['id'], {})} for r in rows],
                'older': older, **({'reactions': True} if reacts else {}), 'todos': todos, 'thinking': (self.__dict__.get('_main_chat_step') or True) if busy else voice or False, 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
         mark = hashlib.sha256(json.dumps(out, sort_keys=True).encode()).hexdigest()[:16]
         now = {'mark': mark, 'now': timeutil.now()}  # the page's own clock may be off: what it shows before it is kept here stands by this one
@@ -181,6 +187,11 @@ class MainChatApp:
             self._main_chat_on = True
         threading.Thread(target=self.main_chat_answers, name='main-chat', daemon=True).start()
 
+    def main_chat_connected(self):
+        """The worker's round: a question whose source is connected by now goes on, also with no page open."""
+        if on(self.config) and ask_connect.wake(self):
+            self.main_chat_wake()
+
     def main_chat_answers(self):
         try:
             self.main_chat_each()
@@ -193,7 +204,7 @@ class MainChatApp:
         while True:
             with LOCK:
                 with self.store.connect() as db:
-                    rows = lines.waiting(db)
+                    rows = [ask_connect.answered(r) for r in lines.waiting(db)]
                 if not rows or self.stop.is_set():
                     self._main_chat_on = False
                     return
@@ -226,11 +237,14 @@ def since(start, end):
     return (dt.datetime.fromisoformat(end) - dt.datetime.fromisoformat(start)).total_seconds()
 
 
-def finish(app, rows, words, *, sid=None, state=None, data=None, react=None):
-    """The answer to these messages, once: a line deleted meanwhile takes its answer along. react: The Machine's reaction on the last one, which may be all of it (chat_reactions.given)."""
+def finish(app, rows, words, *, sid=None, state=None, data=None, react=None, connect=None):
+    """The answer to these messages, once: a line deleted meanwhile takes its answer along. react: The Machine's reaction on the last one, which may be all of it (chat_reactions.given).
+    connect: what would help, for which the question then waits (ask_connect)."""
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         there = [r for r in rows if lines.line(db, r['id'])]
+        if there and connect:
+            state, data = 'needs', {**(data or {}), 'connect': ask_connect.offered(db, there, connect)}
         for r in there:
             lines.change(db, r['id'], state=state if r is there[-1] else None, suggestion_id=sid if r is there[-1] else None)
         if there and react:
@@ -282,6 +296,8 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     may = reacts and not nod and chat_reactions.may(app, rows, surface)
     parts = answer_parts.Turn(app, rows, surface) if answer_parts.on(app.config) and not nod else None
     under = answer_parts.told(app, before) if parts else {}
+    offer = ask_connect.Turn(app, rows) if ask_connect.on(app.config) and not nod and surface == 'chat' else None
+    here, held = [*here, *(offer.here() if offer else ())], ask_connect.done_already(rows) if offer else None
     earlier = [words for t in before if t['asked'] for words in t['asked']['data'].get('read') or ()]
     did = [] if did is None else did
 
@@ -299,7 +315,7 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     try:
         found = owner_turn.answer(app, surface, text, card=card, waits=waits, before=[told(t, seen, under) for t in before], given=read, files=earlier + read,
                                   keys=NOTE_KEY + (chat_reactions.KEYS if may else ''), lines=[NOTE_LINE, *(chat_reactions.LINES if may else ())],
-                                  about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look), UNDO['name']: (UNDO, undo), **(parts.tools() if parts else {}), **(own or {})}, did=did, nod=nod, **({'parts': parts} if parts else {}))
+                                  about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look), UNDO['name']: (UNDO, undo), **(parts.tools() if parts else {}), **(own or {})}, did=did, nod=nod, **({'parts': parts} if parts else {}), **({'offer': offer} if offer else {}), **({'sure': held} if held else {}))
     finally:
         changed = events(app, last, did)
     note = short(found.get('note'))
@@ -312,6 +328,8 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
         return {'problem': found['problem']}
     if parts and parts.changed and found.get('answer'):
         return answer_parts.changed(app, parts.changed, found['answer'], surface)
+    if held and ('work' in found or found.get('go')):
+        return {'words': i18n.t('{}. Tell me again what I should do with it.', rows[-1]['data']['went']['now'])}
     if 'work' in found or found.get('go'):
         go = {'id': found['go']} if found.get('go') else None
         if found.get('work') and (meant := about_todo.meant(text, found.get('ask', ''))):
@@ -329,7 +347,7 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     cards = shown(app, [*([on] if on else ()), *(sid for _, tool, sid in changed if tool in ('ask_for_changes', 'create_todo', 'create_draft')), *(found.get('about') or ())])
     data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'cards': cards} if cards and not part else {}), **({'part': part} if part else {})}
     react = chat_reactions.given(found, data or changed) if may else None
-    return {'words': found.get('answer') or (react['emoji'] if react else help_text()), 'sid': cards[0] if len(cards) == 1 or cards and cards[0] == on else None, 'data': data or None, **({'react': react} if react else {}),
+    return {'words': found.get('answer') or (react['emoji'] if react else help_text()), 'sid': cards[0] if len(cards) == 1 or cards and cards[0] == on else None, 'data': data or None, **({'react': react} if react else {}), **({'connect': found['connect']} if found.get('connect') else {}),
             **({'tell': found['answer'] + '\n\n' + answer_parts.as_text(app, part)} if part and surface in answer_parts.IN_TEXT else {})}
 
 
@@ -490,4 +508,4 @@ def in_todo(db, sid):
     return [(at, i18n.t('{}, as you asked in Chat', note)) for at, note in lines.changed(db, sid)]
 
 
-from machine.app import answer_parts, main_chat_voice, sticker_back, chat_reactions  # noqa: E402 - they build on what is above
+from machine.app import answer_parts, ask_connect, main_chat_voice, sticker_back, chat_reactions  # noqa: E402 - they build on what is above

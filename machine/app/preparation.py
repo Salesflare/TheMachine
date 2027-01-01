@@ -679,6 +679,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if not pressed:
             self.stop_stale_runs(runner)
             self.store.resume_connected()  # a run stopped for Slack (say) carries on once Slack is connected
+            self.main_chat_connected()  # and so does a question in Chat
             self.resume_slack_reads()  # a run stopped while its Slack reads were still coming carries on once they are in
             after_doc.ended(self.store)
             self.store.redraft_intercom_emails()  # an email drafted because Intercom couldn't reply: a reply there, now it can
