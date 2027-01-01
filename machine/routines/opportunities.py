@@ -99,12 +99,12 @@ WEEKDAYS = {w: n for n, names in enumerate(('monday maandag lundi lunes montag s
                                               'friday vrijdag vendredi viernes freitag sexta-feira', 'saturday zaterdag samedi sábado sabado samstag',
                                               'sunday zondag dimanche domingo sonntag')) for w in names.split()}
 _MONTH = '|'.join(sorted(MONTHS, key=len, reverse=True))
-DATE = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th|e|er)?\.?\s+(?:of\s+|de\s+)?({_MONTH})\b\.?|\b({_MONTH})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?\b"
+DATE = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th|e|er|º)?\.?\s+(?:of\s+|de\s+)?({_MONTH})\b\.?|\b({_MONTH})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?\b"
                   r"|\b(\d{4})-(\d{2})-(\d{2})\b|\b(\d{1,2})/(\d{1,2})(?:/\d{2,4})?\b", re.I)
 WEEKDAY = re.compile(r'\b(' + '|'.join(sorted(WEEKDAYS, key=len, reverse=True)) + r')\b', re.I)
 _WEEKDAY = '|'.join(sorted(WEEKDAYS, key=len, reverse=True))
-RANGE = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th|e|er)?\.?\s*(?:[-–]|to|until|till|through|tot|t/m|au|bis|al)\s*(?:(?:{_WEEKDAY}),?\s+)?"
-                   rf"(\d{{1,2}})(?:st|nd|rd|th|e|er)?\.?\s+(?:of\s+|de\s+)?({_MONTH})\b", re.I)  # 9 to Friday 11 December: each day
+RANGE = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th|e|er|º)?\.?\s*(?:[-–]|to|until|till|through|tot|t/m|au|bis|al)\s*(?:(?:{_WEEKDAY}),?\s+)?"
+                   rf"(\d{{1,2}})(?:st|nd|rd|th|e|er|º)?\.?\s+(?:of\s+|de\s+)?({_MONTH})\b", re.I)  # 9 to Friday 11 December: each day
 
 
 def now():
@@ -518,7 +518,7 @@ def dates_in(text):
 
 
 _ON = r"(?:by|before|on|for|until|till|in|during|around|starting|this|next)"
-TARGET_DATE = re.compile(rf"\b{_ON}\s+(?:(?:{_WEEKDAY}),?\s+)?(?:the\s+)?(?:\d{{1,2}}(?:st|nd|rd|th|e|er)?\.?\s+(?:of\s+)?(?:{_MONTH})\b|(?:{_MONTH})\.?\s+\d{{1,2}}\b)", re.I)
+TARGET_DATE = re.compile(rf"\b{_ON}\s+(?:(?:{_WEEKDAY}),?\s+)?(?:the\s+)?(?:\d{{1,2}}(?:st|nd|rd|th|e|er|º)?\.?\s+(?:of\s+)?(?:{_MONTH})\b|(?:{_MONTH})\.?\s+\d{{1,2}}\b)", re.I)
 PERIOD = re.compile(rf"\b(?:(first|1st|second|2nd|third|3rd|fourth|4th|last)\s+week\s+of|(early|mid|late|end\s+of|beginning\s+of|start\s+of)|"
                     rf"(?:in|during|for|by|before)(?:\s+the)?(?:\s+month\s+of)?)\s+({_MONTH})\b(?!\.?\s*\d)", re.I)
 
