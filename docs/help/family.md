@@ -41,7 +41,9 @@ On the Sharing pane, **Add an exception** sets **Always** for one person's quest
 
 When a to-do is about family plans with someone not in your Family yet, like "Who picks up the kids on Wednesday?", it can suggest inviting them.
 
-- **Invite** opens the invite form with their address filled in, and shows the email they'd get. Nothing is sent without you.
+- **Invite** shows their address and the email they'd get. Nothing goes out before you press **Send invite**. No Family Fleet yet? You give it a name first.
+- On a hosted Machine this all happens in the app. On your own computer, it opens your account in a new tab.
+- The same invite is on a person's page in the [Graph](graph.md): **Invite to your Family**.
 - **Not now** hides it for 90 days.
 - Only for people who are family, by your Graph or your own words. Never for Work contacts, people already in your Family, or someone with an open invite. At most once per person.
 - Turn it off in Settings, General, under Fleet: **Suggest inviting family**.

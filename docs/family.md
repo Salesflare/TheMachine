@@ -115,8 +115,9 @@ answer anyway.
 
 Inviting someone used to be up to you. Now, when a to-do is about family plans with one person who isn't in your
 Family yet ("Who picks up the kids on Wednesday?", a back-and-forth about the weekend), it can say: "Invite Sasha?
-Your Machines can sort this out without you asking each other." **Invite** opens the invite form on your account page,
-prefilled with their address, where you see the email before it goes; **Not now** hides it for 90 days.
+Your Machines can sort this out without you asking each other." **Invite** opens a window in the app on a hosted Machine
+(`dashboard/family-invite-window.js`, over the control plane's `/_machine/fleet`), and the invite form on your account page
+on a self-hosted one. Both have their address filled in and show the email before it goes, and start the Family first when there is none; **Not now** hides it for 90 days.
 
 - The review judges the moment by meaning and passes `family_with` (their Graph node) only when that person is family
   as their Graph role or your own words say. Never guessed from a name or the topic.
