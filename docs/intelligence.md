@@ -2492,7 +2492,7 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   piece of a long one. The prompt and the check have an added part (`AI_CHATS`, `OWN_CHECK`): only what the owner plainly states as
   true about themselves, their people or their work; never a question, a text to write or translate, an example, a role or someone
   else's matter. A note the check gave no answer for is not kept, and none becomes a rule. `--estimate` counts what is new and its price
-  without sending anything; it stops at the list price given with `--most`, $1 at most. Each chat keeps how far it was read, so
+  without sending anything; it stops at the list price given with `--most`, $5 at most. Each chat keeps how far it was read, so
   asking again reads only what is new. These notes are the owner's only (`facts.only_you`): not in a team's learnings, on a page or line
   for teammates, in GBrain or for a connected AI, and neither is one they are later joined into. One that says what is known
   already is dropped, so the known one keeps its own ground. Its own state, counts and `--undo`. A chat that is deleted (**Delete what was
