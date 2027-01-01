@@ -14,9 +14,16 @@ const reset=()=>{n=0;calls=[];refuse='';was=[];lines=[];
  lines.push(line({who:'owner',text:'When can I meet Robin?'}),line({who:'machine',text:'These fit.'}));
  lines[3].part={id:4,kind:'slots',name:'Meeting times',about:'Free in your calendar, your time',picks:true,rows:DAYS.map((name,i)=>({n:i+1,name:name+', 10:00 to 10:30',day:name,time:'10:00 to 10:30',line:''})),say:''};
  lines.push(line({who:'owner',text:'What first?'}),line({who:'machine',text:'In this order.'}));
- lines[5].part={id:6,kind:'todos',name:'Today',rows:Array.from({length:7},(_,i)=>({n:i+1,name:'To-do '+(i+1),line:'',todo:'d'.repeat(15)+i,...(i===1?{state:'Done'}:{})})),say:''}};
+ lines[5].part={id:6,kind:'todos',name:'Today',rows:Array.from({length:7},(_,i)=>({n:i+1,name:'To-do '+(i+1),line:'',todo:'d'.repeat(15)+i,...(i===1?{state:'Done'}:{})})),say:''}
+ lines.push(line({who:'machine',text:'$570 in December.'}),line({who:'machine',text:'Robin said so.'}),line({who:'machine',text:'Notice is longer.'}));
+ lines[6].part=chart(1,12);
+ lines[7].part={id:8,kind:'messages',name:'Messages',rows:[{n:1,name:'Robin Vale',line:'Dec 29 · Gmail',event:77,quote:['Mornings are best, and ','not on Wednesdays',' this month.']}],say:''};
+ lines[8].part={id:9,kind:'differences',name:'Lease',about:'Since Dec 3',rows:[{n:1,name:'',line:'',marks:[['','Notice is '],['-','30'],['+','90'],['',' days.']]},{n:2,name:'',line:'',marks:[['+','No pets.']]}],say:''}};
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const chart=(a,b)=>({id:7,kind:'chart',name:'Hosting costs',years:true,last:12,span:a,spans:[[10,'Last 3 months'],[7,'Last 6 months'],[1,'12 months']],rows:MONTHS.map((name,i)=>({n:i+1,name:name+' 2026',short:name,...(i+1===a?{year:2026}:{}),...(i>9?{said:true}:{}),cells:['$'+(300+i*i*2)],value:300+i*i*2,event:60+i})).slice(a-1,b),say:''});
 reset();
 const change=a=>{const p=lines.find(l=>l.id===a.id).part;
+ if(a.do==='period'){lines[6].part={...chart(...a.rows),undo:'Oct to Dec'};return}
  if(a.do==='undo'){Object.assign(p,was.pop());if(was.length)p.undo='Removed';else delete p.undo;delete p.undoes;return}
  was.push({rows:p.rows,pick:p.pick});
  if(a.do==='remove')p.rows=p.rows.filter(r=>!a.rows.includes(r.n));
@@ -51,6 +58,18 @@ try{for(const [width,motion] of [[1440,'no-preference'],[390,'no-preference'],[3
  // To-dos: the first five, then all; one that was done since says so and has no button
  assert.deepEqual(await nrs(6),[1,2,3,4,5]);await press(box(6).locator('[data-rw-all]'));assert.equal((await nrs(6)).length,7);
  assert.match(await box(6).locator('[data-n="2"]').textContent(),/Done/);assert.equal(await box(6).locator('[data-rw-do=pick]').count(),0);
+ // A chart: every amount is there for a screen reader, its period changes in place, and nothing is added under it
+ const bars=()=>box(7).getByRole('listitem').count(),span=box(7).getByRole('combobox',{name:'Period'});assert.equal(await bars(),12);
+ assert.equal(await box(7).getByRole('button',{name:'Dec 2026: $542'}).count(),1);assert.equal(await span.evaluate(s=>s.selectedOptions[0].textContent),'12 months');
+ assert.ok(await box(7).evaluate(el=>{const h=[...el.querySelectorAll('.rw-plot i')].map(i=>i.getBoundingClientRect().height);return Math.abs(h[0]/h[11]-300/542)<.02}),'the bars start at zero');
+ assert.ok(await box(7).evaluate(el=>{const b=[...el.querySelectorAll('.says b')].map(x=>x.getBoundingClientRect()),c=el.getBoundingClientRect();return b.length>0&&b.every((x,i)=>x.right<=c.right&&(!i||x.left>=b[i-1].right))}),'the amounts are apart');
+ assert.deepEqual(await box(7).locator('.rw-year').allTextContents().then(x=>x.filter(Boolean)),['2026']);assert.ok(await box(7).locator('.says').count()>=2,'both amounts the answer names');
+ const tall=await box(7).evaluate(el=>el.offsetHeight);await span.selectOption({label:'Last 3 months'});await page.waitForFunction(()=>document.querySelectorAll('.rw[data-rw="7"] .rw-chart>div').length===3);
+ assert.deepEqual(calls.at(-1),{id:7,do:'period',rows:[10,12]});assert.equal(await box(7).evaluate(el=>el.offsetHeight),tall,'nothing jumps');assert.equal(await box(7).getByRole('button',{name:'Undo'}).count(),0);
+ assert.equal(await span.evaluate(s=>s.selectedOptions[0].textContent),'Last 3 months');
+ // A message with its words marked, and a change with what went and what came
+ assert.equal(await box(8).locator('mark').textContent(),'not on Wednesdays');assert.equal(await box(8).locator('.rw-title').count(),0);assert.equal(await box(8).getByRole('button',{name:'Robin Vale'}).count(),1);
+ assert.equal(await box(9).locator('[data-n="1"] .rw-marks').textContent(),'Notice is Removed: 30Added: 90 days.');assert.equal(await box(9).locator('[data-rw-edit]').count(),0);
  // Remove by tap: the other rows keep their numbers and the element stays the same one
  await box(4).evaluate(el=>{el.same=1});await press(box(4).locator('[data-rw-edit]'));
  if(phone)assert.deepEqual(await box(4).locator('button').evaluateAll(b=>b.map(x=>x.getBoundingClientRect()).filter(r=>r.height<44||r.width<44).length),0,'a thumb fits');

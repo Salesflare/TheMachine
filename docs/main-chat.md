@@ -104,14 +104,17 @@ It is kept on the line it stands under (`part` in its data), so it is sealed, ex
 
 - **What it holds.** Meeting times (`slots`), to-dos (`todos`) or a small table (`table`, up to five columns). A row is a reference: a start and end, a to-do, or the message or purchase it comes from. Names, states and
   whether a time is still free are read each time it shows, so a to-do that was done since says so. Only a table's cells are kept as written, and each number in them must be in what the turn's own tools gave for that row.
+- **What is looked at** (`machine/app/answer_shown.py`). A `chart` has 3 to 24 amounts in one unit, checked as a table's numbers, and a period they can change, also back to what was taken off. Dates come as YYYY-MM or a day, so code puts them in order, names them in the owner's language, says the year and offers the periods. Where not every amount fits, those the answer names show. `messages` show who wrote it and when,
+  with the words that count marked: the model quotes them, and code finds them in the message, now and each time it shows. `differences` show what changed in a document, note or message since an earlier reading, or between two of them.
+  Code compares them (`what_changed`), and the model gets only the lines as they are now. What a text said before shows in the owner's own app alone: not in Telegram or Slack, and to no model.
 - **Who writes it.** The model that answers adds `part` to its reply, and plain code checks it (`check`). A wrong one goes back once with the reason; wrong again, the answer goes without it. A question one sentence answers gets none.
 - **Free times.** `free_times` is plain code over the calendar The Machine already has: working days, 9:00 to 18:00 unless the owner says otherwise. Other people's calendars are not looked at, and the answer doesn't say they are free.
-- **Changes.** `change_rows` in a turn, or `main_chat_part` from a tap: remove, keep, order, pick or undo, always on the row numbers on the screen. Numbers stay with their row. The last twenty changes can be undone in turn. A tap
+- **Changes.** `change_rows` in a turn, or `main_chat_part` from a tap: remove, keep, order, pick, period or undo, always on the row numbers on the screen. Numbers stay with their row. The last twenty changes can be undone in turn. A tap
   on rows that changed meanwhile is refused.
 - **A pick** starts a to-do, prepared for their OK. It never books, sends, orders or pays. A time becomes a calendar step where the calendar can be written to, with a guest only when it is certain who is meant and which address is theirs.
   Without one it asks whether to write them. A yes to that makes a to-do with the draft, and never counts as the OK for the calendar (`chat.unseen_draft`).
   Undo closes that to-do, unless something happened to it since.
-- **Where.** The dashboard draws it from a part of its own, loaded the first time one shows (`dashboard/main-chat-rows.js`): whole where it came up last, earlier only its name. Telegram, Slack and the watch get the rows as text. The
+- **Where.** The dashboard draws it from a part of its own, loaded the first time one shows (`dashboard/main-chat-rows.js`, `dashboard/main-chat-shown.js`): whole where it came up last, earlier only its name. Telegram, Slack and the watch get the rows as text. The
   voice says at most the first three, and both voices can show and change them.
 
 ## Talking in it

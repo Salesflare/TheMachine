@@ -338,7 +338,7 @@ class Parts(test_main_chat.MainChat):
         talk = mock.patch.object(type(self.app), 'talk', mock.Mock(open={'t1': found}, get=lambda talk_id: found, gone=lambda _: False))
         talk.start()
         self.addCleanup(talk.stop)
-        self.assertEqual({t['name'] for t in ap.live_tools()}, {'show_rows', 'free_times', 'change_rows'})
+        self.assertEqual({t['name'] for t in ap.live_tools()}, {'show_rows', 'free_times', 'change_rows', 'what_changed'})
         with self.store.connect() as db:
             lines.add(db, 'said-0', 'owner', 'When can I meet?')
         shown = ap.in_talk(self.app, 'show_rows', SLOTS, 't1')

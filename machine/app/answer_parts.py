@@ -1,5 +1,6 @@
 """Answers they can change (docs/main-chat.md, flag `answer_parts`): rows under an answer in Chat, of a few fixed kinds (KINDS). Meeting times, to-dos
-or a table, which they make shorter, put in another order or pick from, by voice, by typing or with a tap.
+or a table, which they make shorter, put in another order or pick from, by voice, by typing or with a tap. A chart, messages with the words that count
+marked, and what changed in a text are in answer_shown.py.
 
 A part is a small record on the line of the answer (`part` in main_chat.data), so it is sealed, exported and deleted with that line:
 {kind, title, rows: [{n, ref, cells}], show: [n, ...], pick, made, was: [...], ...}. A row is a reference: a time in the calendar, a to-do, or what a table
@@ -20,7 +21,7 @@ import i18n
 import next_actions
 import timeutil
 from machine import ai_access, feature_flags, locale_prefs, owner_name, owner_tools, todo_states
-from machine.app import owner_turn
+from machine.app import answer_shown, owner_turn
 from machine.config import LOG
 from machine.fleet import friends, meet
 from machine.meetings import calendar_busy
@@ -32,7 +33,8 @@ from machine.talk_question import long_day_text
 from machine.text import clamp
 
 FLAG = 'answer_parts'
-KINDS = ('slots', 'todos', 'table')
+KINDS = ('slots', 'todos', 'table', 'chart', 'messages', 'differences')
+ALONE = ('messages', 'differences')  # where one row is worth showing
 ROWS = 50            # of one part
 COLS = 5             # of a table, its name's column included
 CELL = 120
@@ -58,15 +60,18 @@ WORDS = (
     '{"kind": "todos", "title", "rows": [{"id"}]}: the most important first, also for what to do first.',
     '{"kind": "table", "title", "cols": [string], "rows": [{"from": id of the message, purchase or to-do, "cells": [string]}], "pick": true to choose one}: two to five columns, the name first; numbers as the results have '
     'them, "" for what they don\'t say. Messages for it: ask with rows, never search_messages.',
+    '{"kind": "chart", "title", "rows": [{"from", "cells": [YYYY-MM, a date or a name, amount]}]}: 3 to 24 amounts in one unit. Look up as for a table.',
+    '{"kind": "messages", "rows": [{"id", "quote": a few of its exact words}]}: why, or where it says so.',
+    '{"kind": "differences", "title", "rows": [{"id"}]}: after what_changed.',
     'A message that changes [rows ...] under an earlier answer is change_rows alone, a question.')
 LISTED = ('Then a "todos" part with the five that matter most by urgency, date and what they are about, and after your sentence a link to all_of_them. ', 'Any other long list: how many there are, and the rows.')
 FREE = {'name': 'free_times', 'description': 'When the owner is free to meet, in work hours. Not when the other can: ask knows what they said.',
         'inputSchema': {'type': 'object', 'properties': {
             'day': {'type': 'string', 'description': 'first day, YYYY-MM-DD'}, 'days': {'type': 'integer'}, 'minutes': {'type': 'integer'},
             'after': {'type': 'string', 'description': 'HH:MM'}, 'before': {'type': 'string'}}, 'required': ['day', 'days']}}
-CHANGE = {'name': 'change_rows', 'description': 'keep: only these stay. order: all, in the new order. pick: this one, for their OK. undo: the last change.',
+CHANGE = {'name': 'change_rows', 'description': 'keep: only these stay. order: all, in the new order. pick: this one, for their OK. period: first and last of a chart to show. undo: the last change.',
           'inputSchema': {'type': 'object', 'properties': {
-              'do': {'type': 'string', 'enum': ['remove', 'keep', 'order', 'pick', 'undo']},
+              'do': {'type': 'string', 'enum': ['remove', 'keep', 'order', 'pick', 'period', 'undo']},
               'rows': {'type': 'array', 'items': {'type': 'integer'}, 'description': 'the numbers in front: "the third" is 3, also when 2 is gone'},
               'list': {'type': 'integer', 'description': 'the number after "rows", if not the last'}}, 'required': ['do']}}
 ALOUD = ('Rows you give as "part" show in the chat on their screen, which they may not be looking at: say the first two or three of them in your sentence too. A change to rows is told in the words '
@@ -74,14 +79,15 @@ ALOUD = ('Rows you give as "part" show in the chat on their screen, which they m
 SHOW = {'type': 'function', 'name': 'show_rows', 'description': (
     'Shows rows in the chat on their screen, which they can change or pick from: when they have several times, to-dos or things to choose from or compare. Say the first two or three aloud too. '
     'kind slots: when they could meet, each with a start that free_times gave. todos: to-dos by id, the most important first. table: to compare things; cols are the column names, the first one the '
-    'row\'s name, each row has its cells and in from the id of what it rests on, and numbers are exactly as your tools gave them.'),
+    'row\'s name, each row has its cells and in from the id of what it rests on, and numbers are exactly as your tools gave them. chart: 3 to 24 amounts in one unit, oldest first, each row with from and '
+    'two cells: YYYY-MM, a date or a name, and the amount. messages: id and quote, its few words that show what you say. differences: the id of what changed, after what_changed.'),
     'parameters': {'type': 'object', 'properties': {
         'kind': {'type': 'string', 'enum': list(KINDS)}, 'title': {'type': 'string'}, 'minutes': {'type': 'integer', 'description': 'Of a meeting.'},
         'with': {'type': 'string', 'description': 'Who a meeting is with.'}, 'cols': {'type': 'array', 'items': {'type': 'string'}},
         'pick': {'type': 'boolean', 'description': 'true when they will choose one row of a table.'},
-        'rows': {'type': 'array', 'items': {'type': 'object', 'properties': {'start': {'type': 'string'}, 'id': {'type': 'string'}, 'from': {'type': 'string'}, 'cells': {'type': 'array', 'items': {'type': 'string'}}}}}},
+        'rows': {'type': 'array', 'items': {'type': 'object', 'properties': {'start': {'type': 'string'}, 'id': {'type': 'string'}, 'from': {'type': 'string'}, 'quote': {'type': 'string'}, 'cells': {'type': 'array', 'items': {'type': 'string'}}}}}},
         'required': ['kind', 'rows'], 'additionalProperties': False}}
-LIVE = (SHOW['name'], FREE['name'], CHANGE['name'])
+LIVE = (SHOW['name'], FREE['name'], CHANGE['name'], answer_shown.WHAT_CHANGED['name'])
 LIVE_KEPT = 8        # results of a call's tools that a table may rest on
 
 
@@ -99,7 +105,8 @@ class Turn:
         self.app, self.rows, self.surface, self.changed = app, rows, surface, None
 
     def tools(self):
-        return {FREE['name']: (FREE, lambda args: free(self.app, args)), CHANGE['name']: (CHANGE, self.change)}
+        return {FREE['name']: (FREE, lambda args: free(self.app, args)), CHANGE['name']: (CHANGE, self.change),
+                answer_shown.WHAT_CHANGED['name']: (answer_shown.WHAT_CHANGED, lambda args: answer_shown.what_changed(self.app, args))}
 
     def change(self, args):
         """change_rows. 'said' ends the turn: the sentence is the answer, and no model is asked for another (owner_tools.ask)."""
@@ -163,12 +170,12 @@ def ids_in(results):
 
 def check(app, value, results, said=''):
     if not isinstance(value, dict) or value.get('kind') not in KINDS:
-        return None, 'kind is slots, todos or table'
+        return None, 'kind is one of ' + ', '.join(KINDS)
     rows = [r for r in value.get('rows') or () if isinstance(r, dict)][:ROWS] if isinstance(value.get('rows'), list) else []
-    if len(rows) < 2:
+    if len(rows) < (1 if value['kind'] in ALONE else 2):
         return None, 'one row or none needs no part: say it in the answer'
     part = {'kind': value['kind'], 'title': clamp(ai_access.unmarked(str(value.get('title') or '')).strip(), TITLE)}
-    made, why = {'slots': _slots, 'todos': _todos, 'table': _table}[value['kind']](app, value, rows, results, said)
+    made, why = {'slots': _slots, 'todos': _todos, 'table': _table, 'chart': _chart, 'messages': _messages, 'differences': _differences}[value['kind']](app, value, rows, results, said)
     if why:
         return None, why
     made = {**part, **made}
@@ -212,11 +219,29 @@ def _table(app, value, rows, results, said):
             return None, f'the row "{cells[0] if cells else ""}" needs in "from" the id of what it rests on, as a result gave it'
         if len(cells) != len(cols):
             return None, f'the row "{cells[0] if cells else ""}" has {len(cells)} cells for {len(cols)} columns'
-        for found, ways in numbers(' | '.join(cells)):
+        for found, ways in numbers(' | '.join(cells[value['kind'] == 'chart':])):  # what a bar is called may be written in their own way
             if len(re.sub(r'\D', '', found)) > 1 and not any(same(found, way, t) for way in ways for t in there):
                 return None, f'{found} is in none of the results: leave out what they do not say'
         out.append({'ref': {known[source]: int(source) if known[source] == 'event' else source}, 'cells': cells})
     return {'rows': out, 'cols': cols, **({'picks': True} if value.get('pick') is True else {})}, None
+
+
+def _chart(app, value, rows, results, said):
+    made, why = _table(app, {**value, 'cols': ['', ''], 'pick': False}, rows, results, said)
+    why = why or answer_shown.chart(made['rows'])
+    if why:
+        return None, why
+    rows, unit = answer_shown.dated(made['rows'])
+    return {'rows': rows, **({'unit': unit} if unit else {})}, None
+
+
+def _messages(app, value, rows, results, said):
+    made, why = answer_shown.messages(app, rows, ids_in(results))
+    return (None, why) if why else ({'rows': made}, None)
+
+
+def _differences(app, value, rows, results, said):
+    return answer_shown.differences(app, rows)
 
 
 # ---------------------------------------------------------------- the calendar
@@ -314,7 +339,7 @@ def free(app, args):
 
 # ---------------------------------------------------------------- the voice with its own tools (machine/gpt_live.py)
 def live_tools():
-    return [SHOW, *({'type': 'function', 'name': t['name'], 'description': t['description'], 'parameters': {**t['inputSchema'], 'additionalProperties': False}} for t in (FREE, CHANGE))]
+    return [SHOW, *({'type': 'function', 'name': t['name'], 'description': t['description'], 'parameters': {**t['inputSchema'], 'additionalProperties': False}} for t in (FREE, CHANGE, answer_shown.WHAT_CHANGED))]
 
 
 def heard(app, talk_id, name, result):
@@ -329,6 +354,8 @@ def in_talk(app, name, args, talk_id):
     """One of its tools in a call."""
     if name == FREE['name']:
         return free(app, args)
+    if name == answer_shown.WHAT_CHANGED['name']:
+        return answer_shown.what_changed(app, args)
     found = app.talk.get(talk_id)
     if name == SHOW['name']:
         part, wrong = check(app, args, found.get('gave') or ())
@@ -368,7 +395,7 @@ def row_of(part, n):
 
 def texts(app, part, own=True):
     """{n: {'name', 'line', ...}} of its rows as they are now. own: in the owner's own app, where a meeting beside a time may be named."""
-    return {'slots': _slot_texts, 'todos': _todo_texts, 'table': _table_texts}[part['kind']](app, part, own)
+    return {'slots': _slot_texts, 'todos': _todo_texts, 'table': _table_texts, 'chart': lambda *a: answer_shown.chart_names(part, _table_texts(*a)), 'messages': answer_shown.message_texts, 'differences': answer_shown.difference_texts}[part['kind']](app, part, own)
 
 
 def _slot_texts(app, part, own):
@@ -441,8 +468,10 @@ def view(app, line):
     rows = [{'n': n, **said[n]} for n in part['show']]
     was = part.get('was') or []
     who, times = part.get('with'), part['kind'] == 'slots'
-    name = part.get('title') or (i18n.t('To-dos') if not times else i18n.t('Meeting with {}', who) if who else i18n.t('Meeting times'))
-    return {'id': line['id'], 'kind': part['kind'], 'name': name, **({'about': i18n.t('Free in your calendar, your time')} if times else {}), 'rows': rows, **({'cols': part['cols']} if part.get('cols') else {}),
+    name = part.get('title') or (i18n.t('Meeting with {}', who) if who else {'slots': i18n.t('Meeting times'), 'messages': i18n.t('Messages'), 'differences': i18n.t('What changed'), 'todos': i18n.t('To-dos')}.get(part['kind'], ''))
+    about = i18n.t('Free in your calendar, your time') if times else answer_shown.of_text(app, part) if part['kind'] == 'differences' else ''
+    chart = answer_shown.chart_view(part, rows, {way for _, ways in numbers(line['text'] or '') for way in ways}) if part['kind'] == 'chart' else {}
+    return {'id': line['id'], 'kind': part['kind'], 'name': name, **({'about': about} if about else {}), 'rows': rows, **chart, **({'cols': part['cols']} if part.get('cols') else {}),
             **({'pick': part['pick']} if part.get('pick') else {}), **({'picks': True} if part.get('picks') and part['kind'] != 'todos' else {}),
             **({'undo': was[-1]['said'], **({'undoes': 'pick'} if part.get('pick') not in (None, was[-1]['pick']) else {})} if was and not was[-1].get('line') else {}), 'say': '\n'.join(row_text(part, r) for r in rows[:3])}
 
@@ -476,7 +505,7 @@ def in_view(app, rows):
 
 # ---------------------------------------------------------------- as text
 def row_text(part, row):
-    extra = ', '.join(c for c in row['cells'] if c) if part['kind'] == 'table' else row.get('line') or ''
+    extra = ', '.join(c for c in row['cells'] if c) if row.get('cells') else '“' + ''.join(row['quote']).strip() + '”' if row.get('quote') else row.get('line') or ''
     state = row.get('state')
     return f"{row['n']}. {row['name']}" + (f' · {extra}' if extra else '') + (f' ({state})' if state else '')
 
@@ -512,7 +541,7 @@ def told(app, turns):
             out[line['id']] = head + ']'
             continue
         said = texts(app, part, own=False)
-        rows = [row_text(part, {'n': n, **said[n]})[:160] + (f", to-do {said[n]['todo']}" if said[n].get('todo') else '') for n in part['show'][:TOLD_ROWS]]
+        rows = [row_text(part, {'n': n, **said[n]})[:160] + (f", to-do {said[n]['todo']}" if said[n].get('todo') else '') for n in part['show'][:answer_shown.POINTS[1] if part['kind'] == 'chart' else TOLD_ROWS]]
         off = len(part['rows']) - len(part['show'])
         out[line['id']] = head + ': ' + '; '.join(rows) + (f'; picked {part["pick"]}' if part.get('pick') else '') + (f'; {off} taken off' if off else '') + ']'
     return out
@@ -535,14 +564,16 @@ def change(app, number, do, rows=None, asked=None):
     which gets a line of its own; a tap has none, as the page says it where the rows are."""
     if do == 'undo':
         return undo(app, number, asked=asked)
-    if do not in ('remove', 'keep', 'order', 'pick'):
-        raise ValueError('do is remove, keep, order, pick or undo')
+    if do not in ('remove', 'keep', 'order', 'pick', 'period'):
+        raise ValueError('do is remove, keep, order, pick, period or undo')
     rows = list(dict.fromkeys(r for r in rows if type(r) is int)) if isinstance(rows, list) else []
     with app.store.connect() as db:
         line = lines.line(db, number)
     if not line or not line['data'].get('part'):
         raise OwnerError(i18n.t('These rows are gone'))
     part = line['data']['part']
+    if do == 'period':
+        return period(app, number, part, rows, asked)
     if unknown := [r for r in rows if r not in part['show']]:
         raise ValueError(f'No row {unknown[0]} shows there. The rows that do: {", ".join(map(str, part["show"]))}')
     if not rows or do == 'pick' and len(rows) != 1:
@@ -554,6 +585,18 @@ def change(app, number, do, rows=None, asked=None):
         return {'said': i18n.t('That is how it was already.')}
     said = names(app, part, rows) if do == 'remove' else i18n.t('Kept {} rows', len(show)) if do == 'keep' else i18n.t('New order')
     return save(app, number, said, asked, lambda p: {'show': show} if p['show'] == part['show'] else None)
+
+
+def period(app, number, part, rows, asked):
+    """A stretch of a chart, from one number to another: what was taken off in between is back."""
+    there = [r['n'] for r in part['rows']]
+    if part['kind'] != 'chart' or len(rows) != 2 or rows[0] >= rows[1] or not set(rows) <= set(there):
+        raise ValueError(f'period is for a chart: rows is the first and the last number to show, of {there[0]} to {there[-1]}')
+    show = [n for n in there if rows[0] <= n <= rows[1]]
+    if show == part['show']:
+        return {'said': i18n.t('That is how it was already.')}
+    said = texts(app, part, own=False)
+    return save(app, number, i18n.t('{} to {}', *(said[n]['name'] for n in rows)), asked, lambda p: {'show': show} if p['show'] == part['show'] else None)
 
 
 def names(app, part, rows):

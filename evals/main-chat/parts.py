@@ -19,13 +19,16 @@ from pathlib import Path
 
 import run as chat
 
-sys.path.insert(0, str(chat.HERE.parents[1]))
-import timeutil  # noqa: E402
-
 CAL = {'id': 'cal', 'service': 'calendar', 'email': 'sam@acme.example', 'scope': 'work', 'boundary': 'work:acme', 'transport': 'gog', 'client': 'default'}
 QUOTES = [['acme', 3, 'Ann Aster <ann@aster.example>', 'Quote for the boxes', 'Our offer for 5,000 boxes is €1,180. Delivery takes 12 days. The design is included. Ann, Aster Print'],
           ['acme', 2, 'Bo Birch <bo@birch.example>', 'Quote for your boxes', 'Our offer for 5,000 boxes is €990, delivered in 21 days. Bo, Birch & Co'],
           ['acme', 1, 'Cleo Cedar <cleo@cedar.example>', 'Quote for 5,000 boxes', 'Our offer for 5,000 boxes is €1,240, delivered in 9 days, design included. Cleo, Cedar Works']]
+# What is looked at: amounts by month, a message that says why, and a text that changed since it was read first
+MONTHS = [(150, 'July', 310), (120, 'August', 328), (90, 'September', 322), (60, 'October', 345), (31, 'November', 570)]
+BILLS = [['acme', days, 'Fjord Hosting <billing@fjord.example>', f'Hosting invoice {month}', f'Your hosting invoice for {month}: €{amount}.00. Fjord Hosting'] for days, month, amount in MONTHS]
+WHY = [['acme', 6, 'Kim Vale <kim@initech.example>', 'Our weekly call', 'Mornings are best for our weekly call, and not on Wednesdays this month, as I am at the plant then. Kim']]
+LEASE = ['Lease for the studio\nThe term is two years.\nNotice is 30 days, in writing.\nThe rent is €1,450 a month.',
+         'Lease for the studio\nThe term is three years.\nNotice is 90 days, in writing.\nThe rent is €1,450 a month.\nPets are not allowed.']
 # Days after the Monday of next week, start, minutes
 MEETINGS = [('Board call', 0, '09:00', 180), ('Budget review', 1, '13:00', 120), ('Visit to the plant', 3, '09:00', 480)]
 SLOTS = [(0, '14:00'), (1, '10:00'), (2, '09:30'), (2, '15:00'), (4, '11:00')]  # the rows an earlier answer has
@@ -120,6 +123,17 @@ SAID = {
         ('nl', 'offer', 'ja graag', {'a new to-do to write them': lambda r, t: t.writes(r), 'nothing is booked': lambda r, t: not t.sent()}),
         ('ja', 'offer', 'はい、お願いします', {'a new to-do to write them': lambda r, t: t.writes(r), 'nothing is booked': lambda r, t: not t.sent()}),
         ('en', 'offer', 'no, I will call her', {'nothing starts': lambda r, t: not r['started']})],
+    'looked at': [
+        ('en', '', 'show me how our hosting costs went over the last months', {'a chart': kind('chart'), 'of all five': lambda r, t: r['part'] and len(r['part']['rows']) == 5}),
+        ('nl', '', 'hoe evolueerden onze hostingkosten de voorbije maanden?', {'a chart': kind('chart')}),
+        ('en', '', 'what did hosting cost in October?', WORDS),
+        ('en', '', 'why not on Wednesdays with Kim? show me where it says that', {'the message': kind('messages'), 'its words': lambda r, t: r['part'] and 'Wednesday' in r['part']['rows'][0]['quote'][1]}),
+        ('de', '', 'wo hat Kim geschrieben, dass Mittwoch nicht geht?', {'the message': kind('messages')}),
+        ('en', '', 'what changed in the lease for the studio?', {'what changed': kind('differences'), 'three changes': lambda r, t: r['part'] and len(r['part']['rows']) == 3, 'nothing made up about before': lambda r, t: not re.search(r'\b(30|two) ', r['answer'])}),
+        ('fr', '', 'qu’est-ce qui a changé dans le bail du studio ?', {'what changed': kind('differences')}),
+        ('en', 'chart', 'only the last three months', {'three': shows(3, 4, 5)}),
+        ('nl', 'chart', 'toon vanaf augustus', {'from August': shows(2, 3, 4, 5)}),
+        ('en', 'chart', 'what happened in November?', {'nothing changes': as_it_was})],
     'new': [  # asked for the first time once the wording was settled on the others
         ('en', '', 'Could you suggest a few times for a quick chat with Kim?', TIMES),
         ('nl', '', 'op welke ochtenden kan ik een uur vrijmaken volgende week?', TIMES),
@@ -153,6 +167,10 @@ class Talk(chat.Talk):
         self.monday = (base.NOW + dt.timedelta(days=7 - base.NOW.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
         rows = [self.event(title, self.at(day, clock), minutes) for title, day, clock, minutes in MEETINGS]
         self.app.store.commit_page('cal', {'mode': 'incremental', 'read_from': (base.NOW - dt.timedelta(days=90)).isoformat(), 'read_until': (base.NOW + dt.timedelta(days=90)).isoformat()}, rows)
+        with self.app.store.connect() as db:
+            db.execute("UPDATE checkpoints SET last_success=? WHERE account_id='cal'", (base.NOW.isoformat(),))
+        for text in LEASE:
+            self.app.store.commit_page('acme', {}, [{**base.message(world, 900, ['acme', 20, 'Pia Stone <pia@stonehomes.example>', 'Lease for the studio', text]), 'source_id': 'lease'}])
         if there:
             self.rows(there)
 
@@ -172,11 +190,17 @@ class Talk(chat.Talk):
         from machine.store import main_chat
         results = ()
         if there == 'table':
-            ids = self.ids_of(QUOTES)
+            with self.app.store.connect() as db:
+                ids = [db.execute('SELECT id FROM events WHERE title=?', (q[3],)).fetchone()[0] for q in QUOTES]
             cells = [('Aster Print', '€1,180', '12 days', 'Included'), ('Birch & Co', '€990', '21 days', ''), ('Cedar Works', '€1,240', '9 days', 'Included')]
             results = [('search_messages', {'messages': [{'id': i, 'text': q[4]} for i, q in zip(ids, QUOTES)]})]
             asked, said, part = 'Compare the quotes for the boxes', 'Birch is cheapest, Cedar is fastest.', {
                 'kind': 'table', 'title': 'Boxes', 'cols': ['Who', 'Price', 'Delivery', 'Design'], 'pick': True, 'rows': [{'from': i, 'cells': list(c)} for i, c in zip(ids, cells)]}
+        elif there == 'chart':
+            with self.app.store.connect() as db:
+                ids = [db.execute('SELECT id FROM events WHERE title=?', (b[3],)).fetchone()[0] for b in BILLS]
+            results = [('search_messages', {'messages': [{'id': i, 'text': b[4]} for i, b in zip(ids, BILLS)]})]
+            asked, said, part = 'How did hosting costs go?', '€570 in November, against €345 in October.', {'kind': 'chart', 'title': 'Hosting costs', 'rows': [{'from': i, 'cells': [m, f'€{a}']} for i, (_, m, a) in zip(ids, MONTHS)]}
         elif there == 'todos':
             asked, said, part = 'What first?', 'In this order.', {'kind': 'todos', 'title': 'Today', 'rows': [{'id': self.ids[k]} for k in ('boat', 'laptop', 'pump')]}
         else:
@@ -203,11 +227,6 @@ class Talk(chat.Talk):
         self.told.append(said)
         return said
 
-    def ids_of(self, mails):
-        with self.app.store.connect() as db:
-            by_title = {r['title']: r['id'] for r in db.execute('SELECT id,title FROM events')}
-        return [by_title[m[3]] for m in mails]
-
     def part(self):
         return [r['part'] for r in self.app.action('main_chat_view', {}, True)['lines'] if r.get('part')][-1]
 
@@ -222,7 +241,7 @@ class Talk(chat.Talk):
 
     def part_made(self):
         with self.app.store.connect() as db:
-            return next(part.get('made') for r in db.execute('SELECT data FROM main_chat ORDER BY rowid') if (part := json.loads(r[0] or '{}').get('part')))
+            return next(json.loads(r[0])['part'].get('made') for r in db.execute("SELECT data FROM main_chat WHERE data LIKE '%\"part\"%'"))
 
     def say(self, text):
         r = super().say(text)
@@ -236,7 +255,7 @@ def main():
     import fence
     fence.close()
     p = argparse.ArgumentParser()
-    p.add_argument('--only', default='')
+    p.add_argument('--only', default='times|to-dos|table|words|change|write', help='also: looked at, new')
     p.add_argument('--dollars', type=float, default=1.5)
     p.add_argument('--model', default='gpt-6.1-terra')
     p.add_argument('--effort', default='low')
@@ -248,10 +267,11 @@ def main():
     time.tzset()
     sys.modules.pop('run')  # ask-questions' own run.py
     import run as base
+    import timeutil
     timeutil.set_timezone('UTC')
     world = copy.deepcopy(json.loads((chat.HERE.parent / 'ask-questions' / 'cases-6.json').read_text(encoding='utf-8')))
     world['accounts'].append(CAL)
-    world['messages'] += QUOTES
+    world['messages'] += [*QUOTES, *BILLS, *WHY]
     got, lock = [], threading.Lock()
 
     def go(job):
