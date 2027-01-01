@@ -9,7 +9,6 @@
 /* What to press stays in view under a long draft */
 .one-todo .card>.actions:not(.result-actions){position:sticky;bottom:0;z-index:2;margin-top:4px;padding:12px 0 16px;background:var(--c-surface);box-shadow:0 -8px 8px var(--c-surface)}
 .one-todo .card.is-closed{padding-bottom:16px}.one-todo .card.is-closed>.actions{position:static;padding:0}
-.one-todo [data-chat-drawer]{display:none!important}
 .one-todo .skeleton>:not(:nth-child(2)){display:none}.one-todo .sk-card{padding:16px 0;border:0;background:none}
 .one-todo #offline-bar{margin-top:12px}
 .one-line{margin:0;padding:16px 0;color:var(--c-text-2)}

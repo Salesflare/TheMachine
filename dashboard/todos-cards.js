@@ -496,7 +496,7 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal||s.exp
  const sub=hand.length>1?html`<div class="mm-sub" role="group" aria-label="${t('Hand off')}" hidden><p class="mm-head"><button type="button" class="mm-back" data-mm-back aria-label="${t('Back')}">‹</button><span>${t('Hand off')}</span></p>${hand.map(h=>Array.isArray(h)?h[0]:h)}</div>`:'';
  const repeat=closed(s)||s.repeats?'':html`<button type="button" class="ghost" data-repeat="${s.id}">${t('Repeat…')}</button>`;
  // Take care of this: hand the whole outcome over as a goal (learning-goals.js goalOpen); not on one its plan made
- const care=!careFits(s)?'':html`<button type="button" class="ghost" data-take-care="${s.id}">${t('Take care of this')}${state.care_hints===true?html`<small>${t(CARE_SAYS)}</small>`:''}</button>`;
+ const care=!careFits(s)?'':html`<button type="button" class="ghost" data-take-care="${s.id}">${t('Take care of this')}</button>`;
  // In sight: Ask for changes on a decision, a draft or a result (each right after the lead), Snooze, and Mark
  // done on a ready one without a draft (with one, at the row's end: tail)
  const draft=smart.some(a=>DRAFT_KINDS.includes(a.kind)),ready=s.status==='prepared'&&!answered&&!ask&&!mine&&!withTeammate(s);

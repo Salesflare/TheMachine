@@ -194,8 +194,8 @@ await page.locator('.rename-reset').click();
   await page.locator('#task-'+id(1)+' h3 .title-link').tap();await page.locator('.rename-box').waitFor();assert.equal(await page.locator('#chat-log').count(),0,'a tap on the title renames');
   await page.keyboard.press('Escape');await page.locator('.rename-box').waitFor({state:'detached'});
   await page.locator('#task-'+id(1)+' .card-chat-link').tap();await page.locator('#chat-log').waitFor();
-  // All to-dos as a person reaches it: open the menu, then tap (an open menu is never redrawn under the tap)
-  await page.locator('#chat-menu summary').tap();await page.locator('#chat-menu [data-chat-drawer]').tap();const link=page.locator(`#side-cards a[href="#chat=${id(2)}"]`);await link.waitFor();
+  // The drawer over a chat
+  await page.evaluate(()=>drawerOpen());const link=page.locator(`#side-cards a[href="#chat=${id(2)}"]`);await link.waitFor();
   await quiet(page);const box=await link.boundingBox();const cdp=await context.newCDPSession(page);
   const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points});
   await touch('touchStart',[{x:box.x+20,y:box.y+box.height/2}]);await page.waitForTimeout(650);await touch('touchEnd',[]);  // a long press: held on purpose

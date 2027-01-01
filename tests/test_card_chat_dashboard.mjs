@@ -430,9 +430,8 @@ try{
  const fit=await page.evaluate(()=>{const l=[...document.querySelectorAll('#chat-log>*')].at(-1).getBoundingClientRect().bottom,c=document.querySelector('.chat-compose').getBoundingClientRect();return {clear:l<=c.top,under:document.documentElement.scrollHeight-scrollY-c.bottom}});
  assert.ok(fit.clear,'the last message is not under the message box');
  assert.ok(fit.under<=1,'no space under the message box: '+fit.under);
- await page.locator('.chat-menu summary').click();
- await page.locator('.chat-menu-list [data-chat-drawer]').click();
- await page.waitForFunction(()=>document.documentElement.dataset.drawer==='open');  // All to-dos opens the app's drawer
+ await page.evaluate(()=>drawerOpen());
+ await page.waitForFunction(()=>document.documentElement.dataset.drawer==='open');  // the app's drawer, over a chat
  await page.locator('.side-cards a',{hasText:'Renew the passport'}).click();
  await page.locator('h2.chat-title',{hasText:'Renew the passport'}).waitFor();
  assert.ok(!(await page.evaluate(()=>document.documentElement.dataset.drawer)));

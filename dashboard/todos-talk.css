@@ -117,14 +117,11 @@
   .chat-menu-list{right:8px}
   .chat-title{margin:0 4px 0 0;text-overflow:ellipsis}.chat-title.fade{-webkit-mask-image:none;mask-image:none}
   .chat-log{padding:24px 0 12px}
-  .chat-layout [data-chat-drawer]{display:flex}
   .chat-msg.you{max-width:86%}
   .chat-result{padding:14px 16px 12px}
   .chat-compose{position:relative;bottom:auto;padding:14px 0 calc(max(12px,env(safe-area-inset-bottom)) + 8px)}
   body.kb-open .chat-compose{padding-bottom:10px}
   .chat-side{position:fixed;inset:0 auto 0 0;z-index:30;width:min(300px,85vw);max-height:none;padding:16px;border-top:env(safe-area-inset-top) solid var(--bg);background:var(--bg);box-shadow:var(--shadow-pop);transform:translateX(-105%);transition:transform .2s;overscroll-behavior:contain}
-  .chat-layout.drawer .chat-side{transform:none}
-  .chat-layout.drawer::before{content:'';position:fixed;inset:0;z-index:29;background:#0006}
 }
 /* An iPhone draws the page under the status bar (viewport-fit=cover): the top padding takes the inset once */
 main{padding-top:calc(28px + env(safe-area-inset-top));padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}

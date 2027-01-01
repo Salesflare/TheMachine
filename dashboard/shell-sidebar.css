@@ -260,7 +260,6 @@ body main{padding-top:0}
   .page-head.greet.hello .page-title{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}
   .hello .head-line{margin-top:var(--sp-1)}
   .page-avatar{display:none}  /* the top bar carries the mascot on a phone */
-  .chat-layout [data-chat-drawer]{display:flex}.chat-menu[data-empty]{visibility:visible}
 }
 @media(prefers-reduced-motion:reduce){*{transition-duration:0s!important;animation-duration:0s!important}}
 /* a phone: the check on the cards' right edge, as the counts; counters that don't fit beside it drop from the end, and a check that went wrong takes their place */
