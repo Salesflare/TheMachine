@@ -12,7 +12,7 @@ Pick **Chat** in the menu. It opens where you left off, on your phone and your c
 
 ## What to ask
 
-Type it, or press the microphone and say it. You can add photos and files.
+Type it, or press the microphone and say it. You can add photos and files: see [Add files](card-chat.md#add-files). A photo you send during a live talk is answered in writing, and the talk goes on.
 
 - "What should I do next?" or "Who's still waiting for me?" is answered from your to-dos, messages and calendar.
 - "Snooze it until Friday" or "mark the second one as done" happens at once, with **Undo** under it.

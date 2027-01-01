@@ -139,6 +139,7 @@
  "Give the words to look for, at most 200 characters",
  "Globex",
  "Google Meet",
+ "IMG_",
  "INSERT INTO message VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
  "If-None-Match",
  "Import {}${kept?",
