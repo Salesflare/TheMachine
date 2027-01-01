@@ -45,7 +45,7 @@ from machine.briefings import prep as meeting_prep
 from machine import action_basis, hand_back, new_post, todo_kinds
 from models import model_ready
 import next_actions
-from machine.store import after_doc, calendar_steps, decision_rows, done_checks, message_view, outcomes, send_later
+from machine.store import after_doc, calendar_steps, decision_rows, done_checks, matters, message_view, outcomes, send_later
 from machine.store.action_effects import ready_steps
 from machine.store.core import checkpoint as core_checkpoint
 from machine import own_addresses
@@ -102,6 +102,8 @@ NOT_A_PERSON = re.compile(r'(?i)^(?:no-?reply|do-?not-?reply|mailer-daemon|postm
 def doable_now(action):
     """Whether a next action can run on the owner's own word in the chat (do_now), without a Confirm: an edit to an
     existing doc, or a final step that reaches nobody (no message, no files, not a send, an invite or sharing)."""
+    if action.get('part'):
+        return False  # a line of a matter: they read it there first (matters.refuse)
     if action.get('kind') == doc_writes.KIND:
         return action.get('op') == 'edit'
     return (action.get('kind') == 'finish' and not any(action.get(k) for k in ('message', 'to_name', 'attachments'))
@@ -766,6 +768,8 @@ class CardActionsApp:
         # Telegram: only the draft the tapped message shows. The review shows the very draft its Send is for. A plugin from before
         # 2026-12-23 doesn't say which message was tapped; without card_send it puts no Send at once under a text of the app's
         check=(lambda db:refuse_unseen(db,args['suggestion_id'],args['revision'],str(args['message_id']))) if source=='telegram' and args.get('message_id') and args.get('review') is not True else None
+        if source=='dashboard' and isinstance(args.get('shown'),dict):  # the review of a to-do's line says what it showed (matters.refuse)
+            with self.store.connect() as db:matters.saw(db,args['suggestion_id'],args['revision'],args['shown'])
         result=self.store.confirm_action(args['suggestion_id'],args['revision'],args['approval_id'],source,args.get('recipients'),args.get('sender'),later=later,check=check)
         if later:return send_later.scheduled(result)
         self.wake_approved_reply(args['suggestion_id'],args['revision'],args['approval_id'])

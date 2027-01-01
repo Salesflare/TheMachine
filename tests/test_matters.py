@@ -2,12 +2,14 @@
 to-do is done once no line needs anything. Made-up people, no model, no provider."""
 import hashlib
 import json
+import re
 import unittest
+from pathlib import Path
 
 import test_preparation as p
 import next_actions
 import timeutil
-from machine import todo_kinds, todo_states
+from machine import cards, chat, todo_kinds, todo_states
 from machine.owner_error import OwnerError
 from machine.sending import calendar_writes
 from machine.store import decisions, findings, matters
@@ -44,8 +46,18 @@ class Matters(unittest.TestCase):
         with self.store.connect() as db:
             return [r['state'] for r in matters.view(db, self.sid)['parts']]
 
+    def show(self, step, **other):
+        """The owner has the review of this step open."""
+        with self.store.connect() as db:
+            matters.saw(db, self.sid, step['revision'], {**matters.words(step), **other})
+
+    def jobs(self):
+        with self.store.connect() as db:
+            return db.execute('SELECT count(*) FROM action_jobs').fetchone()[0]
+
     def send(self, step, approval):
-        """The owner presses one step; what the outbox does after it went out."""
+        """The owner reads one step and presses Send under it; what the outbox does after it went out."""
+        self.show(step)
         self.store.confirm_action(self.sid, step['revision'], approval, 'dashboard')
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -63,6 +75,60 @@ class Matters(unittest.TestCase):
         self.assertEqual((self.states(), self.row()['status']), (['sent', 'open'], 'prepared'))
         self.send(two, 'b')
         self.assertEqual((self.states(), self.row()['status']), (['sent', 'sent'], 'completed'))
+
+    def test_nothing_goes_out_that_was_not_shown_in_full_wherever_the_yes_comes_from(self):
+        hotel, nora = self.make('sure', 'sure')
+        one, two = revised(mail(hotel, 'hotel@example.com')), revised(mail(nora, 'nora@example.com'))
+        self.ready(one, two)
+        for source in ('dashboard', 'telegram', 'assistant', 'voice', 'ai_card', 'ai:claude', 'auto', 'auto_follow_up'):
+            with self.subTest(source), self.assertRaisesRegex(OwnerError, 'read it'):
+                self.store.confirm_action(self.sid, one['revision'], source + ':1', source)
+        # Another text, another person or only a part of it is not this message; neither is the other line's
+        for other in ({'body': 'The new time is'}, {'to': ['someone@example.com']}, {'subject': ''}, {'cc': ['boss@example.com']}):
+            self.show(one, **other)
+        self.show(two)
+        with self.assertRaisesRegex(OwnerError, 'read it'):
+            self.store.confirm_action(self.sid, one['revision'], 'a', 'dashboard')
+        self.assertEqual(self.jobs(), 0)
+        self.show(one)
+        self.store.confirm_action(self.sid, one['revision'], 'a', 'dashboard')
+        self.assertEqual(self.jobs(), 1)
+
+    def test_a_text_that_changed_after_it_was_read_is_read_again(self):
+        hotel, _ = self.make('sure', 'sure')
+        one, new = revised(mail(hotel, 'hotel@example.com')), revised(mail(hotel, 'hotel@example.com', 'The new time is 23:55.'))
+        self.ready(one)
+        self.show(one)
+        self.store.prepare(self.sid, 'Changed again:', next_action=new)
+        with self.assertRaisesRegex(OwnerError, 'read it'):
+            self.store.confirm_action(self.sid, new['revision'], 'a', 'dashboard')
+        with self.assertRaises(OwnerError):
+            self.store.confirm_action(self.sid, one['revision'], 'a', 'dashboard')
+        self.assertEqual(self.jobs(), 0)
+
+    def test_the_page_says_it_showed_the_same_parts_the_machine_asks_for(self):
+        script = (Path(__file__).resolve().parent.parent / 'dashboard/todos-send.js').read_text(encoding='utf-8')
+        keys = re.search(r"const sendShown=.*?\[([^\]]+)\]", script)[1]
+        self.assertEqual(tuple(k.strip("'") for k in keys.split(',')), matters.SHOWN)
+
+    def test_send_it_in_the_chat_never_picks_a_line_for_them(self):
+        hotel, _ = self.make('sure', 'sure')
+        one = revised(mail(hotel, 'hotel@example.com'))
+        self.ready(one)
+        self.show(one)
+        with self.store.connect() as db:
+            self.assertIn('its own message', chat.unseen_draft(db, self.sid, one['revision']))
+
+    def test_telegram_has_no_send_and_shows_where_to_read_it(self):
+        hotel, _ = self.make('sure', 'sure')
+        one = revised(mail(hotel, 'hotel@example.com'))
+        self.ready(one)
+        with self.store.connect() as db:
+            row = {**self.row(), 'matter': matters.view(db, self.sid)}
+        buttons = [b for block in cards.controls(row, 'https://machine.example/')['blocks'] for b in block['buttons']]
+        self.assertEqual([b['action']['value'] for b in buttons if 'send_' in str(b) or 'confirm_' in str(b)], [])
+        self.assertEqual([b['label'] for b in buttons if b['action']['type'] == 'url'], ['See what is ready'])
+        self.assertIsNone(cards.card_draft(row))
 
     def test_not_needed_puts_one_line_aside_and_its_step_can_no_longer_go(self):
         hotel, nora = self.make('sure', 'sure')

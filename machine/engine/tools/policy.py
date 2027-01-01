@@ -66,7 +66,7 @@ RULES = {
     # Only here too: the files of one new connector in a copy of the app, and the service's documentation on the web. Nothing of the owner's
     'connector': Rule(frozenset((*CONNECTOR, *WEB)), 'This run only writes a connector: code_read, code_find, code_write, code_edit, add_texts, check, web_search, web_fetch, then connector_result.', actions=()),
     # Only here too: a routine's reading without its browser, commands, files and notes memory: those know no Work or Personal, and this run stays in one
-    'finding': Rule(frozenset((SIGNALS, FINDING_RESULT, *WEB)), 'This run only looks: assistant_signals events, related, read_around or filter_messages, web_search and web_fetch, then finding_result.',
+    'finding': Rule(frozenset((SIGNALS, FINDING_RESULT)), 'This run only looks: assistant_signals events, related, read_around or filter_messages, then finding_result.',
                     actions=PAGE_READS, addresses='refuse'),
 }
 NARROWER = ('skills', 'page', 'pagemaker', 'connector', 'finding')

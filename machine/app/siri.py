@@ -192,6 +192,8 @@ class SiriApp:
         if not drafts:
             return {'status': 'none', 'say': i18n.t('This to-do has no draft ready to send.')}
         action = drafts[0]
+        if action.get('part') and assistant(args) != action_basis.SIRI:  # only Siri shows and says all of it before its question
+            return {'status': 'several', 'say': i18n.t('Open this message in The Machine to read and send it.')}
         everyone, name = self.talk_who(action)
         draft = self.talk_spoken(action, everyone)
         text = str(action.get('body') or action.get('message') or '') if action['kind'] != 'doc_write' else draft['text']  # at any length

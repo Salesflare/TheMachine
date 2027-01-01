@@ -6,7 +6,6 @@ import uuid
 
 import models
 from machine import kinds
-from machine.admin import cost
 from machine.app.promise_checks import activity_since
 from machine.routines import finding_run
 from machine.sources.calendar import company_domains
@@ -49,20 +48,22 @@ class FindingsApp:
         accounts = [a['id'] for a in self.config.get('accounts') or () if account_side(a) == area]
         override = self.background_override(finding_run.KIND)
         out['model'] = model = '/'.join(override) if override else models.openclaw_model(self.config) or ''
-        with self.store.connect() as db:
-            left = findings.left(db, self.config)
-        price, room = cost.price(self.config, model), finding_run.ROOM
-        if left * 1e6 < room[0] * price[0] + room[1] * price[1]:
-            return {**out, 'reason': 'purse'}
         job, loop = uuid.uuid4().hex, self.own_loop()
         request = {'action': 'start', 'kind': finding_run.KIND, 'background': True, 'job_id': job,
                    'message': f'{message}\n\nANSWER, in JSON Schema:\n{json.dumps(schema, ensure_ascii=False)}', **(dict(zip(('provider', 'model'), override)) if override else {})}
         if not accounts or not loop or not loop.takes(request):
             return {**out, 'reason': 'no_engine'}
+        with self.store.connect() as db:  # taken before it begins, settled when it is over; cut off in between, it stays spent
+            db.execute('BEGIN IMMEDIATE')
+            held = findings.reserve(db, self.config, *finding_run.ROOM, model)
+        if held is None:
+            return {**out, 'reason': 'purse'}
         finding_run.begin(job, area, accounts, schema)
+        end = None
         try:
             receipt = self.preparation_gateway(request)
             if receipt.get('status') != 'admitted':
+                end = {'tokens_in': 0, 'tokens_out': 0, 'model': model}  # it never began
                 return {**out, 'reason': 'waits' if receipt.get('error') in ('usage_limited', 'rate_limited') else 'model'}
             self.background_started()
             run = finding_run.of(job)
@@ -74,12 +75,13 @@ class FindingsApp:
                 self.preparation_gateway({'action': 'stop', 'kind': finding_run.KIND, 'job_id': job, 'probe': True})
                 run['over'].wait(5)
         finally:
-            answer, end = finding_run.take(job)
-        if end:
-            out.update({k: end[k] for k in ('tokens_in', 'tokens_out')}, model=end['model'] or model)
-            with self.store.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
-                findings.spend(db, self.config, out['tokens_in'], out['tokens_out'], out['model'])
+            answer, over = finding_run.take(job)
+            end = over or end
+            if end:
+                out.update({k: end[k] for k in ('tokens_in', 'tokens_out')}, model=end['model'] or model)
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    findings.spend(db, self.config, out['tokens_in'], out['tokens_out'], out['model'], held=held)
         if answer is None:
             return {**out, 'reason': 'no_answer' if end and end['status'] == 'ok' or end and end['error'] == 'review_not_finished' else 'model'}
         return {**out, 'ok': True, 'answer': answer}

@@ -896,16 +896,23 @@ it touches. The other kinds are only counted so far: `assistant changes` gives t
   whether it is worth a to-do. Its two judges are left out for one question only: two times that are stored and overlap, like a meeting
   during the flight. What is kept private, Work and Personal, doubles, Not needed and the limits count there too. At most two new ones a day, and quiet unless it starts within 48 hours.
 - **The to-do** (`machine/store/matters.py`): up to 8 lines, each with its own prepared message or calendar change and its own
-  approval. One press sends one. Not needed puts one line aside. It closes once no line needs anything.
+  approval. Not needed puts one line aside. It closes once no line needs anything.
+- **Nothing unseen goes out**: a line only says what it is about, so its button is **See message** (or **See change**). That shows who gets it
+  and the whole text, with Send under it. The one way into the outbox refuses a step whose exact text and recipient were never
+  shown in full, whoever says yes: the dashboard says what it showed and that has to match, Talk has to have read it out, the watch has to
+  have shown it to its last line, and Siri says it before its question. A text that changes has to be shown again. Telegram has no Send for these, only **See
+  what is ready**, and neither "send it" in the to-do's chat nor a connected AI sends one.
 - **Changed again**: the same to-do gets the new time. What wasn't sent is prepared again, and who already got the old time gets a
   line of their own. At most 3 looks a day and 12 for one matter.
 - **Noticed**: an airline's "new time" mail has none of the words of a booking. With `consequences` on, a program's mail that gives the
   code or flight number of a booking still ahead is read, and any mail from the address that confirmed one. What such a mail leaves out
   comes from the one booking it can only be about; when two fit, it is neither.
-- **Appointments**: a meeting somebody else moved onto another one with guests gives that one a line to ask for another time. When you moved
+- **Appointments**: a meeting somebody else moved onto another one with guests gives that one a line that names what would be asked
+  ("Swimming is at the same time. Ask Coach Bram to move it?"). When you moved
   it yourself you saw what was there, so that says nothing. A hotel for it is a line when the day changed and nothing else is there on
   those days, else a question. People who named the old day to you, other than its guests, are questions too, with Write to them and Not needed.
-  An appointment that is off asks whether it should get another date, and what happens to what was booked for it. An offered plan counts
+  An appointment that is off asks whether it should get another date, and what happens to what was booked for it: a stay or a ride counts when it
+  was booked after the appointment was planned, in its town, a stay a day around it at most. An offered plan counts
   once its chat settled on another time ([plan_later.py](../machine/app/plan_later.py)); a time that was only suggested doesn't.
   Overlaps between Work and Personal stay with the calendar clashes.
 - **Until it is answered**: when a message that went out asked something, the to-do waits for the answer instead of closing, and comes back

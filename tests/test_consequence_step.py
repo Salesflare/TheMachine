@@ -25,7 +25,7 @@ class Setup(base.Base):
         self.asked, self.answer = [], {'ok': False, 'answer': None, 'reason': 'no_engine'}
         self.app.finding_ask = self.look
         self.gate = {'ok': True, 'value': 3, 'sure': True, 'step': '', 'line': 'x', 'reason': None}
-        for target, name, new in ((steps_apart, 'finder', self.finder), (finding_gate, 'passes', lambda app, finding, **more: self.passed(finding))):
+        for target, name, new in ((steps_apart, 'finder', self.finder), (finding_gate, 'passes', lambda app, finding, words=None: self.passed(finding, words))):
             patched = mock.patch.object(target, name, new)
             patched.start()
             self.addCleanup(patched.stop)
@@ -40,10 +40,11 @@ class Setup(base.Base):
         self.asked.append((area, message))
         return self.answer
 
-    def passed(self, finding):
+    def passed(self, finding, words):
+        self.assertEqual((bool(words['title'] and words['why']), words['step'], words['line']), (True, '', ''))  # the judges get what is shown
         if self.gate['ok']:
             with self.store.connect() as db:
-                findings.looked(db, finding, True, 3, True)
+                findings.looked(db, finding, True, 3, True, text=words)
         return self.gate
 
     def turn(self, at):
@@ -86,7 +87,7 @@ class Step(Setup):
         row, lines = self.todo()
         self.assertEqual((row['title'], row['status']), ('Your flight to Lisbon now lands at 23:40', 'accepted'))
         self.assertEqual(row['body'], 'That is 4 hours later. This goes with it:')
-        self.assertEqual([(x['text'], x['ask'], x['state']) for x in lines], [('Hotel Alba: you arrive late now, at 23:40.', False, 'open')])
+        self.assertEqual([(x['text'], x['ask'], x['state']) for x in lines], [('Hotel Alba: you arrive late now, at 23:40. Ask for a late check-in?', False, 'open')])
         with self.store.connect() as db:
             self.assertIn(f"part {lines[0]['id']}", matters.brief(db, row['id']))
         self.assertEqual(self.asked[0][0], 'personal')
@@ -101,7 +102,7 @@ class Step(Setup):
                   {'row': 1, 'says': 'Hotel Alba keeps the room until March 19.'},                                     # a day nobody gave
                   {'event': 99999, 'quote': 'see you there', 'says': 'Somebody waits for you.'})
         self.turn(JUST_AFTER)
-        self.assertEqual([(x['text'], bool(x['step'])) for x in self.todo()[1]], [('Hotel Alba closes its desk at 22:00. You land at 23:40.', True), ('Ines comes for you at 20:00. You are still in the air.', True)])
+        self.assertEqual([(x['text'], bool(x['step'])) for x in self.todo()[1]], [('Hotel Alba closes its desk at 22:00. You land at 23:40. Ask for a late check-in?', True), ('Ines comes for you at 20:00. You are still in the air.', True)])
 
     def test_what_is_not_sure_is_a_question_and_never_a_step(self):
         self.moved(HOTEL)
@@ -126,7 +127,7 @@ class Step(Setup):
         self.clash()
         self.assertEqual(self.turn(JUST_AFTER), 'shown')
         row, (line,) = self.todo()
-        self.assertEqual((row['title'], row['body'], line['text']), ('Dinner with Nora no longer fits', 'Ask Nora for another evening.', 'Dinner with Nora, Mar 8, 23:00'))
+        self.assertEqual((row['title'], row['body'], line['text']), ('Dinner with Nora no longer fits', 'Ask Nora for another evening.', 'Dinner with Nora, Mar 8, 23:00. Ask Nora Lind to move it?'))
 
     def test_what_comes_close_or_was_only_said_still_goes_to_the_judges(self):
         self.gate = {'ok': False, 'reason': 'unsure'}
@@ -271,7 +272,7 @@ class Step(Setup):
         self.booked(AGAIN, self.flight('2027-03-08T19:00', '2027-03-08T21:15'))
         self.assertEqual(self.turn(AFTER_AGAIN), 'again')
         line, = self.todo()[1]
-        self.assertEqual((line['id'], line['text']), (hotel['id'], 'Hotel Alba: you arrive late now, at 21:15.'))
+        self.assertEqual((line['id'], line['text']), (hotel['id'], 'Hotel Alba: you arrive late now, at 21:15. Ask for a late check-in?'))
 
     def test_when_it_moves_back_before_anything_went_out_the_to_do_closes_without_a_look(self):
         self.moved(HOTEL)
@@ -356,14 +357,14 @@ class Step(Setup):
         self.says({'row': 1, 'says': 'Something you booked no longer fits.'}, title='Something changed')
         self.turn(JUST_AFTER)
         row, (line,) = self.todo()
-        self.assertEqual((row['title'], line['text']), ('Your flight to Lisbon now lands at 23:40', 'Hotel Alba: you arrive late now, at 23:40.'))
+        self.assertEqual((row['title'], line['text']), ('Your flight to Lisbon now lands at 23:40', 'Hotel Alba: you arrive late now, at 23:40. Ask for a late check-in?'))
 
     def test_a_question_at_the_end_of_a_sure_line_goes_and_a_lead_is_finished_in_their_language(self):
         self.moved(HOTEL)
         self.says({'row': 1, 'says': 'Hotel Alba closes its desk at 22:00. Shall I ask them?'}, lead='It moved 4 hours.')
         self.turn(JUST_AFTER)
         row, lines = self.todo()
-        self.assertEqual((row['body'], [x['text'] for x in lines]), ('It moved 4 hours. This goes with it:', ['Hotel Alba closes its desk at 22:00.']))
+        self.assertEqual((row['body'], [x['text'] for x in lines]), ('It moved 4 hours. This goes with it:', ['Hotel Alba closes its desk at 22:00. Shall I ask them?']))
 
     def test_a_gate_that_had_no_time_is_asked_again_without_a_new_look(self):
         self.moved()

@@ -721,6 +721,9 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
             action = self.talk_draft(item['sid'], item['revision'], item.get('to')) or {}
             with self.store.connect() as db:
                 said = proposals.read_out(db, item['sid'], item['revision'])
+                looked = talk_live.seen(db, item['sid'], item['revision'], talk_live.digest(action))
+            if action.get('part') and not looked and (self.talk_told(action) or self.talk_seen(talk_id, item['sid'], item['revision'], action)):
+                self.record_draft_seen(item['sid'], action, 'draft_read_aloud')  # the yes is for what was read out, or said whole in the question
             try:
                 with decision_rows.tapped({'suggestion_id': item['sid'], 'rev': said}, surface='talk'):
                     done = self.store.confirm_action(item['sid'], item['revision'], approval, 'voice', recipients=item.get('to'), hold=talk_live.UNDO_SECONDS)

@@ -37,6 +37,8 @@ def sendable(app, row):
     a = app.ai_draft_action(row.get('next_action')) if row else None
     if not a or a.get('kind') != 'email':
         return None, 'Only a ready email draft can be sent from here.'
+    if a.get('part'):
+        return None, 'Each message of this to-do is read and sent in The Machine.'
     for keys, why in ((('cc', 'bcc'), 'This draft has Cc or Bcc recipients.'),
                       (('attachments', 'files'), 'This draft has attachments.'),
                       (('to_options',), 'Someone still needs to choose the recipient.')):

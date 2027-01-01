@@ -204,14 +204,15 @@ class ConsequencesApp:
         mine = kept['mine']
         if row['state'] == 'found':
             # Two stored times that overlap need no judge, who doesn't see them. All that code checks there stays (_proven)
-            said = self._proven(finding) if kept.get('clash') else finding_gate.passes(self, finding)
+            said = self._proven(finding) if kept.get('clash') else finding_gate.passes(self, finding, words={**mine, 'step': '', 'line': ''})
             if not said['ok']:
                 if said['reason'] not in ('purse', 'waits', 'model', 'moved'):
                     self._see(change, left=None)
                 return 'gate ' + said['reason']
-            with self.store.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
-                findings.looked(db, finding, True, said['value'], True, text={**mine, 'step': ''})  # the to-do says what changed, its lines what to do
+            if kept.get('clash'):
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    findings.looked(db, finding, True, said['value'], True, text={**mine, 'step': ''})  # the to-do says what changed, its lines what to do
         begins = utc((change['now'] or change['was'])['start'])
         sid = findings.show(self, finding, f'change:{finding}:{mark(change)}', quiet=not begins or begins - timeutil.clock() > SOON, ahead=ahead)
         if not sid:

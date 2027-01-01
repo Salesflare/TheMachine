@@ -106,7 +106,7 @@ def load(store, config, base, many=False):
     fourth, fifth = (f'{day(n):%b} {day(n).day}' for n in (4, 5))
     make('evening', 'home-gmail', 'personal', f'Parents evening is now on {fifth}, 19:00', f'It was on {fourth}, 19:00. This goes with it:',
          mail('change:evening', 35, 'home-gmail', 'Parents evening: new date', 'Oak School <office@oakschool.example>', f'The parents evening moves to {said(5)}, at 19:00.'),
-         [('Swimming with Coach Bram is at the same time.', write('home-gmail', 'bram@swim.example', 'Bram', f'Swimming on {said(5)}', f'Hi Bram,\n\nWe have the parents evening on {said(5)} at 19:00. Can Mila swim with the Friday group this once?\n\nAlex')),
+         [('Swimming is at the same time. Ask Coach Bram to move it?', write('home-gmail', 'bram@swim.example', 'Bram', f'Swimming on {said(5)}', f'Hi Bram,\n\nWe have the parents evening on {said(5)} at 19:00. Can Mila swim with the Friday group this once?\n\nAlex')),
           ({'text': f'Can Nina babysit on {fifth} instead of {fourth}?', 'picks': consequence_look._picks('hear')}, None)])
     new, old, demo = (f'{d:%B} {d.day}' for d in (day(27), day(20), day(21)))
     make('release', 'work-gmail', 'work', f'The export release is now on {new}', f'That is a week later. You told these people {old}:',

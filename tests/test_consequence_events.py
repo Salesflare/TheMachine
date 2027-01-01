@@ -11,8 +11,8 @@ from pinned import pinned
 SAM = {'email': 'sam@home.example', 'self': True, 'responseStatus': 'accepted'}
 MILA = {'email': 'mila@north.example', 'displayName': 'Mila Novak', 'responseStatus': 'accepted'}
 PRIYA = {'email': 'priya@lumen.example', 'displayName': 'Priya Raman', 'responseStatus': 'accepted'}
-FAIR = {'location': 'Fairgrounds, Lisbon', 'title': 'Trade fair', 'attendees': [SAM, PRIYA], 'organizer': {'email': 'priya@lumen.example'}}
-BEFORE, NEW, AFTER = '2027-02-01T09:00:00+00:00', '2027-02-20T09:00:00+00:00', '2027-02-20T09:10:00+00:00'
+FAIR = {'created': '2027-02-01T08:00:00.000Z', 'location': 'Fairgrounds, Lisbon', 'title': 'Trade fair', 'attendees': [SAM, PRIYA], 'organizer': {'email': 'priya@lumen.example'}}
+BEFORE, LATER, NEW, AFTER = '2027-02-01T09:00:00+00:00', '2027-02-03T09:00:00+00:00', '2027-02-20T09:00:00+00:00', '2027-02-20T09:10:00+00:00'
 
 
 class Appointments(base.Setup):
@@ -34,7 +34,7 @@ class Appointments(base.Setup):
         self.assertEqual(self.turn(AFTER), 'shown')
         row, (line,) = self.todo()
         self.assertEqual((row['title'], row['body']), ('Board meeting with Priya is now on Mar 4, 14:00', 'It was on Mar 3, 10:00. This goes with it:'))
-        self.assertEqual((line['text'], line['ask'], line['state']), ('Pricing call with Mila is at the same time.', False, 'open'))
+        self.assertEqual((line['text'], line['ask'], line['state']), ('Pricing call with Mila is at the same time. Ask Mila Novak to move it?', False, 'open'))
 
     def test_who_moved_it_themselves_saw_what_was_there(self):
         self.at('call', 4, 14, title='Pricing call', attendees=[SAM, MILA])
@@ -59,15 +59,32 @@ class Appointments(base.Setup):
 
     def test_a_canceled_appointment_gives_choices_and_drafts_nothing(self):
         self.event(BEFORE, 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', **FAIR)
-        self.booked(BEFORE, base.base.HOTEL)
+        self.booked(LATER, base.base.HOTEL)
         self.event(NEW, 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', status='cancelled', **FAIR)
         self.assertEqual(self.turn(AFTER), 'shown')
+        with self.store.connect() as db:
+            self.assertIn('booked the stay for it', json.loads(db.execute('SELECT text FROM findings').fetchone()[0])['known'])
         row, lines = self.todo()
         self.assertEqual(row['title'], 'Trade fair with Priya was canceled')
         self.assertEqual([(x['text'], x['ask'], [p['label'] for p in x['picks']]) for x in lines], [
             ('Should Trade fair with Priya get another date?', True, ['Ask for another date', 'Let it go']),
             ('Hotel Alba, Mar 8. What should happen to it?', True, ['Keep it', 'Change the dates', 'Cancel it'])])
         self.assertEqual(row['status'], 'pending')  # nothing is prepared before they choose
+
+    def test_a_stay_is_for_a_canceled_event_only_when_booked_after_it_in_its_town_and_a_day_around_it(self):
+        self.event(BEFORE, 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', **FAIR)
+        stay = lambda said, name, start, end, where='Lisbon': self.booked(said, {'type': 'hotel', 'name': name, 'where': where, 'start': start, 'end': end})  # noqa: E731
+        stay(LATER, 'The night before', '2027-03-07', '2027-03-08')
+        stay(LATER, 'The night after', '2027-03-10', '2027-03-11')
+        stay('2027-01-20T09:00:00+00:00', 'Booked before', '2027-03-08', '2027-03-09')
+        stay(LATER, 'Another town', '2027-03-08', '2027-03-10', 'Porto')
+        stay(LATER, 'Two days later', '2027-03-11', '2027-03-12')
+        # A newer mail of a stay that was there first doesn't make it later
+        stay(LATER, 'Booked before', '2027-03-08', '2027-03-09')
+        self.event(NEW, 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', status='cancelled', **FAIR)
+        with pinned(AFTER):
+            rows = self.app.consequences_next()['rows']
+        self.assertEqual(({r['name'] for r in rows}, {r['sure'] for r in rows}), ({'The night before', 'The night after'}, {False}))
 
     def test_a_hotel_for_something_that_moved_is_sure_only_when_it_is_for_nothing_else(self):
         self.event(BEFORE, 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', **FAIR)
@@ -123,7 +140,7 @@ class Appointments(base.Setup):
         self.ready(self.todo()[0]['id'])
         self.at('board', 5, 9, '2027-02-22T09:00:00+00:00', title='Board meeting', attendees=[SAM, PRIYA])
         self.assertEqual(self.turn('2027-02-22T09:10:00+00:00'), 'again')
-        self.assertEqual([x['text'] for x in self.todo()[1]], ['Swimming is at the same time.'])
+        self.assertEqual([x['text'] for x in self.todo()[1]], ['Swimming is at the same time. Ask them to move it?'])
         self.ready(self.todo()[0]['id'])
         self.assertIsNone(self.turn('2027-02-22T09:10:00+00:00'))
 

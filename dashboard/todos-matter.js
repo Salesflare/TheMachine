@@ -1,9 +1,10 @@
 // A lazy part (dashboard_parts.LAZY 'matter', drawn through matterBox in todos-cards.js): a to-do with everything one change touches
-// (machine/store/matters.py). A line per thing with its own step: Send, Save or Open opens exactly that one in the send dialog, Not
+// (machine/store/matters.py). A line per thing with its own step: See message opens exactly that one, whole, with its Send under it; Not
 // needed puts only that line aside (Undo beside it). What isn't sure is a question to the owner. One main button: the first line left.
-const MT_SENDS={create:'Add',update:'Save',delete:'Delete'},MT_DID={create:'Added',update:'Saved',delete:'Deleted'};
-const mtLabel=a=>a.kind==='calendar'?MT_SENDS[a.op]:[...PERSON_SENDS,'email_demo'].includes(a.kind)?'Send':a.label;
-function mtStep(s,a,lead){const cls=lead?'primary':'',name=html` aria-label="${a.label||t(mtLabel(a))}"`;
+const MT_DID={create:'Added',update:'Saved',delete:'Deleted'};
+// What the button opens, never what it would do: nothing goes out before it was read there (matters.refuse holds the same)
+const mtLabel=a=>a.kind==='calendar'?'See change':[...PERSON_SENDS,'email_demo'].includes(a.kind)||a.message?'See message':'See details';
+function mtStep(s,a,lead){const cls=lead?'primary':'',name=html` aria-label="${t(mtLabel(a))}${a.to_name?`, ${a.to_name}`:a.title?`, ${a.title}`:''}"`;
  return a.kind==='open'?html`<a class="mt-go" href="${safeURL(a.url)}" target="_blank" rel="noreferrer">${a.label} ↗</a>`
   :html`<button type="button" class="${cls} mt-go" data-id="${s.id}" data-smart="${a.revision}"${name}>${t(mtLabel(a))}</button>`}
 function mtLine(s,p,a,lead){const st=a?.state||{},busy=['queued','sending'].includes(st.status),went=p.state==='sent'||st.status==='sent',say=(to,label)=>html`<button type="button" class="link mt-say" data-mt="${s.id}" data-mt-line="${p.id}" data-mt-to="${to}">${t(label)}</button>`,

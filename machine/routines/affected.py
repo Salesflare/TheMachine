@@ -32,6 +32,7 @@ from machine.store import graph_identifiers, said_days
 MOST = 40
 TOLD_MOST = 8        # conversations
 TOLD_DAYS = 120      # a message older than this names another year's day, or was said long before
+BESIDE = dt.timedelta(days=1)  # a stay this close to a canceled event can be for it
 DAY_MOST = 200       # messages that name one day, the newest
 LATE = 21            # a hotel's desk may be closed from here on
 CONNECT = dt.timedelta(minutes=45)
@@ -75,7 +76,7 @@ class Affected:
 
     def __init__(self, db, config, zone):
         self.db, self.zone, self.areas, self.own = db, zone, areas_of(config), owners(config)
-        self._trips = None
+        self._trips = self._said = None
 
     def trips(self):
         """(every booking there is, each with its journey, tickets among them, [the journeys])."""
@@ -83,6 +84,17 @@ class Affected:
             found = trip_notes.bookings_now(self.db)[0]
             self._trips = found, event_notes.tickets(self.db)[0]
         return self._trips
+
+    def booked(self, b):
+        """When the first mail of this booking came."""
+        if self._said is None:
+            self._said = {}
+            for r in self.db.execute('SELECT occurred_at,rows FROM trip_bookings ORDER BY occurred_at'):
+                for x in json.loads(r['rows'] or '[]'):
+                    if x.get('type') in trip_notes.TRAVEL and _at(x.get('start')):
+                        for key in trip_notes._alike(x):
+                            self._said.setdefault(key, utc(r['occurred_at']))
+        return min((self._said[key] for key in trip_notes._alike(b) if key in self._said), default=utc(b['seen']))
 
     def accounts(self, area):
         return [k for k, a in self.areas.items() if a == area]
@@ -306,7 +318,8 @@ class Affected:
                 if event_id != change['event_id'] and not (m.get('ical_uid') and m['ical_uid'] == other.get('ical_uid')) and not (start < was[1] and end > was[0]) \
                         and (title.strip().casefold(), start) != (change['title'].strip().casefold(), now[0]):
                     out.append({'what': 'event', 'why': 'same_time', 'sure': sure, 'clash': sure, 'id': event_id, 'at': start.isoformat(), 'name': title})
-        guests = {g['email'] for g in change['guests']}
+        guests, known = {g['email'] for g in change['guests']}, utc(m.get('created'))
+        planned = lambda b: bool(known and (self.booked(b) or known) > known)  # noqa: E731 - booked once it was known: then it can be for it
         if not now:  # what was only there for it: with the same people or about the same thing, that day or the one before
             for event_id, title, start, _, other in self.busy(change['area'], was[0] - dt.timedelta(days=1), was[1] + dt.timedelta(hours=12)):
                 same = {g['email'] for g in event_guests(other)}
@@ -320,9 +333,14 @@ class Affected:
             if now and b['type'] in trip_notes.RIDES and 'T' in b['start'] and start < now[1] and end > now[0] and not (start < was[1] and end > was[0]):
                 why, sure = 'same_time', True
             elif there and b['type'] in trip_notes.RIDES and was[0] - dt.timedelta(days=1) <= end <= was[0] and not (now and end <= now[0] <= end + dt.timedelta(days=1)):
+                if not now and not planned(b):
+                    continue
                 why, sure = 'for_it', bool(now)  # it took them there; without a new day it may still be wanted
-            elif there and b['type'] in trip_notes.STAYS and start.date() <= was[0].date() <= end.date() and not (now and start.date() <= now[0].date() <= end.date()):
-                why, sure = 'for_it', bool(now) and not self.busy_there(change, b, start, end)
+            elif there and b['type'] in trip_notes.STAYS and now and start.date() <= was[0].date() <= end.date() and not start.date() <= now[0].date() <= end.date():
+                why, sure = 'for_it', not self.busy_there(change, b, start, end)
+            elif there and b['type'] in trip_notes.STAYS and not now and start.date() - BESIDE <= was[0].date() <= end.date() + BESIDE and planned(b):
+                out.append({**as_row(b, 'for_it', False), 'for': True})  # booked once it was planned, in its town, a day around it at most: then ask
+                continue
             elif b['type'] == 'event' and b['start'][:10] == was[0].date().isoformat() and len(opportunities._words(b.get('name')) & opportunities._words(change['title'])) >= 2:
                 why, sure = 'for_it', bool(now)
             else:

@@ -545,8 +545,8 @@ def card_draft(row):
     actions = next_actions.visible_actions({'kind':'menu','actions':row['next_actions']}) if row.get('next_actions') is not None else next_actions.visible_actions(row.get('next_action'))
     ready = [a for a in actions if a['kind'] in next_actions.APPROVE_KINDS+next_actions.FINISH_KINDS+('email_demo','prepare')
              and not action_busy(a.get('state') or row.get('action_status') or {})]
-    if len(ready) != 1 or ready[0]['kind'] not in CARD_DRAFT_KINDS or ready[0].get('to_options') or not ready[0].get('body'):
-        return None
+    if len(ready) != 1 or ready[0]['kind'] not in CARD_DRAFT_KINDS or ready[0].get('to_options') or ready[0].get('part') or not ready[0].get('body'):
+        return None  # a line of a matter is read and sent in the dashboard
     a, escape = ready[0], lambda text: re.sub(r'([\\`*_{}\[\]()#+.!>|~-])', r'\\\1', str(text))
     if a['kind'] == 'email':
         head = ['To: ' + ', '.join(a.get('to') or [])] + [key.capitalize() + ': ' + ', '.join(a[key]) for key in ('cc', 'bcc') if a.get(key)]
@@ -886,7 +886,9 @@ def controls(row, root=''):
         events=[a for a in actions if a['kind']=='calendar' and not action_busy(a.get('state') or {})]
         together=events if len(events)>3 or len({next_actions.label(a) for a in events})<len(events) else []
         going=any(a['kind']=='calendar' and (a.get('state') or {}).get('status') in ('queued','sending') for a in actions)  # no press in the middle of several
+        if root and any(a.get('part') for a in actions):buttons.append({'label':t('See what is ready'),'action':{'type':'url','url':f"{root}#task-{row['id']}"}})  # each line is read and sent there
         for action in actions:
+            if action.get('part'):continue
             state=action.get('state') or row.get('action_status',{})
             if action in events and going:continue
             if action in together:

@@ -349,9 +349,9 @@ class Touched(Base):
         self.event('2027-01-11T09:00:00+00:00', 'parents', '2027-03-03T18:30:00+01:00', '2027-03-03T20:00:00+01:00', title='Parents evening')
         self.event('2027-02-20T09:00:00+00:00', 'parents', '2027-03-04T18:30:00+01:00', '2027-03-04T20:00:00+01:00', title='Parents evening')
         self.assertEqual(self.touched(), {('event', 'same_time', True)})
-        self.booked('2027-01-10T09:00:00+00:00', self.flight(), HOTEL)
-        self.event('2027-01-11T09:00:00+00:00', 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', location='Lisbon')
-        self.event('2027-02-22T09:00:00+00:00', 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', location='Lisbon', status='cancelled')
+        self.event('2027-01-11T09:00:00+00:00', 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', location='Lisbon', created='2027-01-11T09:00:00Z')
+        self.booked('2027-01-12T09:00:00+00:00', self.flight(), HOTEL)
+        self.event('2027-02-22T09:00:00+00:00', 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', location='Lisbon', created='2027-01-11T09:00:00Z', status='cancelled')
         self.assertEqual(self.touched(1), {('booking', 'for_it', False)})
         self.assertEqual(len(self.rows), 2)  # the flight the evening before, and the hotel
 
