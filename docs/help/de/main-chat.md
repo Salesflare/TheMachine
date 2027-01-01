@@ -5,7 +5,7 @@ summary: Ein fortlaufender Chat mit The Machine, in dem du alles fragen oder Auf
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: b9ad6f595b8a9b01
+translated: d971b70aaf322cbd
 ---
 ## Öffnen
 
@@ -13,7 +13,7 @@ Wähle im Menü **Chat** aus. Der Chat öffnet sich dort, wo du zuletzt aufgehö
 
 ## Was du fragen kannst
 
-Tippe deine Frage ein oder drücke auf das Mikrofon und sprich sie ein. Du kannst Fotos und Dateien hinzufügen.
+Tippe deine Frage ein oder tippe auf das Mikrofon und sprich. Du kannst Fotos und Dateien hinzufügen: siehe [Dateien hinzufügen](card-chat.md#add-files). Ein Foto, das du während eines Sprachchats sendest, wird schriftlich beantwortet, und der Sprachchat geht weiter.
 
 - Auf „Was soll ich als Nächstes tun?“ oder „Wer wartet noch auf mich?“ bekommst du eine Antwort auf Grundlage deiner Aufgaben, Nachrichten und deines Kalenders.
 - „Bis Freitag zurückstellen“ oder „Die zweite als Erledigt markieren“ wird sofort umgesetzt. Darunter erscheint **Rückgängig**.
@@ -25,13 +25,13 @@ The Machine erinnert sich daran, was du zuvor gesagt hast, damit du einfach weit
 
 ## Sprechen
 
-Tippe im Nachrichtenfeld auf die Welle und erlaube den Mikrofonzugriff, falls du dazu aufgefordert wirst. Wenn dort **Live** steht, sprich wie bei einem Anruf und unterbrich sie einfach, indem du dazwischenredest. Was ihr beide sagt, erscheint im Chat. Unter [Live sprechen](talk-live.md) erfährst du, was damit möglich ist.
+Tippe auf die Welle im Eingabefeld und erlaube den Zugriff aufs Mikrofon, falls du dazu aufgefordert wirst. Wenn neben dem Eingabefeld das Mikrofonsymbol und **×** angezeigt werden, sprich wie bei einem Anruf. Sprich einfach dazwischen, um sie zu unterbrechen. Was ihr beide sagt, erscheint im Chat. Unter [Live sprechen](talk-live.md) erfährst du, was alles möglich ist.
 
 - Sie knüpft an deinen bisherigen Text an, und du kannst weitertippen: Deine Machine antwortet per Sprache.
 - Die Aufgabe, an der sie gerade arbeitet, erscheint mit ihrem Entwurf im Chat. Um den Entwurf per Sprache zu senden, hör ihn dir an und sag laut Ja.
 - Auf deiner Uhr oder mit [Überall in Apps sprechen](mobile-app.md#talk-from-any-app-android) auf Android ist es derselbe Chat.
 - Was du zuvor in **Sprechen** gesagt hast, steht ganz oben.
-- Du kannst währenddessen andere Seiten öffnen: Die Leiste bleibt unten, und **Chat** bringt dich zurück. **Beenden** stoppt die Spracheingabe, nicht den Chat.
+- Du kannst währenddessen andere Seiten öffnen: Unten bleibt eine kleine Leiste eingeblendet, und über **Chat** kommst du zurück. Mit **×** beendest du das Sprechen, nicht den Chat.
 
 Auf deinem eigenen Computer kannst du zum Sprechen dein ChatGPT-Abo nutzen: siehe [Mit deinem ChatGPT-Abo sprechen](talk-live.md#talk-on-your-chatgpt-plan).
 

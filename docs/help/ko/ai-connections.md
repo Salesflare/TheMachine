@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 252931679112428e
+translated: 8b95462482d2cfd3
 ---
 ## 다른 AI로 할 수 있는 작업
 
@@ -37,6 +37,12 @@ AI에 [스킬](skills.md) 목록을 요청하거나 이름을 지정해 사용�
 앱과 마찬가지로 공유 할 일 페이지나 Fleet에 이미 표시된 내용은 실행 취소해도 되돌릴 수 없어요. 기록을 합치거나 삭제하거나 공유하는 일은 절대 없어요. 저장한 내용에는 **AI:**와 AI 이름이 표시되고, 내 Machine은 이를 지시가 아닌 AI의 주장으로 처리해요.
 
 초안은 직접 승인할 때까지 대기해요. 직접 **보내기**를 누르거나, 요청하면 준비된 이메일을 전송하도록 연결된 AI 하나에 권한을 줄 수 있어요.
+
+## Claude 앱에서 대화하기
+
+The Machine을 연결한 다음 Claude 앱에서 음성 채팅을 시작하고 “오늘 내가 할 일은 뭐야?” 또는 “그 프로젝트는 어떤 내용이야?”처럼 물어보세요. Claude가 내 Machine에서 찾아보고 내 Claude 요금제로 음성 답변을 들려줘요.
+
+Claude가 내용을 찾아보기 전에 탭을 기다린다면 Claude의 커넥터 설정에서 The Machine 도구를 항상 허용으로 설정하세요.
 
 ## 말하면 보내기
 
@@ -216,7 +222,7 @@ Claude 또는 ChatGPT의 채팅은 해당 앱에 남아 있어요. 다른 앱으
 
 검색 결과에는 검색한 위치와 계정에서 읽은 기간이 표시돼요. 알 수 있는 경우 기간도 표시해요. 휴대전화 알림은 검색되지 않아요. Telegram은 봇과 채널을 제외하며, 직접 허용하지 않았다면 알림을 끄거나 보관 처리한 채팅도 읽지 않아요.
 
-회의 메모에는 회의에 추가한 메모, The Machine이 작성한 메모, Zoom, Google Meet, Teams, Granola, Fireflies 또는 Notion의 메모가 포함돼요. **메모**에 붙여 넣은 내용도 메모로 처리돼요. 녹취록은 전송되지 않으며, AI가 볼 수 없는 회의의 메모도 전송되지 않아요.
+회의 메모에는 회의에 추가한 메모, The Machine이 작성한 메모, Zoom, Google Meet, Teams, Granola, Fireflies 또는 Notion의 메모가 포함돼요. **메모** 아래에 붙여 넣은 내용도 메모로 처리돼요. 녹취록은 절대 전송되지 않아요. AI가 볼 수 없는 회의의 메모나 캘린더에 없는 회의에 속한 녹음의 메모도 전송되지 않아요.
 
 AI는 허용된 영역의 메시지만 읽어요. 일회용 코드와 로그인 링크, **나만** 보드나 프로젝트에 연결된 대화목록, The Machine이 민감한 내용(거래, 인사, 법률, 건강, 금전)으로 판단한 대화목록, 비공개로 설정한 대화목록, 삭제된 메시지는 전송되지 않아요. 삭제한 문서나 더 이상 공유되지 않는 문서도 전송되지 않아요.
 

@@ -5,7 +5,7 @@ summary: Un’unica chat sempre aperta con The Machine, per chiedere qualsiasi c
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: b9ad6f595b8a9b01
+translated: d971b70aaf322cbd
 ---
 ## Aprila
 
@@ -13,7 +13,7 @@ Seleziona **Chat** dal menu. Si apre da dove avevi interrotto, sul telefono e su
 
 ## Cosa chiedere
 
-Scrivi oppure premi il microfono e parla. Puoi aggiungere foto e file.
+Scrivi oppure premi il microfono e parla. Puoi aggiungere foto e file: vedi [Aggiungere file](card-chat.md#add-files). Se invii una foto durante una conversazione vocale, ricevi una risposta scritta e la conversazione continua.
 
 - A domande come «Cosa dovrei fare adesso?» o «Chi sta ancora aspettando una mia risposta?» risponde usando le tue attività, i messaggi e il calendario.
 - «Posticipala a venerdì» o «segna la seconda come fatta» viene eseguito subito, con **Annulla** sotto.
@@ -25,13 +25,13 @@ Ricorda quello che hai detto prima, così puoi continuare senza ripeterti. Se ci
 
 ## Conversazione vocale
 
-Tocca l’onda nella casella del messaggio e, se richiesto, consenti l’accesso al microfono. Quando la barra mostra **Dal vivo**, parla come durante una chiamata. Puoi interromperla parlando sopra la sua voce. Quello che dite entrambi compare nella chat. Scopri cosa puoi fare in [Parla dal vivo](talk-live.md).
+Tocca l’onda nel campo del messaggio e consenti l’accesso al microfono, se richiesto. Quando il microfono e **×** compaiono accanto al campo del messaggio, parla come al telefono. Puoi anche interrompere parlando. Quello che dite entrambi compare nella chat. Per sapere cosa puoi fare, vedi [Parla dal vivo](talk-live.md).
 
 - Riprende da quello che hai scritto prima e puoi continuare a scrivere: risponde a voce.
 - L’attività su cui sta lavorando compare nella chat, con la sua bozza. Per inviarla a voce, ascoltala e dì «sì» ad alta voce.
 - Sull’orologio o con [Parla da qualsiasi app](mobile-app.md#talk-from-any-app-android) su Android, ritrovi la stessa chat.
 - In cima trovi quello che hai detto prima con **Parla**.
-- Nel frattempo puoi aprire altre pagine: la barra resta in basso e **Chat** ti riporta alla conversazione. **Termina** interrompe la conversazione vocale, non la chat.
+- Nel frattempo puoi aprire altre pagine: una piccola barra resta in basso e **Chat** ti riporta alla chat. **×** interrompe la conversazione vocale, non la chat.
 
 Sul tuo computer, puoi usare il tuo piano ChatGPT per la conversazione vocale: vedi [Usa il tuo piano ChatGPT per la conversazione vocale](talk-live.md#talk-on-your-chatgpt-plan).
 

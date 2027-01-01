@@ -5,7 +5,7 @@ summary: Un chat continu avec The Machine pour tout demander ou lui confier du t
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: b9ad6f595b8a9b01
+translated: d971b70aaf322cbd
 ---
 ## Ouvrir le chat
 
@@ -13,7 +13,7 @@ Choisissez **Chat** dans le menu. Le chat s’ouvre là où vous en étiez, sur 
 
 ## Que demander
 
-Écrivez votre demande ou appuyez sur le micro pour la dicter. Vous pouvez ajouter des photos et des fichiers.
+Écrivez votre message ou appuyez sur le micro pour le dicter. Vous pouvez ajouter des photos et des fichiers : consultez [Ajouter des fichiers](card-chat.md#add-files). Si vous envoyez une photo pendant une conversation vocale, la réponse s’affiche par écrit et la conversation continue.
 
 - « Qu’est-ce que je devrais faire ensuite ? » ou « Qui attend encore une réponse de ma part ? » : la réponse s’appuie sur vos tâches, vos messages et votre agenda.
 - « Mets-la en attente jusqu’à vendredi » ou « marque la deuxième comme faite » : c’est fait immédiatement, avec **Annuler** juste en dessous.
@@ -25,13 +25,13 @@ The Machine se souvient de ce que vous avez dit avant, vous pouvez donc poursuiv
 
 ## Parler avec The Machine
 
-Touchez l’onde dans la zone de message et autorisez l’accès au micro si demandé. Quand la barre affiche **En direct**, parlez comme au téléphone. Vous pouvez l’interrompre en parlant par-dessus. Vos paroles et les siennes apparaissent dans le chat. Voir [Parler en direct](talk-live.md) pour découvrir ce que cette fonction permet.
+Appuyez sur l’onde dans la zone de message et autorisez l’accès au micro si vous y êtes invité. Quand le micro et **×** apparaissent à côté de la zone de message, parlez comme au téléphone. Vous pouvez l’interrompre en parlant. Vos paroles et celles de The Machine apparaissent dans le chat. Consultez [Parler en direct](talk-live.md) pour en savoir plus.
 
 - Elle reprend là où vous en étiez dans vos messages écrits, et vous pouvez continuer à écrire : elle répond à voix haute.
 - La tâche en cours apparaît dans le chat avec son brouillon. Pour l’envoyer à l’oral, écoutez-le puis dites oui à voix haute.
 - Sur votre montre ou avec [Parler depuis n’importe quelle app](mobile-app.md#talk-from-any-app-android) sur Android, vous retrouvez le même chat.
 - Les échanges précédents avec **Parler** s’affichent en haut.
-- Vous pouvez consulter d’autres pages en même temps : la barre reste en bas et **Chat** vous ramène au chat. **Terminer** arrête la conversation vocale, pas le chat.
+- Vous pouvez consulter d’autres pages pendant ce temps : une petite barre reste en bas de l’écran et **Chat** vous ramène ici. **×** arrête la conversation vocale, mais pas le chat.
 
 Sur votre propre ordinateur, la conversation vocale peut utiliser votre forfait ChatGPT : consultez [Parler avec votre forfait ChatGPT](talk-live.md#talk-on-your-chatgpt-plan).
 

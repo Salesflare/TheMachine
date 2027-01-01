@@ -6,7 +6,7 @@ covers: family
 code: machine/fleet/family.py, machine/fleet/family_questions.py, dashboard.html
 order: 6
 keywords: family, household, shared to-dos, shopping list
-translated: bcc75bd51b756c37
+translated: fbabecedae23e1a7
 ---
 ## Cosa puoi fare
 
@@ -42,7 +42,9 @@ Nel pannello Condivisione, **Aggiungi un’eccezione** imposta **Sempre** per le
 
 Quando un’attività riguarda programmi di famiglia con qualcuno che non fa ancora parte della tua Fleet di famiglia, per esempio «Chi va a prendere i bambini mercoledì?», potrebbe suggerirti di invitarlo.
 
-- **Invita** apre il modulo d’invito con il suo indirizzo già inserito e mostra l’email che riceverebbe. Non viene inviato nulla senza il tuo consenso.
+- **Invita** mostra l’indirizzo della persona e l’email che riceverebbe. L’invito non parte finché non premi **Invia invito**. Non hai ancora una Fleet di famiglia? Prima le dai un nome.
+- Su una Machine ospitata, succede tutto nell’app. Sul tuo computer, si apre il tuo account in una nuova scheda.
+- Lo stesso invito è disponibile nella pagina della persona in [Graph](graph.md): **Invita nella tua Famiglia**.
 - **Non ora** nasconde il suggerimento per 90 giorni.
 - Solo per persone che fanno parte della famiglia, secondo il tuo Graph o quanto hai scritto tu. Mai per contatti di lavoro, persone già nella tua Fleet di famiglia o con un invito in sospeso. Al massimo una volta per persona.
 - Puoi disattivare l’opzione in Impostazioni, Generale, nella sezione Fleet: **Suggerisci di invitare la famiglia**.

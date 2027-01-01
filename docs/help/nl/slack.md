@@ -5,7 +5,7 @@ summary: Lees de Slack-gesprekken waaraan je deelneemt en verstuur vanuit Postva
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 88656af2260e69cb
+translated: 2eda75c2f0714568
 ---
 ## Wat The Machine leest
 
@@ -34,6 +34,8 @@ Er wordt niets verstuurd voordat je op **Versturen** drukt. In een kanaal of gro
 Een to-do kan nog steeds een concept maken voor een privébericht aan één persoon. Een reactie op het Slack-bericht waar een to-do vandaan komt, wordt in de thread van dat bericht geplaatst. In het concept staat **In thread** en het wacht op je goedkeuring.
 
 Slack-reacties worden bij het bericht weergegeven. Als je **Inloggen met Slack** gebruikt, kun je vanuit het dashboard je eigen reactie toevoegen of verwijderen. Die wordt pas verstuurd als je erop drukt. Een login van vóór de introductie van reacties heeft geen reactieknop. Op de Slack-kaart staat **Opnieuw koppelen om reacties toe te voegen**. Koppel opnieuw als je reacties wilt toevoegen. Met Slack via een Maton API-sleutel kun je geen reacties versturen.
+
+De eigen emoji’s van je workspace, zoals `:party-blob:`, worden als afbeelding weergegeven in **Chat**, de **Inbox** en de berichten die je opent, ook als reacties. Koppel Slack en ze worden meegenomen. Als je Slack al eerder hebt gekoppeld, zie je bij Slack onder **Koppelingen** misschien **Emoji’s toestaan**. Druk daar één keer op en sta dit toe in Slack. Zonder toestemming zie je de namen van de emoji’s. Verder werkt alles hetzelfde. In zoekresultaten en gekopieerde tekst staat altijd de naam.
 
 ## The Machine in Slack
 

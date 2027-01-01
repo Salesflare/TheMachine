@@ -5,7 +5,7 @@ summary: 在属于某个待办的聊天中询问待办相关问题，或修改�
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: b5fe7ce5b51b2bf4
+translated: 2f93b2d5ac14559e
 ---
 ## 打开聊天
 
@@ -82,7 +82,13 @@ translated: b5fe7ce5b51b2bf4
 
 ## 添加文件
 
-点击回形针、粘贴截图，或将文件拖到聊天中。每个文件都会显示在消息框上方，点击×即可移除。消息也可以只包含文件。
+在电脑上，点击回形针、粘贴截图，或将文件拖到聊天中。在手机或平板上，点击消息框旁的**+**：
+
+- **相机**会打开应用内相机。拍一张或多张照片，然后点击勾号。如果无法在应用内打开相机，则会打开手机自带的相机。
+- **照片**会打开你的照片。
+- **文件**会打开文件选择器。
+
+每个文件都会显示在消息框上方，点击×即可移除。发送前，文件不会发出。消息也可以只包含文件。
 
 - PNG、JPEG、GIF和WebP图片，最大5MB，会作为图片发送给模型。
 - 最大10MB的PDF、文本文件、电子表格（CSV）和Office文件：The Machine会读取这些文件，也可以将它们附加到草稿中。

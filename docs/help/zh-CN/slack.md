@@ -5,7 +5,7 @@ summary: 在收件箱中查看你参与的Slack对话，并以自己的身份发
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 88656af2260e69cb
+translated: 2eda75c2f0714568
 ---
 ## 它会读取什么
 
@@ -34,6 +34,8 @@ Slack不会提示旧消息收到新回复。The Machine会继续跟踪已知的�
 待办仍可以为某个人草拟私信。回复待办来源的Slack消息时，内容会发到该消息所在的讨论串。草稿会显示**在线程中**，并等待你批准。
 
 消息上会显示Slack回应。使用“使用Slack登录”后，你可以在控制面板中添加或撤回自己的回应；只有点击回应后才会发出。添加回应功能推出前登录的账号不会显示回应按钮，其Slack卡片会显示**重新连接以添加回应**；需要使用该功能时，请重新连接。通过Maton API密钥读取Slack时，无法发送回应。
+
+工作区自定义表情（例如`:party-blob:`）会在聊天、收件箱、打开的消息和回应中显示为图片。连接Slack后，这些表情也会同步过来。如果之前已连接，**连接**中的Slack可能会显示**允许表情符号**：点击一次，然后在Slack中允许。未允许时，你会看到表情名称，其他功能不受影响。搜索结果和复制的文本始终显示表情名称。
 
 ## Slack里的The Machine
 

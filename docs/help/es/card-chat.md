@@ -5,7 +5,7 @@ summary: Pregunta sobre una tarea o cambia su borrador en un chat asociado a esa
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: b5fe7ce5b51b2bf4
+translated: 2f93b2d5ac14559e
 ---
 ## Ábrelo
 
@@ -82,7 +82,13 @@ Un mensaje nunca significa que das el visto bueno para enviar. Si el borrador ca
 
 ## Añadir archivos
 
-Toca el clip, pega una captura de pantalla o arrastra archivos al chat. Cada archivo aparece encima del cuadro de mensaje y puedes quitarlo con ×. También puedes enviar un mensaje que solo contenga archivos.
+En un ordenador, haz clic en el clip, pega una captura de pantalla o arrastra archivos al chat. En un móvil o una tablet, toca **+** junto al cuadro de mensaje:
+
+- **Cámara** abre la cámara dentro de la app. Haz una o varias fotos y toca la marca de verificación. Si no se puede abrir ahí, se abrirá la cámara del móvil.
+- **Fotos** abre tus fotos.
+- **Archivos** abre cualquier archivo.
+
+Cada archivo aparece encima del cuadro de mensaje. Toca × para quitarlo. No se envía nada hasta que lo envíes. Puedes enviar un mensaje solo con archivos.
 
 - Las imágenes (PNG, JPEG, GIF, WebP) de hasta 5 MB se envían al modelo como imágenes.
 - Los PDF, archivos de texto, hojas de cálculo (CSV) y archivos de Office de hasta 10 MB: The Machine los lee y puede adjuntarlos a un borrador.

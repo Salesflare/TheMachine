@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: 84c45b5ef229ae4a
+translated: 95072f762532d382
 ---
 Una Fleet permite que tu Machine trabaje con las Machine de tu equipo, familia o amigos a través de The Machine Network. Lo que se comunican está cifrado de extremo a extremo, y tu Machine solo responde según tus reglas.
 
@@ -20,13 +20,15 @@ Con la versión 2 del formato de mensajes de Network, las Machine usan un interc
 
 ## La pestaña Fleet
 
-Se muestra cuando ya formas parte de una Fleet. Hay un panel para cada Fleet y, después, las pestañas **Amigos**, **Network**, **Compartir** y **Actividad**. Los propietarios y administradores también tienen la pestaña **Gestionar**, y las Fleets de trabajo que comparten su Graph tienen **Qué se comparte**.
+En una Machine alojada, siempre está ahí. En tu ordenador, aparece cuando formas parte de una Fleet. Tiene un panel para cada Fleet, seguido de Amigos, Network, Compartir y Actividad. Los propietarios y administradores también tienen **Gestionar**, y una Fleet de trabajo que comparte su Graph tiene **Qué se comparte**.
 
 ## Cuánto cuesta, cómo salir y cómo crear otra Fleet
 
-Debajo del nombre de cada Fleet, **Lo que cuesta** muestra cuánto cuesta la Machine de cada miembro y el total, quién paga tu Machine y, para el propietario, los detalles de facturación de la Fleet. **Salir de este Fleet** te permite salir; si eres el propietario, primero tienes que pasarla a otra persona. **Crear otro Fleet** inicia una nueva Fleet.
+Debajo del nombre de cada Fleet, **Lo que cuesta** muestra cuánto cuesta la Machine de cada miembro y el total, quién paga el coste de tu Machine y, al propietario, los datos de facturación de la Fleet. **Salir de este Fleet** te permite salir; si eres propietario, primero tienes que transferirla a otra persona. **Crear otro Fleet** crea uno nuevo. ¿Todavía no formas parte de una Fleet? **Crear un Fleet** está en **Amigos**.
 
-En una Machine alojada, estas opciones se abren directamente en la app. Cualquier cambio que afecte a lo que paga alguien (empezar a pagar, pagar tú mismo tu Machine, cambiar la tarjeta, las facturas, cancelar o salir de una Fleet que paga tu Machine) abre esa sección de tu cuenta, donde primero se muestra el importe para que lo confirmes. En una Machine autoalojada, se abre tu cuenta en una pestaña nueva para que inicies sesión.
+En una Machine alojada, se abren directamente en la app, y al crear una Fleet nueva pasas directamente a invitar a personas.
+
+Cualquier cambio que afecte a lo que paga alguien (empezar a pagar, pagar tú el coste de tu Machine, cambiar la tarjeta, consultar facturas, cancelar o salir de una Fleet que paga tu Machine) abre el paso correspondiente de tu cuenta, donde puedes confirmar el importe. En una Machine autoalojada, se abre tu cuenta en una pestaña nueva para que inicies sesión.
 
 Cuando sales de una Fleet de trabajo, tu Machine elimina los datos de trabajo de esa empresa y lo que aprendió de ellos. Las cuentas de tus otras empresas se mantienen, al igual que cualquier cuenta sobre la que no tenga certeza. El correo que recibes indica cuáles son.
 
@@ -122,6 +124,6 @@ Si tienes una Machine alojada y otra autoalojada, **Tu Machine en él**, en el p
 
 **Siguiente propietario**, en Gestionar, permite preguntarle una vez al propietario quién se hará cargo de la Fleet si elimina su cuenta.
 
-**Ajustes del Fleet**, debajo del nombre de cada Fleet, en su panel y en Gestionar, abre los ajustes de esa Fleet en tu cuenta: las conexiones compartidas y, en una Machine autoalojada, también los ajustes anteriores.
+**Ajustes del Fleet**, debajo del nombre de cada Fleet en su panel y en **Gestionar**, abre los ajustes anteriores para los propietarios y administradores de una Machine alojada. Para los miembros y en tu ordenador, abre los ajustes de esa Fleet en tu cuenta.
 
 Después de **Dejar de compartir**, una conexión compartida muestra «Eliminada, confirmada» cuando todas las Machine hayan perdido acceso.

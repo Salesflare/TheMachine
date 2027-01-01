@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: f7ad1094cf054df8
+translated: bb5e35784aa3b44d
 ---
 O app complementar para Wear OS vem com [The Machine para Android](mobile-app.md) no Google Play (Wear OS 4 ou superior). Ele funciona com a sessão já iniciada no seu celular Android pareado, sem precisar parear ou fazer login separadamente no relógio.
 
@@ -110,6 +110,8 @@ Enquanto o relógio escuta, **Ouvindo o dia todo** aparece primeiro na tela prin
 O relógio guarda somente vozes: sons com o tom de uma pessoa falando, que varia como a voz. Cada trecho de fala, encerrado após um minuto de silêncio ou ao chegar a 10 minutos, é enviado para sua Machine. Se o trecho ocorrer durante uma reunião do calendário, ele é incluído nas notas da reunião.
 
 Os outros trechos são guardados discretamente como conversas. Trechos separados por poucos minutos ou menos são unidos em uma conversa, com uma transcrição e um conjunto de notas. Eles alimentam a busca, seu Graph e a memória como as outras fontes, mas não criam uma tarefa chamada “Notas da sua gravação”. Só um follow-up de verdade vira tarefa, como algo que você prometeu ou que alguém pediu, com a conversa como fonte.
+
+Cada uma também aparece como uma linha fina no seu [Calendário](calendar.md#conversations-outside-a-meeting), onde você pode abrir ou excluir. Pergunte ao [Chat](main-chat.md) “sobre o que conversei ontem à noite?” e ele resume as conversas.
 
 Silêncio, ruídos como farfalhar, passos ou trânsito, zumbidos constantes como os de um ventilador ou de uma geladeira e sons curtos nunca saem do relógio. O mesmo vale para trechos com pouca fala e músicas com poucas pausas, como muitas músicas pop. Conversas vindas da TV ou com música baixa ao fundo são guardadas. Conversas por cima de música quase tão alta quanto a voz talvez não sejam. O áudio de cada trecho é excluído do relógio e do celular quando sua Machine o recebe.
 

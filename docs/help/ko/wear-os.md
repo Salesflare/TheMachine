@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: f7ad1094cf054df8
+translated: bb5e35784aa3b44d
 ---
 Wear OS 컴패니언 앱은 Google Play에서 [Android용 The Machine](mobile-app.md)을 설치하면 함께 제공돼요(Wear OS 4 이상). 페어링된 Android 휴대전화의 기존 로그인 정보를 사용하므로 워치에서 따로 페어링하거나 로그인할 필요가 없어요.
 
@@ -110,6 +110,8 @@ Wear OS 6에서는 워치 앱에 전용 워치 페이스가 포함돼요. 앱을
 워치는 음성만 보관해요. 사람이 말할 때처럼 높낮이가 있고 변하는 소리만 저장해요. 말을 멈춘 뒤 1분 동안 조용하거나, 10분이 지나면 해당 구간이 끝나고 내 Machine으로 전송돼요. 캘린더 회의 중의 대화는 해당 회의의 메모에 포함돼요.
 
 나머지는 대화로 조용히 보관돼요. 몇 분 이내 간격으로 녹음된 구간은 하나의 대화로 묶여 하나의 녹취록과 메모가 만들어져요. 다른 출처와 마찬가지로 검색, Graph, 메모리에 반영되지만 "녹음 메모" 할 일은 만들지 않아요. 약속한 일이나 누군가 요청한 일처럼 실제 후속 조치만 대화를 출처로 하여 할 일로 만들어요.
+
+각 대화는 [캘린더](calendar.md#conversations-outside-a-meeting)에도 가는 선으로 표시돼요. 여기서 대화를 열거나 삭제할 수 있어요. [채팅](main-chat.md)에서 “어젯밤에 무슨 얘기를 했지?”라고 물어보면 내용을 요약해 줘요.
 
 조용한 소리, 바스락거리는 소리나 발소리, 교통 소음, 선풍기나 냉장고 같은 일정한 윙윙거리는 소리, 짧은 소리는 워치 밖으로 전송되지 않아요. 음성이 조금만 포함된 구간이나, 팝 음악처럼 거의 멈추지 않는 음악도 전송되지 않아요. TV에서 나오는 대화나 작게 음악을 틀어 둔 상태의 대화는 보관돼요. 음악 소리가 대화와 비슷하게 크면 보관되지 않을 수 있어요. 내 Machine이 각 구간을 받으면 워치와 휴대전화에서 해당 구간의 오디오가 삭제돼요.
 

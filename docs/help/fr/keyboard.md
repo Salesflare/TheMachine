@@ -5,7 +5,7 @@ summary: Accédez à toutes les fonctions du tableau de bord au clavier : palett
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: e90bebac0d038a2b
+translated: 5435c5a59d284e90
 ---
 ## La palette
 
@@ -44,6 +44,8 @@ Si l’historique du navigateur est connecté, posez une question sur vos propre
 Si vous posez une question sur une adresse qui n’est pas connectée, The Machine vous le dit et vous invite à l’ajouter dans Connexions. Une boîte mail personnelle n’est pas visible lorsque l’espace Travail est sélectionné, et inversement.
 
 Posez une question sur une période, avec vos mots. « Qu’est-ce que Sam voulait pour Noël ? » consulte aussi les semaines qui précèdent Noël, et « À quelle heure part-on samedi ? » trouve aussi un message antérieur qui mentionne ce jour. Si la réponse vient d’une autre période que celle demandée, la date est indiquée.
+
+Demandez ce qui a été dit à voix haute, par exemple « De quoi ai-je parlé hier soir ? » ou « Résume mes enregistrements de mardi ». The Machine consulte vos enregistrements, notes de réunion, transcriptions et appels de cette période, quels que soient les mots prononcés. Une nuit se prolonge jusqu’au matin. Posez une question sur une conversation en particulier : The Machine consulte ce qui a été dit. Si elle ne trouve rien, elle vous indique les heures qu’elle a vérifiées.
 
 Dans un chat, la réponse se trouve souvent une ligne sous la question. The Machine consulte donc aussi les quelques messages autour de celui qu’elle trouve.
 

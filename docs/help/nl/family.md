@@ -6,7 +6,7 @@ covers: family
 code: machine/fleet/family.py, machine/fleet/family_questions.py, dashboard.html
 order: 6
 keywords: family, household, shared to-dos, shopping list
-translated: bcc75bd51b756c37
+translated: fbabecedae23e1a7
 ---
 ## Wat je ermee kunt
 
@@ -42,7 +42,9 @@ Met **Uitzondering toevoegen** stel je voor vragen van één persoon **Altijd** 
 
 Als een to-do gaat over familieplannen met iemand die nog niet in je Familie zit, zoals "Wie haalt de kinderen woensdag op?", kan The Machine voorstellen om diegene uit te nodigen.
 
-- **Uitnodigen** opent het uitnodigingsformulier met het e-mailadres al ingevuld en toont de e-mail die diegene krijgt. Er wordt niets verstuurd zonder jouw toestemming.
+- **Uitnodigen** toont het e-mailadres en de e-mail die diegene ontvangt. Er wordt niets verstuurd voordat je op **Uitnodiging versturen** klikt. Nog geen Familie-Fleet? Geef die eerst een naam.
+- Op een gehoste Machine gebeurt dit allemaal in de app. Op je eigen computer wordt je account geopend in een nieuw tabblad.
+- Dezelfde uitnodiging staat ook op iemands pagina in de [Graph](graph.md): **Uitnodigen voor je Familie**.
 - **Niet nu** verbergt de suggestie 90 dagen.
 - Alleen voor mensen die volgens je Graph of je eigen woorden familie zijn. Nooit voor werkcontacten, mensen die al in je Familie zitten of iemand met een openstaande uitnodiging. Maximaal één keer per persoon.
 - Zet dit uit via Instellingen, Algemeen, onder Fleet: **Voorstellen om familie uit te nodigen**.

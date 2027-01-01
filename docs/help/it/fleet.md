@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: 84c45b5ef229ae4a
+translated: 95072f762532d382
 ---
 Una Fleet permette alla tua Machine di collaborare con le Machine del tuo team, della tua famiglia o dei tuoi amici tramite The Machine Network. Ciò che si comunicano è crittografato end-to-end e la tua Machine risponde solo secondo le tue regole.
 
@@ -20,13 +20,15 @@ Con la versione 2 del formato dei messaggi di Network, le Machine usano uno scam
 
 ## La scheda Fleet
 
-La scheda mostra, quando entri in una Fleet, un riquadro per ogni Fleet, seguito da **Amici**, **Network**, **Condivisione** e **Movimenti**. I proprietari e gli admin vedono anche **Gestisci**; nelle Fleet di lavoro che condividono il Graph compare anche **Cosa è condiviso**.
+Su una Machine ospitata è sempre disponibile. Sul tuo computer compare quando entri in una Fleet. Ha un riquadro per ogni Fleet, poi Amici, Network, Condivisione e Movimenti. I proprietari e gli admin hanno anche **Gestisci**; una Fleet di lavoro che condivide il proprio Graph ha **Cosa è condiviso**.
 
 ## Costi, uscita e creazione di una Fleet
 
-Sotto il nome di ogni Fleet, **Quanto costa** mostra il costo della Machine di ogni membro e il totale, chi paga la tua Machine e, per il proprietario, i dati di fatturazione della Fleet. **Lascia questa Fleet** ti fa uscire dalla Fleet; prima, il proprietario deve passarla a qualcun altro. **Crea un’altra Fleet** ne crea una nuova.
+Sotto il nome di ogni Fleet, **Quanto costa** mostra il costo della Machine di ogni membro e il totale, chi paga la tua Machine e, per il proprietario, i dettagli di fatturazione della Fleet. **Lascia questa Fleet** ti fa uscire dalla Fleet; il proprietario deve prima cederla a qualcun altro. **Crea un’altra Fleet** ne crea una nuova. Non fai ancora parte di una Fleet? **Crea una Fleet** si trova sotto **Amici**.
 
-Su una Machine ospitata, queste opzioni si aprono direttamente nell’app. Qualsiasi operazione che cambia quanto paga una persona, come iniziare a pagare, pagare di tasca tua la tua Machine, cambiare carta, consultare fatture, annullare o uscire da una Fleet che paga la tua Machine, apre la relativa pagina del tuo account, dove puoi verificare l’importo prima di confermare. Su una Machine ospitata autonomamente, si apre il tuo account in una nuova scheda, dove puoi accedere.
+Su una Machine ospitata si aprono direttamente nell’app e, quando crei una Fleet, puoi subito invitare le persone.
+
+Qualsiasi modifica che cambia quanto paga qualcuno, come iniziare a pagare, pagare di tasca tua la tua Machine, modificare la carta o le fatture, annullare o lasciare una Fleet che paga la tua Machine, apre la sezione corrispondente del tuo account. Qui puoi prima vedere e confermare l’importo. Su una Machine ospitata autonomamente, si apre il tuo account in una nuova scheda, dove puoi accedere.
 
 Quando esci da una Fleet di lavoro, la tua Machine rimuove i dati di lavoro dell’azienda e ciò che ha imparato da quei dati. Gli account delle altre aziende restano, così come quelli di cui non è sicura: l’email che ricevi li elenca.
 
@@ -122,6 +124,6 @@ Se usi una Machine ospitata e una ospitata autonomamente, **La tua Machine qui**
 
 In Gestisci, **Proprietario successivo** chiede una volta al proprietario chi dovrà prendere in carico la Fleet se elimina il proprio account.
 
-**Impostazioni della Fleet**, sotto il nome di ogni Fleet nel relativo riquadro e in Gestisci, apre le impostazioni della Fleet nel tuo account: le connessioni condivise e, su una Machine ospitata autonomamente, anche le impostazioni indicate sopra.
+**Impostazioni della Fleet**, sotto il nome di ogni Fleet nel relativo riquadro e in **Gestisci**, apre le impostazioni descritte sopra se sei proprietario o admin e usi una Machine ospitata. Per i membri e se usi il tuo computer, apre le impostazioni di quella Fleet nel tuo account.
 
 Dopo **Interrompi condivisione**, una connessione condivisa mostra «Rimossa, confermato» quando tutte le Machine non vi hanno più accesso.

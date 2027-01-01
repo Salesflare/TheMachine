@@ -3,9 +3,9 @@ title: Календарь
 area: calendar
 summary: Всё на неделю впереди в одном месте: встречи, задачи со сроком, отложенные задачи и обещания.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 25ac7d66e8c11cd5
+translated: 3597554ca9f70784
 ---
 ## Что отображается
 
@@ -110,6 +110,14 @@ The Machine может добавить заметки и расшифровку
 The Machine использует и заметки, и расшифровку, чтобы определить дальнейшие действия после встречи. Они относятся к категории «Рабочее» или «Личное», как и сама встреча, и попадают в команду только в том случае, если встреча тоже относится к команде.
 
 Сведения о встрече можно открыть везде, где она встречается: на временной шкале, в результатах поиска сообщений или в качестве источника задачи. Нажмите **Исходное приглашение** в меню **⋮** вверху справа, чтобы посмотреть полученное приглашение. На телефоне оно откроется на отдельном экране: нажмите **Назад** вверху слева или кнопку возврата на телефоне, чтобы вернуться к предыдущему экрану.
+
+### Переписки вне встречи
+
+Запись с часов, телефона или компьютера, которая не связана ни с одной встречей, отображается в день и время её начала одной тонкой приглушенной строкой с названием. Она не занимает место в расписании, не делает вас занятыми и не учитывается в дневном количестве событий. В сетке месяца она не отображается. Её видите только вы, даже если делитесь календарем.
+
+Если за день таких записей больше трех, они объединяются в одну строку, например **12 переписок**. Нажмите на неё, чтобы посмотреть записи по отдельности.
+
+Нажмите на запись, чтобы открыть заметки. Ниже будет свернута **Расшифровка**. Команда **Удалить** в меню **⋮** удаляет заметки и расшифровку вместе со всеми ссылками на них. Приложение попросит подтвердить удаление. Если запись найдена через поиск, она открывается так же.
 
 ## Добавить или изменить событие
 

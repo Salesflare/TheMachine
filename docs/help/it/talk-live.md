@@ -6,17 +6,19 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 6d2cd19ea90429af
+translated: e76f1e61f50812b2
 ---
 ## Avvia una conversazione
 
-Nella chat di un’attività, tocca l’onda accanto al microfono e consenti l’accesso al microfono, se richiesto. Quando la barra mostra **Dal vivo**, parla come se fossi al telefono. The Machine risponde a voce. Parlale sopra per interromperla.
+Nella chat di un’attività, tocca l’onda accanto al microfono e, se richiesto, consenti l’accesso al microfono. Quando accanto alla casella del messaggio compaiono il microfono e **×**, parla come durante una chiamata. The Machine risponde a voce. Parlale mentre sta parlando per interromperla.
 
 Conosce questa attività: i suoi messaggi, la bozza e la chat. Può anche cercare informazioni sulle altre tue attività. Di’ «segna come completata», «posticipala a domani alle 9» o «non serve» e lo farà. Per annullare, di’ «no, non quello» subito dopo. «Domani» significa domani, anche se è un fine settimana, e The Machine ti dice in quale giorno riapparirà l’attività. Gli orari seguono il fuso orario del tuo [Orario di lavoro](work-hours.md).
 
 Riconosce la lingua dell’app, quelle indicate dal browser e quelle in cui scrivi i messaggi, fino a un massimo di tre. Su una Machine ospitata con la voce più recente, parla in una sola lingua: quella impostata in **Input vocale** oppure quella dell’app. Chiedile di usare un’altra lingua e passerà a quella. Tosse, rumori e altre lingue non ricevono risposta e non compaiono nella trascrizione.
 
-La barra include **Silenzia** e **Termina**. Se saluti, la conversazione termina da sola. Può durare fino a 10 minuti, con un conto alla rovescia nell’ultimo minuto. Riavviala per continuare.
+Mentre cerca qualcosa, una piccola etichetta sotto il robot mostra cosa sta facendo, per esempio «Ricerca nei tuoi messaggi». Scompare quando arriva la risposta. La stessa etichetta indica quando si sta connettendo, quando aspetta il tuo sì e quando il tempo sta per scadere.
+
+Accanto alla casella del messaggio, il microfono silenzia l’audio e **×** termina la conversazione. Se termini la conversazione mentre sta ancora cercando qualcosa con il tuo piano ChatGPT, la risposta arriva nella chat per iscritto. Salutala e terminerà da sola. Una conversazione dura fino a 10 minuti, con un conto alla rovescia nell’ultimo minuto. Riavviala per continuare.
 
 ## Parla di tutte le tue attività
 
@@ -106,6 +108,10 @@ Sul tuo computer, la voce in [Chat](main-chat.md#talk-with-it) può usare il tuo
 2. Premi **Inizia a parlare** oppure **Apri ChatGPT** se non hai ancora effettuato l’accesso a Codex.
 
 Parla con la voce **Cedar** o Marin e impiega qualche secondo in più a rispondere rispetto all’uso di una chiave OpenAI. Quando il piano non include più minuti per parlare, te lo dice. Puoi continuare a scrivere.
+
+## Parla nell’app Claude
+
+Hai solo Claude? Parla nell’app Claude con The Machine collegata: vedi [Parla con la tua Machine nell’app Claude](ai-connections.md#talk-to-it-in-the-claude-app).
 
 ## Se non funziona
 

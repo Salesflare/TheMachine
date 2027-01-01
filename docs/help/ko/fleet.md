@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: 84c45b5ef229ae4a
+translated: 95072f762532d382
 ---
 Fleet에서는 내 Machine이 The Machine Network를 통해 팀, 가족 또는 친구의 Machine과 함께 일할 수 있어요. Machine끼리 주고받는 내용은 종단 간 암호화되며, 내 Machine은 설정한 규칙에 따라서만 답해요.
 
@@ -20,13 +20,15 @@ Network 메시지 형식 버전 2에서는 Machine이 하이브리드 양자내�
 
 ## Fleet 탭
 
-Fleet에 들어가면 Fleet별 패널과 친구, Network, 공유, 활동이 표시돼요. 소유자와 관리자에게는 **관리**도 표시되고, Graph를 공유하는 업무 Fleet에는 **공유 항목**도 표시돼요.
+호스팅된 Machine에서는 항상 표시돼요. 내 컴퓨터에서는 Fleet에 참여하면 표시돼요. Fleet별 패널과 친구, Network, 공유, 활동 탭이 있어요. 소유자와 관리자는 **관리**도 볼 수 있고, Graph를 공유하는 업무 Fleet에는 **공유 항목**도 표시돼요.
 
 ## 요금, Fleet 나가기, 새 Fleet 시작
 
-각 Fleet 이름 아래의 **요금**에는 각 멤버의 Machine 요금과 합계, 내 Machine 요금을 내는 사람, 소유자에게는 Fleet의 결제 정보가 표시돼요. **이 Fleet 나가기**를 누르면 Fleet에서 나가요. 소유자는 먼저 다른 사람에게 소유권을 넘겨야 해요. **다른 Fleet 시작**을 누르면 새 Fleet을 시작해요.
+각 Fleet 이름 아래에 있는 **요금**에는 팀원별 Machine 비용과 총액, 내 Machine 비용을 부담하는 사람, 소유자에게는 Fleet 결제 정보가 표시돼요. **이 Fleet 나가기**를 누르면 Fleet에서 나가요. 소유자는 먼저 다른 사람에게 소유권을 넘겨야 해요. **다른 Fleet 시작**을 누르면 새 Fleet을 시작해요. 아직 Fleet에 참여하지 않았다면 **친구** 아래에 **Fleet 시작**이 표시돼요.
 
-호스팅되는 Machine에서는 해당 화면이 앱에서 바로 열려요. 누군가의 결제 금액이 달라지는 작업(결제 시작, 내 Machine 요금을 직접 내기, 카드 또는 청구서 관련 작업, 취소, 내 Machine 요금을 내는 Fleet에서 나가기)을 하면 계정의 해당 화면이 열리고, 먼저 금액을 확인할 수 있어요. 직접 호스팅하는 Machine에서는 계정이 새 탭에서 열리며, 로그인해야 해요.
+호스팅된 Machine에서는 앱에서 바로 열리고, 새 Fleet을 시작하면 곧바로 사람 초대로 이어져요.
+
+누군가의 결제 금액이 바뀌는 경우, 예를 들어 결제를 시작하거나 내 Machine 비용을 직접 부담하거나, 카드나 청구서가 바뀌거나, 결제를 취소하거나 내 Machine 비용을 부담하는 Fleet에서 나가는 경우에는 계정의 해당 단계가 열려요. 먼저 금액을 확인할 수 있어요. 직접 호스팅하는 Machine에서는 새 탭에서 계정이 열리며, 여기서 로그인해요.
 
 업무 Fleet에서 나가면 내 Machine은 해당 회사의 업무 데이터와 그 데이터에서 배운 내용을 삭제해요. 다른 회사 계정은 그대로 유지되고, 확실하지 않은 계정도 유지돼요. 어떤 계정이 유지되는지는 이메일에 표시돼요.
 
@@ -122,6 +124,6 @@ Fleet 탭의 **관리**에는 운영 중인 각 Fleet과 구성원, 역할, 초�
 
 관리의 **다음 소유자**에서는 계정을 삭제할 경우 Fleet을 이어받을 사람을 소유자에게 한 번 물어봐요.
 
-각 Fleet 패널의 Fleet 이름 아래와 관리에 있는 **Fleet 설정**을 누르면 계정에서 해당 Fleet의 설정이 열려요. 공유 연결과 직접 호스팅하는 Machine의 경우 위에 설명한 설정을 확인할 수 있어요.
+Fleet별 패널에서 각 Fleet 이름 아래에 있는 **Fleet 설정**을 누르거나 **관리**에서 선택하면, 호스팅된 Machine의 소유자와 관리자에게 위에 설명한 Fleet 설정이 열려요. 팀원이나 내 컴퓨터에서는 계정에서 해당 Fleet의 설정이 열려요.
 
 **공유 중지**를 누른 뒤 모든 Machine에서 공유 연결에 접근할 수 없게 되면 해당 연결에 "삭제됨, 확인됨"이 표시돼요.

@@ -5,7 +5,7 @@ summary: Fai domande su un’attività o modifica la sua bozza nella chat dedica
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: b5fe7ce5b51b2bf4
+translated: 2f93b2d5ac14559e
 ---
 ## Apri la chat
 
@@ -82,7 +82,13 @@ Un messaggio non equivale mai a un sì all’invio. Se una bozza cambia in segui
 
 ## Aggiungi file
 
-Tocca la graffetta, incolla uno screenshot o trascina dei file nella chat. Ogni file compare sopra il campo del messaggio. Tocca × per rimuoverlo. Puoi inviare un messaggio composto solo da file.
+Su un computer, fai clic sulla graffetta, incolla uno screenshot o trascina i file nella chat. Su un telefono o tablet, tocca **+** accanto al campo del messaggio:
+
+- **Fotocamera** apre la fotocamera nell’app. Scatta una o più foto, poi tocca il segno di spunta. Se non è possibile aprirla nell’app, si apre la fotocamera del telefono.
+- **Foto** apre le tue foto.
+- **File** apre i file.
+
+Ogni file compare sopra il campo del messaggio. Tocca × per rimuoverlo. Non viene inviato nulla finché non invii il messaggio. Puoi inviare un messaggio con solo file.
 
 - Le immagini (PNG, JPEG, GIF, WebP) fino a 5 MB vengono inviate al modello come immagini.
 - PDF, file di testo, fogli di calcolo (CSV) e file di Office fino a 10 MB: la Machine li legge e può allegarli a una bozza.
