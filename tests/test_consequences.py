@@ -102,6 +102,63 @@ class Heard(Base):
         self.assertNotIn('told', {what for what, _, _ in self.touched()})
 
 
+class Short(Base):
+    """Mails about a change that leave things out, as an airline's do."""
+
+    def after(self, row, *before):
+        self.booked('2027-01-10T09:00:00+00:00', *(before or (self.flight(),)), HOTEL)
+        self.booked('2027-02-20T09:00:00+00:00', row)
+        return [(c['kind'], c['was']['start'], c['now'] and c['now']['start'], c['booking'].get('from')) for c in self.changed()]
+
+    def test_a_new_time_without_the_code_or_where_it_leaves(self):
+        self.assertEqual(self.after({'type': 'flight', 'number': 'TP617', 'to': 'Lisbon', 'start': '2027-03-08T21:30', 'end': '2027-03-08T23:40'}),
+                         [('booking_moved', '2027-03-08T17:30', '2027-03-08T21:30', 'Brussels')])
+        self.assertEqual(self.touched(), {('booking', 'late_check_in', True)})  # and the same flight is no other one to catch
+
+    def test_a_cancellation_that_gives_the_day_and_where_to(self):
+        self.assertEqual(self.after({'type': 'flight', 'status': 'canceled', 'to': 'Lisbon', 'start': '2027-03-08'}), [('booking_canceled', '2027-03-08T17:30', None, 'Brussels')])
+
+    def test_another_flight_under_the_same_code(self):
+        self.assertEqual(self.after(self.flight('2027-03-08T20:00', '2027-03-08T22:10', number='TP 621')), [('booking_moved', '2027-03-08T17:30', '2027-03-08T20:00', 'Brussels')])
+
+    def test_the_way_back_and_another_trip_are_not_it(self):
+        back = self.flight('2027-03-11T18:00', '2027-03-11T22:00', number='TP 618', **{'from': 'Lisbon', 'to': 'Brussels'})
+        other = {'type': 'flight', 'number': 'TP 617', 'to': 'Lisbon', 'start': '2027-04-20T17:30'}
+        self.assertEqual((self.after(back), self.after(other)), ([], []))
+
+    def test_when_two_fit_it_is_neither(self):
+        twice = self.flight(), self.flight('2027-03-09T17:30', '2027-03-09T19:40', code='AB12CD')
+        self.assertEqual(self.after({'type': 'flight', 'number': 'TP 617', 'start': '2027-03-08T21:30'}, *twice), [])
+
+
+class News(Base):
+    def read(self, *mails):
+        """Which of these new mails are read for bookings."""
+        self.moved(HOTEL)
+        ids = [self.mail(f'2027-02-2{n}T12:00:00+00:00', title, body, **{'from': who, **more}) for n, (title, body, who, more) in enumerate(mails, 1)]
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET metadata=json_set(metadata,\'$.from\',\'desk@alba.example\') WHERE id=(SELECT min(event_id) FROM trip_bookings)')
+            news = trip_notes.follows(db, '2027-02-21')
+            trip_notes.collect(db, None, news)
+            waiting = {r[0] for r in db.execute('SELECT event_id FROM trip_pending')}
+        return [i in waiting for i in ids]
+
+    def test_news_of_a_booking_ahead_is_read_without_the_words_of_one(self):
+        self.assertEqual(self.read(
+            ('Your flight has a new time', 'TP617 now leaves at 22:30.', 'no-reply@air.example', {}),
+            ('See you then', 'I saw TP 617 is late', 'bo@sea.example', {}),                      # a person is no booking
+            ('We are sorry', 'We have to let your stay go.', 'Hotel Alba <desk@alba.example>', {}),
+            ('Our spring deals', 'TP 6170 and more', 'no-reply@air.example', {}),
+            ('Re: TP 617', 'Can I change TP 617?', 'sam@home.example', {'labels': ['SENT']})), [True, False, True, False, False])
+
+    def test_nothing_ahead_follows_nothing(self):
+        self.booked('2026-01-10T09:00:00+00:00', self.flight('2026-03-08T17:30', '2026-03-08T19:40'))
+        late = self.mail('2027-02-21T12:00:00+00:00', 'Your flight has a new time', 'TP 617 now leaves at 22:30.', **{'from': 'no-reply@air.example'})
+        with self.store.connect() as db:
+            trip_notes.collect(db, None, trip_notes.follows(db, '2027-02-21'))
+            self.assertIsNone(db.execute('SELECT 1 FROM trip_pending WHERE event_id=?', (late,)).fetchone())
+
+
 class Crossing(Base):
     def over(self):
         change = self.changed()[0]

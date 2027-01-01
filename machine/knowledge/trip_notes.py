@@ -46,7 +46,7 @@ from machine.meetings import bookings as bookings_mail
 from machine.routines import mail_cleanup
 from machine.store import trip_line
 import timeutil
-from machine import todo_areas, todo_states
+from machine import mail_senders, todo_areas, todo_states
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS trip_bookings(event_id INTEGER PRIMARY KEY,account_id TEXT NOT NULL,occurred_at TEXT NOT NULL,rows TEXT NOT NULL);
@@ -147,24 +147,54 @@ def _cursor(db):
 _MAIL = 'SELECT id,account_id,occurred_at,title,body,metadata FROM events WHERE '
 
 
-def look(db, limit=BATCH):
+def follows(db, today):
+    """Whether a mail may be news of a booking still ahead, as what to ask of each new one. An airline's "your flight has a new time" has none of the
+    words looks_booked knows: a program's mail that gives its code or flight number, or any mail from the very address that confirmed it."""
+    codes, senders = set(), set()
+    for r in db.execute('SELECT b.rows,e.metadata FROM trip_bookings b JOIN events e ON e.id=b.event_id AND e.deleted=0'):
+        try:
+            rows = [b for b in json.loads(r['rows']) if isinstance(b, dict) and b.get('type') in TRAVEL and str(b.get('end') or b.get('start') or '')[:10] >= today]
+        except (TypeError, ValueError):
+            continue
+        for b in rows:
+            codes |= {x for x in (re.sub(r'\W', '', str(b.get(k) or '')).upper() for k in ('code', 'number')) if len(x) >= 5 and not x.isalpha() or len(x) == 6}
+            codes |= {x for x in [re.sub(r'\W', '', str(b.get('number') or '')).upper()] if re.fullmatch(r'[A-Z]{1,3}\d{2,5}', x)}
+        address = rows and mail_senders.header_address(_meta(r['metadata']).get('from'))
+        if address and not mail_senders.bulk(address):
+            senders.add(address)
+    if not codes and not senders:
+        return lambda r: False
+    # As one reads it: "TP 617", "TP617" and "TP-617" are the same flight
+    given = re.compile(r'(?<![A-Z0-9])(?:' + '|'.join(r'[ -]?'.join(map(re.escape, c)) for c in sorted(codes, key=len, reverse=True)) + r')(?![A-Z0-9])') if codes else None
+
+    def news(r):
+        meta = _meta(r['metadata'])
+        address = mail_senders.header_address(meta.get('from'))
+        if mail_senders.owner_sent(meta):
+            return False
+        sent_by_program = mail_senders.automated(meta) or mail_senders.bulk(address)
+        return address in senders or bool(given and sent_by_program and given.search(f"{r['title']}\n{str(r['body'] or '')[:6000]}".upper()))
+    return news
+
+
+def look(db, limit=BATCH, news=lambda r: False):
     """(the cursor, the new mails since that are for collect, the last one looked at): the slow part of collect, seconds
     for a full batch, for a caller to do before it takes the write lock."""
     cursor, last, found = _cursor(db), None, []
     for r in db.execute(_MAIL + f"id>? AND kind IN ({','.join('?' * len(mail_cleanup.MAIL_KINDS))}) ORDER BY id LIMIT ?",
                         (cursor, *mail_cleanup.MAIL_KINDS, limit)):
         last = r['id']
-        if any(_booked(r)):
+        if any(_booked(r)) or news(r):
             found.append(last)
     return cursor, found, last
 
 
-def collect(db, looked=None):
+def collect(db, looked=None, news=lambda r: False):
     """New mail since the cursor: each one with bookings is kept, one that looks like a booking without them waits for
     the model (trip_pending). Returns how many mails had some. looked: from look() just before, outside this
-    transaction; those mails are read again here, so one deleted or changed since counts as it is now."""
+    transaction; those mails are read again here, so one deleted or changed since counts as it is now. news: from follows()."""
     if looked is None or looked[0] != _cursor(db):
-        looked = look(db)
+        looked = look(db, news=news)
     _, found, last = looked
     kept = 0
     for event_id in found:
@@ -174,7 +204,7 @@ def collect(db, looked=None):
         bookings, looks = _booked(r)
         if bookings:
             kept += keep(db, r['id'], r['account_id'], r['occurred_at'], bookings)
-        elif looks:
+        elif looks or news(r):
             queue(db, r['id'], r['account_id'], r['occurred_at'])
     if last is not None:
         db.execute('INSERT INTO trip_state(id,cursor) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET cursor=excluded.cursor', (last,))

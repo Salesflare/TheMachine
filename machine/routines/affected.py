@@ -221,7 +221,7 @@ class Affected:
         """Whether a booking is the one that changed, as it is now (a ride that took its place has a number of its own)."""
         mine, now = change['booking'], change['now'] or change['was']
         return b['type'] == mine['type'] and b['start'] in (now['start'], change['was']['start']) and all(
-            not mine.get(k) or trip_notes.same_place(mine.get(k), b.get(k)) or mine[k] == b.get(k) for k in ('from', 'to', 'name'))
+            not mine.get(k) or not b.get(k) or trip_notes.same_place(mine.get(k), b.get(k)) or mine[k] == b.get(k) for k in ('from', 'to', 'name'))
 
     def as_booking(self, change, key):
         return {**change['booking'], **{k: v for k, v in change[key].items() if v}, 'event_id': change['event_id'], 'account_id': change['account_id'], 'seen': change['at'], 'changed': True}
@@ -370,7 +370,8 @@ class Affected:
             clock = bool(was[0].hour or was[0].minute) and any(c in text for c in (f'{was[0]:%H:%M}', f'{was[0]:%H.%M}', f'{was[0]:%Hh%M}'))
             if same_day and not clock and not place:
                 continue  # the day still holds
-            last[self.conversation(r, m)] = r, (clock or not same_day) and not change['kind'].startswith('event_'), waits  # an event's guests may know it from the invite
+            off = place and not now and place['type'] in trip_notes.RIDES  # they may still go, another way: nobody hears it is off on a guess
+            last[self.conversation(r, m)] = r, (clock or not same_day) and not off and not change['kind'].startswith('event_'), waits  # an event's guests may know it from the invite
         rows = [{'what': 'told', 'why': 'waits' if waits else 'old_day', 'sure': sure, 'id': r['id'], 'at': r['occurred_at'], **({'when': waits} if waits else {})}
                 for key, (r, sure, waits) in last.items() if not self.newer(key, r, change)]
         return sorted(rows, key=lambda r: r['at'], reverse=True)[:TOLD_MOST]

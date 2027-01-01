@@ -26,6 +26,7 @@ import collections
 import datetime as dt
 import hashlib
 import json
+import re
 import zoneinfo
 
 from machine.knowledge import trip_notes
@@ -92,6 +93,42 @@ def _booking_key(b):
     return f'{trip_notes._same(b)}|{route}'
 
 
+def _plain(value):
+    return re.sub(r'(?<=[A-Z])0+(?=\d)', '', re.sub(r'\W', '', str(value or '')).upper())
+
+
+def _same_one(known, b):
+    """Whether a mail that leaves things out ("TP 617 to Lisbon now leaves at 21:30") is about this booking: what both say agrees, and it names it by
+    its code, its number, its name, or where a ride goes that day."""
+    if known['type'] != b['type']:
+        return False
+    code, number = ((_plain(known.get(k)), _plain(b.get(k))) for k in ('code', 'number'))
+    places = [(known.get(k), b.get(k)) for k in ('from', 'to', 'where')]
+    if code[0] and code[1] and code[0] != code[1] or any(x and y and not trip_notes.same_place(x, y) for x, y in places):
+        return False
+    gap, by_code = abs(trip_notes._at(b['start']) - trip_notes._at(known['start'])), bool(code[0] and code[0] == code[1])
+    if b['type'] in trip_notes.RIDES:
+        if number[0] and number[1] and number[0] != number[1]:  # another number in its place, under the same code and on the same route
+            return by_code and gap <= INSTEAD and all(x and y for x, y in places[:2])
+        return gap <= INSTEAD if number[0] and number[0] == number[1] or by_code else known['start'][:10] == b['start'][:10] and bool(known.get('to') and b.get('to'))
+    name = trip_notes.same_place(known.get('name'), b.get('name'))
+    return gap <= INSTEAD * 10 and (by_code or name) and not (known.get('name') and b.get('name') and not name)
+
+
+def _joined(found, here, b):
+    """(the key of the one booking before this mail it is about, the booking as both mails have it), or None: no such one, or more than one."""
+    able = [(key, steps[-1][3]) for key, steps in found.items() if steps[-1][4] and key not in here and trip_notes._at(steps[-1][3].get('start')) and _same_one(steps[-1][3], b)]
+    if len(able) != 1:
+        return None
+    key, known = able[0]
+    out = {**{k: v for k, v in known.items() if k not in ('status', 'read', 'moved')}, **{k: v for k, v in b.items() if v}}
+    if 'T' not in b['start'] and known['start'][:10] == b['start']:
+        out['start'] = known['start']
+    elif not b.get('end') and b['start'] != known['start']:
+        out.pop('end', None)  # the old one says nothing of it any more
+    return key, out
+
+
 def booking_steps(db):
     """Each booking with its readings in the order their mails came: {key: [(mail's time, event id, account, booking, on)]}. on: False for a
     cancellation. Left out: what is for someone else, and a booking one mail gives two times for (a ticket for several rides)."""
@@ -113,7 +150,10 @@ def booking_steps(db):
                         here[key] = [(r['occurred_at'], r['event_id'], r['account_id'], last[3], False)]
                 continue
             if trip_notes._at(b.get('start')):
-                here.setdefault(_booking_key(b), []).append((r['occurred_at'], r['event_id'], r['account_id'], b, not off))
+                key = _booking_key(b)
+                if key not in found and (joined := _joined(found, here, b)):
+                    key, b = joined
+                here.setdefault(key, []).append((r['occurred_at'], r['event_id'], r['account_id'], b, not off))
         for key, steps in here.items():
             if len({s[3]['start'] for s in steps if s[4]}) > 1:
                 several.add(key)

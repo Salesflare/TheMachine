@@ -4,6 +4,8 @@ read as the app does, then each change goes from the code to the lines of a to-d
 Not as in the app: the look has no tools, and no preparation runs, so who a line would write to is the other one in the message it rests on."""
 import json
 
+import timeutil
+
 LOOKS = 12  # of one moment
 
 
@@ -18,9 +20,9 @@ def play(app, part, now, ask):
     # Its to-dos have lines findings.show doesn't take, so they are told to the runner here and its own ear is left out
     kept = findings.add, findings.show
     findings.add, findings.show = (getattr(getattr(f, '__self__', None), name, f) for f, name in zip(kept, ('add', 'show')))
-    app.config['consequences'] = True
+    app.config.update(consequences=True, trip_line=True)
     app.background_pause = lambda **more: None
-    app.trip_extract_model = ask
+    app.trip_extract_model = app.first_pass_model = ask
     app.finding_model = lambda config, text: _json(ask(text))
     app.finding_ask = lambda area, message, schema: _look(ask, message, schema)
     steps_apart.finder = lambda store, name, *given: _finder(store, consequences, given)
@@ -48,9 +50,16 @@ def _bookings(app, trip_notes):
     while True:
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            looked = trip_notes.look(db)
-            trip_notes.collect(db, looked)
+            news = trip_notes.follows(db, timeutil.now()[:10])
+            looked = trip_notes.look(db, news=news)
+            trip_notes.collect(db, looked, news)
         if looked[2] is None:
+            break
+    while rows := app.store.first_pass_due():  # a new mail the small first-pass model calls a booking is read too, as in the app
+        with app.store.connect() as db:
+            own = app.store.review_own_addresses(db)
+        app.first_pass_run(rows, ('eval', 'off'), own)
+        if app.__dict__.get('_first_pass_next'):  # it failed
             break
     for _ in range(20):
         with app.store.connect() as db:

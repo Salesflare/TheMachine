@@ -897,7 +897,11 @@ are only counted so far: `assistant changes` gives the counts.
   approval. One press sends one. Not needed puts one line aside. It closes once no line needs anything.
 - **Changed again**: the same to-do gets the new time. What wasn't sent is prepared again, and who already got the old time gets a
   line of their own. At most 3 looks a day and 12 for one matter.
-- **Not seen**: tickets that are only in a PDF, bookings made in a chat, and restaurant bookings without a code.
+- **Noticed**: an airline's "new time" mail has none of the words of a booking. With `consequences` on, a program's mail that gives the
+  code or flight number of a booking still ahead is read, and any mail from the address that confirmed one. What such a mail leaves out
+  comes from the one booking it can only be about; when two fit, it is neither.
+- **Canceled**: when a ride is off the trip may still go on, so what was booked around it is a question and never a message.
+- **Not seen**: a booking confirmed in words the reading doesn't know, tickets that are only in a PDF, bookings made in a chat, and restaurant bookings without a code.
 
 ### Goals
 

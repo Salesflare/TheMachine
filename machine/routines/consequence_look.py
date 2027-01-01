@@ -178,7 +178,7 @@ Look further with your tools, only for this matter: the messages about these boo
 
 Answer with one line per thing that needs something from the owner, the most at stake first:
 - "row": the number of its row (1 for R1), or 0 for something you found yourself. Then "event" is the message's number and "quote" its exact words that tie it to this change; else 0 and "".
-- "sure": true only when the times really collide or a message says it depends on this. In doubt false: then it is a question to the owner, and nobody gets a message about it.
+- "sure": true only when the times really collide or a message says it depends on this. A canceled ride can still become another one: then what was booked around it is a question. In doubt false: then it is a question to the owner, and nobody gets a message about it.
 - "says": what it means for them, at most {SAYS} characters. Name the place or person first. Sure: what no longer works, with the time and never a question ("Hotel Rua closes its desk at 22:00. You arrive around 00:30"). Not sure: one question they can answer with yes or no. Where a row says what it means, say that, with what its message adds.
 - "step": for a sure line what to prepare: the message and to whom, or the change in the calendar, with the cost, the last free day and the link when you found them. Say nothing of what you didn't find. "" for a question.
 - "line": "" unless it is a line the to-do has already.
@@ -203,6 +203,7 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
     for text in (change['words'], *(f"{r['name']} {r['words']} {(r.get('at') or '')[:10]}" for r in rows)):
         given |= opportunities.dates_in(text)
     made_up = lambda text, more=(): bool({d for d in opportunities.dates_in(text) if d[0] == 'md'} - given - set(more))  # noqa: E731
+    off = not change['now'] and change['booking']['type'] in trip_notes.RIDES
     out, covered, open_ids = [], set(), {x['id'] for x in had if x['state'] in ('open', 'waiting')}
     went = {x['id']: x for x in had if x['state'] == 'sent'}  # who got one has the old time now
     # What they put aside or answered stays so, until the change is about another day than the one it was
@@ -228,6 +229,8 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
             if ref in {o['ref'] for o in out} | settled:
                 continue
             sure = bool((x['sure'] and (row and row['sure'] or quoted) or old) and _clean(x['step'], STEP))
+            if sure and off and not (row and row['sure']) and x['event'] != change['event_id'] and not old:
+                continue  # the ride is off, the trip may not be: code asks the owner (below)
             if sure and says.endswith('?'):  # the question is the step's to ask
                 says = re.sub(r'(?<=[.!])\s+[^.!?]*\?$', '', says)
                 if says.endswith('?') and row and row['sure']:
@@ -244,6 +247,10 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
             ref = row.get('ref') or f"{row['what']}:{row['id']}"
             if ref not in {o['ref'] for o in out} | settled:
                 out.append({'text': says[:SAYS], 'step': step, 'sure': True, 'event_id': row.get('id'), 'ref': ref, 'id': None})
+        elif off and not row['sure'] and n not in covered and (row['what'] == 'booking' or answer and row['what'] == 'told'):
+            ref = f"{row['what']}:{row['id']}"
+            if ref not in {o['ref'] for o in out} | settled and not any(row['who'] and _address(row['who']) == _address(r['who']) for r in rows[:n - 1]):
+                out.append({'text': i18n.t('Is “{}” still on?', ' '.join(str(row['name']).split())[:60]), 'step': '', 'sure': False, 'event_id': row.get('id'), 'ref': ref, 'id': None})
         elif change.get('apart') and not row['sure'] and not any(_address(row['who']) == _address(r['who']) for r in rows[:n - 1]):  # one question for each person
             ref = f"{row['what']}:{row['id']}"
             if ref not in settled:

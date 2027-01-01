@@ -231,6 +231,15 @@ class Step(base.Base):
         self.answer = {'ok': False, 'answer': None, 'reason': 'model'}
         self.assertEqual((self.turn(JUST_AFTER), self.turn(JUST_AFTER)), ('model', 'shown'))
 
+    def test_when_the_flight_is_canceled_nobody_hears_that_the_rest_is_off_on_a_guess(self):
+        self.booked('2027-01-10T09:00:00+00:00', self.flight())
+        car = self.mail('2027-01-11T09:00:00+00:00', 'Your car in Lisbon', 'We have your car ready at 19:40 on March 8 in Lisbon.')
+        self.booked('2027-02-20T09:00:00+00:00', self.flight(status='canceled'))
+        self.says({'row': 1, 'event': car, 'quote': 'your car ready at 19:40', 'says': 'The car still waits at 19:40.', 'step': 'Tell them it is off.'})
+        self.assertEqual(self.turn(JUST_AFTER), 'shown')
+        self.assertEqual([(x['text'], x['ask'], x['step']) for x in self.todo()[1]], [('Is “Your car in Lisbon” still on?', True, '')])
+        self.assertIn('| maybe |', self.asked[0][1])
+
     def test_times_that_collide_need_no_judge(self):
         self.moved(HOTEL)
         self.gate = {'ok': False, 'reason': 'not_both'}
