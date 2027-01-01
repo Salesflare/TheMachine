@@ -160,6 +160,7 @@ LAZY = {
     'fudialog': ('graph-followups-dialog.js',),
     'help': ('help-panel.css', 'help-panel.js'),
     'split': ('graph-split.css', 'graph-split.js'),
+    'bdayedit': ('graph-birthday-edit.js',),  # a person's birthday as an editor, on its press; not in 'graph', which is at its budget
     'crop': ('graph-crop.js',),  # the Picture dialog's crop step, loaded as a picture is picked (picCrop)
     'settings': ('settings-ai.css', 'settings-export.css', 'settings-general.js', 'settings-ai.js',
                  'settings-export.js', 'settings-notify.js', 'settings-upkeep.js', 'settings-apps.js',
@@ -266,7 +267,7 @@ LAZY_WITH = {
     'calconv': ('calendar', 'replychat'),  # its lines only as the Calendar draws them; its Delete once the viewer has its menu
     'admin': ('adminadd',), 'adminadd': ('admin',),  # puAdd only once Add a purchase is open
     'aiedit': ('settings',), 'aitools': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'inboxclean': ('routinetodos', 'routines', 'emailframe', 'mailtext', 'mailhtml'), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',), 'famwindow': ('fleetcosts',),
-    'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks', 'graph'),
+    'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'bdayedit': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks', 'graph'),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
     'ownemoji': ('reactpick',),  # asks for 'rx' first, which brings it (lazyPeer)
     'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message

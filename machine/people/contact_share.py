@@ -357,11 +357,8 @@ class ContactShare:
         info = json.loads(row['info'] or '{}')
         fields = {}
         for field in ('emails', 'phones'):
-            have = [e.get('value') for e in info.get(field) or [] if isinstance(e, dict) and e.get('value')]
-            keys = {graph.contact_key(field, v) for v in have}
-            new = [v for v in card.get(field, []) if graph.contact_key(field, v) not in keys]
-            if new:
-                fields[field] = have + new
+            if card.get(field):
+                fields[field] = {'add': card[field]}
         if card.get('role') and not (info.get('profile') or {}).get('title'):
             fields['title'] = card['role']
         if fields:
