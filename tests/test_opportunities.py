@@ -496,6 +496,7 @@ class Opportunities(unittest.TestCase):
         self.assertIn(('md', 12, 10), opportunities.dates_in('closed Wednesday 9 to Friday 11 December'))  # a range holds each day
         self.assertIn(('md', 12, 10), opportunities.dates_in('vom 9. bis 11. Dezember'))
         self.assertEqual({('md', 12, 5)}, opportunities.dates_in('antes do dia 5 de dezembro'))
+        self.assertEqual({('md', 1, 1)}, opportunities.dates_in('a partir de 1º de janeiro'))
         self.assertEqual({('md', 8, 18), ('wd', 4)}, opportunities.dates_in('18 de agosto, sexta-feira'))
         self.assertTrue(opportunities.past_timing('Send it by 30 outubro.', NOW))
         self.assertEqual('O Rui pediu menos.', opportunities.without_made_up_dates('O Rui pediu menos. Assinar até 15 de dezembro.', set()))

@@ -1,5 +1,6 @@
 """The check between a finding and a to-do (machine/routines/finding_gate.py), with a stand-in for the model: what code refuses before anything is
 asked, what two judges have to agree on, what they read, and what an interruption leaves. Made-up data, no model, no send."""
+import datetime as dt
 import json
 import unittest
 from unittest import mock
@@ -104,6 +105,11 @@ class Gate(history.Base):
         self.asked, self.says = [], [{'open': False, 'because': 'double'}]
         self.assertEqual(finding_gate.passes(self.app, second)['reason'], 'has_todo')
         self.assertIn('[open] <<<' + YES['title'], self.asked[-1])
+
+    def test_an_amount_before_a_month_is_no_day(self):
+        found = {'now': dt.datetime(2026, 5, 1, tzinfo=dt.timezone.utc), 'events': [], 'since': []}
+        self.assertIsNone(finding_gate._wording(json.dumps({**YES, 'why': 'They charged you.', 'step': 'Ask for the €39.00 November fee back.'}), found)[1])
+        self.assertEqual(finding_gate._wording(json.dumps({**YES, 'why': 'They charged you.', 'step': 'Ask for it on November 9.'}), found)[1], 'made_up_day')
 
     def test_it_is_ready_only_when_both_say_so(self):
         for n, (one, two, ready) in enumerate(((True, True, True), (True, False, False), (True, None, False))):

@@ -141,6 +141,7 @@ Be strict. A to-do that is already solved, or that nobody cares about any more, 
 - Silence alone is no reason. Neither is politeness ("let's catch up some time"), a sales mail, a newsletter or a talk that ended well.
 - "value": 3 when clear money, a deadline, a right or an important relationship is at stake; 2 when the owner would be glad to be reminded; 1 for anything less.
 - "sure": true only when the messages themselves show that it is still open and what the next step is.
+  Money that was promised by a day or within a time that is well over: nothing since that says it came is enough for "sure". The to-do then says to look if it came in, with a message ready that asks where it is.
 Then the to-do, with only facts and days that are in the messages. Never a day you worked out: for "within 14 days" or "by Friday" say just that.
 - "title": the one best next step, verb first, at most {TITLE} characters.
 - "why": what was said, by whom and on which day, and what did not happen since, at most {WHY} characters. A price, a day or a condition they named and the owner never answered is in it ("they asked €120"), never as agreed.
@@ -187,7 +188,8 @@ def _wording(said, found):
     words = {'title': clean('title', TITLE), 'why': clean('why', WHY), 'step': clean('step', STEP), 'line': clean('line', findings.LINE_CHARS)}
     if not words['title'] or not words['why'] or any(len(words[k]) > n for k, n in (('title', TITLE), ('why', WHY), ('step', STEP), ('line', findings.LINE_CHARS))):
         return None, 'words'
-    days = {d for d in opportunities.dates_in(' '.join(words.values())) if d[0] == 'md'}
+    # "the €39.00 November fee" names no day
+    days = {d for d in opportunities.dates_in(AMOUNT.sub(' ', ' '.join(words.values()))) if d[0] == 'md'}
     if days - given:
         return None, 'made_up_day'
     if opportunities.past_timing(words['title'] + '. ' + words['step'], found['now']):
