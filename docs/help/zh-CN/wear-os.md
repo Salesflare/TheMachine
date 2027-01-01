@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: f7ad1094cf054df8
+translated: bb5e35784aa3b44d
 ---
 Wear OS配套应用随[The Machine安卓版](mobile-app.md)一起在Google Play提供（Wear OS 4及更高版本）。它通过已配对的Android手机使用现有登录状态，无需在手表上单独配对或登录。
 
@@ -110,6 +110,8 @@ Wear OS 6上的手表应用自带一个表盘。安装应用后，它会出现�
 手表只保留人声：也就是具有说话声调、音调变化方式类似人声的声音。每段语音在安静一分钟后结束，最长为10分钟，然后发送到你的Machine。在日历会议期间录制的语音会加入该会议的笔记。
 
 其他录音会以对话的形式静默保存：间隔几分钟或更短的片段会合并为一段对话，并生成一份转录和一组笔记。它们会像其他来源一样用于搜索、Graph和记忆，但不会创建“录音笔记”待办。只有真正的后续行动才会成为待办，例如你做出的承诺或别人交代给你的事，来源会标记为对应对话。
+
+每段对话也会在你的[日历](calendar.md#conversations-outside-a-meeting)中显示为一条细线，你可以在那里打开或删除它。在[聊天](main-chat.md)中询问“我昨晚聊了些什么？”，它就会为你总结这些对话。
 
 安静声、沙沙声、脚步声或交通声等噪音、风扇或冰箱等持续嗡嗡声，以及短促的声音都不会离开手表。人声很少的片段也不会发送，几乎没有停顿的音乐（例如许多流行音乐）同样不会发送。电视里的人声，或背景音乐很轻时的谈话会被保留；如果谈话声和音乐差不多响，可能不会保留。你的Machine收到每段录音后，该片段在手表和手机上的音频都会被删除。
 

@@ -6,17 +6,19 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 6d2cd19ea90429af
+translated: e76f1e61f50812b2
 ---
 ## Een gesprek beginnen
 
-Tik in de chat van een to-do op de golf naast de microfoon en geef zo nodig toestemming voor de microfoon. Zodra de balk **Live** aangeeft, kun je praten alsof je aan het bellen bent. The Machine antwoordt hardop. Praat erdoorheen om hem te onderbreken.
+Tik in de chat van een to-do op de golf naast de microfoon. Geef zo nodig toestemming voor de microfoon. Als de microfoon en **×** naast het berichtvak staan, praat je alsof je belt. The Machine antwoordt hardop. Praat erdoorheen om hem te onderbreken.
 
 Hij kent deze to-do: de berichten, het concept en de chat. Ook kan hij je andere to-do's opzoeken. Zeg "markeer dit als gedaan", "snooze dit tot morgen om 9 uur" of "niet nodig" en hij doet het. Zeg direct erna "nee, niet dat" om het ongedaan te maken. Met "morgen" bedoelt hij de dag van morgen, ook als dat een weekenddag is. Hij vertelt op welke dag de to-do terugkomt. Tijden volgen de tijdzone van je [Werkuren](work-hours.md).
 
 Hij luistert naar maximaal drie talen: de taal van de app, de talen die je browser vermeldt en de talen waarin je je berichten schrijft. Op een gehoste Machine met de nieuwere stem spreekt hij één taal: de taal die is ingesteld bij Spraakinvoer, of anders de taal van de app. Vraag om een andere taal en hij schakelt over. Hoesten, lawaai en andere talen krijgen geen antwoord en komen niet in het transcript.
 
-De balk bevat **Dempen** en **Beëindigen**. Zeg gedag en het gesprek wordt vanzelf beëindigd. Een gesprek duurt maximaal 10 minuten. Tijdens de laatste minuut zie je een aftelling. Begin opnieuw om verder te gaan.
+Tijdens het opzoeken staat er een klein label onder de robot dat laat zien wat hij doet, bijvoorbeeld "Je berichten doorzoeken". Het verdwijnt zodra het antwoord komt. Het label laat ook zien wanneer hij verbinding maakt, op je ja wacht of de tijd bijna om is.
+
+Naast het berichtvak kun je de microfoon dempen en met **×** het gesprek beëindigen. Beëindig je het gesprek terwijl hij met je ChatGPT-abonnement nog iets opzoekt, dan krijg je het antwoord als tekst in de chat. Zeg gedag en het gesprek wordt vanzelf beëindigd. Een gesprek duurt maximaal 10 minuten. Tijdens de laatste minuut loopt er een aftelling. Start opnieuw om verder te gaan.
 
 ## Praten over al je to-do's
 
@@ -106,6 +108,10 @@ Op je eigen computer kun je Praten in [Chat](main-chat.md#talk-with-it) gebruike
 2. Druk op **Begin met praten**, of op **ChatGPT openen** als je daar nog niet bent ingelogd bij Codex.
 
 De stem is **Cedar** of Marin. Met deze optie duurt het een paar seconden langer voordat je antwoord krijgt dan met een OpenAI-sleutel. Als je abonnement geen minuten meer heeft om te praten, vertelt Praten dat. Typen blijft werken.
+
+## Praten in de Claude-app
+
+Heb je alleen Claude? Dan kun je Praten in de Claude-app gebruiken met The Machine gekoppeld. Bekijk [Met The Machine praten in de Claude-app](ai-connections.md#talk-to-it-in-the-claude-app).
 
 ## Als het niet werkt
 

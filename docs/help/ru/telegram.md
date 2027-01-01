@@ -5,7 +5,7 @@ summary: Получайте задачи в Telegram с теми же кнопк
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: a9cfd011b3c5c79d
+translated: 16063795f9d9299a
 ---
 ## Что это
 
@@ -65,6 +65,7 @@ translated: a9cfd011b3c5c79d
 
 - Рабочий запрос превращается в задачу и сразу выполняется: «Напиши Сэму, что пятница подходит». Результат придёт в Telegram. Ничего не отправляется без вашего подтверждения.
 - Фото и файлы: отправьте их вместе с вопросом или перешлите сообщение и напишите, что с ним сделать.
+- Стикеры: Machine воспринимает каждый стикер как соответствующий ему эмодзи.
 - Если Machine перезапускается или Telegram не работает, ответ придёт, когда всё снова заработает. Если ответ оборвался при отправке, Machine сообщит, что он, возможно, до вас не дошёл.
 - Чтобы продолжить, просто напишите. Это та же переписка, что и [Чат](main-chat.md) в приложении. Она хранится там, пока вы её не удалите. Отправьте /new, чтобы начать заново.
 

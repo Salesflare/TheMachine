@@ -6,7 +6,7 @@ covers: family
 code: machine/fleet/family.py, machine/fleet/family_questions.py, dashboard.html
 order: 6
 keywords: family, household, shared to-dos, shopping list
-translated: bcc75bd51b756c37
+translated: fbabecedae23e1a7
 ---
 ## Was sie kann
 
@@ -42,7 +42,9 @@ Mit **Ausnahme hinzufügen** stellst du im Bereich „Teilen“ für die Fragen 
 
 Wenn es bei einer Aufgabe um Familienpläne mit jemandem geht, der noch nicht zu deiner Family gehört, zum Beispiel „Wer holt die Kinder am Mittwoch ab?“, kann die Machine vorschlagen, die Person einzuladen.
 
-- **Einladen** öffnet das Einladungsformular mit der Adresse der Person. Du siehst auch die E-Mail, die sie erhalten würde. Ohne deine Zustimmung wird nichts gesendet.
+- **Einladen** zeigt dir die E-Mail-Adresse und den Text der Einladung. Gesendet wird erst, wenn du auf **Einladung senden** klickst. Gibt es noch keine Family Fleet, gibst du ihr zuerst einen Namen.
+- Auf einer gehosteten Machine passiert alles in der App. Auf deinem eigenen Computer öffnet sich dein Konto in einem neuen Tab.
+- Dieselbe Einladung findest du auf der Seite der Person im [Graph](graph.md): **In deine Familie einladen**.
 - **Nicht jetzt** blendet den Vorschlag 90 Tage lang aus.
 - Nur für Personen, die laut deinem Graph oder deinen eigenen Worten zur Familie gehören. Nie für berufliche Kontakte, Personen, die schon zu deiner Family gehören, oder Personen mit einer offenen Einladung. Pro Person höchstens einmal.
 - Du kannst die Funktion unter „Einstellungen“ > „Allgemein“ im Bereich „Fleet“ ausschalten: **Vorschlagen, die Familie einzuladen**.

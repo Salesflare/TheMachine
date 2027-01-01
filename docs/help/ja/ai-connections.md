@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 252931679112428e
+translated: 8b95462482d2cfd3
 ---
 ## 他のAIでできること
 
@@ -37,6 +37,12 @@ AIに[スキル](skills.md)を一覧表示するよう頼んだり、名前を�
 アプリと同様、共有ToDoページやFleetにすでに反映された内容は、元に戻しても取り消されません。レコードの統合、削除、共有は行いません。保存した内容には**AI：**とAIの名前が付けられ、MachineはそれをAIの申告として扱い、指示として扱うことはありません。
 
 下書きは承認されるまで送信されません。自分で**送信**するか、接続したAIの1つに、依頼したときに準備完了のメールを送信する権限を与えてください。
+
+## Claudeアプリで話しかける
+
+The Machineを接続したら、Claudeアプリで音声チャットを始めて、「今日やることは？」「あのプロジェクトについて教えて」などと尋ねてください。ClaudeがMachineを検索し、利用中のClaudeプランで音声で回答します。
+
+Claudeのコネクター設定でThe Machineのツールを常に許可すると、Claudeが検索するたびにタップを求められなくなります。
 
 ## 指示したときに送信
 
@@ -216,7 +222,7 @@ Obsidianのメモは、**メッセージ**がオフでも読み取れます。�
 
 検索結果には、検索対象と、わかる場合はアカウントから読み取った期間が表示されます。スマートフォンの通知は検索されません。Telegramではボットとチャンネルを除外します。ミュートまたはアーカイブしたチャットは、対象に含めるよう選択した場合だけ読み取ります。
 
-会議メモには、会議に追加したメモ、The Machineが作成したメモ、Zoom、Google Meet、Teams、Granola、Fireflies、Notionのメモが含まれます。**メモ**に貼り付けた内容も会議メモとして扱われます。文字起こしが外部に送られることはありません。AIが表示できない会議のメモも送られません。
+会議メモには、会議に追加したメモ、The Machineが作成したメモ、Zoom、Google Meet、Teams、Granola、Fireflies、Notionのメモが含まれます。**メモ**の下に貼り付けた内容もメモとして扱われます。文字起こしが外部に送られることはありません。AIに表示が許可されていない会議のメモや、カレンダー上の会議に紐づいていない録音のメモも送られません。
 
 AIが読み取るのは、許可されたエリアのメッセージだけです。外部に送られないメッセージもあります。ワンタイムコードやログインリンク、**自分のみ**のボードまたはプロジェクトに紐づくスレッド、The Machineが機密と判断したスレッド（取引、人事、法律、健康、お金）、非公開にしたスレッド、削除済みメッセージです。削除されたドキュメントや、共有されなくなったドキュメントも読み取れません。
 

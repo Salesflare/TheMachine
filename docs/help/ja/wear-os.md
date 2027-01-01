@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: f7ad1094cf054df8
+translated: bb5e35784aa3b44d
 ---
 Wear OSのコンパニオンアプリは、Google Playの[The Machine for Android](mobile-app.md)に付属しています（Wear OS 4以降）。ペアリング済みのAndroidスマートフォンでのログインを使うため、ウォッチとの別のペアリングやログインは必要ありません。
 
@@ -110,6 +110,8 @@ Machineが各クリップを受信したことを確認すると、音声はウ�
 ウォッチが記録するのは音声だけです。声のような高さがあり、声のように高さが変化する音だけを残します。話し声は、1分間の無音が続いたとき、または10分が経過したときにひとまとまりとしてMachineに送られます。カレンダーの会議中の音声は、その会議のメモに加わります。
 
 それ以外の音声は、会話として静かに保存されます。数分以内に続いた音声はひとつの会話にまとめられ、ひとつの文字起こしとメモが作られます。他の情報源と同じように検索、Graph、メモリに反映されますが、「録音のメモ」というToDoは作られません。約束したことや頼まれたことなど、実際のフォローアップだけが、その会話を情報源とするToDoになります。
+
+それぞれは[カレンダー](calendar.md#conversations-outside-a-meeting)にも細い線として表示され、開いたり削除したりできます。[チャット](main-chat.md)で「昨夜は何を話した？」と質問すると、内容をまとめてくれます。
 
 無音、衣擦れや足音、交通音などの雑音、扇風機や冷蔵庫のような一定の音、短い音はウォッチから送信されません。声が少ししか含まれない音声や、ポップスの多くの曲のようにほとんど間がない音楽も送信されません。テレビからの会話や、小さく音楽が流れているときの会話は保存されます。音楽とほぼ同じ音量で話している場合は、保存されないことがあります。Machineが音声を受信すると、その音声はウォッチとスマートフォンから削除されます。
 

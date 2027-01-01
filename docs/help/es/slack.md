@@ -5,7 +5,7 @@ summary: Lee las conversaciones de Slack en las que participas y envía mensajes
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 88656af2260e69cb
+translated: 2eda75c2f0714568
 ---
 ## Qué lee
 
@@ -34,6 +34,8 @@ No se envía nada hasta que pulses **Enviar**. En un canal o mensaje directo gru
 Una tarea puede seguir preparando un borrador de mensaje directo para una persona. Las respuestas al mensaje de Slack del que surgió una tarea van en el hilo de ese mensaje. El borrador indica **En el hilo** y espera tu visto bueno.
 
 Las reacciones de Slack aparecen en el mensaje. Si has iniciado sesión con la opción **Iniciar sesión con Slack**, puedes añadir o quitar tus propias reacciones desde el panel. Solo se envían cuando las pulsas. Si iniciaste sesión antes de que se añadieran las reacciones, no tendrás un botón para reaccionar. La tarjeta de Slack muestra **Vuelve a conectar para añadir reacciones**. Vuelve a conectar cuando quieras añadirlas. La conexión de Slack mediante una clave de API de Maton no permite enviar reacciones.
+
+Los emojis propios de tu espacio de trabajo, como `:party-blob:`, se muestran como imágenes en **Chat**, la Bandeja de entrada y los mensajes que abres, también como reacciones. Conecta Slack para que aparezcan. Si ya lo habías conectado, puede que Slack muestre **Permitir emojis** en **Conexiones**: púlsalo una vez y permite el acceso en Slack. Si no lo permites, verás sus nombres y todo lo demás seguirá funcionando igual. En las búsquedas y el texto copiado siempre aparece el nombre.
 
 ## The Machine en Slack
 

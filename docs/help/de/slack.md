@@ -5,7 +5,7 @@ summary: Lies die Slack-Unterhaltungen mit, an denen du beteiligt bist, und send
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 88656af2260e69cb
+translated: 2eda75c2f0714568
 ---
 ## Was gelesen wird
 
@@ -34,6 +34,8 @@ Es wird nichts gesendet, bis du auf **Senden** drückst. In einem Channel oder e
 Eine Aufgabe kann weiterhin einen Entwurf für eine Direktnachricht an eine Person erstellen. Eine Antwort auf die Slack-Nachricht, aus der eine Aufgabe entstanden ist, wird in deren Thread eingefügt. Im Entwurf steht **Im Thread**, und er wartet auf deine Freigabe.
 
 Slack-Reaktionen werden an der Nachricht angezeigt. Wenn du dich über „**Mit Slack anmelden**“ anmeldest, kannst du im Dashboard deine eigenen Reaktionen hinzufügen oder zurücknehmen. Sie werden erst gesendet, wenn du darauf drückst. Bei einer Anmeldung, die vor dem Hinzufügen von Reaktionen erfolgt ist, gibt es keine Reaktionsschaltfläche. Auf der Slack-Karte steht dann **Erneut verbinden, um Reaktionen hinzuzufügen**. Verbinde dich erneut, wenn du Reaktionen hinzufügen möchtest. Über einen Maton-API-Schlüssel kann Slack keine Reaktionen senden.
+
+Eigene Emojis deines Workspaces, etwa `:party-blob:`, werden im Chat, im Posteingang und in geöffneten Nachrichten als Bilder angezeigt, auch bei Reaktionen. Verbinde Slack, dann werden sie übernommen. Wenn du Slack bereits verbunden hast, wird unter **Verbindungen** bei Slack möglicherweise **Emojis erlauben** angezeigt: Drück einmal darauf und erlaube den Zugriff in Slack. Ohne diese Erlaubnis siehst du die Namen der Emojis. Alles andere funktioniert wie gewohnt. In der Suche und in kopiertem Text wird immer der Name angezeigt.
 
 ## The Machine in Slack
 

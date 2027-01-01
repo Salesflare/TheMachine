@@ -5,7 +5,7 @@ summary: Stell Fragen zu einer Aufgabe oder ändere ihren Entwurf im Chat, der z
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: b5fe7ce5b51b2bf4
+translated: 2f93b2d5ac14559e
 ---
 ## Öffnen
 
@@ -82,7 +82,13 @@ Eine Nachricht gilt nie als Zustimmung zum Senden. Wird ein Entwurf dadurch geä
 
 ## Dateien hinzufügen
 
-Tippe auf die Büroklammer, füge einen Screenshot ein oder ziehe Dateien auf den Chat. Jede Datei wird über dem Nachrichtenfeld angezeigt. Mit × entfernst du sie wieder. Eine Nachricht kann auch nur aus Dateien bestehen.
+Am Computer kannst du auf die Büroklammer klicken, einen Screenshot einfügen oder Dateien in den Chat ziehen. Auf einem Handy oder Tablet tippst du neben dem Nachrichtenfeld auf **+**:
+
+- **Kamera** öffnet die Kamera in der App. Nimm ein oder mehrere Fotos auf und tippe dann auf das Häkchen. Wenn sich die Kamera dort nicht öffnen lässt, wird stattdessen die Kamera deines Handys geöffnet.
+- **Fotos** öffnet deine Bilder.
+- **Dateien** öffnet eine beliebige Datei.
+
+Jede Datei wird über dem Nachrichtenfeld angezeigt. Mit × entfernst du sie. Es wird nichts gesendet, bis du die Nachricht sendest. Eine Nachricht kann auch nur aus Dateien bestehen.
 
 - Bilder (PNG, JPEG, GIF, WebP) mit bis zu 5 MB werden dem Modell als Bilder übergeben.
 - PDFs, Textdateien, Tabellen (CSV) und Office-Dateien mit bis zu 10 MB: The Machine liest sie und kann sie an einen Entwurf anhängen.

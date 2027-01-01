@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 252931679112428e
+translated: 8b95462482d2cfd3
 ---
 ## O que outra IA pode fazer
 
@@ -37,6 +37,12 @@ Cada mudança aparece em **Atividade**, com a opção **Desfazer**. Desfazer uma
 Assim como no app, Desfazer não altera o que uma página de tarefa compartilhada ou seu Fleet já viu. As IAs nunca mesclam, excluem ou compartilham registros. O que elas salvam é marcado como **IA:** com o nome delas, e sua Machine trata isso como uma informação fornecida pela IA, nunca como uma instrução sua.
 
 Um rascunho espera até você aprová-lo. Pressione **Enviar** você mesmo ou permita que uma IA conectada envie um e-mail pronto quando você pedir.
+
+## Converse com ela no app Claude
+
+Com a The Machine conectada, inicie uma conversa por voz no app Claude e pergunte, por exemplo: “O que preciso resolver hoje?” ou “Do que se trata esse projeto?”. Claude consulta sua Machine e responde em voz alta, usando seu próprio plano do Claude.
+
+Se Claude esperar você tocar na tela antes de consultar algo, configure as ferramentas da The Machine como sempre permitidas nas configurações do conector do Claude.
 
 ## Enviar quando eu pedir
 
@@ -216,7 +222,7 @@ Se mais de uma conexão usar o mesmo endereço de e-mail, a busca incluirá toda
 
 A busca informa onde procurou e até que data as mensagens da conta foram lidas, quando essa informação está disponível. Notificações do celular não são pesquisadas. O Telegram exclui bots e canais. Ele só lê chats silenciados ou arquivados se você permitir.
 
-As notas de reunião incluem as que você adicionou a uma reunião, as que a The Machine escreveu e as do Zoom, Google Meet, Teams, Granola, Fireflies ou Notion. O que você adicionar em **Notas** também conta como nota. Uma transcrição nunca é enviada. As notas de uma reunião que a IA não pode ver também não são enviadas.
+As notas de reunião incluem as que você adicionou a uma reunião, as que a The Machine escreveu e as do Zoom, Google Meet, Teams, Granola, Fireflies ou Notion. O que você colar em **Notas** conta como nota. Uma transcrição nunca é enviada, nem as notas de uma reunião que a IA não pode ver ou de uma gravação que não pertence a nenhuma reunião do seu calendário.
 
 A IA só lê mensagens da área a que tem acesso. Algumas nunca são enviadas: códigos de uso único e links de acesso; conversas vinculadas a um quadro ou projeto **Só você**; conversas que a The Machine identificou como sensíveis (negócios, RH, jurídico, saúde e dinheiro); conversas que você manteve privadas; e mensagens excluídas. Um documento excluído ou que deixou de ser compartilhado com você também não fica disponível.
 

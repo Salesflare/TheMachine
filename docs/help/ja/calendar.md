@@ -3,9 +3,9 @@ title: カレンダー
 area: calendar
 summary: これからの1週間をひと目で確認できます。ミーティング、期限が来たToDo、スヌーズしたToDo、約束が表示されます。
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 25ac7d66e8c11cd5
+translated: 3597554ca9f70784
 ---
 ## 表示内容
 
@@ -110,6 +110,14 @@ The Machineに追加を頼むこともできます。「今日の取締役会の
 The Machineは、ミーティングのフォローアップを確認するために、メモと文字起こしの両方を読み取ります。ToDoはミーティングと同じく「仕事」または「プライベート」に分類され、ミーティングがチームの予定である場合にのみチームに共有されます。
 
 タイムライン、メッセージ検索、ToDoの情報元など、どこから開いても、ミーティングには同じ詳細が表示されます。右上の**⋮**メニューにある**元の招待**を選ぶと、届いたときの招待を確認できます。スマートフォンでは別画面で開きます。左上の**戻る**またはスマートフォンの戻る操作で、元の画面に戻ります。
+
+### ミーティング以外の会話
+
+スマートウォッチ、スマートフォン、コンピューターで録音され、どのミーティングにも該当しなかった音声は、録音が始まった日時に、タイトル付きの薄い色の1行で表示されます。予定の表示スペースを使ったり、予定ありとして扱われたりすることはなく、その日の件数にも含まれません。月表示のグリッドには何も表示されません。カレンダーを共有している場合も、自分だけに表示されます。
+
+1日に4件以上ある場合は、**会話12件**のように1行にまとめて表示されます。タップすると、1件ずつ確認できます。
+
+会話をタップするとメモが開き、その下に**文字起こし**が折りたたまれて表示されます。**⋮**メニューの**削除**を選ぶと、メモと文字起こし、それらを引用している内容がまとめて削除されます。確認は1回だけ求められます。検索結果から開いた録音も、同じように表示されます。
 
 ## 予定を追加、変更する
 

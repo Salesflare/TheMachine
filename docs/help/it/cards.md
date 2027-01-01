@@ -5,7 +5,7 @@ summary: Un’attività per ogni cosa che richiede il tuo intervento, pronta per
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: f8e5c956d1ab2e26
+translated: 454a9a6e29179eb0
 ---
 La tua Machine legge tutto ciò che arriva e crea un’attività solo quando qualcosa richiede il tuo intervento. Una sola attività per ogni questione, anche se coinvolge molti messaggi.
 
@@ -238,7 +238,7 @@ Se chiudi il modulo prima di aggiungere l’attività, il testo e le scelte rest
 - **Si ripete**: l’attività ricompare a intervalli regolari. Vedi [Attività ricorrenti](recurring.md).
 - **Persona**: collega le persone o le aziende a cui si riferisce, fino a 5.
 - Icona del messaggio: allega il messaggio a cui si riferisce, per esempio un’email, un messaggio Slack, Teams, WhatsApp, Telegram o qualsiasi altro messaggio presente nella tua Machine. Cerca per testo o mittente. Ogni risultato indica la fonte, il mittente e la data.
-- **File**: tocca la graffetta, incolla uno screenshot o trascina i file nel modulo. Sul telefono, la fotocamera accanto scatta una foto. Puoi aggiungere fino a 5 file, come nella chat (vedi [Aggiungi file](card-chat.md#add-files)). × rimuove un file.
+- **File**: fai clic sulla graffetta, incolla uno screenshot o trascina i file nel modulo. Sul telefono o sul tablet, tocca **+** per scegliere **Fotocamera**, **Foto** o **File**. Puoi aggiungere fino a 5 file, come nella chat (vedi [Aggiungere file](card-chat.md#add-files)). Tocca × per rimuovere un file.
 
 I file restano associati all’attività e la tua Machine li legge mentre ci lavora. Puoi aggiungere anche solo dei file: la tua Machine crea l’attività a partire da un PDF o un file di testo. Una foto viene mostrata come miniatura. Tocca la miniatura per vederla a grandezza intera.
 

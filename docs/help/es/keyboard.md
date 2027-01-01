@@ -5,7 +5,7 @@ summary: Accede a todo lo del panel desde el teclado: la paleta, las teclas de a
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: e90bebac0d038a2b
+translated: 5435c5a59d284e90
 ---
 ## La paleta
 
@@ -44,6 +44,8 @@ Si tienes conectado el historial del navegador, pregunta por tu actividad, como 
 Si no has conectado una dirección, te lo dirá y te indicará que la añadas en Conexiones. Si tienes seleccionado Trabajo, no verás un buzón Personal, y viceversa.
 
 Pregunta por una fecha como lo harías normalmente. «¿Qué quería Sam para Navidad?» también busca en las semanas anteriores a Navidad, y «¿A qué hora salimos el sábado?» también encuentra mensajes anteriores que mencionen ese día. Si la respuesta procede de una fecha distinta de la que has preguntado, te dirá cuál.
+
+Pregunta qué se dijo en voz alta, por ejemplo: «¿De qué hablé anoche?» o «Resume mis grabaciones del martes». Lee tus grabaciones, notas de reuniones, transcripciones y llamadas de ese periodo, sean cuales sean las palabras que contengan. La noche se prolonga hasta la mañana. Si preguntas por una conversación concreta, lee lo que se dijo realmente en ella. Si no encuentra nada, te dice qué horas ha revisado.
 
 En un chat, la respuesta suele aparecer una línea debajo de la pregunta. Por eso también lee los pocos mensajes que hay justo antes y después de uno que encuentra.
 

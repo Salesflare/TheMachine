@@ -3,9 +3,9 @@ title: Agenda
 area: calendar
 summary: De komende week op één plek: meetings, to-do’s met een deadline, gesnoozede to-do’s en beloftes.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 25ac7d66e8c11cd5
+translated: 3597554ca9f70784
 ---
 ## Wat je ziet
 
@@ -110,6 +110,14 @@ Je kunt ze ook door The Machine laten toevoegen. Vraag het in een to-do, bijvoor
 The Machine leest beide om de vervolgstappen van de meeting te bepalen. Die vallen onder Werk of Persoonlijk, net als de meeting, en komen alleen bij je team terecht als de meeting daar ook onder valt.
 
 Je kunt de details van een meeting overal openen waar je die tegenkomt: op een tijdlijn, in een berichtzoekopdracht of als bron van een to-do. Met **Originele uitnodiging** in het menu **⋮** rechtsboven bekijk je de uitnodiging zoals die is binnengekomen. Op een telefoon wordt de uitnodiging op een eigen scherm geopend. Tik linksboven op **Terug** of gebruik de terugknop van je telefoon om terug te gaan naar waar je was.
+
+### Gesprekken buiten een meeting
+
+Een opname van je horloge, telefoon of computer die niet bij een meeting hoort, staat op de dag en tijd waarop die begon als één dunne, gedimde regel met de titel. De opname neemt nooit ruimte in op de agenda, zet je nooit op bezet en telt niet mee voor het aantal afspraken van die dag. In de maandweergave staat er niets in het raster. Alleen jij ziet deze opnames, ook als je een agenda deelt.
+
+Bij meer dan drie opnames op één dag worden ze samengevoegd tot één regel, zoals **12 gesprekken**. Tik erop om ze allemaal te bekijken.
+
+Tik op een gesprek om de notities te openen, met **Transcript** ingeklapt eronder. Met **Verwijderen** in het menu **⋮** verwijder je zowel de notities als het transcript, en alles waarin ernaar wordt verwezen. Je wordt één keer om bevestiging gevraagd. Als je een opname via Zoeken vindt, opent die op dezelfde manier.
 
 ## Een afspraak toevoegen of wijzigen
 

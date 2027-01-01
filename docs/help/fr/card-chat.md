@@ -5,7 +5,7 @@ summary: Posez une question sur une tâche ou modifiez son brouillon dans un cha
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: b5fe7ce5b51b2bf4
+translated: 2f93b2d5ac14559e
 ---
 ## Ouvrir
 
@@ -82,7 +82,13 @@ Un message ne vaut jamais autorisation d’envoyer. Si un brouillon est modifié
 
 ## Ajouter des fichiers
 
-Appuyez sur le trombone, collez une capture d’écran ou déposez des fichiers dans le chat. Chaque fichier s’affiche au-dessus de la zone de message. Appuyez sur × pour le retirer. Un message peut contenir uniquement des fichiers.
+Sur ordinateur, cliquez sur le trombone, collez une capture d’écran ou faites glisser des fichiers dans le chat. Sur téléphone ou tablette, appuyez sur **+** à côté de la zone de message :
+
+- **Appareil photo** ouvre l’appareil photo dans l’application. Prenez une ou plusieurs photos, puis appuyez sur la coche. Si l’appareil photo ne peut pas s’ouvrir dans l’application, celui de votre téléphone s’ouvre.
+- **Photos** ouvre vos photos.
+- **Fichiers** ouvre vos fichiers.
+
+Chaque fichier s’affiche au-dessus de la zone de message. Appuyez sur × pour le retirer. Rien n’est envoyé tant que vous n’appuyez pas sur Envoyer. Un message peut contenir uniquement des fichiers.
 
 - Les images (PNG, JPEG, GIF, WebP) jusqu’à 5 Mo sont envoyées au modèle sous forme d’images.
 - Les PDF, fichiers texte, feuilles de calcul (CSV) et fichiers Office jusqu’à 10 Mo : The Machine les lit et peut les joindre à un brouillon.

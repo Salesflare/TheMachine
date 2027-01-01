@@ -5,7 +5,7 @@ summary: Eine Aufgabe für jedes Thema, bei dem du gefragt bist, bereit für dei
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: f8e5c956d1ab2e26
+translated: 454a9a6e29179eb0
 ---
 Deine Machine liest alles Neue und erstellt nur dann eine Aufgabe, wenn etwas dich braucht. Eine Aufgabe pro Thema, egal über wie viele Nachrichten es sich erstreckt.
 
@@ -238,7 +238,7 @@ Schließt du das Formular, bevor du die Aufgabe hinzufügst, bleiben dein Text u
 - **Wiederholt sich**: Die Aufgabe kommt regelmäßig wieder. Siehe [Wiederkehrende Aufgaben](recurring.md).
 - **Person**: Verknüpfe bis zu 5 Personen oder Unternehmen, um die es bei der Aufgabe geht.
 - Nachrichtensymbol: Hänge die betreffende Nachricht an: eine E-Mail, Slack-, Teams-, WhatsApp-, Telegram- oder andere Nachricht, die The Machine kennt. Suche nach Text oder Absender. Bei jedem Ergebnis stehen Quelle, Absender und Zeitpunkt.
-- **Dateien**: Tippe auf die Büroklammer, füge einen Screenshot ein oder zieh Dateien auf das Formular. Auf dem Handy kannst du mit der Kamera daneben ein Foto aufnehmen. Es sind bis zu 5 Dateien möglich, wie im Chat (siehe [Dateien hinzufügen](card-chat.md#add-files)). Mit × entfernst du eine Datei wieder.
+- **Dateien**: Klicke auf die Büroklammer, füge einen Screenshot ein oder zieh Dateien auf das Formular. Tippe auf dem Handy oder Tablet auf **+**, um **Kamera**, **Fotos** oder **Dateien** zu öffnen. Bis zu 5 Dateien, wie im Chat (siehe [Dateien hinzufügen](card-chat.md#add-files)). Mit × entfernst du eine Datei.
 
 Die Dateien bleiben bei der Aufgabe und The Machine liest sie, während sie daran arbeitet. Dateien allein reichen aus: Deine Machine erstellt die Aufgabe aus einer PDF- oder Textdatei. Ein Foto wird als kleines Bild angezeigt. Tippe darauf, um es in voller Größe zu sehen.
 

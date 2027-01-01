@@ -5,7 +5,7 @@ summary: Uma tarefa para cada coisa que precisa de você, pronta para receber su
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: f8e5c956d1ab2e26
+translated: 454a9a6e29179eb0
 ---
 Sua Machine lê tudo que chega e cria uma tarefa só quando algo precisa de você. Uma tarefa por assunto, mesmo que envolva várias mensagens.
 
@@ -238,7 +238,7 @@ Feche a tela antes de adicionar a tarefa e seu texto e suas escolhas estarão l�
 - **Repete**: a tarefa volta periodicamente. Veja [Tarefas recorrentes](recurring.md).
 - **Pessoa**: associe até 5 pessoas ou empresas à tarefa.
 - Ícone de mensagem: anexe a mensagem relacionada à tarefa, como um e-mail, uma mensagem do Slack, Teams, WhatsApp, Telegram ou qualquer outra mensagem que sua Machine tenha. Pesquise pelo texto ou remetente. Cada resultado mostra a origem, quem enviou e quando.
-- **Arquivos**: toque no clipe de papel, cole uma captura de tela ou arraste arquivos para o formulário. No celular, use a câmera ao lado para tirar uma foto. É possível adicionar até 5 arquivos, como no chat. Veja [Adicionar arquivos](card-chat.md#add-files). × remove um arquivo.
+- **Arquivos**: clique no clipe de papel, cole uma captura de tela ou arraste arquivos para o formulário. No celular ou tablet, toque em **+** para escolher **Câmera**, **Fotos** ou **Arquivos**. São aceitos até 5 arquivos, como no chat (veja [Adicionar arquivos](card-chat.md#add-files)). Toque em × para remover um arquivo.
 
 Os arquivos ficam com a tarefa, e a The Machine os lê enquanto trabalha nela. Só os arquivos já são suficientes: ela preenche a tarefa com base em um PDF ou arquivo de texto. Uma foto aparece como uma imagem pequena. Toque nela para ver em tamanho real.
 

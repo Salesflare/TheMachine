@@ -5,7 +5,7 @@ summary: Open alles op het dashboard met je toetsenbord: het opdrachtenmenu, sne
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: e90bebac0d038a2b
+translated: 5435c5a59d284e90
 ---
 ## Het opdrachtenmenu
 
@@ -44,6 +44,8 @@ Als Browser history is gekoppeld, kun je vragen naar je eigen browsergeschiedeni
 Als je een adres niet hebt gekoppeld, zegt het dat je het kunt toevoegen via Koppelingen. Een persoonlijke mailbox is niet zichtbaar als Werk is geselecteerd, en andersom.
 
 Vraag naar een periode zoals je dat zelf zou doen. ‘Wat wilde Sam voor Kerstmis?’ zoekt ook in de weken voor Kerstmis. En ‘hoe laat vertrekken we zaterdag?’ vindt ook een eerder bericht waarin die dag wordt genoemd. Als het antwoord uit een andere periode komt dan waar je naar vroeg, vermeldt het de datum.
+
+Vraag wat er hardop is gezegd, zoals ‘wat heb ik gisteravond besproken?’ of ‘vat mijn opnames van dinsdag samen’. Het leest je opnames, meetingnotities, transcripts en telefoongesprekken van die periode, ongeacht welke woorden erin voorkomen. De nacht loopt door tot de ochtend. Vraag naar één gesprek en het leest wat er daar echt is gezegd. Als er niets is, vertelt het welke uren het heeft doorzocht.
 
 In een chat staat het antwoord vaak een regel onder de vraag. Daarom leest hij ook de paar berichten vlak rond een bericht dat hij vindt.
 

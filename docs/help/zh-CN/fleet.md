@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: 84c45b5ef229ae4a
+translated: 95072f762532d382
 ---
 Fleet让你的Machine通过The Machine Network与团队、家人或好友的Machine协作。它们之间传递的内容采用端到端加密，你的Machine只会按照你的规则回复。
 
@@ -20,13 +20,15 @@ Network的消息格式升级到第2版后，Machine会使用混合后量子密�
 
 ## Fleet标签页
 
-加入Fleet后，Fleet标签页就会显示，其中每个Fleet各有一个面板，此外还有好友、Network、分享和动态。所有者和管理员还会看到**管理**；分享了Graph的工作Fleet还会显示**分享的内容**。
+托管的Machine上始终会显示。自己的电脑上，加入Fleet后才会显示。每个Fleet都有独立面板，此外还有好友、Network、分享和动态。所有者和管理员还会看到**管理**；分享Graph的工作Fleet还会显示**分享的内容**。
 
 ## 费用、退出和创建Fleet
 
-每个Fleet名称下方的**费用**会显示每位成员的Machine费用和总费用、谁为你的Machine付费；如果你是所有者，还会显示Fleet的账单详情。点击**退出此Fleet**即可退出；所有者必须先将Fleet转交给其他人。点击**创建另一个Fleet**即可创建新Fleet。
+每个Fleet名称下方的**费用**会显示每位成员的Machine费用和总费用、谁为你的Machine付费，以及Fleet所有者的账单详情。点击**退出此Fleet**即可退出；所有者需要先将Fleet交给其他人。点击**创建另一个Fleet**即可创建新的Fleet。还没加入Fleet？点击**好友**下的**创建Fleet**即可创建。
 
-在托管的Machine上，这些操作会直接在应用中打开。任何会影响付款金额的操作（开始付费、自己为Machine付费、更换银行卡、查看账单、取消服务，或退出为你的Machine付费的Fleet）都会打开账号中的相应步骤，并先显示金额供你确认。在自托管的Machine上，这些操作会在新标签页中打开你的账号，你需要登录。
+在托管的Machine上，相关页面会直接在应用中打开；创建新Fleet后，会直接进入邀请成员的步骤。
+
+任何会改变他人付款金额的操作，例如开始付费、改为自己为你的Machine付费、更换银行卡、查看账单、取消服务，或退出一个为你的Machine付费的Fleet，都会打开账号中的相应步骤，并先显示金额供你确认。在自托管的Machine上，账号会在新标签页中打开，你需要登录。
 
 退出工作Fleet时，你的Machine会移除该公司的工作数据，以及从中学到的内容。你其他公司的账号仍会保留，不确定是否属于该公司的账号也会保留。收到的邮件会列出这些账号。
 
@@ -122,6 +124,6 @@ Fleet标签页中的**管理**会列出你管理的每个Fleet，包括成员、
 
 在“管理”中点击**下一位所有者**，即可指定账号删除后接管Fleet的人员。所有者只需选择一次。
 
-在每个Fleet面板的名称下方以及“管理”中，点击**Fleet设置**即可打开账号中的该Fleet设置，包括共享连接；如果使用自托管的Machine，还会显示上文提到的设置。
+托管的Machine上的所有者或管理员，可以点击每个Fleet面板中Fleet名称下方或“管理”中的**Fleet设置**，打开上文所述的设置。成员以及使用自己的电脑时，点击后会打开账号中的该Fleet设置。
 
 点击**停止分享**后，等所有Machine都失去该共享连接的访问权限，该连接就会显示“已移除，已确认”。
