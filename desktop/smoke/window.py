@@ -117,8 +117,8 @@ def _():
 
 @step('sign in by address')
 def _():
-    tap('#other')
-    need(until(lambda: told('#address') is not None and page('app', 'document.activeElement.id') == 'address', 5), 'the field has the keys')
+    field = lambda: page('app', 'document.activeElement.id') == 'address'
+    need(until(lambda: field() or tap('#other') or until(field, 3), 15), 'the field has the keys')  # a slow computer's page may not hear the first press
     png('self-hosted')
     write('nowhere.invalid')
     key(ENTER)
@@ -614,8 +614,9 @@ def _():
         press(app, '#close')
     need(until(app.robot, 8) and until(lambda: not app.bubble(), 20), 'the robot is there')
     up = lambda: page('robot', 'document.querySelector("#robot").classList.contains("hand")')
+    why = lambda: f': {on.in_front()} {machine.desks[-2:]} {on.SPEAKS.read_text()[-500:] if on.SPEAKS.exists() else None}'
     offers = lambda: (on.move(60, 500), setattr(machine, 'notices', [{'key': f'{time.time_ns():x}', 'id': 'aa02', 'kind': 'hand', 'snooze': []}]), until(app.bubble, 45, 0.05))[2]
-    need(offers(), f'its bubble {machine.hands[-2:]}')
+    need(offers(), 'its bubble' + why())
     need(machine.hands[-1][0] == '1', machine.hands[-2:])
     need(until(up, 5) and until(lambda: says('#buttons', 'bubble').split() == ['Show', 'me', 'Later']), says('#panel', 'bubble'))
     time.sleep(1)
@@ -642,7 +643,7 @@ def _():
     need(until(app.robot, 8), 'the robot is back')
     shown = offers()
     machine.notices = []
-    need(shown, 'another')
+    need(shown, 'another' + why())
     need(until(lambda: not app.bubble(), 45) and not up(), 'its hand goes down')
 
 

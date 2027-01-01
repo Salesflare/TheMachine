@@ -25,6 +25,7 @@ sandbox = str(pathlib.Path(sys.argv[1]).resolve())
 out = pathlib.Path(sys.argv[3]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 MAIL = out / 'mail.txt'
+SPEAKS = HOME / '.config' / ID / 'speaks.log'
 results = []
 
 
