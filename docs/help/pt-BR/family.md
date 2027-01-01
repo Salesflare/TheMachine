@@ -6,7 +6,7 @@ covers: family
 code: machine/fleet/family.py, machine/fleet/family_questions.py, dashboard.html
 order: 6
 keywords: family, household, shared to-dos, shopping list
-translated: bcc75bd51b756c37
+translated: fbabecedae23e1a7
 ---
 ## O que faz
 
@@ -42,7 +42,9 @@ No painel Compartilhamento, **Adicionar uma exceção** define **Sempre** para a
 
 Quando uma tarefa sobre planos da família envolver alguém que ainda não faz parte da sua família, como "Quem busca as crianças na quarta-feira?", a The Machine pode sugerir um convite.
 
-- **Convidar** abre o formulário de convite com o endereço da pessoa preenchido e mostra o e-mail que ela receberia. Nada é enviado sem sua autorização.
+- **Convidar** mostra o endereço da pessoa e o e-mail que ela receberia. Nada é enviado até você tocar em **Enviar convite**. Ainda não tem um Fleet da Família? Primeiro, dê um nome para ele.
+- Em uma Machine hospedada, tudo isso acontece no app. No seu próprio computador, sua conta é aberta em uma nova aba.
+- O mesmo convite também aparece na página da pessoa no [Graph](graph.md): **Convidar para sua Família**.
 - **Agora não** oculta a sugestão por 90 dias.
 - Só aparece para pessoas identificadas como parte da família pelo seu Graph ou pelas suas próprias palavras. Nunca aparece para contatos de trabalho, pessoas que já fazem parte da sua família ou alguém com um convite pendente. No máximo uma vez por pessoa.
 - Desative em Configurações, Geral, na seção Fleet: **Sugerir convidar a família**.

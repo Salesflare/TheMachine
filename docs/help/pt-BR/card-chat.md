@@ -5,7 +5,7 @@ summary: Pergunte sobre uma tarefa ou altere o rascunho dela em um chat ligado a
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: b5fe7ce5b51b2bf4
+translated: 2f93b2d5ac14559e
 ---
 ## Abrir o chat
 
@@ -82,7 +82,13 @@ Uma mensagem nunca autoriza o envio. Se um rascunho mudar por causa dela, ele ag
 
 ## Adicionar arquivos
 
-Toque no clipe de papel, cole uma captura de tela ou arraste arquivos para o chat. Cada arquivo aparece acima da caixa de mensagem, e × o remove. A mensagem pode conter apenas arquivos.
+No computador, clique no clipe, cole uma captura de tela ou arraste arquivos para o chat. No celular ou tablet, toque em **+** ao lado da caixa de mensagem:
+
+- **Câmera** abre a câmera no app. Tire uma ou mais fotos e toque na marca de seleção. Se não for possível abrir a câmera no app, a câmera do próprio celular será aberta.
+- **Fotos** abre suas fotos.
+- **Arquivos** abre qualquer arquivo.
+
+Cada arquivo aparece acima da caixa de mensagem. Toque em × para removê-lo. Nada é enviado até você enviar a mensagem. Uma mensagem pode conter apenas arquivos.
 
 - Imagens (PNG, JPEG, GIF, WebP) de até 5 MB são enviadas ao modelo como imagens.
 - PDFs, arquivos de texto, planilhas (CSV) e arquivos do Office de até 10 MB: a The Machine os lê e pode anexá-los a um rascunho.

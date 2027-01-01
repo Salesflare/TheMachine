@@ -5,7 +5,7 @@ summary: Accedi a tutto ciò che c’è nella dashboard con la tastiera: la tavo
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: e90bebac0d038a2b
+translated: 5435c5a59d284e90
 ---
 ## La tavolozza
 
@@ -44,6 +44,8 @@ Se hai collegato Cronologia del browser, puoi chiedere delle tue ricerche, per e
 Se non hai collegato un indirizzo, te lo verrà detto e ti verrà chiesto di aggiungerlo in Connessioni. Le caselle Personali non sono visibili se hai selezionato Lavoro, e viceversa.
 
 Fai domande su un periodo come faresti normalmente. «Cosa voleva Sam per Natale?» cerca anche nelle settimane prima di Natale, mentre «a che ora partiamo sabato?» trova anche un messaggio arrivato prima che menziona quel giorno. Se la risposta si basa su un periodo diverso da quello indicato, viene specificata la data.
+
+Puoi chiedere di ciò che è stato detto a voce, per esempio «di cosa ho parlato ieri sera?» o «riassumi le mie registrazioni di martedì». Vengono lette le registrazioni, le note delle riunioni, le trascrizioni e le chiamate di quel periodo, a prescindere dalle parole usate. La notte continua fino al mattino. Se chiedi di una conversazione specifica, viene letto ciò che è stato detto davvero. Se non trova nulla, ti dice quali ore ha controllato.
 
 In una chat, la risposta spesso compare sotto la domanda. Per questo vengono letti anche i pochi messaggi immediatamente precedenti e successivi a quello trovato.
 

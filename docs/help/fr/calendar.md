@@ -3,9 +3,9 @@ title: Agenda
 area: calendar
 summary: La semaine à venir en un seul endroit : réunions, tâches à échéance, tâches en attente et promesses.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 25ac7d66e8c11cd5
+translated: 3597554ca9f70784
 ---
 ## Ce qui s’affiche
 
@@ -110,6 +110,14 @@ Vous pouvez aussi demander à The Machine de les ajouter. Faites votre demande d
 The Machine lit les deux pour repérer les suivis de la réunion. Ils sont classés dans Travail ou Personnel comme la réunion, et ne sont transmis à votre équipe que si la réunion l’est aussi.
 
 Les détails d’une réunion sont accessibles partout où vous la trouvez : dans une chronologie, les résultats d’une recherche de messages ou comme source d’une tâche. **Invitation d’origine** dans le menu **⋮** en haut à droite affiche l’invitation telle qu’elle a été reçue. Sur un téléphone, elle s’ouvre dans un écran séparé. Touchez **Retour** en haut à gauche, ou le bouton Retour du téléphone, pour revenir à l’écran précédent.
+
+### Conversations en dehors d’une réunion
+
+Un enregistrement effectué avec votre montre, votre téléphone ou votre ordinateur qui ne correspond à aucune réunion s’affiche au jour et à l’heure où il a commencé, sous la forme d’une fine ligne grisée avec son titre. Il ne prend jamais la place d’un événement, ne vous indique jamais comme occupé et ne compte pas dans le nombre d’éléments de la journée. Rien ne s’affiche dans la grille du mois. Vous seul le voyez, même si vous partagez un agenda.
+
+S’il y en a plus de trois dans une journée, ils sont regroupés sur une seule ligne, par exemple **12 conversations**. Sélectionnez-la pour les afficher une par une.
+
+Sélectionnez un enregistrement pour ouvrir ses notes, avec la **Transcription** repliée en dessous. L’option **Supprimer** dans le menu **⋮** supprime les notes et la transcription, ainsi que tout ce qui les cite. Une confirmation s’affiche. Dans les résultats d’une recherche, un enregistrement s’ouvre de la même façon.
 
 ## Ajouter ou modifier un événement
 

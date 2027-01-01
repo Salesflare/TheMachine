@@ -5,7 +5,7 @@ summary: Une tâche par élément qui nécessite votre attention, prête à êtr
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: f8e5c956d1ab2e26
+translated: 454a9a6e29179eb0
 ---
 Votre Machine lit tous les nouveaux messages et crée une tâche uniquement quand quelque chose nécessite votre attention. Une tâche par sujet, quel que soit le nombre de messages concernés.
 
@@ -238,7 +238,7 @@ Si vous fermez la fenêtre avant de créer la tâche, le texte et vos choix sero
 - **Se répète** : la tâche revient à intervalles réguliers. Voir [Tâches récurrentes](recurring.md).
 - **Personne** : associez les personnes ou entreprises concernées, jusqu’à 5.
 - Icône de message : joignez le message concerné, qu’il s’agisse d’un e-mail, de Slack, Teams, WhatsApp, Telegram ou de tout autre message accessible à The Machine. Recherchez par texte ou par expéditeur. Chaque résultat indique sa source, son auteur et sa date.
-- **Fichiers** : touchez le trombone, collez une capture d’écran ou déposez des fichiers dans le formulaire. Sur un téléphone, touchez l’appareil photo à côté pour prendre une photo. Vous pouvez ajouter jusqu’à 5 fichiers, comme dans le chat (voir [Ajouter des fichiers](card-chat.md#add-files)). Touchez × pour retirer un fichier.
+- **Fichiers** : cliquez sur le trombone, collez une capture d’écran ou déposez des fichiers dans le formulaire. Sur un téléphone ou une tablette, touchez **+** pour choisir **Appareil photo**, **Photos** ou **Fichiers**. Jusqu’à 5 fichiers, comme dans le chat (voir [Ajouter des fichiers](card-chat.md#add-files)). Touchez × pour en retirer un.
 
 Les fichiers restent associés à la tâche et The Machine les lit lorsqu’elle s’en occupe. Il suffit d’ajouter des fichiers : The Machine crée la tâche à partir d’un PDF ou d’un fichier texte. Une photo s’affiche en miniature. Touchez-la pour l’agrandir.
 

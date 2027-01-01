@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: f7ad1094cf054df8
+translated: bb5e35784aa3b44d
 ---
 Die Wear OS-Begleit-App ist in [The Machine für Android](mobile-app.md) bei Google Play enthalten (Wear OS 4 und höher). Sie nutzt die Anmeldung deiner gekoppelten Android-Uhr, du musst die Uhr also nicht separat koppeln oder dich dort anmelden.
 
@@ -110,6 +110,8 @@ Während des Zuhörens steht **Hört den ganzen Tag zu** mit einem roten Punkt g
 Die Uhr behält nur Sprache: Geräusche mit der Tonhöhe einer sprechenden Person, die sich wie die Stimme bewegt. Jeder Gesprächsabschnitt wird an deine Machine gesendet, sobald eine Minute lang Stille herrscht oder nach 10 Minuten. Ein Gesprächsabschnitt während einer Besprechung im Kalender wird zu den Besprechungsnotizen hinzugefügt.
 
 Die übrigen Gesprächsabschnitte werden unauffällig als Gespräche gespeichert: Abschnitte, zwischen denen nur wenige Minuten oder weniger liegen, werden zu einem Gespräch zusammengefasst, mit einem Transkript und einem Satz Notizen. Sie fließen wie deine anderen Quellen in die Suche, deinen Graph und das Gedächtnis ein, erstellen aber keine Aufgabe „Notizen aus deiner Aufnahme“. Nur ein tatsächlicher nächster Schritt wird zu einer Aufgabe, zum Beispiel etwas, das du versprochen hast oder worum dich jemand gebeten hat. Als Quelle dient das Gespräch.
+
+Jeder Abschnitt erscheint außerdem als dünne Linie in deinem [Kalender](calendar.md#conversations-outside-a-meeting). Dort kannst du ihn öffnen oder löschen. Frag den [Chat](main-chat.md) „Worüber habe ich gestern Abend gesprochen?“ Dann fasst er die Abschnitte zusammen.
 
 Stille, Geräusche wie Rascheln, Schritte oder Verkehr, gleichmäßiges Brummen wie von einem Ventilator oder Kühlschrank und kurze Geräusche verlassen die Uhr nie. Das gilt auch für Abschnitte mit nur wenig Sprache sowie für Musik, die kaum Pausen hat, wie viele Popsongs. Gespräche im Fernsehen oder vor leise abgespielter Musik werden gespeichert. Gespräche über Musik, die fast genauso laut ist, werden möglicherweise nicht gespeichert. Der Ton jedes Abschnitts wird von der Uhr und dem Handy gelöscht, sobald deine Machine ihn erhalten hat.
 

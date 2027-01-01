@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: 84c45b5ef229ae4a
+translated: 95072f762532d382
 ---
 Um Fleet permite que sua Machine trabalhe com as Machines da sua equipe, família ou amigos pela The Machine Network. O que elas dizem umas às outras é criptografado de ponta a ponta, e sua Machine só responde de acordo com suas regras.
 
@@ -20,13 +20,15 @@ Com a versão 2 do formato de mensagens da Network, as Machines usam uma troca d
 
 ## A aba Fleet
 
-Depois que você entra em um Fleet, a aba mostra um painel para cada Fleet, seguido de Amigos, Network, Compartilhamento e Atividade. Proprietários e admins também veem **Gerenciar**, e um Fleet de Trabalho que compartilha seu Graph também tem **O que é compartilhado**.
+Em uma Machine hospedada, ela está sempre visível. No seu próprio computador, aparece quando você entra em um Fleet. Há um painel para cada Fleet, além de Amigos, Network, Compartilhamento e Atividade. Donos e admins também têm **Gerenciar**, e um Fleet de Trabalho que compartilha seu Graph mostra **O que é compartilhado**.
 
 ## Quanto custa, sair e criar um Fleet
 
-Abaixo do nome de cada Fleet, **Quanto custa** mostra o custo da Machine de cada membro e o total, quem paga pela sua Machine e, para o proprietário, os detalhes de cobrança do Fleet. **Sair deste Fleet** faz você sair dele; primeiro, o proprietário precisa passar a responsabilidade para outra pessoa. **Criar outro Fleet** inicia um novo Fleet.
+Abaixo do nome de cada Fleet, **Quanto custa** mostra o custo da Machine de cada pessoa e o total, quem paga pela sua Machine e, para o dono, os detalhes de cobrança do Fleet. **Sair deste Fleet** permite sair. Antes, o dono precisa transferir o Fleet para outra pessoa. **Criar outro Fleet** inicia um novo. Ainda não está em um Fleet? **Criar um Fleet** fica em **Amigos**.
 
-Em uma Machine hospedada, essas opções abrem diretamente no app. Qualquer ação que altere o valor que alguém paga (começar a pagar, pagar pela sua própria Machine, alterar o cartão, consultar faturas, cancelar ou sair de um Fleet que paga pela sua Machine) abre a etapa correspondente da sua conta, que mostra o valor para você confirmar primeiro. Em uma Machine auto-hospedada, elas abrem sua conta em uma nova aba, onde você faz login.
+Em uma Machine hospedada, elas abrem direto no app, e um Fleet novo leva direto à tela de convite.
+
+Qualquer coisa que altere o valor pago por alguém (começar a pagar, pagar pela sua Machine, trocar o cartão, acessar faturas, cancelar ou sair de um Fleet que paga pela sua Machine) abre a etapa correspondente da sua conta, onde você pode confirmar o valor antes. Em uma Machine auto-hospedada, abre sua conta em uma nova aba, onde você entra.
 
 Quando você sai de um Fleet de Trabalho, sua Machine remove os dados de trabalho daquela empresa e o que aprendeu com eles. As contas das outras empresas continuam, assim como qualquer conta sobre a qual ela não tenha certeza. O e-mail que você receber informa quais são essas contas.
 
@@ -122,6 +124,6 @@ Com uma Machine hospedada e outra auto-hospedada, **Sua Machine nele**, no paine
 
 **Próximo responsável**, em Gerenciar, pergunta uma vez ao proprietário quem assumirá o Fleet caso ele exclua a conta.
 
-**Configurações do Fleet**, abaixo do nome de cada Fleet no painel e em Gerenciar, abre as configurações daquele Fleet na sua conta: conexões compartilhadas e, em uma Machine auto-hospedada, também as configurações listadas acima.
+**Configurações do Fleet**, abaixo do nome de cada Fleet no painel e em **Gerenciar**, abre as configurações acima para o dono ou admin em uma Machine hospedada. Para um membro e em seu próprio computador, abre as configurações desse Fleet na sua conta.
 
 Depois de **Parar de compartilhar**, uma conexão compartilhada mostra "Removido, confirmado" quando todas as Machines perdem o acesso a ela.

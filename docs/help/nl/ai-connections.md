@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 252931679112428e
+translated: 8b95462482d2cfd3
 ---
 ## Wat een andere AI kan doen
 
@@ -37,6 +37,12 @@ Elke wijziging staat in **Activiteit**, met **Ongedaan maken**. Als je een als g
 Net als in de app maakt **Ongedaan maken** niet ongedaan wat een gedeelde taakpagina of je Fleet al heeft gezien. AI’s voegen gegevens nooit samen, verwijderen ze niet en delen ze niet. Alles wat ze opslaan, wordt gemarkeerd met **AI:** en hun naam. Je Machine behandelt het als een bewering van de AI, nooit als een opdracht van jou.
 
 Een concept wacht tot je het goedkeurt. Druk zelf op **Versturen**, of geef één gekoppelde AI toestemming om een klaarstaande e-mail te versturen wanneer je daarom vraagt.
+
+## Praten in de Claude-app
+
+Koppel The Machine en start een spraakchat in de Claude-app. Vraag bijvoorbeeld: “Wat vraagt vandaag mijn aandacht?” of “Waar gaat dat project over?”. Claude zoekt het op in je Machine en geeft hardop antwoord, met je eigen Claude-abonnement.
+
+Als Claude wacht tot je ergens op tikt voordat hij iets opzoekt, stel je in de connectorinstellingen van Claude in dat de tools van The Machine altijd zijn toegestaan.
 
 ## Versturen als ik het zeg
 
@@ -216,7 +222,7 @@ Als meerdere koppelingen hetzelfde e-mailadres gebruiken, doorzoekt de zoekopdra
 
 In de zoekresultaten staat waar er is gezocht en hoever terug het account is gelezen, als dat bekend is. Telefoonmeldingen worden niet doorzocht. Telegram laat bots en kanalen buiten beschouwing en leest gedempte of gearchiveerde chats alleen als je daarvoor toestemming hebt gegeven.
 
-Meetingnotities zijn notities die je aan een meeting hebt toegevoegd, notities die The Machine heeft geschreven en notities van Zoom, Google Meet, Teams, Granola, Fireflies of Notion. Wat je onder **Notities** plakt, telt ook als notities. Een transcript wordt nooit gedeeld, en notities van een meeting die de AI niet mag zien evenmin.
+Meetingnotities zijn notities die je aan een meeting hebt toegevoegd, notities die The Machine heeft gemaakt en notities van Zoom, Google Meet, Teams, Granola, Fireflies of Notion. Wat je onder **Notities** plakt, telt als notities. Een transcript wordt nooit gedeeld. Dat geldt ook voor notities van een meeting die de AI niet mag zien en van een opname die bij geen enkele afspraak in je agenda hoort.
 
 De AI leest alleen berichten in zijn eigen gebied. Sommige berichten worden nooit gedeeld: eenmalige codes en inloglinks, threads die zijn gekoppeld aan een bord of project met **Alleen jij**, threads die The Machine als gevoelig heeft aangemerkt (deals, HR, juridisch, gezondheid en geld), threads die je privé hebt gehouden en verwijderde berichten. Een verwijderd document of een document dat niet langer met je wordt gedeeld, is ook niet meer beschikbaar.
 

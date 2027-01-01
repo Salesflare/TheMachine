@@ -6,7 +6,7 @@ covers: family
 code: machine/fleet/family.py, machine/fleet/family_questions.py, dashboard.html
 order: 6
 keywords: family, household, shared to-dos, shopping list
-translated: bcc75bd51b756c37
+translated: fbabecedae23e1a7
 ---
 ## Ce qu’elle permet
 
@@ -42,7 +42,9 @@ Dans le panneau de partage, **Ajouter une exception** active **Toujours** pour l
 
 Lorsqu’une tâche concerne des projets familiaux avec une personne qui ne fait pas encore partie de votre famille, par exemple « Qui va chercher les enfants mercredi ? », une suggestion d’invitation peut s’afficher.
 
-- **Inviter** ouvre le formulaire d’invitation avec son adresse préremplie et affiche l’e-mail qu’elle recevra. Rien n’est envoyé sans votre accord.
+- **Inviter** affiche son adresse et l’e-mail qu’elle recevrait. Rien n’est envoyé avant que vous sélectionniez **Envoyer l’invitation**. Vous n’avez pas encore de Fleet Famille ? Donnez-lui d’abord un nom.
+- Sur une Machine hébergée, tout se passe dans l’application. Sur votre propre ordinateur, votre compte s’ouvre dans un nouvel onglet.
+- La même invitation se trouve sur la page de la personne dans le [Graph](graph.md) : **Inviter dans votre Famille**.
 - **Pas maintenant** masque la suggestion pendant 90 jours.
 - Cette option concerne uniquement les personnes que votre Graph ou vos propres mots identifient comme membres de votre famille. Jamais les contacts professionnels, les personnes qui font déjà partie de votre famille ni celles qui ont une invitation en attente. Une seule suggestion par personne.
 - Désactivez cette option dans Paramètres, Général, sous Fleet : **Suggérer d’inviter la famille**.

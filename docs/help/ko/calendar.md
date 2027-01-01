@@ -3,9 +3,9 @@ title: 캘린더
 area: calendar
 summary: 앞으로 일주일의 회의, 마감된 할 일, 미룬 할 일과 약속을 한곳에서 확인해요.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 25ac7d66e8c11cd5
+translated: 3597554ca9f70784
 ---
 ## 표시되는 항목
 
@@ -110,6 +110,14 @@ The Machine에 메모를 추가해 달라고 요청할 수도 있어요. 예를 
 The Machine은 회의 후속 조치를 확인할 때 메모와 녹취록을 모두 읽어요. 회의가 업무용이면 후속 조치도 업무용이고, 개인용이면 개인용이에요. 회의 자체가 팀에 공유되는 경우에만 팀에도 공유돼요.
 
 타임라인, 메시지 검색 또는 할 일의 출처에서 회의를 열어도 같은 세부정보가 표시돼요. 오른쪽 위의 **⋮** 메뉴에서 **원본 초대**를 누르면 초대가 처음 도착한 그대로 표시돼요. 휴대폰에서는 별도의 화면으로 열려요. 왼쪽 위의 **뒤로** 또는 휴대폰의 뒤로 가기 버튼을 누르면 이전 화면으로 돌아가요.
+
+### 회의 외 대화
+
+시계, 휴대폰 또는 컴퓨터에서 녹음한 내용이 어떤 회의와도 연결되지 않으면 녹음이 시작된 날짜와 시간에 제목과 함께 흐린 색의 가는 선으로 표시돼요. 일정 공간을 차지하거나 바쁜 시간으로 표시되지 않고, 그날의 일정 개수에도 포함되지 않아요. 월간 보기에는 표시되지 않아요. 캘린더를 공유해도 나에게만 보여요.
+
+하루에 3개보다 많으면 **대화 12개**처럼 한 줄로 묶여요. 누르면 각각의 항목을 볼 수 있어요.
+
+누르면 메모가 열리고, 아래에 접힌 **녹취록**이 표시돼요. **⋮** 메뉴에서 **삭제**를 누르면 메모와 녹취록, 이를 인용한 내용이 함께 삭제돼요. 한 번 확인을 요청해요. 검색 결과에서 찾은 녹음도 같은 방식으로 열려요.
 
 ## 일정 추가 또는 변경
 

@@ -3,9 +3,9 @@ title: Kalender
 area: calendar
 summary: Die kommende Woche an einem Ort: Termine, fällige Aufgaben, zurückgestellte Aufgaben und Versprechen.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 25ac7d66e8c11cd5
+translated: 3597554ca9f70784
 ---
 ## Was angezeigt wird
 
@@ -110,6 +110,14 @@ The Machine kann die Notizen auch hinzufügen. Bitte sie in einer Aufgabe darum,
 The Machine liest beides, um die Nachfassnachrichten zum Termin zu finden. Sie sind wie der Termin geschäftlich oder privat und werden nur dann deinem Team zugeordnet, wenn der Termin ebenfalls dem Team zugeordnet ist.
 
 Die Details eines Termins werden überall angezeigt, wo du ihn öffnest: in einer Zeitleiste, über die Nachrichtensuche oder als Quelle einer Aufgabe. Über **Ursprüngliche Einladung** im Menü **⋮** oben rechts siehst du die Einladung so, wie sie eingegangen ist. Auf dem Handy wird sie auf einem eigenen Bildschirm geöffnet. Über **Zurück** oben links oder die Zurück-Funktion deines Handys kehrst du zur vorherigen Ansicht zurück.
+
+### Unterhaltungen außerhalb eines Meetings
+
+Eine Aufzeichnung von deiner Uhr, deinem Handy oder deinem Computer, die keinem Meeting zugeordnet wurde, erscheint am Tag und zur Uhrzeit ihres Beginns als dünne, abgeschwächte Zeile mit ihrem Titel. Sie nimmt nie Platz von einem Termin weg, macht dich nicht beschäftigt und wird nicht zur Tagesanzahl gezählt. In der Monatsansicht erscheint sie nicht im Raster. Nur du siehst diese Aufzeichnungen, auch wenn du einen Kalender teilst.
+
+Bei mehr als drei an einem Tag erscheint eine Zeile, zum Beispiel **12 Unterhaltungen**. Tippe darauf, um sie einzeln zu sehen.
+
+Tippe auf eine Aufzeichnung, um ihre Notizen zu öffnen. Das **Transkript** ist darunter eingeklappt. **Löschen** im Menü **⋮** entfernt die Notizen und das Transkript zusammen mit allem, was daraus zitiert. Du musst das einmal bestätigen. Über die Suche gefundene Aufzeichnungen lassen sich genauso öffnen.
 
 ## Termin hinzufügen oder ändern
 

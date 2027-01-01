@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 252931679112428e
+translated: 8b95462482d2cfd3
 ---
 ## 其他AI能做什么
 
@@ -37,6 +37,12 @@ AI还可以将承诺标记为已完成或不需要、调整承诺日期、暂停
 和应用中一样，撤销无法收回共享待办页面或你的Fleet已经看到的内容。AI绝不会合并、删除或分享记录。AI保存的内容会标记为**AI：**及其名称，你的Machine会将其视为AI的说法，而不是你的指示。
 
 草稿会等你批准。你可以自行点击**发送**，也可以允许某个已连接的AI在你提出要求时发送已准备好的邮件。
+
+## 在Claude应用中与它对话
+
+连接The Machine后，在Claude应用中开始语音聊天，可以问“今天有什么需要我处理？”或“这个项目是关于什么的？”。Claude会在你的Machine中查找信息，并通过你自己的Claude套餐语音回答。
+
+如果Claude要等你点击后才查找信息，请在Claude的连接器设置中，将The Machine的工具设为始终允许。
 
 ## 我说了再发送
 
@@ -216,7 +222,7 @@ AI会提供与购买管理中相同的金额和日期，说明哪些是你的Mac
 
 如果已知搜索位置和账号读取内容的时间范围，搜索结果会显示这些信息。不会搜索手机通知。Telegram不会读取机器人和频道；只有你选择包含静音或归档聊天时，才会读取这些聊天。
 
-会议笔记包括你添加到会议中的笔记、The Machine撰写的笔记，以及来自Zoom、Google Meet、Teams、Granola、Fireflies或Notion的笔记。你在**笔记**下粘贴的内容也算笔记。会议转录内容不会发送出去，AI无法查看的会议笔记也不会发送。
+会议笔记包括你添加到会议中的笔记、The Machine撰写的笔记，以及来自Zoom、Google Meet、Teams、Granola、Fireflies或Notion的笔记。在**笔记**下粘贴的内容也会被视为笔记。转录文本不会发送给AI，AI无权查看的会议笔记，以及不属于日历中任何会议的录音笔记也不会发送。
 
 AI只能读取其访问范围内的消息。有些内容绝不会发送：一次性验证码和登录链接、关联到**仅你可见**的看板或项目的对话、The Machine判定为敏感的对话（商机、人力资源、法律、健康、金钱）、你设为私密的对话，以及已删除的消息。已删除或不再与你共享的文档也无法读取。
 

@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: f7ad1094cf054df8
+translated: bb5e35784aa3b44d
 ---
 L’application compagnon Wear OS est fournie avec [The Machine pour Android](mobile-app.md) sur Google Play (Wear OS 4 et versions ultérieures). Elle utilise la session ouverte sur votre téléphone Android associé. Aucun jumelage ni aucune connexion distincte ne sont nécessaires sur la montre.
 
@@ -110,6 +110,8 @@ Pendant l’écoute, **Écoute toute la journée** apparaît en premier sur l’
 La montre ne conserve que les voix : les sons dont la tonalité ressemble à celle d’une personne qui parle et varie comme une voix. Chaque séquence de parole, qui se termine après une minute de silence ou au bout de 10 minutes, est envoyée à votre Machine. Une séquence enregistrée pendant une réunion de l’agenda est ajoutée aux notes de cette réunion.
 
 Les autres séquences sont discrètement conservées comme des conversations. Les séquences séparées de quelques minutes ou moins sont réunies dans une même conversation, avec une transcription et un ensemble de notes. Elles alimentent la recherche, votre Graph et la mémoire comme vos autres sources, mais ne créent pas de tâche « Notes de votre enregistrement ». Seul un véritable suivi devient une tâche, par exemple une promesse que vous avez faite ou une demande qui vous a été adressée. La conversation est indiquée comme source.
+
+Chacune apparaît aussi sous forme d’un trait fin dans votre [Agenda](calendar.md#conversations-outside-a-meeting), où vous pouvez l’ouvrir ou la supprimer. Demandez à [Chat](main-chat.md) « De quoi ai-je parlé hier soir ? » pour en obtenir un résumé.
 
 Le silence, les bruits comme les froissements, les pas ou la circulation, les bourdonnements continus comme ceux d’un ventilateur ou d’un réfrigérateur, ainsi que les sons brefs ne quittent jamais la montre. C’est aussi le cas d’une séquence qui ne contient que peu de voix ou de musique qui s’interrompt rarement, comme beaucoup de morceaux pop. Les conversations provenant d’un téléviseur ou accompagnées de musique douce sont conservées. En revanche, celles où la musique est presque aussi forte peuvent ne pas l’être. L’audio de chaque séquence est supprimé de la montre et du téléphone dès que votre Machine l’a reçu.
 

@@ -6,7 +6,7 @@ covers: family
 code: machine/fleet/family.py, machine/fleet/family_questions.py, dashboard.html
 order: 6
 keywords: family, household, shared to-dos, shopping list
-translated: bcc75bd51b756c37
+translated: fbabecedae23e1a7
 ---
 ## 功能介绍
 
@@ -42,7 +42,9 @@ translated: bcc75bd51b756c37
 
 如果某个待办涉及与尚未加入家庭Fleet的人一起安排家庭计划，例如“周三谁去接孩子？”，系统可能会建议邀请对方。
 
-- 选择**邀请**会打开邀请表单并自动填入对方的地址，同时显示对方会收到的邮件。未经你的允许不会发送邀请。
+- **邀请**会显示对方的地址和将收到的邮件内容。点击**发送邀请**前，不会发送任何邀请。还没有家庭Fleet？你需要先为它命名。
+- 在托管Machine上，这些操作都在应用中完成。在自己的电脑上，系统会在新标签页中打开你的账号。
+- 同一邀请也会显示在此人的[Graph](graph.md)页面上：**邀请加入你的家庭**。
 - 选择**暂不**会隐藏此建议90天。
 - 只有根据你的Graph或你自己的描述判定为家人的人才会收到建议。工作联系人、已加入家庭Fleet的人，以及已有未处理邀请的人都不会收到建议。每个人最多收到一次建议。
 - 可在“设置”>“常规”的Fleet部分关闭：**建议邀请家人**。

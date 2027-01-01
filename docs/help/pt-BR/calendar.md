@@ -3,9 +3,9 @@ title: Calendário
 area: calendar
 summary: A semana à frente em um só lugar: reuniões, tarefas com prazo, tarefas adiadas e promessas.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 25ac7d66e8c11cd5
+translated: 3597554ca9f70784
 ---
 ## O que aparece
 
@@ -110,6 +110,14 @@ A The Machine também pode adicioná-las. Peça isso em uma tarefa, por exemplo:
 A The Machine lê as duas partes para identificar os follow-ups da reunião. Eles são marcados como Trabalho ou Pessoal, conforme a reunião, e só vão para sua equipe quando a reunião também for de trabalho.
 
 Os detalhes da reunião aparecem onde quer que você a encontre: na linha do tempo, em uma busca de mensagens ou como origem de uma tarefa. **Convite original**, no menu **⋮** no canto superior direito, mostra o convite como chegou. No celular, ele abre em uma tela própria. Toque em **Voltar** no canto superior esquerdo ou use o botão Voltar do celular para retornar à tela anterior.
+
+### Conversas fora de uma reunião
+
+Uma gravação do seu relógio, celular ou computador que não correspondeu a nenhuma reunião aparece no dia e horário em que começou, como uma linha fina e discreta com o título. Ela não ocupa espaço de um evento nem deixa você ocupado, e não entra na contagem do dia. Na visualização Mês, nada aparece na grade. Só você vê essas gravações, mesmo quando compartilha um calendário.
+
+Se houver mais de três no mesmo dia, elas aparecem em uma única linha, como **12 conversas**. Toque nela para ver cada uma.
+
+Toque em uma para abrir as notas, com a **Transcrição** recolhida abaixo. **Excluir**, no menu **⋮**, remove as notas e a transcrição juntas, assim como tudo que fez referência a elas. O app pede confirmação uma vez. Se encontrar uma gravação na busca, ela abre do mesmo jeito.
 
 ## Adicionar ou alterar um evento
 

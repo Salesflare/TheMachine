@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 252931679112428e
+translated: 8b95462482d2cfd3
 ---
 ## Was eine andere KI tun kann
 
@@ -37,6 +37,12 @@ Jede Änderung erscheint unter **Aktivität** mit **Rückgängig**. Wenn du eine
 Wie in der App macht **Rückgängig** nicht rückgängig, was eine gemeinsame Aufgabenseite oder deine Fleet bereits gesehen hat. Die KI kann Datensätze niemals zusammenführen, löschen oder teilen. Was sie speichert, wird mit **KI:** und ihrem Namen gekennzeichnet. Deine Machine behandelt es als Angabe der KI, niemals als deine Anweisung.
 
 Ein Entwurf wartet darauf, dass du ihn freigibst. Drück selbst auf **Senden** oder erlaube einer verbundenen KI, eine fertige E-Mail zu senden, wenn du sie darum bittest.
+
+## In der Claude-App sprechen
+
+Wenn The Machine verbunden ist, starte in der Claude-App einen Sprachchat und frag zum Beispiel: „Was steht heute an?“ oder „Worum geht es bei diesem Projekt?“ Claude sucht die Antwort auf deiner Machine und liest sie laut vor. Dafür nutzt Claude dein eigenes Abo.
+
+Wenn Claude erst auf eine Bestätigung wartet, bevor es etwas nachschlägt, stelle The Machine in den Connector-Einstellungen von Claude auf „Immer erlauben“.
 
 ## Senden, wenn ich es sage
 
@@ -216,7 +222,7 @@ Wenn mehrere Verbindungen dieselbe E-Mail-Adresse verwenden, durchsucht die Such
 
 Die Suche zeigt an, wo gesucht wurde und wie weit zurück die Nachrichten im Konto eingelesen wurden, sofern diese Information bekannt ist. Mitteilungen auf dem Handy werden nicht durchsucht. In Telegram werden Bots und Kanäle ausgelassen. Stummgeschaltete oder archivierte Chats werden nur gelesen, wenn du sie dafür freigegeben hast.
 
-Zu den Besprechungsnotizen gehören Notizen, die du zu einer Besprechung hinzugefügt hast, Notizen von The Machine und Notizen aus Zoom, Google Meet, Teams, Granola, Fireflies oder Notion. Was du unter **Notizen** einfügst, zählt ebenfalls als Notiz. Ein Transkript wird niemals weitergegeben. Das gilt auch für Notizen zu einer Besprechung, die die KI möglicherweise nicht sehen darf.
+Zu den Meeting-Notizen zählen Notizen, die du einem Meeting hinzugefügt hat, die The Machine erstellt hat und die von Zoom, Google Meet, Teams, Granola, Fireflies oder Notion stammen. Was du unter **Notizen** einfügst, zählt ebenfalls als Notizen. Ein Transkript wird niemals weitergegeben. Das gilt auch für Notizen zu einem Meeting, das die KI nicht sehen darf, oder zu einer Aufzeichnung, die keinem Meeting in deinem Kalender zugeordnet ist.
 
 Die KI liest nur Nachrichten aus ihrem Bereich. Bestimmte Inhalte werden niemals weitergegeben: Einmalcodes und Anmeldelinks, Threads mit einem **Nur du**-Board oder -Projekt, Threads, die The Machine als sensibel eingestuft hat (Geschäfte, Personal, Rechtliches, Gesundheit, Finanzen), Threads, die du privat gehalten hast, und gelöschte Nachrichten. Ein gelöschtes Dokument oder ein Dokument, das nicht mehr für dich freigegeben ist, ist ebenfalls nicht mehr verfügbar.
 

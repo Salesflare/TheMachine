@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: 84c45b5ef229ae4a
+translated: 95072f762532d382
 ---
 Une Fleet permet à votre Machine de collaborer avec les Machines de votre équipe, de votre famille ou de vos amis, via The Machine Network. Les informations qu’elles s’échangent sont chiffrées de bout en bout, et votre Machine répond uniquement selon vos règles.
 
@@ -20,13 +20,15 @@ Avec la version 2 du format de message de Network, les Machines utilisent un éc
 
 ## Onglet Fleet
 
-Une fois dans une Fleet, l’onglet affiche un panneau pour chaque Fleet, puis Amis, Network, Partage et Activité. Les propriétaires et les admins ont aussi **Gérer**. Une Fleet Travail qui partage son Graph affiche également **Ce qui est partagé**.
+Sur une Machine hébergée, l’onglet est toujours visible. Sur votre ordinateur, il apparaît dès que vous avez rejoint une Fleet. Il comporte un panneau pour chaque Fleet, puis **Amis**, **Network**, **Partage** et **Activité**. Les propriétaires et les admins ont aussi **Gérer**. Une Fleet Travail dont le Graph est partagé comporte également **Ce qui est partagé**.
 
 ## Coût, départ et création d’une Fleet
 
-Sous le nom de chaque Fleet, **Ce qu’elle coûte** indique le coût de la Machine de chaque membre, le total, qui paie pour votre Machine et, pour le propriétaire, les détails de facturation de la Fleet. **Quitter cette Fleet** permet de la quitter ; le propriétaire doit d’abord transférer la propriété à quelqu’un d’autre. **Créer une autre Fleet** permet d’en créer une nouvelle.
+Sous le nom de chaque Fleet, **Ce qu’elle coûte** indique le coût de la Machine de chaque membre et le total, qui paie votre Machine et, pour le propriétaire, les informations de facturation de la Fleet. **Quitter cette Fleet** permet de la quitter. Le propriétaire doit d’abord la transmettre à quelqu’un d’autre. **Créer une autre Fleet** en crée une nouvelle. Vous n’êtes pas encore dans une Fleet ? **Créer une Fleet** se trouve sous **Amis**.
 
-Sur une Machine hébergée, ces options s’ouvrent directement dans l’app. Toute action qui modifie ce que quelqu’un paie, comme commencer à payer, payer vous-même pour votre Machine, modifier la carte, consulter les factures, annuler ou quitter une Fleet qui paie pour votre Machine, ouvre l’étape correspondante de votre compte, où le montant à confirmer s’affiche d’abord. Sur une Machine auto-hébergée, elles ouvrent votre compte dans un nouvel onglet, où vous vous connectez.
+Sur une Machine hébergée, ces pages s’ouvrent directement dans l’app. La création d’une Fleet vous mène directement à l’invitation de personnes.
+
+Toute action qui change le montant payé par une personne (commencer à payer, payer vous-même votre Machine, modifier la carte, les factures ou l’abonnement, ou quitter une Fleet qui paie votre Machine) vous mène à l’étape correspondante de votre compte, où le montant à confirmer s’affiche d’abord. Sur une Machine auto-hébergée, votre compte s’ouvre dans un nouvel onglet, où vous pouvez vous connecter.
 
 Quand vous quittez une Fleet Travail, votre Machine supprime les données professionnelles de cette entreprise ainsi que ce qu’elle en a appris. Les comptes de vos autres entreprises sont conservés, tout comme ceux dont elle n’est pas sûre : l’e-mail que vous recevez les indique.
 
@@ -122,6 +124,6 @@ Si vous avez une Machine hébergée et une Machine auto-hébergée, l’option *
 
 Dans la section Gérer, **Propriétaire suivant** permet au propriétaire de désigner une seule fois la personne qui prendra la relève si son compte est supprimé.
 
-**Paramètres de la Fleet**, sous le nom de chaque Fleet dans son panneau et dans la section Gérer, ouvre les paramètres de cette Fleet dans votre compte : les connexions partagées et, sur une Machine auto-hébergée, les paramètres mentionnés ci-dessus.
+**Paramètres de la Fleet**, sous le nom de chaque Fleet dans son panneau et dans **Gérer**, ouvre les paramètres ci-dessus pour le propriétaire ou l’admin d’une Machine hébergée. Pour un membre, ou sur votre ordinateur, cette option ouvre les paramètres de cette Fleet dans votre compte.
 
 Après avoir sélectionné **Arrêter le partage**, la connexion partagée affiche « Supprimée, confirmée » une fois que toutes les Machines en ont perdu l’accès.
