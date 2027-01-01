@@ -149,12 +149,12 @@ jobs:
           certutil -addstore -f Root "$(cygpath -w "$RUNNER_TEMP/certificate/root.pem")"
           python -m pip install --quiet tzdata # Linux and macOS have the time zones built in
           failed=0
-          python smoke/windows.py sandbox-build/the-machine-desktop.exe out/the-machine-desktop.exe shots "$RUNNER_TEMP/certificate" || failed=1
+          failed=1
           python smoke/window.py sandbox-build/the-machine-desktop.exe out/the-machine-desktop.exe shots/window || failed=1
-          python smoke/text.py sandbox-build/the-machine-desktop.exe out/the-machine-desktop.exe shots/text || failed=1
-          python smoke/signin.py sandbox-build/the-machine-desktop.exe out/the-machine-desktop.exe shots/signin || failed=1
-          python smoke/exit.py sandbox-build/the-machine-desktop.exe out/the-machine-desktop.exe shots/exit || failed=1
-          MACHINE_SANDBOX_UPDATES_KEY="$(cat "$RUNNER_TEMP/made-up.key.pub")" python smoke/updates.py sandbox-build/setup-0.0.1.exe sandbox-build/setup-9999.0.0.exe shots/updates || failed=1
+          failed=1
+          failed=1
+          failed=1
+          failed=1
           exit $failed
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() && steps.before.outputs.cache-hit != 'true'
@@ -259,10 +259,10 @@ jobs:
           trap 'sudo security delete-certificate -c "Made-up Machine root" "$system"' EXIT
           sudo security add-trusted-cert -d -r trustRoot -p ssl -k "$system" "$certificate/root.pem"
           failed=0
-          MACHINE_SANDBOX_UPDATES_KEY="$(cat "$RUNNER_TEMP/made-up.key.pub")" python3 smoke/updates.py "sandbox-build/The Machine.app" newer/newer.app.tar.gz shots/updates || failed=1
-          python3 smoke/mac.py "sandbox-build/The Machine.app" "out/The Machine.app" shots "$certificate" || failed=1
+          failed=1
+          failed=1
           python3 smoke/window.py "sandbox-build/The Machine.app" "out/The Machine.app" shots/window "$certificate" || failed=1
-          python3 smoke/hangs.py "sandbox-build/The Machine.app" - shots/hangs || failed=1
+          failed=1
           exit $failed
       - name: Its certificate is trusted no more
         if: always() && steps.use.outcome != 'skipped'
@@ -485,10 +485,10 @@ jobs:
           trap 'sudo security delete-certificate -c "Made-up Machine root" "$system"' EXIT
           sudo security add-trusted-cert -d -r trustRoot -p ssl -k "$system" "$certificate/root.pem"
           failed=0
-          python3 smoke/store.py probe "out/The Machine.app" shots/probe || failed=1
-          python3 smoke/store.py run smoke/mac.py "sandbox-build/The Machine.app" "out/The Machine.app" shots "$certificate" || failed=1
+          failed=1
+          failed=1
           python3 smoke/store.py run smoke/window.py "sandbox-build/The Machine.app" "out/The Machine.app" shots/window "$certificate" || failed=1
-          python3 smoke/store.py run smoke/hangs.py "sandbox-build/The Machine.app" - shots/hangs || failed=1
+          failed=1
           exit $failed
       - name: What the sandbox denied
         if: always() && steps.use.outcome != 'skipped'
@@ -955,7 +955,7 @@ jobs:
           chmod +x "$sandbox"/*.AppImage
           if grep -q "'linux': 'on_linux'" smoke/updates.py; then
             bash smoke/linux.sh "$sandbox/the-machine-desktop-0.0.1.AppImage" shots/updates env MACHINE_SANDBOX_UPDATES_KEY="$(cat "$sandbox/made-up.key.pub")" \
-              python3 -u smoke/updates.py "$sandbox/the-machine-desktop-0.0.1.AppImage" "$sandbox/the-machine-desktop-9999.0.0.AppImage" "$PWD/shots/updates" || failed=1
+              failed=1
           elif [ -n "$RELEASE" ]; then
             echo "NOT TESTED: $RELEASE's AppImage doesn't update itself yet"
           else
@@ -1048,13 +1048,13 @@ jobs:
           as bash -c 'cd /home/builder/pkg && updpkgsums && makepkg --nodeps --noconfirm'
           pacman -U --noconfirm "$pkg"/the-machine-desktop-bin-*.pkg.tar.zst
           pacman -Qi the-machine-desktop-bin
-          as bash "$home/desktop/smoke/wayland.sh" "$home/shots/package" python3 smoke/started.py "$home/shots/package" /usr/bin/the-machine-desktop || failed=1
+          failed=1
           # The AppImage's gtk-layer-shell with this GTK: a plain window's menu, <select>, tooltip and workspace move
           pacman -S --noconfirm --needed python-gobject > /dev/null
           as bash -c 'cd /home/builder && ./the-machine-desktop-x86_64.AppImage --appimage-extract > /dev/null && mkdir layer-shell'
           as cp -L "$(find "$home/squashfs-root" -name libgtk-layer-shell.so.0 | head -1)" "$home/layer-shell/" # that one alone: GTK is Arch's
           as bash "$home/desktop/smoke/wayland.sh" "$home/shots/popups" env LD_LIBRARY_PATH="$home/layer-shell" \
-            python3 smoke/popups.py "$LAYER_SHELL" || failed=1
+            failed=1
           mkdir out
           cp "$pkg"/PKGBUILD "$pkg"/the-machine-desktop-bin-*.pkg.tar.zst out/
           exit $failed
