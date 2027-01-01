@@ -27,12 +27,12 @@ const puMail=(event,text)=>event<0?html`<span>${t('Added by hand')}</span>`:html
 const puTrack=i=>/^https:\/\//.test(i.link||'')?html`<a class="pu-a" href="${i.link}" target="_blank" rel="noopener noreferrer">${t('Track at {}',i.carrier)}</a>`:'';
 // Parts of the quiet line, the shop first. A short part never breaks, and the dot stays with the part after it
 const puMeta=([shop,...list])=>html`<span class="pu-m"><span class="pu-s" data-full="${shop}">${shop}</span>${list.filter(Boolean).map((x,i)=>{const cut=typeof x==='string'&&x.length>25?x.indexOf(' '):-1;return html` <span>${i||shop?raw('<i>·&nbsp;</i>'):''}${cut<0?x:x.slice(0,cut)}</span>${cut<0?'':x.slice(cut)}`})}</span>`;
-// The dot that would start the second line goes out and holds the break there; a shop's name is cut only when the quiet line would need a third line
+// The dot that would start the second line goes out and holds the break there; a shop's name is cut only when the quiet line would need a third line, and a third comes only where even that isn't enough: nothing else is ever cut
 const puMost=(most,low,fits)=>{if(fits(most))return;while(most-low>1){const n=low+most>>1;if(fits(n))low=n;else most=n}fits(low)};
 function puFit(){const lines=[...puView.querySelectorAll('.pu-m')],set=(m,n)=>{const s=m.querySelector('.pu-s'),left=m.getBoundingClientRect().left;s.textContent=puShort(s.dataset.full,n);
   const dots=[...m.querySelectorAll('i')];for(const d of dots)d.hidden=false;const first=dots.find(d=>d.getBoundingClientRect().left-left<1);if(first)first.hidden=true;
   return m.scrollHeight<=m.clientHeight+1};
- for(const m of lines.filter(m=>m.offsetHeight>28||m.querySelector('[hidden]')||m.querySelector('.pu-s').textContent!==m.querySelector('.pu-s').dataset.full))puMost(m.querySelector('.pu-s').dataset.full.length,8,n=>set(m,n));
+ for(const m of lines.filter(m=>m.offsetHeight>28||m.querySelector('[hidden]')||m.querySelector('.pu-s').textContent!==m.querySelector('.pu-s').dataset.full)){const all=m.querySelector('.pu-s').dataset.full.length;m.classList.remove('pu-more');puMost(all,8,n=>set(m,n));if(m.scrollHeight>m.clientHeight+1){m.classList.add('pu-more');set(m,all)}}
  for(const s of puView.querySelectorAll('.pu-t[aria-expanded=false]>span'))puMost(s.dataset.full.length,1,n=>{s.textContent=puShort(s.dataset.full,n);return s.scrollWidth<=s.clientWidth})}  /* cut here, not by CSS: that leaves a gap before "and 1 more" */
 const puSure=html`<span class="pu-q">${t('Not sure')}</span>`;
 const puFrom=(k,what)=>k.how==='worked out'?k.return_days?t(k.from==='delivery'?['{} day from delivery','{} days from delivery']:['{} day from the order','{} days from the order'],k.return_days):
