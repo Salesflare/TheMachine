@@ -13,12 +13,12 @@ import threading
 import time
 
 import i18n
-from machine import bot, chat_files
+from machine import ai_access, bot, chat_files
 from machine.app import main_chat, owner_turn, sent_files
 from machine.bot import jobs, run
 from machine.owner_error import OwnerError
 from machine.sources import slack_bot
-from machine.store import proposals
+from machine.store import main_chat as chat_lines, proposals
 from models import has_model
 from machine.fleet import network
 from machine import talk_live
@@ -36,6 +36,8 @@ RETRY_MAX = 300     # seconds between two tries of a reply, at most
 LIMITED_MAX = 3600  # and when the cloud says how long to wait (its day's limit)
 TURN_SECONDS = 60
 HOUSEKEEPING = 3600
+ASKING = ('To-dos that wait for an answer they were asked for in this private chat are listed below. When the message may be that answer and neither it nor the turns before say which one it is for, it is a '
+          '"question": ask which one they mean, and that they can answer in the thread under that question. Never start work on it. They wait: ')
 
 
 def expiry(value):
@@ -264,10 +266,10 @@ class BotApp:
         entry['verdict'] = 'chat'
         with self.store.connect() as db:
             jobs.decided(db, entry['id'], 'chat', body)
-            card = run.open_card(db, entry) if body.get('quoted') else None  # a reply in a thread is about that thread's to-do
+            card, here = self.bot_about(db, entry, line)
         try:
             with run.looking(self, entry):
-                found = main_chat.respond(self, [line], line['text'], entry.get('sent') or [], list(body.get('read') or ()), surface='slack', about=card and card['id'])
+                found = main_chat.respond(self, [line], line['text'], entry.get('sent') or [], list(body.get('read') or ()), surface='slack', about=card and card['id'], here=here)
         except OwnerError as error:
             found = {'problem': str(error)}
         if found.get('problem'):
@@ -277,10 +279,23 @@ class BotApp:
         main_chat.finish(self, [line], **{**found, 'words': words})
         if found.get('state') != 'working':
             return run.say(self, entry, words)
+        if card and card['id'] == found['sid']:
+            body['alone'] = bool(card['alone'])  # work asked for privately in a channel stays so: what is written there next is told them alone too
         with self.store.connect() as db:
             jobs.tied(db, entry, found['sid'])
             jobs.reply(db, entry, 'status', words, stop=True)
             jobs.watch(db, entry['id'])
+
+    def bot_about(self, db, entry, line):
+        """(the to-do a message in the private chat is about, where Slack or a waiting question says so, and what the model is told). A reply in a
+        thread is about that thread's to-do. Else the one that waits for an answer there: Chat itself doesn't know work asked for in a channel.
+        With more than one, or once the chat went on about another to-do, there is no guess."""
+        if entry['body'].get('quoted') and (card := run.open_card(db, entry)):
+            return card, []
+        waiting = run.asking(db, entry)
+        if len(waiting) == 1 and not chat_lines.moved_on(db, line['id'], waiting[0]['at'], waiting[0]['id']):
+            return waiting[0], []
+        return None, [ASKING + ' | '.join(ai_access.untrusted(f"{w['title'][:120]}: {w['asks'][:200]}", 'messages') for w in waiting)] if waiting else []
 
     def bot_files(self, entry):
         """[(name, bytes, what it says)] of the files that came with a message, each asked of the cloud while its job is open. OwnerError: why not."""

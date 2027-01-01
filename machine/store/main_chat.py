@@ -137,6 +137,12 @@ def focus(db, number):
     return (row['suggestion_id'], hours(row['at']) >= SILENCE_HOURS) if row else (None, False)
 
 
+def moved_on(db, number, since, suggestion_id):
+    """Whether the chat was about another to-do after that time (in whole seconds), before this line."""
+    return any(r['suggestion_id'] != suggestion_id and dt.datetime.fromisoformat(r['at']).replace(microsecond=0) > dt.datetime.fromisoformat(since) for r in db.execute(
+        'SELECT suggestion_id,at FROM main_chat WHERE id<? AND id>? AND suggestion_id IS NOT NULL ORDER BY id DESC LIMIT 20', (number, _fresh(db))))
+
+
 def said_before(db, number, words):
     """The lines before this one with most of these words, newest first, each as (when, who, text)."""
     words = [w.casefold() for w in words if len(w) > 1][:12]

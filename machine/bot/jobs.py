@@ -139,6 +139,15 @@ def about(db, suggestion_id):
     return read(db.execute('SELECT * FROM bot_jobs WHERE suggestion_id=? ORDER BY rowid DESC LIMIT 1', (suggestion_id,)).fetchone())
 
 
+def told_privately(db, fleet):
+    """The newest message on each to-do worked on through this Fleet, when it ended with an answer to the person alone: newest first."""
+    newest = {}
+    for row in db.execute('SELECT * FROM bot_jobs WHERE fleet=? AND suggestion_id IS NOT NULL ORDER BY rowid DESC', (fleet,)):
+        newest.setdefault(row['suggestion_id'], row)
+    found = [read(row) for row in newest.values() if row['state'] == DONE]
+    return [j for j in found if j['kind'] == 'dm' or j['body'].get('alone')]
+
+
 # ---------------------------------------------------------------- replies
 def reply(db, entry, kind, text, final=False, stop=False, state=DONE, asks=False, shown=()):
     """Puts a reply in the outbox, and with final ends the job in the same transaction. False once the job is over, so

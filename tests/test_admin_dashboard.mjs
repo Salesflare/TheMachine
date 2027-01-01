@@ -66,6 +66,11 @@ await eachPage(['light','dark'],async({page,width,phone,colorScheme,shot,press,m
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('bills',true);await press(list.locator('.pu-t',{hasText:'Tallyworks'}));assert.equal(await list.locator('.pu-in').count(),0);assert.equal(await list.locator('.pu-x').count(),0,'a company with its bills has no Not right');if(!phone){const r=list.locator('.pu-r').first(),at=async()=>(await r.boundingBox()).x,was=await at();await list.locator('.pu-line').first().hover();await page.waitForTimeout(300);assert.equal(await at(),was,'so its amount makes no room for one')}
   // no name in the email: the shop, once
   fx.data=household();Object.assign(fx.data.all.rows[0],{items:[],number:'KK-7712'});await open();await tab('all');assert.equal(await says('all','Kettle'),'Kettle & Kin Dec 24 Paid €129.00');fx.data=household();await open();
+  // on a narrow phone the pick-up code stays whole: a third line comes where two can't hold it
+  if(phone){const size=page.viewportSize();await page.setViewportSize({width:320,height:size.height});await open();await tab('way');
+   const quiet=await page.evaluate(()=>[...document.querySelectorAll('.pu-m')].map(m=>({text:m.textContent,cut:m.scrollHeight>m.clientHeight+1,more:m.classList.contains('pu-more')})));
+   assert.deepEqual(quiet.filter(m=>m.cut),[]);assert.ok(quiet.some(m=>m.more&&/code/i.test(m.text)),JSON.stringify(quiet));
+   await page.setViewportSize(size);await open()}
   // in bounds, a line at most three lines high, the values on one right edge
   let dots=0,outs=0,mores=0;for(const id of['way','back','subs','docs','all']){await tab(id);
   await page.evaluate(()=>document.activeElement.blur());  // the line in focus shows its ✕
