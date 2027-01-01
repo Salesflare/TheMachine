@@ -13,7 +13,7 @@ const words=ui==='en'?{}:JSON.parse(await readFile(new URL(`../i18n/${ui}.json`,
 const T=(k,...a)=>{let s=words[k]||k;for(const x of a)s=s.replace('{}',x);return s};
 const CLAUDE='https://claude.ai/oauth/authorize?code=true&client_id=stand-in',MANAGE='https://account.example/setup',KEY='made-up-example-value-only',ago=m=>new Date(Date.now()-m*6e4).toISOString();
 const NAMES={included:'Included AI',chatgpt:'ChatGPT',claude:'Claude',openai:'OpenAI',anthropic:'Anthropic',mistral:'Mistral'};
-let asked=0,using,have,ended,going,refused,posts,signins,login,status,hops,why,own,full,hold,busy,old;
+let using,have,ended,going,refused,posts,signins,login,status,hops,why,own,full,hold,busy,old;
 const reset=()=>{using=null;have=new Set;ended=null;going=null;refused=null;posts=[];signins=[];login={state:'none'};status=200;hops=[];why=null;own=null;full=false;hold=null;busy=false;old=null};reset();
 const row=ai=>({ai,...ai==='chatgpt'&&own?{own:true}:{},state:ended===ai?'ended':using===ai?'in_use':ai==='included'?full?'used_up':'use':have.has(ai)?'use':'sign_in',...ai==='included'&&full?{resets_at:Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth()+1,1)/1e3}:{}});
 const view=()=>({using,name:NAMES[using]||'',rows:['included','chatgpt','claude'].map(row),keys:['openai','anthropic','mistral'].map(id=>({id,name:NAMES[id]})),going});
@@ -33,7 +33,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/i18n'||url.pathname.startsWith('/i18n')){res.end(JSON.stringify(words));return}
  if(url.pathname==='/_machine/account-hop'){hops.push(body);res.setHeader('Content-Type','text/html');res.end('<title>account</title>');return}
  if(url.pathname==='/_machine/account'){res.end(JSON.stringify({email:'robin@larkspur.example',hop:true,plan:null,server:null,connections:[],fleets:[],actions:['account'],links:{},ai:box()}));return}
- if(url.pathname==='/_machine/ai-pick'){asked++;res.statusCode=status;if(status!==200){res.end('');return}
+ if(url.pathname==='/_machine/ai-pick'){res.statusCode=status;if(status!==200){res.end('');return}
   if(req.method==='POST'){const b=JSON.parse(body);posts.push(b);if(hold)await hold;if(busy){res.end(JSON.stringify({...view(),busy:true}));return}if(b.key){if(refused){res.end(JSON.stringify({...view(),refused}));return}start(b.provider)}else start(b.ai)}
   res.end(JSON.stringify(view()));return}
  if(url.pathname==='/_machine/ai-signin'){if(req.method==='POST'){const b=JSON.parse(body);signins.push(b);login=b.do==='stop'?{state:'none'}:b.do==='code'?{state:'done',at:new Date().toISOString()}:{state:'link',url:CLAUDE};if(b.do==='code')start(b.provider)}
@@ -97,8 +97,8 @@ try{
   // A switch to their own that failed before: the window is there, and closed halfway Settings follows the choice by itself until it is settled
   await close();going=null;ended=null;why=null;using='included';have=new Set(['claude','chatgpt']);old={want:'own',own:true,error:'x (timeout)',why:'timeout'};await page.goto('about:blank');await page.goto(base+'/#settings/model');
   const failed=settings.getByText(T('The switch didn’t finish.'));await failed.waitFor();await shotBox('unfinished');await change.click();await on('claude','Use it').click();await says('Trying {} with a short question. This can take a minute.','Claude');await close();await sheet.waitFor({state:'hidden'});
-  await page.waitForTimeout(2600);assert.ok(await failed.isVisible());old=null;end();await failed.waitFor({state:'detached',timeout:15000});await settings.locator('input[value="own"]:checked').waitFor();await shotBox('followed');
-  assert.ok(!await sheet.isVisible());const calls=asked;await page.waitForTimeout(5600);assert.equal(asked,calls,'settled: not asked any more');await change.click();await title('Change your AI');
+  await page.waitForResponse(r=>r.url().endsWith('/_machine/ai-pick'));assert.ok(await failed.isVisible());old=null;end();await failed.waitFor({state:'detached',timeout:15000});await settings.locator('input[value="own"]:checked').waitFor();await shotBox('followed');
+  assert.ok(!await sheet.isVisible());assert.equal(await page.waitForRequest(r=>r.url().endsWith('/_machine/ai-pick'),{timeout:5600}).catch(()=>null),null,'settled: not asked any more');await change.click();await title('Change your AI');
   // Their account doesn't answer: said, with Try again; then a link in a message opens the same window
   await close();status=502;await change.click();await says('Can’t reach your account right now.');await shot('down');status=200;ended=null;await press('Try again').click();await on('chatgpt','Use it').waitFor();
   await page.goto('about:blank');await page.goto(base+'/#signin-ai=pick');await title('Change your AI');
