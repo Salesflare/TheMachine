@@ -68,6 +68,10 @@ To save battery, the watch never polls on a timer. The phone pushes fresh to-dos
 
 ## The little Machine
 
+In the watch app it goes along with what happens, like on your dashboard. In **Talk** it holds a hand behind its ear while you speak, moves its mouth while it answers, and looks up at you when it needs your yes. It thinks, reads, searches, types or takes its wrench when that is what it's doing. It changes poses in one movement and blinks now and then. Tap it on the home screen and it hops.
+
+It stands still when your screen is dim, when your watch is off your wrist, and when you turned animations off on your watch.
+
 Add **The Machine** tile to see your Machine's robot on your wrist. Its LED face shows how things are: calm with a count of what needs you, now and then thinking while it works on a **Do it**, happy when all is done, asleep while your phone is signed out or hasn't answered yet. Tap it to open the watch app.
 
 If it falls asleep because your phone didn't answer, it asks again by itself and wakes up once your phone does. You don't need to open the app.
@@ -82,7 +86,7 @@ The button only shows while the face isn't yours yet.
 
 The face shows the time and date, the little Machine in the middle with a badge for what needs you, and your battery along the bottom. The Machine is part of the face, not a complication you can swap; tap it to open the watch app. It cheers when all is done, then rests to save battery.
 
-While something needs you, it has one pose at a time and moves a little when you look at your watch: waving, reading, stretching, having coffee or listening to music. Every three minutes it takes another pose. Late in the evening it yawns and keeps to the calm ones, and at the weekend a butterfly comes by.
+While something needs you, it has one pose at a time and moves a little when you look at your watch: waving, reading, stretching, having coffee or listening to music. Every three minutes it takes another pose. While it reads or thinks, its eyes look around. Late in the evening it yawns and keeps to the calm ones, and at the weekend a butterfly comes by.
 
 While your Machine works on a **Do it**, it's at work now and then: typing, thinking or reading the paper. The count stays. It stops when the work is done, or after 10 minutes if a run takes longer than that.
 
