@@ -226,7 +226,7 @@ LAZY = {
     'parts': ('main-chat-rows.css', 'main-chat-rows.js'),  # rows under an answer that they can change (answer_parts)
     'during': ('todos-chat-during.css', 'todos-chat-during.js'),  # a message sent while The Machine works on the to-do (steering)
     'atwork': ('todos-at-work.css', 'todos-at-work.js'),  # the robot next to a running to-do's step and in Talk (robot_at_work)
-    'moods': ('todos-moods.css', 'todos-moods.js'),  # he listens and speaks in Talk, asks and is sorry on a to-do (robot_moods)
+    'moods': ('todos-moods.css', 'robot-eyes.js', 'todos-moods.js'),  # he listens and speaks in Talk, asks and is sorry on a to-do (robot_moods)
     'compact': ('todos-compact.css', 'todos-compact.js'),
     'whatsnew': ('shell-whats-new.css', 'shell-whats-new.js'),
     'inboxclean': ('todos-inbox-cleanup.css', 'todos-inbox-cleanup.js'),  # Inbox Cleanup's to-do and its routine's switches; its rows' look is routinetodos' (lazyPeer)

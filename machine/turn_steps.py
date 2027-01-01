@@ -12,16 +12,17 @@ from machine import jokes, locale_prefs
 LAYER = 0
 NAME_CHARS = 40
 _HERE = threading.local()
-# What each tool of a turn (machine/owner_tools.py) does, and the robot's pose with it (dashboard/todos-at-work.js)
+# What each tool of a turn (machine/owner_tools.py) does, and the robot's look with it: read, type, think, or search (goes through many things for
+# one) and compare (has several results in front of him), which only the robot who looks at things shows as such (dashboard/robot-eyes.js)
 TOOLS = {
     'list_todos': ('Checking your to-dos', 'read'), 'get_todo': ('Checking the to-do', 'read'), 'why_not': ('Checking why no to-do came', 'read'),
     'list_events': ('Reading your calendar', 'read'), 'list_promises': ('Checking your promises', 'read'),
-    'search_graph': ('Looking up people and projects', 'read'), 'get_graph_record': ('Looking up people and projects', 'read'),
-    'search_messages': ('Searching your messages', 'read'), 'read_thread': ('Reading the messages', 'read'),
+    'search_graph': ('Looking up people and projects', 'search'), 'get_graph_record': ('Looking up people and projects', 'read'),
+    'search_messages': ('Searching your messages', 'search'), 'read_thread': ('Reading the messages', 'read'),
     'list_purchases': ('Looking through your purchases', 'read'), 'get_purchase': ('Looking through your purchases', 'read'),
-    'search_notes': ('Searching your notes', 'read'), 'get_note': ('Reading a note', 'read'),
+    'search_notes': ('Searching your notes', 'search'), 'get_note': ('Reading a note', 'read'),
     'list_routines': ('Checking your routines', 'read'), 'get_spoken_brief': ('Reading your brief', 'read'), 'get_team_brief': ('Reading the team brief', 'read'),
-    'look_in_file': ('Looking through the files', 'read'), 'look_in_chat': ('Looking back in this chat', 'read'),
+    'look_in_file': ('Looking through the files', 'search'), 'look_in_chat': ('Looking back in this chat', 'read'),
     'list_connections': ('Checking your connections', 'read'), 'free_times': ('Looking for free time', 'read'), 'change_rows': ('Changing the list', 'type'),
     'create_todo': ('Adding a to-do', 'type'), 'create_draft': ('Writing the draft', 'type'), 'ask_for_changes': ('Changing the draft', 'type'),
     **dict.fromkeys(('mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo', 'add_todo_context', 'answer_todo_question'), ('Changing the to-do', 'type'))}
@@ -118,9 +119,10 @@ def talk():
 
 def going_through(results):
     """The turn that reads what the tools gave: how much of what, as far as that is countable."""
-    counts = [i18n.t(words, len(r[key])) for r in results if isinstance(r, dict) for key, words in FOUND.items() if isinstance(r.get(key), list) and r[key]]
-    if counts:
-        step(i18n.t('Going through what I found: {}', ' · '.join(dict.fromkeys(counts))), 'think')
+    found = [(len(r[key]), words) for r in results if isinstance(r, dict) for key, words in FOUND.items() if isinstance(r.get(key), list) and r[key]]
+    if found:
+        counts = dict.fromkeys(i18n.t(words, n) for n, words in found)
+        step(i18n.t('Going through what I found: {}', ' · '.join(counts)), 'compare' if sum(n for n, _ in found) > 1 else 'think')
     else:
         step(empty('Going through the results'), 'think')
 

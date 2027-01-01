@@ -706,10 +706,11 @@ MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message')
 
 # What the robot does next to a step (dashboard/todos-at-work.js, behind robot_at_work): reads, types, or thinks for the rest
 AT_WORK = {
-    **dict.fromkeys(('Reading a file', 'Reading a web page', 'Searching memory', 'Looking at a picture', 'Opening a page', 'Reading the page',
-                     'Reading the messages', 'Reading the attachment', 'Looking up people and projects', 'Looking for related to-dos',
-                     'Reading earlier work on this to-do', 'Looking through the files', PREPARING_CALENDAR, PREPARING_MAIL, PREPARING_PDF,
-                     _RESULTS, _MESSAGES, _FILE, _PAGE, 'Going through the search results'), 'read'),
+    **dict.fromkeys(('Searching memory', 'Looking up people and projects', 'Looking for related to-dos', 'Looking through the files',
+                     'Going through the search results'), 'search'),
+    **dict.fromkeys(('Reading a file', 'Reading a web page', 'Looking at a picture', 'Opening a page', 'Reading the page',
+                     'Reading the messages', 'Reading the attachment', 'Reading earlier work on this to-do', PREPARING_CALENDAR, PREPARING_MAIL, PREPARING_PDF,
+                     _RESULTS, _MESSAGES, _FILE, _PAGE), 'read'),
     **dict.fromkeys(('Writing notes', 'Searching the web', 'Working on the page', 'Noting something to remember', 'Noting a promise',
                      'Saving the result', 'Noting what is needed', PREPARING_DRAFT, PREPARING_DOC, PREPARING_RESULT), 'type')}
 
@@ -719,7 +720,7 @@ AT_IT = frozenset({title for title, look in AT_WORK.items() if look == 'type'} -
 
 
 def at_work(steps):
-    """The steps, each with its picture (look: read, type or think), and does: whether it does or makes something."""
+    """The steps, each with its picture (look: read, type, think or search: machine/turn_steps.py), and does: whether it does or makes something."""
     return [{**step, 'look': AT_WORK.get(step['title'], 'think'), **({'does': True} if step['title'] in AT_IT else {})} for step in steps]
 
 
