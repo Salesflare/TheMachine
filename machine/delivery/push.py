@@ -17,7 +17,7 @@ from machine.briefings import writer as meeting_writer
 from machine.browser import signin_words
 from machine.cards import NOT_FOR_OWNER_SQL, NUDGE, ask_question, back_to_chase, needs_owner, plain, still_line
 from machine.config import LOG, ROOT, WORKSPACE
-from machine.delivery import desk
+from machine.delivery import desk, hand
 from machine.model_usage import node_bin, node_env, telegram_on
 from machine.sources.connectors import HOSTED_SIGNINS
 from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from, sender_domain_in  # noqa: F401  (setup hints; assistant.py, tests)
@@ -481,8 +481,30 @@ APP_GONE = todo_states.CLOSED_OR_SNOOZED  # no longer waiting: its phone notific
 APP_EMPTY = 'Tap to open.'  # the body when there is nothing to say under the title, or Text in notifications is off
 
 # The to-do a notification is about, with coding agents' jobs or not (agent_jobs.shown_preparation)
-_TAGGED = {handing: f'SELECT s.*,{agent_jobs.shown_sql(handing, card="s.id")} preparation_status,p.reason preparation_reason,p.error preparation_error '
+_TAGGED = {handing: f'SELECT s.*,{agent_jobs.shown_sql(handing, card="s.id")} preparation_status,p.reason preparation_reason,p.error preparation_error,p.questions preparation_questions '
            'FROM suggestions s LEFT JOIN preparations p ON p.suggestion_id=s.id WHERE s.id=?' for handing in (True, False)}
+
+
+def hand_says(db, config, row):
+    """What he says when he raises his hand for this to-do (hand.says), or '': with Text in notifications off he doesn't."""
+    return hand.says(row, strip_result_links) if security_levels.notify_text(db, is_work(config, row)) else ''
+
+
+def is_work(config, row):
+    try:
+        ids = json.loads(row.get('account_ids') or '[]')
+    except (TypeError, ValueError):
+        ids = []
+    return any(a['id'] in ids and str(a.get('boundary') or '').startswith('work:') for a in config.get('accounts', []))
+
+
+def hand_notice(db, config, row):
+    """The robot's bubble for a raised hand, as app_notice answers: Show me opens it in Chat, Later is the two hours of Snooze."""
+    words = hand.words(db, row, strip_result_links, security_levels.notify_text(db, is_work(config, row)))
+    if not words:
+        return {'gone': True}
+    return {'line': words[0], 'title': words[0], 'body': words[1], 'hand': True, 'actions': ['open', 'snooze2h'],
+            'labels': {'open': i18n.t('Show me'), 'snooze2h': i18n.t('Later')}, 'events': {'snooze2h': i18n.t('Snoozed it')}}
 
 
 def app_notice(store, config, tag, kind=None, version=1, shared_labels=False):
@@ -507,12 +529,9 @@ def app_notice(store, config, tag, kind=None, version=1, shared_labels=False):
         if not row:
             return {'line': line, 'title': line, 'body': detail or (i18n.t(APP_EMPTY) if line else ''), 'actions': []}
         row = dict(row)
-        try:
-            ids = json.loads(row.get('account_ids') or '[]')
-        except (TypeError, ValueError):
-            ids = []
-        work = any(a['id'] in ids and str(a.get('boundary') or '').startswith('work:') for a in config.get('accounts', []))
-        text = security_levels.notify_text(db, work)
+        if kind == 'hand':
+            return hand_notice(db, config, row)
+        text = security_levels.notify_text(db, is_work(config, row))
         if text:
             row['title'] = code_text(row['title'])
         if reported(row):  # its confirmed step closed it: what happened, nothing left to tap but Open

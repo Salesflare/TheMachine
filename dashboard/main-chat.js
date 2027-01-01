@@ -16,10 +16,12 @@ function mcShow(){const sec=$('#main-chat');if(!sec.hidden)return;
  if(matchMedia('(pointer:fine)').matches)mcEl('#mc-input').focus({preventScroll:true})}
 // At its end the thread stays there when the bar, the robot or the keyboard take room
 function mcKeepEnd(l){let was=0;mc.end=true;l.addEventListener('scroll',()=>{if(l.clientHeight===was)mc.end=l.scrollTop+was>=l.scrollHeight-40},{passive:true});new ResizeObserver(()=>{was=l.clientHeight;if(mc.end)l.scrollTop=l.scrollHeight}).observe(l)}
+// Show me, where he raised his hand (machine/delivery/hand.py): the chat, at what that to-do came back with, and its card under it
+async function mcHand(id){try{const r=await sharePost('main_chat_show',{id});mc.to=r.line;mc.top=1;refresh().then(()=>{if(mcEl(`#mc-log [data-line="${r.line}"]`)){mc.top=1;mcTo(r.line)}},()=>{})}catch(e){errCaught(e);toast(e.message,true)}if(mcOn())await mcPoll();else mcShow()}
 // From a to-do, to where it was talked about: read back to that line, once
 async function mcTo(id){mc.to=0;mc.pick=id;const row=()=>mcEl(`#mc-log [data-line="${id}"]`);
  if(!row()&&mc.d){const r=await sharePost('main_chat_view',{before:(mc.older[0]||mc.d.lines[0])?.id,until:id});mc.older=[...r.lines,...mc.older];mc.more=r.older;Object.assign(mc.d.todos,r.todos);mc.grew=1}
- mcPaint();mc.end=false;row()?.scrollIntoView({block:'center'})}
+ if(mc.top)mc.pick=0;mcPaint();mc.end=false;row()?.scrollIntoView({block:mc.top?'start':'center'});mc.top=0}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-mc-line]');if(a)mc.to=+a.dataset.mcLine});
 PAGE_MARKS.push(['m-mchat','.mc-on']);  // the app's own top bar stays over this chat
 const mcMark=on=>{$('#main-chat').parentNode.classList.toggle('mc-on',on);$('#side-mchat').classList.toggle('mc-here',on);pageMarks()};

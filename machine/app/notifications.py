@@ -13,7 +13,7 @@ from machine.app import morning_story
 from machine.app.recap import recap_escape, recap_meetings
 from machine.cards import looks_done, needs_owner, NOT_FOR_OWNER_SQL, snooze_choices, waits_on_others
 from machine.config import LOG
-from machine.delivery import desk
+from machine.delivery import desk, hand
 from machine.delivery.push import (APP_GONE, app_wake, cloud_target, mail_ready, phone_app, push_reach, push_send, quick_web, reported,
                                    reply_waits, waiting_count, web_send)
 from machine.delivery.telegram import DeliveryNotSent, telegram_request
@@ -185,7 +185,7 @@ class NotificationsApp:
             desk.link(db, args.get('desk'), endpoint, now())
         return {'linked': True}
 
-    def desk_look(self, ident, up, got=(), on='', none=''):
+    def desk_look(self, ident, up, got=(), on='', none='', knows='', there=False):
         """What the desktop robot gets with its look at the status: the to-dos whose notifications wait for it, each with
         its snooze choices as the dashboard's, and a meeting about to start that has a briefing. {} for anything else,
         and while it may not speak. `browser`: it is quiet because a browser that may be on its computer has
@@ -195,7 +195,7 @@ class NotificationsApp:
         for tag in desk.had(ident, got):  # it showed these: their waiting email goes (notify.reached)
             with self.store.connect() as db:
                 notify.reached(db, tag, 'computer')
-        found = desk.look(ident, up, got, on=on, none=none)
+        found = desk.look(ident, up, got, on=on, none=none, hand=knows, there=there)
         if desk.ID.fullmatch(ident or '') and not self.__dict__.get('_desk_noted'):  # once a run: the setup to-do's row is done
             self.store.note_desktop_app()
             self._desk_noted = True
@@ -203,6 +203,8 @@ class NotificationsApp:
             return {}
         recording = desk.recording(on, self.config, getattr(self, 'config_path', None))
         with self.store.connect() as db:
+            # also while it may not speak: Show me brings its own window to the front, and that look says what it showed
+            raised = hand.look(db, ident, got) if feature_flags.on(self.config, hand.FLAG) else []
             current = dt.datetime.fromisoformat(now())
             if all(recording.values()):
                 call = desk.call(db, current, self.config.get('accounts', []))
@@ -212,9 +214,17 @@ class NotificationsApp:
                 return recording
             meeting = desk.meeting(db, current, lambda: self.meeting_prep_owner(db), (todo_states.REJECTED,))
             browser = desk.maybe(db, ident) if none else 0
-        found = [{**n, 'snooze': snooze_choices(self.is_work_suggestion(n['id']))} for n in found]
+        found = [{**n, 'snooze': snooze_choices(self.is_work_suggestion(n['id']))} for n in found] + raised
         return {'notices': found, **({'meeting': meeting} if meeting else {}), **({'browser': browser} if browser else {}),
                 **recording}
+
+    def hand_linked(self):
+        """{'hand': the to-do whose own link opens Chat now} for the dashboard, or {} (hand.linked)."""
+        if not feature_flags.on(self.config, hand.FLAG):
+            return {}
+        with self.store.connect() as db:
+            todo = hand.linked(db)
+        return {'hand': todo} if todo else {}
 
     def digest(self, current=None):
         """The morning digest as of `current` (notify.compose), or None when there is nothing to say."""

@@ -148,6 +148,12 @@ def focus(db, number):
     return (row['suggestion_id'], hours(row['at']) >= SILENCE_HOURS) if row else (None, False)
 
 
+def last_about(db, suggestion_id):
+    """The newest thing The Machine said about this to-do, when the chat hasn't been about another one since."""
+    row = db.execute("SELECT * FROM main_chat WHERE id>? AND suggestion_id IS NOT NULL AND who='machine' AND state IS NOT 'gone' ORDER BY id DESC LIMIT 1", (_fresh(db),)).fetchone()
+    return _line(row) if row and row['suggestion_id'] == suggestion_id and focus(db, row['id'] + 10 ** 9)[0] == suggestion_id else None
+
+
 def moved_on(db, number, since, suggestion_id):
     """Whether the chat was about another to-do after that time (in whole seconds), before this line."""
     return any(r['suggestion_id'] != suggestion_id and dt.datetime.fromisoformat(r['at']).replace(microsecond=0) > dt.datetime.fromisoformat(since) for r in db.execute(

@@ -86,10 +86,10 @@ def app(agent):
     return {**links, 'on': on, 'get': links['help'] + '#linux' if on == 'linux' else links.get(on)}
 
 
-def look(desk, up, got=(), clock=notify.wall, on='', none=''):
+def look(desk, up, got=(), clock=notify.wall, on='', none='', hand='', there=False):
     """The robot asked for the status: it is there, whether it may speak now (up), and the keys of what it got before.
     What else waits for it: [{'key', 'id', 'kind'}]. on: its computer's system, of COMPUTERS; none: the person said the
-    browsers `maybe` asked about then are not on it."""
+    browsers `maybe` asked about then are not on it. hand ('1', '0' without a robot, '' for an app from before) and there: for_hand."""
     if not ID.fullmatch(str(desk or '')):
         return []
     at = clock()
@@ -99,6 +99,7 @@ def look(desk, up, got=(), clock=notify.wall, on='', none=''):
             del _desks[gone]
         _desks[desk] = row
         row['at'], row['up'] = at, bool(up)
+        row['hand'], row['there'] = hand, there
         row['on'] = on if on in COMPUTERS else ''
         row['none'] = int(none) if re.fullmatch(r'[0-9]{1,12}', str(none)) else 0
         row['waiting'] = [w for w in row['waiting'] if w['key'] not in got]
@@ -139,6 +140,24 @@ def up(clock=notify.wall):
     at = clock()
     with _lock:
         return [d for d, row in _desks.items() if row['up'] and at - row['at'] < LEASE]
+
+
+def quiet(desk):
+    """Whether that robot said it may not speak now. One that hasn't looked since a restart said nothing."""
+    with _lock:
+        return desk in _desks and not _desks[desk]['up']
+
+
+def for_hand(db, calm, clock=notify.wall):
+    """(the robot that raises its hand, whether it knows hands), or None: the one on the computer somebody is at, when that is one. A robot
+    from before hands doesn't say so: only for what would have been quiet (calm), and only when no other is there."""
+    there = list(here(db, clock))
+    with _lock:
+        rows = {d: _desks[d] for d in there if d in _desks}
+    used = [d for d, row in rows.items() if row.get('hand') == '1' and row.get('there')]
+    if len(used) == 1:
+        return used[0], True
+    return (there[0], False) if calm and len(rows) == 1 and not rows[there[0]].get('hand') else None
 
 
 def here(db, clock=notify.wall):

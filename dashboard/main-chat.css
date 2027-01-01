@@ -2,6 +2,7 @@
 .mc-side{text-decoration:none}.mc-side.mc-here{background:color-mix(in srgb,var(--text) 11%,transparent);color:var(--text)}
 /* Chat (main-chat.js): the to-do chat's own look (todos-chat.css) in a view of its own */
 @media(min-width:861px){.mc-on>#main-chat,.mc-page{display:flex;flex-direction:column;flex:1 1 0;min-height:0}.mc-page .chat-main{flex:1 1 0}}
+.mc-page [data-line]{scroll-margin-top:12px}
 .mc-page{--chat-col:min(100%,720px);--chat-body:1rem;--chat-meta:.8rem;--chat-quiet:var(--muted)}
 .mc-on>.page-head{display:none}
 /* On a phone the app's own top bar stays, over the thread's column, which a keyboard makes shorter */

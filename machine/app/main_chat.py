@@ -7,6 +7,7 @@ import datetime as dt
 import hashlib
 import json
 import re
+import secrets
 import threading
 
 import i18n
@@ -15,6 +16,7 @@ from machine.app import owner_turn, sent_files
 from machine.bot import jobs, run
 from machine.cards import said_day
 from machine.config import LOG
+from machine.delivery import hand
 from machine.owner_error import OwnerError
 from machine.sources import slack_emoji
 from machine.store import main_chat as lines, telegram_said
@@ -45,7 +47,7 @@ def on(config):
 
 
 class MainChatApp:
-    ACTIONS = dict.fromkeys(('main_chat_view', 'main_chat_say', 'main_chat_undo', 'main_chat_react', 'main_chat_remove', 'main_chat_clear', 'main_chat_stop'), 'main_chat_action')
+    ACTIONS = dict.fromkeys(('main_chat_view', 'main_chat_say', 'main_chat_undo', 'main_chat_react', 'main_chat_remove', 'main_chat_clear', 'main_chat_stop', 'main_chat_show'), 'main_chat_action')
 
     def main_chat_action(self, name, args, owner_dashboard):
         if not owner_dashboard:
@@ -53,7 +55,7 @@ class MainChatApp:
         if not on(self.config):
             raise OwnerError('Chat is off on this Machine')
         return {'main_chat_view': self.main_chat_view, 'main_chat_say': self.main_chat_say, 'main_chat_undo': self.main_chat_undo,
-                'main_chat_remove': self.main_chat_remove, 'main_chat_clear': self.main_chat_clear, 'main_chat_stop': self.main_chat_stop,
+                'main_chat_remove': self.main_chat_remove, 'main_chat_clear': self.main_chat_clear, 'main_chat_stop': self.main_chat_stop, 'main_chat_show': self.main_chat_show,
                 'main_chat_react': lambda args: chat_reactions.in_app(self, args)}[name](args)
 
     # ------------------------------------------------------------------ the page
@@ -161,6 +163,27 @@ class MainChatApp:
         with self.store.connect() as db:
             works = lines.working(db)
         return self.chat_stop(works[-1]['suggestion_id']) if works else {'stopped': False}
+
+    def main_chat_show(self, args):
+        """Show me, where he raised his hand (machine/delivery/hand.py): the chat goes on about that to-do, with what it came back with and its
+        card. {'line': where that is}. The line that says it already, while the chat is still about it; else one more."""
+        sid = str(args.get('id') or '')
+        with LOCK:
+            settle(self)
+        with self.store.connect() as db:
+            card = db.execute('SELECT title,body,status FROM suggestions WHERE id=?', (sid,)).fetchone()
+            ran = db.execute('SELECT job_id,status,reason,questions,error FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()
+        if not card:
+            raise OwnerError(i18n.t('This to-do is gone.'))
+        words = run.blocked_words(ran) if ran and ran['status'] == 'blocked' else run.said_text(self, sid, ran['job_id'] if ran else None, card)[0]
+        cards = shown(self, [sid])
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            hand.opened(db, sid)
+            there = lines.last_about(db, sid)
+            if there and there['text'] == words:
+                return {'line': there['id']}
+            return {'line': lines.add(db, 'hand-' + secrets.token_hex(8), 'machine', words, suggestion_id=sid, data={'cards': cards} if cards else None)}
 
     # ------------------------------------------------------------------ answering
 
