@@ -10,8 +10,13 @@ LOG = logging.getLogger('personal-assistant')
 TURNS = (('consequences', 'consequences_step'), ('look_further', 'look_further_step'), ('takeover', 'takeover_step'))  # (its flag, App's method)
 
 
-def step(app):
-    for flag, name in TURNS:
+def soon(app):
+    """The look back's turn between two of these, in the same thread: what it waited for is there."""
+    step(app, [t for t in TURNS if t[0] == 'look_further'])
+
+
+def step(app, turns=TURNS):
+    for flag, name in turns:
         if not feature_flags.on(app.config, flag):
             continue
         try:

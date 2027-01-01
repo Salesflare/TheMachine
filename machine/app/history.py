@@ -445,6 +445,7 @@ class HistoryApp:
                     LOG.info('history account=%s disconnected during its step: nothing saved', account['id'])
                     return True
                 history.save(db, account['id'], state, now(), kept, oldest, done, days)
+            self.look_further_came(found and found['oldest'], oldest, done)
             self.history_waits(None)
             if kept or done:
                 LOG.info('history account=%s kept=%d done=%s', account['id'], kept, done)
@@ -813,6 +814,8 @@ class HistoryApp:
     def history_graph_step(self):
         """After a graph build (graph_worker): the Graph takes in one more slice of history (graph_history.advance),
         only while nothing holds history back. True when it did, so the next build counts it soon."""
+        if self.__dict__.pop('_look_further_graph', False):
+            self._look_further_due = True  # it waited for this build (machine/app/findings.py)
         if self.history_hold():
             return False
         stamp = now()

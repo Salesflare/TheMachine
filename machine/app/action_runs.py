@@ -35,6 +35,7 @@ from machine.store import action_effects, decision_rows, send_later, sent_echo, 
 from machine.text import encoded
 from machine.timing import StepCpu, rounds
 import next_actions
+from machine.routines import finding_steps
 from machine.setup import parked_fixes
 from machine.runs import preparation_state
 from machine.sending import imessage_send
@@ -669,6 +670,7 @@ class ActionRunsApp:
                 try:
                     with cpu.step('style'):self.style_step()
                 except Exception as error:LOG.error('style learning error=%s',type(error).__name__)
+            elif self.__dict__.pop('_look_further_due', False):finding_steps.soon(self)  # older messages just came in, or the Graph knows them now
             elif self.__dict__.get('briefing_first') and self.background_gap():
                 try:
                     with cpu.step('briefing'):self.meeting_prep_step()  # a briefing waited for the gap between background turns: it is open

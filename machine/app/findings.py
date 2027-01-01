@@ -39,6 +39,12 @@ class FindingsApp:
 
     # The look back: one piece of work a turn, each in a few seconds or one model call, and each leaves where it is in finding_state
 
+    def look_further_came(self, before, after, done):
+        """A step of the history: with a whole stretch in, the look back has its turn now instead of within ten minutes (action_runs.py)."""
+        now = _moment()
+        if done or any((mark := (now - dt.timedelta(days=d)).isoformat()) < (before or '9999') and after and after <= mark for d in look_further.STRETCHES):
+            self._look_further_due = True
+
     def look_further_step(self):
         """Its turn, about every ten minutes while `look_further` is on (machine/routines/finding_steps.py): the next piece of work, or nothing. What it
         did, as a word (tests and the log)."""
@@ -166,28 +172,40 @@ class FindingsApp:
     def look_further_put(self, db, side, state):
         findings.set_state(db, look_further.MAKER, 'at:' + side, json.dumps(state))
 
-    def look_further_ready(self, db, account, begin):
-        """Whether all of a connection since then is here, and in the Graph, which says what was answered elsewhere."""
+    def look_further_here(self, db, account, begin):
+        """Whether all of a connection since then is here."""
         if account['id'] not in {a['id'] for a in self.history_accounts()}:
             return True  # only what came in live, and that is here
         row = history.get(db, account['id'])
         through = (row or {}).get('state', {}).get('through') if account.get('service') == 'imap' else (row or {}).get('oldest')
         if (row and not row['done_at'] and not (through and through <= begin) or not row and history.depth(self.config, account)) and not look_back.whole(db, account['id'], begin):
             return False
+        return True
+
+    def look_further_in_graph(self, db, begin):
+        """Whether the Graph takes in history back to then: it says who somebody is, and what was answered elsewhere."""
         seen = graph_history.since(db)
         horizon = (_moment() - dt.timedelta(days=graph.HORIZON_DAYS - 1)).isoformat()
         return bool(seen and seen <= max(begin, horizon)) or not seen and not db.execute('SELECT 1 FROM events WHERE history=1 AND deleted=0 LIMIT 1').fetchone()
 
     def look_further_built(self, db, side, state, account_id):
-        """Whether the Graph was built since this connection's stretch was first seen to be here: before that, the people in it are strangers."""
-        here = state.setdefault('here', {})
+        """Whether the Graph was built since this connection's stretch was first seen to be here, with the history it took in last: before that, the people in
+        it are strangers. Its timed build is up to half an hour away, so it is asked for one, and the look goes on after it (history_graph_step)."""
+        here, new = state.setdefault('here', {}), False
         if account_id not in here:
-            here[account_id] = _moment().isoformat()
+            here[account_id], new = _moment().isoformat(), True
             db.execute('BEGIN IMMEDIATE')
             self.look_further_put(db, side, state)
-            return False
         built = db.execute('SELECT built_at FROM graph_state WHERE id=1').fetchone()
-        return bool(built and built[0] and dt.datetime.fromisoformat(built[0]) > dt.datetime.fromisoformat(here[account_id]))
+        took = db.execute('SELECT at FROM graph_history WHERE id=1').fetchone()
+        since = max(dt.datetime.fromisoformat(at) for at in (here[account_id], *(took or ())) if at)
+        if not new and built and built[0] and dt.datetime.fromisoformat(built[0]) > since:
+            return True
+        if self.__dict__.get('graph_worker_on'):
+            self._look_further_graph = True
+            if new:
+                self.graph_dirty.set()
+        return False
 
     def look_further_look(self, side, days, state):
         """One step of plain code over the stretch, in a process of its own; at its end the conversations to read are chosen."""
@@ -204,10 +222,10 @@ class FindingsApp:
                      'begin': day(days), 'left': [i for i in self.look_further_has(accounts) if i in keep['known']], 'picked': [], 'until': state.get('until') or day(look_further.RECENT_DAYS)}
         with self.store.connect() as db:
             left = [a for a in accounts if a['id'] in state['left']]
-            account = next((a for a in left if self.look_further_ready(db, a, state['begin'])), None)  # a slow import holds up no other
+            account = next((a for a in left if self.look_further_here(db, a, state['begin'])), None)  # a slow import holds up no other
             if left and not account:
                 return None
-            if account and state.get('early') and not self.look_further_built(db, side, state, account['id']):
+            if account and (state.get('early') and not self.look_further_built(db, side, state, account['id']) or not self.look_further_in_graph(db, state['begin'])):
                 return None
             owner = {'addresses': sorted(self.store.review_own_addresses(db)), 'slack': sorted(self.store.owner_user_ids or ())}
         if account:
