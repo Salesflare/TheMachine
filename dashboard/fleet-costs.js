@@ -80,5 +80,6 @@ async function fcSubmit(e){const f=e.target;if(!f.matches('.fc-details,.fc-start
  if(r.hop)return fcHopNow(r.hop);
  $('#fc-dialog').close();toast(t('Started. Invite people next.'));await fleetFresh();showFleetPane('manage');
  if(r.fleet)lazyRun('fleetedit',()=>manageInviteOpen(r.fleet))}
-// The Fleet tab again, with Manage's view read anew (fleet-manage.js)
-async function fleetFresh(){await fleetView();if(typeof manageLoad==='function')await manageLoad(true)}
+// The Fleet tab again after a change there: the Machine asks the control plane anew (its own list is from before), and so does
+// Manage's view (fleet-manage.js)
+async function fleetFresh(){await fleetView(true);if(typeof manageLoad==='function')await manageLoad(true)}
