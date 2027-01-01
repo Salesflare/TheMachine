@@ -306,13 +306,14 @@ def parse_plan(text, today=None):
     # a connection that is only what the messages are about is no place to look: where says which it is
     where = str(got.get('where') or '')
     picks = got.get('connections') if where and isinstance(got.get('connections'), list) else []
+    unsaid = [int(c) for c in got['connections'][:PICKS] if str(c).isdecimal()] if not where and isinstance(got.get('connections'), list) else []  # numbers, and no word for the place
     picks = picks or [w for w in where.split() if '@' in w]  # an address it named and did not number
     heard = got.get('heard') is True
     if heard:  # "in the recordings" is no account; one it did pick from the list has what was written there
         picks = [c for c in picks if str(c).strip().isdecimal()]
         heard = not picks
     picks = [int(c) if str(c).strip().isdecimal() else ' '.join(str(c).split())[:80] for c in picks[:PICKS] if isinstance(c, (int, str)) and not isinstance(c, bool)]
-    return {**({'bought': wanted} if (wanted := _bought(got.get('bought'))) else {}), 'question': got.get('question') is not False, 'person': person, 'said_by': said if person or said == 'owner' and (picks or ago) else 'both',
+    return {**({'bought': wanted} if (wanted := _bought(got.get('bought'))) else {}), **({'unsaid': unsaid} if unsaid else {}), 'question': got.get('question') is not False, 'person': person, 'said_by': said if person or said == 'owner' and (picks or ago) else 'both',
             'start': start, 'end': end, 'ago': ago, 'day': None if ago or start else 'birthday' if got.get('day') == 'birthday' else _day(got.get('day')), 'about': ' '.join(str(got.get('about') or '').split())[:120], 'connections': [c for c in picks if c != ''], 'where': ' '.join(where.split())[:80] if picks else '',
             'words': list(dict.fromkeys(' '.join(w.split())[:30] for w in got['words'][:WORDS] if isinstance(w, str) and w.strip())) if isinstance(got.get('words'), list) and (own or got.get('about')) else [],
             'signs': list(dict.fromkeys(' '.join(s.split())[:30] for s in got['signs'][:SIGNS] if isinstance(s, str) and s.strip())) if isinstance(got.get('signs'), list) else [],
@@ -410,6 +411,8 @@ def sources(rows, body=lambda text: text, limit=SOURCES, mine=None, browsing=BRO
         for mark in ('near', 'record'):
             if r.get(mark):
                 out[-1][mark] = True
+        if r.get('looked'):  # the search it was opened from, where its own title doesn't say what it is about
+            out[-1]['looked'] = ' '.join(str(r['looked']).split())[:160]
         if web and r.get('times'):
             out[-1]['times'] = [str(t or '')[:32] for t in r['times']]
         if web and meta.get('engine'):
@@ -676,7 +679,7 @@ def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=
     for n, s in enumerate(found, 1):
         at = local_at(s['at'], tz) + minutes_ago(s['at'], scope) if scope else s['at'][:16].replace('T', ' ')
         if _browser_label(s['kind']):  # the owner's own browsing: what it was, never a sender; one that repeats, once with each time
-            label = _browser_label(s['kind']) + (f" on {_data(s['engine'])}" if s.get('engine') else '')
+            label = _browser_label(s['kind']) + (f" on {_data(s['engine'])}" if s.get('engine') else '') + (f" from their search for “{_data(s['looked'])}”" if s.get('looked') else '')
             if s.get('times'):
                 label += f" {len(s['times'])} times"
                 at = ', '.join(local_at(t, tz) if scope else t[:16].replace('T', ' ') for t in s['times'][:TIMES]) + (', …' if len(s['times']) > TIMES else '')

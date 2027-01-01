@@ -53,6 +53,13 @@ class AiChatsInAsk(unittest.TestCase):
         prompt = self.pick('what did I ask ChatGPT lately?', 'coding-chatgpt', said_by='owner')
         self.assertLess(prompt.index('Garden shed'), prompt.index('Trip ideas'))
 
+    def test_also_when_the_plan_gives_its_number_alone_or_takes_it_for_a_person(self):
+        for plan in ({'where': '', 'said_by': 'owner', 'from': tg.at(30)[:10], 'to': tg.at(0)[:10]}, {'where': 'ChatGPT', 'person': 'ChatGPT', 'about': 'shed'}):
+            with self.subTest(plan=plan):
+                prompt = self.pick('what did I ask ChatGPT?', 'coding-chatgpt', **plan)
+                self.assertIn('Six concrete pads', prompt)
+                self.assertNotIn('The pilot moves', prompt)
+
     def test_someone_they_told_it_about_is_the_subject(self):
         prompt = self.pick('what did I tell ChatGPT about Kim?', 'coding-chatgpt', person='Kim', said_by='owner')
         self.assertIn('Kim wants to see Porto', prompt)
@@ -109,6 +116,14 @@ class BesideTheMessages(unittest.TestCase):
     def test_they_alone_answer_too(self):
         self.assertIn('Order the boiler part before Friday', self.about('when must I order the boiler part?', about='boiler part', where=''))
 
+    def test_also_beside_someone_s_messages_when_about_the_subject(self):
+        self.add(asks.work_mail(2, 'Dana Roe <dana@birch.example>', 'Lunch', 'Lunch on Monday?'))
+        self.graph()
+        prompt = self.about('when must the boiler part for Dana be ordered?', person='Dana', about='boiler part', where='')
+        self.assertIn('Order the boiler part before Friday', prompt)
+        self.assertIn('Stage: Proposal', self.about('what does Boiler Deal want?', person='Boiler Deal', about='signing', where=''))  # a company nobody knows
+        self.assertNotIn('Order the boiler part', self.about('what did Dana say about the picnic?', person='Dana', about='picnic', where=''))
+
     def test_only_of_the_area_in_view(self):
         self.assertNotIn('Order the boiler part', self.about('when must I order the boiler part?', 'personal', about='boiler part', where=''))
 
@@ -150,6 +165,7 @@ class DaysAndPages(unittest.TestCase):
                  record('browser.visit', 2, 'Cinema times', 'https://cinema.example', 'browser'))
         rows, nomatch = self.app.search_ask_web('pages', 'heat pump', ['browser'])
         self.assertEqual([r['title'] for r in rows][:2], ['quiet heat pump', 'Nordan X200 review'])
+        self.assertIn('opened from their search for “quiet heat pump”', self.about('which page did I open about heat pumps?', about='heat pump', web='pages', where=''))
         self.assertFalse(nomatch)
         self.app.config = {**self.app.config, 'all_data': False}
         self.assertTrue(self.app.search_ask_web('pages', 'heat pump', ['browser'])[1])

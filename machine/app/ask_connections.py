@@ -112,7 +112,10 @@ def resolve(app, db, plan, found, area, question):
     ids, missing, elsewhere, other, outside = [], [], [], [], []
     addresses, words = [], []
     picks, works = plan.get('connections') or (), _orgs(app, db, plan) if plan.get('connections') else []
-    if _company(works, plan, said) or _made_up(plan, said, found):
+    ais = [p for p in picks or plan.get('unsaid') or () if isinstance(p, int) and 1 <= p <= len(found) and found[p - 1]['id'] in AI_CHATS]
+    if ais and (len(ais) == len(picks) or not picks and AI.search(question)):  # the place asked about, also when the plan took the AI for a person or gave its number alone
+        picks = ais
+    elif _company(works, plan, said) or _made_up(plan, said, found):
         picks = ()
     for pick in picks:
         if isinstance(pick, int):

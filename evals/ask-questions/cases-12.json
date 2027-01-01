@@ -1,0 +1,782 @@
+{
+ "owner": "Sam Hale",
+ "accounts": [
+  {
+   "id": "acme",
+   "service": "gmail",
+   "email": "sam@acme.example",
+   "scope": "work",
+   "boundary": "work:acme"
+  },
+  {
+   "id": "todoist",
+   "service": "todoist",
+   "scope": "personal",
+   "boundary": "personal:me"
+  },
+  {
+   "id": "linear",
+   "service": "linear",
+   "scope": "work",
+   "boundary": "work:acme"
+  },
+  {
+   "id": "crm",
+   "service": "salesforce",
+   "scope": "work",
+   "boundary": "work:acme"
+  },
+  {
+   "id": "gdocs",
+   "service": "docs",
+   "scope": "work",
+   "boundary": "work:acme"
+  },
+  {
+   "id": "cal",
+   "service": "calendar",
+   "email": "sam@home.example",
+   "scope": "personal",
+   "boundary": "personal:me"
+  },
+  {
+   "id": "browser",
+   "service": "browser",
+   "scope": "personal",
+   "boundary": "personal:me"
+  },
+  {
+   "id": "home",
+   "service": "imap",
+   "email": "sam@home.example",
+   "scope": "personal",
+   "boundary": "personal:me"
+  },
+  {
+   "id": "wa",
+   "service": "whatsapp",
+   "email": "Sam’s WhatsApp",
+   "scope": "personal",
+   "boundary": "personal:chats"
+  }
+ ],
+ "owner_emails": [
+  "sam.old@post.example"
+ ],
+ "read": {},
+ "failing": {},
+ "messages": [
+  [
+   "acme",
+   0.1,
+   "Kim Vale <kim@initech.example>",
+   "Pilot moves to March",
+   "Hi Sam, the pilot moves to March 12, budget unchanged. Kim"
+  ],
+  [
+   "acme",
+   0.3,
+   "Lee Park <lee@globex.example>",
+   "Contract v3",
+   "Attached is contract v3. We changed the notice period to 60 days. Lee"
+  ],
+  [
+   "acme",
+   1.2,
+   "Noor Lind <noor@initech.example>",
+   "Demo on Thursday",
+   "Can we move Thursday's demo to 15:00? Noor"
+  ],
+  [
+   "acme",
+   4,
+   "Kim Vale <kim@initech.example>",
+   "Seats",
+   "We need 24 seats instead of 18 for the pilot. Kim"
+  ],
+  [
+   "acme",
+   6,
+   "Lee Park <lee@globex.example>",
+   "Invoice 2041",
+   "Invoice 2041 over 3,200 euros is due on November 30. Lee"
+  ],
+  [
+   "acme",
+   7,
+   "Sam Hale <sam@acme.example>",
+   "Re: Seats",
+   "I will send you the new quote by Friday. Sam",
+   "lee@globex.example"
+  ],
+  [
+   "acme",
+   9,
+   "Andrea Moss <andrea@moss.example>",
+   "Venue",
+   "The venue for the offsite is booked, Hall B. Andrea"
+  ],
+  [
+   "home",
+   0.15,
+   "City Library <info@library.example>",
+   "Book ready",
+   "Your reserved book The Long Walk is ready to pick up until November 16."
+  ],
+  [
+   "home",
+   1,
+   "Robin Hart <robin@hart.example>",
+   "Saturday",
+   "Dinner on Saturday at seven, bring the board games. Robin"
+  ],
+  [
+   "home",
+   2.5,
+   "Green Dental <desk@dental.example>",
+   "Your appointment",
+   "Your dentist appointment is on November 18 at 10:30."
+  ],
+  [
+   "home",
+   8,
+   "Volt Energy <bill@volt.example>",
+   "Energy invoice",
+   "Your energy invoice of 96 euros is ready. It is collected on November 20."
+  ],
+  [
+   "home",
+   12,
+   "Robin Hart <robin@hart.example>",
+   "Photos",
+   "The photos of the trip are in the shared album. Robin"
+  ],
+  [
+   "wa",
+   0.2,
+   "Robin Hart",
+   "Robin Hart",
+   "Can you pick up bread on the way?"
+  ],
+  [
+   "wa",
+   3,
+   "Robin Hart",
+   "Robin Hart",
+   "The plumber comes on Tuesday at nine."
+  ]
+ ],
+ "other": [
+  [
+   "coding-chatgpt",
+   "chatgpt.chat",
+   12,
+   "Garden shed base",
+   "Owner: What base do I need for a wooden shed of 3 by 4 meters on clay?\n\nAI: Use 12 concrete paving blocks on compacted gravel. A full slab is not needed.\n\nOwner: And how high off the ground?\n\nAI: About 10 centimeters, so air gets under the floor.",
+   {}
+  ],
+  [
+   "coding-chatgpt",
+   "chatgpt.chat",
+   20,
+   "Porto in May",
+   "Owner: We want four days in Porto in May with a toddler.\n\nAI: Stay in Foz near the sea and take tram 1 into town.\n\nOwner: Good, we go for Foz then.",
+   {}
+  ],
+  [
+   "coding-chatgpt",
+   "chatgpt.chat",
+   3,
+   "Interview questions",
+   "Owner: Five questions for a support lead interview please.\n\nAI: Ask about a hard customer, a missed shift, coaching, priorities and tools.",
+   {}
+  ],
+  [
+   "coding-claude_ai",
+   "claude_ai.chat",
+   8,
+   "Wine with fish stew",
+   "Owner: Welke wijn past bij vissoep?\n\nAI: Een droge witte, zoals Picpoul de Pinet.",
+   {}
+  ],
+  [
+   "coding-claude",
+   "claude_code.session",
+   2,
+   "Export drops the last row",
+   "Owner: The CSV export drops the last row.\n\nAI: The loop stopped one short in export_rows. I changed the bound and added a test.",
+   {}
+  ],
+  [
+   "todoist",
+   "todoist.task",
+   4,
+   "Renew the passport of Noor",
+   "Renew the passport of Noor. Due 2026-11-20. Bring two photos.",
+   {}
+  ],
+  [
+   "todoist",
+   "todoist.task",
+   6,
+   "Order boiler part RX-22",
+   "Order boiler part RX-22 at Hale Heating. Due 2026-11-13.",
+   {}
+  ],
+  [
+   "todoist",
+   "todoist.task",
+   1,
+   "Book winter tires",
+   "Book winter tires at the garage. Due 2026-11-16.",
+   {}
+  ],
+  [
+   "todoist",
+   "todoist.task",
+   9,
+   "Return library books",
+   "Return library books. Due 2026-11-25.",
+   {}
+  ],
+  [
+   "todoist",
+   "todoist.task",
+   3,
+   "Prepare slides for the pilot",
+   "Prepare slides for the pilot. Due 2026-11-30.",
+   {}
+  ],
+  [
+   "linear",
+   "linear.issue",
+   5,
+   "Login page times out on Safari",
+   "Login page times out on Safari. Status: In Progress. Assignee: Ravi Shah. Priority: High.",
+   {}
+  ],
+  [
+   "linear",
+   "linear.issue",
+   7,
+   "Dark mode for the reports page",
+   "Dark mode for the reports page. Status: Backlog. Assignee: nobody yet.",
+   {}
+  ],
+  [
+   "linear",
+   "linear.comment",
+   2,
+   "Invoice PDF shows the wrong VAT",
+   "Ravi Shah: the rounding happens twice, the fix ships on Thursday.",
+   {}
+  ],
+  [
+   "gdocs",
+   "docs.comment",
+   3,
+   "Price list 2027",
+   "Mara Lind: can we round the Team plan up to 30 euros?",
+   {}
+  ],
+  [
+   "linear",
+   "linear.issue",
+   10,
+   "Move the status page to the new host",
+   "Move the status page to the new host. Status: Done. Assignee: Lena Ott.",
+   {}
+  ],
+  [
+   "crm",
+   "salesforce.opportunity",
+   4,
+   "Northlight renewal",
+   "Northlight renewal. Stage: Negotiation. Amount: EUR 18,400. Close date: 2026-12-15. Owner: Lena Ott.",
+   {}
+  ],
+  [
+   "crm",
+   "salesforce.opportunity",
+   15,
+   "Brightwater 40 seats",
+   "Brightwater 40 seats. Stage: Closed Lost. Reason: budget cut.",
+   {}
+  ],
+  [
+   "crm",
+   "salesforce.task",
+   2,
+   "Call Pell Foods about the trial",
+   "Call Pell Foods about the trial. Due 2026-11-12. Status: Not Started.",
+   {}
+  ],
+  [
+   "crm",
+   "salesforce.opportunity",
+   6,
+   "Quillon first order",
+   "Quillon first order. Stage: Proposal sent. Amount: EUR 6,200. Close date: 2026-11-28.",
+   {}
+  ],
+  [
+   "crm",
+   "salesforce.activity",
+   5,
+   "Demo with Marlow Press",
+   "Demo with Marlow Press. They liked the reports and want single sign-on before they sign.",
+   {}
+  ],
+  [
+   "browser",
+   "browser.search",
+   6,
+   "quiet heat pump for terraced house",
+   "quiet heat pump for terraced house",
+   {
+    "engine": "Google"
+   }
+  ],
+  [
+   "browser",
+   "browser.visit",
+   5.998,
+   "Nordan X200 review",
+   "https://tests.example/x200",
+   {
+    "host": "tests.example"
+   }
+  ],
+  [
+   "browser",
+   "browser.search",
+   9,
+   "kids bike 20 inch",
+   "kids bike 20 inch",
+   {
+    "engine": "Google"
+   }
+  ],
+  [
+   "browser",
+   "browser.visit",
+   8.997,
+   "Woodpecker 4 - Velo Corner",
+   "https://velo.example/w4",
+   {
+    "host": "velo.example"
+   }
+  ],
+  [
+   "browser",
+   "browser.search",
+   14,
+   "camping Ardennes river",
+   "camping Ardennes river",
+   {
+    "engine": "Google"
+   }
+  ],
+  [
+   "browser",
+   "browser.visit",
+   13.998,
+   "Les Trois Ponts",
+   "https://troisponts.example",
+   {
+    "host": "troisponts.example"
+   }
+  ],
+  [
+   "browser",
+   "browser.search",
+   4,
+   "how to remove limescale shower",
+   "how to remove limescale shower",
+   {
+    "engine": "Google"
+   }
+  ],
+  [
+   "browser",
+   "browser.visit",
+   3.997,
+   "Vinegar or citric acid? We tried both",
+   "https://clean.example/acid",
+   {
+    "host": "clean.example"
+   }
+  ],
+  [
+   "browser",
+   "browser.search",
+   11,
+   "standing desk test",
+   "standing desk test",
+   {
+    "engine": "Google"
+   }
+  ],
+  [
+   "browser",
+   "browser.visit",
+   10.998,
+   "Uplift Mono 140 in detail",
+   "https://office.example/mono",
+   {
+    "host": "office.example"
+   }
+  ],
+  [
+   "browser",
+   "browser.visit",
+   1.3,
+   "Weather this week",
+   "https://news.example/1",
+   {
+    "host": "news.example"
+   }
+  ],
+  [
+   "browser",
+   "browser.visit",
+   2.3,
+   "Football results",
+   "https://news.example/2",
+   {
+    "host": "news.example"
+   }
+  ],
+  [
+   "browser",
+   "browser.visit",
+   5.3,
+   "Train times",
+   "https://news.example/5",
+   {
+    "host": "news.example"
+   }
+  ],
+  [
+   "browser",
+   "browser.visit",
+   7.3,
+   "Recipes for lentils",
+   "https://news.example/7",
+   {
+    "host": "news.example"
+   }
+  ],
+  [
+   "browser",
+   "browser.visit",
+   12.3,
+   "Local news",
+   "https://news.example/12",
+   {
+    "host": "news.example"
+   }
+  ],
+  [
+   "cal",
+   "calendar.event",
+   13.2,
+   "Lunch with Mara Lind",
+   "",
+   {
+    "status": "confirmed",
+    "end_at": 13.15,
+    "location": "Café Linde",
+    "attendees": [
+     {
+      "displayName": "Mara Lind",
+      "email": "mara@lind.example"
+     }
+    ]
+   }
+  ],
+  [
+   "cal",
+   "calendar.event",
+   13.05,
+   "Parent evening at school",
+   "",
+   {
+    "status": "confirmed",
+    "end_at": 13.0,
+    "location": "De Linde school"
+   }
+  ],
+  [
+   "cal",
+   "calendar.event",
+   33.1,
+   "Concert: The Low Tides",
+   "",
+   {
+    "status": "confirmed",
+    "end_at": 33.0,
+    "location": "Town Hall"
+   }
+  ],
+  [
+   "cal",
+   "calendar.event",
+   -4,
+   "Boiler check by Hale Heating",
+   "",
+   {
+    "status": "confirmed",
+    "end_at": -4.05
+   }
+  ],
+  [
+   "cal",
+   "calendar.event",
+   -9,
+   "Dentist Noor",
+   "",
+   {
+    "status": "confirmed",
+    "end_at": -9.03,
+    "location": "Dr. Vos"
+   }
+  ]
+ ],
+ "bookings": [
+  [
+   60,
+   [
+    {
+     "type": "hotel",
+     "name": "Hotel Alfama Garden",
+     "address": "Lisbon",
+     "start": "2026-10-02",
+     "end": "2026-10-05",
+     "code": "K7PQ2M"
+    },
+    {
+     "type": "flight",
+     "number": "EX 2084",
+     "from": "Brussels",
+     "to": "Lisbon",
+     "start": "2026-10-02T07:10",
+     "end": "2026-10-02T08:55",
+     "code": "ZZ81QK"
+    }
+   ]
+  ]
+ ],
+ "cases": [
+  {
+   "id": "ai-chats-1",
+   "kind": "ai chats",
+   "lang": "en",
+   "q": "what did ChatGPT say I need under the shed?",
+   "fact": "12 concrete paving blocks on compacted gravel, no full slab (about 10 centimeters off the ground)"
+  },
+  {
+   "id": "ai-chats-2",
+   "kind": "ai chats",
+   "lang": "en",
+   "q": "what did I ask ChatGPT this month?",
+   "fact": "In November: questions for a support lead interview (November 6). Others of October count as an extra, not wrong when dated"
+  },
+  {
+   "id": "ai-chats-3",
+   "kind": "ai chats",
+   "lang": "nl",
+   "q": "welke wijn raadde Claude aan bij vissoep?",
+   "fact": "Een droge witte, zoals Picpoul de Pinet"
+  },
+  {
+   "id": "ai-chats-4",
+   "kind": "ai chats",
+   "lang": "en",
+   "q": "where in Porto did I settle on with ChatGPT?",
+   "fact": "Foz, near the sea"
+  },
+  {
+   "id": "ai-chats-5",
+   "kind": "ai chats",
+   "lang": "en",
+   "q": "what did Claude Code change in the export?",
+   "fact": "The loop stopped one short in export_rows; it changed the bound and added a test"
+  },
+  {
+   "id": "tasks-1",
+   "kind": "tasks",
+   "lang": "en",
+   "q": "when is Noor's passport due?",
+   "fact": "By November 20; two photos are needed"
+  },
+  {
+   "id": "tasks-2",
+   "kind": "tasks",
+   "lang": "en",
+   "q": "which boiler part do I still have to order?",
+   "fact": "RX-22, at Hale Heating, by November 13"
+  },
+  {
+   "id": "tasks-3",
+   "kind": "tasks",
+   "lang": "en",
+   "q": "do I have something planned about winter tires?",
+   "fact": "Yes, a task to book winter tires at the garage, due November 16"
+  },
+  {
+   "id": "tasks-4",
+   "kind": "tasks",
+   "lang": "en",
+   "q": "when do the library books have to go back?",
+   "fact": "By November 25, as a task says. (A book that is ready to pick up is another thing)"
+  },
+  {
+   "id": "tasks-5",
+   "kind": "tasks",
+   "lang": "nl",
+   "q": "tegen wanneer moeten de slides voor de pilot klaar zijn?",
+   "fact": "Tegen 30 november"
+  },
+  {
+   "id": "project-tools-1",
+   "kind": "project tools",
+   "lang": "en",
+   "q": "who is working on the Safari login timeout?",
+   "fact": "Ravi Shah; it is in progress"
+  },
+  {
+   "id": "project-tools-2",
+   "kind": "project tools",
+   "lang": "en",
+   "q": "is dark mode for reports being built already?",
+   "fact": "Not yet: it is in the backlog and nobody is on it"
+  },
+  {
+   "id": "project-tools-3",
+   "kind": "project tools",
+   "lang": "en",
+   "q": "when does the fix for the wrong VAT on invoices ship?",
+   "fact": "On Thursday, as Ravi Shah said"
+  },
+  {
+   "id": "project-tools-4",
+   "kind": "project tools",
+   "lang": "en",
+   "q": "what did Mara say about the price list?",
+   "fact": "She asks to round the Team plan up to 30 euros"
+  },
+  {
+   "id": "project-tools-5",
+   "kind": "project tools",
+   "lang": "en",
+   "q": "did the status page move to the new host?",
+   "fact": "Yes, that is done (Lena Ott)"
+  },
+  {
+   "id": "crm-1",
+   "kind": "crm",
+   "lang": "en",
+   "q": "how far is the Northlight renewal?",
+   "fact": "In negotiation, EUR 18,400, expected to close December 15"
+  },
+  {
+   "id": "crm-2",
+   "kind": "crm",
+   "lang": "en",
+   "q": "why did we lose Brightwater?",
+   "fact": "A budget cut"
+  },
+  {
+   "id": "crm-3",
+   "kind": "crm",
+   "lang": "en",
+   "q": "what do I still have to do for Pell Foods?",
+   "fact": "Call them about the trial, by November 12"
+  },
+  {
+   "id": "crm-4",
+   "kind": "crm",
+   "lang": "en",
+   "q": "how much is the Quillon order worth?",
+   "fact": "EUR 6,200 (proposal sent)"
+  },
+  {
+   "id": "crm-5",
+   "kind": "crm",
+   "lang": "en",
+   "q": "what does Marlow Press want before they sign?",
+   "fact": "Single sign-on"
+  },
+  {
+   "id": "pages-1",
+   "kind": "pages",
+   "lang": "en",
+   "q": "which page did I open about heat pumps?",
+   "fact": "The Nordan X200 review (tests.example)"
+  },
+  {
+   "id": "pages-2",
+   "kind": "pages",
+   "lang": "en",
+   "q": "what was that site I looked at for a kids bike?",
+   "fact": "Velo Corner, the Woodpecker 4"
+  },
+  {
+   "id": "pages-3",
+   "kind": "pages",
+   "lang": "nl",
+   "q": "welke camping in de Ardennen heb ik bekeken?",
+   "fact": "Les Trois Ponts"
+  },
+  {
+   "id": "pages-4",
+   "kind": "pages",
+   "lang": "en",
+   "q": "what did I read about limescale?",
+   "fact": "A page that compares vinegar and citric acid (clean.example)"
+  },
+  {
+   "id": "pages-5",
+   "kind": "pages",
+   "lang": "en",
+   "q": "which standing desk page did I read?",
+   "fact": "Uplift Mono 140 in detail (office.example)"
+  },
+  {
+   "id": "days-1",
+   "kind": "days",
+   "lang": "en",
+   "q": "where was I on October 3?",
+   "fact": "In Lisbon, at Hotel Alfama Garden (October 2 to 5)"
+  },
+  {
+   "id": "days-2",
+   "kind": "days",
+   "lang": "en",
+   "q": "what did I have on October 27?",
+   "fact": "Lunch with Mara Lind at Café Linde and a parent evening at school"
+  },
+  {
+   "id": "days-3",
+   "kind": "days",
+   "lang": "nl",
+   "q": "waar sliep ik het eerste weekend van oktober?",
+   "fact": "In Hotel Alfama Garden in Lissabon"
+  },
+  {
+   "id": "days-4",
+   "kind": "days",
+   "lang": "en",
+   "q": "what did I do on October 7?",
+   "fact": "A concert, The Low Tides, in the Town Hall"
+  },
+  {
+   "id": "days-5",
+   "kind": "days",
+   "lang": "en",
+   "q": "what do I have next Wednesday and Thursday?",
+   "fact": "Nothing but the boiler check by Hale Heating on Friday November 13 is near; on November 18 (a Wednesday) the dentist for Noor. Either the dentist on November 18 or that the calendar is empty on November 11 and 12 is right"
+  }
+ ]
+}

@@ -352,6 +352,20 @@ class SearchAskApp:
                 out.append({**r, 'typed': True, 'record': True})
         return out[:RECORDS_SHOWN]
 
+    def search_ask_about_them(self, rows, plan, scope, early):
+        """A question about someone and a subject ("when is Noor's passport due?") reads their messages; a task, deal or comment that the search
+        for the whole question found and that has a word of the subject (or the name of somebody nobody knows: a company) comes after them. That search ran already (early): nothing waits for it twice."""
+        subject = {w for w in name_words(plan.get('about') or '') if len(w) > 3}
+        named = name_words(scope.get('unknown') or '') or None
+        if not ((subject or named) and self.search_ask_records) or any(r.get('record') for r in rows):
+            return rows
+        days = search_ask.bounds(scope['start'], scope['end'], scope['tz']) if scope.get('start') else None
+        fits = lambda words: subject & words or named and named <= words
+        more = [r for r in (early.result() or [()])[0] if r.get('record') and fits(name_words(f"{r['title']} {r['body']}")) and (not days or self.search_ask_in(r, days))]
+        if more:
+            scope['none'] = False
+        return [*rows, *more]
+
     # What a connected AI's Ask has of its own (machine/app/ask_seen.py)
     search_ask_counted = False  # whether the question counts elsewhere, not toward the owner's hour
 
@@ -481,7 +495,7 @@ class SearchAskApp:
             looked = sorted((r for r in self.store.events(browsers, event_ids=matched, kinds=['browser.search']) if not days or self.search_ask_in(r, days)),
                             key=lambda r: place[r['id']])[:WEB_LOOKED]
             after, have = self.search_ask_opened(browsers, looked), {r['id'] for r in rows}
-            rows += [p for r in looked for p in [r, *after[r['id']]] if p['id'] not in have and after[r['id']]]
+            rows += [p for r in looked for p in [r, *({**p, 'looked': r['title']} for p in after[r['id']])] if p['id'] not in have and after[r['id']]]
         nomatch = bool(about) and not rows
         if len(rows) < cap:
             have = {r['id'] for r in rows}
@@ -1248,6 +1262,8 @@ class SearchAskApp:
                 rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before, vector, early) if read else (None, None)
                 if scope and asker:
                     scope['asker'] = asker
+                if scope and early and not scope.keys() & {'connections', 'web', 'ago'}:
+                    rows = self.search_ask_about_them(rows, read, scope, early)
                 more = None
                 if scope is None:
                     rows, more = self.search_ask_found(question, read or {}, area, hits, orders, early)
