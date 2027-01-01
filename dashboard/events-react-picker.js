@@ -12,14 +12,16 @@ function rxDetails(people,own,counts){
 function rxRender(o){const people=[...o.rx||[]].filter(([k])=>k!=='owner').map(([,v])=>v),counts=o.rxCounts||[],synced=o.rx?.get('owner'),
  mode=o.reactMode||'',own=new Set(counts.filter(([, ,m])=>m).map(([e])=>e));
  if(synced?.[1])own.add(synced[1]);
- const observed=synced?.[2]||o.rxObservedAt||'',local=rxLocal.get(o.event_id);
+ const observed=synced?.[2]||o.rxObservedAt||'',local=mode!=='line'&&rxLocal.get(o.event_id);
  for(const r of [...o.rxSent||[]].reverse()){if(r.outcome!=='sent'||r.at<observed)continue;
   if((mode||o.rxSentMode)!=='multiple')own.clear();if(r.emoji)own.add(r.emoji);else own.delete(r.previous)}
  const selected=local&&local.at>=observed?local.own:[...own],data={people,own:selected,counts,mode};
- return html`${rxDetails(people,selected,counts)}${mode&&!(mode==='mail'&&selected.length)?html`<button class="rx-open" type="button" data-rx-event="${o.event_id}" data-rx="${JSON.stringify(data)}" aria-label="${t('React to message')}" aria-haspopup="dialog" aria-expanded="false">☺︎</button><span class="rx-error" role="status"></span>`:''}`
+ return html`${rxDetails(people,selected,counts)}${mode&&!(mode==='mail'&&selected.length)?html`<button class="rx-open" type="button" data-rx-event="${o.event_id}" data-rx="${JSON.stringify(data)}" aria-label="${t(o.line?'More options':'React to message')}" aria-haspopup="dialog" aria-expanded="false">${mode==='line'?'⋯':'☺︎'}</button><span class="rx-error" role="status"></span>`:''}`
 }
-// Chat (main-chat.js): the owner's reaction on a line of The Machine's, with the button for it, and The Machine's on one of theirs
-function mcReact(l){const [emoji,at]=l.react||[];return l.who==='machine'?rxRender({event_id:'c'+l.id,reactMode:'replace',rxCounts:emoji?[[emoji,1,true]]:[],rxObservedAt:at}):emoji?rxDetails([['The Machine',emoji]],[],[]):''}
+// Chat (main-chat.js): the badge on a line and the button for its box. One of The Machine's has the emojis, every one has its time and Delete
+function mcReact(l){const [emoji,at]=l.react||[],his=l.who==='machine';return rxRender({line:1,event_id:'c'+l.id,reactMode:his&&mc.d.reactions?'replace':'line',
+ ...emoji&&(his?{rxCounts:[[emoji,1,true]],rxObservedAt:at}:{rx:new Map([['',['The Machine',emoji]]])})})}
+const rxLine=b=>b?.dataset.rxEvent[0]==='c'&&+b.dataset.rxEvent.slice(1);
 const rxButton=n=>n?.closest?.('.email,[data-rx-wrap]')?.querySelector(':scope>.rx-open:not([hidden])');
 let rxMenu,rxAnchor,rxPress;
 function rxClose(focus=false){if(!rxAnchor)return;rxAnchor.setAttribute('aria-expanded','false');if(focus)rxAnchor.focus();
@@ -29,37 +31,44 @@ function rxUpdate(b,data){b.dataset.rx=JSON.stringify(data);const badge=b.previo
 function rxShow(b,focus=false,more=false){
  if(rxAnchor!==b)rxClose();else rxMenu.remove();
  const data=JSON.parse(b.dataset.rx),mine=data.own.filter(e=>!RX_CHOICES.some(([x])=>x===e)).map(e=>[e,'Remove reaction']),
-  choices=more?[...mine,...RX_CHOICES]:[...mine,...RX_CHOICES].slice(0,5);
+  choices=more?[...mine,...RX_CHOICES]:[...mine,...RX_CHOICES].slice(0,5),line=rxLine(b),l=line&&[...mc.older,...mc.d.lines].find(l=>l.id===line);
  rxAnchor=b;b.setAttribute('aria-expanded','true');
- rxMenu=make('div',{class:'rx-menu',role:'dialog','aria-label':t('Message reactions'),popover:'manual'});
- setHTML(rxMenu,html`${choices.map(([e,label])=>html`<button type="button" data-emoji="${e}" aria-label="${t(label)}" aria-pressed="${data.own.includes(e)}">${e}</button>`)}
-  <button type="button" data-more aria-label="${t(more?'Fewer reactions':'More reactions')}">${more?'‹':'⋯'}</button>`);
+ rxMenu=make('div',{class:'rx-menu',role:'dialog','aria-label':t(l?'More options':'Message reactions'),popover:'manual'});
+ setHTML(rxMenu,html`${data.mode==='line'?'':html`${choices.map(([e,label])=>html`<button type="button" data-emoji="${e}" aria-label="${t(label)}" aria-pressed="${data.own.includes(e)}">${e}</button>`)}
+  <button type="button" data-more aria-label="${t(more?'Fewer reactions':'More reactions')}">${more?'‹':'⋯'}</button>`}${l?html`<div class="rx-line"><time datetime="${l.at}">${fmtHM(l.at)}</time><button type="button" data-rx-delete>${t('Delete')}</button></div>`:''}`);
  (b.closest('dialog')||document.body).append(rxMenu);rxMenu.showPopover?.();
- const p=b.parentElement.getBoundingClientRect(),width=Math.min(p.width,224,innerWidth-12);
- const left=Math.max(6,Math.min(b.closest('.chat-msg')?p.left:p.right-width,innerWidth-width-6));
- Object.assign(rxMenu.style,{width:width+'px',left:left+'px',top:Math.min(innerHeight-rxMenu.offsetHeight-6,Math.max(6,p.top-rxMenu.offsetHeight-4))+'px'});
- if(focus)rxMenu.firstElementChild.focus()
+ const p=b.parentElement.getBoundingClientRect();if(!l||data.mode!=='line')rxMenu.style.width=Math.min(l?224:p.width,224,innerWidth-12)+'px';
+ const width=rxMenu.offsetWidth,height=rxMenu.offsetHeight,left=Math.max(6,Math.min(l&&!b.closest('.you')?p.left:p.right-width,innerWidth-width-6)),above=p.top-height-4;
+ // In Chat it stands below a line that has no room above it
+ Object.assign(rxMenu.style,{left:left+'px',top:Math.min(innerHeight-height-6,l&&above<b.closest('.chat-log').getBoundingClientRect().top?p.bottom+4:Math.max(6,above))+'px'});
+ if(focus)rxMenu.querySelector('button').focus()
 }
-document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||rxMenu?.contains(e.target))return;const b=rxButton(e.target);if(b&&rxAnchor!==b&&!rxBusy.has(b.dataset.rxEvent))rxShow(b)});
-document.addEventListener('pointerout',e=>{if(e.pointerType!=='mouse'||!rxAnchor||rxMenu?.contains(e.relatedTarget)||rxAnchor.parentElement?.contains(e.relatedTarget))return;
+document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||rxMenu?.contains(e.target))return;const b=rxButton(e.target);if(b&&!rxLine(b)&&rxAnchor!==b&&!rxBusy.has(b.dataset.rxEvent))rxShow(b)});
+document.addEventListener('pointerout',e=>{if(e.pointerType!=='mouse'||!rxAnchor||rxLine(rxAnchor)||rxMenu?.contains(e.relatedTarget)||rxAnchor.parentElement?.contains(e.relatedTarget))return;
  const b=rxAnchor;setTimeout(()=>{if(rxAnchor===b&&!rxMenu?.matches(':hover,:focus-within')&&!b.parentElement?.matches(':hover'))rxClose()},140)});
-function rxTouch(e,host=e.target){if(e.pointerType==='mouse'||e.target.closest('button,a,summary'))return;const b=rxButton(host);if(!b)return;
+// Where there is nothing to react with, a long press selects text as it always did
+const rxHeld=n=>{const b=rxButton(n);return rxLine(b)&&!mc.d.reactions?null:b};
+function rxTouch(e,host=e.target){if(e.pointerType==='mouse'||e.target.closest('button,a,summary'))return;const b=rxHeld(host);if(!b)return;
  rxCancel();rxPress={x:e.clientX,y:e.clientY,id:setTimeout(()=>{rxPress=null;if(b.isConnected)rxShow(b)},480)}}
 function rxCancel(){clearTimeout(rxPress?.id);rxPress=null}
 function rxMove(e){if(rxPress&&Math.hypot(e.clientX-rxPress.x,e.clientY-rxPress.y)>10)rxCancel()}
 function rxTouchOn(doc,host){doc.addEventListener('pointerdown',e=>rxTouch(e,host));doc.addEventListener('pointermove',rxMove);
  for(const type of ['pointerup','pointercancel','scroll'])doc.addEventListener(type,rxCancel,true);
- doc.addEventListener('contextmenu',e=>{if(e.pointerType==='touch'&&rxButton(host||e.target))e.preventDefault()})}
+ doc.addEventListener('contextmenu',e=>{if(e.pointerType==='touch'&&rxHeld(host||e.target))e.preventDefault()})}
 rxTouchOn(document);
+for(const type of ['wheel','touchmove'])document.addEventListener(type,e=>{if(rxLine(rxAnchor)&&!rxMenu.contains(e.target))rxClose()},{passive:true});  // scrolled by hand, not by a new line
 document.addEventListener('load',({target:f})=>{if(f.className==='email-frame'&&f.contentDocument)rxTouchOn(f.contentDocument,f)},true);
 document.addEventListener('keydown',e=>{if(rxAnchor&&e.key==='Escape'){e.preventDefault();e.stopPropagation();rxClose(true)}},true);
 document.addEventListener('click',async e=>{
  const open=e.target.closest('.rx-open');if(open){rxShow(open,e.detail===0);return}
  const choice=e.target.closest('.rx-menu button'),b=rxAnchor?.isConnected===false?document.querySelector(`[data-rx-event="${rxAnchor.dataset.rxEvent}"]`):rxAnchor;  // drawn again meanwhile
- if(!choice||!b){if(e.pointerType!=='touch'||rxButton(e.target)!==b)rxClose();return}
+ if(!choice||!b){const at=rxButton(e.target),same=at&&b&&at.dataset.rxEvent===b.dataset.rxEvent;if(e.pointerType!=='touch'||!same)rxClose();
+  // A click or a tap on a line in Chat opens its box
+  if(rxLine(at)&&!same&&!e.target.closest('button,a,summary')&&!String(getSelection()))rxShow(at);return}
+ if('rxDelete' in choice.dataset){rxClose();if(e.detail===0)mcEl('#mc-input').focus();mcRemove(rxLine(b));return}
  if(choice.hasAttribute('data-more')){rxShow(b,true,rxMenu.querySelectorAll('[data-emoji]').length<10);return}
  if(!e.isTrusted)return;
- const id=b.dataset.rxEvent,chat=id[0]==='c'&&+id.slice(1);if(rxBusy.has(id))return;
+ const id=b.dataset.rxEvent,chat=rxLine(b);if(rxBusy.has(id))return;
  const data=JSON.parse(b.dataset.rx),before=[...data.own],pick=choice.dataset.emoji,
   previous=data.own.includes(pick)?pick:data.mode==='replace'?data.own[0]||'':'',emoji=previous===pick?'':pick;
  if(data.mode==='mail'&&!emoji)return;
