@@ -48,6 +48,9 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'answer-parts', 'date': '2027-01-01', 'weight': 2, 'flag': 'answer_parts', 'title': 'Change my answer until it’s right',
+     'text': 'Ask when you can meet or what to do first, then say “remove the second” or tap to pick. I book and send nothing until you say so.',
+     'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'chats'},
     {'id': 'chat-reactions', 'date': '2027-01-01', 'weight': 2, 'flag': 'chat_reactions', 'title': 'React to my messages',
      'text': 'Click or tap what I wrote in Chat and pick an emoji. If I asked you something, that’s your answer. I react to yours too.',
      'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'rxpick'},

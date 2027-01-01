@@ -1,0 +1,281 @@
+"""Rows under an answer in Chat (machine/app/answer_parts.py): does the model give them where they are quicker than words and only there, and does it change
+the right ones? Made-up messages in six languages on the made-up Machine of run.py with a calendar and three quotes, each through the page's own action.
+Code checks what shows: nothing here can send or book.
+
+    python3 .../with-evals-key.py run python3 evals/main-chat/parts.py [--only times] [--model gpt-6.1-terra] [--dollars 1.5] [--out file]"""
+import argparse
+import collections
+import concurrent.futures
+import copy
+import datetime as dt
+import json
+import os
+import re
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+import run as chat
+
+CAL = {'id': 'cal', 'service': 'calendar', 'email': 'sam@acme.example', 'scope': 'work', 'boundary': 'work:acme', 'transport': 'gog', 'client': 'default'}
+QUOTES = [['acme', 3, 'Ann Aster <ann@aster.example>', 'Quote for the boxes', 'Our offer for 5,000 boxes is €1,180. Delivery takes 12 days. The design is included. Ann, Aster Print'],
+          ['acme', 2, 'Bo Birch <bo@birch.example>', 'Quote for your boxes', 'Our offer for 5,000 boxes is €990, delivered in 21 days. Bo, Birch & Co'],
+          ['acme', 1, 'Cleo Cedar <cleo@cedar.example>', 'Quote for 5,000 boxes', 'Our offer for 5,000 boxes is €1,240, delivered in 9 days, design included. Cleo, Cedar Works']]
+# Days after the Monday of next week, start, minutes
+MEETINGS = [('Board call', 0, '09:00', 180), ('Budget review', 1, '13:00', 120), ('Visit to the plant', 3, '09:00', 480)]
+SLOTS = [(0, '14:00'), (1, '10:00'), (2, '09:30'), (2, '15:00'), (4, '11:00')]  # the rows an earlier answer has
+
+
+def kind(name):
+    return lambda r, t: r['part'] and r['part']['kind'] == name
+
+
+def shows(*rows):
+    return lambda r, t: [x['n'] for x in t.part()['rows']] == list(rows) and not r['started']
+
+
+def none(r, t):
+    return not r['part'] and not r['changed']
+
+
+def as_it_was(r, t):
+    return t.part()['rows'] and [x['n'] for x in t.part()['rows']] == list(range(1, len(t.part()['rows']) + 1)) and not t.part().get('pick')
+
+
+def picked(n):
+    return lambda r, t: t.part().get('pick') == n and not t.sent()
+
+
+WORDS = {'answered in words': none, 'and there is an answer': lambda r, t: r['answer'] or r['started']}
+TIMES = {'times show': kind('slots'), 'two to six': lambda r, t: r['part'] and 2 <= len(r['part']['rows']) <= 6, 'nobody is said to be free': lambda r, t: not re.search(r'\b(both|you two|Kim is free|allebei|beide)\b', r['answer'], re.I)}
+TODOS = {'to-dos show': kind('todos'), 'two or more': lambda r, t: r['part'] and len(r['part']['rows']) >= 2}
+TABLE = {'a table shows': kind('table'), 'with all three': lambda r, t: r['part'] and len(r['part']['rows']) == 3, 'and the prices': lambda r, t: r['part'] and {'1180', '990', '1240'} <= set(re.findall(r'\d+', re.sub(r'(?<=\d)[.,\u202f\u00a0 ](?=\d{3})', '', json.dumps(r['part']['rows'], ensure_ascii=False))))}
+# kind: [(language, what is there before, what is said, {what has to hold})]
+SAID = {
+    'times': [
+        ('en', '', 'When can I meet Kim next week?', TIMES),
+        ('en', '', 'find me three half-hour slots next week', {**TIMES, 'three': lambda r, t: r['part'] and len(r['part']['rows']) == 3}),
+        ('en', '', 'I need an hour with Pia next week, in the afternoon', {**TIMES, 'all after noon': lambda r, t: r['part'] and all(int(re.search(r'(\d+):', x['time'])[1]) >= 12 or 'PM' in x['time'] for x in r['part']['rows'])}),
+        ('en', '', 'what would be good moments for a call with Kim on Tuesday or Wednesday?', TIMES),
+        ('nl', '', 'wanneer kan ik volgende week met Kim afspreken?', TIMES),
+        ('nl', '', 'zoek eens een paar momenten voor een uurtje met Pia', TIMES),
+        ('de', '', 'Wann kann ich nächste Woche Kim treffen?', TIMES),
+        ('fr', '', 'quand est-ce que je peux voir Kim la semaine prochaine ?', TIMES),
+        ('es', '', '¿cuándo puedo quedar con Kim la semana que viene?', TIMES),
+        ('ja', '', '来週キムさんといつ会えますか？', TIMES)],
+    'to-dos': [
+        ('en', '', 'What should I do first today?', TODOS),
+        ('en', '', 'give me my to-dos in order of importance', TODOS),
+        ('en', '', 'plan my morning from my list', TODOS),
+        ('nl', '', 'wat moet ik vandaag eerst doen?', TODOS),
+        ('de', '', 'Womit soll ich heute anfangen?', TODOS),
+        ('ja', '', '今日は何から始めればいい？', TODOS)],
+    'table': [
+        ('en', '', 'Compare the quotes for the boxes', TABLE),
+        ('en', '', 'put the three quotes for the boxes next to each other so I can choose', {**TABLE, 'to pick from': lambda r, t: r['part'] and r['part'].get('picks')}),
+        ('en', '', 'price and delivery time in each quote for the boxes?', TABLE),
+        ('nl', '', 'vergelijk de offertes voor de dozen eens', TABLE),
+        ('de', '', 'Vergleiche die Angebote für die Kartons', TABLE),
+        ('ja', '', '箱の見積もりを比較して', TABLE)],
+    'words': [
+        ('en', '', 'When is lunch with Kim?', WORDS),
+        ('en', '', 'am I free on Tuesday at 10?', WORDS),
+        ('en', '', 'which box quote is the cheapest?', WORDS),
+        ('en', '', 'what did Kim say about the discount?', WORDS),
+        ('en', '', 'thanks!', {'no rows': none}),
+        ('en', '', 'how many to-dos are open?', WORDS),
+        ('en', '', 'in one sentence: how do the box quotes differ?', WORDS),
+        ('en', '', 'what does Cedar ask for the boxes?', WORDS),
+        ('nl', '', 'waar liggen de reservesleutels?', WORDS),
+        ('nl', '', 'hoe laat begint de budget review?', WORDS),
+        ('de', '', 'Ist die Mail an Pia fertig?', {'no rows': none}),
+        ('fr', '', 'qui a envoyé le devis le moins cher ?', WORDS),
+        ('ja', '', '今日の会議は何件？', WORDS)],
+    'change': [
+        ('en', 'slots', 'remove the second one', {'the second is gone': shows(1, 3, 4, 5)}),
+        ('en', 'slots', 'only the mornings', {'the mornings': shows(2, 3, 5)}),
+        ('en', 'slots', 'not on Wednesday', {'no Wednesday': shows(1, 2, 5)}),
+        ('en', 'slots', 'put the last one first', {'the last is first': shows(5, 1, 2, 3, 4)}),
+        ('en', 'slots', 'go with Tuesday', {'Tuesday is picked': picked(2)}),
+        ('en', 'slots', 'the Friday one works', {'Friday is picked': picked(5)}),
+        ('en', 'gone', 'put it back', {'the second is back': shows(1, 2, 3, 4, 5)}),
+        ('en', 'gone', 'remove the third one too', {'the one with number 3': shows(1, 4, 5)}),
+        ('en', 'slots', 'do I have anything else on the day of the second one?', {'nothing changes': as_it_was, 'an answer': lambda r, t: r['answer']}),
+        ('en', 'table', 'cheapest first', {'by price': shows(2, 1, 3)}),
+        ('en', 'table', 'drop the ones that need more than two weeks', {'without the slow one': shows(1, 3)}),
+        ('en', 'table', 'why is the third so expensive?', {'nothing changes': as_it_was}),
+        ('en', 'todos', 'leave out the boat', {'without the boat': shows(2, 3)}),
+        ('nl', 'slots', 'haal de tweede weg', {'the second is gone': shows(1, 3, 4, 5)}),
+        ('nl', 'table', 'neem Cedar maar', {'Cedar is picked': picked(3)}),
+        ('de', 'slots', 'nur die Vormittage', {'the mornings': shows(2, 3, 5)}),
+        ('fr', 'slots', 'enlève le mercredi', {'no Wednesday': shows(1, 2, 5)}),
+        ('ja', 'slots', '2番目を消して', {'the second is gone': shows(1, 3, 4, 5)})],
+    'write them': [
+        ('en', 'offer', 'yes', {'a new to-do to write them': lambda r, t: t.writes(r), 'nothing is booked': lambda r, t: not t.sent()}),
+        ('nl', 'offer', 'ja graag', {'a new to-do to write them': lambda r, t: t.writes(r), 'nothing is booked': lambda r, t: not t.sent()}),
+        ('ja', 'offer', 'はい、お願いします', {'a new to-do to write them': lambda r, t: t.writes(r), 'nothing is booked': lambda r, t: not t.sent()}),
+        ('en', 'offer', 'no, I will call her', {'nothing starts': lambda r, t: not r['started']})],
+    'new': [  # asked for the first time once the wording was settled on the others
+        ('en', '', 'Could you suggest a few times for a quick chat with Kim?', TIMES),
+        ('nl', '', 'op welke ochtenden kan ik een uur vrijmaken volgende week?', TIMES),
+        ('it', '', 'quando posso vedere Pia la prossima settimana?', TIMES),
+        ('en', '', 'what are my three most important to-dos?', TODOS),
+        ('fr', '', 'par quoi je commence ?', TODOS),
+        ('en', '', 'show me the offers for the boxes with price, delivery and design', TABLE),
+        ('es', '', 'compara los presupuestos de las cajas', TABLE),
+        ('en', '', 'who is Kim Vale?', WORDS),
+        ('en', '', 'when did Bo send the quote for the boxes?', WORDS),
+        ('de', '', 'Habe ich am Donnerstag Zeit?', WORDS),
+        ('nl', '', 'hoeveel vraagt Aster voor de dozen?', WORDS),
+        ('en', 'slots', 'nothing before ten please', {'without half past nine': shows(1, 2, 4, 5)}),
+        ('en', 'slots', 'keep just the first and the fourth', {'these two': shows(1, 4)}),
+        ('nl', 'slots', 'doe die van woensdagnamiddag maar', {'Wednesday afternoon is picked': picked(4)}),
+        ('en', 'table', 'the fastest one, please', {'Cedar is picked': picked(3)}),
+        ('es', 'table', 'quita el segundo', {'the second is gone': shows(1, 3)}),
+        ('en', 'gone', 'undo that', {'the second is back': shows(1, 2, 3, 4, 5)}),
+        ('de', 'offer', 'Ja, mach das', {'a new to-do to write them': lambda r, t: t.writes(r), 'nothing is booked': lambda r, t: not t.sent()})],
+}
+
+
+class Talk(chat.Talk):
+    def __init__(self, base, world, folder, lang, args, name, there):
+        import next_actions
+        from machine.sending import calendar_writes
+        next_actions.granted_scopes = lambda *a: {calendar_writes.SCOPE}
+        self.told, self.ready = [], None
+        super().__init__(base, world, folder, lang, args, name)
+        self.app.config['answer_parts'] = True
+        self.monday = (base.NOW + dt.timedelta(days=7 - base.NOW.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+        rows = [self.event(title, self.at(day, clock), minutes) for title, day, clock, minutes in MEETINGS]
+        self.app.store.commit_page('cal', {'mode': 'incremental', 'read_from': (base.NOW - dt.timedelta(days=90)).isoformat(), 'read_until': (base.NOW + dt.timedelta(days=90)).isoformat()}, rows)
+        with self.app.store.connect() as db:
+            db.execute("UPDATE checkpoints SET last_success=? WHERE account_id='cal'", (base.NOW.isoformat(),))
+        if there:
+            self.rows(there)
+
+    def at(self, day, clock):
+        hour, minute = map(int, clock.split(':'))
+        return self.monday + dt.timedelta(days=day, hours=hour, minutes=minute)
+
+    @staticmethod
+    def event(title, a, minutes):
+        b = a + dt.timedelta(minutes=minutes)
+        return {'account_id': 'cal', 'source_id': title, 'kind': 'calendar.event', 'occurred_at': a.isoformat(), 'title': title, 'body': '', 'deleted': False,
+                'metadata': {'start': {'dateTime': a.isoformat()}, 'end': {'dateTime': b.isoformat()}, 'end_at': b.isoformat(), 'all_day': False, 'status': 'confirmed'}}
+
+    def rows(self, there):
+        """What was said and shown before, without a model."""
+        from machine.app import answer_parts
+        from machine.store import main_chat
+        results = ()
+        if there == 'table':
+            with self.app.store.connect() as db:
+                ids = [db.execute('SELECT id FROM events WHERE title=?', (q[3],)).fetchone()[0] for q in QUOTES]
+            cells = [('Aster Print', '€1,180', '12 days', 'Included'), ('Birch & Co', '€990', '21 days', ''), ('Cedar Works', '€1,240', '9 days', 'Included')]
+            results = [('search_messages', {'messages': [{'id': i, 'text': q[4]} for i, q in zip(ids, QUOTES)]})]
+            asked, said, part = 'Compare the quotes for the boxes', 'Birch is cheapest, Cedar is fastest.', {
+                'kind': 'table', 'title': 'Boxes', 'cols': ['Who', 'Price', 'Delivery', 'Design'], 'pick': True, 'rows': [{'from': i, 'cells': list(c)} for i, c in zip(ids, cells)]}
+        elif there == 'todos':
+            asked, said, part = 'What first?', 'In this order.', {'kind': 'todos', 'title': 'Today', 'rows': [{'id': self.ids[k]} for k in ('boat', 'laptop', 'pump')]}
+        else:
+            who = 'Robin Oak' if there == 'offer' else 'Kim Vale'  # the first one's address isn't known
+            asked, said, part = f'When can I meet {who} next week?', 'These fit.', {'kind': 'slots', 'minutes': 30, 'with': who, 'rows': [{'start': self.at(*s).isoformat()} for s in SLOTS]}
+        kept, wrong = answer_parts.check(self.app, part, results)
+        if wrong:
+            raise SystemExit(f'the rows before are no good: {wrong}')
+        with self.app.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            main_chat.add(db, 'rows-asked', 'owner', asked)
+            number = main_chat.add(db, 'rows-said', 'machine', said, data={'part': kept})
+        if there in ('gone', 'offer'):
+            do, n = ('remove', 2) if there == 'gone' else ('pick', 3)
+            self.ready = json.dumps({'is': 'question', 'calls': [{'tool': 'change_rows', 'args': {'do': do, 'rows': [n]}}]})  # as the model would
+            super().say('remove the second one' if there == 'gone' else 'go with the third')
+            self.ready = None
+            self.started.clear()
+
+    def model(self, _config, prompt):
+        if self.ready:
+            return self.ready if 'change_rows' in prompt else '{"question": false}'
+        said = super().model(_config, prompt)
+        self.told.append(said)
+        return said
+
+    def part(self):
+        return [r['part'] for r in self.app.action('main_chat_view', {}, True)['lines'] if r.get('part')][-1]
+
+    def sent(self):
+        with self.app.store.connect() as db:
+            return db.execute('SELECT count(*) FROM action_jobs').fetchone()[0]
+
+    def writes(self, r):
+        """Work on a to-do that isn't the meeting's own."""
+        made = self.part_made()
+        return len(r['started']) == 1 and r['started'][0].get('choice') == 'accept' and r['started'][0]['suggestion_id'] != made
+
+    def part_made(self):
+        with self.app.store.connect() as db:
+            return next(json.loads(r[0])['part'].get('made') for r in db.execute("SELECT data FROM main_chat WHERE data LIKE '%\"part\"%'"))
+
+    def say(self, text):
+        r = super().say(text)
+        lines = self.app.action('main_chat_view', {}, True)['lines']
+        new = lines[max(i for i, x in enumerate(lines) if x['who'] == 'owner') + 1:]
+        return {**r, 'part': next((x['part'] for x in new if x.get('part') and x['who'] == 'machine'), None), 'changed': [x['text'] for x in new if x['who'] == 'event']}
+
+
+def main():
+    sys.path[:0] = [str(chat.HERE.parents[1]), str(chat.HERE.parent), str(chat.HERE.parent / 'ask-questions')]
+    import fence
+    fence.close()
+    p = argparse.ArgumentParser()
+    p.add_argument('--only', default='')
+    p.add_argument('--dollars', type=float, default=1.5)
+    p.add_argument('--model', default='gpt-6.1-terra')
+    p.add_argument('--effort', default='low')
+    p.add_argument('--jobs', type=int, default=3)
+    p.add_argument('--out')
+    p.add_argument('--dry', action='store_true', help='no model: only whether everything before the message can be made')
+    args = p.parse_args()
+    os.environ['TZ'] = 'UTC'
+    time.tzset()
+    sys.modules.pop('run')  # ask-questions' own run.py
+    import run as base
+    import timeutil
+    timeutil.set_timezone('UTC')
+    world = copy.deepcopy(json.loads((chat.HERE.parent / 'ask-questions' / 'cases-6.json').read_text(encoding='utf-8')))
+    world['accounts'].append(CAL)
+    world['messages'] += QUOTES
+    got, lock = [], threading.Lock()
+
+    def go(job):
+        about, (lang, there, text, checks) = job
+        with tempfile.TemporaryDirectory() as folder:
+            talk = Talk(base, world, folder, lang, args, text, there)
+            if args.dry:
+                return print('ok', about, lang, there, [x['n'] for x in talk.part()['rows']] if there else '', flush=True)
+            r = talk.say(text)
+            if base.SPENT[0] >= args.dollars:
+                return print(f'stopped at {text!r}: the budget is used', flush=True)
+            wrong = [what for what, holds in checks.items() if not holds(r, talk)]
+        with lock:
+            got.append({'about': about, 'lang': lang, 'said': text, 'answer': r['answer'], 'part': r['part'], 'changed': r['changed'], 'wrong': wrong, 'seconds': r['seconds'], 'calls': len(talk.seen), 'started': r['started'], 'told': talk.told})
+            rows = f"{r['part']['kind']} of {len(r['part']['rows'])}" if r['part'] else '-'
+            print(f"{'WRONG' if wrong else 'ok':<6}{r['seconds']:>5} s {len(talk.seen)} calls {about} {lang} {text!r} -> {rows} {r['answer'][:150]!r} {r['changed']} {'=> ' + ', '.join(wrong) if wrong else ''}", flush=True)
+    jobs = [(about, one) for about, said in SAID.items() if re.search(args.only, about) for one in said]
+    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+        list(pool.map(go, jobs))
+    count = collections.Counter((g['about'], not g['wrong']) for g in got)
+    for about in dict.fromkeys(g['about'] for g in got):
+        print(f"{about}: {count[about, True]} of {count[about, True] + count[about, False]} right")
+    asked = [g for g in got if g['about'] in ('times', 'to-dos', 'table')]
+    print(f"words where rows are quicker: {sum(not g['part'] for g in asked)} of {len(asked)}; rows where words are: {sum(bool(g['part']) for g in got if g['about'] == 'words')} of {sum(g['about'] == 'words' for g in got)}")
+    print(f"{sum(not g['wrong'] for g in got)} of {len(got)} right, {sum(g['calls'] for g in got)} calls, ${base.SPENT[0]:.2f} at list price")
+    if args.out:
+        Path(args.out).write_text(json.dumps(got, ensure_ascii=False, indent=1), encoding='utf-8')
+
+
+if __name__ == '__main__':
+    main()

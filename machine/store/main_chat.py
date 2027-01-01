@@ -6,7 +6,7 @@ never shown). `via`: where it was said (app, telegram, slack; voice: aloud in th
 `suggestion_id`: the to-do the line is about. `state` of an owner's line: 'waits' until it is answered, 'working' while the to-do it
 started runs, else empty; of a changed to-do's event: 'gone' once the chat was cleared, as the to-do's own chat still says what changed there.
 `data` (JSON): the reaction on it and whether that was an answer (react, counted, reacted, there: machine/app/chat_reactions.py), the files that came with it and what they say (read), what an answer rests on (rests), the to-dos whose card it shows
-(cards), and of an event the write its Undo takes back (write, undone; back: of the voice) and what changed, in a few words (note)."""
+(cards), the rows under it that they can change (part: machine/app/answer_parts.py), and whether it asks to write the person of a picked time (offer; offer_of: on the answer to that), and of an event the write its Undo takes back (write, undone; back: of the voice; rows: of those rows) and what changed, in a few words (note)."""
 import datetime as dt
 import json
 
