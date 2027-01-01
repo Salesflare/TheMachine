@@ -109,6 +109,8 @@ class Gate(history.Base):
     def test_an_amount_before_a_month_is_no_day(self):
         found = {'now': dt.datetime(2026, 5, 1, tzinfo=dt.timezone.utc), 'events': [], 'since': []}
         self.assertIsNone(finding_gate._wording(json.dumps({**YES, 'why': 'They charged you.', 'step': 'Ask for the €39.00 November fee back.'}), found)[1])
+        self.assertIsNone(finding_gate._wording(json.dumps({**YES, 'why': 'They charged you.', 'step': 'Ask for a refund of the March gym fee.'}), found)[1])
+        self.assertEqual(finding_gate._wording(json.dumps({**YES, 'why': 'They charged you.', 'step': 'Send it in March.'}), found)[1], 'date_over')
         self.assertEqual(finding_gate._wording(json.dumps({**YES, 'why': 'They charged you.', 'step': 'Ask for it on November 9.'}), found)[1], 'made_up_day')
 
     def test_it_is_ready_only_when_both_say_so(self):

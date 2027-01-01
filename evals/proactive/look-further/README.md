@@ -31,3 +31,8 @@ The wrong one of rounds 2 and 3 came from this test: it stored a Slack message i
 Drafts: 8 to-dos through the real preparation (Terra), 7 of them with something the owner never agreed to. Without what a found to-do is told, 4 of 8 drafts
 agreed to it. With it none did, in both rounds. Where the whole answer is the owner's choice it now asks, with the choices to pick; the run after the pick left a
 finished draft in all 5.
+
+`leads.py`: what Admin, the projects and older changes bring in, 13 made-up ones (7 open, 6 not): money back, a canceled subscription that charges, two for
+the same thing, a project with an open decision, a message that changes an older one. Luna reads, Terra checks, $0.03 a round: 4 of 7 found, then 5, 5 and 6;
+0 of 6 wrong in all four. What it taught: a judge never believed in an outstanding refund (the bank can't be seen), so now a term that is well over is enough and the
+to-do says to look first; and "the November fee" was taken for a day that is over.

@@ -31,7 +31,7 @@ from machine.todos.refunds import PHONE_KIND  # a bank app's word that the money
 LOG = logging.getLogger('personal-assistant')
 REASONS = ('promised', 'asked', 'intended', 'changed')  # the only four there are
 LEADS = {('charged', 'changed'): 'a subscription the owner canceled took money after that', ('twice', 'changed'): 'the owner seems to pay for two subscriptions that do the same; '
-         'it is open only when the messages show that both run now and are for the same use'}  # said instead of the reason
+         'it is open only when the messages show that both run now and are for the same use, and then worth at least 2, as it is paid again and again'}  # said instead of the reason
 AFTER_DAYS = 45          # how long right after the matter is
 AFTER, LATELY = 8, 6     # messages since, of each of the two
 EVIDENCE, EVIDENCE_CHARS, SINCE_CHARS = 8, 1200, 360
@@ -42,6 +42,7 @@ TOKENS_OUT = 700         # of one answer, thinking included: what has to be left
 
 AMOUNT = re.compile(r'[€$£]\s?(\d[\d.,]*)|\b(\d[\d.,]*)\s?(?:€|euros?\b|eur\b|usd\b|dollars?\b|gbp\b|pounds?\b|chf\b)', re.I)
 CODE = re.compile(r'\b(?:[A-Z]{1,6}[-/]?)?\d[\d-]{2,}\d\b')  # an order, an invoice, a claim
+NAMED = re.compile(rf'\b(?:for|of|about)\s+the\s+(?:{opportunities._MONTH})\s+(?=[^\W\d_])', re.I)  # "a refund for the November fee": what it is, not when to do it
 EITHER = re.compile(rf"\b(\d{{1,2}})(?:\.|st|nd|rd|th|er|e)?\s*(?:,|ou|or|of|oder|o|and|und|en|et|y|e)\s+(?:(?:the|le|el|am|den|op|dia)\s+)?\d{{1,2}}(?:\.|st|nd|rd|th|er|e)?\s+(?:of\s+|de\s+)?({opportunities._MONTH})\b", re.I)
 SAME_NUMBER = ('SELECT e.id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM (SELECT rowid AS id FROM event_search WHERE event_search MATCH :match ORDER BY rowid DESC LIMIT 200) t '
                'CROSS JOIN events e ON e.id=t.id WHERE e.deleted=0 AND e.occurred_at>:after AND e.occurred_at<=:now AND (e.side IS NULL OR e.side=:area) '
@@ -196,7 +197,7 @@ def _wording(said, found):
     days = {d for d in opportunities.dates_in(AMOUNT.sub(' ', ' '.join(words.values()))) if d[0] == 'md'}
     if days - given:
         return None, 'made_up_day'
-    if opportunities.past_timing(words['title'] + '. ' + words['step'], found['now']):
+    if opportunities.past_timing(NAMED.sub('for the ', words['title'] + '. ' + words['step']), found['now']):
         return None, 'date_over'
     return words, None
 
