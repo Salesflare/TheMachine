@@ -872,6 +872,20 @@ At most three wait for the owner at a time: three on the first day, then one a d
 Connect the dots, What changed? and Discoveries share those four. They arrive without a notification. The model's turns come
 out of one purse a month: $2 of Included AI, $1.50 on a key paid per use; on a plan they wait as other background work does.
 
+### What follows from a change
+
+`machine/routines/consequences.py` finds what changed, and `machine/routines/affected.py` what that touches. Plain code, no model,
+and for now nothing is shown, kept or sent: `assistant changes` gives the counts.
+
+- **What changed** is read from what each source keeps already, with what it was before: a booking that moved or was
+  canceled (the mails about it), a calendar event that moved, was canceled or declined ([Earlier readings](#earlier-readings)),
+  a promise with another date ([Changes kept](#changes-kept)), and a to-do closed because its plan was overturned.
+- **Left out**: under 30 minutes, over already, done by a step you approved here, and the same change told twice.
+- **What it touches**: other bookings of the same journey that no longer fit, events at the new time, conversations that
+  name the old date where nobody said the new one yet, and open promises and to-dos on the same message, or on the same
+  project or people around that date. At most 40 rows. Touching nothing, the change ends there.
+- **One side**: a change is in the area its message or calendar is in, Work or Personal, and only that area is read.
+
 ### Goals
 
 `machine/routines/goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. On by default.
@@ -2935,7 +2949,9 @@ signal said before is not lost.
 - **Not read anywhere else.** Search, the similarity index, prompts, drafts and sharing with a Work Fleet read
   `events` only, so none of them shows an earlier reading. One comparison is made: a review gets a long note's new and
   changed lines (`event_versions.changed_lines`), all of them from the current reading. The [portable copy](knowledge-export.md) says only that a
-  source had earlier readings and when each was replaced, never what they said. A full export to
+  source had earlier readings and when each was replaced, never what they said. `assistant changes` compares a calendar event's
+  earlier times and guests with today's, by the rules below, and prints counts only
+  ([What follows from a change](#what-follows-from-a-change)). A full export to
   [move a Machine](moving.md) carries the table along. The owner's own read-only
   [`assistant experience`](#the-experience-behind-a-to-do) shows them through `events.readings`, which applies
   today's rules itself: a reading that was deleted, cleared, excluded, kept private, from someone deleted permanently

@@ -1581,6 +1581,20 @@ def cmd_drains(config, args):
     out_json(found) if args.json else print('\n'.join(drains.lines(found)))
 
 
+def cmd_changes(config, args):
+    """How often something changed that touches something else, per kind and counts only (machine/routines/consequences.py). Reads the
+    database itself and changes nothing; also while the flag is off and the service is down."""
+    from machine import apart, message_seal
+    from machine.routines import consequences
+    path = str(Path(config['database']).expanduser())
+    try:
+        with contextlib.closing(apart.reading(path, message_seal.load_key(path), message_seal.state(path)[0])) as db:
+            found = consequences.report(db, config, timeutil.clock(), TZ, max(1, min(args.days, 120)))
+    except (sqlite3.Error, message_seal.SealError) as error:
+        raise CliError(f'Cannot read {path}: {error}') from None
+    out_json(found) if args.json else print('\n'.join(consequences.lines(found)))
+
+
 def _experience_db(config, as_of):
     """The database for the experience commands: read-only, also while the service is down (machine/export/experience_inspector.py)."""
     from machine.export import experience_inspector as experience
@@ -1758,6 +1772,8 @@ def parser():
     add('activity', 'Counts per day of the last 7 days: what you did with your to-dos and what The Machine closed itself; numbers only, read-only', cmd_activity)
     c = add('drains', 'What you do again and again, the most frequent first, while time_drains is on; read-only', cmd_drains)
     c.add_argument('--limit', type=int, default=10, help='how many (10)')
+    c = add('changes', 'What changed lately (a booking, an event, a promise) and how often that touched something else; counts only, read-only', cmd_changes)
+    c.add_argument('--days', type=int, default=30, help='how far back (30, at most 120)')
     c = add('experience', 'What is kept of the experience behind a to-do (seen, proposed, shown, decided, executed, outcome, learned) and what is not; read-only',
             cmd_experience)
     c.add_argument('id', help='to-do id or a unique start of it')
