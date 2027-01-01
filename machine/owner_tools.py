@@ -338,8 +338,8 @@ def stands_for(data, rounds):
     return list(ids) if len(ids) == 1 else []
 
 
-LIGHT = ('With calls, add "light": true beside them only when a small joke while they wait would be welcome: an everyday message with nothing sad, '
-         'worried, angry, private or serious in it. In doubt, leave it out.')
+LIGHT = ('light: whether the screen may show a small joke while they wait. true for an everyday question or request. false when their message, or what '
+         'they said just before it, has anything sad, worried, angry, private, medical, legal, about money trouble or otherwise serious in it, and in doubt.')
 
 
 def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(), first=None, rounds=(), last=False, tone='', about=False, here=(), mood=False):
@@ -347,6 +347,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
     tz = timeutil.local_tz()
     now, zone = timeutil.clock(tz), getattr(tz, 'key', None) or str(tz)
     marks = {'slack': 'Slack markdown (*bold*, - lists, [text](link), no tables or headings)', **dict.fromkeys(('chat', 'telegram'), 'Markdown (**bold**, - lists, [text](link), no tables)')}.get(surface)
+    light = ', "light": true or false' if mood and not rounds else ''
     fixed = [
         f"You are The Machine, the owner's assistant, and they are asking you on {SURFACES[surface]}.",
         guidance(names),
@@ -355,10 +356,10 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         *(f"- {t['name']}: {t['description']} {json.dumps(t['inputSchema'].get('properties') or {}, ensure_ascii=False, separators=(',', ':'))}" for t in tools),
         '',
         'Reply with one JSON object only, one of:',
-        f'{{"calls": [{{"tool": name, "args": {{...}}}}]}}: up to {CALLS} tool calls, run together; their results come back to you.',
+        f'{{"calls": [{{"tool": name, "args": {{...}}}}]{light}}}: up to {CALLS} tool calls, run together; their results come back to you.',
         '{"answer": string}: your reply to them' + (f', short, in {marks}.' if marks else ', a few short spoken sentences, no lists or links.'),
         *([ABOUT] if about else []),
-        *([LIGHT] if mood and not rounds else []),
+        *([LIGHT] if light else []),
         'Answer at once, without tools, when the message needs nothing of theirs. For their to-dos, calendar, promises, people and messages, '
         'use the tools and answer from what they return, never from memory. Ask for everything you need in one round, and answer as soon as the '
         'results answer the message: call again only for what is still missing. Never answer that you will look or check: that needs calls, now.',
