@@ -16,7 +16,7 @@ from machine.agents import jobs as agent_jobs
 from machine.fleet import core as fleet
 from machine.graph import core as graph
 import i18n
-from machine import bot, busy_threads, feature_flags
+from machine import bot, busy_threads, feature_flags, stickers
 from machine.app import ai_signin, inbox, silent_stops, source_stopped, try_next
 from machine.app.setup_card import phone_app_nudge, setup_card
 from machine.browser import browser_link
@@ -869,6 +869,8 @@ class StatusApp:
             result['robot_at_work'] = True
             if feature_flags.on(self.config, 'robot_moods'):
                 result['robot_moods'] = True
+        if feature_flags.on(self.config, stickers.PICK):
+            result['chat_sticker_pick'] = [{'id': name, **stickers.shown(name)} for name in stickers.STICKERS]
         owner = self.owner_full_name()
         result['first_name'] = notify.first_name(owner)  # as the digest greets them ('' when none is known)
         result['profile'] = self.profile_lines_view()  # What I've learned, Your profile: USER.md's profile lines (status_mark watches the file)

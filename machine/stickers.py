@@ -6,6 +6,7 @@ import re
 import i18n
 
 LAYER = 0
+PICK = 'chat_sticker_pick'  # the flag for these behind the + of Chat's message box (dashboard/main-chat-stickers.js)
 
 PACK = 'TheMachineStickers'  # the robot's own pack in Telegram (t.me/addstickers/…), which the owner may have too
 # name: (its picture in brand/, the emoji it stands for, all that get it)
@@ -22,6 +23,8 @@ STICKERS = {
     'working': ('sticker-working.webp', '💻', '💻🔧🛠⚙🔨🧰👷'),
     'unicorn': ('sticker-unicorn.webp', '🦄', '🦄'),
 }
+# What comes back where the same one would sound odd; else the same
+BACK = {'sad': 'love', 'thinking': 'idea', 'idea': 'thumbs-up', 'working': 'thumbs-up'}
 MEANS = {letter: name for name, (_, _, letters) in STICKERS.items() for letter in letters}
 # What only dresses an emoji up: how it is drawn, a skin tone, who does it (a person at a laptop), a heart on fire
 DRESS = re.compile('\u200d[🔥🩹♀♂]|[\ufe0f\u200d\U0001f3fb-\U0001f3ff👨👩🧑\\s]')
@@ -33,6 +36,10 @@ def meant(text):
     text = str(text or '')
     means = {MEANS.get(letter) for letter in DRESS.sub('', text)} if len(text) <= MOST else ()
     return means.pop() if len(means) == 1 else None
+
+
+def back(name):
+    return BACK.get(name, name)
 
 
 def emoji(name):

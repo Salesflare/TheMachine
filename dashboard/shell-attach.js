@@ -6,6 +6,7 @@
 // Where the app or browser gives no live view, the phone's own camera opens (a file input with `capture`). Our phone apps say they can
 // with machinePhone.camera (mobile/www/inject.js).
 const AT_ICO={photos:html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4.5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2zM4 17l4.8-4.8 3.4 3.4 2.6-2.6 5.2 5.2M15 9h.01"/></svg>`,
+ sticker:html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 20H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6zM13 20v-4a3 3 0 0 1 3-3h4M9 9.2h.01M15 9.2h.01M8.5 12.8a4 4 0 0 0 2.3 1.7"/></svg>`,
  back:html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>`,done:html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.7 4.7L19 7.5"/></svg>`,
  flip:html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11a7.6 7.6 0 0 1 13.6-3.6l1.9 2M20 4.6v4.8h-4.8M19.5 13a7.6 7.6 0 0 1-13.6 3.6l-1.9-2M4 19.4v-4.8h4.8"/></svg>`};
 const atImages=CHAT_ACCEPT.split(',').filter(x=>x.startsWith('image/')).join();
@@ -15,15 +16,17 @@ function atPick(at,add,own){const i=make('input',{type:'file',hidden:'',accept:o
 function atDialog(id,label,body){const d=make('dialog',{id,'aria-label':label});setHTML(d,body);document.body.append(d);
  d.addEventListener('click',e=>{const r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()});
  d.addEventListener('close',()=>d.remove());return d}
-function attachMenu(btn,file,add,have){if($('#attach-menu'))return;
- const at=btn.closest('dialog')||document.body,row=(k,ico,word)=>html`<button type="button" data-at="${k}"><i>${ico}</i>${word}</button>`,
-  d=atDialog('attach-menu',t('Add files'),html`${row('camera',CAMERA,t('Camera'))}${row('photos',AT_ICO.photos,t('Photos'))}${row('files',CLIP,t('Files'))}`),
-  // Right over the button, also once the keyboard has gone down
-  place=()=>{const r=btn.getBoundingClientRect();if(!r.width)return;d.style.left=Math.max(8,Math.min(r.left-6,innerWidth-d.offsetWidth-8))+'px';d.style.top=Math.max(8,r.top-d.offsetHeight-18)+'px'};
- d.addEventListener('click',e=>{const k=e.target.closest('[data-at]')?.dataset.at;if(!k)return;d.close();
-  if(k==='files')file.click();else if(k==='photos')atPick(at,add);else if(have()>=CHAT_LIMIT.count)toast(t('A message can carry up to {} files.',CHAT_LIMIT.count),true);else attachCamera(at,add,CHAT_LIMIT.count-have())});
+// Shown right over the button that opened it, also once the keyboard has gone down
+function atOver(d,btn){const place=()=>{const r=btn.getBoundingClientRect();if(!r.width)return;d.style.left=Math.max(8,Math.min(r.left-6,innerWidth-d.offsetWidth-8))+'px';d.style.top=Math.max(8,r.top-d.offsetHeight-18)+'px'};
  d.showModal();place();const moved=new ResizeObserver(place);moved.observe(btn.closest('.chat-box')||btn);addEventListener('resize',place);visualViewport?.addEventListener('resize',place);
  d.addEventListener('close',()=>{moved.disconnect();removeEventListener('resize',place);visualViewport?.removeEventListener('resize',place)})}
+// pick: the robot's stickers (main-chat-stickers.js). A computer opens the menu only for those, without the camera and photos
+function attachMenu(btn,file,add,have,pick){if($('#attach-menu'))return;
+ const at=btn.closest('dialog')||document.body,row=(k,ico,word)=>html`<button type="button" data-at="${k}"><i>${ico}</i>${word}</button>`,
+  d=atDialog('attach-menu',t('Add files'),html`${attachMany?html`${row('camera',CAMERA,t('Camera'))}${row('photos',AT_ICO.photos,t('Photos'))}`:''}${row('files',CLIP,t('Files'))}${pick?row('stickers',AT_ICO.sticker,t('Stickers')):''}`);
+ d.addEventListener('click',e=>{const k=e.target.closest('[data-at]')?.dataset.at;if(!k)return;d.close();
+  if(k==='files')file.click();else if(k==='stickers')lazyRun('stickers',()=>stickerPick(btn,pick));else if(k==='photos')atPick(at,add);else if(have()>=CHAT_LIMIT.count)toast(t('A message can carry up to {} files.',CHAT_LIMIT.count),true);else attachCamera(at,add,CHAT_LIMIT.count-have())});
+ atOver(d,btn)}
 async function attachCamera(at,add,room){const own=()=>atPick(at,add,true),media=navigator.mediaDevices;
  if(!media?.getUserMedia||(self.machinePhone?!machinePhone.camera:(await navigator.permissions?.query({name:'camera'}).catch(()=>0))?.state==='denied'))return own();
  const d=atDialog('attach-camera',t('Camera'),html`<video playsinline muted autoplay></video><div class="at-shots" aria-live="polite"></div><div class="at-none" hidden><button type="button" class="at-own">${CAMERA}${t('Take a photo')}</button></div>
