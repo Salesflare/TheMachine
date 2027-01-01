@@ -27,7 +27,7 @@ def show_person_edit(db, node_id, changed):
     photos = {r[0]: r[1] for r in db.execute(f'SELECT identifier,key FROM person_photos WHERE identifier IN ({marks})', group)}
     edited = graph.person_edits_for(db, group)
     decide = enrichment.decider(db)
-    profile, contacts = graph.person_shown(group, edited, looked_up, enrichment.people_facts(db, ids=group), photos, decide)
+    profile, contacts = graph.person_shown(group, edited, looked_up, enrichment.people_facts(db, ids=group), photos, decide, enrichment.own_code(db))
     info.update(profile=profile, edited=graph.edited_fields(edited), notes=edited.get('notes'), **contacts)
     if edited.get('side'):
         info.update(side=edited['side'], side_by='owner', side_why='owner')

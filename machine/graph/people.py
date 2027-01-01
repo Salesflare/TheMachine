@@ -60,7 +60,7 @@ def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_d
                                                             "WHERE identifier IN (SELECT value FROM json_each(?)) OR identifier>='logo:' AND identifier<'logo;'")}
     site_logos = {i[5:]: k for i, k in photos.items() if i.startswith('logo:')}  # from an organization's own website (enrichment.site_logos_step)
     facts = enrichment.people_facts(db, ids=None if part is None else part.fresh)  # what connectors read about them (job title, place, links, time zone)
-    decide = enrichment.decider(db)
+    decide, code = enrichment.decider(db), enrichment.own_code(db)
     edits = {r['domain']: json.loads(r['fields']) for r in db.execute('SELECT domain,fields FROM org_edits')}
     person_edits = {r['identifier']: json.loads(r['fields']) for r in rows(
         'SELECT identifier,fields FROM person_edits ORDER BY updated_at,identifier',
@@ -122,7 +122,7 @@ def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_d
             + (["shares the owner's surname"] if full and surnames & set(full.split()[1:]) else [])
         # the owner's word wins over the look-up, a later save over an older one
         edited = join_edits(person_edits[i] for i in sorted((i for i in group if i in person_edits), key=list(person_edits).index))
-        person_profile, contacts = person_shown(group, edited, looked_up, facts, photos, decide)
+        person_profile, contacts = person_shown(group, edited, looked_up, facts, photos, decide, code)
         # A person's Type (Work or Personal), the one the Work and Personal lists and sharing with a Work Fleet go by: the
         # owner's word; else someone only in their Family or Friends, or family or a friend to them ("To you": wife,
         # father), is Personal, whatever address they write from; else what The Machine knows of them (auto_side).

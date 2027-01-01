@@ -30,6 +30,7 @@ from machine.people import fact_links
 from machine.graph import core as graph
 from machine.learning import loop as learning_loop
 from machine.owner_error import OwnerError
+from machine.sources import enrichment
 
 KIND = 'contact'           # learning_changes.kind of a move
 MOVED = 'record:'          # facts.merged_into of a moved fact, then the record's id
@@ -64,7 +65,7 @@ def plain(text, name, value):
 
 
 def _contacts_now(db, node_id, kind):
-    """(what a person's page shows for phones or emails, the keys of those the owner took off), as person_edit sees them."""
+    """(what a person's page shows for phones or emails, those the owner took off), as person_edit sees them."""
     row = db.execute("SELECT info FROM graph_nodes WHERE id=? AND kind='person'", (str(node_id),)).fetchone()
     if not row or kind not in graph.PERSON_LISTS:
         return None, None
@@ -76,22 +77,26 @@ def _contacts_now(db, node_id, kind):
     stated = ' '.join(str((info.get('profile') or {}).get('phone') or '').split())
     if kind == 'phones' and graph.PHONE.fullmatch(stated):
         found.append(stated)
-    gone = {graph.contact_key(kind, v) for v in (*kept.get('removed', ()), *(edits.get('not_right') or {}).get(kind[:-1], ()))}
-    return [v for v in found if graph.contact_key(kind, v) not in gone] + list(kept.get('added', ())), gone
+    gone = [*kept.get('removed', ()), *(edits.get('not_right') or {}).get(kind[:-1], ())]
+    return [v for v in found if not _among(db, kind, v, gone)] + list(kept.get('added', ())), gone
+
+
+def _among(db, kind, value, values):
+    code = enrichment.own_code(db)
+    return any(graph.same_contact(kind, value, v, code) for v in values)
 
 
 def taken_off(db, node_id, kind, value):
     """Whether the owner took this phone or email off the person's page."""
-    return graph.contact_key(kind, value) in (_contacts_now(db, node_id, kind)[1] or ())
+    return _among(db, kind, value, _contacts_now(db, node_id, kind)[1] or ())
 
 
 def add(db, node_id, kind, value, now):
-    """Add one phone or email to a person as the owner's own, the way Edit on their page saves it (person_edit with
-    the list as shown, plus this one). False when it is on their page already, or the owner took it off before."""
+    """Add one phone or email to a person as the owner's own, the way Edit on their page saves it. False when it is on their page already, or the owner took it off before."""
     shown, gone = _contacts_now(db, node_id, kind)
-    if shown is None or graph.contact_key(kind, value) in gone | {graph.contact_key(kind, v) for v in shown}:
+    if shown is None or _among(db, kind, value, [*gone, *shown]):
         return False
-    graph.person_edit(db, node_id, {kind: shown + [value]}, now)
+    graph.person_edit(db, node_id, {kind: {'add': [value]}}, now)
     return True
 
 

@@ -19,7 +19,7 @@ The link at the top goes back to where you opened the page: **Inbox**, **To-dos*
 
 It starts with their photo, name, title, organization and place, and one line on how you're in touch ("Talk daily · last contact yesterday · next meeting Tue, Oct 27"). Recent contact reads like "just now", "3 hours ago", "yesterday" or "3 days ago", and older contact as a date; hover it for the exact date. Below that:
 
-- **Contact**: their phones and emails. Tap one to call or write, or **Copy** it. Their **Birthday** shows here too, with where it came from (Google contacts, Google Calendar, Facebook, your notes, or you): see [The Graph](graph.md#birthday).
+- **Contact**: their phones and emails. Tap one to call or write, or **Copy** it. With more than three phone numbers, **Show all** brings up the rest. Their **Birthday** shows here too, with where it came from (Google contacts, Google Calendar, Facebook, your notes, or you): see [The Graph](graph.md#birthday).
 - **With you**: what they are to you, Work or Personal contact, and your Family or Fleet, with **See in Fleet**.
 - **Network** (under **With you**): if no Machine is found, **Invite to The Machine** lets you draft an invite. On a phone, the invite button is below the status.
 - **Documents**: the files and links you sent each other, and docs and notes that are theirs or about them, newest first. See [Docs](docs.md#on-people-and-projects).
@@ -138,7 +138,7 @@ Someone you add stays, also with no messages yet. Their first message joins them
 
 On a computer, a long name in the edit header ends with an ellipsis if it doesn't fit. Hover over it or look in the **Name** field to see it in full.
 
-The edit fields use the full width of the page content. Phone and email rows leave room for a remove button.
+The edit fields use the full width of the page content. **Edit** lists every phone number their page has, each with where it comes from. Taking one away takes away only that one; adding one leaves the others as they are.
 
 In **Contact**, the LinkedIn link shows their public handle when available. Otherwise it reads **LinkedIn profile**. Both open the saved profile.
 
