@@ -311,6 +311,13 @@ class Whole(Base):
             db.execute("UPDATE graph_state SET built_at='2026-10-19T09:05:00+00:00'")
         self.assertEqual(self.app().look_further_step(), 'shown')
 
+    def test_a_whole_stretch_gives_it_its_turn_at_once(self):
+        self.at('2026-10-19T09:00:00+00:00')
+        for before, after, done, due in ((None, '2026-10-01', False, False), ('2026-10-01', '2026-09-18', False, True), ('2026-09-18', '2026-09-01', False, False), ('2026-09-01', None, True, True)):
+            app = self.app()
+            app.look_further_came(before, after, done)
+            self.assertIs(app.__dict__.get('_look_further_due', False), due, after)
+
     def test_the_month_that_was_read_early_is_used_at_once(self):
         with self.store.connect() as db:
             self.assertFalse(look_back.whole(db, 'work', '2026-09-20T09:00:00+00:00'))
