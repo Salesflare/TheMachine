@@ -30,7 +30,6 @@ EVIDENCE, EVIDENCE_CHARS, SINCE_CHARS = 8, 1200, 360
 TIMEOUT = 180
 TITLE, WHY, STEP = 85, 320, 220
 TOKENS_OUT = 700         # of one answer, thinking included: what has to be left in the purse before a call
-PURPOSE = 'finding_gate'
 
 
 def _no(reason):
@@ -218,6 +217,6 @@ def _ask(app, config, text, model):
         said = stand_in(config, text)
     else:
         import model_service
-        said = model_service.run(config, text, model, timeout=TIMEOUT, purpose=PURPOSE, usage=usage)
+        said = model_service.run(config, text, model, timeout=TIMEOUT, purpose='finding_gate', usage=usage)
     counted = [sum(u.get(k) or 0 for u in usage) for k in ('input', 'cached', 'output')]
     return said, (counted[0] + counted[1] // 10 or len(text) // 4, counted[2] or len(str(said)) // 4)  # what the provider kept costs a tenth

@@ -27,6 +27,7 @@ import logging
 import sqlite3
 import uuid
 
+import timeutil
 from machine import todo_states
 from machine.store import thread_rows
 from machine.store.newer_messages import ROWS
@@ -142,8 +143,7 @@ def known(db, area, event_ids, people=()):
 
 
 def _now():
-    from timeutil import now
-    return now()
+    return timeutil.now()
 
 
 def _time(text):
@@ -284,24 +284,26 @@ def room(db, maker, now):
     """How many more this maker may show now. What follows from a change has its own count, as it has a date. The rest share one: so many
     waiting for the owner at most, the first day FIRST_DAY, after that A_DAY and A_WEEK, where the week also has the to-dos of Connect the dots,
     What changed? and Discoveries."""
-    since = lambda days: (_time(now) - dt.timedelta(days=days)).astimezone(dt.timezone.utc).isoformat()  # noqa: E731
-    shown = lambda sql, *values: db.execute('SELECT count(*) FROM findings WHERE shown_at IS NOT NULL AND ' + sql, values).fetchone()[0]  # noqa: E731
+    day, seven = ((_time(now) - dt.timedelta(days=n)).astimezone(dt.timezone.utc).isoformat() for n in (1, 7))
+    n = db.execute("SELECT sum(maker='consequences' AND shown_at>=:day) AS changes,sum(maker<>'consequences' AND shown_at>=:day) AS today,"
+                   "sum(maker<>'consequences' AND shown_at>=:week) AS week,sum(maker='takeover' AND shown_at>=:week) AS offers,"
+                   "sum(maker<>'consequences' AND state='shown' AND reason IS NULL) AS waiting,min(CASE WHEN maker<>'consequences' THEN shown_at END) AS first "
+                   'FROM findings WHERE shown_at IS NOT NULL', {'day': day, 'week': seven}).fetchone()
     if maker == 'consequences':
-        return max(0, CHANGES_A_DAY - shown("maker='consequences' AND shown_at>=?", since(1)))
-    others = "maker<>'consequences' AND "
-    left_open = OPEN_MOST - shown(others + "state='shown' AND reason IS NULL")
-    first = db.execute("SELECT min(shown_at) FROM findings WHERE maker<>'consequences'").fetchone()[0]
-    today = shown(others + 'shown_at>=?', since(1))
-    if first is None or _time(first) > _time(now) - dt.timedelta(days=1):
-        rest = FIRST_DAY - today
+        return max(0, CHANGES_A_DAY - (n['changes'] or 0))
+    left_open = OPEN_MOST - (n['waiting'] or 0)
+    if not n['first'] or _time(n['first']) > _time(now) - dt.timedelta(days=1):
+        rest = FIRST_DAY - (n['today'] or 0)
     else:
-        there = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('opportunity_items','discover_finds')")}
-        week = shown(others + 'shown_at>=?', since(7)) + sum(db.execute(sql, (since(7),)).fetchone()[0] for table, sql in (
-            ('opportunity_items', 'SELECT count(*) FROM opportunity_items WHERE created_at>=?'),
-            ('discover_finds', 'SELECT count(*) FROM discover_finds WHERE created_at>=?')) if table in there)  # made when they first run
-        rest = min(A_DAY - today, A_WEEK - week)
+        there = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('opportunity_items','discover_finds')")}  # made when they first run
+        week = n['week'] or 0
+        if 'opportunity_items' in there:
+            week += db.execute('SELECT count(*) FROM opportunity_items WHERE created_at>=?', (seven,)).fetchone()[0]
+        if 'discover_finds' in there:
+            week += db.execute('SELECT count(*) FROM discover_finds WHERE created_at>=?', (seven,)).fetchone()[0]
+        rest = min(A_DAY - (n['today'] or 0), A_WEEK - week)
     if maker == 'takeover':
-        rest = min(rest, OFFERS_A_WEEK - shown("maker='takeover' AND shown_at>=?", since(7)))
+        rest = min(rest, OFFERS_A_WEEK - (n['offers'] or 0))
     return max(0, min(left_open, rest))
 
 
@@ -409,7 +411,7 @@ def keep_parts(db, finding_id, parts):
         pid, text = part.get('id'), json.dumps(part['text'], ensure_ascii=False)
         was = old.pop(pid, None) if pid else None
         if pid and not was:
-            raise ValueError('a part id is one this finding has, or None')
+            raise ValueError('part_id')
         if was:
             db.execute('UPDATE finding_parts SET n=?,text=?,sure=?,event_id=?,ref=?,revision=revision+?,at=? WHERE id=?',
                        (n, text, part['sure'], part.get('event_id'), part.get('ref'), int(was['text'] != text), stamp, pid))

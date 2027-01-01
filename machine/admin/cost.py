@@ -9,8 +9,8 @@ import urllib.parse
 
 import chat_model
 import models
+from machine import model_prices
 from machine.admin import pace, papers
-from machine.engine import trial_price
 
 ALONE = 1.5    # dollars, for all of papers.TOKENS_ALL
 AGREED = 'agreed'
@@ -18,7 +18,7 @@ DEAR = 'dear'  # the small model that another one answered for
 # The main model's name on that key: the small one of the same maker. Dollars per million tokens, in and out: 0.10 and 0.50 for each (2026-12-31).
 # Not Google's: gemini-3.5-flash-lite at 0.30 and 2.50 comes to more than ALONE
 KEY_SMALL = (('anthropic/', 'anthropic/claude-haiku-5-5', 'off'), ('openrouter/anthropic/', 'openrouter/anthropic/claude-haiku-5.5', 'off'), ('openrouter/openai/', 'openrouter/openai/gpt-6-luna', 'low'))
-# The dearest of each family, beside the list the app passes in (machine/engine/trial_price.py)
+# The dearest of each family, beside the list the app passes in (machine/model_prices.py)
 PRICES = [(re.compile(name), price) for name, price in ((r'claude-opus-', (5, 25)), (r'claude-sonnet-', (3, 15)), (r'claude-haiku-', (1, 5)), (r'claude-fable-', (10, 50)))]
 A_MONTH = 300_000  # tokens new mail takes, about: ten thousand a day
 
@@ -72,7 +72,7 @@ def price(config, ref):
     """The same, for a purse: Included AI's two at their list price, and the dearest people usually pick for one nobody has a price of."""
     if models.included(config) or any(ref == small for _, small, _ in KEY_SMALL):
         return (0.1, 0.5) if 'luna' in ref or 'haiku' in ref else (1, 5)
-    return listed(config, ref, trial_price.PRICES) or trial_price.UNKNOWN
+    return listed(config, ref, model_prices.PRICES) or model_prices.UNKNOWN
 
 
 def offer(config, left, prices=()):
