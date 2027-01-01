@@ -73,7 +73,8 @@ def page(db, found):
     shown = [p['value'] for p in info.get('phones') or ()]
     gone = [*wrong.get('phone', ()), *(edits.get('phones') or {}).get('removed', ())]
     places = {}
-    for group in detail_rules.judge('phone', said.get('phone', ()), code, gone)['groups']:
+    numbers = detail_rules.judge('phone', said.get('phone', ()), code, gone)['groups']
+    for group in sorted(numbers, key=lambda g: max(map(detail_rules.said_on, g)), reverse=True):  # the one a source said last first
         row, place = _best(group), next((r['place'] for r in group if r['place']), None)
         known = next((v for v in shown if any(detail_rules.same('phone', v, r['value'], code) for r in group)), None)
         if known and place:

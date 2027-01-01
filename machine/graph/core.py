@@ -50,7 +50,7 @@ from machine.runs import run_stamp
 import timeutil
 
 import deletion_reach
-from machine.people.joined_edits import PERSON_FIELDS, PERSON_LISTS, contact_key, join_edits
+from machine.people.joined_edits import PERSON_FIELDS, PERSON_LISTS, contact_key, join_edits, same_contact
 from machine.sources import detail_rules, detail_sources, enrichment
 from machine.runs import experience
 from machine import forgotten_people
@@ -2723,18 +2723,17 @@ def found_contacts(identifiers):
             'phones': ['+' + i.split(':', 1)[1] for i in ids if i.startswith('wa:') and i.split(':', 1)[1].isdigit()]}
 
 
-def shown_contacts(identifiers, edits):
-    """[{'value', 'by'}] per kind: what the messages show, less what the owner took off, then what they added."""
+def shown_contacts(identifiers, edits, code=None):
+    """[{'value', 'by'}] per kind: what the messages show, less what the owner took off, then what they added, each once however
+    it is written. code: the owner's calling code."""
     found, out = found_contacts(identifiers), {}
     for kind in PERSON_LISTS:
         kept = (edits or {}).get(kind) or {}
-        gone = {contact_key(kind, v) for v in (*kept.get('removed', ()), *((edits or {}).get('not_right') or {}).get(kind[:-1], ()))}
-        rows = [{'value': v, 'by': 'messages'} for v in found[kind] if contact_key(kind, v) not in gone]
-        seen = {contact_key(kind, r['value']) for r in rows}
+        gone = (*kept.get('removed', ()), *((edits or {}).get('not_right') or {}).get(kind[:-1], ()))
+        rows = [{'value': v, 'by': 'messages'} for v in found[kind] if not any(same_contact(kind, v, g, code) for g in gone)]
         for v in kept.get('added', ()):
-            if contact_key(kind, v) not in seen:
+            if not any(same_contact(kind, v, r['value'], code) for r in rows):
                 rows.append({'value': v, 'by': 'owner'})
-                seen.add(contact_key(kind, v))
         out[kind] = rows
     return out
 
@@ -2753,10 +2752,45 @@ def person_edits_for(db, group):
         f"SELECT fields FROM person_edits WHERE identifier IN ({','.join('?' for _ in group)}) ORDER BY updated_at,identifier", group))
 
 
+def _list_edit(db, group, field, given, edits, stated):
+    """({'added', 'removed'} or None, what is new) of a person's phones or emails. given: {'add': [], 'remove': []}; or the whole
+    list, as a page opened before an update sends it: then only what that page listed can go. What neither names stays as it is."""
+    code, limit = enrichment.own_code(db), PERSON_LISTS[field]
+    known = found_contacts(group)[field]
+    shown = [r['value'] for r in shown_contacts(group, edits, code)[field]]
+    if field == 'phones' and PHONE.fullmatch(stated):  # a number a connector read can be taken off too
+        known, shown = [*known, stated], [*shown, stated]
+    if field == 'phones' and enrichment.rules_on(db):
+        known += [r['value'] for r in detail_sources.everyone(db, group, ('phone',)).get('phone', ())]
+    part = given if isinstance(given, dict) else {'add': given if isinstance(given, list) else str(given or '').splitlines(), 'remove': shown}
+    add, take = ([t for t in (' '.join(str(v or '').split()) for v in part.get(how) or ()) if t] for how in ('add', 'remove'))
+    for text in add:
+        if len(text) > limit or not (PHONE if field == 'phones' else EMAIL).fullmatch(text):
+            raise OwnerError(f'{text[:60]} is not a phone number' if field == 'phones' else f'{text[:60]} is not an email address')
+    stays = {contact_key(field, v) for v in add} & {contact_key(field, v) for v in take}  # in both: as it was
+    add, take = ([v for v in values if contact_key(field, v) not in stays] for values in (add, take))
+
+    def one_of(value, values):
+        return any(same_contact(field, value, v, code) for v in values)
+
+    was, added, removed = edits.get(field) or {}, [], []
+    gone = [*(v for v in was.get('removed', ()) if not one_of(v, add) or one_of(v, take)),
+            *(v for v in take if one_of(v, known) or not one_of(v, was.get('added', ())))]  # one only the owner wrote just goes
+    for v in [*(k for k in known if one_of(k, gone)), *gone]:  # each once, as the messages write it
+        if not one_of(v, removed):
+            removed.append(v)
+    for v in [*(v for v in was.get('added', ()) if not one_of(v, take)), *(v for v in add if one_of(v, take) or not one_of(v, known))]:
+        if not one_of(v, added):
+            added.append(v)
+    if add and len(added) > 10:
+        raise OwnerError(f'Up to 10 {field}')
+    return {'added': added, 'removed': removed} if added or removed else None, add
+
+
 def person_edit(db, node_id, fields, now, actor='owner'):
     """Save the owner's details for a person: only the fields given change; an empty field gives that one back to the
-    looked-up value (or, for phones and emails, the list back to what the messages show). With detail_sources on, emptying
-    a found one is "Not right": it stays away. actor: as org_edit's."""
+    looked-up value. Of phones and emails only what is added or taken away changes (_list_edit). With detail_sources on,
+    emptying a found one is "Not right": it stays away. actor: as org_edit's."""
     if not db.in_transaction:
         db.execute('BEGIN IMMEDIATE')
     node_id, fields = str(node_id or ''), fields if isinstance(fields, dict) else {}
@@ -2767,34 +2801,12 @@ def person_edit(db, node_id, fields, now, actor='owner'):
     rows = {r['identifier']: json.loads(r['fields']) for r in db.execute(
         f"SELECT identifier,fields FROM person_edits WHERE identifier IN ({','.join('?' for _ in group)})", sorted(group))}
     mine = rows.get(node_id, {})
-    found = found_contacts(group)
-    stated_phone = ' '.join(str((json.loads(row['info']).get('profile') or {}).get('phone') or '').split())
-    if PHONE.fullmatch(stated_phone):
-        found['phones'].append(stated_phone)  # a number a connector read can be taken off too
     profile, stay_away = json.loads(row['info']).get('profile') or {}, {}
-    if enrichment.rules_on(db):
-        found['phones'] += [r['value'] for r in detail_sources.everyone(db, group, ('phone',)).get('phone', ()) if PHONE.fullmatch(r['value'])]
     for field, limit in {**PERSON_FIELDS, **PERSON_LISTS}.items():
         if field not in fields:
             continue
         if field in PERSON_LISTS:
-            given = fields[field] if isinstance(fields[field], list) else str(fields[field] or '').splitlines()
-            values, keys = [], set()
-            for v in given:
-                text = ' '.join(str(v or '').split())
-                if not text:
-                    continue
-                if len(text) > limit or not (PHONE if field == 'phones' else EMAIL).fullmatch(text):
-                    raise OwnerError(f'{text[:60]} is not a phone number' if field == 'phones' else f'{text[:60]} is not an email address')
-                if contact_key(field, text) not in keys:
-                    keys.add(contact_key(field, text))
-                    values.append(text)
-            if len(values) > 10:
-                raise OwnerError(f'Up to 10 {field}')
-            known = {contact_key(field, v) for v in found[field]}
-            value = {'added': [v for v in values if contact_key(field, v) not in known],
-                     'removed': [v for v in found[field] if contact_key(field, v) not in keys]}
-            value = value if value['added'] or value['removed'] else None
+            value, values = _list_edit(db, group, field, fields[field], person_edits_for(db, group), ' '.join(str(profile.get('phone') or '').split()))
         else:
             value = notes_text(fields[field]) if field == 'notes' else ' '.join(str(fields[field] or '').split())
             if field == 'side':
@@ -2906,9 +2918,9 @@ def org_shown(base, looked_up, edits):
     return {**base, **not_wrong(looked_up or {}, edits.get('not_right') or {}), **{k: v for k, v in edits.items() if k != 'not_right'}}
 
 
-def person_shown(group, edited, looked_up, facts, photos, decide=None):
+def person_shown(group, edited, looked_up, facts, photos, decide=None, code=None):
     """A person's profile and contacts as their page shows them, the owner's own details over all: (profile or None, contacts).
-    decide: enrichment.decided, with the rules on."""
+    decide: enrichment.decided, with the rules on. code: the owner's calling code."""
     person_profile = next((json.loads(looked_up[i]) for i in group if i in looked_up), None)
     # Only a photo saved on this Machine shows (served by the dashboard), never the service's own link.
     person_profile = {k: v for k, v in (person_profile or {}).items() if k not in ('photo', 'photo_gone', *enrichment.PERSON_MORE)}
@@ -2928,10 +2940,10 @@ def person_shown(group, edited, looked_up, facts, photos, decide=None):
     if mine:
         person_profile.update(mine)
         person_profile['sources'] = {**(person_profile.get('sources') or {}), **{k: {'from': 'you', 'own': True} for k in mine}}
-    contacts = shown_contacts(group, edited)
+    contacts = shown_contacts(group, edited, code)
     stated_phone = ' '.join(str(person_profile.get('phone') or '').split())  # a number a connector read (their Slack profile)
-    gone = {contact_key('phones', v) for v in (*(edited.get('phones') or {}).get('removed', ()), *wrong.get('phone', ()))}
-    if PHONE.fullmatch(stated_phone) and contact_key('phones', stated_phone) not in gone | {contact_key('phones', r['value']) for r in contacts['phones']}:
+    gone = (*(edited.get('phones') or {}).get('removed', ()), *wrong.get('phone', ()), *(r['value'] for r in contacts['phones']))
+    if PHONE.fullmatch(stated_phone) and not any(same_contact('phones', stated_phone, v, code) for v in gone):
         contacts['phones'].append({'value': stated_phone, 'by': ((person_profile.get('sources') or {}).get('phone') or {}).get('from') or 'messages'})
     return person_profile or None, contacts
 

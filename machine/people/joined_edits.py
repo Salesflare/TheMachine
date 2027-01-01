@@ -1,6 +1,7 @@
 """What the owner wrote on a person's page (person_edits), once two people are one: the edits of each identity as one."""
 import re
 
+from machine import phone_numbers
 from machine.sources import enrichment
 
 PERSON_FIELDS = {'title': 120, 'location': 120, 'linkedin_url': 200, 'side': 8, 'notes': 4000}
@@ -9,6 +10,11 @@ PERSON_LISTS = {'phones': 40, 'emails': 200}
 
 def contact_key(kind, value):
     return re.sub(r'\D', '', value) if kind == 'phones' else value.casefold()
+
+
+def same_contact(kind, a, b, code=None):
+    """One number or address, however it is written. code: the owner's calling code."""
+    return contact_key(kind, a) == contact_key(kind, b) or kind == 'phones' and phone_numbers.same(a, b, code)
 
 
 def join_edits(rows):
