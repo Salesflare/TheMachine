@@ -332,7 +332,8 @@ def _kept(store, finding, out, tokens=0, words=None, also=()):
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         findings.looked(db, finding, out['ok'], out['value'], out['sure'], out['reason'], words, tokens)
-        db.executemany('INSERT OR IGNORE INTO finding_events(finding_id,event_id) VALUES(?,?)', [(finding, i) for i in also])
+        if out['ok'] and also:
+            findings.belongs(db, finding, also)
     return out
 
 

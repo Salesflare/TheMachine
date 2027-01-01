@@ -37,7 +37,7 @@ class Base(history_base.Base):
     def names(self, found=None):
         found = found or self.look()
         with self.store.connect() as db:
-            return [db.execute('SELECT source_id FROM events WHERE id=?', (ids[-1],)).fetchone()[0] for _, _, ids in found['picked']]
+            return [db.execute('SELECT source_id FROM events WHERE id=?', (ids[-1],)).fetchone()[0] for _, _, ids, *_ in found['picked']]
 
 
 class Picks(Base):
@@ -50,8 +50,7 @@ class Picks(Base):
         self.build()
         self.assertEqual(set(self.names()), {'ask', 'answer2', 'promise'})  # answer2 only as the owner's own last word, with what it answers
 
-    def test_mailings_strangers_programs_groups_and_thanks_never(self):
-        self.mail('stranger', '2026-09-02', who='seller@stranger.example')
+    def test_mailings_programs_groups_and_thanks_never(self):
         self.mail('noreply', '2026-09-03', who='no-reply@client.example')
         self.mail('hi', '2026-08-01', 'x', sent=True)
         self.mail('thanks', '2026-09-04', 'y', title='Re: Contract', body='Thanks, have a good weekend')
@@ -61,7 +60,7 @@ class Picks(Base):
         letter['metadata']['list_unsubscribe'] = '<https://client.example/u>'
         self.store.commit_page('work', None, [crowd, letter], record_sync=False, history=True)
         self.build()
-        self.assertEqual(set(self.names()) & {'stranger', 'noreply', 'thanks', 'crowd', 'letter'}, set())
+        self.assertEqual(set(self.names()) & {'noreply', 'thanks', 'crowd', 'letter'}, set())
 
     def test_what_code_has_no_words_for_is_read_too_only_later(self):
         self.mail('hi', '2026-08-01', 'a', sent=True, body='Jag skickar offerten.')
@@ -76,6 +75,33 @@ class Picks(Base):
         score = dict(zip(self.names(found), (s for s, _, _ in found['picked'])))
         self.assertGreater(score['dated'], score['thanks'])
 
+    def test_a_stranger_is_read_too_later_and_with_a_word_about_it(self):
+        self.mail('hi', '2026-08-01', 'a', sent=True)
+        self.mail('known', '2026-09-01', 'b', body='Could you send it before October 20?')
+        self.mail('once', '2026-09-02', 'c', who='seller@stranger.example', body='Could you send it before October 20?')
+        self.mail('first', '2026-09-03', 'd', who='Ann Berg <ann@harbor.example>', body='Could you send it before October 20?')
+        self.mail('again', '2026-09-04', 'e', who='Ann Berg <ann@harbor.example>', title='Re: The boat', body='Could you send it before October 20?')
+        self.build()
+        found = self.look()
+        by = {name: p for name, p in zip(self.names(found), found['picked'])}
+        self.assertEqual({n: p[3:] for n, p in by.items()}, {'known': [], 'once': ['unknown'], 'first': ['unknown'], 'again': ['unknown']})
+        self.assertGreater(by['known'][0], by['again'][0])
+        self.assertGreater(by['again'][0], by['once'][0])
+        rows = [[({'id': 1, 'kind': 'gmail.message', 'occurred_at': '2026-09-02T08:00:00+00:00', 'title': 'Hi', 'body': 'Hello', 'metadata': '{}'}, {})]]
+        self.assertIn('C1 (the owner never wrote to this sender', look_further.ask(rows, TODAY, lambda _: False, (), {1: 'unknown'}))
+
+    def test_a_support_conversation_counts_when_it_waits_for_the_owner_or_for_nobody(self):
+        at = int(dt.datetime(2026, 9, 2, 8, tzinfo=dt.timezone.utc).timestamp())
+        desk = lambda name, **meta: {'account_id': 'work', 'source_id': name, 'kind': 'intercom.conversation', 'occurred_at': '2026-09-02T08:00:00+00:00', 'title': 'Broken lid', 'deleted': False,  # noqa: E731
+                                     'body': 'Could you send a new lid?', 'metadata': {'conversation_id': name, 'state': 'open', 'contact_email': f'{name}@buyer.example', 'last_author_type': 'user', 'customer_at': at, **meta}}
+        answered = {'last_author_type': 'admin', 'last_admin_id': '5', 'team_reply': {'at': at + 60, 'admin_id': '5', 'name': 'Al'}}
+        self.store.commit_page('work', None, [desk('open'), desk('colleague', admin_assignee_id='5', assignee_name='Al'), desk('answered', **answered),
+                                              desk('closed', state='closed', team_closed={'at': at + 60, 'admin_id': '5'}), desk('mine', **{**answered, 'last_admin_id': '7'})], record_sync=False, history=True)
+        self.build()
+        with self.store.connect() as db:
+            found = look_further.look(db, 'work', 'work', YEAR, END, None, {**OWNER, 'desk': ['7']}, TODAY.isoformat())
+        self.assertEqual(set(self.names(found)), {'open', 'mine'})
+
     def test_who_the_owner_wrote_to_by_an_office_address_or_at_the_same_company_is_no_stranger(self):
         for n, (to, who) in enumerate((('office@heating.example', 'office@heating.example'), ('mette@freight.example', 'jonas@freight.example'), ('ann@gmail.com', 'bob@gmail.com'))):
             sent = handled.email(f'hi{n}', '2026-08-01T08:00:00+00:00', thread=f'a{n}', sent=True)
@@ -83,7 +109,8 @@ class Picks(Base):
             self.store.commit_page('work', None, [sent], record_sync=False, history=True)
             self.mail(f'new{n}', '2026-08-20', f'b{n}', who=who)
         self.build()
-        self.assertEqual({n for n in self.names() if n.startswith('new')}, {'new0', 'new1'})
+        found = self.look()
+        self.assertEqual({n: p[3:] for n, p in zip(self.names(found), found['picked']) if n.startswith('new')}, {'new0': [], 'new1': [], 'new2': ['unknown']})
 
     def test_the_small_model_reads_the_end_of_a_long_mail_and_what_is_attached(self):
         e = lambda body, **meta: ({'id': 1, 'kind': 'gmail.message', 'occurred_at': '2026-09-01T08:00:00+00:00', 'title': 'News', 'body': body, 'metadata': json.dumps(meta)}, meta)  # noqa: E731
@@ -145,14 +172,16 @@ class Answers(Base):
     def test_only_what_the_message_says_counts(self):
         self.mail('ask', '2026-09-02', body='Could you send the contract? I need it by September 9.')
         self.mail('old', '2026-02-02', body='Could you send the contract?')
+        self.mail('news', '2026-09-20', 'n', body='The contract is off, nobody needs it any more.')
         with self.store.connect() as db:
             talks = [[(dict(e), json.loads(e['metadata']))] for e in db.execute('SELECT * FROM events ORDER BY id')]
+        news = talks.pop()[0]
         one, old = (t[0][0]['id'] for t in talks)
         said = lambda **a: json.dumps({'C1': {'reason': 'asked', 'message': f'E{one}', 'quote': 'Could you send the contract?', 'due': '2026-09-09', 'value': 2, **a}})  # noqa: E731
         good = look_further.answers('Sure: ' + said(), talks, TODAY)
         self.assertEqual(good, [(1, {'reason': 'asked', 'event_id': one, 'quote': 'Could you send the contract', 'due': '2026-09-09', 'value': 2})])
         self.assertEqual(look_further.answers(said(quote='Could you sent the contract?'), talks, TODAY), good)  # a slip: the message's own words
-        for bad in ({'quote': 'Please pay me'}, {'quote': 'Could you burn the contract?'}, {'quote': 'I need it by September 8.'}, {'reason': 'quiet'}, {'value': 0}, {'value': True}, {'message': 'E999'}):
+        for bad in ({'quote': 'I need it by September 8.'}, {'quote': ''}, {'reason': 'quiet'}, {'value': 0}, {'value': True}, {'message': 'E999'}):
             self.assertEqual(look_further.answers(said(**bad), talks, TODAY), [], bad)
         for worth, kept in ((2, 0), (3, 1)):  # an ordinary ask grows old, one with much at stake does not
             self.assertEqual(len(look_further.answers(json.dumps({'C2': {'reason': 'asked', 'message': f'E{old}', 'quote': 'Could you send the contract?', 'value': worth}}), talks, TODAY)), kept)
@@ -162,6 +191,11 @@ class Answers(Base):
         for day, kept in (('2026-12-01', 1), ('2026-03-01', 0)):  # its own day is still to come, or over
             said_old = json.dumps({'C2': {'reason': 'asked', 'message': f'E{old}', 'quote': 'Could you send the contract?', 'value': 2, 'due': day}})
             self.assertEqual(len(look_further.answers(said_old, talks, TODAY)), kept, day)
+        changed = said(reason='changed', message=f"E{news[0]['id']}", quote='The contract is off')
+        self.assertEqual(look_further.answers(changed, talks, TODAY, beside={1: [news]})[0][1]['with'], [one])  # news elsewhere changes what it stands beside
+        self.assertEqual(look_further.answers(changed, talks, TODAY), [])
+        self.assertEqual(look_further.answers(said(message=f"E{news[0]['id']}", quote='The contract is off'), talks, TODAY, beside={1: [news]}), [])  # a matter of its own gets its own turn
+        self.assertEqual(look_further.answers(said(quote='Senden Sie den Vertrag'), talks, TODAY)[0][1]['quote'][:8], 'Contract')  # translated: a short message is its own quote
         self.assertEqual(look_further.answers(said(), talks, TODAY, {1}), [])  # somebody asked a whole group
         self.assertEqual(len(look_further.answers(said(reason='promised'), talks, TODAY, {1})), 1)
         self.assertEqual((look_further.answers('{}', talks, TODAY), look_further.answers('no', talks, TODAY)), ([], None))
@@ -189,10 +223,11 @@ class Whole(Base):
     def reader(self, config, text):
         self.read.append(text)
         out = {}
-        for block in re.split(r'^(?=C\d+$)', text, flags=re.M)[1:]:
+        for block in re.split(r'^(?=C\d+\b)', text, flags=re.M)[1:]:
+            block = block.split('\nbeside it, ')[0]
             e = re.findall(r'^E(\d+) ', block, re.M)[-1]
             if 'Could you send the contract?' in block:
-                out[block.split('\n')[0]] = {'reason': 'asked', 'message': 'E' + e, 'quote': 'Could you send the contract?', 'due': None, 'value': 2}
+                out[block.split()[0]] = {'reason': 'asked', 'message': 'E' + e, 'quote': 'Could you send the contract?', 'due': None, 'value': 2}
         return json.dumps(out)
 
     def judge(self, config, text):

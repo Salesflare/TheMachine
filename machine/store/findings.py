@@ -443,6 +443,11 @@ def best(db, maker=None, state='waiting'):
                                      'sure DESC,newest_at DESC,id', (maker, soon, state))]
 
 
+def belongs(db, finding_id, event_ids):
+    """Messages of other conversations that are about this same matter, which the gate saw: part of what it stands on."""
+    db.executemany('INSERT OR IGNORE INTO finding_events(finding_id,event_id) VALUES(?,?)', [(finding_id, i) for i in event_ids])
+
+
 def part_of_another(db, finding_id):
     """Whether one of its messages already belongs to another matter that waits or is shown."""
     return bool(db.execute("SELECT 1 FROM finding_events x JOIN finding_events y ON y.event_id=x.event_id JOIN findings f ON f.id=y.finding_id JOIN findings own ON own.id=x.finding_id "

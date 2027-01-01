@@ -64,7 +64,7 @@ MONTH = re.compile(r'\b(?:' + '|'.join(sorted({m for m in opportunities.MONTHS i
 SHORT = 80               # letters: a thank-you
 BESIDE_CHARS = 260       # of a message in another conversation
 STRANGER = 'unknown'     # a conversation's note: the owner never wrote to who it is from
-SHORT_MAIL = 400         # letters: a message so short is its own quote, when the small model translated it
+SHORT_MAIL = 300         # letters: a message so short is its own quote, when the small model translated it
 ANSWER = re.compile(r'\s*(?:re|aw|sv|antw|ref|rif|res|r|vs|odp|ynt|ответ)\s*(?:\[\d+\])?\s*:', re.I)  # a subject that answers one
 PRIVATE = ('whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message')
 
@@ -254,21 +254,21 @@ def _judge(db, row, meta, place, others, owner, wrote, many=False):
 
 
 def choose(picked, most, connections=1):
-    """The conversations of a stretch that are read: [[connection, message ids, which lead it is or None]]. picked: [[connection, score, person, ids, lead]], of all of them. At most
-    PER_PERSON of one person; and of one connection at most SHARE, unless the others don't fill their part."""
-    out, people, per, rest, had = [], {}, {}, [], set()
+    """The conversations of a stretch that are read: [[connection, message ids, which lead it is or None]]. picked: [[connection, score, person, ids, lead]], of all of them. First at most
+    PER_PERSON of one person; and of one connection at most SHARE, unless the others don't fill their part. What is over goes after that."""
+    out, people, per, rest, more, had = [], {}, {}, [], [], set()
     share = max(1, int(most * SHARE)) if connections > 1 else most
     for connection, _, person, ids, *lead in sorted(picked, key=lambda p: (-p[1], -p[3][-1])):
         if ids[-1] in had:
             continue
         people[person] = people.get(person, 0) + 1
         had.add(ids[-1])
-        if per.get(connection, 0) >= share or people[person] > PER_PERSON:
-            rest.append([connection, ids, *lead])
+        if people[person] > PER_PERSON or per.get(connection, 0) >= share:
+            (more if people[person] > PER_PERSON else rest).append([connection, ids, *lead])
             continue
         per[connection] = per.get(connection, 0) + 1
         out.append([connection, ids, *lead])
-    return (out + rest)[:most]
+    return (out + rest + more)[:most]
 
 
 def _told(event, meta, chars):
@@ -320,6 +320,12 @@ def _meant(quote, text):
     return quoted_in(best, text) if same and re.findall(r'\d+', best) == re.findall(r'\d+', quote) else None
 
 
+def _translated(quote, text):
+    """A short message's own words, where the small model put them in another language. Its numbers have to be there."""
+    numbers = set(re.findall(r'\d+', quote)) if isinstance(quote, str) and quote.strip() else {None}
+    return quoted_in(' '.join(text.split())[:SHORT_MAIL], text) if len(text) < SHORT_MAIL and numbers <= set(re.findall(r'\d+', text)) else None
+
+
 def answers(said, conversations, today, groups=(), mine=lambda e: True, leads=None, beside=()):
     """[(number, {'reason', 'event_id', 'quote', 'due', 'value'})] the model named and the messages bear out. None when it gave no answer at all.
     `later` in one: its time is still to come, so it is looked at again then. What it is worth is the gate's to say; here it only says who goes first.
@@ -340,7 +346,7 @@ def answers(said, conversations, today, groups=(), mine=lambda e: True, leads=No
             continue
         if not e or a['reason'] != 'changed' and not any(o is e for o, _ in rows):
             continue  # about something beside it, which gets its own turn
-        quote = quoted_in(a.get('quote'), all_of(e)) or _meant(a.get('quote'), all_of(e)) or len(all_of(e)) < SHORT_MAIL and quoted_in(' '.join(all_of(e).split()), all_of(e))
+        quote = quoted_in(a.get('quote'), all_of(e)) or _meant(a.get('quote'), all_of(e)) or _translated(a.get('quote'), all_of(e))
         if not quote:
             continue
         try:
