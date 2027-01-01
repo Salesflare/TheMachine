@@ -378,9 +378,9 @@ ASK = {'type': 'function', 'name': 'ask', 'description': (
                    'required': ['question'], 'additionalProperties': False}}
 
 
-def main_tools(private=False, ask=False):
-    """MAIN_TOOLS; ask: with ASK. private: with the owner's private matters in `recall`, only for what they ask about themselves (machine/learning/private_matters.py)."""
-    tools = [*MAIN_TOOLS, ASK] if ask else MAIN_TOOLS
+def main_tools(private=False, ask=False, parts=()):
+    """MAIN_TOOLS; ask: with ASK. private: with the owner's private matters in `recall`, only for what they ask about themselves (machine/learning/private_matters.py). parts: those for rows in the chat (machine/app/answer_parts.py)."""
+    tools = [*MAIN_TOOLS, *([ASK] if ask else []), *parts] if ask or parts else MAIN_TOOLS
     if not private:
         return tools
     asks = {'type': 'array', 'items': {'type': 'string', 'enum': ['health', 'money', 'faith', 'love']}, 'description': (

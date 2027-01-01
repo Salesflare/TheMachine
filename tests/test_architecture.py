@@ -1170,6 +1170,9 @@ EVENT_CONTENT = re.compile(r'\b(kind|source_id|occurred_at|title|body|metadata|d
 EVENT_VERSIONS_NAMED = {'machine/store/event_versions.py', 'machine/store/events.py', 'machine/store/core.py', 'machine/message_seal.py',
                         'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/graph/core.py',
                         'machine/store/review.py',  # changed_lines: which lines of a long note's current reading are new, never what it said before
+                        # Chat's "what changed": the owner's own app alone shows what it said before; prompts and other apps get the new text only,
+                        # only for what the chat may read, and a reading that was cleared is gone here too (tests/test_answer_shown.py)
+                        'machine/app/answer_shown.py',
                         'machine/export/knowledge.py'}  # the portable copy: version numbers and times of non-private sources, never their words
 
 

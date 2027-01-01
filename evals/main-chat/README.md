@@ -22,3 +22,12 @@ French words changed it), 29 of 29 with the rules in `machine/gpt_live.py`. Real
 
 2027-01-01, GPT-6.1 Terra at low thinking: 11 reactions, none wrong, but good news and a joke got words as well. With a clearer line on when it says it all, the 13 messages that one
 fits got 12, of which 9 (thanks, jokes, good news) in place of words, none wrong. The full twenty cost $0.26 at list price, and the turn's prompt has about 125 tokens more.
+
+## Rows under an answer
+
+`parts.py`: does it give meeting times, to-dos or a table where those are quicker than words and only there, and does "only the mornings" change the right rows (`answer_parts`)? 57 messages in six languages, and 18 more that
+were first asked when the wording was settled. The Machine has a calendar and three quotes for it.
+
+2027-01-01, GPT-6.1 Terra at low thinking: 55 of 57 right, and 16 of the 18 new ones. Before the wording changed, 49 of 57; the first runs had no table at all, as "compare the quotes" started a to-do, and searched the messages for the exact
+words of another language. What was still wrong: rows under "how many to-dos are open?", "only the mornings" without the one at eleven, and quotes that the search didn't find in Spanish. GPT-6 Luna, which Included AI goes on with past 80% of
+its month: 40 of 57. It changes rows well (17 of 18) but gives them seldom: it says the times in words, and starts a to-do for a comparison. A run costs $0.92 at list price on Terra and $0.09 on Luna.

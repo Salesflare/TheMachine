@@ -332,7 +332,7 @@ function talkToWatch(v,role,text){if(!v.wear?.say)return;talkDoing(v,'');
  v.wear.say({mine:role!=='assistant',...(role==='typed'?{typed:true}:{}),text})}
 // The end of Chat stands above it there, wherever it was said: read once, as it starts. The key (e and the line's number) says to the
 // watch that a line is from before; the phone's app hands keys on as they are, an older one too.
-async function talkEarlier(v){try{const r=await sharePost('main_chat_view',{});if(talk===v)for(const l of r.lines.filter(l=>l.who!=='event'&&l.text).slice(-8))v.wear.say({k:'e'+l.id,mine:l.who==='owner',text:talkPlain(l.text).trim().replace(/^([^]{399})[^]{2,}/,'$1…')})}catch{}}  // Talk goes on without them
+async function talkEarlier(v){try{const r=await sharePost('main_chat_view',{});if(talk===v)for(const l of r.lines.filter(l=>l.who!=='event'&&(l.text||l.part)).slice(-8))v.wear.say({k:'e'+l.id,mine:l.who==='owner',text:talkPlain(l.part?l.text+'\n'+l.part.say:l.text).trim().replace(/^([^]{399})[^]{2,}/,'$1…')})}catch{}}  // Talk goes on without them
 // Typed on the watch's keyboard: the voice answers it aloud. While a question waits for a spoken yes it isn't passed on
 // (the voice once said a typed yes was sent, when nothing was): the watch says to say yes aloud. It is kept as typed,
 // which the Machine never judges as a yes (talk_live.ROLES).

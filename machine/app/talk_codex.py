@@ -7,7 +7,7 @@ import time
 
 import i18n
 from machine import ai_access, feature_flags, gpt_live, owner_tools, talk_live, turn_steps
-from machine.app import ai_ask, main_chat, main_chat_voice, owner_turn
+from machine.app import ai_ask, answer_parts, main_chat, main_chat_voice, owner_turn
 from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.store import main_chat as lines
@@ -232,7 +232,7 @@ class TalkCodex:
         did = []
         try:
             with turn_steps.showing(lambda words, look: found.update(step={'title': clamp(words, 120), 'look': look}), tell=tell):   # the page asks for it (talk_alive)
-                came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *now, self.talk_list()], did=did)
+                came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *([answer_parts.ALOUD] if answer_parts.on(self.config) else []), *now, self.talk_list()], did=did)
         except owner_tools.HandedOver as handed:
             return handed.out
         finally:
@@ -241,8 +241,9 @@ class TalkCodex:
             return {'say': came['problem']}
         sid = came.get('sid')
         on = self.talk_on(talk_id, sid) if sid and came.get('state') != 'working' else True
-        main_chat_voice.came(self, talk_id, found['turn'], came['words'], {k: v for k, v in (came.get('data') or {}).items() if k != 'cards' or not on} or None)
+        main_chat_voice.came(self, talk_id, found['turn'], came['words'], {k: v for k, v in (came.get('data') or {}).items() if k != 'part' and (k != 'cards' or not on)} or None)
         with self.store.connect() as db:
+            main_chat_voice.rows(db, found, talk_id, (came.get('data') or {}).get('part'))
             if came.get('state') == 'working':   # the page follows its own chat, and the voice says what came of it (main_chat.outcome)
                 lines.add(db, main_chat_voice.ident(talk_id, 'work-' + sid), 'machine', '', via='voice', suggestion_id=sid, state='working', data={'decision': owner_turn.decision_of('voice', row['ident']), 'talk': talk_id})
                 return {'say': came['words'] or i18n.t('On it'), 'sid': sid, 'follow': [sid]}
