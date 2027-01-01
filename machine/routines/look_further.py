@@ -6,13 +6,16 @@ It goes over the past year once, in stretches of STRETCHES days per connection, 
   step stopped. It picks conversations by who wrote last. Whether both sides wrote, an ask, a day, an amount in their last few messages only say
   which are read first: words are known in some languages and not in others, and "Will do!" says none of it. What a message means is for the model.
   How long it was quiet is no sign at all.
-- choose: the best of a stretch, at most PER_PERSON of one person and SHARE of one connection, and MOST over all stretches.
-- ask, answers: a small model reads them a few at a time and says which of finding_gate.REASONS one has, with the words that show it. Most end here.
+- choose: a stretch's conversations by how likely they are, at most MOST; PER_PERSON of one person and SHARE of one connection before the others had
+  theirs. Of an ordinary year that is all of them: a small model reads thousands for a few dimes, and what was not read is never found.
+- ask, answers: a small model reads them a few at a time, each with what stands beside it in the owner's other conversations (beside.py), and says which of finding_gate.REASONS one has, with the words that show it. Most end here.
 - what it names becomes a finding (machine/store/findings.py) and goes through the gate.
 
-Left out: mailings and programs, groups over PEOPLE except for what the owner promised there, somebody the owner never wrote to, nor to anyone at the
-same company, the day's own conversations (the reviews have those), and, once read, an ordinary ask over ASK_DAYS old, unless much is at stake or the
+Left out: mailings and programs, groups over PEOPLE except for what the owner promised there, a support conversation that a colleague
+has or the team closed, the day's own conversations (the reviews have those), and, once read, an ordinary ask over ASK_DAYS old, unless much is at stake or the
 day it asks for is still to come. What has its time still ahead is kept by its message ids (`later`) and read again in the week it comes.
+Somebody the owner never wrote to is read too, after the others, and both models hear it (STRANGER): a neighbor or a new client is one as well as a
+salesperson, and only the words tell them apart.
 
 Where it is stands in finding_state: per connection `stretch` ({'days', 'before', 'picked'}: ids and numbers, no words) and `done`. So a restart
 goes on where it stopped, and a stretch that was looked at is never looked at again. `until`: how far it has looked; from there the weekly one goes on.

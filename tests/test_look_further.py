@@ -195,7 +195,7 @@ class Answers(Base):
         changed = said(reason='changed', message=f"E{news[0]['id']}", quote='The contract is off')
         self.assertEqual(look_further.answers(changed, talks, TODAY, beside={1: [news]})[0][1]['with'], [one])  # news elsewhere changes what it stands beside
         self.assertEqual(look_further.answers(changed, talks, TODAY), [])
-        self.assertEqual(look_further.answers(said(message=f"E{news[0]['id']}", quote='The contract is off'), talks, TODAY, beside={1: [news]}), [])  # a matter of its own gets its own turn
+        self.assertEqual(look_further.answers(said(message=f"E{news[0]['id']}", quote='The contract is off'), talks, TODAY, mine=lambda _: False, beside={1: [news]}), [])  # a matter of its own gets its own turn
         self.assertEqual(look_further.answers(said(quote='Senden Sie den Vertrag'), talks, TODAY)[0][1]['quote'][:8], 'Contract')  # translated: a short message is its own quote
         self.assertEqual(look_further.answers(said(), talks, TODAY, {1}), [])  # somebody asked a whole group
         self.assertEqual(len(look_further.answers(said(reason='promised'), talks, TODAY, {1})), 1)
