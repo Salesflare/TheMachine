@@ -26,7 +26,7 @@ Send a text into an existing chat. When you type in the conversation, your messa
 
 If a to-do came in by email but you talk to that person on Signal, say so in the to-do's chat. The Machine finds your existing chat with them and switches the draft to Signal, for you to review and send. It never starts a new chat.
 
-Reactions show on the message. Hover over it or press and hold it to react from your linked Signal account. Choose your emoji again to remove it, or choose another to replace it.
+Reactions show on the message. Hover over it or press and hold it to react from your linked Signal account. Press **Remove reaction** there to take it back, or choose another to replace it.
 
 ## Connect it
 

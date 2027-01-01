@@ -106,7 +106,7 @@ On your WhatsApp messages, one gray check mark means sent, two gray check marks 
 
 Hover over a message, press and hold it on a phone, or tab to **React to message** and press Enter. Choose an emoji or open **More reactions**. Press Escape to close the picker with the keyboard.
 
-Pick one of your own reactions again to take it back where the app allows it. Gmail sends the reaction as an email and can’t take it back after delivery. If there’s no picker, the message or connection doesn’t support sending reactions here.
+To take your own reaction back, open the same box and press **Remove reaction**, where the app allows it. Gmail sends the reaction as an email and can’t take it back after delivery. If there’s no picker, the message or connection doesn’t support sending reactions here.
 
 A reaction shows as a small emoji on the corner of the message it reacts to, also for older WhatsApp reactions. If that message isn’t shown yet, the reaction appears on it once you load earlier messages.
 

@@ -38,7 +38,9 @@ Your workspace's own emojis, such as `:party-blob:`, show as their pictures in C
 
 ## The Machine in Slack
 
-Where your team has it, mention The Machine or write to it in Slack, and your own Machine answers. **Connections**, **Chat**, **The Machine in Slack** shows the workspaces it is in. The owner or an admin of a Work Fleet can press **Add to Slack** there, then **Allow** on Slack's page. If it says it can't read files yet, press **Allow files**. It is open to some teams while it's tried.
+Where your team has it, mention The Machine or write to it in Slack, and your own Machine answers. **Connections**, **Chat**, **The Machine in Slack** shows the workspaces it is in. The owner or an admin of a Work Fleet can press **Add to Slack** there, then **Allow** on Slack's page. It is open to some teams while it's tried.
+
+If the row says it can't read files yet, press **Allow files**. If it says it can't see reactions yet, press **Allow reactions**. Everything else works without them.
 
 Ask it what you would ask Claude or ChatGPT with The Machine connected: what's on your to-do list, what's on today, what someone wrote, or to snooze, rename or finish a to-do. It uses the same tools they do, on your Machine. Work that writes or sends something becomes a to-do, and nothing goes out without your OK. A hello, thanks or **help** is answered right away.
 

@@ -379,7 +379,7 @@ class FleetApp:
             return self.fleet.ask_free(str(args.get('text') or ''), args.get('fleet') or 'work')
         if name == 'fleet_brief':
             return self.fleet.set_brief(args.get('every'), args.get('tell'))
-        if name == 'fleet_slack_add':  # Add to Slack or Allow files, The Machine in Slack's row in Connections
+        if name == 'fleet_slack_add':  # Add to Slack, Allow files or Allow reactions, The Machine in Slack's row in Connections
             return adding.start(self.fleet, self.config, args.get('fleet'), files=args.get('files'), desktop=args.get('desktop'))
         if name == 'fleet_slack_state':
             return adding.state(self.fleet, self.config)

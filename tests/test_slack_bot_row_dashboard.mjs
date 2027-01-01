@@ -6,7 +6,7 @@ const {chromium}=await import('./browser.mjs');
 
 // Connections, Chat: The Machine in Slack (machine/bot connection, docs/slack-bot.md#adding-it). Only while the status
 // has slack_bot: right after the Slack cards, where it answers, or Add to Slack for someone who may add it: straight to
-// Slack and back to a line that says so (fleet_slack_add, #connect=slack_bot). Allow files, the same way, where it lacks them. Without a Slack card it still shows under Chat. Its logo and name line up with the cards'.
+// Slack and back to a line that says so (fleet_slack_add, #connect=slack_bot). Allow files and Allow reactions, the same way, where it lacks them, in one button. Without a Slack card it still shows under Chat. Its logo and name line up with the cards'.
 // SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
 const ADD='fl_0123456789abcdef';
@@ -88,6 +88,17 @@ try{
   await back('');await row.getByText('It can read files now.').waitFor();
   assert.equal(await row.locator('button').count(),0);
   if(shots)await page.locator('#connectors').screenshot({path:`${shots}/slack-bot-files-allowed-${tag}.png`});
+  // the same for reactions, with what they are for; both in one button, and one that was left out at Slack is still offered
+  const lack={fleet:ADD,in:['Acme']},WHY=' Once allowed, a 👍 in your direct messages with it can be your answer. Everything else works without it.';
+  bot={in:['Acme'],add:null,files:lack,reactions:lack};calls=[];after={in:['Acme'],add:null,files:null,reactions:lack};await open();await row.waitFor();
+  assert.equal(await row.locator('small').last().innerText(),'Can’t read files yet. Can’t see reactions yet.'+WHY);assert.equal(await row.locator('button').count(),1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${tag}: no sideways scroll`);
+  if(shots)await page.locator('#connectors').screenshot({path:`${shots}/slack-bot-both-${tag}.png`});
+  await row.getByRole('button',{name:'Allow files and reactions'}).click();await page.waitForURL('**/slack-allow');assert.deepEqual(calls,[{fleet:ADD,files:true,desktop:false}]);
+  await back('');await row.getByText('It can read files now.').waitFor();assert.equal(await row.locator('small').last().innerText(),'Can’t see reactions yet.'+WHY);
+  if(shots)await page.locator('#connectors').screenshot({path:`${shots}/slack-bot-reactions-${tag}.png`});
+  after={in:['Acme'],add:null,files:null,reactions:null};await row.getByRole('button',{name:'Allow reactions'}).click();await page.waitForURL('**/slack-allow');
+  await back('');await row.getByText('It can see reactions now.').waitFor();assert.equal(await row.locator('button').count(),0);assert.equal(await row.getByText('It can read files now.').count(),0);
   // stopped at Slack, or refused: why, and the button is still there
   bot={in:[],add:ADD};after=null;
   await back('/stopped');await page.getByText('That sign-in didn’t finish.').waitFor();await add.waitFor();

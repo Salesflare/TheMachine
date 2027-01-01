@@ -1,4 +1,4 @@
-"""Add to Slack and Allow files from Connections (docs/slack-bot.md#adding-it): straight to Slack's own page and back.
+"""Add to Slack, Allow files and Allow reactions from Connections (docs/slack-bot.md#adding-it): straight to Slack's own page and back.
 
 The cloud starts it, as every sign-in (device_connect there): this Machine asks for a one-time link, signed with its own
 key, with the Work Fleet and whether the desktop app asked. Its owner opens the link in any browser signed in to their
@@ -17,7 +17,7 @@ SOURCE = 'slack_bot'  # the cloud's device_connect.BOT
 
 
 def start(fleet, config, ref, files=False, desktop=False):
-    """Where to go for it: {'url'}."""
+    """Where to go for it: {'url'}. files: Allow, where it is in already; the cloud asks Slack for all it lacks there."""
     ref, account = str(ref or ''), core.account_url(config)
     if not account or not bot.on(config) or not bot.FLEET.fullmatch(ref):
         raise OwnerError('Your account can’t do this yet. Try again later.')
