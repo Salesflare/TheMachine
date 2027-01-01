@@ -41,6 +41,8 @@ class Where(unittest.TestCase):
 
     def test_ask_tells_facts_without_it(self):
         class App:
+            config = {}
+
             def search_ask(self, *args, **more):
                 self.more = more
                 return {'answer': 'Green.', 'sources': []}

@@ -48,7 +48,7 @@ try{
   await card.locator('.card-chat-link').click();await p.locator('#chat-log .chat-msg').first().waitFor();
   // the chat's own menu
   await p.locator('#chat-menu>summary').click();const menu=await p.locator('.chat-menu-list>*:visible').evaluateAll(l=>l.map(x=>x.matches('hr')?'-':x.textContent.trim()));
-  assert.deepEqual(menu.slice(-2),['-','Not needed'],menu.join()+at);assert.equal(menu.includes('All to-dos'),phone);await p.keyboard.press('Escape');assert.equal(await p.locator('#chat-menu').evaluate(d=>d.open),false,'Escape closes the menu, not the chat'+at);
+  assert.deepEqual(menu.slice(-2),['-','Not needed'],menu.join()+at);assert.equal(menu.includes('All to-dos'),false,'the arrow goes back, not the menu');await p.keyboard.press('Escape');assert.equal(await p.locator('#chat-menu').evaluate(d=>d.open),false,'Escape closes the menu, not the chat'+at);
   if(phone)await p.goBack();else await p.locator('[data-chat-back]').click();
   await card.waitFor();await quiet(p);assert.ok(Math.abs(await top()-was)<1.5,`back at ${await top()}, was ${was}`+at);
   // Read result: the app it goes through, one main button

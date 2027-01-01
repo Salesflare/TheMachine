@@ -353,6 +353,7 @@ MAIN_CHAT_ACTIONS = {
     'main_chat_react',
     'main_chat_remove',
     'main_chat_say',
+    'main_chat_show',
     'main_chat_stop',
     'main_chat_undo',
     'main_chat_view',
