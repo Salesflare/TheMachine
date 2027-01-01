@@ -13,7 +13,7 @@
 :is(.rw-name a,.rw-src):focus-visible{outline:0}:is(.rw-name a,.rw-src):focus-visible::after{outline:2px solid var(--c-accent);outline-offset:-3px;border-radius:10px}
 .rw-act{position:relative;display:flex;justify-content:flex-end;align-items:center;min-height:36px;margin:0;pointer-events:none}.rw-act button{pointer-events:auto;margin:0}
 .rw-pick{min-height:36px;padding:0 18px}
-.rw-on,.rw-state{padding-right:6px;font-size:.875rem;color:var(--chat-quiet)}.rw-on{color:var(--c-accent);font-weight:500}
+.rw-on,.rw-state{font-size:.875rem;color:var(--chat-quiet)}.rw-on{color:var(--c-accent);font-weight:500}
 .rw-row.off .rw-name,.rw-row.off .rw-c{color:var(--chat-quiet)}
 .rw-ico{display:grid;place-items:center;width:36px;min-height:36px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--chat-quiet)}.rw-ico:hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}.rw-ico[disabled]{visibility:hidden}
 .rw-act:has(.rw-ico){margin-right:-9px}.rw-ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}

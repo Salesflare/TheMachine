@@ -191,8 +191,12 @@ class Parts(test_main_chat.MainChat):
         self.act('main_chat_part', id=self.part()['id'], do='pick', rows=[3])
         self.assertEqual(self.rows('SELECT status FROM suggestions WHERE id=?', sid), [('completed',)])
         other = self.view()['lines'][-1]['cards'][0]
+        self.assertNotIn([sid], [r.get('cards') for r in self.view()['lines']], 'the card of the first is gone')
         self.act('main_chat_part', id=self.part()['id'], do='undo')
         self.assertEqual(self.rows('SELECT status FROM suggestions WHERE id=?', other), [('completed',)])
+        self.assertIsNone(self.part().get('pick'), 'back to nothing picked: the first one is closed')
+        with self.assertRaises(OwnerError):
+            self.act('main_chat_part', id=self.part()['id'], do='undo')
 
     def test_undo_of_a_pick_stops_once_the_owner_went_on_with_it(self):
         self.times()
@@ -226,7 +230,7 @@ class Parts(test_main_chat.MainChat):
         self.assertEqual(ap.guest_of(self.app, 'Sam Reed'), {}, 'two people')
         self.words('Go with Tuesday', do='pick', rows=[1])
         step = json.loads(self.rows('SELECT next_action FROM suggestions WHERE id=?', self.view()['lines'][-1]['cards'][0])[0][0])
-        self.assertEqual([g['email'] for g in step['guests']], ['robin@vale.example'])
+        self.assertEqual(step['guests'], ['robin@vale.example'])
         self.assertEqual(self.rows('SELECT count(*) FROM action_jobs'), [(0,)])
 
     def test_to_dos(self):

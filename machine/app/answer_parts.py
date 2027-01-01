@@ -635,6 +635,14 @@ def pick(app, line, n, asked):
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             app.store.clash_gone(db, before, 'moved', kind='pick', reason=i18n.t('Another one was picked'))
+            now, was = lines.line(db, line['id'])['data']['part'], []
+            for one in now['was']:  # Undo then goes back to nothing picked: that to-do is closed, and its card goes
+                card = lines.by_ident(db, f"pick-{one['seq']}-{line['id']}")
+                if card and card['suggestion_id'] == before:
+                    lines.remove(db, card['id'])
+                else:
+                    was.append({**one, 'pick': None, 'made': None} if one.get('made') == before else one)
+            lines.change(db, line['id'], data={'part': {**now, 'was': was}})
     return done
 
 
