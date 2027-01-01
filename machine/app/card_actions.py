@@ -45,7 +45,7 @@ from machine.briefings import prep as meeting_prep
 from machine import action_basis, hand_back, new_post, todo_kinds
 from models import model_ready
 import next_actions
-from machine.store import after_doc, calendar_steps, decision_rows, done_checks, matters, message_view, outcomes, send_later
+from machine.store import after_doc, calendar_steps, decision_rows, done_checks, message_view, outcomes, send_later
 from machine.store.action_effects import ready_steps
 from machine.store.core import checkpoint as core_checkpoint
 from machine import own_addresses
@@ -769,7 +769,7 @@ class CardActionsApp:
         # 2026-12-23 doesn't say which message was tapped; without card_send it puts no Send at once under a text of the app's
         check=(lambda db:refuse_unseen(db,args['suggestion_id'],args['revision'],str(args['message_id']))) if source=='telegram' and args.get('message_id') and args.get('review') is not True else None
         if source=='dashboard' and isinstance(args.get('shown'),dict):  # the review of a to-do's line says what it showed (matters.refuse)
-            with self.store.connect() as db:matters.saw(db,args['suggestion_id'],args['revision'],args['shown'])
+            with self.store.connect() as db:todo_kinds.saw(db,args['suggestion_id'],args['revision'],args['shown'])
         result=self.store.confirm_action(args['suggestion_id'],args['revision'],args['approval_id'],source,args.get('recipients'),args.get('sender'),later=later,check=check)
         if later:return send_later.scheduled(result)
         self.wake_approved_reply(args['suggestion_id'],args['revision'],args['approval_id'])
