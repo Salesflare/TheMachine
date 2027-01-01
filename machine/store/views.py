@@ -76,7 +76,7 @@ from machine.store.conversation import ConversationStore
 from machine.store.decisions import checking_in, delivery_rows, delivery_state, handoff_wait, handoffs_of, owner_area_open, skill_update_view, UNDO_MERGE
 from machine.store.events import SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
-from machine.store import message_view, sent_echo
+from machine.store import main_chat as main_chat_lines, message_view, sent_echo
 from machine.store import action_effects, browsing_refs, proposals, review_last_look, review_wait, send_later
 from machine.store.review import intercom_admin_ids, own_message, owner_wrote, REVIEW_SESSION_PREFIX
 from machine.text import _address
@@ -1091,6 +1091,8 @@ class ViewsStore(ConversationStore):
                 feedback = suggestion['id'] in with_feedback and db.execute("SELECT id,feedback,choice,created_at,source FROM decisions WHERE suggestion_id=? AND trim(feedback)<>'' AND source IN ('telegram','dashboard') AND id NOT IN (SELECT decision_id FROM decision_annotations) ORDER BY created_at DESC,rowid DESC LIMIT 1", (suggestion['id'],)).fetchone()
                 suggestion['latest_feedback'] = dict(feedback) if feedback else None
                 asked = feedback and db.execute('SELECT questions FROM decision_asks WHERE decision_id=?', (feedback['id'],)).fetchone()
+                if feedback and (meant := main_chat_lines.meant(db, feedback['id'])):
+                    suggestion['latest_feedback']['meant'] = meant  # in The Machine's words, from Chat: no words of the owner's
                 if asked:  # it answers the to-do's question(s): `asked` says which, `feedback` is the answer alone
                     suggestion['latest_feedback']['asked'] = json.loads(asked['questions'])
             for sid, files in chat_files.of_cards(db, [c['id'] for c in cards if c.get('origin') == 'owner']).items():

@@ -10,7 +10,7 @@ from unittest import mock
 import test_ux as ux
 import timeutil
 from machine import chat, main as machine_main, message_seal
-from machine.app import main_chat, which_todo
+from machine.app import main_chat, start_status, which_todo
 from machine.owner_error import OwnerError
 from machine.store import main_chat as lines
 
@@ -171,6 +171,38 @@ class MainChat(unittest.TestCase):
                 given = [c.args[1] for c in decided.call_args_list if c.args[1].get('feedback') == 'undo that snooze']
                 self.assertEqual((bool(given), last['text'] == 'Which one?'), (not small, small))
 
+    def test_a_message_goes_to_the_to_do_it_is_about_and_a_new_one_gets_a_title(self):
+        form, fair = (self.app.new_card({'text': text, 'scope': 'work'})['id'] for text in ('Find out why the lead form stopped', 'Get the fair sign-ups into the CRM'))
+        given = lambda sid: self.rows("SELECT feedback FROM decisions WHERE suggestion_id=? AND choice='other'", sid)  # noqa: E731
+        self.say('What about the form?', {'is': 'question', 'answer': 'It needs your OK.', 'about': [form]})
+        # about the other one, by its id: that one changes, with their own words alone; what those stood for goes along as The Machine's
+        self.say('Sure.', {'is': 'work', 'todo': fair, 'title': None, 'ask': 'Ask Noor for the list again.'})
+        self.assertEqual((given(fair), given(form)), ([('Sure.',)], []))
+        found = self.app.agent_status(fair)
+        self.assertEqual((found['suggestion']['latest_feedback']['feedback'], found['suggestion']['latest_feedback']['meant']), ('Sure.', 'Ask Noor for the list again.'))
+        told = start_status.said_text(found) + start_status.status_text(found)
+        self.assertEqual(told.count('approve no send'), 2)
+        self.assertNotIn('Ask Noor', told.split('own words: ')[1].split('\n')[0])
+        # "more" without an id of theirs is never the open one by itself when the reply names none
+        before = {r[0] for r in self.rows('SELECT id FROM suggestions')}
+        self.say('And find me a photographer, will you, for the team day', {'is': 'more', 'todo': None, 'title': 'Find a photographer for the team day', 'ask': 'Find a photographer for the team day in June.'})
+        new, = {r[0] for r in self.rows('SELECT id FROM suggestions')} - before
+        self.assertEqual(self.rows('SELECT title,owner_words FROM suggestions WHERE id=?', new), [('Find a photographer for the team day', 'And find me a photographer, will you, for the team day')])
+        self.app.same_ask_turn = lambda prompt: 'One thing.\n' + ('same' if 'Get the fair' in prompt else 'other')
+        # the same thing again: the open one is asked about before a second is made, also when the model's tool would add it
+        self.say('I want the fair people in the CRM', {'is': 'work', 'todo': None, 'title': 'Put the fair sign-ups into the CRM', 'ask': 'Put the fair sign-ups into the CRM.'})
+        self.assertEqual(given(fair)[-1], ('I want the fair people in the CRM',))
+        self.say('Add a to-do for the fair sign-ups', {'is': 'question', 'calls': [{'tool': 'create_todo', 'args': {'text': 'Fair sign-ups into the CRM'}}]}, {'answer': 'That is on your list.'})
+        self.assertIn('Nothing was added: their open to-do ' + fair, self.prompts[-1])
+        self.assertEqual(len(self.rows('SELECT id FROM suggestions')), len(before) + 1)
+
+    def test_lines_stand_by_when_they_were_said(self):
+        with self.store.connect() as db:
+            for ident, who, at in (('a', 'owner', '10'), ('b', 'machine', '20'), ('c', 'machine', '40'), ('d', 'owner', '30')):  # the last is kept late
+                lines.add(db, ident, who, ident, at=f'2026-12-31T10:00:{at}+00:00')
+            turns = lines.recent(db, 99)
+        self.assertEqual([(t['asked']['ident'], [r['ident'] for r in t['answers']]) for t in turns], [('a', ['b']), ('d', ['c'])])
+
     def test_only_the_owner_and_only_while_it_is_on(self):
         with self.assertRaises(OwnerError):
             self.app.action('main_chat_view', {}, False)
@@ -182,7 +214,9 @@ class MainChat(unittest.TestCase):
         found = self.say('What is new?')
         self.act('main_chat_say', id='message-1', text='What is new?')
         self.assertEqual(len(self.view()['lines']), 2)
-        self.assertEqual(self.act('main_chat_view', mark=found['mark']), {'same': True, 'mark': found['mark']})
+        again = self.act('main_chat_view', mark=found['mark'])
+        self.assertTrue(again.pop('now'))
+        self.assertEqual(again, {'same': True, 'mark': found['mark']})
 
     def test_a_change_is_a_line_with_undo_and_no_card(self):
         shown = self.say('Snooze the draft one until tomorrow', {'is': 'question', 'calls': [{'tool': 'snooze_todo', 'args': {'id': self.sid, 'option': 'tomorrow'}}]},

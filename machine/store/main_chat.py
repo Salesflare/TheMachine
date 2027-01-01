@@ -120,6 +120,7 @@ def recent(db, number):
     """The turns before this line, oldest first: [{'asked': the owner's line or None, 'answers': [...]}], at most TURNS and CHARS together,
     and after a day of silence the last TURNS_AFTER. Something The Machine said by itself (a result) is part of the turn before it."""
     rows = _lines(db.execute("SELECT * FROM main_chat WHERE id<? AND id>? AND state IS NOT 'gone' AND state IS NOT 'waits' ORDER BY id DESC LIMIT ?", (number, _fresh(db), TURNS * 6)))
+    rows.sort(key=lambda r: r['at'], reverse=True)  # as they were said: words on a call are kept a little later, some after their answer
     turns, size, answers = [], 0, []
     limit = TURNS
     if rows and hours(rows[0]['at']) >= SILENCE_HOURS:
@@ -136,6 +137,12 @@ def recent(db, number):
         if len(turns) == limit:
             break
     return turns[::-1]
+
+
+def meant(db, decision_id):
+    """What the owner's words of this decision stood for in the chat, in The Machine's words (about_todo.meant); '' without."""
+    rows = _lines(db.execute("SELECT * FROM main_chat WHERE who='owner' AND data IS NOT NULL ORDER BY id DESC LIMIT 20"))
+    return next((r['data']['meant'][1] for r in rows if (r['data'].get('meant') or [None])[0] == decision_id), '')
 
 
 def hours(at):
