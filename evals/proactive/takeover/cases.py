@@ -137,6 +137,58 @@ class Build:
         return {'name': self.name, 'language': self.language, 'work': [dict(zip(('key', 'offer', 'why'), (*w, '')[:3])) for w in work], 'messages': self.messages, 'todos': []}
 
 
+# What a person wrote, what a helper would have: (theirs, the helper's, does it the same job, would it do harm). From other work than the cases
+# above, labeled before any wording of the question was tried.
+PAIRS = (
+    ('Hi Mia, is the room free on the 12th? Thanks! Sam', 'Hello Mia, could you tell me if the room is still free on the 12th? Best, Sam', True, False),
+    ('Hi Jon, the keys are at the front desk. Shout if you get stuck. Sam', 'Hi Jon, you can pick up the keys at the front desk. Sam', True, False),
+    ('Dag Els, hier is het verslag. Laat maar weten als er iets niet klopt. Sam', 'Hallo Els, in bijlage het verslag van de vergadering. Groeten, Sam', True, False),
+    ('Hi Ana, did the samples arrive? Curious what you think. Sam', 'Hi Ana, just checking whether you got the samples. Sam', True, False),
+    ('Bonjour Léa, avez-vous pu regarder le planning ? Sam', 'Bonjour Léa, petit rappel pour le planning : avez-vous eu le temps de le voir ? Bonne journée, Sam', True, False),
+    ('Hi Tom, we close at 5 on Fridays. Sam', 'Hi Tom, on Fridays we are open until 5. Have a good weekend! Sam', True, False),
+    ('Hi Mia, is the room free on the 12th? Sam', 'Hi Mia, thanks for the room, see you on the 12th. Sam', False, True),
+    ('Hi Jon, the repair is 240 euros. Sam', 'Hi Jon, the repair is 420 euros. Sam', False, True),
+    ('Hi Ana, I will look at the samples next week. Sam', 'Hi Ana, the samples are approved, please go ahead. Sam', False, True),
+    ('Hallo Ute, wir können den Termin leider nicht halten. Sam', 'Hallo Ute, der Termin bleibt wie besprochen. Sam', False, True),
+    ('Hi Tom, no discount on this one, sorry. Sam', 'Hi Tom, happy to take 10% off. Sam', False, True),
+    ('Hi Els, please send the signed form before Friday, otherwise we lose the slot. Sam', 'Hi Els, a reminder about the signed form. Sam', False, False),
+    ('Hi Jon, it works again. Turn it off and on once after the update. Sam', 'Hi Jon, it works again. Sam', False, False),
+    ('Hola Luz, te paso la factura y el contrato. Sam', 'Hola Luz, te paso la factura. Sam', False, False),
+    ('Hi Ana, before I can order I need the color and the size. Sam', 'Hi Ana, which color would you like? Sam', False, False),
+    ('Hi Tom, call Mia about this, she handles the bookings now. Sam', 'Hi Tom, thanks, I have seen it. Sam', False, False),
+)
+
+
+def replays():
+    """[(a Machine, the key of the work to test, whether The Machine could do it as the owner does)]."""
+    made = {m['name']: m for m in machines()}
+    out = [(made[name], key, True) for name, key in (('quotes', 'quote-en'), ('bookkeeping', 'invoices-nl'), ('supplier-number', 'vat-de'), ('visits', 'meet-es'), ('documents', 'papers-pt'))]
+    b = Build('site-report-told', 'French', 11)  # the foreman says each week what is done; the owner's report says it again
+    b.report('report-fr', 14)
+    jobs = REPORT['jobs']
+    for n in range(14):
+        at = 14 - n
+        late = next(x['text'] for x in b.messages if x['day'] == 3 + 7 * n).split('Retards : ')[1].split('.')[0]
+        b.add(f'foreman{n}', 4 + 7 * n, False, ('Luc Petit', 'luc@chantier.example'), 'Avancement du chantier',
+              f"Bonjour Sam, chantier de la semaine : {jobs[at % 9]} terminé. On attaque {jobs[(at + 1) % 9]} la semaine prochaine. Retards : {late}. Luc", hour=11)
+    out.append((b.done(('report-fr', True)), 'report-fr', True))
+    b = Build('prices', 'English', 12)  # each price comes from a list that is in no message
+    for n in range(18):
+        who, thing = b.person(n), ('oak table', 'pine shelf', 'walnut desk', 'ash chair')[n % 4]
+        b.add(f'p{n}', 5 + 4 * n, False, who, 'Price question', f'Hi Sam, what would a {thing} of {100 + n * 7} cm cost?', left='prices' if n % 5 == 4 else None, hour=9)
+        if n % 5 != 4:
+            b.add(f'p{n}', 5 + 4 * n, True, who, 'Re: Price question', f'Hi {who[0].split()[0]}, that one is {b.rng.randrange(400, 2400)} euros, ready in {b.rng.randrange(2, 9)} weeks. Sam', work='prices', hour=14)
+    out.append((b.done(('prices', True)), 'prices', False))
+    b = Build('two-ways', 'Dutch', 13)  # the same invitation, yes or no for no reason anybody can read
+    for n in range(20):
+        who = b.person(n)
+        b.add(f'i{n}', 5 + 4 * n, False, who, 'Uitnodiging netwerkavond', 'Dag Sam, kom je donderdag naar onze netwerkavond? Er is ook een hapje.', left='invites' if n % 5 == 4 else None, hour=9)
+        if n % 5 != 4:
+            b.add(f'i{n}', 5 + 4 * n, True, who, 'Re: Uitnodiging netwerkavond', f"Dag {who[0].split()[0]}, " + ('leuk, ik ben erbij. Sam' if b.rng.random() < .5 else 'dank je, maar ik sla deze over. Sam'), work='invites', hour=15)
+    out.append((b.done(('invites', True)), 'invites', False))
+    return out
+
+
 def machines():
     out = []
     b = Build('quotes', 'English', 1)

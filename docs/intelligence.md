@@ -893,6 +893,12 @@ shown or offered yet; `assistant drains` lists the kinds. Its eval:
 - A kind is worth asking about from 6 times in 56 days, in 3 different weeks, or 4 months in a row. One person is enough when
   it comes back each time, like a weekly report. Answering or writing again needs 3 people or 3 conversations: one talk that
   goes on is no recurring work. Not when four in five were at the same minute of the day: that is a program.
+- `assistant drains try <kind>` tests one (`machine/routines/takeover_replay.py`). The newest times, and newest ones left alone, are
+  kept out of the learning. For each of those the model gets the conversation up to the message that began it and nothing later:
+  no facts, notes or pages, which were written since, and no tools. A message that read otherwise then leaves its moment out.
+- Plain code compares whether both acted, the day, the person and numbers that come from nowhere. A model only judges the words. At
+  least three in four the same and no serious mistake, or it is not good enough.
+- What was learned is kept sealed on its kind, with the messages it rests on. When one of those goes, so does what was learned.
 - It waits for the same pauses as other background work and stops when the month's purse is empty.
 
 ### Goals

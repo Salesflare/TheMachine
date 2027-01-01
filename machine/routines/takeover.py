@@ -4,7 +4,7 @@ kind of work they are.
 - work_kinds: one kind of work in one area. `label` (what it is) and `procedure` (how the owner does it, as learned) are sealed; `state` a
   code; kept 26 weeks after the last time.
 - work_kind_items: which counted time (time_drain_times.ref) is of which kind (NONE: looked at, and not work that comes back). It goes with
-  that time.
+  that time. Also which messages a kind was learned and tested on ('l:<event id>:<kind id>', learned).
 
 When the message or to-do behind a time is deleted, what was learned from it goes too: the kind's procedure is emptied, to be learned again
 from what is left, and a kind with no time left goes whole. A time that only grew old takes nothing along.
@@ -49,11 +49,19 @@ SCHEMA = (
     'WHEN NOT EXISTS(SELECT 1 FROM events WHERE id=old.event_id AND deleted=0) AND NOT EXISTS(SELECT 1 FROM suggestions WHERE id=old.suggestion_id) BEGIN '
     'UPDATE work_kinds SET procedure=NULL WHERE id=(SELECT kind_id FROM work_kind_items WHERE ref=old.ref); '
     'DELETE FROM work_kinds WHERE id=(SELECT kind_id FROM work_kind_items WHERE ref=old.ref) '
-    'AND NOT EXISTS(SELECT 1 FROM work_kind_items i WHERE i.kind_id=work_kinds.id AND i.ref<>old.ref); '
+    "AND NOT EXISTS(SELECT 1 FROM work_kind_items i WHERE i.kind_id=work_kinds.id AND i.ref<>old.ref AND substr(i.ref,1,2)<>'l:'); "
     'DELETE FROM work_kind_items WHERE ref=old.ref; END',
     'CREATE TRIGGER IF NOT EXISTS work_kind_time_gone AFTER DELETE ON time_drain_times '
     'WHEN EXISTS(SELECT 1 FROM events WHERE id=old.event_id AND deleted=0) OR EXISTS(SELECT 1 FROM suggestions WHERE id=old.suggestion_id) BEGIN '
-    'DELETE FROM work_kind_items WHERE ref=old.ref; END')
+    'DELETE FROM work_kind_items WHERE ref=old.ref; END',
+    # What a kind was learned and tested on: rows 'l:<event id>:<kind id>' (learned). A message of those that goes takes it along
+    'CREATE TRIGGER IF NOT EXISTS work_kind_lesson_deleted AFTER UPDATE OF deleted ON events WHEN new.deleted=1 BEGIN '
+    "UPDATE work_kinds SET procedure=NULL WHERE id IN (SELECT kind_id FROM work_kind_items WHERE ref>='l:'||new.id||':' AND ref<'l:'||new.id||';'); "
+    "DELETE FROM work_kind_items WHERE ref>='l:'||new.id||':' AND ref<'l:'||new.id||';'; END",
+    'CREATE TRIGGER IF NOT EXISTS work_kind_lesson_gone AFTER DELETE ON events BEGIN '
+    "UPDATE work_kinds SET procedure=NULL WHERE id IN (SELECT kind_id FROM work_kind_items WHERE ref>='l:'||old.id||':' AND ref<'l:'||old.id||';'); "
+    "DELETE FROM work_kind_items WHERE ref>='l:'||old.id||':' AND ref<'l:'||old.id||';'; END",
+    'CREATE TRIGGER IF NOT EXISTS work_kind_gone AFTER DELETE ON work_kinds BEGIN DELETE FROM work_kind_items WHERE kind_id=old.id; END')
 # The newest times without a kind
 WAITING = ('SELECT t.ref,t.kind,t.account_id,t.at,t.event_id,t.suggestion_id FROM time_drain_times t WHERE t.at>=:since '
            'AND NOT EXISTS(SELECT 1 FROM work_kind_items i WHERE i.ref=t.ref) ORDER BY t.at DESC LIMIT :most')
@@ -71,7 +79,10 @@ def ensure(db):
 
 def look(db, what='', *given):
     """What is worked out by plain code in a process that only reads (machine/steps_apart.py finder)."""
-    return {'waiting': waiting}[what](db, *given) if what else {}
+    if what == 'moments':
+        from machine.routines import takeover_replay  # noqa: PLC0415 - it reads this module
+        return takeover_replay.read(db, *given)
+    return waiting(db, *given) if what == 'waiting' else {}
 
 
 # --- what waits to be grouped ----------------------------------------------------------------------------------------------
@@ -289,6 +300,22 @@ def join(db, groups):
             db.execute('DELETE FROM work_kinds WHERE id=?', (other,))
             gone += 1
     return gone
+
+
+def named(db, start):
+    """The one kind whose id begins so, as {'id', 'area', 'label', 'state', 'procedure'}; None for none or several."""
+    rows = db.execute('SELECT id,area,label,state,procedure FROM work_kinds WHERE substr(id,1,length(?))=? LIMIT 2', (start, start)).fetchall() if start else []
+    return dict(rows[0]) if len(rows) == 1 else None
+
+
+def learned(db, kind_id, kept, events, state, now):
+    """Keeps what a test found on its kind (kept: takeover_replay.kept, None when it couldn't be tested), with the messages it rests on."""
+    db.execute("DELETE FROM work_kind_items WHERE kind_id=? AND substr(ref,1,2)='l:'", (kind_id,))
+    db.execute('UPDATE work_kinds SET procedure=?,state=?,looked_at=? WHERE id=?', (kept and json.dumps(kept, ensure_ascii=False), state, now, kind_id))
+    there = db.execute("INSERT INTO work_kind_items(ref,kind_id) SELECT 'l:'||e.id||':'||k.id,k.id FROM events e,work_kinds k WHERE k.id=? AND e.deleted=0 "
+                       'AND e.id IN (SELECT value FROM json_each(?))', (kind_id, json.dumps(events if kept else []))).rowcount
+    if kept and there < len(events):
+        db.execute('UPDATE work_kinds SET procedure=NULL WHERE id=?', (kind_id,))  # a message went while the model was reading
 
 
 def _round(db):

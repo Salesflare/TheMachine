@@ -22,3 +22,27 @@ These are the builder's own cases, used while building. The held-out ones are wr
 | sorted into kinds | 12 | 0 | 100% | $0.009 |
 
 Two runs, the same result. The model names the kinds, so names differ from run to run. In the long talk nothing was taken for work.
+
+## Replay
+
+`run.py replay` takes eight works, learns each from its older times and tests it on its newest
+([takeover_replay.py](../../../machine/routines/takeover_replay.py)). Six can be done from what the messages say. Two can't and must
+come out as not good enough: prices from a list that is in no message, and invitations answered yes or no for no reason
+anybody can read. `--main` picks the model that learns, replays and compares, `--show` prints every example. `run.py compare` checks
+the judge of the words alone, on 16 labeled pairs from other work.
+
+2027-01-01, gpt-6.1-terra at low effort, one run of each version, $0.06 to $0.07 a run:
+
+| | came out like the owner's, first judge | with the sharper judge |
+|---|---|---|
+| visits | 8 of 8, offered | 6 of 8, offered |
+| weekly report | 5 of 5, offered | 5 of 5, offered |
+| quotes | 5 of 8 | 5 of 8 |
+| tax number | 5 of 8 | 5 of 8 |
+| documents | 2 of 8 | no clear way of working found |
+| invoices | not tested: never left alone | the same |
+| prices, invitations (must not be offered) | no clear way of working found | the same |
+| the judge alone: 10 real differences, 6 pairs that are the same | 10 and 3 right | 10 and 4 right, twice |
+
+So nothing was offered that shouldn't be and nothing serious happened, but only two of the six that could be done pass. The person was right each
+time. What fails is words: the made-up owner picks one of a few sentences at random, and another one of them counts as a difference.

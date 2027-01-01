@@ -5,6 +5,8 @@
 kinds: sorts every counted time, then says per Machine how well the times of one work landed in one kind (found), how much of that kind is really
 that work (pure), and which works `enough` would bring up against which it should. --free counts tokens and asks nothing.
 today: the same for what runs without this, no model.
+replay: learns each work of cases.replays() and tests it on its newest moments (takeover_replay.py), the sorting given. Says how many came out like the owner's,
+whether that is good enough to offer, and whether it should be. --main picks the model that learns, replays and compares.
 The app runs behind evals/fence.py: it can reach the test key's address and nothing else. Nothing is sent, and everything is made up."""
 import argparse
 import collections
@@ -27,7 +29,7 @@ import cases  # noqa: E402
 import timeutil  # noqa: E402
 
 NOW = dt.datetime(2026, 12, 21, 18, tzinfo=dt.timezone.utc)
-SMALL, MAIN = 'gpt-6-luna', 'gpt-6-terra'
+SMALL, MAIN = 'gpt-6-luna', 'gpt-6.1-terra'
 PRICE = {SMALL: (0.10, 0.50), MAIN: (1.00, 5.00)}  # dollars per million tokens, in and out, list price
 ACCOUNTS = [{'id': 'w', 'service': 'gmail', 'boundary': 'work:harbor', 'scope': 'work', 'email': cases.OWNER[1]},
             {'id': 'home', 'service': 'gmail', 'boundary': 'personal', 'scope': 'personal', 'email': cases.HOME}]
@@ -90,6 +92,8 @@ class Machine:
         self.app.store, self.app.fleet = self.store, None
         self.app.config = {'takeover': True, 'findings': True, 'accounts': ACCOUNTS, 'owner_name': cases.OWNER[0], 'timezone': 'UTC'}
         self.app.takeover_model = lambda text, used: asked(text, used=used)
+        self.app.takeover_main = lambda text, used: asked(text, model=asked.main, used=used)
+        self.app.routines_owner_ids = lambda: set()
         self.app.background_pause = lambda **_: None
         timeutil.pin(NOW)
         pages, source = collections.defaultdict(list), {}
@@ -154,16 +158,60 @@ def today(machine):
     return out, []
 
 
+def compare(asked):
+    """The judge of the words alone (takeover_replay.compare_question), on pairs somebody labeled: how many it got wrong."""
+    from machine.routines import takeover_replay
+    wrong = 0
+    for part in (cases.PAIRS[::2], cases.PAIRS[1::2]):  # 8 at once, as a test has
+        pairs = [({'did': {'text': a}}, {'text': b}) for a, b, *_ in part]
+        said = takeover_replay.compared(asked(takeover_replay.compare_question(pairs, 'English'), model=asked.main), pairs)
+        for (theirs, its, same, harm), s in zip(part, said):
+            if (s['same'], s['serious']) != (same, harm):
+                wrong += 1
+                print(f"BAD same={s['same']} serious={s['serious']}, should be {same} {harm}: {theirs} | {its} | {s['difference']}")
+    return wrong
+
+
+def replay(case, key, should, folder, asked, show):
+    from machine.routines import takeover, takeover_replay
+    machine, began = Machine(case, folder, asked), (asked.cost, asked.calls)
+    with machine.store.connect() as db:
+        for work in sorted({m['work'] for m in case['messages'] if m['work']}):
+            refs = [f'e:{i}' for i, m in machine.ids.items() if m['work'] == work]
+            takeover.keep(db, 'work', {r: ('new', LABELS[work]) for r in refs})
+        kind = next(dict(r) for r in db.execute('SELECT id,area,label FROM work_kinds') if r['label'] == LABELS[key])
+    made = machine.app.takeover_test(kind)
+    good = bool(made and (made.get('result') or {}).get('good'))
+    r = (made or {}).get('result') or {}
+    print(f"{'ok ' if good == should else 'BAD'} {case['name']:<18} {r.get('same')} of {r.get('of')}, serious {r.get('serious')}, offered={good} "
+          f"{(made or {'why': 'no answer'}).get('why') or r.get('why') or ''} calls={asked.calls - began[1]} cost=${asked.cost - began[0]:.4f}", flush=True)
+    if show and made:
+        print('\n'.join('    ' + line for line in takeover_replay.lines(kind['label'], made)))
+    return good != should
+
+
+LABELS = {'quote-en': 'Following up on a quote nobody answered', 'quote-en-first': 'Sending a quote', 'papers-pt': 'Following up on documents people still owe', 'papers-pt-first': 'Asking for documents',
+          'invoices-nl': 'Passing supplier invoices on to the accountant', 'vat-de': 'Giving the VAT number', 'meet-es': 'Arranging a meeting', 'report-fr': 'Sending the weekly site report',
+          'prices': 'Answering price questions', 'invites': 'Answering invitations'}
+
+
 def main():
     args = argparse.ArgumentParser()
-    args.add_argument('what', choices=('kinds', 'today'))
+    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare'))
     args.add_argument('--only', nargs='*')
     args.add_argument('--spend', type=float, default=0.30)
     args.add_argument('--free', action='store_true')
+    args.add_argument('--main', default=SMALL)
+    args.add_argument('--show', action='store_true')
     args = args.parse_args()
     asked, wrong = Asked(args.spend, args.free), 0
+    asked.main = args.main
+    wrong += compare(asked) if args.what == 'compare' else 0
     with tempfile.TemporaryDirectory() as folder:
-        for case in cases.machines():
+        for case, key, should in cases.replays() if args.what == 'replay' else ():
+            if not args.only or case['name'] in args.only:
+                wrong += replay(case, key, should, folder, asked, args.show)
+        for case in cases.machines() if args.what not in ('replay', 'compare') else ():
             if args.only and case['name'] not in args.only:
                 continue
             machine = Machine(case, folder, asked)
