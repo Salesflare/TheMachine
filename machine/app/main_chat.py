@@ -232,7 +232,7 @@ def turn(app, rows):
         if said:
             with app.store.connect() as db:
                 lines.change(db, r['id'], data={'read': said})
-    found = respond(app, rows, text, files, read, nod=bool(not files and stickers.meant(text)))
+    found = respond(app, rows, text, files, read)
     if found.get('problem'):
         return found['problem']
     finish(app, rows, **found)

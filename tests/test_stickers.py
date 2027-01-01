@@ -28,7 +28,7 @@ def sticker(emoji, **more):
 class Table(unittest.TestCase):
     def test_what_each_emoji_means(self):
         for text, name in (('❤️', 'love'), ('💙', 'love'), ('❤️\u200d🔥', 'love'), ('❤️❤️ ❤️', 'love'), ('😂', 'laugh'), ('👍🏽', 'thumbs-up'), ('🎉', 'party'), ('😢', 'sad'), ('😴', 'sleepy'),
-                           ('🤔', 'thinking'), ('👋🏿', 'wave'), ('🙋🏼\u200d♀️', 'wave'), ('👨\u200d💻', 'working'), ('🦄', 'unicorn'),
+                           ('🤔', 'thinking'), ('👋🏿', 'wave'), ('🙋🏼\u200d♀️', 'wave'), ('👨\u200d💻', 'working'), ('🦄', 'unicorn'), ('💡', 'idea'),
                            ('❤️👍', None), ('🔥', None), ('hi ❤️', None), ('👨', None), ('', None), (None, None), ('?', None), ('❤' * 100, None)):
             self.assertEqual(stickers.meant(text), name, text)
         letters = [x for _, _, mine in stickers.STICKERS.values() for x in mine]
@@ -110,9 +110,29 @@ class InTelegram(test_telegram_chat.Chat):
         self.assertEqual(self.sends(sticker('🔥')), (['Nothing today.'], []))
         self.assertIn('🔥', self.prompts[-1])
 
-    def test_only_a_sticker_gets_one(self):
-        self.assertEqual(self.sends({'text': '❤️'}), (['Nothing today.'], []))
-        self.assertEqual(self.sends(sticker('❤️'), {'text': 'and what is on today?'}), (['Nothing today.'], []))
+    def test_a_typed_emoji_gets_one_too(self):
+        words, back = self.sends({'text': '❤️'})
+        self.assertEqual((words, len(back), self.prompts), ([], 1, []))
+        words, back = self.sends({'text': '😂'}, sticker('🎉'))
+        self.assertEqual((words, len(back), self.prompts), ([], 2, []))
+        self.assertEqual(self.sends({'text': '❤️', 'reply_to_message': {'message_id': 40}}), (['Nothing today.'], []))
+
+    def test_a_typed_thumbs_up_is_the_yes_a_typed_yes_is(self):
+        for n, text in enumerate(('yes', '👍'), 1):
+            self.replies = [{'is': 'question', 'answer': 'Shall I add it to your to-dos?'}]
+            self.write({'text': f'The boiler needs check {n}'})
+            self.replies = [{'is': 'question', 'calls': [{'tool': 'create_todo', 'args': {'text': f'Have boiler {n} checked'}}]}, {'answer': 'Added.'}]
+            self.assertEqual(self.sends({'text': text}), (['Added.'], []), text)
+            self.assertNotIn(sticker_back.NOD, self.prompts[-1])
+            with self.store.connect() as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 1 + n, text)
+
+    def test_only_one_without_words(self):
+        self.assertEqual(self.sends({'text': 'and what is on today?'}, sticker('👍')), (['Nothing today.'], []))
+        self.assertIn('Their message:\nand what is on today?', self.prompts[-1])
+        self.assertNotIn('👍', self.prompts[-1])  # beside words a sticker says nothing, so it is no yes there either
+        if self.CHAT:
+            self.assertEqual([r['text'] for r in self.lines()], ['and what is on today?', 'Nothing today.'])
 
     def test_several_in_a_row_get_one_each_and_the_same_one_nothing_more(self):
         words, back = self.sends(sticker('❤️'), sticker('😂'), sticker('🎉'))
@@ -213,18 +233,20 @@ class InChat(test_main_chat.MainChat):
         self.assertNotIn(sticker_back.NOD, self.prompts[-1])
 
     def test_after_a_question_it_goes_to_the_model(self):
-        self.say('Dinner on Friday', {'is': 'question', 'answer': 'Shall I add it?'})
-        view = self.say('👍', {'is': 'work', 'calls': [{'tool': 'create_todo', 'args': {'text': 'Dinner on Friday'}}]}, {'answer': 'Shall I? Write yes.'})
-        self.assertEqual([(r['who'], r['text']) for r in view['lines']][-2:], [('owner', '👍'), ('machine', 'Shall I? Write yes.')])
-        self.assertEqual(self.rows('SELECT count(*) FROM suggestions'), [(1,)])
-        self.assertIn('Nothing changed.', self.prompts[-1])
+        before = self.rows('SELECT count(*) FROM suggestions')[0][0]
+        for n, text in enumerate(('yes', '👍'), 1):  # the same answer, under the same rules
+            self.say(f'Dinner {n}', {'is': 'question', 'answer': 'Shall I add it?'})
+            view = self.say(text, {'is': 'question', 'calls': [{'tool': 'create_todo', 'args': {'text': f'Dinner {n} on Friday'}}]}, {'answer': 'Added.'})
+            self.assertEqual([r['text'] for r in view['lines'] if r['who'] != 'event'][-2:], [text, 'Added.'])
+            self.assertEqual(self.rows('SELECT count(*) FROM suggestions'), [(before + n,)], text)
+            self.assertNotIn(sticker_back.NOD, self.prompts[-1])
 
-    def test_a_draft_that_is_ready_is_not_sent_by_it(self):
+    def test_with_a_draft_that_is_ready_it_goes_to_the_model(self):
         self.ready()
         self.say('Show me the offsite one', {'is': 'question', 'answer': 'Here it is.', 'about': [self.sid]})
-        before = self.rows('SELECT count(*) FROM decisions')
-        self.assertNotIn('sticker', self.say('👍', {'is': 'more'}, {'answer': 'Press Send.'})['lines'][-1])
-        self.assertEqual((self.rows('SELECT count(*) FROM action_jobs'), self.rows('SELECT count(*) FROM decisions')), ([(0,)], before))
+        self.assertNotIn('sticker', self.say('❤️', {'is': 'question', 'answer': 'Press Send.'})['lines'][-1])
+        self.assertNotIn(sticker_back.NOD, self.prompts[-1])
+        self.assertEqual(self.rows('SELECT count(*) FROM action_jobs'), [(0,)])
 
     def test_not_with_the_voice_on(self):
         with mock.patch.object(main_chat_voice, 'open_one', return_value=('t', {'chat': True})):

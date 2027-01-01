@@ -17,6 +17,7 @@ STICKERS = {
     'sad': ('sad.webp', '😢', '😢😭🥺😞😔🙁☹😟😿💔'),
     'sleepy': ('sleepy.webp', '😴', '😴💤🥱😪🛌'),
     'thinking': ('thinking.webp', '🤔', '🤔🧐💭'),
+    'idea': ('sticker-idea.webp', '💡', '💡'),
     'wave': ('wave.webp', '👋', '👋🙋'),
     'working': ('sticker-working.webp', '💻', '💻🔧🛠⚙🔨🧰👷'),
     'unicorn': ('sticker-unicorn.webp', '🦄', '🦄'),
@@ -41,5 +42,5 @@ def emoji(name):
 def shown(name):
     """{'file', 'name'} for the page: the picture, and what a screen reader says."""
     words = {'love': i18n.t('Heart'), 'laugh': i18n.t('Laugh'), 'thumbs-up': i18n.t('Thumbs up'), 'party': i18n.t('Party'), 'sad': i18n.t('Sad'), 'sleepy': i18n.t('Sleepy'),
-             'thinking': i18n.t('Thinking'), 'wave': i18n.t('Waving hand'), 'working': i18n.t('Working'), 'unicorn': i18n.t('Unicorn')}
+             'thinking': i18n.t('Thinking'), 'idea': i18n.t('Idea'), 'wave': i18n.t('Waving hand'), 'working': i18n.t('Working'), 'unicorn': i18n.t('Unicorn')}
     return {'file': STICKERS[name][0], 'name': words[name]} if name in STICKERS else None

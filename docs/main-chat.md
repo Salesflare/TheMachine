@@ -50,10 +50,10 @@ A message from Slack keeps its workspace (`team` in its data), so that workspace
 
 ## Stickers
 
-`machine/stickers.py` has the robot's ten stickers and which emoji gets which back. A message in Chat that is only such an emoji, and a sticker from the owner in Telegram, gets one
+`machine/stickers.py` has the robot's eleven stickers and which emoji gets which back. A message that is only such an emoji, in Chat or in Telegram, and a sticker from the owner in Telegram, gets one
 back without words and without a model turn (`machine/app/sticker_back.py`). Not while something waits for the owner: a question in the last answer, a to-do the chat is about that asks
 something or has a draft ready, **Ask for changes**, and for a thumbs up in Telegram also a new to-do or request there. Not with the voice on, in a to-do's chat or in Slack either. Then, and for an
-emoji without a match, it goes to the model, with only the tools that look something up (`owner_turn.answer`, `nod`): it is never a yes. When Telegram doesn't take the sticker, the answer comes in words.
+emoji without a match, it goes to the model. An emoji they typed is their answer there, under the rules of any typed word; a sticker gets only the tools that look something up (`owner_turn.answer`, `nod`) and is never a yes. When Telegram doesn't take the sticker, the answer comes in words.
 
 A line keeps the sticker's name (`sticker` in its data) and its emoji as text, never a picture. The owner's own sticker from another pack shows as its emoji, large. A bot of the
 owner's own gets each picture once per start of the app and then its `file_id`, which only that bot can use; the bot that is everybody's has them in our cloud and gets the name.

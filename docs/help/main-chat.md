@@ -20,7 +20,7 @@ Type it, or press the microphone and say it. You can add photos and files: see [
 
 While it works on an answer, you see what it's doing, like "Checking your to-dos" or "Reading 14 messages", and how long it has been at it.
 
-Send only an emoji, like ❤️, 😂 or 🎉, and the robot sends a sticker back. When it waits for an answer or a draft is ready, it answers in words, and an emoji never counts as a yes.
+Send only an emoji, like ❤️, 😂 or 🎉, and the robot sends a sticker back. When it waits for an answer or a draft is ready, your emoji is your answer, as if you wrote it in words.
 
 It remembers what you said before, so you can just go on. When two to-dos fit, it asks which one you mean.
 

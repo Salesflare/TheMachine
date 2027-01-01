@@ -133,9 +133,9 @@ def together(app, messages):
     own, keys = [], []
     with app.store.connect() as db:
         messages = {item['key']: item['message'] for item in messages if telegram_said.waits(db, item['key'])}
-    stuck = all(m.get('sticker') for m in messages.values())
+    alone = all(map(sticker_back.alone, messages.values()))
     for key, m in messages.items():
-        if stuck and sticker_back.in_telegram(app, key, m, in_chat(app, key, m['text'], sticker=sticker_back.theirs(m))):
+        if alone and sticker_back.in_telegram(app, key, m, lambda key=key, m=m: in_chat(app, key, m['text'], sticker=sticker_back.theirs(m))):
             continue
         words = str(m.get('text') or m.get('caption') or '').strip()
         if words == '/new':
@@ -154,6 +154,9 @@ def together(app, messages):
             keys.append(key)
     if not own:
         return
+    stuck = all(m.get('sticker') for m, _ in own)
+    if not stuck:  # a sticker sent together with words is left out: in the message it would read as their word. The turn is that of the last words
+        own, keys = [(m, words) for m, words in own if not m.get('sticker')], sorted(keys, key=lambda k: not messages[k].get('sticker'))
     text = '\n'.join(words for m, words in own if words and not m.get('forward_origin'))
     files = [m for m, _ in own if m.get('photo') or m.get('document')]
     given = [words for m, words in own if words and m.get('forward_origin')]

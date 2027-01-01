@@ -1,6 +1,7 @@
-"""A sticker for a sticker: in Telegram for a sticker the owner sends, in Chat for a message that is only an emoji (machine/stickers.py says which
+"""A sticker for a sticker, or for a message that is only an emoji, in Chat and in Telegram (machine/stickers.py says which
 gets which). Without words and without a model. Only while nothing waits for them: after a question, or with a draft or a to-do that needs their
-word, it goes to the chat as the emoji, where it is never a yes to anything that sends, changes or approves (no_yes)."""
+word, it goes to the chat. There an emoji they typed is their answer, as any word is; a sticker is never a yes to anything that sends, changes
+or approves (no_yes)."""
 import json
 
 from machine import ai_access, stickers, todo_states
@@ -12,12 +13,12 @@ from machine.store import main_chat as lines, telegram_said
 import timeutil
 
 ASKS = ('?', '？', '؟', 'か。')  # in the last answer: it may be a question to them
-NOD = ('They sent only an emoji or a sticker. Answer it in a few words. It is never a yes: nothing is sent, changed, started or approved for it. '
+NOD = ('They sent only a sticker. Answer it in a few words. It is never a yes: nothing is sent, changed, started or approved for it. '
        'If you had asked for one, ask them, as a question, to say so in words.')
 
 
 def no_yes(name, args, calls=()):
-    """owner_tools.ask's `sure` for it: whatever isn't only looking something up waits for words."""
+    """owner_tools.ask's `sure` for a sticker: whatever isn't only looking something up waits for words."""
     return None if ai_access.TOOLS[name][0] == 'read' and name not in ai_access.ASKS else 'Nothing changed. ' + NOD
 
 
@@ -31,8 +32,8 @@ def needs_them(app, db, sid):
     return bool(row and row['status'] not in todo_states.CLOSED and (run.asked(db, sid) or app.talk_drafts(sid)))
 
 
-def chat_waits(app, number):
-    """Whether Chat waits for something from them, before this line."""
+def chat_waits(app, number=1 << 62):
+    """Whether Chat waits for something from them, before this line, or now."""
     with main_chat.LOCK:
         main_chat.settle(app)  # what a to-do came back with may be a question
         main_chat_voice.left(app)
@@ -71,8 +72,13 @@ def in_chat(app, rows, text):
     return True
 
 
-def in_telegram(app, key, message, line):
-    """For one sticker in the Telegram bot; line: theirs in Chat, None with Chat off. False: it goes to the chat in words, also when it couldn't go."""
+def alone(message):
+    """A sticker in Telegram, or a typed message that is only an emoji."""
+    return bool(message.get('sticker') or not any(message.get(k) for k in ('caption', 'photo', 'document')) and stickers.meant(message.get('text')))
+
+
+def in_telegram(app, key, message, add):
+    """For one of those in the Telegram bot; add(): theirs as a line in Chat, None with Chat off. False: it goes to the chat, also when the sticker couldn't be sent."""
     name = stickers.meant(message['text'])
     if not name or message.get('again') or message.get('reply_to_message') or message.get('forward_origin') or main_chat_voice.open_one(app)[1]:
         return False
@@ -80,16 +86,16 @@ def in_telegram(app, key, message, line):
         if telegram_waits(app, db, key, name):
             return False
         before = telegram_said.before(db, key)
-        if not line and before and (asked(before[-1][1]) or needs_them(app, db, before[-1][2])):
+        if not main_chat.on(app.config) and before and (asked(before[-1][1]) or needs_them(app, db, before[-1][2])):
             return False
-    if line and chat_waits(app, line['id']):
+    if main_chat.on(app.config) and chat_waits(app):
         return False
     try:
         bot.sticker(app.config, name)
     except (bot.Refused, OSError, ValueError, KeyError) as error:
         LOG.info('telegram sticker not sent error=%s code=%s', type(error).__name__, getattr(error, 'code', '-'))
         return False
-    if line:
+    if line := add():
         main_chat.finish(app, [line], stickers.emoji(name), data={'sticker': name})
     with app.store.connect() as db:
         telegram_said.asks(db, key, '' if line else json.dumps({'text': message['text'], 'given': []}))
