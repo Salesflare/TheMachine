@@ -554,6 +554,8 @@ already read (`App.talk_machine_tool`, `talk_live.MACHINE_TOOLS`), short and wit
   `same_conversation_as`, `words`, `order`): up to 10 messages by who, when and where. Both are the chat's own reads
   (`machine/app/message_reads.py`) over every connected account, with their gates: messages only, nothing excluded,
   kept private or from someone deleted permanently.
+- `ask` (`question`, only with `all_data`): the same Ask as Search and Chat, for what the other reads don't find: what was bought, looked up in the browser, or
+  asked of another AI. It takes 5 to 15 seconds, so the voice says first that it is looking. Chat's own voice on a ChatGPT plan has Ask already.
 - `machine_status` (the page's own): each connection's health as Connections shows it, the reviews, and what **Needs
   you** lists.
 

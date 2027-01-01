@@ -137,6 +137,18 @@ class BrowsingPreparation(unittest.TestCase):
         self.app.config['accounts'][0]['boundary'] = 'work:Other'
         self.assertFalse(self.rows(self.prompt(work)))
 
+    def test_ask_for_changes_gets_them_too_with_all_data_by_what_it_asks(self):
+        self.send(visit(URL, TITLE), visit('https://example.net/vases', 'Stoneware vases'))
+        sid = self.todo('Porcelain')
+        with self.store.connect() as db:
+            db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('chat-talk-made-up',?,'change','Take the stoneware one I looked at','dashboard',?)", (sid, NOW))
+        self.app.config['all_data'] = True
+        self.assertEqual({r['title'] for r in self.rows(self.prompt(sid, 'chat-talk-made-up'))}, {TITLE, 'Stoneware vases'})
+        self.assertIn('as a question they can say yes to', self.prompt(sid, 'chat-talk-made-up'))  # never in the draft by itself
+        self.assertNotIn('as a question', self.prompt(sid))
+        self.assertFalse(self.rows(self.prompt(sid, 'ai-accept:made-up')))  # what a connected AI asked for
+        self.assertFalse(self.rows(self.prompt(self.todo('Porcelain work', work=True), 'chat-talk-made-up')))
+
     def test_off_keeps_prompt_bytes_and_skips_the_browser_read(self):
         self.send(visit(URL, TITLE))
         sid = self.todo()

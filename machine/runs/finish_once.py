@@ -13,7 +13,7 @@ from machine.runs import preparation_state
 STOPPED = 'This was cut off in the middle of its last step, and I can’t see whether that step went through. Check it before you tap Try again.'
 DETAILS = 'A run on the approved last step ended without a result after it had used the browser or another tool that can change something, so it isn’t repeated by itself.'
 # Tools and browser steps that change nothing outside. Any other one, also one not known here, may have been the step itself
-READS = ('assistant_signals', 'read', 'write', 'edit', 'web_search', 'web_fetch', 'memory_search', 'memory_get', 'service_lookup', 'owner_notes', 'pdf',
+READS = ('assistant_signals', 'read', 'write', 'edit', 'web_search', 'web_fetch', 'memory_search', 'memory_get', 'service_lookup', 'owner_notes', 'own_records', 'pdf',
          'view_image', 'image', 'wait', 'process', 'skills_read', 'skills_search', 'tool_search', 'tool_describe', 'browser_route')
 LOOKS = ('open', 'navigate', 'snapshot', 'screenshot', 'pdf', 'console', 'status', 'start', 'stop', 'profiles', 'tabs', 'focus', 'close')
 

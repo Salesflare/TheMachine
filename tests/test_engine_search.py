@@ -1,6 +1,7 @@
 """web_search in our own engine: for the runs that have it in OpenClaw today and no others, by a provider the owner set up
 or the model's own, each a request with nothing in it but the words of the search."""
 import contextlib
+import dataclasses
 import json
 import os
 import sqlite3
@@ -114,6 +115,13 @@ class Search(Case):
         self.assertIn('usage_limited', self.ask(Engine({'type': 'done', 'status': 'error', 'error': 'usage_limited'}), query='d'))
         self.assertIn('Give query', self.ask(engine, query=' '))
         self.assertIn('too long', self.ask(engine, query='x' * 500))
+
+    def test_it_thinks_little_however_much_the_run_does(self):
+        self.settings({})
+        for n, (way, effort, sent) in enumerate(((OPENAI, 'high', 'low'), (CHATGPT, 'medium', 'low'), (OPENAI, 'none', 'none'), (OPENAI, None, None), (ANTHROPIC, 'high', 'high'))):
+            engine = Engine({'type': 'done', 'status': 'ok', 'text': FOUND})
+            self.ask(engine, run_of(tools=('web_search',), way=dataclasses.replace(way, effort=effort), asked=[], connect=self.connect, switched=SimpleNamespace(search='model', off=lambda name: False)), query=f'chairs {n}')
+            self.assertEqual(engine.started[0]['route']['effort'], sent, (way.api, effort))
 
     def test_through_the_real_engine(self):
         program = engine_program.built()

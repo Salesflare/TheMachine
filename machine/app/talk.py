@@ -963,6 +963,10 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
             return self.talk_recall(' '.join(str(args.get('words') or '').split())[:200], args.get('about_owner') is True, private_matters.matters(args.get('private')), talk_id)
         if name in ('read_around', 'filter_messages'):
             return self.talk_message_reads(name, args, accounts)
+        if name == 'ask' and feature_flags.on(self.config, feature_flags.ALL_DATA):
+            question = ' '.join(str(args.get('question') or '').split())
+            found = self.ask_tool(question, via=True) if question else {'error': 'Say what to look for.'}
+            return {k: found[k] for k in ('answer', 'error', 'which', 'missing') if found.get(k)}  # what it speaks: no list of sources
         raise ValueError('Unknown tool')
 
     def talk_message_reads(self, name, args, accounts):
@@ -989,7 +993,7 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
 
     def talk_main_tools(self):
         with self.store.connect() as db:
-            return talk_live.main_tools(private_matters.has(db))
+            return talk_live.main_tools(private_matters.has(db), feature_flags.on(self.config, feature_flags.ALL_DATA))
 
     def talk_private(self, wanted, words, talk_id):
         """What they said of a private matter they ask about in this talk, which then is kept out of every other run's memory search."""

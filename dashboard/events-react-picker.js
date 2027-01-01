@@ -18,10 +18,11 @@ function rxRender(o){const people=[...o.rx||[]].filter(([k])=>k!=='owner').map((
  const selected=local&&local.at>=observed?local.own:[...own],data={people,own:selected,counts,mode};
  return html`${rxDetails(people,selected,counts)}${mode&&!(mode==='mail'&&selected.length)?html`<button class="rx-open" type="button" data-rx-event="${o.event_id}" data-rx="${JSON.stringify(data)}" aria-label="${t(o.line?'More options':'React to message')}" aria-haspopup="dialog" aria-expanded="false">${mode==='line'?'⋯':'☺︎'}</button><span class="rx-error" role="status"></span>`:''}`
 }
-// Chat (main-chat.js): the badge on a line and the button for its box. One of The Machine's has the emojis, every one has its time and Delete
+// Chat (main-chat.js): the badge on a line and the button for its box. One of The Machine's has the emojis, every one has its time, Copy (where it has words) and Delete
 function mcReact(l){const [emoji,at]=l.react||[],his=l.who==='machine';return rxRender({line:1,event_id:'c'+l.id,reactMode:his&&mc.d.reactions?'replace':'line',
  ...emoji&&(his?{rxCounts:[[emoji,1,true]],rxObservedAt:at}:{rx:new Map([['',['The Machine',emoji]]])})})}
 const rxLine=b=>b?.dataset.rxEvent[0]==='c'&&+b.dataset.rxEvent.slice(1);
+const rxSaid=b=>[...mc.older,...mc.d.lines].find(l=>l.id===rxLine(b));
 const rxButton=n=>n?.closest?.('.email,[data-rx-wrap]')?.querySelector(':scope>.rx-open:not([hidden])');
 let rxMenu,rxAnchor,rxPress;
 function rxClose(focus=false){if(!rxAnchor)return;rxAnchor.setAttribute('aria-expanded','false');if(focus)rxAnchor.focus();
@@ -31,11 +32,11 @@ function rxUpdate(b,data){b.dataset.rx=JSON.stringify(data);const badge=b.previo
 function rxShow(b,focus=false,more=false){
  if(rxAnchor!==b)rxClose();else rxMenu.remove();
  const data=JSON.parse(b.dataset.rx),mine=data.own.filter(e=>!RX_CHOICES.some(([x])=>x===e)).map(e=>[e,'Remove reaction']),
-  choices=more?[...mine,...RX_CHOICES]:[...mine,...RX_CHOICES].slice(0,5),line=rxLine(b),l=line&&[...mc.older,...mc.d.lines].find(l=>l.id===line);
+  choices=more?[...mine,...RX_CHOICES]:[...mine,...RX_CHOICES].slice(0,5),l=rxLine(b)&&rxSaid(b);
  rxAnchor=b;b.setAttribute('aria-expanded','true');
  rxMenu=make('div',{class:'rx-menu',role:'dialog','aria-label':t(l?'More options':'Message reactions'),popover:'manual'});
  setHTML(rxMenu,html`${data.mode==='line'?'':html`${choices.map(([e,label])=>html`<button type="button" data-emoji="${e}" aria-label="${t(label)}" aria-pressed="${data.own.includes(e)}">${e}</button>`)}
-  <button type="button" data-more aria-label="${t(more?'Fewer reactions':'More reactions')}">${more?'‹':'⋯'}</button>`}${l?html`<div class="rx-line"><time datetime="${l.at}">${fmtHM(l.at)}</time><button type="button" data-rx-delete>${t('Delete')}</button></div>`:''}`);
+  <button type="button" data-more aria-label="${t(more?'Fewer reactions':'More reactions')}">${more?'‹':'⋯'}</button>`}${l?html`<div class="rx-line"><time datetime="${l.at}">${fmtHM(l.at)}</time>${l.text&&!l.sticker?html`<button type="button" data-rx-copy>${t('Copy')}</button>`:''}<button type="button" data-rx-delete>${t('Delete')}</button></div>`:''}`);
  (b.closest('dialog')||document.body).append(rxMenu);rxMenu.showPopover?.();
  const p=b.parentElement.getBoundingClientRect();if(!l||data.mode!=='line')rxMenu.style.width=Math.min(l?224:p.width,224,innerWidth-12)+'px';
  const width=rxMenu.offsetWidth,height=rxMenu.offsetHeight,left=Math.max(6,Math.min(l&&!b.closest('.you')?p.left:p.right-width,innerWidth-width-6)),above=p.top-height-4;
@@ -65,6 +66,8 @@ document.addEventListener('click',async e=>{
  if(!choice||!b){const at=rxButton(e.target),same=at&&b&&at.dataset.rxEvent===b.dataset.rxEvent;if(e.pointerType!=='touch'||!same)rxClose();
   // A click or a tap on a line in Chat opens its box
   if(rxLine(at)&&!same&&!e.target.closest('button,a,summary')&&!String(getSelection()))rxShow(at);return}
+ if('rxCopy' in choice.dataset){const l=rxSaid(b);rxClose(e.detail===0);if(!l)return;
+  try{await navigator.clipboard.writeText(plainDraft(l.text));toast(t('Copied.'))}catch(err){errCaught(err);toast(t('Couldn’t copy automatically. Select the text to copy it.'),true)}return}
  if('rxDelete' in choice.dataset){rxClose();if(e.detail===0)mcEl('#mc-input').focus();mcRemove(rxLine(b));return}
  if(choice.hasAttribute('data-more')){rxShow(b,true,rxMenu.querySelectorAll('[data-emoji]').length<10);return}
  if(!e.isTrusted)return;

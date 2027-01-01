@@ -129,6 +129,13 @@ def _told(rows):
 
 # ------------------------------------------------------------------ the model's own provider
 
+def _light(way):
+    """The run's own model, thinking little for this: what it needs is on the pages. Against medium the same pages and facts came 3 seconds sooner
+    (5 made-up searches, 2027-01-01)."""
+    told = way.told()
+    return {**told, 'effort': 'low'} if way.api in ('responses', 'chatgpt') and told.get('effort') in ('medium', 'high', 'xhigh', 'max') else told
+
+
 def _model(run, query):
     way = run.way
     if way is None or not way.searches():
@@ -137,7 +144,7 @@ def _model(run, query):
     engine = claude_program.of(run.config) if way.api == claude_program.API else host.of(run.config)
     try:
         stop = {'wanted': lambda: not run.stopped} if way.api == claude_program.API else {}  # its start takes a second, in which a Stop can come
-        engine.start(rid, {'route': way.told(), 'instructions': 'You search the web and report what pages say.', 'message': PROMPT.format(query=query), 'tools': [], 'items': [],
+        engine.start(rid, {'route': _light(way), 'instructions': 'You search the web and report what pages say.', 'message': PROMPT.format(query=query), 'tools': [], 'items': [],
                            'search': True, 'cache_key': '', 'max_output': 6000, 'seconds': float(SECONDS), 'rounds': 1, 'tries': 1, 'last': '', 'fold': '', 'stream': False}, lines.put, **stop)
     except (OSError, RuntimeError):
         raise _failed('it could not be started') from None

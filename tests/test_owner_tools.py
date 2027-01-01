@@ -63,7 +63,8 @@ class Registry(unittest.TestCase):
         for t in tools[1:]:
             if t['name'] == 'create_todo':
                 continue  # its area as told for these surfaces (class Area)
-            self.assertEqual((t['description'], t['inputSchema']), (mcp[t['name']]['description'], mcp[t['name']]['inputSchema']))
+            schema = mcp[t['name']]['inputSchema']  # a search of theirs also takes Teams and iMessage
+            self.assertEqual((t['description'], t['inputSchema']), (mcp[t['name']]['description'], ai_access.own_search(schema) if t['name'] == 'search_messages' else schema))
         names = {t['name'] for t in tools}
         text = owner_tools.prompt({}, 'slack', 'What is on my list?', names, tools)
         guide = json.loads(owner_tools.GUIDE.read_text(encoding='utf-8'))['instructions']
