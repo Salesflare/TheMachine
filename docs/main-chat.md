@@ -65,7 +65,7 @@ A message from Slack keeps its workspace (`team` in its data), so that workspace
 
 ## Stickers
 
-`machine/stickers.py` has the robot's eleven stickers and which emoji gets which back. A message that is only such an emoji, in Chat or in Telegram, and a sticker from the owner in Telegram, gets one
+`machine/stickers.py` has the robot's sixteen stickers and which emoji gets which back. A message that is only such an emoji, in Chat or in Telegram, and a sticker from the owner in Telegram, gets one
 back without words and without a model turn (`machine/app/sticker_back.py`). Not while something waits for the owner: a question in the last answer, a to-do the chat is about that asks
 something or has a draft ready, **Ask for changes**, and for a thumbs up in Telegram also a new to-do or request there. Not with the voice on, in a to-do's chat or in Slack either. Then, and for an
 emoji without a match, it goes to the model. An emoji they typed is their answer there, under the rules of any typed word; a sticker gets only the tools that look something up (`owner_turn.answer`, `nod`) and is never a yes. When Telegram doesn't take the sticker, the answer comes in words.
@@ -73,7 +73,13 @@ emoji without a match, it goes to the model. An emoji they typed is their answer
 With `chat_sticker_pick` on, the + of Chat's message box has **Stickers** too (`dashboard/main-chat-stickers.js`): one tap sends one (`main_chat_say` with its name), never in a to-do's chat or during a talk. Without a
 connection it waits on the page and goes once there is one. It has the rules of a sticker from Telegram: one back, or to the model with only the tools that look something up. Sent together with words, it isn't in the message the model gets.
 
-Which comes back is a fixed table (`BACK`): a heart for a sad one, an idea for a thinking one, a thumbs up for an idea or a working one, else the same.
+Asked for one in words ("send me a sticker", "another one", "a party one"), the turn that writes the answer also says `sticker`: its name, by what they mean, in any language (`sticker_back.KEY`). In Chat and in
+Telegram it goes before the words, as a line of its own, or alone when the model has nothing to add. Not with the voice on. Slack gets none from us: the answer says so. When Telegram doesn't take it, the words go and say that the sticker didn't. Nobody gets one beside an answer without asking.
+
+Which comes back for an emoji or a sticker is picked at random from the two to four that fit it (`BACK`): never the same picture, nor the one he sent last in this chat (`lately`). Asked for just a sticker, the model says
+`any` and the same rule picks. He looks at it for 1.5 to 2.5 seconds first (`LOOKS`): typing in Telegram, thinking in Chat. Another sticker in that time joins it, for one answer; words end it, so they never wait. A restart in
+that time loses nothing: it goes after the start, once. After three in a row within half an hour a short line comes instead, then a reaction (`chat_reactions`; off: a line), until they write words. A sad one never gets the line. **Done**, with its check
+mark, could read as "it is done": he sends it only for an emoji like ✅ that they type, never for a picked sticker, when asked for one, after a question or with something that waits for a yes.
 
 A line keeps the sticker's name (`sticker` in its data) and its emoji as text, never a picture. The owner's own sticker from another pack shows as its emoji, large. A bot of the
 owner's own gets each picture once per start of the app and then its `file_id`, which only that bot can use; the bot that is everybody's has them in our cloud and gets the name.
@@ -95,7 +101,7 @@ With `chat_reactions` on (off by default; `machine/app/chat_reactions.py`), the 
 - A click or a tap on a line opens one box: the emojis, where it can be reacted to, with the one picked in a filled circle and **Remove reaction** under them, and below a line what is about the message: Copy, Delete and its time. A tap on the badge opens it too. Without `chat_reactions` it has only the part about the message. Copy takes the words without their markup; a sticker or a line with only files doesn't have it. The message viewer has the same circle and Remove reaction, except for email, where a reaction can't be taken back. Delete this chat is at the top of the thread.
 - A reaction added in the app doesn't show in Telegram or Slack: a bot can't react in someone's name.
 
-`evals/main-chat/reactions.py` checks when it reacts, on twenty made-up messages.
+`evals/main-chat/reactions.py` checks when it reacts, on twenty made-up messages; with `--stickers` when it sends a sticker, on twelve.
 
 ## Answers they can change
 

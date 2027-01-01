@@ -13,7 +13,7 @@ const scopeUrl = () => new URL(self.registration.scope);
 // letters, the robot at work or in a talk and his stickers (LETTERS) are kept once a page shows them (asset() below): most owners never need them.
 const BRAND = ['avatar.png', 'avatar-blink.png', 'favicon-32.png', 'favicon-512.png', 'sleepy.webp', 'sad.webp', 'thinking.webp', 'wave.webp',
   'wave-blink.webp', 'wave-look.webp', 'wave-hand.webp', 'laugh.webp', 'work-read.webp', 'work-type.webp', 'work-think.webp', 'work-read-s.webp', 'work-type-s.webp', 'work-think-s.webp', 'mood-needs.webp', 'mood-sorry.webp', 'party.webp', 'party-512.webp', 'app-icon-192.png', 'app-icon-maskable-192.png', 'app-icon-maskable-512.png', 'app-icon-badge-96.png', 'serif.woff2', 'sans.woff2', 'sans-cyrillic.woff2', 'sans-cyrillic-ext.woff2', 'idea.webp', 'mood-listen.webp', 'mood-speak.webp', 'mood-ways.webp', 'mood-s.webp', 'mood-did.webp',
-  'sticker-idea.webp', 'sticker-love.webp', 'sticker-thumbs-up.webp', 'sticker-unicorn.webp', 'sticker-working.webp'];
+  'sticker-idea.webp', 'sticker-love.webp', 'sticker-thumbs-up.webp', 'sticker-unicorn.webp', 'sticker-working.webp', 'sticker-fixing.webp', 'sticker-done.webp', 'sticker-question.webp', 'sticker-good-night.webp', 'sticker-oh-no.webp'];
 const LETTERS = /^(sans-cyrillic|work-|mood-|sticker-|idea)/;
 const brandOk = r => r.status === 200 && r.type === 'basic' && /^(image|font)\//.test(r.headers.get('Content-Type') || '');
 async function warm() {
