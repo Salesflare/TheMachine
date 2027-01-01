@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: 473390dd6407e16a
+translated: 4cde9009485b2e34
 ---
 ## Was gelesen wird
 
@@ -63,7 +63,7 @@ Möchtest du lieber keine Verbindung herstellen? Verwende deinen eigenen Google-
 
 In der App von The Machine, auf deinem Handy oder Computer und in einem Browser auf dem Computer der Machine geht es von selbst weiter, sobald du den Zugriff erlaubt hast.
 
-Drücke in einem anderen Browser auf **In der App von The Machine öffnen**: Die Einrichtung wird dort fortgesetzt und die Seite, die du verlassen hast, aktualisiert sich automatisch. Keine App auf diesem Gerät? Drücke auf **App herunterladen** oder auf **Stattdessen eine Adresse einfügen**: Erlaube den Zugriff, kopiere dann die Adresse der Seite, die sich nicht öffnet, und füge sie im Dashboard ein.
+Öffne die Seite in einem anderen Browser und drücke auf **In der App von The Machine öffnen**. Die Einrichtung wird dort fortgesetzt und die Seite, die du verlassen hast, folgt automatisch. Ohne die App kannst du direkt dort weitermachen: Erlaube den Zugriff, kopiere dann die Adresse der Seite, die sich nicht öffnet, und füge sie im Dashboard ein. Wenn sich die App nicht öffnet, zeigt die Seite diese Schritte automatisch an.
 
 Googles Seite geschlossen oder erst spät zurückgekommen? Die Einrichtung ist noch geöffnet: Drücke auf **Google noch einmal öffnen**.
 

@@ -98,6 +98,31 @@ class Look(Base):
             self.ask(never, area='both')
         self.assertEqual(self.loop.asked, [])
 
+    def test_its_money_is_held_while_it_runs_and_stays_spent_when_nobody_settles_it(self):
+        room = (60_000 * 2 + 4_000 * 12) / 1e6
+
+        def left():
+            with self.app.store.connect() as db:
+                return findings.left(db, self.app.config)
+        with mock.patch.object(findings, '_purse', lambda config: room * 1.5):
+            during = []
+
+            def plays(job):
+                during.append(left())
+                with self.app.store.connect() as db:
+                    during.append(findings.reserve(db, self.app.config, *finding_run.ROOM, 'openai/gpt-6-luna'))  # no room for a second one meanwhile
+                finding_run.ended(job, 'error', 'provider_error', [0, 0], '')
+            self.ask(plays)
+            self.assertAlmostEqual(during[0], room * 0.5)
+            self.assertIsNone(during[1])
+            self.assertAlmostEqual(left(), room * 1.5)
+            with mock.patch.object(Loop, 'start', lambda self, request: {'status': 'refused'}):
+                self.assertEqual(self.ask(plays)['reason'], 'model')  # never began: given back
+            self.assertAlmostEqual(left(), room * 1.5)
+            with mock.patch.object(finding_run, 'take', lambda job: (None, None)):
+                self.ask(lambda job: finding_run.of(job)['over'].set())
+            self.assertAlmostEqual(left(), room * 0.5)
+
 
 class Reads(Base):
     def setUp(self):
@@ -132,7 +157,7 @@ class Reads(Base):
 class Border(unittest.TestCase):
     def test_it_has_the_tools_to_look_and_no_other(self):
         rule = policy.RULES['finding']
-        self.assertEqual(rule.tools, {'assistant_signals', 'web_search', 'web_fetch', 'finding_result'})
+        self.assertEqual(rule.tools, {'assistant_signals', 'finding_result'})
         self.assertEqual(set(kinds.of('finding').tools), rule.tools)
         self.assertEqual(rule.addresses, 'refuse')
         self.assertTrue(policy.only_reads('finding'))

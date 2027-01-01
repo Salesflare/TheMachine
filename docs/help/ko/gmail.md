@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: 473390dd6407e16a
+translated: 4cde9009485b2e34
 ---
 ## 읽는 항목
 
@@ -63,7 +63,7 @@ Google로 가입하면서 해당 화면에서 Gmail과 캘린더 사용을 허�
 
 휴대폰이나 컴퓨터의 The Machine 앱에서, 또는 Machine 자체 컴퓨터의 브라우저에서 설정하면 액세스를 허용한 뒤 자동으로 계속 진행돼요.
 
-다른 브라우저에서 **The Machine 앱에서 열기**를 누르면 설정이 그쪽에서 계속 진행되고, 나갔던 페이지도 자동으로 이어져요. 이 기기에 앱이 없나요? **앱 다운로드**를 누르거나 **대신 주소 붙여 넣기**를 선택하세요. 액세스를 허용한 다음 열리지 않는 페이지의 주소를 복사해 대시보드에 붙여 넣어요.
+다른 브라우저에서 **The Machine 앱에서 열기**를 누르면 설정이 앱에서 계속되고, 보고 있던 페이지도 자동으로 열려요. 앱이 없으면 현재 페이지에서 진행하면 돼요. 액세스를 허용한 다음 열리지 않는 페이지의 주소를 복사해 대시보드에 붙여 넣어요. 앱이 열리지 않으면 페이지에 이 단계가 표시돼요.
 
 Google 페이지를 닫았거나 늦게 돌아왔나요? 설정은 아직 열려 있어요. **Google 다시 열기**를 누르세요.
 

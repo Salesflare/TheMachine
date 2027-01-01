@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: bb5e35784aa3b44d
+translated: 077f55a8fc4e364a
 ---
 L’application compagnon Wear OS est fournie avec [The Machine pour Android](mobile-app.md) sur Google Play (Wear OS 4 et versions ultérieures). Elle utilise la session ouverte sur votre téléphone Android associé. Aucun jumelage ni aucune connexion distincte ne sont nécessaires sur la montre.
 
@@ -41,6 +41,8 @@ La montre reconnaît ces demandes dans sa propre langue. Appuyez sur une tâche 
 
 Appuyez sur **Parler** sur l’écran principal ou sur la tuile **Parler**, ou posez une autre question à l’assistante après un appui prolongé, pour lancer la même conversation vocale que dans [Chat](main-chat.md#talk-with-it).
 
+Les derniers messages du chat s’affichent au-dessus, en plus discret, y compris ce que vous avez écrit dans l’application, Slack ou Telegram. Tournez la couronne pour les lire. Ils sont lus au démarrage de Parler. Les messages reçus ailleurs pendant une conversation vocale s’affichent la fois suivante. À la fin de la conversation vocale, les messages restent affichés jusqu’à ce que vous la fermiez. Une conversation vocale à propos d’une tâche démarre sans ces messages.
+
 Elle parcourt **Pour vous** tâche par tâche, lit et modifie les brouillons, met des tâches en attente, les marque comme faites, ajoute des tâches, recherche des personnes, des projets, des réunions et des promesses, se souvient des conversations précédentes et comprend les demandes « Fais-le » et « Signale un bug ». Voir [Parler en direct](talk-live.md#on-your-watch).
 
 Quand une autre application ouvre The Machine, la conversation attend que vous appuyiez sur **Parler**.
@@ -48,6 +50,8 @@ Quand une autre application ouvre The Machine, la conversation attend que vous a
 Ouvrez une tâche sur la montre et appuyez sur **Parler** pour parler uniquement de cette tâche (jusqu’à 10 minutes ; une conversation vocale sur tout dure jusqu’à 30 minutes, avec un compte à rebours à la dernière minute).
 
 Le son passe par le micro et le haut-parleur de la montre, ou par des écouteurs Bluetooth connectés, le cas échéant, et est transmis par votre téléphone Android associé. Parlez pour interrompre. Le micro de la montre est activé uniquement lorsque **En direct** est affiché et que le son n’est pas coupé. L’audio n’est jamais stocké. Une activité en cours permet de poursuivre la conversation même lorsque l’écran est éteint. Dites au revoir pour y mettre fin.
+
+Le robot indique à qui est le tour : il vous écoute pendant que vous parlez, parle quand The Machine répond et lit pendant qu’elle cherche quelque chose.
 
 Si la connexion avec votre téléphone est brièvement interrompue ou si le service vocal met fin à l’appel, la montre affiche **Reconnexion…** et reprend la même conversation vocale. Si un brouillon attendait votre accord à la fin de l’appel, il s’ouvre sur la montre avec son bouton **Envoyer**. Si Parler est déjà ouvert sur votre ordinateur, la montre propose **L’arrêter et commencer ici**.
 

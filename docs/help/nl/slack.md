@@ -5,7 +5,7 @@ summary: Lees de Slack-gesprekken waaraan je deelneemt en verstuur vanuit Postva
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 2eda75c2f0714568
+translated: edcc831b29d29c8a
 ---
 ## Wat The Machine leest
 
@@ -42,6 +42,8 @@ De eigen emoji’s van je workspace, zoals `:party-blob:`, worden als afbeelding
 Als The Machine beschikbaar is voor je team, noem hem dan in Slack of stuur hem een bericht. Je eigen Machine antwoordt. Onder **Koppelingen** > **Chat** > **The Machine in Slack** zie je in welke workspaces The Machine beschikbaar is. De eigenaar of beheerder van een Werk-Fleet kan daar op **Toevoegen aan Slack** drukken en daarna op **Toestaan** op de Slack-pagina. Als je de melding krijgt dat The Machine nog geen bestanden kan lezen, druk je op **Bestanden toestaan**. De functie wordt getest en is beschikbaar voor sommige teams.
 
 Vraag The Machine wat je ook aan Claude of ChatGPT zou vragen als The Machine is gekoppeld: wat er op je to-do-lijst staat, wat er vandaag gepland staat, wat iemand heeft geschreven, of om een to-do te snoozen, een andere naam te geven of af te ronden. The Machine gebruikt op je Machine dezelfde tools als zij. Werk waarbij iets wordt geschreven of verstuurd, wordt een to-do. Er wordt niets verstuurd zonder jouw toestemming. Op een begroeting, bedankje of **help** antwoordt The Machine meteen.
+
+In je privéberichten met hem kan hij reageren op wat je schrijft in plaats van te antwoorden, bijvoorbeeld met een hartje als je hem bedankt. Deze functie wordt getest en is beschikbaar voor sommige mensen. Als je team dit toestaat, ziet hij ook je reacties op zijn berichten aan jou, dus een 👍 kan je antwoord zijn. Andere reacties negeert hij. Zie [Reageren met een emoji](main-chat.md#react-with-an-emoji).
 
 Voorbeelden en uitleg over hoe The Machine in een kanaal antwoordt: [Stel The Machine vragen in Slack en Telegram](ask-in-chat.md).
 

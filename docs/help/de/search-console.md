@@ -5,7 +5,7 @@ summary: So schneiden deine Websites in der Google-Suche ab, mit Google Search C
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: 74fa8cfe6952f7c2
+translated: bb720ee1c56fd8ce
 ---
 ## Was sie liest
 
@@ -23,22 +23,27 @@ In Search Console kann sie nichts tun. Sie liest nur und ändert niemals deine W
 
 Die Berechtigung, Search-Console-Daten über das Google-Konto anzusehen, das du auswählst. Dafür meldest du dich separat an. Was dieses Konto hier bereits nutzt, etwa E-Mail und Kalender, bleibt unverändert.
 
-Auf deinem eigenen Computer verwendet sie deine eigene Google-App, wenn Gmail oder Google Calendar damit verbunden ist. Andernfalls läuft die Anmeldung auch auf von uns gehosteten Machines über **Mit Google anmelden**.
+Das ist **Mit Google anmelden**. So funktioniert es auf von uns gehosteten Machines und auf deinem eigenen Computer, sobald er [mit deinem Konto gekoppelt ist](friends.md#a-machine-on-your-own-computer). Du kommst automatisch zurück. Ein Computer, der nicht gekoppelt ist, verwendet deine eigene Google-App.
 
 ## Verbinden
 
-1. Im Dashboard: **Verbindungen**, **Statistiken**, Google Search Console. Auf deinem eigenen Computer erledigt `assistant connect search_console` dasselbe.
-2. Lass **Arbeit** ausgewählt oder wähle **Privat**, und klicke auf **Verbinden**.
-3. Wähle das Google-Konto aus, mit dem du Search Console öffnest, klicke auf **Google öffnen** und erlaube dort den Zugriff. Bei **Mit Google anmelden** wählst du das Konto auf der Google-Seite aus.
-4. Wähle die Websites aus, denen du folgen möchtest, beliebig viele, und klicke auf **Folgen**. Websites mit Klicks in den letzten 28 Tagen sind bereits ausgewählt. Gibt es nur eine Website, wird ihr sofort gefolgt.
+1. Öffne im Dashboard **Verbindungen** > **Statistiken** > Google Search Console.
+2. Klicke auf **Mit Google anmelden**, wähle das Google-Konto aus, mit dem du Search Console öffnest, und erlaube den Zugriff.
+3. Wähle die Websites aus, denen du folgen möchtest. Du kannst beliebig viele auswählen. Websites mit Klicks in den letzten 28 Tagen sind bereits ausgewählt. Eine einzelne Website wird sofort abonniert.
 
 Eine **Domain-Property** umfasst eine ganze Domain mit allen zugehörigen Adressen. Ein **URL-Präfix** umfasst nur Adressen, die mit genau dieser Adresse beginnen. Eine Adresse innerhalb einer Domain in deiner Liste steht darunter und ist nicht ausgewählt: Die Zahlen der Domain enthalten ihre Besuche bereits. Wähle sie ebenfalls aus, wenn du sie auch einzeln sehen möchtest. Für jede Adresse werden eigene Zahlen erfasst. Addiere sie also nicht.
 
-Bei **Mit Google anmelden** kehrst du automatisch zurück und die Liste der Websites wird geöffnet. Hast du sie geschlossen? Unter **Verbindungen** findest du bei Search Console **Websites wählen**. Daten werden erst abgerufen, wenn du Websites ausgewählt hast.
+Die Liste der Websites öffnet sich automatisch, sobald du dich angemeldet hast. Schon geschlossen? Öffne Search Console unter **Verbindungen** und wähle **Websites wählen**. Bis du Websites ausgewählt hast, werden keine Daten abgerufen.
 
-Mit deiner eigenen Google-App erledigst du das in der App von The Machine, auf deinem Handy oder Computer: Sobald du den Zugriff erlaubt hast, geht es automatisch weiter. Das gilt auch für einen Browser auf dem Computer der Machine.
+Hast du vorher deine eigene Google-App verbunden? Sie funktioniert weiterhin. Mit **Neu verbinden** wechselst du zu **Mit Google anmelden**. Deine Websites und Zahlen bleiben erhalten, wenn du dasselbe Google-Konto auswählst.
 
-Öffne in einem anderen Browser **In der App von The Machine öffnen**: Die Einrichtung läuft dort weiter und die Seite, die du verlassen hast, wird automatisch geöffnet. Keine App auf diesem Gerät? Klicke auf **App herunterladen** oder **Stattdessen eine Adresse einfügen**: Erlaube den Zugriff, kopiere dann die Adresse der Seite, die sich nicht öffnet, und füge sie im Dashboard ein.
+## Mit deiner eigenen Google-App
+
+Nur auf einem Computer, der nicht mit einem Konto gekoppelt ist. `assistant connect search_console` funktioniert ebenfalls. Lass **Arbeit** ausgewählt oder wähle **Privat**. Klicke auf **Verbinden**, wähle das Google-Konto aus, klicke auf **Google öffnen** und erlaube dort den Zugriff.
+
+Erledige das in der App von The Machine auf deinem Handy oder Computer. Sobald du den Zugriff erlaubt hast, wird die Einrichtung automatisch fortgesetzt. Das gilt auch für einen Browser auf dem eigenen Computer der Machine.
+
+Klicke in einem anderen Browser auf **In der App von The Machine öffnen**. Die Einrichtung wird dort fortgesetzt und die Seite, die du verlassen hast, öffnet sich automatisch. Ohne die App erledigst du das direkt dort: Erlaube den Zugriff, kopiere dann die Adresse der Seite, die sich nicht öffnet, und füge sie im Dashboard ein. Wenn sich die App nicht öffnet, zeigt die Seite diese Schritte automatisch an.
 
 Hast du die Google-Seite geschlossen oder bist du erst später zurückgekommen? Die Einrichtung ist noch offen: Klicke auf **Google noch einmal öffnen**.
 

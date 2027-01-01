@@ -5,7 +5,7 @@ summary: Doe het zet het werk klaar. Er wordt niets verstuurd, betaald of gewijz
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: 5f2025094684ae8a
+translated: f0e9ce0406ead846
 ---
 ## Wat Doe het doet
 
@@ -75,7 +75,7 @@ Afhankelijk van de bron kan je Machine een e-mail, een Slack-directbericht of ee
 - Vastgelopen omdat de uitvoering zelf is mislukt? Nadat je Machine is bijgewerkt, probeert hij die to-do automatisch nog een keer.
 - Hij probeert een mislukte uitvoering maximaal twee keer automatisch opnieuw. Daarna wacht hij op iets nieuws, zoals een nieuw bericht, jouw bericht in de chat of **Opnieuw proberen**.
 - Als de AI-dienst overbelast is of tijdelijk niet reageert, laat de to-do dat weten en gaat hij verder met een werkende reserveoptie die je hebt ingesteld. Als je die niet hebt ingesteld, probeert hij het binnen enkele seconden opnieuw en daarna met steeds langere tussenpozen, tot zes uur lang, zonder de gewone nieuwe pogingen te gebruiken. Kan hij daarna nog steeds niet verder, gebruik dan **Opnieuw proberen**.
-- Tijdens de voorbereiding staat er in een gewone regel wat je Machine doet, zoals "De e-mail lezen", "De pdf lezen", "Nadenken" of "Het concept schrijven". De robot ernaast doet hetzelfde: hij leest, typt of denkt. Als je apparaat minder beweging vraagt, blijft hij stilstaan. De gedetailleerde stappen staan in de chat van de to-do.
+- Tijdens het voorbereiden staat bij de to-do in een korte regel wat je Machine doet, zoals "E-mail lezen", "PDF lezen", "Nadenken" of "Concept schrijven". De robot ernaast doet hetzelfde: hij leest, typt of denkt. Als hij iets van je nodig heeft, staat hij naast de vraag met een uitroepteken. Als het niet lukt, kijkt hij verontschuldigend naast de reden. Hij blijft stilstaan als je apparaat is ingesteld op minder beweging. De gedetailleerde stappen staan in de chat van de to-do.
 - Terwijl hij een bericht schrijft, zie je het concept groeien, bij de to-do en in de chat. De knoppen om het te versturen verschijnen zodra hij het heeft gecontroleerd en opgeslagen. De uiteindelijke tekst kan een beetje afwijken van wat je zag.
 - Een to-do met de status **Aan het voorbereiden…** begint binnen enkele seconden. Als hij moet wachten, staat erbij waarom en ongeveer wanneer hij begint, bijvoorbeeld "Begint na de huidige".
 - Je Machine houdt de bovenste to-do's die in aanmerking komen klaar onder **Voor jou**, zolang het gebruik dat toelaat. Als je het dashboard opent, maakt hij in volgorde van de lijst meer concepten. Concepten wachten zolang je **Doe het** gebruikt of iets vraagt in de chat van een to-do. Er gaat niets uit voordat je akkoord geeft.

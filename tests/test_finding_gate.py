@@ -13,6 +13,7 @@ from machine.store import findings
 
 YES = {'open': True, 'value': 3, 'sure': True, 'title': 'Send Sam the contract', 'why': 'Sam asked for the contract on April 10. Nothing was sent since.',
        'step': 'A late reply with the contract.', 'line': 'Sam still waits for the contract.'}
+RIGHT = {'open': True, 'value': 3, 'sure': True, 'right': True}  # the second judge, of the words that would be shown
 
 
 class Gate(history.Base):
@@ -21,11 +22,11 @@ class Gate(history.Base):
         self.app = object.__new__(machine_main.App)
         self.app.store = self.store
         self.app.config = {'accounts': [handled.GMAIL, handled.SLACK]}
-        self.asked, self.says = [], [YES, YES]
+        self.asked, self.says = [], [YES, RIGHT]
         self.app.finding_model = self.model
         self.app.background_pause = lambda **more: self.pause
         self.pause = None
-        for patched in (mock.patch.object(findings, 'left', lambda db, config: self.left), mock.patch.object(findings, 'spend', lambda *a: 0.0)):
+        for patched in (mock.patch.object(findings, 'reserve', lambda *a: 0.0 if self.left else None), mock.patch.object(findings, 'spend', lambda *a, **k: 0.0)):
             patched.start()
             self.addCleanup(patched.stop)
         self.left = float('inf')
@@ -47,17 +48,44 @@ class Gate(history.Base):
             row = db.execute('SELECT state,reason,text,looks FROM findings WHERE id=?', (fid,)).fetchone()
         return row and (row['state'], row['reason'], bool(row['text']), row['looks'])
 
-    def test_two_judges_who_agree_make_it_ready_with_the_words_of_the_first(self):
+    def test_the_second_judge_decides_on_the_very_words_that_are_shown(self):
         fid = self.finding()
-        self.says = [YES, {**YES, 'value': 2, 'title': 'Other words'}]
+        self.says = [YES, {**RIGHT, 'value': 2, 'title': 'Other words'}]
         out = finding_gate.passes(self.app, fid)
         self.assertEqual((out['ok'], out['value'], out['line']), (True, 2, YES['line']))
         self.assertEqual(self.state(fid), ('waiting', None, True, 1))
         todo = findings.show(self.app, fid, 'look_further:1')
         with self.store.connect() as db:
-            self.assertEqual(db.execute('SELECT title FROM suggestions WHERE id=?', (todo,)).fetchone()[0], YES['title'])
+            title, body = db.execute('SELECT title,body FROM suggestions WHERE id=?', (todo,)).fetchone()
+            self.assertEqual((title, body), (YES['title'], YES['why'] + '\n' + YES['step']))
             self.assertEqual(findings.line(db, todo), YES['line'])
-        self.assertEqual(self.asked[0], self.asked[1])  # the second is not told what the first said
+        self.assertNotIn('The to-do:', self.asked[0])
+        for word in (title, *body.split('\n'), YES['line']):
+            self.assertIn(f'<<<{word}>>>', self.asked[1])
+
+    def test_words_the_second_judge_finds_wrong_are_never_shown(self):
+        for said in ({**RIGHT, 'right': False}, YES):  # one that says nothing of the words didn't check them
+            self.older(f'wrong{len(said)}', '2026-04-10T09:00:00+00:00', f'hw{len(said)}')
+            self.asked, self.says = [], [YES, said]
+            fid = self.finding(self.event(f'wrong{len(said)}'))
+            self.assertEqual(finding_gate.passes(self.app, fid)['reason'], 'wrong_words')
+            self.assertEqual(self.state(fid), ('dropped', 'wrong_words', False, 1))
+
+    def test_words_code_finds_wrong_are_written_once_more_and_then_checked(self):
+        fid = self.finding()
+        self.says = [{**YES, 'why': 'Sam asked on April 11.'}, YES, RIGHT]
+        self.assertTrue(finding_gate.passes(self.app, fid)['ok'])
+        self.assertEqual((self.asked[0] == self.asked[1], f"<<<{YES['why']}>>>" in self.asked[2]), (True, True))
+
+    def test_words_their_maker_wrote_are_what_both_judges_decide_on(self):
+        fid, mine = self.finding(), {'title': 'Tell Sam about the contract', 'why': 'Sam asked for it.', 'step': '', 'line': ''}
+        self.says = [RIGHT, RIGHT]
+        self.assertTrue(finding_gate.passes(self.app, fid, words=mine)['ok'])
+        self.assertEqual(self.asked[0], self.asked[1])
+        self.assertIn('<<<Tell Sam about the contract>>>', self.asked[0])
+        with self.store.connect() as db:
+            kept = json.loads(db.execute('SELECT text FROM findings WHERE id=?', (fid,)).fetchone()[0])
+        self.assertEqual({k: kept[k] for k in mine}, mine)
 
     def test_what_code_refuses_asks_no_model(self):
         for reason, made in (('not_quoted', self.finding(quote='I will pay you tomorrow')),):
@@ -82,19 +110,13 @@ class Gate(history.Base):
         cases = [({'open': False, 'because': 'solved'}, 'solved'), ({**YES, 'sure': False}, 'unsure'), ({**YES, 'value': 1}, 'low_value'), ({**YES, 'value': True}, 'low_value'),
                  ({**YES, 'title': ''}, 'words'), ({**YES, 'why': 'Sam asked on April 11.'}, 'made_up_day'), ({**YES, 'line': 'x' * 141}, 'words'),
                  ({**YES, 'step': 'Send it by October 10.'}, 'date_over')]
-        words = 4  # from here on the verdict is a yes and its words are wrong: both would have to be
         for n, (said, reason) in enumerate(cases):
             with self.subTest(reason=reason, n=n):
                 self.older(f'case{n}', '2026-04-10T09:00:00+00:00', f'c{n}', body='Could you send the contract? We start on October 10.')
-                self.asked, self.says = [], [said, said if n >= words else YES]
+                self.asked, self.says = [], [said, said, said]
                 fid = self.finding(self.event(f'case{n}'))
                 self.assertEqual(finding_gate.passes(self.app, fid)['reason'], reason)
-                self.assertEqual((len(self.asked), self.state(fid)), (2 if n >= words else 1, ('dropped', reason, False, 1)))
-
-    def test_words_that_are_wrong_cost_nothing_when_the_other_ones_are_right(self):
-        fid = self.finding()
-        self.says = [{**YES, 'why': 'Sam asked on April 11.'}, YES]
-        self.assertTrue(finding_gate.passes(self.app, fid)['ok'])
+                self.assertEqual((len(self.asked), self.state(fid)), (2 if said['open'] and said['sure'] and said['value'] == 3 else 1, ('dropped', reason, False, 1)))
 
     def test_a_second_finding_of_the_same_people_is_read_beside_the_first(self):
         self.older('other', '2026-04-22T08:00:00+00:00', 'h50', title='The contract again')
@@ -108,16 +130,16 @@ class Gate(history.Base):
 
     def test_an_amount_before_a_month_is_no_day(self):
         found = {'text': {}, 'now': dt.datetime(2026, 5, 1, tzinfo=dt.timezone.utc), 'events': [], 'since': []}
-        self.assertIsNone(finding_gate._wording(json.dumps({**YES, 'why': 'They charged you.', 'step': 'Ask for the €39.00 November fee back.'}), found)[1])
-        self.assertIsNone(finding_gate._wording(json.dumps({**YES, 'why': 'They charged you.', 'step': 'Ask for a refund of the March gym fee.'}), found)[1])
-        self.assertEqual(finding_gate._wording(json.dumps({**YES, 'why': 'They charged you.', 'step': 'Send it in March.'}), found)[1], 'date_over')
-        self.assertEqual(finding_gate._wording(json.dumps({**YES, 'why': 'They charged you.', 'step': 'Ask for it on November 9.'}), found)[1], 'made_up_day')
+        self.assertIsNone(finding_gate._wording({**YES, 'why': 'They charged you.', 'step': 'Ask for the €39.00 November fee back.'}, found)[1])
+        self.assertIsNone(finding_gate._wording({**YES, 'why': 'They charged you.', 'step': 'Ask for a refund of the March gym fee.'}, found)[1])
+        self.assertEqual(finding_gate._wording({**YES, 'why': 'They charged you.', 'step': 'Send it in March.'}, found)[1], 'date_over')
+        self.assertEqual(finding_gate._wording({**YES, 'why': 'They charged you.', 'step': 'Ask for it on November 9.'}, found)[1], 'made_up_day')
 
     def test_it_is_ready_only_when_both_say_so(self):
         for n, (one, two, ready) in enumerate(((True, True, True), (True, False, False), (True, None, False))):
             self.older(f'r{n}', f'2026-04-10T09:0{n}:00+00:00', f'r{n}')
             fid = self.finding(self.event(f'r{n}'))
-            self.asked, self.says = [], [{**YES, 'ready': one}, {**YES, 'ready': two}]
+            self.asked, self.says = [], [{**YES, 'ready': one}, {**RIGHT, 'ready': two}]
             self.assertEqual(finding_gate.passes(self.app, fid)['reason'], None)
             with self.store.connect() as db:
                 self.assertIs(json.loads(db.execute('SELECT text FROM findings WHERE id=?', (fid,)).fetchone()[0])['ready'], ready)
@@ -165,7 +187,7 @@ class Gate(history.Base):
         self.assertIn('Also known, from the assistant itself: <<<The owner can no longer be there.>>>', self.asked[-1])
         with self.store.connect() as db:
             found, _ = finding_gate.gather(db, self.app.finding_since, fid)
-        said = json.dumps({**YES, 'why': 'It moved to April 15.'})
+        said = {**YES, 'why': 'It moved to April 15.'}
         self.assertEqual(finding_gate._wording(said, found)[1], 'made_up_day')
         found['text']['known'] = 'It is now on Apr 15, 19:00.'
         self.assertIsNone(finding_gate._wording(said, found)[1])
@@ -185,7 +207,7 @@ class Gate(history.Base):
             with self.subTest(said=said):
                 self.assertEqual(finding_gate.passes(self.app, fid)['reason'], 'model')
         self.assertEqual(self.state(fid), ('found', None, True, 0))
-        self.asked, self.says = [], [YES, YES]
+        self.asked, self.says = [], [YES, RIGHT]
         self.assertTrue(finding_gate.passes(self.app, fid)['ok'])
 
     def test_a_message_that_goes_or_comes_in_while_the_judge_reads_makes_the_answer_worthless(self):
@@ -193,7 +215,7 @@ class Gate(history.Base):
 
         def answered():
             self.older('meanwhile', '2026-10-19T08:30:00+00:00', 'h1', history=False, sent=True)
-            return YES
+            return RIGHT
         self.says = [YES, answered]
         self.assertEqual(finding_gate.passes(self.app, fid)['reason'], 'moved')
         self.assertEqual(self.state(fid), ('found', None, True, 0))
@@ -201,7 +223,7 @@ class Gate(history.Base):
         def deleted():
             with self.store.connect() as db:
                 db.execute('UPDATE events SET deleted=1 WHERE id=?', (self.past,))
-            return YES
+            return RIGHT
         self.asked, self.says = [], [YES, deleted]
         self.assertEqual(finding_gate.passes(self.app, fid)['reason'], 'moved')
         self.assertIsNone(self.state(fid))
