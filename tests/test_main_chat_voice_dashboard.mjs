@@ -109,7 +109,7 @@ try{for(const [width,live] of [[1440,true],[390,true],[390,false]]){reset();gpt=
  add({who:'owner',text:'Hello'});add({who:'machine',text:'Hi Pat.'});await page.goto(base+'#chat');await page.waitForSelector('#mc-log .chat-msg');await page.click('#main-chat [data-talk-main]');await page.waitForFunction(()=>talk?.state==='live');
  slow=700;await words('user','How is the offsite going for us?',1000,2000);await holds('asked');await words('assistant','Dana waits for your answer.',2500,3500);await holds('answered');
  await page.evaluate(id=>talkFocus(talk,id),ID);await page.evaluate(()=>mcPoll());await page.waitForSelector('#mc-log .chat-result');await holds('its card');
- await page.evaluate(()=>{talk.micAt=Date.now()});await words('assistant',' Friday it is then.',6000,7000);await holds('it answers what was said over it');
+ await page.evaluate(()=>{talk.micAt=talk.voiceAt+500});await words('assistant',' Friday it is then.',6000,7000);await holds('it answers what was said over it');
  await words('user','no wait, make it Friday please',4600,5600);let now=await holds('those words, written late');
  assert.deepEqual(now.slice(-5),['How is the offsite going for us?','Dana waits for your answer.','card','no wait, make it Friday please','Friday it is then.'],'as it was said');
  const saved=async(n,what)=>{for(let k=0,i=0;k<n;){assert.ok(i++<400,what+': never saved '+JSON.stringify(calls.filter(c=>c[0]==='talk_line').map(c=>c[1].text)));await page.evaluate(()=>mcPoll());await holds(what);k=await page.evaluate(()=>mc.d.lines.filter(l=>l.ident?.startsWith('talk-')).length)}};await page.evaluate(()=>gptFlush(talk));await saved(4,'saved one by one');
