@@ -35,7 +35,7 @@ class LearnOlderApp:
         if chats and todo == 'estimate':
             return {'estimate': learn_ai_chats.estimate(self.store, self.learn_older_model(background_model), self.reads_private())}
         if todo == 'start' and chats:
-            learn_ai_chats.start(self.store, args.get('most') or learn_ai_chats.MOST)
+            learn_ai_chats.start(self.store, args.get('most') or 1)
         elif todo == 'start':
             learn_older.start(self.store, args.get('messages'), self.reads_private())
         elif todo == 'stop':

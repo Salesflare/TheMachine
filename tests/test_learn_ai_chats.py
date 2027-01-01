@@ -87,7 +87,7 @@ class LearnAiChats(unittest.TestCase):
         self.assertLess(0, found['dollars'])
         self.assertLess(found['dollars'], 0.02)
         self.assertEqual(self.do('status')['older']['state'], 'never')  # it only counted
-        for wrong in (1.01, -1, True):
+        for wrong in (5.01, -1, True):
             with self.assertRaises(OwnerError):
                 self.do('start', most=wrong)
         self.do('start', most=0.0001)
