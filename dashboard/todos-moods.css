@@ -8,8 +8,7 @@
 .mood-on .card [data-mood=sorry]{--m:17}
 /* While a change to it is worked on, only that line has him */
 .mood-on .card:has(.redo-box) [data-mood]:not(.redo-box *){padding-left:0}.mood-on .card:has(.redo-box) [data-mood]:not(.redo-box *)::before{content:none}
-.mood-talk{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 4px;text-align:center}
-.mood-talk .steps{display:block;margin:0;min-height:1.45em;line-height:1.45;font-size:.95rem;max-width:100%}.mood-talk .steps li::before{content:none}
+.mood-talk{flex:none;display:flex;flex-direction:column;align-items:center;padding:10px 0 4px}
 .mood-robot{width:120px;height:114px}
 @media(max-height:640px){.mood-robot{width:80px;height:76px}}
 /*@eager*/

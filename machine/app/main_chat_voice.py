@@ -8,6 +8,7 @@ import datetime as dt
 import uuid
 
 import i18n
+import timeutil
 from machine import ai_access, talk_live, todo_states
 from machine.app import main_chat
 from machine.owner_error import OwnerError
@@ -59,6 +60,62 @@ def said_since(db, found, talk_id):
     found['turned'] = new[-1]['id']
     text = ' '.join(r['text'] for r in new)
     return {**line, 'ident': ident(talk_id, f"said-{new[-1]['id']}"), 'text': text}, text  # its own id: a line can grow after its answer, and what is asked then is something new
+
+
+def over(app, talk_id, found):
+    """Whether this call ended (End, the limit, moved elsewhere), or its page went away."""
+    return app.talk.open.get(talk_id) is not found or app.talk.gone(found)
+
+
+def begun(app, talk_id, found, row):
+    """Chat works on what they said: kept until the voice has said the answer, or the call is over (left)."""
+    found['turn'] = {'row': row, 'at': timeutil.now()}
+    app.__dict__.setdefault('_voice_turns', {})[talk_id] = found
+    return found['turn']
+
+
+def came(app, talk_id, turn, words, data=None):
+    """The answer, as it goes to the voice."""
+    with app.store.connect() as db:
+        since, = db.execute('SELECT coalesce(max(id),0) FROM talk_lines WHERE talk_id=?', (talk_id,)).fetchone()
+    turn.update(words=words, data=data, since=since, done=True)
+
+
+def left(app):
+    """A call that ended before the voice said the answer: it is written in Chat, once. Read when the page asks and before each turn, as main_chat.settle.
+    Gives what Chat still does for such a call, or None."""
+    doing, turns = None, app.__dict__.get('_voice_turns', {})
+    for talk_id, found in list(turns.items()):
+        if not over(app, talk_id, found):
+            continue
+        turn = found['turn']
+        if not turn.get('done'):
+            doing = {'title': '', **(found.get('step') or {}), 'at': turn['at']}
+            continue
+        with app.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if turn['words'] and lines.line(db, turn['row']['id']) and not _heard(db, talk_id, turn):
+                lines.add(db, 'answer-' + turn['row']['ident'], 'machine', turn['words'], data=turn['data'])
+        turns.pop(talk_id, None)
+    return doing
+
+
+def _heard(db, talk_id, turn):
+    """Whether the voice said most of this answer, or they went on to something else since."""
+    since = db.execute('SELECT role,text FROM talk_lines WHERE talk_id=? AND id>? ORDER BY id', (talk_id, turn['since'])).fetchall()
+    threes = lambda text: {flat[n:n + 3] for flat in [''.join(talk_live.answer_words(text))] for n in range(max(1, len(flat) - 2))}  # noqa: E731 - in every script
+    answer = threes(turn['words'])
+    return any(r['role'] != 'assistant' for r in since) or len(answer & threes(' '.join(r['text'] for r in since))) * 2 >= len(answer)
+
+
+def hand_on(app, talk_id):
+    """The call ends with a question the voice had passed on and Chat hadn't begun: it waits for its answer like one they typed."""
+    found = app.talk.open.get(str(talk_id or ''))
+    if found and found.get('chat'):
+        with app.store.connect() as db:
+            row, _ = said_since(db, found, talk_id)
+            if row:
+                lines.change(db, row['id'], state='waits')
 
 
 def settled(db, found, talk_id):

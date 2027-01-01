@@ -60,6 +60,9 @@ Machine has. On a self-hosted Machine without an own key it is [Codex's voice](t
 - The voice starts with the last few turns of the chat, quoted, never as instructions. "Undo that" as the first words takes back what the chat changed last, if that was in the last
   ten minutes (`main_chat_voice.undo_last`).
 - What is typed while the voice is on goes to the voice, so there is one answer. A file or a long text is answered in writing. While it waits for a spoken yes, a typed one doesn't count.
+- A call through Codex that ends (**End**, the limit, a lost connection, moved elsewhere) before its answer was said loses nothing: Chat finishes the turn, the small robot shows it as for
+  a typed message, and the answer is a written line, once, and not when the voice said most of it already (`main_chat_voice.left`). A question Chat hadn't begun waits like a typed one
+  (`talk_end` with `asked`). Nothing is asked, sent or undone for a call that is over. On GPT-Live the model that answers is part of the call and ends with it, so there it must be asked again.
 - The watch and Android's assistant gesture start the same voice, so they talk in the same chat.
 - Earlier conversations of the menu's Talk are its history: added once, before everything else (`main_chat_voice.earlier`). No message goes on from them, but `look_in_chat` finds
   them. A to-do that was talked about has one line saying so, which opens Chat at that place (`main_chat_view`, `until`).
@@ -88,5 +91,5 @@ where a to-do's own chat needs it for its short line.
 There is one, in a row that always ends the thread and keeps its height. With nothing to do he blinks and makes a small move every 15 to 30 seconds, as the
 mascot does elsewhere (`shell-touch.js`); in an empty chat the one that waves does. While a message or a to-do is under way he is at work (`robot_at_work`), with the to-do chat's own pictures
 and size, his step, and its time after five seconds. He holds still with reduced motion and in a hidden tab.
-While the voice is on he stands large above the bar instead, with Talk's moods (`robot_moods`), always as high, so nothing moves when someone starts or stops talking. With a phone's
-keyboard open he is small, in the bar.
+While the voice is on he stands large above the message box instead, with Talk's moods (`robot_moods`), always as high, so nothing moves when someone starts or stops talking. What he does stands on a small
+pill under him, and mute and **×** beside the box ([Talk live](talk-live.md#what-it-is-doing-on-the-screen)). With a phone's keyboard open he is small.

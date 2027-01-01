@@ -23,6 +23,13 @@ TOOLS = {
     'create_todo': ('Adding a to-do', 'type'), 'create_draft': ('Writing the draft', 'type'), 'ask_for_changes': ('Changing the draft', 'type'),
     **dict.fromkeys(('mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo', 'add_todo_context', 'answer_todo_question'), ('Changing the to-do', 'type'))}
 OTHER = ('Working on it', 'think')
+# Talk's own tools (machine/talk_live.py), which its page runs: the words of each go along when a conversation starts (talk)
+TALK = {
+    'look': ('Thinking…', 'think'), 'after': ('Going through the results', 'think'), 'other': OTHER,
+    'find_todos': TOOLS['list_todos'], 'list_todos': TOOLS['list_todos'], 'todo_details': TOOLS['get_todo'], 'open_todo': TOOLS['get_todo'],
+    'search': TOOLS['search_graph'], 'open_record': TOOLS['search_graph'], 'filter_messages': TOOLS['search_messages'], 'read_around': TOOLS['read_thread'],
+    'calendar': TOOLS['list_events'], 'promises': TOOLS['list_promises'], 'recall': ('Looking back at what you said before', 'read'), 'routines': TOOLS['list_routines'],
+    'machine_status': TOOLS['list_connections'], 'create_todo': TOOLS['create_todo'], 'todo_action': TOOLS['mark_done'], 'undo_last_action': TOOLS['mark_done']}
 # How many of what a round of tools came back with, by the list it is in
 FOUND = {'todos': '{} to-dos', 'events': '{} events', 'promises': '{} promises', 'messages': '{} messages', 'notes': '{} notes'}
 
@@ -60,6 +67,11 @@ def tool(name, args, said):
         return step(i18n.t('Looking up {}', asked))
     words, look = TOOLS.get(name, OTHER)
     step(i18n.t(words), look)
+
+
+def talk():
+    """For Talk's page (dashboard/todos-talk-step.js): {tool: [words, look]}, and the two lines with a name in them."""
+    return {**{name: [i18n.t(words), look] for name, (words, look) in TALK.items()}, 'named': i18n.t('Looking up {}'), 'named_in': i18n.t('Looking up {} in your messages')}
 
 
 def going_through(results):

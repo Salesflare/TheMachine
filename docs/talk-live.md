@@ -22,7 +22,7 @@ ready.
   to the Gateway's own `/plugins/openai/realtime/calls` (single-use, 60 s). OpenClaw's docs say this works "when the
   account has access". No cost note is shown.
 - **An OpenAI API key**: an ephemeral client secret from OpenAI; the offer goes to
-  `https://api.openai.com/v1/realtime/calls`. OpenAI bills the key per minute, so the bar shows one short line saying so.
+  `https://api.openai.com/v1/realtime/calls`. OpenAI bills the key per minute, so Talk says so in one short line as it starts.
 
 When both are set up, OpenClaw uses the key.
 
@@ -47,8 +47,8 @@ Here the dashboard sets its own tools, and a spoken yes counts only under [Sendi
 4. **Keep the transcript.** What each side says is posted as `talk_line` and kept in `talk_lines`. The voice's lines are
    posted once their response is done, so an interrupted fragment isn't kept. The to-do's chat shows them after a
    **Talked live** line. A line of the owner's that is noise isn't posted, and neither is the voice's reply to it.
-5. **End.** **End**, leaving the chat, or the limit ends it (`talk_end`, `talk.client.close`), with a warning a minute
-   before. **Mute** turns the microphone track off.
+5. **End.** **×** (End), leaving the chat, or the limit ends it (`talk_end`, `talk.client.close`), with a warning a minute
+   before. The microphone button (Mute) turns the track off.
 
 **Limits.** 10 minutes for a to-do's Talk live (`LIMIT_SECONDS`), 30 minutes for Talk (`MAIN_LIMIT_SECONDS`; OpenAI
 allows 60, and 30 keeps an API key's cost bounded). At most one conversation per to-do and two in all. A session's secret
@@ -65,6 +65,22 @@ fail (a crash, a phone without a connection), so an old one never blocks a new o
   oldest.
 
 OpenAI's server-side turn detection lets the owner interrupt: the voice stops and listens.
+
+## What it is doing, on the screen
+
+While an answer is awaited, the page shows the step in the words and poses typed Chat uses (`machine/turn_steps.py`), in the owner's language. It is never
+spoken and costs no model turn. `dashboard/todos-talk-step.js` draws it (`talkStep`, `talkStepPaint`): one glassy pill of a fixed size under the large robot,
+with the small one in it where he isn't (a to-do's own Talk, the floating row, `robot_moods` off). Its room is kept for as long as Talk is open, so nothing moves when a line comes, changes or goes.
+It is the one place for all Talk has to say (`talkSays`), the most pressing first: an error with what to do about it, a send with its countdown and **Undo**, connecting, **Say yes to send it.**, a step,
+the time left in the last minute, and for the first seconds what a key costs. Mute and **×** stand beside the message box, as high as it (`talkKeys`); muted shows as a crossed microphone.
+Screen readers get Connecting, Live and Muted as words.
+
+- **GPT-Live and Realtime**: the page runs the tools itself, so it knows the step. `talk_start` sends the words of each tool along (`steps`, `turn_steps.TALK`).
+- **Through Codex**: Chat answers on the Machine. While the page waits for `talk_turn`, and only then, it asks `talk_alive` once a second for the step (`talkLooks`).
+- It starts with "Thinking…" when the voice hands a question over. Each step stays at least 1.2 seconds; one that goes by faster is left out. A name is in it only when the owner said it.
+- It goes when the answer is there, when the owner talks over it (the next step shows again), at an error, and at End.
+- With reduced motion a step replaces the one before without sliding, and a long one is cut with an ellipsis.
+- The watch keeps its own fixed lines (`v.wear.step`).
 
 ## On GPT-Live
 

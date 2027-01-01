@@ -40,11 +40,11 @@ let talkLog=[];
 const talkViewOn=()=>$(state?.main_chat?'#main-chat':'#talk-view')?.hidden===false;
 if(location.hash==='#talk')history.replaceState(null,'',location.pathname+location.search);  // a reload: the conversation ended with the page
 function talkClose(v,err){clearInterval(v.tick);v.closed=true;if(!err)v.wear?.close?.(v);talkWake(v);talkMedia(v);v.bye?.();try{v.dc?.close()}catch{}try{v.pc?.close()}catch{}try{v.stream?.getTracks().forEach(x=>x.stop())}catch{}
- if(v.audio){v.audio.srcObject=null;v.audio.remove()}if(v.id&&!v.ended){v.ended=true;const end=()=>micPost('talk_end',{id:v.id}).catch(()=>{});if(v.gpt)v.posting.then(end);else end()}}
+ if(v.audio){v.audio.srcObject=null;v.audio.remove()}if(v.id&&!v.ended){v.ended=true;const asked=v.codex&&codexLeft(v),end=()=>micPost('talk_end',{id:v.id,asked}).then(()=>v.codex&&talkChatNew(v)).catch(()=>{});if(v.gpt)v.posting.then(end);else end()}}
 // the limit's toast is about that session only: cleared when another starts or ends
 let talkLimitToast='';
 function talkToastClear(){const t=$('#toast');if(talkLimitToast&&t?.textContent===talkLimitToast)t.classList.remove('show');talkLimitToast=''}
-function talkEnd(){const v=talk;if(!v)return;talk=null;if(v.setup)codexLeave(v);talkToastClear();talkClose(v);document.querySelectorAll('.chat-compose>.talk,.talk-foot>.talk').forEach(x=>x.remove());$('#talk-dock')?.remove();document.body.style.removeProperty('--talk-dock-h');talkSide();talkViewPaint()}
+function talkEnd(){const v=talk;if(!v)return;talk=null;if(v.setup)codexLeave(v);talkToastClear();talkClose(v);document.querySelectorAll('.chat-compose>.talk,.talk-foot>.talk').forEach(x=>x.remove());self.talkKeysOff?.();$('#talk-dock')?.remove();document.body.style.removeProperty('--talk-dock-h');talkSide();talkViewPaint()}
 function talkTurnDone(items){const v=talk;if(!v||talk.state!=='live')return;if(!items){if(chatOpen()?.id!==v.sid)return;items=chat?.items||[]}
  if(v.relay){const relay=v.relay,said=talkReplies(items).slice(relay.replies).map(i=>String(i.text||'').trim()).filter(Boolean).join(' ').slice(0,3000);v.relay=null;
   talkChatSaid(v,relay.sid,said,relay.request)}

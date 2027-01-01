@@ -208,7 +208,7 @@ try{
   await page.waitForSelector(viewBar+' .talk-undo-btn');
   assert.match(await page.locator(viewBar+' .talk-sending').textContent(),/^Sending 2 emails in\u00a0\d+\u00a0s$/,'a batch: how many');
   const box=await page.locator(viewBar+' .talk-undo-btn').boundingBox();assert.ok(box.x>=0&&box.x+box.width<=w&&box.y>=0&&box.y+box.height<=h,'Undo on screen');
-  assert.ok(box.height>=(phone?36:28),'a button to tap');
+  assert.ok(await page.evaluate(([x,y,h])=>[y-7,y+h+7].every(at=>document.elementFromPoint(x,at)?.closest('[data-talk-undo]')),[box.x+box.width/2,box.y,box.height])&&box.height>=28,'a button to tap, 44 px high');
   await page.waitForTimeout(300);await shot('a1-talk-undo');
   await tap(viewBar+' .talk-undo-btn');
   await until(()=>actions.filter(x=>x.action==='talk_undo').length===2);
