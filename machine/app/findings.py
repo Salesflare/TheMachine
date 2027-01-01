@@ -219,6 +219,11 @@ class FindingsApp:
                 state['left'] = [i for i in state['left'] if i != account['id']]
         state['left'] = [i for i in state['left'] if i in {a['id'] for a in accounts}]  # one that was disconnected meanwhile
         if not state['left']:
+            read = [a['id'] for a in accounts]
+            kept = steps_apart.finder(self.store, look_further.FLAG, '', side, state['begin'], state['end'], None, owner, now.date().isoformat(), read) if read else {'picked': []}
+            if kept is None:
+                return None
+            state['picked'] = [*state['picked'], *kept['picked']]
             most = max(1, (look_further.WEEK_MOST if days == look_further.WEEK else look_further.MOST[days]) // len(self.finding_sides()))
             state = self.look_further_next({**state, 'read': look_further.choose(state['picked'], most, len(accounts))})
         with self.store.connect() as db:
@@ -270,19 +275,20 @@ class FindingsApp:
             addresses = {str(a).lower() for a in self.store.review_own_addresses(db)}
             rows = {e['id']: (dict(e), json.loads(e['metadata'] or '{}')) for e in db.execute(
                 'SELECT id,account_id,kind,occurred_at,title,body,metadata,side FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
-                (json.dumps([i for _, ids in group for i in ids]),))}
-        talks = [found for _, ids in group if (found := [rows[i] for i in ids if i in rows])]
+                (json.dumps([i for _, ids, *_ in group for i in ids]),))}
+        whole = [(found, lead[0] if lead else None) for _, ids, *lead in group if (found := [rows[i] for i in ids if i in rows])]
+        talks, leads = [t for t, _ in whole], {n: lead for n, (_, lead) in enumerate(whole, 1) if lead}
         today, named, used = _moment().date(), [], (0, 0)
         if talks:
             owner = {'addresses': addresses, 'slack': set(owner_ids)}
-            groups = {n for n, t in enumerate(talks, 1) if look_further.said_to_many(*t[-1], owner)}
+            groups = {n for n, t in enumerate(talks, 1) if n not in leads and look_further.said_to_many(*t[-1], owner)}
             with self.store.connect() as db:  # a Slack member by name, never by id
                 named_talks = [[(e, json.loads(e['metadata'] or '{}')) for e in slack_named(db, [e for e, _ in t])] for t in talks]
-            text = look_further.ask(named_talks, today, lambda e: look_further.own(e, owner), groups)
+            text = look_further.ask(named_talks, today, lambda e: look_further.own(e, owner), groups, leads)
             if not finding_gate.affords(self.config, room, text, model):
                 return False
             said, used = finding_gate.turn(self, text, model, thinking, reading=True)
-            named = look_further.answers(said, talks, today, groups)
+            named = look_further.answers(said, talks, today, groups, leads)
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if talks:

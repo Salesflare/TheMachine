@@ -115,10 +115,12 @@ def _dismissed_since(db, row, since):
                       f"AND d.created_at>? AND {graph.PROJECT_CARDS} LIMIT 1", (since, row['name'], 'project:' + str(row['id']))).fetchone() is not None
 
 
-def candidates(db, current=None, limit=PER_TURN):
-    """The projects that stalled with nothing on them, strongest first: [{'pid', 'node', 'name', 'days', 'latest'}]."""
-    ensure(db)
-    project_success.ensure(db)
+def candidates(db, current=None, limit=PER_TURN, quiet=None):
+    """The projects that stalled with nothing on them, strongest first: [{'pid', 'node', 'name', 'days', 'latest'}].
+    quiet: (from, until), moments: those whose latest message is between them instead, for the look back (machine/routines/further_leads.py), which only reads."""
+    if not quiet:
+        ensure(db)
+        project_success.ensure(db)
     current = current or timeutil.clock()
     dismissed = (current - dt.timedelta(days=DISMISS_DAYS)).isoformat(timespec='seconds')
     repeated = (current - dt.timedelta(days=REPEAT_DAYS)).isoformat(timespec='seconds')
@@ -134,7 +136,7 @@ def candidates(db, current=None, limit=PER_TURN):
         if count < MIN_SIGNALS or not mine or not last:
             continue
         days = (current - graph.parse_time(last)).total_seconds() / 86400
-        if not QUIET_DAYS <= days <= ACTIVE_DAYS:
+        if not (quiet[0] <= last < quiet[1] if quiet else QUIET_DAYS <= days <= ACTIVE_DAYS):
             continue
         if db.execute('SELECT 1 FROM project_stall_items WHERE project_id=? AND created_at>?', (row['id'], repeated)).fetchone():
             continue

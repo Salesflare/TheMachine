@@ -26,9 +26,12 @@ from machine.store import findings
 from machine.store.newer_messages import NEWER_KINDS, activity_who
 from machine.mail_senders import addresses
 from machine.text import quoted_in
+from machine.todos.refunds import PHONE_KIND  # a bank app's word that the money came
 
 LOG = logging.getLogger('personal-assistant')
 REASONS = ('promised', 'asked', 'intended', 'changed')  # the only four there are
+LEADS = {('charged', 'changed'): 'a subscription the owner canceled took money after that', ('twice', 'changed'): 'the owner seems to pay for two subscriptions that do the same; '
+         'it is open only when the messages show that both run now and are for the same use'}  # said instead of the reason
 AFTER_DAYS = 45          # how long right after the matter is
 AFTER, LATELY = 8, 6     # messages since, of each of the two
 EVIDENCE, EVIDENCE_CHARS, SINCE_CHARS = 8, 1200, 360
@@ -65,7 +68,7 @@ def _same_number(db, area, events, quotes, now, owner_ids):
     if not asks:
         return []
     rows = db.execute(SAME_NUMBER, {'match': ' OR '.join(asks), 'after': max(e['occurred_at'] for e in events), 'now': now.isoformat(), 'area': area,
-                                    'kinds': json.dumps(NEWER_KINDS), 'most': NUMBERS}).fetchall()
+                                    'kinds': json.dumps([*NEWER_KINDS, PHONE_KIND]), 'most': NUMBERS}).fetchall()
     return [{'id': r['id'], 'at': r['occurred_at'], 'channel': r['kind'].split('.')[0], 'who': activity_who(r, json.loads(r['metadata'] or '{}'), owner_ids), 'where': 'elsewhere'}
             for r in rows if amounts & _amounts(_words(r)) or codes & {' '.join(re.findall(r'\w+', c)) for c in CODE.findall(_words(r))}]
 
@@ -129,6 +132,7 @@ def prompt(found, owner_ids=()):
     since = [told(x, SINCE_CHARS, x['who']) + ('' if x['where'] == 'same conversation' else '\n  (in another conversation)') for x in found['since']]
     because = {'promised': 'somebody said they would do something', 'asked': 'somebody asked something and was not answered',
                'intended': 'the owner wrote they want to do something', 'changed': 'something newer changes an older matter'}[found['text']['reason']]
+    because = LEADS.get((found['text'].get('lead'), found['text']['reason']), because)
     quotes = '\n'.join(f"- E{q['event_id']}: {prompt_data(q['quote'], 300)}" for q in found['quotes'])
     todos = '\n'.join(f"- [{t['status']}] {prompt_data(t['title'], 90)}" for t in found['todos']) or '- none'
     refused = f"\nThe owner said no to this matter on {found['refused'][:10]}. Only something newer than that, which was not known then, makes it worth showing again.\n" if found['refused'] else ''
@@ -141,6 +145,7 @@ Be strict. A to-do that is already solved, or that nobody cares about any more, 
 - Silence alone is no reason. Neither is politeness ("let's catch up some time"), a sales mail, a newsletter or a talk that ended well.
 - "value": 3 when clear money, a deadline, a right or an important relationship is at stake; 2 when the owner would be glad to be reminded; 1 for anything less.
 - "sure": true only when the messages themselves show that it is still open and what the next step is.
+  Money that was promised by a day or within a time that is well over: nothing since that says it came is enough for "sure". The to-do then says to look if it came in, with a message ready that asks where it is.
 Then the to-do, with only facts and days that are in the messages. Never a day you worked out: for "within 14 days" or "by Friday" say just that.
 - "title": the one best next step, verb first, at most {TITLE} characters.
 - "why": what was said, by whom and on which day, and what did not happen since, at most {WHY} characters. A price, a day or a condition they named and the owner never answered is in it ("they asked €120"), never as agreed.

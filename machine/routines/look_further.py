@@ -23,7 +23,7 @@ import re
 
 from machine.mail_senders import addresses, automated, bulk, owner_sent
 from machine.prompts.result_check import data as prompt_data
-from machine.routines import opportunities
+from machine.routines import further_leads, opportunities
 from machine.store import findings, thread_rows, todo_likely
 from machine.store.newer_messages import NEWER_KINDS, ROWS as CONVERSATION
 from machine.text import quoted_in
@@ -129,9 +129,12 @@ def _said(db, row, place, until, most=SHOWN * 2):
     return out[:most][::-1]
 
 
-def look(db, account, side, begin, end, before, owner, today):
+def look(db, account, side, begin, end, before, owner, today, accounts=None):
     """One step over a connection's stretch: {'picked': [[score, person, [message ids]]], 'before': where the next step goes on, None at its end, 'rows'}.
-    begin, end: the stretch. before: [time, id] of the last message read. owner: {'addresses', 'slack'} lists. today: YYYY-MM-DD."""
+    begin, end: the stretch. before: [time, id] of the last message read. owner: {'addresses', 'slack'} lists. today: YYYY-MM-DD.
+    accounts: the connections of that side, for what other parts of The Machine keep of the whole stretch (further_leads.look) instead."""
+    if accounts is not None:
+        return {'picked': further_leads.look(db, side, begin, end, accounts, owner, today), 'rows': 0, 'before': None}
     today = dt.date.fromisoformat(today)
     owner = {k: {str(x).lower() if k == 'addresses' else str(x) for x in v or ()} for k, v in owner.items()}
     at, last = before or [end, 0]
@@ -200,36 +203,36 @@ def _judge(db, row, meta, place, others, owner, today, many=False):
 
 
 def choose(picked, most, connections=1):
-    """The conversations of a stretch that are read: [[connection, message ids]]. picked: [[connection, score, person, ids]], of all of them. At most
+    """The conversations of a stretch that are read: [[connection, message ids, which lead it is or None]]. picked: [[connection, score, person, ids, lead]], of all of them. At most
     PER_PERSON of one person; and of one connection at most SHARE, unless the others don't fill their part."""
     out, people, per, rest, had = [], {}, {}, [], set()
     share = max(1, int(most * SHARE)) if connections > 1 else most
-    for connection, _, person, ids in sorted(picked, key=lambda p: (-p[1], -p[3][-1])):
+    for connection, _, person, ids, *lead in sorted(picked, key=lambda p: (-p[1], -p[3][-1])):
         if person in people and people[person] >= PER_PERSON or ids[-1] in had:
             continue
         people[person] = people.get(person, 0) + 1
         had.add(ids[-1])
         if per.get(connection, 0) >= share:
-            rest.append([connection, ids])
+            rest.append([connection, ids, *lead])
             continue
         per[connection] = per.get(connection, 0) + 1
-        out.append([connection, ids])
+        out.append([connection, ids, *lead])
     return (out + rest)[:most]
 
 
-def ask(conversations, today, mine, groups=()):
+def ask(conversations, today, mine, groups=(), leads=None):
     """The small model's turn over a few conversations ([[event rows with their metadata]]), numbered C1, C2, ... mine(event) -> the owner wrote it.
-    groups: the numbers of those that were said to a group."""
-    blocks = []
+    groups: the numbers of those that were said to a group. leads: {number: one of further_leads.TOLD}."""
+    blocks, leads = [], leads or {}
     for n, rows in enumerate(conversations, 1):
         lines = [f"E{e['id']} | {e['occurred_at'][:10]} | from {'the owner' if mine(e) else prompt_data(str(m.get('from') or m.get('sender_display') or m.get('sender_name') or 'them'), 80)}\n"
                  f"  {prompt_data((e['title'] or '') if e['kind'] == MAIL else '', 100)} {prompt_data(todo_likely.top_text(e['body']), SHOWN_CHARS)}" for e, m in rows]
-        blocks.append(f'C{n}' + (' (a group: only what the owner promised in the last message counts)' if n in groups else '') + '\n' + '\n'.join(lines))
+        blocks.append(f'C{n}' + (' (a group: only what the owner promised in the last message counts)' if n in groups else f' ({further_leads.TOLD[leads[n]]})' if n in leads else '') + '\n' + '\n'.join(lines))
     return f'''Background task of a personal assistant, not a chat. Today is {today:%A, %Y-%m-%d}. Below are older conversations of its owner, each up to its last message.
 Say for each if something in it may still be open. Most have nothing: leave those out. A stricter check follows, so name one you doubt. It has something only when one of these is there in so many words:
 - "asked": somebody asked the owner something that needs an answer or a thing, and the owner never gave it.
 - "promised": the owner or the other said they would do something (send, pay, refund, call back, decide by a day), and nothing shows it was done.
-- "intended": the owner wrote they want to do something, or come back to it at some time.
+- "intended": the owner wrote they want to do something, or come back to it at some time.{chr(10) + further_leads.CHANGED if set(leads.values()) & set(further_leads.SAME) else ''}
 No reason at all: that it went quiet, "let's stay in touch", a sales pitch, thanks, a talk that ended, something plainly over by now.
 Quote the words that show it exactly as they stand in the message, in its own language, at most 200 characters.
 "due" only when the words name a day for it: that day as YYYY-MM-DD, worked out from the day of the message. "value": 3 when money, a contract, a right or an important relationship is at stake, 2 when it is worth a reminder, 1 for anything less.
@@ -239,9 +242,10 @@ Answer JSON only, with only the conversations that have something: {{"C3": {{"re
 {chr(10).join(blocks)}'''
 
 
-def answers(said, conversations, today, groups=()):
-    """[(number, {'reason', 'event_id', 'quote', 'due', 'value'})] the model named and the messages bear out. None when it gave no answer at all."""
-    text = str(said or '')
+def answers(said, conversations, today, groups=(), leads=None):
+    """[(number, {'reason', 'event_id', 'quote', 'due', 'value'})] the model named and the messages bear out. None when it gave no answer at all.
+    Of two messages side by side (leads) also 'with': the one it goes with."""
+    text, leads = str(said or ''), leads or {}
     try:
         data = json.loads(text[text.find('{'):text.rfind('}') + 1])
     except ValueError:
@@ -249,7 +253,7 @@ def answers(said, conversations, today, groups=()):
     out = []
     for n, rows in enumerate(conversations, 1):
         a = data.get(f'C{n}') if isinstance(data, dict) else None
-        if not isinstance(a, dict) or a.get('reason') not in ('asked', 'promised', 'intended') or type(a.get('value')) is not int or a['value'] not in (2, 3):
+        if not isinstance(a, dict) or a.get('reason') not in ('asked', 'promised', 'intended', *(('changed',) if leads.get(n) in further_leads.SAME else ())) or type(a.get('value')) is not int or a['value'] not in (2, 3):
             continue
         e = next((e for e, _ in rows if f"E{e['id']}" == str(a.get('message')).strip().upper()), None)
         if n in groups and (a['reason'] != 'promised' or e is not rows[-1][0]):
@@ -266,11 +270,18 @@ def answers(said, conversations, today, groups=()):
             continue
         if a['reason'] == 'intended' and due and due > today.isoformat():
             continue  # its time has not come
-        out.append((n, {'reason': a['reason'], 'event_id': e['id'], 'quote': quote, 'due': due, 'value': a['value']}))
+        other = next((o for o, _ in rows if o is not e and f"E{o['id']}" == str(a.get('with')).strip().upper()), None)
+        if leads.get(n) == 'twice' and not other:
+            continue
+        out.append((n, {'reason': a['reason'], 'event_id': e['id'], 'quote': quote, 'due': due, 'value': a['value'],
+                        **({'lead': leads[n], **({'with': other['id']} if other else {})} if n in leads else {})}))
     return out
 
 
 def keep(db, side, rows, found):
     """A finding of what the model named; its id or None. The day it names may be long over (a promise to pay by June), so it ranks nothing."""
     text = {'title': '', 'reason': found['reason'], 'due': found['due'], 'quotes': [{'event_id': found['event_id'], 'quote': found['quote']}]}
-    return findings.add(db, MAKER, found['reason'], side, text, [e['id'] for e, _ in rows], found['value'], True, tie=True)
+    if found.get('lead'):
+        text['lead'] = found['lead']
+    ids = [e['id'] for e, _ in rows if found.get('lead') != 'twice' or e['id'] in (found['event_id'], found['with'])]  # of a list, the two it is about
+    return findings.add(db, MAKER, found.get('lead') or found['reason'], side, text, ids, found['value'], True, tie=True)
