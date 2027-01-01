@@ -190,12 +190,22 @@ At most {per} items.
 
 
 TOPICS = ('tastes', 'habits', 'health', 'family', 'work', 'other')  # what a note of an older pass is about, for its counts (machine/learning/learn_older.py)
+WORTH = ('These messages go back years, and a note made from them is read for years. So the test is another one here: is someone who helps the owner glad to know '
+         'this a year from now? Yes for who their people are, what the family does every week, where and when they work, what they eat, like, think and are good at, '
+         'how they want things done. No for what only served its moment: asking someone along for a day, what the owner asks of one person (that is a request, no way '
+         'of working of that person or of the owner, also when it says "whenever"), the lines and amounts of one bill, what a program or site could or '
+         'couldn\'t do then, a repair or outing that is done, a line that sells their product, and giving their own name or firm by way of introduction. A remark made in passing often has a part that '
+         'lasts: note that part alone, as a fact about them or their people, without the offer, question or errand around it ("take my uncle\'s boat in Split '
+         'whenever you like": "Your uncle has a boat in Split."), its quote the words that say it.\n')  # an older pass only: what it keeps (TOPIC, CHECK_OLDER)
 TOPIC = ('Give each item one key more, "topic", what it is about by its meaning: exactly one of "' + '", "'.join(TOPICS)
          + '". "kind" stays one of the five above, whatever the topic. And "lasts", whether it still holds years later: "lasting" for what stays '
          'true by itself (an allergy, a name, who is family, where they grew up, a lasting taste); "can change" for what may be different by now '
-         '(where they live, an age, their work, a relationship, a diet, a habit, plans, projects, prices, who does what); "passing" for a state that was '
-         'only for then (expecting a baby, looking for a house, a trip, training for a race). In doubt "can change"; then also "then": the text '
-         'as how it was when they wrote it, wholly in the past tense and nothing added ("You lived in Ghent with Ann.", "Your boss was Tom.").')
+         '(where they live, an age, their work, a relationship, a diet, a habit, plans, projects, prices, who does what, what someone has); "over" for what had ended '
+         'already when they wrote it and still says something about them (an illness they had, a former job, a study); "passing" for a state that was '
+         'only for then (expecting a baby, looking for a house, a trip, training for a race). In doubt "can change". "text" has the time they wrote in: "You live in Ghent with Ann." '
+         'for what was so then, and only for "over" the past, with the time of the thing itself when the quote gives it ("You worked at Hart & Co from 2009 to 2014."). '
+         'Each "can change" item also has "then": its text once more, as how it was when they wrote it, wholly in the past tense and nothing added '
+         '("You lived in Ghent with Ann.", "Your boss was Tom.").')
 AI_CHATS = ('All of these are what the owner typed to an AI assistant (ChatGPT or Claude), without its answers. Most of that is not about the owner: '
             'a question, a task, a text or code they pasted or want written, translated or checked, an example, a story, a role to play, something asked '
             'for someone else. Give an item only for what the owner plainly states, in their own voice and as true, about themselves, their people or their '
@@ -208,6 +218,19 @@ AI_CHATS = ('All of these are what the owner typed to an AI assistant (ChatGPT o
 OWN_CHECK = ('\nThese messages were typed to an AI assistant. "right" is true only when the owner plainly states the note as true about themselves, their people '
              'or their work, in their own voice. It is false when the message only asks about it; when the words are part of a text to write, check, translate or '
              'summarize, pasted from someone else, an example, a story, a role or something supposed; or when it is about anyone who is not theirs.')
+# an older pass only, in the same turns: whether a note is worth it and whether it is over (CHECK), and one matter said in many messages (REVIEW)
+CHECK_OLDER = ('\n- "worth": whether someone who helps the owner is glad to know the note a year later. False for what only served its moment: asking someone along for a day, a request to '
+               'one person that the note makes a standing way of theirs, the lines of one bill, what a program could or couldn\'t do then, a repair or outing that is done, '
+               'a line that sells their product, the owner saying who they are to someone new. True for people, family, home, routines, work, tastes, views and what someone has.'
+               '\n- "time": "over" when what the note says had ended before the message was written (an illness they had, a former job), "open" for what '
+               'was so then and may have changed since, "always" for what stays true. A note in the past tense on what was so when the message was written is right.')
+REVIEW_OLDER = ('\nThese notes are from messages of many years, in which one matter comes back in other words: where they live, a pet, who does their books. Give one key more, "same": lists of '
+                'notes, also those on Learning, that tell one and the same matter of the same person or thing, where one tells all that is worth knowing and the others add '
+                'only a date or a detail of that day. First in each list the one to keep: the newest that says it in full. Two matters of one person (their work, where they live) are '
+                'not the same, nor is a change (they moved). {{"rules": [...], "same": [["N5", "N2", "N9"]], ...}}')
+NOW = re.compile(r"(?<!\bto )\b(?:am|is|are|has|have|does|do|takes?|earns?|owes?|pays?|goes|go)\b|'(?:s|re|ve|m)\b(?= )", re.I)
+WAS = re.compile(r"\b(?:was|were|had|did|(?:was|were|did)n['’]t|[a-z]+ed)\b")
+UNKNOWN = '; unknown whether that is still so.'
 OLD_DAYS = 180  # an older pass: what can change and was said longer ago is kept as said then (as_said_then)
 
 
@@ -215,7 +238,7 @@ def extract_prompt(today, messages, topics=False, chats=False):
     """EXTRACT for these messages. All before the messages is the same in every call of a day.
     topics: each note says what it is about too (TOPIC). chats: they were typed to an AI (AI_CHATS)."""
     start = EXTRACT.removesuffix('{messages}').format(today=today, per=PER_BATCH, private=PRIVATE)
-    return (start.rstrip() + '\n' + (AI_CHATS + '\n' if chats else '') + TOPIC + '\n\n' if topics else start) + messages
+    return (start.rstrip() + '\n' + (AI_CHATS + '\n' if chats else '') + WORTH + TOPIC + '\n\n' if topics else start) + messages
 
 
 def topic_area(item, home):
@@ -229,14 +252,20 @@ def topic_area(item, home):
 def as_said_then(item, today):
     """The words of a note on something that can change, from an older message: how it was then, in the past tense (EXTRACT's
     "then"), with when, so nothing that reads it takes it for how it is now (measured: with only a date before the present
-    tense a small model still says "You live in Ghent"). None when there is no such wording that says the same: it is not kept."""
-    said, then = dt.date.fromisoformat(item['at'][:10]), ' '.join(str(item.get('then') or '').split()).rstrip('. ')
+    tense a small model still says "You live in Ghent"). What was over already ("over") is plainly past, with its own year or else when
+    they said it. None when there is no such wording that says the same: it is not kept."""
+    said, then, text = dt.date.fromisoformat(item['at'][:10]), ' '.join(str(item.get('then') or '').split()).rstrip('. '), item['own']
+    if item.get('past'):  # "over" when it was noted: its own words are of the past
+        then = item['text'].rstrip('. ')
+    elif then.casefold() in ('', text.rstrip('. ').casefold()) and WAS.search(text) and not NOW.search(text):  # a small model puts the note itself in the past
+        then = text.rstrip('. ')
+    elif not then or then.casefold() == text.rstrip('. ').casefold() or _numbers(then) != _numbers(text) or _names(then) != _names(text) or len(_stems(then) - _stems(text)) > 3:
+        then = None
+    if item.get('over') and then:
+        return then + ('.' if YEAR.search(then) else f' (said in {said:%B %Y}).')
     if (today - said).days < OLD_DAYS:
         return item['text']
-    text, mine, theirs = item['own'], _stems(then), _stems(item['own'])
-    if not then or then.casefold() == text.rstrip('. ').casefold() or _numbers(then) != _numbers(text) or _names(then) != _names(text) or len(mine - theirs) > 3:
-        return None
-    return f'In {said:%B %Y} ' + re.sub(r'^You(?=r?\b)', 'you', then) + '; unknown whether that is still so.'
+    return then and f'In {said:%B %Y} ' + re.sub(r'^You(?=r?\b)', 'you', then) + UNKNOWN
 
 
 REVIEW = '''Below are notes an assistant keeps about how its owner ("you") works, from the owner's own messages, numbered N1,
@@ -1536,7 +1565,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                           'at': source['occurred_at'], 'sent_at': source.get('sent_at'), 'area': side_of(item, source),
                           'unsure': unsure, 'about': about, 'to': source['to'], 'who': source.get('who', ''), 'said': source['title'] + '\n' + source['said'], 'channel': source['channel'],
                           'duty': bool(duty and about and _names(about) & _names(item['text']) and item['kind'] == 'responsibility' and widely),
-                          'mine': mine, 'topic': item.get('topic'), 'lasts': item.get('lasts') == 'lasting',
+                          'mine': mine, 'topic': item.get('topic'), 'lasts': item.get('lasts') == 'lasting', 'over': item.get('lasts') == 'over', 'past': item.get('lasts') == 'over',
                           'own': ' '.join(str(item['text']).split()), 'then': _as_you(item.get('then'))})
             # a duty, kept in its area without a Graph page for who does it, only when told to the owner's own people:
             # a client's terms ("Walter gets 10% off") whose audience can't be resolved are never everyone's
@@ -1573,7 +1602,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     items = [it for it in items if not it['about'] or it['node'] or it.get('duty')]
     asked = items
     if asked:  # one small turn: who does what for whom, what is private, and what the words of the quote don't show
-        check = CHECK.replace('\nAnswer with JSON only', OWN_CHECK + '\nAnswer with JSON only') if chats else CHECK
+        more = (CHECK_OLDER if older is not None else '') + (OWN_CHECK if chats else '')
+        check = CHECK.replace('\nAnswer with JSON only', more + '\nAnswer with JSON only')
         said = _json(turn(check.format(private=PRIVATE, notes='\n'.join(
             f"To {it['to'][:160]}\n<<<{' '.join(it['said'].split())[:CHARS].replace('>>>', '›››')}>>>\nN{n}. {_owner_named(it['text'])}\n" for n, it in enumerate(asked, 1))), CHECK_THINKING))
         for n, it in enumerate(asked, 1):
@@ -1582,6 +1612,12 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             if found and (found['right'] is False or found.get('private') is True) or not found and (chats or it.get('unsure')):  # no answer: what the words don't show isn't kept
                 drop('not_what_was_said' if found else 'more_than_quote', 1, it)
                 it['gone'] = True
+            elif found and older is not None:
+                if found.get('worth') is False:
+                    drop('not_worth', 1, it)
+                    it['gone'] = True
+                if found.get('time') in ('over', 'open') and not it['lasts']:
+                    it['over'] = found['time'] == 'over'
         items = [it for it in items if not it.get('gone')]
     kept = []
     for it in items:  # words we have a note from already, for the same people: that note was said again, never a second one
@@ -1620,7 +1656,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                 return bool(r.get('who')) and nodes[r['who']] == it.get('node')
             newer = newer_of(items, rows, live, same_people)
         gone_before = _removed_listed(near)
-        reply = turn(REVIEW.format(today=today, notes=_listed(notes, newer), removed=gone_before and '\n\nRemoved:' + gone_before), REVIEW_THINKING)
+        review = REVIEW.replace('\nAnswer with JSON only', REVIEW_OLDER + '\nAnswer with JSON only') if older is not None else REVIEW
+        reply = turn(review.format(today=today, notes=_listed(notes, newer), removed=gone_before and '\n\nRemoved:' + gone_before), REVIEW_THINKING)
         answer = _json(reply)
         left = most - turns  # the rest of the removed notes, in as few turns as are left, REMOVED_SHOWN each at least
         size = max(REMOVED_SHOWN, -(-len(rest) // max(1, left)))
@@ -1651,10 +1688,18 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         for n in sorted(ended):
             drop('newer_evidence', 1, items[n - 1])
         ended |= said_before
+        if older is not None:
+            repeated, known = one_matter(notes, len(items), answer.get('same'), ended, chats)
+            drop('same_matter', len(repeated)) if repeated else None
+            again += known
+            ended |= repeated
         if isinstance(answer.get('rules'), list):  # a rule never rests on a note that ended
             answer['rules'] = [dict(r, **{'from': [f for f in r['from'] if not (str(f).upper().lstrip('N').isdigit() and int(str(f).upper().lstrip('N')) in ended)]})
                                for r in answer['rules'] if isinstance(r, dict) and isinstance(r.get('from'), list)]
             answer['rules'] = [r for r in answer['rules'] if r['from']]
+            if older is not None:  # what is over and what may still be so are two notes: one wording can't say both
+                when = {f'N{n}': (it['over'], it['lasts']) for n, it in enumerate(items, 1)}
+                answer['rules'] = [r for r in answer['rules'] if len({when[k] for k in (str(f).upper() for f in r['from']) if k in when}) < 2]
         items = [it for n, it in enumerate(items, 1) if n not in ended]
         one = consolidated(items, notes, answer)
         if one is not None:  # an answer that fails its checks changes nothing: the notes stay as the owner's words have them
@@ -1711,7 +1756,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                 scope = scope_of(it)
                 for old in sorted(it.get('replaces') or ()):  # what this note itself ends, with Undo (learning_loop)
                     was = facts_by.get(old)
-                    if not was or not newer_than(it['at'], was) or (was.get('scope') or 'area') != scope or (was.get('side') or 'work') != it['area']:
+                    if not was or not newer_than(it['at'], was) or (was.get('scope') or 'area') != scope or (was.get('side') or 'work') != it['area'] and old not in (it.get('same_matter') or ()):
                         drop('kept_older', 1)  # only strictly newer words, for the same people in the same area, end a note
                         continue
                     learning_loop.mark_outdated(db, run_id, {'target': old, 'by': fact_id, 'why': 'A newer message of yours says otherwise.'}, {})
@@ -1829,6 +1874,37 @@ def review_valid(answer, count):
     return isinstance(by, dict) and all(note(k) and note(v) for k, v in by.items())
 
 
+def one_matter(notes, new, groups, gone, chats=False):
+    """One note for a matter that older messages say many times (REVIEW_OLDER's "same", the one to keep first): ({n of each new note
+    that goes}, [(the fact on Learning that says it, the message that says it again)]). notes[:new] are new. What is on Learning stays when it says how
+    it is now or was said as late; one kept from an older message gives way to a newer one, also of the other area, with Undo (replaces). Never across who it holds for,
+    nor a note that shares no telling word with the one that stays."""
+    dropped, known, used = set(), [], set(gone)
+    for group in groups if isinstance(groups, list) else ():
+        ids = [int(n) for n in (str(x).upper().lstrip('N') for x in group) if n.isdigit() and 0 < int(n) <= len(notes)] if isinstance(group, list) else []
+        ids = [n for n in dict.fromkeys(ids) if n not in used]
+        fresh = [n for n in ids if n <= new]
+        if len(ids) < 2 or not fresh or len({scope_of(notes[n - 1]) for n in ids}) > 1:
+            continue
+        first = ids[0] if ids[0] <= new else max(fresh, key=lambda n: notes[n - 1]['at'])
+        keep, old = notes[first - 1], [notes[n - 1] for n in ids if n > new]
+        fact = next((f for f in old if chats or not f['text'].endswith(UNKNOWN) or not newer_than(keep['at'], f)), None)
+        stays = fact or keep
+        alike = [n for n in ids if notes[n - 1] is not stays and (_stems(notes[n - 1]['text']) & _stems(stays['text']) or _names(notes[n - 1]['text']) & _names(stays['text']))]
+        out = {n for n in alike if n <= new}
+        used |= set(ids)
+        dropped |= out
+        if fact:
+            known += [(fact, {'id': notes[n - 1]['event_id'], 'occurred_at': notes[n - 1]['at']}) for n in out]
+            continue
+        keep.update(with_sources(keep, [notes[n - 1] for n in out]))
+        if any(notes[n - 1]['area'] == 'personal' for n in out):
+            keep['area'] = 'personal'
+        if ends := {notes[n - 1]['id'] for n in alike if n > new}:
+            keep.update(replaces=set(keep.get('replaces') or ()) | ends, same_matter=ends)
+    return dropped, known
+
+
 def consolidated(items, notes, answer):
     """(items, n dropped) after REVIEW, or None when the answer fails its checks (the notes then stay as they are):
     every note in at most one rule, a note in none kept as it is. A rule over several notes is taken only when they
@@ -1922,16 +1998,18 @@ def one_stretch(items):
     other, the quote the whole stretch. Only when it stays one short note."""
     out, gone = [], 0
     for it in items:
-        mate = next((o for o in out if o['event_id'] == it['event_id'] and o['area'] == it['area'] and o['about'].casefold() == it['about'].casefold()), None)
+        mate = next((o for o in out if o['event_id'] == it['event_id'] and o['area'] == it['area'] and o['about'].casefold() == it['about'].casefold()
+                     and all(bool(o.get(k)) == bool(it.get(k)) for k in ('over', 'lasts', 'then'))), None)
         if mate:
             flat = ' '.join(mate['said'].split())
             a, b = sorted((mate['quote'], it['quote']), key=lambda q: flat.find(q))
             start, end = flat.find(a), flat.find(b)
             between = flat[start + len(a):end] if 0 <= start < end else None
-            text = mate['text'].rstrip('. ') + '. ' + it['text'] if flat.find(mate['quote']) <= flat.find(it['quote']) else it['text'].rstrip('. ') + '. ' + mate['text']
+            one, two = (mate, it) if flat.find(mate['quote']) <= flat.find(it['quote']) else (it, mate)
+            text = one['text'].rstrip('. ') + '. ' + two['text']
             quote = quoted_in(flat[start:end + len(b)], mate['said']) if between is not None and len(re.findall(r'\w', between)) == 0 else None
             if quote and len(text) <= 240:
-                mate.update(text=text, quote=quote, duty=mate.get('duty') and it.get('duty'))
+                mate.update(text=text, own=text, then=one.get('then') and one['then'].rstrip('. ') + '. ' + two['then'], quote=quote, duty=mate.get('duty') and it.get('duty'))
                 gone += 1
                 continue
         out.append(it)

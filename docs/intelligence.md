@@ -2480,7 +2480,12 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   family are always Personal, and so is what was said on a Personal connection unless it is about work. Each note says too whether it lasts. What can
   change (where they live, work, a relationship, a diet, a habit, plans) and was said over 180 days ago is kept as how it was
   ("In June 2019 you lived in ...; unknown whether that is still so."), also when the model didn't say how long it lasts, and not
-  at all without such a wording; a passing state is not kept. A fact on Learning or
+  at all without such a wording; a passing state is not kept. What was over already when they wrote it (a past illness, a former job) is plainly
+  past, with its own year ("You worked at ... from 2009 to 2014.") or else when it was said. These passes, and those over AI chats, ask more in
+  the same turns (`WORTH`, `CHECK_OLDER`, `REVIEW_OLDER`; no extra turn, and the ordinary passes are asked nothing else): whether it is worth knowing a year
+  later (not an invitation, one person's errand, the lines of a bill, a sales line, what a program couldn't do that day, an introduction; of a remark made in passing
+  the lasting part stays), and which notes tell one and the same matter: the newest that says it in full stays, resting on all those messages
+  (`one_matter`). One on Learning in words of now stays; one from an older message gives way to a newer one, with Undo. How well this works: `evals/learning-older`. A fact on Learning or
   a message of theirs that is newer ends the older note, never the other way round, and for the learning loop a note read in an
   old message was said on that message's day (`learning_loop.said_at`). It stops when all is
   read, at 350 tokens a message (550 with `learn_private`; 20,000 at least), when the model refuses, or after three failed passes. State and counts are one value,
