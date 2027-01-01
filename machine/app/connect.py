@@ -74,9 +74,10 @@ class ConnectApp:
                         source['signin_off'] = True
                     if source['signin'] == 'ticktick' and (available is None or 'ticktick' not in available):
                         source.pop('signin')  # opt in only when the control plane advertises it
-            # Search Console with this Machine's own Google app wherever there is one, else through the control plane
+            # Search Console through the control plane wherever it offers that, also next to an own Google app for mail: it
+            # comes back by itself. Else the step with that own app (machine/sources/search_console_setup.py)
             for source in sources:
-                if source['service'] == 'search_console' and (own_google(self.config) or available is None or 'search_console' not in available):
+                if source['service'] == 'search_console' and (available is None or 'search_console' not in available):
                     source.pop('signin', None), source.pop('signin_off', None)
             # Google Meet and Google Tasks have no other way: shown only once the control plane says it opens their
             # own sign-in for this owner (for everyone, or only the owners it lists)
@@ -525,11 +526,6 @@ class ConnectApp:
 # Facebook for the Import birthdays from Facebook to-do (machine/app/birthdays_facebook.py), which reads again once it's in.
 CONNECT_SIGNIN = {'linkedin': 'https://www.linkedin.com/login', 'x': 'https://x.com/i/flow/login',
                   'facebook': 'https://www.facebook.com/login/'}
-
-
-def own_google(config):
-    """Whether Google sign-ins here go through the owner's own Google app (gog), as far as the settings say."""
-    return bool((config.get('credentials') or {}).get('gog-password')) and any(a.get('transport') == 'gog' for a in config.get('accounts') or ())
 
 
 def signin_url(site, config=None):

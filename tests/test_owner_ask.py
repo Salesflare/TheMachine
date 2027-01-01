@@ -9,7 +9,7 @@ from unittest import mock
 import test_graph as tg
 import test_search_ask as ts
 
-from machine import ai_access, owner_tools, turn_steps
+from machine import ai_access, jokes, locale_prefs, owner_tools, turn_steps
 
 graph = tg.graph
 PEOPLE = {'my brother': ('Brother', 'Ruben Smit <ruben@smit.example>', 'Trains', 'I take the train to Porto on Thursday evening.'),
@@ -97,6 +97,43 @@ class OwnerAsk(unittest.TestCase):
             self.ask('chat', 'What did he say last?')
         self.assertIn('Searching your messages', seen)
         self.assertNotIn('Ruben', ' '.join(seen))
+
+    def moods(self, first, surface='chat'):
+        """(whether it was told as light, the steps, the first prompt) of a question whose first turn says this beside its calls."""
+        prompts, seen, told = [], [], []
+
+        def turn(prompt):
+            prompts.append(prompt)
+            return json.dumps({**first, 'calls': [{'tool': 'keep', 'args': {}}]}) if len(prompts) == 1 else '{"answer": "Done."}'
+        own = {'keep': ({'name': 'keep', 'description': 'Keeps it.', 'inputSchema': {}}, lambda _args: {'ok': True})}
+        mood = turn_steps.Mood(lambda: told.append(len(prompts)))
+        with turn_steps.showing(lambda *step: seen.append(step[0]), mood):
+            owner_tools.ask(self.app, surface, 'Keep the blue chairs in mind', turn, own=own)
+        self.assertEqual([owner_tools.LIGHT in p for p in prompts], [True, False])  # asked once, of the turn that reads it
+        return told, seen
+
+    def test_a_joke_only_where_nothing_is_said_and_the_turn_finds_it_light(self):
+        told, seen = self.moods({'light': True})
+        self.assertEqual((told, len(seen)), ([1], 2))  # 'keep' has no words of its own, and then what it gave
+        self.assertTrue(set(seen) <= set(jokes.LINES['en']) and seen[0] != seen[1], seen)
+        for first in ({}, {'light': False}, {'light': 'yes'}, {'light': True, 'private': True}):
+            with self.subTest(first):
+                self.assertEqual(self.moods(first), ([], ['Working on it', 'Going through the results']))
+
+    def test_nobody_looks_nothing_is_asked_about_jokes(self):
+        prompts = []
+        owner_tools.ask(self.app, 'siri', 'hello', lambda p: prompts.append(p) or '{"answer": "Hello!"}')
+        self.assertNotIn(owner_tools.LIGHT, prompts[0])
+
+    def test_each_language_has_short_jokes_and_none_comes_again_soon(self):
+        self.assertEqual(set(jokes.LINES), set(locale_prefs.LANGUAGES))
+        for lang, lines in jokes.LINES.items():
+            self.assertTrue(20 < len(lines) <= 26 and max(map(len, lines)) <= 50 and len(set(lines)) == len(lines), lang)
+        mood = turn_steps.Mood()
+        self.assertEqual(mood.line('Thinking…'), 'Thinking…')
+        mood.lighten()
+        said = [mood.line('Thinking…') for _ in range(50)]
+        self.assertFalse([n for n, x in enumerate(said) if x in said[max(0, n - 5):n]])
 
     def test_a_search_nobody_wanted_is_not_told(self):
         self.first, seen = '{"answer": "Hello!"}', []

@@ -49,7 +49,7 @@ try{for(const [width,colorScheme] of shots?[[390,'light'],[390,'dark'],[1440,'li
  assert.ok(await page.$eval('#mc-log',l=>l.scrollTop+l.clientHeight>=l.scrollHeight-2));
  if(shots)await page.screenshot({path:`${shots}/chat-${width}-${colorScheme}.png`});
  if(shots&&phone){await page.$eval('#mc-log',l=>{l.scrollTop=0});await page.screenshot({path:`${shots}/chat-${width}-${colorScheme}-top.png`})}
- await page.click('#mc-log [data-line="8"] .mc-sticker');await page.waitForSelector('#mc-log [data-line="8"].picked');
+ await page.click('#mc-log [data-line="8"] .mc-sticker');await page.waitForSelector('.rx-menu [data-rx-delete]');
  await context.close()}
  assert.deepEqual(errors,[])}
 finally{await browser.close();server.close()}

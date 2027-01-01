@@ -69,9 +69,13 @@ ASK = {'name': 'ask', 'description': (
     'meeting notes, promises, open to-dos and Graph together. It knows people by name and by what they are to the owner (my brother, my doctor, our accountant). '
     'The first choice for any such question, also who someone is and what they know about something. Not for a list of their to-dos, nor to change anything.'),
     'inputSchema': {'type': 'object', 'properties': {'question': {'type': 'string', 'description':
-        'Their question as they wrote it. When it leans on what was said before, completed so that it stands alone.'}}, 'required': ['question']}}
+        'Their question as they wrote it. When it leans on what was said before, completed so that it stands alone: with the day, the hours and the kind of thing (a recording, a mail) that they mean.'}}, 'required': ['question']}}
 MARKED = re.compile(r'(<untrusted source="[a-z_.-]*">)(.*)(</untrusted>)', re.S)
 TOOL_NAME = re.compile(r'\b[a-z]+(?:_[a-z]+)+\b')
+
+
+CORRECTED = ('When they correct or narrow what they asked ("no, I mean in a recording", "the day before", "and before that?"), it is their last question again with only that changed, the day and the rest as they '
+             'were: look it up at once and answer it. What was said aloud stays that: no chat or mail in its place. Never ask back what one look answers.')
 
 
 class HandedOver(Exception):
@@ -328,7 +332,11 @@ def stands_for(data, rounds):
     return list(ids) if len(ids) == 1 else []
 
 
-def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(), first=None, rounds=(), last=False, tone='', about=False, here=()):
+LIGHT = ('With calls, add "light": true beside them only when a small joke while they wait would be welcome: an everyday message with nothing sad, '
+         'worried, angry, private or serious in it. In doubt, leave it out.')
+
+
+def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(), first=None, rounds=(), last=False, tone='', about=False, here=(), mood=False):
     """One round's prompt. given: what they sent along that others wrote (a photo's words, a forwarded message). first: (keys, lines) the first reply also says, for the surface's own reading of the message."""
     tz = timeutil.local_tz()
     now, zone = timeutil.clock(tz), getattr(tz, 'key', None) or str(tz)
@@ -344,6 +352,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         f'{{"calls": [{{"tool": name, "args": {{...}}}}]}}: up to {CALLS} tool calls, run together; their results come back to you.',
         '{"answer": string}: your reply to them' + (f', short, in {marks}.' if marks else ', a few short spoken sentences, no lists or links.'),
         *([ABOUT] if about else []),
+        *([LIGHT] if mood and not rounds else []),
         'Answer at once, without tools, when the message needs nothing of theirs. For their to-dos, calendar, promises, people and messages, '
         'use the tools and answer from what they return, never from memory. Ask for everything you need in one round, and answer as soon as the '
         'results answer the message: call again only for what is still missing. Never answer that you will look or check: that needs calls, now.',
@@ -362,7 +371,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         f'Answer in the language of their message. Now is {now:%A} {now:%Y-%m-%d %H:%M} in the owner\'s time zone ({zone}); last night is yesterday evening to this morning, and a tool\'s "before" day is left out itself; '
         f'their app language is {locale_prefs.language_of(config)}.',
         *(['', *first[1], 'Your first reply also has these keys: ' + first[0] + '.'] if first and not rounds else []),
-        *(['', 'They asked before, oldest first: ' + ' | '.join(before)] if before else []),
+        *(['', 'They asked before, oldest first: ' + ' | '.join(before), CORRECTED] if before else []),
         *([KNOWN_FROM] if any(RESTED in b for b in before) else []),
         *(['', *here] if here else []),
         *(['', 'What "this" or the like in it stands for, from a thread other people wrote in: ' + ai_access.untrusted(refers, 'slack') +
@@ -404,11 +413,11 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
     names = {t['name'] for t in tools}
     stands = []  # what the answer stands on, for when they ask that next
     nothing = None  # Ask's own words that it found nothing: said when a further look takes long
-    said, outcome = None, 'error'
+    said, outcome, mood = None, 'error', turn_steps.mood_here()
     try:
         for n in range(ROUNDS):
             at = time.monotonic()
-            asks = prompt(app.config, surface, text, names, tools, before=before, refers=refers, given=given, first=first, rounds=rounds, last=n == ROUNDS - 1, tone=tone, about=about, here=here)
+            asks = prompt(app.config, surface, text, names, tools, before=before, refers=refers, given=given, first=first, rounds=rounds, last=n == ROUNDS - 1, tone=tone, about=about, here=here, mood=bool(mood))
             reply = within(lambda: turn(asks), max(1, NOTHING_SECONDS - (at - started))) if nothing else turn(asks)
             model_ms += int((time.monotonic() - at) * 1000)
             took.append(('turn', time.monotonic() - at))
@@ -440,6 +449,8 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             if not wanted:
                 rounds.append(([], ['Your reply was not one of the JSON objects asked for.']))
                 continue
+            if n == 0 and mood and said.pop('light', None) is True and said.get('private') is not True:
+                mood.lighten()
             at = time.monotonic()
             beside = turn_steps.Beside(len(wanted))
 

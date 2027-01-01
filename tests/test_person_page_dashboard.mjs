@@ -28,6 +28,7 @@ const fresh=()=>({id:'email:mara.ellison@eu.northwind.example',kind:'person',nam
   {id:'project:4',kind:'project',name:'Home internet'},{id:'project:5',kind:'project',name:'Pickup for Noor'}],
  recent:[],around:[],open:{}});
 let person=fresh();const calls=[];
+const changed=(list,c)=>[...list.filter(x=>!c?.remove.includes(x.value)),...(c?.add||[]).map(value=>({value,by:'owner'}))];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -36,8 +37,8 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/person-photo'){res.setHeader('Content-Type','image/svg+xml');res.end(FACE);return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='graph_person_edit'){const f=call.args.fields;person={...person,name:f.name??person.name,role:f.role??person.role,side:f.side??person.side,
-   profile:{...person.profile,...(f.title!==undefined?{title:f.title}:{})},phones:f.phones?f.phones.map(value=>({value,by:'owner'})):person.phones,
-   emails:f.emails?f.emails.map(value=>({value,by:'owner'})):person.emails}}
+   profile:{...person.profile,...(f.title!==undefined?{title:f.title}:{})},phones:changed(person.phones,f.phones),
+   emails:changed(person.emails,f.emails)}}
   res.end('{}');return}
  if(url.pathname.startsWith('/brand/')||url.pathname.startsWith('/assets/')){res.statusCode=404;res.end();return}
  res.end('{}');
@@ -120,7 +121,7 @@ try{
   await card.locator('[data-org-save]').click();
   for(let i=0;i<100&&!calls.length;i++)await page.waitForTimeout(20);
   assert.deepEqual(calls[0],{action:'graph_person_edit',args:{node_id:'email:mara.ellison@eu.northwind.example',fields:{title:'Academy lead',role:'wife',
-   phones:['+32470000071','+32 9 000 00 72'],emails:['mara.ellison@eu.northwind.example'],side:'work'}}});
+   phones:{add:['+32 9 000 00 72'],remove:[]},emails:{add:[],remove:['mara.ellison@mail.example']},side:'work'}}});
   await page.locator('#toast',{hasText:'Saved.'}).waitFor();
   await card.locator('.person-job',{hasText:'Academy lead'}).waitFor();
   assert.ok((await card.locator('.person-about').textContent()).includes('Work contact'));

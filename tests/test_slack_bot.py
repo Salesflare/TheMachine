@@ -18,7 +18,7 @@ from machine.fleet import core as fleet
 import machine.app.history as history
 import machine.app.sync as sync
 import machine.main as machine_main
-from machine import ai_access, bot, owner_tools
+from machine import ai_access, bot, jokes as joke_lines, owner_tools
 from machine.app import bot as bot_app, sent_files, start_message
 from machine.bot import jobs, run
 from machine.sources import slack_bot
@@ -304,6 +304,25 @@ class Questions(Case):
             self.app.ask_model = self.model
             self.send('j2', text='And when?')
         self.assertEqual(self.row('j2')['seq'], 1)
+
+    def test_a_channel_hears_of_a_light_message_once_it_is_read_and_a_direct_message_only_when_it_takes_long(self):
+        def model(_config, text):
+            if not looped(text):
+                return '{}'
+            if 'Round 1, you called' in text:
+                time.sleep(slow)
+                return '{"is": "question", "answer": "Monday."}'
+            return json.dumps({'is': 'question', 'calls': [{'tool': 'list_todos', 'args': {}}], **first})
+        self.app.ask_model, real = model, jobs.reply
+        jokes, looking = joke_lines.LINES['en'], 'I’m still looking…'
+        for n, (kind, first, slow, light, plain) in enumerate((('mention', {'light': True}, 0, 1, 0), ('mention', {}, 0, 0, 0), ('mention', {'light': True, 'private': True}, 0, 0, 0),
+                                                               ('dm', {'light': True}, 0, 0, 0), ('dm', {'light': True}, .6, 1, 0), ('dm', {}, .6, 0, 1))):
+            with self.subTest(kind=kind, first=first, slow=slow), mock.patch.object(run, 'SLOW', .3 if slow else 30), mock.patch.object(jobs, 'reply', side_effect=real) as said:
+                self.send(f'j{n}', kind, 'When is it?', conversation=f'c{n}')
+                told = [(c.args[3], c.kwargs['light']) for c in said.call_args_list if c.args[2] == 'status']
+                self.assertEqual((len([t for t in told if t[1] and t[0] in jokes]), told.count((looking, False)), len(told)), (light, plain, light + plain))
+                self.assertEqual(self.cloud.said(f'j{n}')[-1][2:], ('Monday.', True))
+                self.assertNotIn('light', self.cloud.last(f'j{n}'))
 
     def test_help_needs_no_model(self):
         self.send('j1', text='Help')

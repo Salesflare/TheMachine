@@ -1584,7 +1584,11 @@ bio), `graph` results (`profile`) and preparation context ("job title Head of Sa
 - Those win over a lookup and later automatic updates; the build records which fields are the owner's (`edited`).
 - Each field is kept on the identity whose page it was saved on, so a merged person carries it and an Undo leaves it
   with that identity.
-- Phones and emails are kept as what the owner added and took off, so an address that turns up later still shows.
+- Phones and emails are kept as what the owner added and took off, so an address that turns up later still shows. A save
+  sends only what was added and taken away (`{"add": [], "remove": []}`). A whole list, as a page opened before an update
+  sends it, takes away only what that page listed. Imports, shared contacts and numbers from a to-do only add.
+- One number written in different ways (with or without the country code, `00` or the leading `0`) counts as one, also
+  when the owner's country isn't known (`phone_numbers.same`).
 - Deleting someone permanently deletes their edits too.
 
 **Work or Personal without your word** (`graph.auto_side`):

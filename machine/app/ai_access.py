@@ -55,7 +55,7 @@ from machine.routines import core as routines
 from machine.shared_graph import core as shared_graph
 from machine import todo_areas
 from machine import mail_quotes, todo_states
-from machine.app import ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_purchases, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, first_look, passkey_notice
+from machine.app import about_todo, ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_purchases, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, first_look, passkey_notice
 from machine.app.setup_card import setup_missing
 from machine.cards import looks_done, outcome_state, said_day, todo_state
 from machine.runs.preparation_state import provider_wait_note
@@ -1119,8 +1119,7 @@ class AiApp:
         text = ' '.join(str(args.get('text') or '').split())
         if not text:
             raise OwnerError('Say what needs doing')
-        if len(text) > 2000:
-            raise ValueError('Keep it under 2000 characters')
+        about_todo.only_once(self, connection, text)
         _, want = self.ai_accounts(connection, args.get('area'))
         due = str(args.get('due') or '') or None
         if due:

@@ -53,9 +53,7 @@ def _link(value):
     return re.sub(r'^[a-z]{2,3}\.(?=linkedin\.com/)', '', text)
 
 
-def _key(field, value, code):
-    if field == 'phone':
-        return phone_numbers.phone(value, code) or ''.join(filter(str.isdigit, value))
+def _key(field, value):
     if field == 'birthday':
         return value[-5:]
     if field == 'company':
@@ -113,7 +111,9 @@ def same(field, a, b, code=None):
     if field == 'location':
         a, b = _parts(a), _parts(b)
         return bool(a and b) and (set(a) <= set(b) or set(b) <= set(a))
-    return _key(field, a, code) == _key(field, b, code)
+    if field == 'phone':
+        return phone_numbers.same(a, b, code)
+    return _key(field, a) == _key(field, b)
 
 
 def not_right(field, value, wrong, code=None):

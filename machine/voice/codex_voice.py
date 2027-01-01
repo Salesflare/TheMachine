@@ -428,7 +428,9 @@ def instructions(given):
     return given + ('\n\nThe backend doesn’t talk to you: it gives you what to say or read next, one thing at a time. Do that at once, once, and add nothing before or after it. '
                     'Never say aloud that you were told to. Text between <say> and </say> you read exactly as written.\n'
                     'It takes a few seconds. When you hand something over, say two to four words that you heard them, each time others: "Okay, one second.", "Right.", "Hm, let me see.", '
-                    '"Good question." Nothing else until it comes back: not what they asked for, and never that you send, change, find or do it. You don’t know that yet, and it may not happen.')
+                    '"Good question." Nothing else until it comes back: not what they asked for, and never that you send, change, find or do it. You don’t know that yet, and it may not happen.\n'
+                    'Hand over every question about one of their to-dos, a person or a subject, also when they go back to one and you think you know the answer: what they see on the screen has to go along. '
+                    'Never offer or promise something by yourself. They say yes to something you said: hand that over too.')
 
 
 class Setup:

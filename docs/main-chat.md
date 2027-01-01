@@ -13,6 +13,12 @@ second set of tools.
 
 It runs on the lighter model background work uses. On Included AI that model (GPT-6 Luna) often misses which to-do is meant, so there a turn goes on the model Do it uses
 (GPT-6.1 Terra, `App.included_better`), until 80% of the month is used. That needs `own_loop` only, whatever `own_loop_kinds` and `own_loop_terra` say.
+**Which to-do it goes to** (`machine/app/about_todo.py`, for every place: typed, spoken, Telegram, Slack's private chat). The first reply also names the open to-do a message is about (`todo`), by what it
+means: never the open one only because it is open. "Sure" goes with what it was an answer to, also an offer the voice made by itself. About no to-do, a new one is made with a short title of its own (`title`)
+and their own words under "You asked"; when two could be meant, it asks one short question. Before a new one is made, also by a tool, the open ones with a word of it get the check of `machine/prompts/same_ask.py`,
+and the same thing goes on with the one that is there. What a short answer stood for (`ask`) goes to the to-do's run beside their words as `meant`, marked as The Machine's: a send is judged by the owner's own words alone.
+`evals/main-chat/subjects.py` holds made-up conversations for it.
+
 On a small model (`App.chat_model_small`) plain code checks which to-do is meant before a tool changes one (`machine/app/which_todo.py`): when their words fit more than one,
 or none, nothing changes and it asks. When no answer comes, Chat says why where that is known (`App.why_no_answer`): Included AI is used up,
 the AI is signed out, or its usage limit is reached.
@@ -26,7 +32,7 @@ chat was last about. When another one fits too, it asks.
 
 While it works, the page says what it does right now (`main_chat_view`, `thinking`: the words, the robot's pose and since when): the tool that runs, where
 the search looks, how many messages it reads, and that it checks its answer when it does. The code that does the work says each step
-(`machine/turn_steps.py`), so it is never a guess, and before the first one it is only "Thinking…". Of calls that run at once it is the first that still runs. A name is in it
+(`machine/turn_steps.py`), so it is never a guess, and before the first one it is only "Thinking…". A line that says nothing ("Working on it", "Going through the results") is a small joke ("Rewinding the tape…", `machine/jokes.py`, with its own list in each language) when the first turn says beside its tool calls that the message is a light one; nothing sad, private or serious is, and no turn is added for it. Of calls that run at once it is the first that still runs. A name is in it
 only when the owner wrote that name themselves. It is kept in memory until the answer is there, and only the owner's dashboard gets it. The to-do chats have
 their run's own steps.
 
@@ -77,6 +83,7 @@ With `chat_reactions` on (off by default; `machine/app/chat_reactions.py`), the 
   was the whole answer, and else nothing is said about it.
 - **Telegram.** The Machine asks Telegram for `message_reaction` only with the switch on. A line keeps the numbers of its messages there (`there`). A bot may use only some emojis, so 😂 goes as 🤣.
 - **Slack.** The Machine's go with its last reply (`react`), when the cloud's job says it takes them (`reacts`). The owner's come as a job of kind `reaction`, if the workspace allowed `reactions:read`.
+- A click or a tap on a line opens one box: the emojis, where it can be reacted to, and below them its time and Delete. Without `chat_reactions` it has only those two. Delete this chat is at the top of the thread.
 - A reaction added in the app doesn't show in Telegram or Slack: a bot can't react in someone's name.
 
 `evals/main-chat/reactions.py` checks when it reacts, on twenty made-up messages.
