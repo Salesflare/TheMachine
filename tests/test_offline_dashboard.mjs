@@ -162,7 +162,7 @@ try{
   await ctx.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.locator('#suggestions article[id]').first().waitFor();
   await poll(p,async()=>!!(await localCache.read('status')),null,'kept');
-  await p.evaluate(()=>navigator.serviceWorker.ready);await poll(p,async()=>(await (await caches.open('tm-assets-3')).keys()).length>=16,null,'the brand files are kept up front');
+  await p.evaluate(()=>navigator.serviceWorker.ready);await poll(p,async()=>(await (await caches.open('tm-assets-2')).keys()).length>=16,null,'the brand files are kept up front');
   await p.reload();await until(p,()=>!!navigator.serviceWorker.controller,null,'controlled');await poll(p,async()=>!!(await (await caches.open('tm-shell-3')).match(location.origin+'/')),null,'the page is kept');
   await ctx.setOffline(true);await p.reload();await p.locator('#suggestions article[id]').first().waitFor();
   await until(p,()=>!document.querySelector('#offline-bar').hidden,null,'banner');
@@ -183,12 +183,12 @@ try{
   await ctx.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));mode='ok';await p.goto(base);await p.locator('#suggestions article[id]').first().waitFor();
   await p.evaluate(()=>navigator.serviceWorker.ready);
-  await poll(p,async()=>{const c=await caches.open('tm-assets-3');return (await c.keys()).length>=16&&!!(await c.match(location.origin+'/brand/sans.woff2'))},null,'the brand files are kept up front');
+  await poll(p,async()=>{const c=await caches.open('tm-assets-2');return (await c.keys()).length>=16&&!!(await c.match(location.origin+'/brand/sans.woff2'))},null,'the brand files are kept up front');
   await p.reload();await until(p,()=>!!navigator.serviceWorker.controller,null,'controlled');
-  const letters=()=>p.evaluate(async()=>(await (await caches.open('tm-assets-3')).keys()).map(r=>new URL(r.url).pathname).filter(x=>x.includes('cyrillic')));
+  const letters=()=>p.evaluate(async()=>(await (await caches.open('tm-assets-2')).keys()).map(r=>new URL(r.url).pathname).filter(x=>x.includes('cyrillic')));
   assert.deepEqual(await letters(),[],'a Latin page keeps no Cyrillic');
   const show=()=>p.evaluate(()=>{const d=document.createElement('p');d.textContent='Нет новых задач';document.body.prepend(d)});
-  await show();await poll(p,async()=>!!(await (await caches.open('tm-assets-3')).match(location.origin+'/brand/sans-cyrillic.woff2')),null,'kept once shown');
+  await show();await poll(p,async()=>!!(await (await caches.open('tm-assets-2')).match(location.origin+'/brand/sans-cyrillic.woff2')),null,'kept once shown');
   assert.deepEqual(await letters(),['/brand/sans-cyrillic.woff2'],'only the letters shown');
   await ctx.setOffline(true);await p.reload();await p.locator('#suggestions article[id]').first().waitFor();await show();
   await poll(p,()=>[...document.fonts].some(f=>f.status==='loaded'&&/U\+0*400-0*45F/i.test(f.unicodeRange)),null,'Cyrillic reads in Inter offline');
