@@ -874,8 +874,9 @@ out of one purse a month: $2 of Included AI, $1.50 on a key paid per use; on a p
 
 ### What follows from a change
 
-`machine/routines/consequences.py` finds what changed, and `machine/routines/affected.py` what that touches. Plain code, no model,
-and for now nothing is shown, kept or sent: `assistant changes` gives the counts.
+`machine/routines/consequences.py` finds what changed, and `machine/routines/affected.py` what that touches, in plain code. With
+`consequences` on, a booking that moved or was canceled becomes one to-do with a line for each thing it touches. The other kinds
+are only counted so far: `assistant changes` gives the counts.
 
 - **What changed** is read from what each source keeps already, with what it was before: a booking that moved or was
   canceled (the mails about it), a calendar event that moved, was canceled or declined ([Earlier readings](#earlier-readings)),
@@ -885,6 +886,16 @@ and for now nothing is shown, kept or sent: `assistant changes` gives the counts
   name the old date where nobody said the new one yet, and open promises and to-dos on the same message, or on the same
   project or people around that date. At most 40 rows. Touching nothing, the change ends there.
 - **One side**: a change is in the area its message or calendar is in, Work or Personal, and only that area is read.
+- **The look** (`machine/routines/consequence_look.py`, `machine/app/consequences.py`): one run that only reads says per thing what
+  it means and what to prepare. Code then keeps only what it can check: a row it found itself or words that are really in a
+  message, and no day that nobody gave. Times that collide, or a message that says so, are sure and get a step. Anything else
+  is a question to the owner, never a draft to somebody. Without our engine the lines come from code. The check above decides
+  whether it is worth a to-do. At most two new ones a day, and quiet unless it starts within 48 hours.
+- **The to-do** (`machine/store/matters.py`): up to 8 lines, each with its own prepared message or calendar change and its own
+  approval. One press sends one. Not needed puts one line aside. It closes once no line needs anything.
+- **Changed again**: the same to-do gets the new time. What wasn't sent is prepared again, and who already got the old time gets a
+  line of their own. At most 3 looks a day and 12 for one matter.
+- **Not seen**: tickets that are only in a PDF, bookings made in a chat, and restaurant bookings without a code.
 
 ### Goals
 

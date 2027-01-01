@@ -1,0 +1,211 @@
+"""From a changed booking to a to-do with its lines (machine/app/consequences.py, machine/routines/consequence_look.py), and again when it changes a
+second time. The model is a stand-in, everything is made up, nothing is sent."""
+import json
+import unittest
+from unittest import mock
+
+import machine.main as machine_main
+import test_consequences as base
+from machine import steps_apart
+from machine.routines import consequence_look, consequences, finding_gate
+from machine.store import findings, matters
+from pinned import pinned
+
+CONFIG = {**base.CONFIG, 'consequences': {'enabled': True}}
+START, MOVED, AGAIN = '2027-02-10T08:00:00+00:00', '2027-02-20T09:00:00+00:00', '2027-02-22T09:00:00+00:00'
+JUST_AFTER, AFTER_AGAIN = '2027-02-20T09:10:00+00:00', '2027-02-22T09:10:00+00:00'
+HOTEL = {**base.HOTEL, 'start': '2027-03-08T15:00'}
+
+
+class Step(base.Base):
+    def setUp(self):
+        super().setUp()
+        self.app = object.__new__(machine_main.App)
+        self.app.store, self.app.config = self.store, CONFIG
+        self.asked, self.answer = [], {'ok': False, 'answer': None, 'reason': 'no_engine'}
+        self.app.finding_ask = self.look
+        self.gate = {'ok': True, 'value': 3, 'sure': True, 'step': '', 'line': 'x', 'reason': None}
+        for target, name, new in ((steps_apart, 'finder', self.finder), (finding_gate, 'passes', lambda app, finding, **more: self.passed(finding))):
+            patched = mock.patch.object(target, name, new)
+            patched.start()
+            self.addCleanup(patched.stop)
+        with pinned(START):
+            self.assertIsNone(self.app.consequences_next())  # it was just switched on
+
+    def finder(self, store, name, *given):
+        with store.connect() as db:
+            return json.loads(json.dumps(consequences.look(db, *given)))  # as it comes back from the other process
+
+    def look(self, area, message, schema):
+        self.asked.append((area, message))
+        return self.answer
+
+    def passed(self, finding):
+        if self.gate['ok']:
+            with self.store.connect() as db:
+                findings.looked(db, finding, True, 3, True)
+        return self.gate
+
+    def turn(self, at):
+        with pinned(at):
+            change = self.app.consequences_next()
+            return change and self.app._consequences(change)
+
+    def todo(self):
+        with self.store.connect() as db:
+            row = db.execute('SELECT s.* FROM suggestions s JOIN findings f ON f.suggestion_id=s.id').fetchone()
+            return row and (dict(row), matters.lines(db, row['id']))
+
+    def says(self, *lines, **more):
+        line = {'row': 0, 'line': '', 'event': 0, 'quote': '', 'sure': True, 'says': '', 'step': 'Ask them.'}
+        self.answer = {'ok': True, 'reason': None, 'answer': {'title': '', 'lead': '', 'aside': [], 'more': 0, 'lines': [{**line, **x} for x in lines], **more}}
+
+    def ready(self, sid):
+        """Its preparation ran."""
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='done' WHERE suggestion_id=?", (sid,))
+            db.execute("UPDATE suggestions SET status='prepared' WHERE id=?", (sid,))
+
+    def test_a_change_that_touches_nothing_asks_nothing_and_shows_nothing(self):
+        self.moved()
+        self.assertIsNone(self.turn(JUST_AFTER))
+        with self.store.connect() as db:
+            self.assertEqual([db.execute('SELECT count(*) FROM findings').fetchone()[0], db.execute('SELECT count(*) FROM suggestions').fetchone()[0]], [0, 0])
+        self.assertEqual(self.asked, [])
+
+    def test_what_changed_before_it_was_on_is_left_alone(self):
+        self.booked('2027-01-10T09:00:00+00:00', self.flight(), HOTEL)
+        self.booked('2027-02-09T09:00:00+00:00', self.flight('2027-03-08T21:30', '2027-03-08T23:40'))
+        self.assertIsNone(self.turn('2027-02-10T09:00:00+00:00'))
+
+    def test_a_moved_flight_makes_one_to_do_also_without_our_engine(self):
+        self.moved(HOTEL)
+        self.assertEqual(self.turn(JUST_AFTER), 'shown')
+        row, lines = self.todo()
+        self.assertEqual((row['title'], row['status']), ('Your flight to Lisbon now lands at 23:40', 'accepted'))
+        self.assertEqual(row['body'], 'That is 4 hours later. This goes with it:')
+        self.assertEqual([(x['text'], x['ask'], x['state']) for x in lines], [('Hotel Alba: you arrive late now, at 23:40.', False, 'open')])
+        with self.store.connect() as db:
+            self.assertIn(f"part {lines[0]['id']}", matters.brief(db, row['id']))
+        self.assertEqual(self.asked[0][0], 'personal')
+        self.assertIsNone(self.turn(JUST_AFTER))  # and only once
+
+    def test_only_what_can_be_checked_becomes_a_line(self):
+        self.moved(HOTEL)
+        note = self.mail('2027-02-15T09:00:00+00:00', 'Dinner', 'I will pick you up at 20:00 on March 8, when you land.')
+        self.says({'row': 1, 'says': 'Hotel Alba closes its desk at 22:00. You land at 23:40.'},
+                  {'event': note, 'quote': 'pick you up at 20:00 on March 8', 'says': 'Ines comes for you at 20:00. You are still in the air.'},
+                  {'event': note, 'quote': 'the table is at 21:00', 'says': 'The dinner is at 21:00. You miss it.'},  # words nobody wrote
+                  {'row': 1, 'says': 'Hotel Alba keeps the room until March 19.'},                                     # a day nobody gave
+                  {'event': 99999, 'quote': 'see you there', 'says': 'Somebody waits for you.'})
+        self.turn(JUST_AFTER)
+        self.assertEqual([(x['text'], bool(x['step'])) for x in self.todo()[1]], [('Hotel Alba closes its desk at 22:00. You land at 23:40.', True), ('Ines comes for you at 20:00. You are still in the air.', True)])
+
+    def test_what_is_not_sure_is_a_question_and_never_a_step(self):
+        self.moved(HOTEL)
+        note = self.mail('2027-02-15T09:00:00+00:00', 'Dinner', 'Dinner on March 8?')
+        self.says({'row': 1, 'says': 'Hotel Alba closes its desk at 22:00. You land at 23:40.'},
+                  {'event': note, 'quote': 'Dinner on March 8?', 'sure': False, 'says': 'Ines asked about dinner that day. Still fine?', 'step': 'Cancel it.'})
+        self.turn(JUST_AFTER)
+        row, lines = self.todo()
+        self.assertEqual([(x['ask'], x['step']) for x in lines], [(False, 'Ask them.'), (True, '')])
+        with self.store.connect() as db:
+            self.assertNotIn(lines[1]['id'], matters.brief(db, row['id']))
+
+    def test_a_sure_thing_the_look_forgot_gets_its_line_from_code_and_one_it_put_aside_does_not(self):
+        self.moved(HOTEL)
+        self.says()
+        self.turn(JUST_AFTER)
+        self.assertEqual(len(self.todo()[1]), 1)
+
+    def test_everything_put_aside_shows_nothing(self):
+        self.moved(HOTEL)
+        self.says(aside=[1])
+        self.assertEqual((self.turn(JUST_AFTER), self.todo(), self.turn(JUST_AFTER)), ('nothing', None, None))
+
+    def test_when_it_moves_again_the_same_to_do_gets_the_new_time_and_who_knows_the_old_one(self):
+        self.moved(HOTEL)
+        self.says({'row': 1, 'says': 'Hotel Alba closes its desk at 22:00. You land at 23:40.'},
+                  {'event': self.mail('2027-02-15T09:00:00+00:00', 'Dinner', 'Dinner on March 8?'), 'quote': 'Dinner on March 8?', 'sure': False, 'says': 'Is dinner still fine?'})
+        self.turn(JUST_AFTER)
+        row, (hotel, _) = self.todo()
+        self.answer = {'ok': False, 'answer': None, 'reason': 'no_engine'}
+        self.booked(AGAIN, self.flight('2027-03-08T19:00', '2027-03-08T21:15'))
+        self.assertEqual(self.turn(AFTER_AGAIN), 'busy')  # its preparation still runs
+        self.ready(row['id'])
+        with self.store.connect() as db:
+            findings.part_state(db, hotel['id'], 'sent')
+        self.assertEqual(self.turn(AFTER_AGAIN), 'again')
+        after, lines = self.todo()
+        self.assertEqual((after['id'], after['title'], after['status']), (row['id'], 'Your flight to Lisbon now lands at 21:15', 'accepted'))
+        self.assertEqual([x['state'] for x in lines], ['open', 'sent'])
+        self.assertIn('| sent |', self.asked[-1][1])
+
+    def test_a_line_not_sent_yet_keeps_its_place_when_it_moves_again(self):
+        self.moved(HOTEL)
+        self.turn(JUST_AFTER)
+        row, (hotel,) = self.todo()
+        self.ready(row['id'])
+        self.booked(AGAIN, self.flight('2027-03-08T19:00', '2027-03-08T21:15'))
+        self.assertEqual(self.turn(AFTER_AGAIN), 'again')
+        line, = self.todo()[1]
+        self.assertEqual((line['id'], line['text']), (hotel['id'], 'Hotel Alba: you arrive late now, at 21:15.'))
+
+    def test_when_it_moves_back_before_anything_went_out_the_to_do_closes_without_a_look(self):
+        self.moved(HOTEL)
+        self.turn(JUST_AFTER)
+        row, _ = self.todo()
+        self.ready(row['id'])
+        self.booked(AGAIN, self.flight())
+        self.assertEqual((self.turn(AFTER_AGAIN), len(self.asked)), ('again', 1))
+        row, lines = self.todo()
+        self.assertEqual((row['status'], lines), ('completed', []))
+
+    def test_when_it_moves_back_who_was_told_the_other_time_hears_of_it(self):
+        self.moved(HOTEL)
+        self.turn(JUST_AFTER)
+        row, (hotel,) = self.todo()
+        self.ready(row['id'])
+        with self.store.connect() as db:
+            findings.part_state(db, hotel['id'], 'sent')
+        self.booked(AGAIN, self.flight())
+        self.says({'line': hotel['id'], 'says': 'Hotel Alba still has 23:40.', 'step': 'Tell them it is 19:40 again.'})
+        self.assertEqual(self.turn(AFTER_AGAIN), 'shown')  # the first was done, so this is a new one
+        self.assertNotEqual(self.todo()[0]['id'], row['id'])
+        self.assertEqual([(x['text'], x['state']) for x in self.todo()[1]], [('Hotel Alba still has 23:40.', 'open'), (hotel['text'], 'sent')])
+
+    def test_moved_and_back_within_a_day_is_no_news(self):
+        self.moved(HOTEL)
+        self.booked('2027-02-20T11:00:00+00:00', self.flight())
+        self.assertIsNone(self.turn('2027-02-20T12:00:00+00:00'))
+
+    def test_a_line_they_put_aside_stays_so(self):
+        self.moved(HOTEL)
+        self.turn(JUST_AFTER)
+        row, (hotel,) = self.todo()
+        self.ready(row['id'])
+        with pinned(JUST_AFTER):
+            self.assertTrue(matters.answer(self.app, row['id'], hotel['id'], 'skipped')['closed'])
+
+    def test_it_waits_while_there_is_no_room_and_gives_up_on_a_look_without_an_answer(self):
+        self.moved(HOTEL)
+        self.answer = {'ok': False, 'answer': None, 'reason': 'purse'}
+        self.assertEqual((self.turn(JUST_AFTER), self.todo()), ('purse', None))
+        self.answer = {'ok': False, 'answer': None, 'reason': 'model'}
+        self.assertEqual((self.turn(JUST_AFTER), self.turn(JUST_AFTER)), ('model', 'shown'))
+
+    def test_a_gate_that_had_no_time_is_asked_again_without_a_new_look(self):
+        self.moved(HOTEL)
+        self.gate = {'ok': False, 'reason': 'waits'}
+        self.assertEqual((self.turn(JUST_AFTER), len(self.asked)), ('gate waits', 1))
+        self.gate = {'ok': True, 'value': 3, 'sure': True, 'step': '', 'line': 'x', 'reason': None}
+        self.assertEqual((self.turn(JUST_AFTER), len(self.asked)), ('shown', 1))
+
+    def test_a_message_kept_out_today_is_no_ground_for_a_line(self):
+        self.moved(HOTEL)
+        with mock.patch.object(consequence_look.event_store, 'message_check', return_value=lambda row: 'It is kept private.'):
+            self.assertIsNone(self.turn(JUST_AFTER))
+
+
+if __name__ == '__main__':
+    unittest.main()

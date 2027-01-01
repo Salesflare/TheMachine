@@ -8,7 +8,7 @@ function sendShow(){const edit=SENDS.includes(sendDraft.kind);$('#send-ask').hid
 // Several ready: each shows in turn, the last Send sends all
 function sendOpenAll(id){const ready=sendReady(cardOf(id));if(ready.length<2){openSend(id,ready[0]?.revision);return}
  sendBatch={id,list:ready.map(a=>a.revision),mail:ready.every(a=>a.kind==='email'),at:0,done:[]};openSend(id,ready[0].revision,1)}
-function sendStep(){const b=sendBatch;$('#send-step').hidden=!b;$('#send-later').hidden=b&&b.at<b.list.length-1||[sendDraft,...b?.done||[]].some(x=>!SOURCE_KINDS.sends[x.kind]?.send_later);if(!b)return;const n=b.list.length;
+function sendStep(){const b=sendBatch;$('#send-step').hidden=!b;$('#send-later').hidden=b&&b.at<b.list.length-1||[sendDraft,...b?.done||[]].some(x=>x.part||!SOURCE_KINDS.sends[x.kind]?.send_later);if(!b)return;const n=b.list.length;
  $('#send-step').textContent=t('{} of {}',b.at+1,n);$('#send-confirm').textContent=b.at<n-1?t('Next'):t(b.mail?'Send {} emails':'Send all {}',n)}
 // A WhatsApp message that carries a file: the file leads (above the text), and the text is a caption, short and optional, a
 // few lines that grow as it's typed (sendCaptionFit). Any other send keeps its files below the message.

@@ -1,7 +1,40 @@
 """What follows from a change, the App's part (machine/routines/consequences.py).
-A mixin of App (machine/main.py, APP_MIXINS)."""
+A mixin of App (machine/main.py, APP_MIXINS).
+
+consequences_step, about every ten minutes: plain code reads what changed in the last days and what that touches (a process of its own that only
+reads). What is new is looked into, one change at a time and in a thread, as a look takes minutes: consequence_look gives the lines, the
+gate (finding_gate) says whether it is worth a to-do, and findings.show makes it. Nothing touched: no model, no to-do, nothing kept but that it
+was seen. The same booking that changes again is the same to-do with new lines, while it is open.
+
+What was seen is one value of finding_state: {a change's key: {'mark' (what it was like then), 'at', 'days' (when it was looked into), 'finding',
+'was' (before all of it),
+'left' ('gate' while the gate or the room for it is still to come), 'tries'}}."""
+import datetime as dt
+import hashlib
+import json
+import logging
+import threading
+import uuid
+
+import timeutil
+from machine import kinds, steps_apart
 from machine.owner_error import OwnerError
-from machine.store import matters
+from machine.routines import consequence_look, finding_gate
+from machine.routines.consequences import FLAG, utc
+from machine.store import events as event_store, findings, matters
+
+LOG = logging.getLogger('personal-assistant')
+DAYS = 3             # a change is looked for this long after it was said: its mail may be read later than it came in
+KEEP_DAYS = 120
+LOOKS_A_DAY, LOOKS = 3, 12  # of one matter
+TRIES = 2            # of a look that gave no answer, then plain code says it
+SOON = dt.timedelta(hours=48)  # due this soon: it may notify
+
+
+def mark(change):
+    """What a change is like: another time, or something more that no longer fits, makes it news again."""
+    sure = sorted(str(r.get('ref') or r.get('id')) for r in change['rows'] if r['sure'])
+    return hashlib.sha256(json.dumps([change['kind'], change['now'], sure]).encode()).hexdigest()[:12]
 
 
 class ConsequencesApp:
@@ -11,7 +44,189 @@ class ConsequencesApp:
         """Not needed on one line of a to-do, a question on it answered, or that taken back (matters.answer)."""
         if not owner_dashboard:
             raise OwnerError('The owner picks this on the dashboard')
-        return matters.answer(self, args.get('suggestion_id'), args.get('part'), args.get('to'))
+        sid, part, to = args.get('suggestion_id'), args.get('part'), args.get('to')
+        out = matters.answer(self, sid, part, to)
+        if to == 'waiting':  # a question they answered with Change it: that line is prepared now, as with Ask for changes
+            with self.store.connect() as db:
+                line = next(x for x in matters.lines(db, sid) if x['id'] == part)
+            self.store.decide(sid, 'other', f"Prepare the change for this line: {line['text']}", 'line:' + uuid.uuid4().hex, 'dashboard')
+        return out
+
+    # --- its turn -------------------------------------------------------------------------------------------------------------------------
 
     def consequences_step(self):
         """Its turn, about every ten minutes while `consequences` is on (machine/routines/finding_steps.py)."""
+        going = getattr(self, '_consequences_thread', None)
+        if going and going.is_alive():
+            return
+        change = self.consequences_next()
+        if change:
+            self._consequences_thread = threading.Thread(target=self.consequences_go, args=(change,), name='consequences', daemon=True)
+            self._consequences_thread.start()
+
+    def consequences_next(self):
+        """The change to look into now, or None. Closes the to-dos of which every line is settled on the way."""
+        now = timeutil.clock()
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            for sid in matters.unsettled(db):
+                matters.settle(db, sid)
+            on = findings.state(db, FLAG, 'on')
+            if not on:  # only what changes from now on
+                findings.set_state(db, FLAG, 'on', now.isoformat())
+                return None
+            seen = self._seen(db)
+        told = {k: v['was'] for k, v in seen.items() if v.get('finding') and v.get('was')}
+        since = max(utc(on), now - dt.timedelta(days=DAYS)).isoformat()
+        found = steps_apart.finder(self.store, FLAG, self.config, since, str(timeutil.local_tz()), told)
+        today = now.date().isoformat()
+        for change in (found or {}).get('changes') or ():
+            was = seen.get(change['key']) or {}
+            days = was.get('days') or []
+            if was.get('mark') == mark(change) and was.get('left') != 'gate':
+                continue
+            if was.get('left') != 'gate' and (days.count(today) >= LOOKS_A_DAY or len(days) >= LOOKS):
+                continue
+            return change
+        return None
+
+    def _seen(self, db):
+        return json.loads(findings.state(db, FLAG, 'seen') or '{}')
+
+    def _see(self, change, **more):
+        """Keeps how far this change is."""
+        now = timeutil.clock()
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            seen = self._seen(db)
+            old = seen.get(change['key']) or {}
+            seen[change['key']] = {**old, **more, 'at': now.isoformat()}
+            until = (now - dt.timedelta(days=KEEP_DAYS)).isoformat()
+            findings.set_state(db, FLAG, 'seen', json.dumps({k: v for k, v in seen.items() if v['at'] >= until}))
+
+    # --- one change -----------------------------------------------------------------------------------------------------------------------
+
+    def consequences_go(self, change):
+        """Looks into one change, and makes or renews its to-do. Gives what became of it, for the log and the tests."""
+        try:
+            out = self._consequences(change)
+        except Exception as error:  # noqa: BLE001 - the thread has nobody to tell; tried again with the next turn
+            LOG.warning('consequences error=%s', type(error).__name__)
+            return 'error'
+        LOG.info('consequences kind=%s rows=%d %s', change['kind'], len(change['rows']), out)
+        return out
+
+    def _consequences(self, change):
+        with self.store.connect() as db:
+            was = self._seen(db).get(change['key']) or {}
+            sid, had = matters.of_finding(db, was['finding']) if was.get('finding') else (None, [])
+            if sid and matters.busy(db, sid):
+                return 'busy'
+            waits = was.get('left') == 'gate' and was.get('mark') == mark(change)
+            known = any(x['state'] == 'sent' for x in had)  # somebody got the time it was
+            if not sid and not waits and (change['rows'] or known) and findings.room(db, FLAG, timeutil.now()) < 1:
+                return 'room'
+        new = mark(change)
+        if waits and not sid:
+            return self._shown(change, was['finding'])
+        # Moved back before anything went out: nothing to look into, the to-do closes
+        got = self._look(change, had, was) if change['rows'] or known else (*consequence_look.heading(change), [])
+        if isinstance(got, str):
+            return got
+        title, lead, lines = got
+        today = timeutil.clock().date().isoformat()
+        kept = {'mark': new, 'days': [*(was.get('days') or []), today][-LOOKS:], 'tries': 0, 'left': None}
+        if sid:
+            self._again(change, was['finding'], sid, title, lead, lines)
+            self._see(change, **kept)
+            return 'again'
+        if not lines:
+            self._see(change, **kept)
+            return 'nothing'
+        quote = next((x.strip()[:300] for x in change['words'].split('\n') if len(x.strip()) >= 12), change['words'].strip()[:300])
+        text = {'title': title, 'why': lead, 'step': '; '.join(x['step'] for x in lines if x['step'])[:400], 'line': title, 'reason': 'changed', 'mine': {'title': title, 'why': lead},
+                'quotes': [{'event_id': change['event_id'], 'quote': quote}]}
+        first = ((change['now'] or change['was'])['start'] or '')[:10] or None
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            made = findings.add(db, FLAG, change['kind'], change['area'], text, self._evidence(db, change, lines), 3, True, matter=change['key'], due=first)
+            if made:
+                findings.keep_parts(db, made, self._parts(lines))
+        if not made:
+            self._see(change, **kept)
+            return 'rests'
+        self._see(change, **{**kept, 'finding': made, 'was': was.get('was') or change['was'], 'left': 'gate'})
+        return self._shown(change, made)
+
+    def _look(self, change, had, was):
+        """(title, lead, lines), or why not now."""
+        got = self.finding_ask(change['area'], consequence_look.prompt(change, had, timeutil.clock(timeutil.local_tz()).strftime('%A, %Y-%m-%d')), consequence_look.SCHEMA)
+        if got['reason'] in ('waits', 'purse'):
+            return got['reason']
+        if not got['ok'] and got['reason'] != 'no_engine' and (was.get('tries') or 0) + 1 < TRIES:
+            self._see(change, tries=(was.get('tries') or 0) + 1)
+            return got['reason']
+        return consequence_look.lines(change, got['answer'] if got['ok'] else None, lambda event_id: self._words(change, event_id), had)
+
+    def _words(self, change, event_id):
+        """A message the look found itself, as its words; None when it isn't of this area or may not be read today."""
+        with self.store.connect() as db:
+            row = db.execute('SELECT id,account_id,kind,title,body,metadata,side FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
+            if not row or row['kind'] in kinds.BROWSING or row['side'] not in (None, change['area']) or event_store.message_check(db, self.config, change['area'])(row):
+                return None
+            return f"{row['title'] or ''}\n{row['body'] or ''}"
+
+    def _evidence(self, db, change, lines):
+        ids = [change['event_id'], *(x['event_id'] for x in lines if x['event_id'])]
+        here = {r[0] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND (side IS NULL OR side=?) AND id IN (SELECT value FROM json_each(?))', (change['area'], json.dumps(ids)))}
+        return [i for i in dict.fromkeys(ids) if i in here]
+
+    def _parts(self, lines):
+        return [{'id': x['id'], 'text': {'text': x['text'], 'step': x['step']}, 'sure': 'certain' if x['sure'] else 'maybe', 'event_id': x['event_id'], 'ref': x['ref']} for x in lines]
+
+    def _shown(self, change, finding):
+        """Through the gate and onto a to-do; what has to wait is taken up with the next turn."""
+        with self.store.connect() as db:
+            row = db.execute('SELECT state,text FROM findings WHERE id=?', (finding,)).fetchone()
+        if not row or row['state'] not in ('found', 'waiting') or not row['text']:
+            self._see(change, left=None)
+            return 'gone'
+        mine = json.loads(row['text'])['mine']
+        if row['state'] == 'found':
+            said = finding_gate.passes(self, finding)
+            if not said['ok']:
+                if said['reason'] not in ('purse', 'waits', 'model', 'moved'):
+                    self._see(change, left=None)
+                return 'gate ' + said['reason']
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                findings.looked(db, finding, True, said['value'], True, text={**mine, 'step': ''})  # the to-do says what changed, its lines what to do
+        begins = utc((change['now'] or change['was'])['start'])
+        sid = findings.show(self, finding, f'change:{finding}:{mark(change)}', quiet=not begins or begins - timeutil.clock() > SOON)
+        if not sid:
+            with self.store.connect() as db:
+                if (db.execute('SELECT state FROM findings WHERE id=?', (finding,)).fetchone() or ['gone'])[0] != 'waiting':
+                    self._see(change, left=None)
+            return 'room'
+        self._see(change, left=None)
+        with self.store.connect() as db:
+            started = matters.busy(db, sid)
+        if not started:  # it joined a to-do that was there: its lines are prepared on that one
+            self._prepare(sid)
+        return 'shown'
+
+    def _prepare(self, sid):
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            self.store.start_ahead(db, sid, 'ahead:' + uuid.uuid4().hex)
+
+    def _again(self, change, finding, sid, title, lead, lines):
+        """The same matter changed again: the to-do gets its new words and lines, and what wasn't sent is prepared again."""
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            findings.keep_parts(db, finding, self._parts(lines))
+            matters.stale(db, sid)
+            if not matters.settle(db, sid, emptied=True):
+                ids = json.loads(db.execute('SELECT event_ids FROM suggestions WHERE id=?', (sid,)).fetchone()[0] or '[]')
+                self.store.suggest(f'change:{finding}:{mark(change)}', title, lead, list(dict.fromkeys([*self._evidence(db, change, lines), *ids])), match=True, card_id=sid, quiet=True,
+                                   ahead=any(x['sure'] for x in lines), _db=db)

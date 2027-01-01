@@ -95,7 +95,7 @@ KINDS = (
     # Everything one change touches (machine/store/matters.py): a line per thing, each with its own step and approval on the
     # dashboard. Its Telegram card has no step buttons: one button there can't say which line it approves.
     TodoKind('matter', 'machine.store.matters', test='is_matter', metas=False, table='finding_parts', close_only=True,
-             reads=('SELECT f.suggestion_id,p.id AS item,p.n,p.text,p.sure,p.state,p.at FROM findings f CROSS JOIN finding_parts p ON p.finding_id=f.id '
+             reads=('SELECT f.suggestion_id,p.id AS item,p.n,p.text,p.sure,p.state,p.at,p.ref FROM findings f CROSS JOIN finding_parts p ON p.finding_id=f.id '
                     'WHERE f.suggestion_id IN (SELECT value FROM json_each(?)) ORDER BY p.n'), read_as='rows', read_dict=True),
     # A Notion heads-up (machine/todos/notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
     TodoKind('notion_heads_up', 'machine.todos.notion_heads_up', test='is_heads_up', table='events', quiet=True),

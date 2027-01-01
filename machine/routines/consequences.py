@@ -3,7 +3,8 @@
 The change itself is a finding of maker `consequences` and what it affects are that finding's parts, both kept by machine/store/findings.py
 (keep_parts, part_state): this module has no table of its own.
 
-So far it only looks, in plain code, and says nothing: `assistant changes` counts what it would have had to say.
+`assistant changes` counts, in plain code, what it would have had to say. Only bookings (SPEAK) become a to-do so far: look gives them to
+machine/app/consequences.py.
 
 What changed (changes) is read from what is kept already, each with what it was before, so nothing has to be noted as it happens and the
 past can be looked at too:
@@ -25,6 +26,7 @@ import collections
 import datetime as dt
 import hashlib
 import json
+import zoneinfo
 
 from machine.knowledge import trip_notes
 from machine.meetings import calendar_busy
@@ -33,6 +35,7 @@ from machine.store import event_versions, events
 
 FLAG = 'consequences'
 KINDS = ('booking_moved', 'booking_canceled', 'event_moved', 'event_canceled', 'event_declined', 'promise_moved', 'plan_dropped')
+SPEAK = ('booking_moved', 'booking_canceled')  # what a to-do is made of so far; the others are only counted
 LEFT = ('small', 'over', 'ours', 'twin')
 SMALL = dt.timedelta(minutes=30)
 TOGETHER = dt.timedelta(days=1)  # what changes more than once within a day is one change, from what it was first to what it is last
@@ -118,9 +121,10 @@ def _booking(key, kind, step, was, now):
             'booking': {k: v for k, v in (now or was).items() if k in ('type', 'code', 'number', 'from', 'to', 'where', 'name', 'by')}, 'guests': []}
 
 
-def booking_changes(db, since):
-    """What mail said since then that moved or canceled a booking, with what it was."""
-    steps, out, off = booking_steps(db), [], []
+def booking_changes(db, since, told=()):
+    """What mail said since then that moved or canceled a booking, with what it was. told: the matters there was a to-do of, so what it
+    was is what that to-do says; for any other, moves within a day are one, from the first time to the last."""
+    steps, out, off, first = booking_steps(db), [], [], {}
     for key, seen in steps.items():
         known = None  # as it stood after the last mail that had it
         for step in seen:
@@ -130,8 +134,11 @@ def booking_changes(db, since):
                     off.append((key, step, known[0]))
                 elif on and _days(known[0]['start'], b['start']):
                     off = [x for x in off if x[0] != key]
-                    out = [x for x in out if x['key'] != matter('booking', key) or at - utc(x['at']) > TOGETHER]
-                    out.append(_booking(key, 'booking_moved', step, known[0], b))
+                    mine = matter('booking', key)
+                    was = first[key][1] if key in first and mine not in told and at - first[key][0] <= TOGETHER else known[0]
+                    first[key] = (at, was) if was is known[0] else first[key]
+                    out = [x for x in out if x['key'] != mine or at - utc(x['at']) > TOGETHER]
+                    out.append(_booking(key, 'booking_moved', step, was, b))
                 elif on:
                     off = [x for x in off if x[0] != key]  # it goes on after all
             known = ({**(known[0] if known and known[0]['start'][:10] == b['start'][:10] else {}), **b}, on)
@@ -293,12 +300,12 @@ def _twin(c, kept):
     return False
 
 
-def changes(db, since, config, zone):
+def changes(db, since, config, zone, told=()):
     """(the changes since then that matter, oldest first, and how many were left out by kind and why: {(kind, reason): n}).
     What came in on an account without an area, Work or Personal, is not looked at."""
     from machine.routines import affected
     areas, owner = affected.areas_of(config), affected.owners(config)
-    found = [*booking_changes(db, since), *event_changes(db, since, lambda m: calendar_owned(m, owner), config), *promise_changes(db, since), *plan_changes(db, since)]
+    found = [*booking_changes(db, since, told), *event_changes(db, since, lambda m: calendar_owned(m, owner), config), *promise_changes(db, since), *plan_changes(db, since)]
     kept, left = [], collections.Counter()
     for c in sorted((c for c in found if c['account_id'] in areas), key=lambda c: (not c['kind'].startswith('booking'), areas[c['account_id']] == 'personal', c['at'])):
         why = 'ours' if c.pop('ours', False) else 'small' if _small(c) else 'over' if _over(c, zone) else 'twin' if _twin(c, kept) else None
@@ -309,9 +316,21 @@ def changes(db, since, config, zone):
     return sorted(kept, key=lambda c: c['at']), left
 
 
-def look(db, *given):
-    """What is worked out by plain code in a process that only reads (machine/steps_apart.py finder)."""
-    return {}
+def look(db, config, since, zone, told):
+    """What changed since then and touches something, with what it touches and the words that rests on, oldest first: {'changes': [...]}. Plain code,
+    in a process that only reads (machine/steps_apart.py finder). Only the kinds that speak (SPEAK).
+    told: {a matter there was a to-do of: what it was before all of it}. What it touches is seen from there, and it is given too when it touches
+    nothing any more, as it may have moved back."""
+    from machine.routines import affected, consequence_look
+    zone, out = zoneinfo.ZoneInfo(zone), []
+    found, _ = changes(db, utc(since), config, zone, told)
+    it = affected.Affected(db, config, zone)
+    for c in found:
+        rows = it.rows({**c, 'was': told.get(c['key']) or c['was']}) if c['kind'] in SPEAK else ()
+        given = (rows or c['key'] in told) and consequence_look.told(db, config, c, rows)
+        if given and (given['rows'] or c['key'] in told):
+            out.append(given)
+    return {'changes': out}
 
 
 # --- assistant changes ------------------------------------------------------------------------------------------------------

@@ -771,7 +771,7 @@ const statusLine=(()=>{const line=(text,cls='',mood)=>html`<p class="note status
 const drafts=(s.status==='prepared'||s.send_later)&&!tpSent?smart.filter(a=>DRAFT_KINDS.includes(a.kind)&&draftText(a)):[];
 // One faint line, like the site: the source itself opens the original; Read result and Copy draft (when there is a draft or file) sit at its end.
     const calOnly=smart.length&&smart.every(a=>a.kind==='calendar')&&!s.result_files?.length;
-    const links=html`${(s.status==='prepared'&&!calOnly&&!waitsAfterOwner(s))||s.result_files?.length?html`<button type="button" class="link" data-id="${s.id}" data-result="read">Read result</button>${(messageDrafts(s).length||s.result_files?.length)&&!copyLead(s,smart)&&!s.proposed_skill?html`<button type="button" class="link" data-id="${s.id}" data-result="copy">Copy draft</button>`:''}`
+    const links=html`${(s.status==='prepared'&&!s.matter&&!calOnly&&!waitsAfterOwner(s))||s.result_files?.length?html`<button type="button" class="link" data-id="${s.id}" data-result="read">Read result</button>${(messageDrafts(s).length||s.result_files?.length)&&!copyLead(s,smart)&&!s.proposed_skill?html`<button type="button" class="link" data-id="${s.id}" data-result="copy">Copy draft</button>`:''}`
      // a to-do from meeting notes (a recording's, a meeting app's): Read notes opens them whole, as its source line does
      :notesTodo(s)?html`<button type="button" class="link" data-id="${s.id}" data-original="read">Read notes</button>`:''}`,results=String(links)?html`<span class="foot-links">${links}</span>`:'';
     const readLabel=isEmail(s)?'Read email':'Read message',src=s.source_line?sourceHtml(s.source_line):'';
@@ -786,7 +786,7 @@ const drafts=(s.status==='prepared'||s.send_later)&&!tpSent?smart.filter(a=>DRAF
     // a closed one's body is one line until Details opens
     const detailsOpen=expandedDetails.has(s.id),toggle=String(panel)||closed(s)&&section!=='Chat'&&String(s.body||'').length>40;
     // the one Show more of a short ready to-do leads the row
-    const shared=section!=='Chat'&&cardDrafted(s),sharedOpen=expandedBodies.has(s.id);
+    const shared=section!=='Chat'&&!s.matter&&cardDrafted(s),sharedOpen=expandedBodies.has(s.id);
     const back=s.snoozed_until&&!s.handoff_wait&&!s.send_later,foot=shared||toggle||back||results||section!=='Chat'?html`<div class="card-foot"><span class="foot-row">${shared?html`<button type="button" class="more" data-more="${s.id}" aria-expanded="${sharedOpen}">${sharedOpen?'Show less':'Show more'}</button>`:''}${toggle?html`<button type="button" class="link details-toggle" data-details="${s.id}" aria-expanded="${detailsOpen}" aria-controls="details-${s.id}">Details</button>`:''}${back?html`<span class="back-on" title="${date(s.snoozed_until)}">${backLabel(s.snoozed_until)}</span>`:''}${results}</span>${section==='Chat'?'':chatLink(s)}</div>${toggle?html`<div class="card-details" id="details-${s.id}"${detailsOpen?'':html` hidden`}>${panel}</div>`:''}`:'';
 // A step without a draft box above it (one with nothing to read first) carries its service's logo on its button instead.
 // A page the task's own run worked on opens in the Machine's browser (its viewer, with that tab in front), never in yours.

@@ -4,21 +4,27 @@ with the step that was prepared for it and its own approval. A step carries the 
 Nothing here approves or sends. It keeps the steps and their lines together: a step is only for a line of this to-do that is
 still open, a new preparation never loses what was prepared for the other lines, and the to-do is done once no line is open."""
 import json
+import sqlite3
 
 import i18n
+import next_actions
 from machine import todo_states
 from machine.owner_error import OwnerError
+from machine.prompts.result_check import data as prompt_data
 from machine.store import findings
 from machine.store.machine_cards import close_by_itself
 from timeutil import now
 
-READS = ('SELECT f.suggestion_id,p.id AS item,p.n,p.text,p.sure,p.state,p.at FROM findings f CROSS JOIN finding_parts p ON p.finding_id=f.id '
+READS = ('SELECT f.suggestion_id,p.id AS item,p.n,p.text,p.sure,p.state,p.at,p.ref FROM findings f CROSS JOIN finding_parts p ON p.finding_id=f.id '
          'WHERE f.suggestion_id IN (SELECT value FROM json_each(?)) ORDER BY p.n')
 LEFT = ('open', 'waiting')  # a line that still needs something
 
 
 def _lines(db, suggestion_id):
-    return {r['item']: dict(r) for r in db.execute(READS, (json.dumps([suggestion_id]),))}
+    try:
+        return {r['item']: dict(r) for r in db.execute(READS, (json.dumps([suggestion_id]),))}
+    except sqlite3.OperationalError:  # a database before these tables
+        return {}
 
 
 def is_matter(db, suggestion_id):
@@ -32,9 +38,40 @@ def view(db, suggestion_id, rows=None):
                       for r in sorted(rows.values(), key=lambda r: r['n']) for said in [json.loads(r['text'] or '{}')]]} if rows else None
 
 
+def lines(db, suggestion_id):
+    """[{'id', 'text', 'step', 'ask', 'state', 'ref'}] of this to-do, in their order."""
+    return [{'id': r['item'], 'text': said.get('text') or '', 'step': said.get('step') or '', 'ask': r['sure'] == 'maybe', 'state': r['state'], 'ref': r['ref']}
+            for r in sorted(_lines(db, suggestion_id).values(), key=lambda r: r['n']) for said in [json.loads(r['text'] or '{}')]]
+
+
+def of_finding(db, finding):
+    """(the to-do of this finding while it is open or None, its lines, also those of one that is closed)."""
+    row = db.execute('SELECT s.id,s.status FROM findings f JOIN suggestions s ON s.id=f.suggestion_id WHERE f.id=?', (finding,)).fetchone()
+    return (row['id'] if row['status'] in todo_states.OPEN else None, lines(db, row['id'])) if row else (None, [])
+
+
+def brief(db, suggestion_id):
+    """What a preparation is told of the lines, '' for any other to-do."""
+    here = [x for x in lines(db, suggestion_id) if x['state'] == 'waiting' or x['state'] == 'open' and not x['ask']]
+    if not here:
+        return ''
+    told = '\n'.join(f"- part {x['id']}: {prompt_data(x['text'], 140)}" + (f" Prepare: {prompt_data(x['step'], 220)}" if x['step'] else '') for x in here)
+    return f'''
+One change touches several things, and this to-do has a line for each. Prepare one next action for every line here, with "part" set to the id of its line (up to 8 in all, instead of at most 3):
+{told}
+Each is shown on its own line and approved there by itself. So each message has one recipient, the new time and only what concerns them: never what else changes, and nobody else's name. What has to change in the owner's calendar is a calendar step, a page only the owner can finish is a link. Write in the conversation they have with that person already when there is one. Look up what you need for the step (until when a change is free, what it costs), and never promise a cost for the owner.
+A line you can't prepare stays without a step: save the others, and don't ask about it. Prepare nothing for a line that isn't here: the owner answers those first. The to-do keeps its own title and text, so body is one short sentence.'''
+
+
 def _steps(action):
     action = json.loads(action) if isinstance(action, str) else action
     return list(action['actions']) if action and action.get('kind') == 'menu' else [action] if action else []
+
+
+def prepared(db, suggestion_id, made, body, row, job, finished):
+    """(the steps, the to-do's text) a preparation leaves (steps below). A to-do with lines keeps its own text: its lines say the rest."""
+    made = steps(db, suggestion_id, made, row['next_action'] if row else None, job, finished)
+    return made, row['body'] if row and is_matter(db, suggestion_id) else body
 
 
 def steps(db, suggestion_id, made, before, job=None, finished=False):
@@ -64,10 +101,34 @@ def steps(db, suggestion_id, made, before, job=None, finished=False):
     return {'kind': 'menu', 'actions': new} if len(new) > 1 else new[0] if new else None
 
 
-def refuse(db, action):
-    """Raises for a step whose line the owner put aside, or that is settled already."""
+def stale(db, suggestion_id):
+    """The matter changed again: what was prepared and not sent is about the old time, so it goes. What went out stays as it was sent."""
+    here = _lines(db, suggestion_id)
+    row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    kept = [s for s in _steps(row['next_action']) if s.get('part') in here and here[s['part']]['state'] == 'sent']
+    left = {'kind': 'menu', 'actions': kept} if len(kept) > 1 else kept[0] if kept else None
+    db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (next_actions.canonical(left) if left else None, suggestion_id))
+
+
+def busy(db, suggestion_id):
+    """Whether a run works on it or something of it is on its way: then a change waits."""
+    return bool(db.execute("SELECT 1 FROM preparations WHERE suggestion_id=? AND status IN ('queued','starting','running')", (suggestion_id,)).fetchone()
+                or db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending','uncertain','local_preparation')", (suggestion_id,)).fetchone())
+
+
+def unsettled(db):
+    """The open to-dos with lines of which none needs anything any more."""
+    return [r[0] for r in db.execute("SELECT DISTINCT f.suggestion_id FROM findings f JOIN finding_parts p ON p.finding_id=f.id JOIN suggestions s ON s.id=f.suggestion_id "
+                                     "WHERE s.status IN ('pending','prepared') AND NOT EXISTS(SELECT 1 FROM finding_parts q WHERE q.finding_id=f.id AND q.state IN ('open','waiting'))")]
+
+
+def refuse(db, action, later=None):
+    """Raises for a step whose line the owner put aside, or that is settled already. later: picked for another time, which would put the
+    other lines away with it."""
     if not action.get('part'):
         return
+    if later:
+        raise OwnerError(i18n.t('This one goes now or not yet: the other lines of the to-do stay with you.'))
     row = db.execute('SELECT state FROM finding_parts WHERE id=?', (action['part'],)).fetchone()
     if not row or row['state'] in ('skipped', 'done'):
         raise OwnerError('This result changed or is no longer ready. Use its current buttons.', field='todo_changed')
@@ -90,11 +151,11 @@ def open_steps(db, suggestion_id, actions):
     return [a for a in actions if a.get('part') not in lines or lines[a['part']]['state'] in LEFT]
 
 
-def settle(db, suggestion_id):
-    """Closes the to-do when it has lines and none needs anything. True when it closed."""
+def settle(db, suggestion_id, emptied=False):
+    """Closes the to-do when it has lines and none needs anything. emptied: all its lines just went. True when it closed."""
     lines = _lines(db, suggestion_id)
     row = db.execute('SELECT status,next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-    if not lines or not row or row['status'] not in (todo_states.PENDING, todo_states.PREPARED) or any(r['state'] in LEFT for r in lines.values()):
+    if not (lines or emptied) or not row or row['status'] not in (todo_states.PENDING, todo_states.PREPARED) or any(r['state'] in LEFT for r in lines.values()):
         return False
     if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending','uncertain')", (suggestion_id,)).fetchone():
         return False  # something is still on its way
@@ -103,13 +164,14 @@ def settle(db, suggestion_id):
 
 
 def answer(app, suggestion_id, part_id, to):
-    """The owner's word on one line: 'skipped' (Not needed), 'done' (a question: it is fine as it is) or 'open' (taken back).
+    """The owner's word on one line: 'skipped' (Not needed), 'done' (a question: it is fine as it is), 'waiting' (a question: prepare the change)
+    or 'open' (taken back).
     Cancels nothing that went out and approves nothing."""
     with app.store.connect() as db:
         line = _lines(db, suggestion_id).get(part_id)
         row = db.execute('SELECT status FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-    if not line or to not in ('skipped', 'done', 'open') or to == 'done' and line['sure'] != 'maybe':
-        raise ValueError('suggestion_id, part and to: skipped, done or open')
+    if not line or to not in ('skipped', 'done', 'waiting', 'open') or to in ('done', 'waiting') and line['sure'] != 'maybe':
+        raise ValueError('suggestion_id, part and to: skipped, done, waiting or open')
     if row['status'] in todo_states.CLOSED or line['state'] not in ({'open': ('skipped', 'done')}.get(to) or ('open',)) or to == 'open' and line['state'] == 'done' and line['sure'] != 'maybe':
         raise OwnerError('This to-do changed. Use its current buttons.', field='todo_changed')
     if to == 'skipped':

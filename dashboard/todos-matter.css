@@ -1,11 +1,13 @@
+/*@lazy*/
 /* Everything one change touches (todos-matter.js): a line per thing, its button beside it, what is settled in gray */
-.mt-lead{margin:8px 0 0}
-.mt-ask{margin:16px 0 0;color:var(--c-text-2);font-size:var(--fs-sm)}
-.mt-list{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--c-line)}.mt-ask+.mt-list{margin-top:6px}
+.mt-lead{margin:0}
+.mt-list{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--c-line)}
 .mt-line{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 0;border-bottom:1px solid var(--c-line)}
 .mt-what{flex:1 1 auto;min-width:0;margin:0;overflow-wrap:anywhere}.mt-over .mt-what{color:var(--c-text-2)}
 .mt-bad{display:block;margin-top:2px;color:var(--orange);font-size:var(--fs-sm)}
 .mt-acts{display:flex;flex:none;align-items:center;gap:14px}
-.mt-acts button.mt-go{min-height:32px;margin:0;padding:4px 14px;font-size:var(--fs-sm)}
+.mt-acts button.mt-go{min-height:32px;margin:0;padding:4px 14px;border-radius:var(--r-sm);font-size:var(--fs-sm)}
+.mt-acts button.mt-go:not(.primary){border:1px solid var(--border-strong);background:var(--surface-2)}
+.mt-acts button.mt-say{min-height:32px;margin:0;padding:4px 0;border:0;background:none;box-shadow:none;color:var(--c-text-2);font-weight:400}.mt-acts button.mt-say:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
 .mt-acts .mt-say,.mt-end{margin:0;font-size:var(--fs-sm)}.mt-end{color:var(--c-text-2)}.mt-end.sent-ok{color:var(--mint)}
 @media(max-width:600px){.mt-line{flex-direction:column;align-items:stretch}}

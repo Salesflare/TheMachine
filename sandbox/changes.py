@@ -13,6 +13,7 @@ def load(store, config, base, many=False):
     from machine.sending import calendar_writes
     from machine.store import findings
     config['consequences'] = True
+    findings.CHANGES_A_DAY = 9  # all three at once, where a Machine shows two a day
     app = types.SimpleNamespace(store=store, config=config)
     day = lambda n: (base + dt.timedelta(days=n)).astimezone().date()
     said = lambda n: f'{day(n):%A}'
@@ -44,7 +45,6 @@ def load(store, config, base, many=False):
         with store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             ids = findings.keep_parts(db, fid, [{'text': {'text': text}, 'sure': 'certain' if step else 'maybe', 'event_id': event, 'ref': None} for text, step in lines])
-            db.execute('UPDATE findings SET shown_at=? WHERE id=?', ((base - dt.timedelta(days=2)).isoformat(), fid))  # so one day's most holds none of these back
         steps = [revised(step(event) if callable(step) else step, part) for (_, step), part in zip(lines, ids) if step]
         store.code_draft(sid, {'kind': 'menu', 'actions': steps} if len(steps) > 1 else steps[0], line)
         return sid
