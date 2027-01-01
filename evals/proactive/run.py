@@ -192,7 +192,7 @@ class Machine:
                 db.commit()
             return
         self.timeutil.pin(cases.when(s['at']))
-        made = self.store.suggest(f"set:{c['id']}", s['title'], '', self.ids(s['keys']))
+        made = self.store.suggest(f"set:{c['id']}", s['title'], s['title'] + '.', self.ids(s['keys']))
         row = made if isinstance(made, str) else None
         with self.store.connect() as db:
             row = row or db.execute('SELECT id FROM suggestions WHERE title=?', (s['title'],)).fetchone()[0]
