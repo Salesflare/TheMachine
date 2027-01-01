@@ -77,7 +77,7 @@ On the phone app, Snooze and Mark done ask you to unlock first. In a browser the
 
 Emails have Open links (and Snooze for what waits). They only open the dashboard.
 
-Tapping a notification, or Open in an email or on Telegram, shows the to-do in your list, highlighted, wherever it is now: **Just done**, **Done**, **Coming back later** or another view. It never opens the chat. If the page hadn't caught up yet, it follows the to-do once it has.
+Tapping a notification, or Open in an email or on Telegram, shows the to-do in your list, highlighted, wherever it is now: **Just done**, **Done**, **Coming back later** or another view. It never opens the chat. If the page hadn't caught up yet, it follows the to-do once it has. A notification about something else opens that: a page that is ready, a routine, a connection to sign in to again.
 
 ## The morning digest
 
