@@ -530,7 +530,7 @@ def highlight_lines(week, blocked=()):
 def audience_named(entry, copy):
     words = ' '.join(copy.values()).casefold()
     return ((entry.get('who') != 'team' or 'work fleet' in words)
-            and (not entry.get('model') or entry['model'].casefold() in words))
+            and (not entry.get('model') or not isinstance(entry['model'], str) or entry['model'].casefold() in words))  # several models: what most people have
 
 
 def week_request(week, allowed, refs=None, previous=None):
