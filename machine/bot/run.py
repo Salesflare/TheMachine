@@ -49,19 +49,26 @@ def help_text():
 def quick(text, help_words=None):
     """The words for a greeting, a thanks or help, which need no model, or None. Only the whole message, in any of the
     app's languages (i18n: the greetings and thanks each language lists); anything else goes to the model."""
-    words = ' '.join(re.sub(r'[^\w\s]', ' ', str(text or '').casefold()).split())
+    words = folded(text)
     if not words and any(unicodedata.category(c) == 'So' for c in str(text or '')):
         return None  # an emoji on its own says something too
     if words in ('', 'help') or words in phrases(i18n.t_everywhere('hi|hello|hey|hiya|hi there|hello there|good morning|good afternoon|good evening')):
         return help_words or help_text()
-    if words in phrases(i18n.t_everywhere('thanks|thank you|thanks a lot|thank you very much|thx|cheers|ok thanks|great thanks')):
-        return i18n.t('You’re welcome.')
-    return None
+    return i18n.t('You’re welcome.') if thanked(text) else None
+
+
+def folded(text):
+    return ' '.join(re.sub(r'[^\w\s]', ' ', str(text or '').casefold()).split())
+
+
+def thanked(text):
+    """Whether the whole message is a thanks."""
+    return folded(text) in phrases(i18n.t_everywhere('thanks|thank you|thanks a lot|thank you very much|thx|cheers|ok thanks|great thanks'))
 
 
 def phrases(listed):
     """The phrases of a | list in every language of the app (each catalog's own), folded as quick reads a message."""
-    return {' '.join(re.sub(r'[^\w\s]', ' ', phrase.casefold()).split()) for texts in listed.values() for phrase in texts.split('|')} - {''}
+    return {folded(phrase) for texts in listed.values() for phrase in texts.split('|')} - {''}
 
 
 def card_of(entry):
@@ -146,6 +153,8 @@ def work(app, entry):
     body = entry['body']
     if entry['kind'] == 'action':
         return press(app, entry)
+    if entry['kind'] == 'reaction':
+        return app.bot_reacted(entry)
     text = str(body.get('text') or '').strip()
     if entry['kind'] == 'followup' and (not text or others_there(body) or body.get('files') and not just_us(body)):
         return silent(app, entry)
@@ -163,8 +172,7 @@ def work(app, entry):
         app.bot_said(entry, words, [f'A file they sent{file_there(app, body)}'])
         return say(app, entry, words)
     if entry['kind'] != 'followup' and not body.get('read') and (said := quick(text)) is not None:
-        app.bot_said(entry, said)
-        return say(app, entry, said)
+        return say(app, entry, said, react=app.bot_said(entry, said))
     if line := app.bot_line(entry, body.get('read') or ()):
         return app.bot_in_chat(entry, line)
     with app.store.connect() as db:
@@ -208,11 +216,11 @@ def looking(app, entry):
         timer.join()  # never after the answer
 
 
-def say(app, entry, text, kind='answer', asks=False, shown=()):
+def say(app, entry, text, kind='answer', asks=False, shown=(), react=None):
     if kind == 'error' and app.stop.is_set():
         return  # the stop cut it off: it is worked again at the next start (jobs.interrupted)
     with app.store.connect() as db:
-        jobs.reply(db, entry, kind, text, final=True, asks=asks, shown=shown)
+        jobs.reply(db, entry, kind, text, final=True, asks=asks, shown=shown, react=react)
 
 
 def silent(app, entry):

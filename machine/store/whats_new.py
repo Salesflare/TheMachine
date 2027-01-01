@@ -48,6 +48,9 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'chat-reactions', 'date': '2027-01-01', 'weight': 2, 'flag': 'chat_reactions', 'title': 'React to my messages',
+     'text': 'Point at what I wrote in Chat, or press and hold it, and pick an emoji. If I asked you something, that’s your answer. I react to yours too.',
+     'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'rxpick'},
     {'id': 'chat-camera', 'date': '2027-01-01', 'weight': 2, 'flag': 'main_chat', 'title': 'Take photos right in the chat',
      'text': 'On your phone, tap + next to the message box for the camera, your photos and your files.',
      'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'chats'},

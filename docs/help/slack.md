@@ -42,6 +42,8 @@ Where your team has it, mention The Machine or write to it in Slack, and your ow
 
 Ask it what you would ask Claude or ChatGPT with The Machine connected: what's on your to-do list, what's on today, what someone wrote, or to snooze, rename or finish a to-do. It uses the same tools they do, on your Machine. Work that writes or sends something becomes a to-do, and nothing goes out without your OK. A hello, thanks or **help** is answered right away.
 
+In your direct messages with it, it may react to what you write instead of answering, like a heart when you say thanks. That's open to some people while it's tried. Where your workspace allowed it to see reactions, yours on its answers show in the app, and on a question yours is your answer. See [React with an emoji](main-chat.md#react-with-an-emoji).
+
 Examples and how it answers in a channel: [Ask The Machine in Slack and Telegram](ask-in-chat.md).
 
 ## What it keeps

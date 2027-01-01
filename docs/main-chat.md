@@ -58,6 +58,24 @@ emoji without a match, it goes to the model. An emoji they typed is their answer
 A line keeps the sticker's name (`sticker` in its data) and its emoji as text, never a picture. The owner's own sticker from another pack shows as its emoji, large. A bot of the
 owner's own gets each picture once per start of the app and then its `file_id`, which only that bot can use; the bot that is everybody's has them in our cloud and gets the name.
 
+## Reactions
+
+With `chat_reactions` on (off by default; `machine/app/chat_reactions.py`), the owner reacts to a message of The Machine and The Machine to one of theirs. It is kept on the line it is on
+(`react` in its data: the emoji, empty once taken back, and when), so it is sealed, exported and deleted with that line. The app has the message viewer's picker and badge
+(`mcReact` in `dashboard/events-react-picker.js`), one reaction on a message, also for one that was added in Telegram or Slack.
+
+- **The owner's.** The next turn reads it with the line it is on, once also on a line further back. No model call and no answer. Only when that line asked them something and they have said
+  nothing since is it their answer, as if they had typed that emoji: one turn of its own, answered where they reacted, in a line the page doesn't show. That happens once for a line: taking the
+  reaction back or changing it only changes the badge. It is never a yes to sending (`chat.unseen_draft`). With the voice on it only shows.
+- **The Machine's.** The turn that writes the answer also says `react` and `enough` (`chat_reactions.KEYS`), one of six emojis, none of which can be read as done or as yes. With `enough` it stands in
+  for the words, unless the answer asks something, shows a card or changed something. A plain thanks gets a heart without a model. Not with the voice on, and not as an answer to a reaction. When Telegram or Slack refuses it, the words go if it
+  was the whole answer, and else nothing is said about it.
+- **Telegram.** The Machine asks Telegram for `message_reaction` only with the switch on. A line keeps the numbers of its messages there (`there`). A bot may use only some emojis, so 😂 goes as 🤣.
+- **Slack.** The Machine's go with its last reply (`react`), when the cloud's job says it takes them (`reacts`). The owner's come as a job of kind `reaction`, if the workspace allowed `reactions:read`.
+- A reaction added in the app doesn't show in Telegram or Slack: a bot can't react in someone's name.
+
+`evals/main-chat/reactions.py` checks when it reacts, on twenty made-up messages.
+
 ## Talking in it
 
 The menu's Talk is the voice of this chat (`machine/app/main_chat_voice.py`, [Talk live](talk-live.md)): the same thread, on the newer voice or the older one, whichever the

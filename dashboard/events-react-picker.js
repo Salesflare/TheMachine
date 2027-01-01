@@ -18,6 +18,8 @@ function rxRender(o){const people=[...o.rx||[]].filter(([k])=>k!=='owner').map((
  const selected=local&&local.at>=observed?local.own:[...own],data={people,own:selected,counts,mode};
  return html`${rxDetails(people,selected,counts)}${mode&&!(mode==='mail'&&selected.length)?html`<button class="rx-open" type="button" data-rx-event="${o.event_id}" data-rx="${JSON.stringify(data)}" aria-label="${t('React to message')}" aria-haspopup="dialog" aria-expanded="false">☺︎</button><span class="rx-error" role="status"></span>`:''}`
 }
+// Chat (main-chat.js): the owner's reaction on a line of The Machine's, with the button for it, and The Machine's on one of theirs
+function mcReact(l){const [emoji,at]=l.react||[];return l.who==='machine'?rxRender({event_id:'c'+l.id,reactMode:'replace',rxCounts:emoji?[[emoji,1,true]]:[],rxObservedAt:at}):emoji?rxDetails([['The Machine',emoji]],[],[]):''}
 const rxButton=n=>n?.closest?.('.email,[data-rx-wrap]')?.querySelector(':scope>.rx-open:not([hidden])');
 let rxMenu,rxAnchor,rxPress;
 function rxClose(focus=false){if(!rxAnchor)return;rxAnchor.setAttribute('aria-expanded','false');if(focus)rxAnchor.focus();
@@ -34,7 +36,7 @@ function rxShow(b,focus=false,more=false){
   <button type="button" data-more aria-label="${t(more?'Fewer reactions':'More reactions')}">${more?'‹':'⋯'}</button>`);
  (b.closest('dialog')||document.body).append(rxMenu);rxMenu.showPopover?.();
  const p=b.parentElement.getBoundingClientRect(),width=Math.min(p.width,224,innerWidth-12);
- const left=Math.max(6,Math.min(p.right-width,innerWidth-width-6));
+ const left=Math.max(6,Math.min(b.closest('.chat-msg')?p.left:p.right-width,innerWidth-width-6));
  Object.assign(rxMenu.style,{width:width+'px',left:left+'px',top:Math.min(innerHeight-rxMenu.offsetHeight-6,Math.max(6,p.top-rxMenu.offsetHeight-4))+'px'});
  if(focus)rxMenu.firstElementChild.focus()
 }
@@ -53,20 +55,20 @@ document.addEventListener('load',({target:f})=>{if(f.className==='email-frame'&&
 document.addEventListener('keydown',e=>{if(rxAnchor&&e.key==='Escape'){e.preventDefault();e.stopPropagation();rxClose(true)}},true);
 document.addEventListener('click',async e=>{
  const open=e.target.closest('.rx-open');if(open){rxShow(open,e.detail===0);return}
- const choice=e.target.closest('.rx-menu button'),b=rxAnchor;
+ const choice=e.target.closest('.rx-menu button'),b=rxAnchor?.isConnected===false?document.querySelector(`[data-rx-event="${rxAnchor.dataset.rxEvent}"]`):rxAnchor;  // drawn again meanwhile
  if(!choice||!b){if(e.pointerType!=='touch'||rxButton(e.target)!==b)rxClose();return}
  if(choice.hasAttribute('data-more')){rxShow(b,true,rxMenu.querySelectorAll('[data-emoji]').length<10);return}
- if(!e.isTrusted||!b.isConnected)return;
- const id=b.dataset.rxEvent;if(rxBusy.has(id))return;
+ if(!e.isTrusted)return;
+ const id=b.dataset.rxEvent,chat=id[0]==='c'&&+id.slice(1);if(rxBusy.has(id))return;
  const data=JSON.parse(b.dataset.rx),before=[...data.own],pick=choice.dataset.emoji,
   previous=data.own.includes(pick)?pick:data.mode==='replace'?data.own[0]||'':'',emoji=previous===pick?'':pick;
  if(data.mode==='mail'&&!emoji)return;
  const status=b.nextElementSibling;status.textContent='';rxBusy.add(id);rxClose(e.detail===0);
  data.own=data.mode==='multiple'?before.filter(x=>x!==previous):[];if(emoji)data.own.push(emoji);
- const state=(at=new Date().toISOString())=>{rxLocal.set(+id,{own:data.own,at});if(rxLocal.size>100)rxLocal.delete(rxLocal.keys().next().value);
+ const state=(at=new Date().toISOString())=>{rxLocal.set(chat?id:+id,{own:data.own,at});if(rxLocal.size>100)rxLocal.delete(rxLocal.keys().next().value);
   for(const n of document.querySelectorAll('[data-rx-event="'+id+'"]'))rxUpdate(n,data)};
  state();
- try{const {at}=await sharePost('message_react',{event:+id,emoji,previous});state(at);if(data.mode==='mail')b.hidden=true}
+ try{const {at}=await(chat?sharePost('main_chat_react',{id:chat,emoji}):sharePost('message_react',{event:+id,emoji,previous}));state(at);if(chat)mcPoll();if(data.mode==='mail')b.hidden=true}
  catch(error){data.own=before;state();status.textContent=error.message||t('Couldn’t change the reaction.')}
  finally{rxBusy.delete(id)}
 },true);

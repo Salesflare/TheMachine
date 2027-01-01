@@ -91,7 +91,7 @@ def in_telegram(app, key, message, add):
     if main_chat.on(app.config) and chat_waits(app):
         return False
     try:
-        bot.sticker(app.config, name)
+        sent = bot.sticker(app.config, name)
     except (bot.Refused, OSError, ValueError, KeyError) as error:
         LOG.info('telegram sticker not sent error=%s code=%s', type(error).__name__, getattr(error, 'code', '-'))
         return False
@@ -100,6 +100,7 @@ def in_telegram(app, key, message, add):
     with app.store.connect() as db:
         telegram_said.asks(db, key, '' if line else json.dumps({'text': message['text'], 'given': []}))
         telegram_said.answered(db, key, '' if line else stickers.emoji(name))
+        chat_reactions.there(app, db, key, [sent['message_id']])
     return True
 
 
@@ -107,3 +108,6 @@ def theirs(message):
     """What Chat keeps of a sticker they sent: which of the robot's own it is, or only that it was one."""
     sent = message.get('sticker') or {}
     return (sent.get('set_name') == stickers.PACK and stickers.meant(sent.get('emoji')) or True) if sent else None
+
+
+from machine.app import chat_reactions  # noqa: E402 - it builds on this

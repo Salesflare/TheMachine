@@ -12,6 +12,7 @@ from machine.text import _address, clamp, intercom_note, own_part
 import next_actions
 from machine import run_calls
 from machine import talk_live
+from machine.store import main_chat
 from timeutil import local_tz, now
 
 LAYER = 1
@@ -598,6 +599,10 @@ def unseen_draft(db, suggestion_id, revision, job_id=None):
     if not turn:
         return 'no message from the owner approves it'
     wrote = turn['created_at']
+    in_chat = re.match('(?:main|telegram|slack)-chat-(.+)', turn['id'])
+    line = main_chat.by_ident(db, in_chat[1]) if in_chat else None
+    if line and line['data'].get('reacted'):  # machine/app/chat_reactions.py
+        return 'the owner only reacted with an emoji, which approves nothing that goes out'
     joined = turn['id'].startswith('telegram-chat-telegram-')  # said in the Telegram bot, as a line of Chat (owner_turn.said_in_chat)
     if joined or turn['surface'] == 'main_chat':  # its message waits for its turn there: what counts is what was on screen when they wrote it
         said = db.execute("SELECT m.at FROM main_chat m JOIN decisions d ON d.id IN ('main-chat-'||m.ident,'telegram-chat-'||m.ident) WHERE d.suggestion_id=? AND d.id=?",

@@ -212,6 +212,11 @@ def sticker(config, name):
     return sent
 
 
+def react(config, message_id, emoji):
+    """The bot's reaction on a message in the owner's chat, in place of the one it had there. Raises as call() does."""
+    return call(config, 'setMessageReaction', {'chat_id': str(config['telegram_owner']), 'message_id': message_id, 'reaction': [{'type': 'emoji', 'emoji': emoji}]})
+
+
 def _answer(request, timeout):
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -357,18 +362,19 @@ def links_only(config, presentation):
 
 def deliver(config, args):
     """What telegram_request sends or edits, straight to the bot: {'messageId'}. Raises as call() does. A text longer than a message may be
-    goes as several, and the last one has the buttons and is the one that is changed later."""
+    goes as several, and the last one has the buttons and is the one that is changed later; `messageIds` are all of them."""
     if args['action'] != 'edit' and len(told := parts(args['message'])) > 1:
-        more = {**args, 'presentation': None}
+        more, went = {**args, 'presentation': None}, []
         for n, words in enumerate(told):
             try:
                 found = deliver(config, {**(args if n == len(told) - 1 else more), 'message': words, 'silent': args.get('silent') or n > 0,
                                          'replyTo': None if n else args.get('replyTo')})
+                went.append(found['messageId'])
             except (Refused, NotReached) as error:
                 if not n:
                     raise
                 raise Unclear(f'telegram took {n} of {len(told)} parts: {type(error).__name__}') from None  # some of it is there: never sent again
-        return found
+        return {**found, 'messageIds': went}
     shown = keyboard(args.get('presentation')) if reads(config) else keyboard(links_only(config, args.get('presentation')))
     params = {'chat_id': str(config['telegram_owner']), 'text': as_html(fitting(args['message'])), 'parse_mode': 'HTML',
               'link_preview_options': {'is_disabled': True}, 'reply_markup': reads(config) and args.get('reply_markup') or shown}

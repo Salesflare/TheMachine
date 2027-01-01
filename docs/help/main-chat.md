@@ -3,7 +3,7 @@ title: Chat
 area: cards
 summary: One ongoing chat with The Machine, to ask anything or hand over work, across all your to-dos.
 covers: main-chat
-code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
 ---
 ## Open it
@@ -23,6 +23,12 @@ While it works on an answer, you see what it's doing, like "Checking your to-dos
 Send only an emoji, like ❤️, 😂 or 🎉, and the robot sends a sticker back. When it waits for an answer or a draft is ready, your emoji is your answer, as if you wrote it in words.
 
 It remembers what you said before, so you can just go on. When two to-dos fit, it asks which one you mean.
+
+## React with an emoji
+
+This is open to some people while it's tried. Point at a message of The Machine, or press and hold it on your phone, and pick an emoji. Pick it again to take it back. If that message asked you something, your reaction is your answer, once: changing it later undoes nothing. It never sends anything.
+
+The Machine reacts to your messages too, sometimes instead of writing, like a heart when you say thanks. Not while you talk.
 
 ## Talk with it
 

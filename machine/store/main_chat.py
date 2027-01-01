@@ -5,7 +5,7 @@ One row per line. `who`: owner, machine, event (something that changed on a to-d
 never shown). `via`: where it was said (app, telegram, slack; voice: aloud in the app).
 `suggestion_id`: the to-do the line is about. `state` of an owner's line: 'waits' until it is answered, 'working' while the to-do it
 started runs, else empty; of a changed to-do's event: 'gone' once the chat was cleared, as the to-do's own chat still says what changed there.
-`data` (JSON): the files that came with it and what they say (read), what an answer rests on (rests), the to-dos whose card it shows
+`data` (JSON): the reaction on it and whether that was an answer (react, counted, reacted, there: machine/app/chat_reactions.py), the files that came with it and what they say (read), what an answer rests on (rests), the to-dos whose card it shows
 (cards), and of an event the write its Undo takes back (write, undone; back: of the voice) and what changed, in a few words (note)."""
 import datetime as dt
 import json
@@ -84,6 +84,17 @@ def change(db, number, *, data=None, **columns):
     if data is not None:
         new['data'] = json.dumps({**json.loads(row['data'] or '{}'), **data})
     db.execute('UPDATE main_chat SET text=?,suggestion_id=?,state=?,data=? WHERE id=?', (new['text'], new['suggestion_id'], new['state'], new['data'], number))
+
+
+def newest(db, who, via, fits):
+    """The newest line of theirs that fits, in one place or (via None) in any. What a line says is sealed, so they are read here."""
+    rows = db.execute("SELECT * FROM main_chat WHERE who=? AND (? IS NULL OR via=?) AND state IS NOT 'gone' ORDER BY id DESC LIMIT ?", (who, via, via, SEARCHED))
+    return next((r for r in map(_line, rows) if fits(r)), None)
+
+
+def said_after(db, number):
+    """Whether the owner said something after this line, or started over."""
+    return number <= _fresh(db) or db.execute("SELECT 1 FROM main_chat WHERE id>? AND who='owner' LIMIT 1", (number,)).fetchone() is not None
 
 
 def waiting(db):

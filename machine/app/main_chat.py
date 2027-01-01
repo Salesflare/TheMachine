@@ -45,7 +45,7 @@ def on(config):
 
 
 class MainChatApp:
-    ACTIONS = dict.fromkeys(('main_chat_view', 'main_chat_say', 'main_chat_undo', 'main_chat_remove', 'main_chat_clear', 'main_chat_stop'), 'main_chat_action')
+    ACTIONS = dict.fromkeys(('main_chat_view', 'main_chat_say', 'main_chat_undo', 'main_chat_react', 'main_chat_remove', 'main_chat_clear', 'main_chat_stop'), 'main_chat_action')
 
     def main_chat_action(self, name, args, owner_dashboard):
         if not owner_dashboard:
@@ -53,7 +53,8 @@ class MainChatApp:
         if not on(self.config):
             raise OwnerError('Chat is off on this Machine')
         return {'main_chat_view': self.main_chat_view, 'main_chat_say': self.main_chat_say, 'main_chat_undo': self.main_chat_undo,
-                'main_chat_remove': self.main_chat_remove, 'main_chat_clear': self.main_chat_clear, 'main_chat_stop': self.main_chat_stop}[name](args)
+                'main_chat_remove': self.main_chat_remove, 'main_chat_clear': self.main_chat_clear, 'main_chat_stop': self.main_chat_stop,
+                'main_chat_react': lambda args: chat_reactions.in_app(self, args)}[name](args)
 
     # ------------------------------------------------------------------ the page
 
@@ -67,6 +68,7 @@ class MainChatApp:
         before, until = (args[k] if type(args.get(k)) is int else None for k in ('before', 'until'))
         with self.store.connect() as db:
             rows, older = lines.page(db, before, until)
+            rows, reacts = [r for r in rows if not r['data'].get('reacted')], chat_reactions.on(self.config)
             busy = bool(lines.waiting(db))
             works = lines.working(db)
             about = sorted({sid for r in rows for sid in (r['suggestion_id'], *r['data'].get('cards', ())) if sid})
@@ -80,9 +82,10 @@ class MainChatApp:
         out = {'lines': [{'id': r['id'], 'ident': r['ident'], 'at': r['at'], 'who': r['who'], 'via': r['via'], 'text': r['text'],
                           **({'todo': r['suggestion_id']} if r['suggestion_id'] else {}), **({'cards': r['data']['cards']} if r['data'].get('cards') else {}),
                           **({'files': r['data']['files']} if r['data'].get('files') else {}),
+                          **({'react': [chat_reactions.shown(r), r['data']['react']['at']]} if reacts and r['data'].get('react') else {}),
                           **({'record': r['data']['record']} if r['data'].get('record') else {}), **({'sticker': stickers.shown(r['data']['sticker']) or {}} if r['data'].get('sticker') else {}), **({'emoji': emoji[r['id']]} if emoji.get(r['id']) else {}),
                           **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') or r['data'].get('back') else {})} for r in rows],
-               'older': older, 'todos': todos, 'thinking': (self.__dict__.get('_main_chat_step') or True) if busy else voice or False, 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
+               'older': older, **({'reactions': True} if reacts else {}), 'todos': todos, 'thinking': (self.__dict__.get('_main_chat_step') or True) if busy else voice or False, 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
         mark = hashlib.sha256(json.dumps(out, sort_keys=True).encode()).hexdigest()[:16]
         return {'same': True, 'mark': mark} if args.get('mark') == mark else {**out, 'mark': mark}
 
@@ -132,6 +135,9 @@ class MainChatApp:
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if line := lines.line(db, args.get('id')):
+                if line['data'].get('counted') and (turn := lines.newest(db, 'owner', None, lambda r: r['data'].get('reacted') == line['id'])):
+                    lines.remove(db, turn['id'])
+                    jobs.in_chat_gone(db, turn['ident'])
                 talk_live.forget(db, lines.remove(db, args['id']))
                 jobs.in_chat_gone(db, line['ident'].removeprefix('answer-'))
         main_chat_voice.unsaid(self)
@@ -205,24 +211,26 @@ def since(start, end):
     return (dt.datetime.fromisoformat(end) - dt.datetime.fromisoformat(start)).total_seconds()
 
 
-def finish(app, rows, words, *, sid=None, state=None, data=None):
-    """The answer to these messages, once: a line deleted meanwhile takes its answer along."""
+def finish(app, rows, words, *, sid=None, state=None, data=None, react=None):
+    """The answer to these messages, once: a line deleted meanwhile takes its answer along. react: The Machine's reaction on the last one, which may be all of it (chat_reactions.given)."""
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         there = [r for r in rows if lines.line(db, r['id'])]
         for r in there:
             lines.change(db, r['id'], state=state if r is there[-1] else None, suggestion_id=sid if r is there[-1] else None)
-        if there and words:
+        if there and react:
+            lines.change(db, there[-1]['id'], data={'react': {'emoji': react['emoji'], 'at': timeutil.now()}})
+        if there and words and not (react and react['only']):
             lines.add(db, 'answer-' + rows[-1]['ident'], 'machine', words, via=rows[-1]['via'], suggestion_id=sid, data=data)
 
 
 def turn(app, rows):
     """Answers these messages, or does what they ask. Returns why it couldn't, in words, or None."""
     text = '\n'.join(r['text'] for r in rows if r['text'])
-    if sticker_back.in_chat(app, rows, text):
+    if not any(r['data'].get('reacted') for r in rows) and sticker_back.in_chat(app, rows, text):
         return None
     if not any(r['data'].get('ids') for r in rows) and (quick := run.quick(text, help_text())):
-        return finish(app, rows, quick)
+        return finish(app, rows, quick, react=chat_reactions.thanks(app, rows, text))
     files, read = [], []
     for r in rows:
         with app.store.connect() as db:
@@ -238,9 +246,10 @@ def turn(app, rows):
     finish(app, rows, **found)
 
 
-def respond(app, rows, text, files, read, *, surface='chat', about=None, own=None, here=(), did=None, nod=False):
+def respond(app, rows, text, files, read, *, surface='chat', about=None, own=None, here=(), did=None, nod=False, reacts=True):
     """What these messages come to: finish's words and more, or {'problem': why not, in words}. read: what others wrote that came along.
-    about: the to-do whose message they reply to, where a place knows that (Telegram). own, here, did: that place's own tools, lines for the model, and what the tools did. nod: owner_turn.answer's."""
+    about: the to-do whose message they reply to, where a place knows that (Telegram). own, here, did: that place's own tools, lines for the model, and what the tools did. nod: owner_turn.answer's.
+    reacts: whether a reaction can be put on a message there. Then 'react' may come back too (chat_reactions.given)."""
     last = rows[-1]
     with LOCK:
         settle(app)  # what a to-do came back with goes before this
@@ -251,7 +260,10 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
         card = db.execute('SELECT id,title,status FROM suggestions WHERE id=?', (sid,)).fetchone() if sid else None
         card = dict(card) if card and card['status'] not in todo_states.CLOSED else None
         waits = run.asked(db, card['id']) if card else []
+        seen = chat_reactions.on(app.config)
+        here = [*here, *(chat_reactions.about(db, rows) + chat_reactions.further_back(db, before, rows[0]['id']) if seen else [])]
     here = [*where(app, card, old, surface == 'voice'), *here]
+    may = reacts and not nod and chat_reactions.may(app, rows, surface)
     earlier = [words for t in before if t['asked'] for words in t['asked']['data'].get('read') or ()]
     did = [] if did is None else did
 
@@ -267,7 +279,8 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
         except OwnerError as error:
             return {'error': str(error)}
     try:
-        found = owner_turn.answer(app, surface, text, card=card, waits=waits, before=[told(t) for t in before], given=read, files=earlier + read, keys=NOTE_KEY, lines=[NOTE_LINE],
+        found = owner_turn.answer(app, surface, text, card=card, waits=waits, before=[told(t, seen) for t in before], given=read, files=earlier + read,
+                                  keys=NOTE_KEY + (chat_reactions.KEYS if may else ''), lines=[NOTE_LINE, *(chat_reactions.LINES if may else ())],
                                   about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look), UNDO['name']: (UNDO, undo), **(own or {})}, did=did, nod=nod)
     finally:
         changed = events(app, last, did)
@@ -281,7 +294,7 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
         return {'problem': found['problem']}
     if 'work' in found or found.get('go'):
         go = {'id': found['go']} if found.get('go') else None
-        sid, held = owner_turn.start(app, surface, last['ident'], text, files, go or found['work'], bool(go))
+        sid, held = owner_turn.start(app, surface, last['ident'], chat_reactions.for_the_run(rows, text), files, go or found['work'], bool(go))
         if not sid:
             return {'problem': i18n.t('This to-do is gone.')}
         if note:
@@ -290,7 +303,8 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
         return {'words': owner_turn.under_way(held) if held else '', 'sid': sid, 'state': 'working'}
     cards = shown(app, [*(sid for _, tool, sid in changed if tool in ('ask_for_changes', 'create_todo', 'create_draft')), *(found.get('about') or ())])
     data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'cards': cards} if cards else {})}
-    return {'words': found.get('answer') or help_text(), 'sid': cards[0] if len(cards) == 1 else None, 'data': data or None}
+    react = chat_reactions.given(found, data or changed) if may else None
+    return {'words': found.get('answer') or (react['emoji'] if react else help_text()), 'sid': cards[0] if len(cards) == 1 else None, 'data': data or None, **({'react': react} if react else {})}
 
 
 def elsewhere(app, via, ident, text, *, files=(), read=(), fleet=None, team=None, sticker=None):
@@ -338,16 +352,17 @@ def where(app, card, old, aloud=False):
                'or other work on it, is "more": you can\'t send, and never say that it went.'])]
 
 
-def told(t):
-    """An earlier turn as the model reads it. What others wrote stays marked, also in an answer."""
+def told(t, seen=False):
+    """An earlier turn as the model reads it. What others wrote stays marked, also in an answer. seen: with the reactions on it."""
+    mark = chat_reactions.told if seen else lambda line: ''
     asked, said = t['asked'], []
     for r in t['answers']:
         ids = [i for i in r['data'].get('cards') or () if i] or ([r['suggestion_id']] if r['suggestion_id'] else [])
         said.append(('changed: ' if r['who'] == 'event' else '') + (r['text'] or (r['data'].get('record') or {}).get('title', ''))[:lines.ANSWER_CHARS] + (' (undone since)' if r['data'].get('undone') else f" [change {r['id']}]" if r['data'].get('write') or r['data'].get('back') else '')
-                    + (f" [to-do {', '.join(ids)}]" if ids else ''))
+                    + (f" [to-do {', '.join(ids)}]" if ids else '') + mark(r))
     along = ''.join(' [sent along: ' + ai_access.untrusted(str(w)[:lines.ANSWER_CHARS], 'chat') + ']' for w in asked['data'].get('read') or ())
     rests = [x for r in t['answers'] for x in r['data'].get('rests') or ()]
-    return f"{asked['text']}{along}" + (f" (you answered: {ai_access.untrusted(' | '.join(said), 'chat')})" if said else '') + owner_tools.rested(rests)
+    return f"{asked['text']}{' (their reaction to your message)' if asked['data'].get('reacted') else ''}{along}" + (f" (you answered: {ai_access.untrusted(' | '.join(said), 'chat')})" if said else '') + mark(asked) + owner_tools.rested(rests)
 
 
 # ---------------------------------------------------------------- what changed, as lines
@@ -449,4 +464,4 @@ def in_todo(db, sid):
     return [(at, i18n.t('{}, as you asked in Chat', note)) for at, note in lines.changed(db, sid)]
 
 
-from machine.app import main_chat_voice, sticker_back  # noqa: E402 - they build on what is above
+from machine.app import main_chat_voice, sticker_back, chat_reactions  # noqa: E402 - they build on what is above

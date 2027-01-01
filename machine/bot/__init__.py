@@ -3,6 +3,8 @@ sealed, and the replies. Nothing here knows a chat app; what is Slack's is in ma
 import re
 import urllib.parse
 
+from machine import feature_flags
+
 LAYER = 2
 
 
@@ -12,8 +14,9 @@ def on(config):
 
 def capability(config, sent):
     """What this Machine tells the cloud next to its addresses (Fleet.directory): bot 1 while the switch is on, 0 once
-    it went off, and nothing at all on a Machine that never had it on."""
-    return {'bot': 1} if on(config) else {'bot': 0} if 'bot' in (sent or {}) else {}
+    it went off, and nothing at all on a Machine that never had it on. bot_reactions: it takes the reactions on what the bot said (machine/app/chat_reactions.py)."""
+    reacts = feature_flags.on(config, 'chat_reactions') and feature_flags.on(config, 'main_chat')
+    return {'bot': 1, **({'bot_reactions': 1} if reacts else {})} if on(config) else {'bot': 0} if 'bot' in (sent or {}) else {}
 
 
 
