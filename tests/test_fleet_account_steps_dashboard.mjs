@@ -8,7 +8,7 @@ const {chromium}=await import('./browser.mjs');
 // (fleet-costs.js, tests/test_fleet_costs_dashboard.mjs), or, while the control plane has no view for it, a one-time hop
 // (/_machine/account-hop) that carries which Fleet; Fleet settings always hops. On a paired one a link to the account in a
 // new tab, without an account none at all. A hosted
-// Machine's Family invite suggestion hops too, with who, after marking it used. Hidden in the phone app ([data-buy]).
+// Machine's Family invite suggestion opens the app's window (tests/test_family_window_dashboard.mjs), or hops, with who, the same way. Hidden in the phone app ([data-buy]).
 // SHOTS=<folder> saves the hosted to-do's invite line.
 const dashboard=await dashboardPage();
 const FL='fl_'+'a'.repeat(16),FA='fl_'+'c'.repeat(16),FR='fr_'+'b'.repeat(16),at='2026-10-20T08:00:00+00:00';
@@ -20,7 +20,7 @@ const view={on:true,kinds:{},kind_rules:{},no_details:[],scoped:[],scopes:{},int
 const URL_='https://app.example.test/account?tab=fleet&invite=family&to=sasha%40mail.example&name=Sasha+Lane#fleet';
 const card={id:'c1',title:'Who picks up the kids on Wednesday?',body:'Sasha asked who does the school run.',status:'pending',scope:'personal',
  created_at:new Date().toISOString(),event_ids:[1],owner_step:true,
- family_invite:{name:'Sasha Lane',first:'Sasha',question:'Invite Sasha?',line:'Your Machines can sort this out without you asking each other.',url:URL_}};
+ family_invite:{name:'Sasha Lane',first:'Sasha',email:'sasha@mail.example',question:'Invite Sasha?',line:'Your Machines can sort this out without you asking each other.',url:URL_}};
 let mode='hosted';const calls=[],hops=[];
 const status=()=>({suggestions:[card],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},
  connectors:[],fleet:{on:true,waiting:0,family_invites:true},
@@ -63,7 +63,7 @@ try{
   // A control plane without the app's view yet (this stand-in answers {}): the account's step, as before
   hops.length=0;await work.locator('.fleet-acct button',{hasText:'What it costs'}).click();await page.waitForURL(/account-hop/);
   assert.deepEqual(hops,[{to:'fleet_costs',fleet:FL}]);
-  // The Family invite suggestion: marked used, then the hop with who
+  // The Family invite suggestion, the control plane without its view too: marked used, then the hop with who
   page=await open(context,width);await page.evaluate(()=>document.querySelector('nav [data-tab="inbox"]').click());
   if(process.env.SHOTS)await page.locator('#task-c1').screenshot({path:`${process.env.SHOTS}/hosted-invite-card-${width}.png`});
   calls.length=0;hops.length=0;await page.locator('#task-c1 .family-invite [data-family-invite="open"]').click();await page.waitForURL(/account-hop/);

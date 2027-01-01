@@ -41,6 +41,7 @@ KINDS = ('js', 'css', 'html')
 LAZY = {
     'newtodo': ('new-todo-dialog.js', 'shell-speed.js'),  # shell-speed.js: first in line, so it runs soon after the page is quiet
     'touch': ('shell-touch.css', 'shell-touch.js'),  # 44px to press on a touch screen; early, so it's in before a chat opens; and the mascot's blink and small moves
+    'attach': ('shell-attach.css', 'shell-attach.js'),  # the menu of the + left of a message box on a phone or tablet, and the camera inside the app
     'assist': ('assist.js',),  # the Android app's assistant gesture and its row in Settings
     'omarchy': ('settings-omarchy.js',),  # on Omarchy only; a page that follows its theme starts in the colors it kept
     'palette': ('shell-palette.js',),
@@ -95,6 +96,7 @@ LAZY = {
     'replymarks': ('events-reply-marks.js',),  # what the owner did, as lines in an email's reply window; loaded by msgview
     'convpeople': ('events-conv-people.js',),
     'cpop': ('events-person-pop.js',),
+    'ownemoji': ('events-own-emoji.css', 'events-own-emoji.js'),  # a Slack workspace's own emojis as pictures, with the first message that has one
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
     'quote': ('events-quote.css', 'events-quote.js'),  # a quoted reply's block on its bubble, loaded with 'mailtext' (lazyPeer)
     'reactpick': ('events-react-picker.css', 'events-react-picker.js'),
@@ -111,6 +113,7 @@ LAZY = {
     'voice': ('todos-chat-voice-rec.js',),
     'ask': ('todos-ask.js',),
     'calendar': ('calendar-view.css', 'calendar-view.js'),
+    'calconv': ('calendar-conversations.css', 'calendar-conversations.js'),  # recordings on no meeting: only for who has some
     'clearrun': ('todos-clear.css', 'todos-clear-run.js'),
     'clearlive': ('todos-clear-live.css', 'todos-clear-live.js'),  # Go through kept current, its saves behind the screen, Ask for changes' box; not in 'clearrun', which is at its budget
     'keys': ('todos-send-keys.js', 'todos-clear-keys.js', 'todos-snooze-keys.js'),  # Go through (and its Not needed), the send dialog and Snooze from the keyboard; asked for as each opens
@@ -143,6 +146,7 @@ LAZY = {
     'fbpeople': ('todos-facebook-people.css', 'todos-facebook-people.js'),
     'brief': ('fleet-brief-todo.css', 'fleet-brief-todo.js'),
     'faminvite': ('family-invite.js',),  # the invite line on a family to-do and its switch in Settings: seldom drawn
+    'famwindow': ('family-invite-window.css', 'family-invite-window.js'),  # its window on a hosted Machine, also from a person's page
     'game': ('todos-game.css', 'todos-game.js'),  # Catch the Zzz: its scene is drawn and styled only as it opens
     'followups': ('graph-followups-review.css', 'graph-followups-review.js'),
     'admin': ('admin.css', 'admin.js'),  # Admin (flag `admin`): what the owner bought, drawn only on its own tab
@@ -209,6 +213,7 @@ LAZY = {
     'recap': ('todos-recap.css', 'todos-recap.js'),
     'areadigest': ('todos-area-digest.css', 'todos-area-digest.js'),
     'talk': ('todos-chat-talk-view.js', 'todos-chat-talk-live.js', 'todos-chat-talk-gpt.js', 'todos-chat-talk-stop.js', 'todos-chat-talk-codex.js'),
+    'talkstep': ('todos-talk-step.css', 'todos-talk-step.js'),  # what it does while an answer is awaited, loaded with 'talk' (lazyPeer); not in it, which is at its budget
     'mainchat': ('main-chat.css', 'main-chat.js'),  # Chat, the one ongoing conversation (main_chat)
     'during': ('todos-chat-during.css', 'todos-chat-during.js'),  # a message sent while The Machine works on the to-do (steering)
     'atwork': ('todos-at-work.css', 'todos-at-work.js'),  # the robot next to a running to-do's step and in Talk (robot_at_work)
@@ -255,12 +260,14 @@ LAZY_WITH = {
     '': ('talk', 'voice', 'followups', 'settings', 'help', 'sentwhere'),  # sentwhere: only a to-do it marked itself (went)
     'settings': ('support',), 'help': ('support',),  # both come with it (lazyPeer)
     # drawn or opened only by that part
-    'moods': ('talk',), 'atwork': ('talk',),  # only while a call is on
+    'moods': ('talk', 'talkstep'), 'talk': ('talkstep',), 'talkstep': ('moods', 'talk'), 'atwork': ('talk',),  # only while a call is on
     'mainchat': ('sendcancel', 'talk'),  # chatSendLine once chatSendOn says so; Talk's names while the voice is on, or once its part is in
+    'calconv': ('calendar', 'replychat'),  # its lines only as the Calendar draws them; its Delete once the viewer has its menu
     'admin': ('adminadd',), 'adminadd': ('admin',),  # puAdd only once Add a purchase is open
-    'aiedit': ('settings',), 'aitools': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'inboxclean': ('routinetodos', 'routines', 'emailframe', 'mailtext', 'mailhtml'), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
+    'aiedit': ('settings',), 'aitools': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'inboxclean': ('routinetodos', 'routines', 'emailframe', 'mailtext', 'mailhtml'), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',), 'famwindow': ('fleetcosts',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks', 'graph'),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
+    'ownemoji': ('reactpick',),  # asks for 'rx' first, which brings it (lazyPeer)
     'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message
     'calsteps': ('compose', 'caledit'),  # calAsk: only sendOpen runs it, once both are in
     'caledit': ('compose',),  # only in the open send dialog

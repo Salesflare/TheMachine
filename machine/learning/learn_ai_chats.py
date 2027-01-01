@@ -18,13 +18,13 @@ import timeutil
 KEY = learn_older.STATE + ':ai-chats'
 TOOLS = {'coding-' + tool: tool for tool in coding_chats.CHAT_KINDS}  # never Claude Code or Codex
 NAMES = {'chatgpt': 'ChatGPT', 'claude_ai': 'Claude'}
-MOST = 1.0  # dollars at list price, for one ask
+MOST = 5.0  # dollars at list price, the most one ask may take; 1 when it names none
 SECONDS = 20  # after a pass, for each turn it read: 3,000 in some 17 hours
-LIST = {'gpt-6-luna': (0.1, 0.5), 'gpt-6.1-terra': (1, 5), 'gpt-6-sol': (2, 10), 'gpt-6.1-sol': (2, 10)}  # dollars per million tokens, in and out (December 2026)
+LIST = {'gpt-6-luna': (0.1, 0.5), 'gpt-6.1-terra': (1, 5), 'gpt-6-sol': (2, 10), 'gpt-6.1-sol': (2, 10), 'gpt-6.2-sol': (2, 10)}  # dollars per million tokens, in and out (December 2026)
 OTHER = (10, 50)  # a model not in LIST: as dear as the dearest one people usually pick, so it stops early, never late
-TURN = (170, 130)  # tokens in and out of one turn, with its share of the instructions and checks (measured on made-up chats)
+TURN = (195, 135)  # tokens in and out of one turn, with its share of the instructions and checks (measured on made-up chats)
 
-PRIVATE_TURN = (125, 100)  # more of them with private matters read along
+PRIVATE_TURN = (135, 100)  # more of them with private matters read along
 
 
 def price(model, tokens):

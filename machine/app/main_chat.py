@@ -16,6 +16,7 @@ from machine.bot import jobs, run
 from machine.cards import said_day
 from machine.config import LOG
 from machine.owner_error import OwnerError
+from machine.sources import slack_emoji
 from machine.store import main_chat as lines, telegram_said
 from machine.text import clamp
 import timeutil
@@ -61,6 +62,7 @@ class MainChatApp:
         with LOCK:
             main_chat_voice.earlier(self)
             settle(self)
+            voice = main_chat_voice.left(self)
         self.main_chat_wake()
         before, until = (args[k] if type(args.get(k)) is int else None for k in ('before', 'until'))
         with self.store.connect() as db:
@@ -71,12 +73,16 @@ class MainChatApp:
             todos = {r['id']: {'title': r['title'], 'status': r['status']} for r in db.execute(
                 'SELECT id,title,status FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(about),))}
             undone = {r['id'] for r in rows if r['data'].get('undone')}
+        # the workspace of each message from Slack, also for its answers ('answer-' and 'came-' before its ident); one from before says none
+        teams, lone = {r['ident']: r['data']['team'] for r in rows if r['data'].get('team')}, slack_emoji.only_team(self.config)
+        emoji = {r['id']: slack_emoji.used(self.config, teams.get(re.sub('^(?:answer|came)-', '', r['ident'])) or lone, r['text'])
+                 for r in rows if r['via'] == 'slack' and r['who'] != 'event'}
         out = {'lines': [{'id': r['id'], 'ident': r['ident'], 'at': r['at'], 'who': r['who'], 'via': r['via'], 'text': r['text'],
                           **({'todo': r['suggestion_id']} if r['suggestion_id'] else {}), **({'cards': r['data']['cards']} if r['data'].get('cards') else {}),
                           **({'files': r['data']['files']} if r['data'].get('files') else {}),
-                          **({'record': r['data']['record']} if r['data'].get('record') else {}),
+                          **({'record': r['data']['record']} if r['data'].get('record') else {}), **({'emoji': emoji[r['id']]} if emoji.get(r['id']) else {}),
                           **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') or r['data'].get('back') else {})} for r in rows],
-               'older': older, 'todos': todos, 'thinking': busy and (self.__dict__.get('_main_chat_step') or True), 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
+               'older': older, 'todos': todos, 'thinking': (self.__dict__.get('_main_chat_step') or True) if busy else voice or False, 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
         mark = hashlib.sha256(json.dumps(out, sort_keys=True).encode()).hexdigest()[:16]
         return {'same': True, 'mark': mark} if args.get('mark') == mark else {**out, 'mark': mark}
 
@@ -236,6 +242,7 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     last = rows[-1]
     with LOCK:
         settle(app)  # what a to-do came back with goes before this
+        main_chat_voice.left(app)
     with app.store.connect() as db:
         before = lines.recent(db, rows[0]['id'])
         sid, old = (about, False) if about else lines.focus(db, rows[0]['id'])
@@ -284,11 +291,11 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     return {'words': found.get('answer') or help_text(), 'sid': cards[0] if len(cards) == 1 else None, 'data': data or None}
 
 
-def elsewhere(app, via, ident, text, *, files=(), read=(), fleet=None):
-    """What the owner wrote in another place that has this chat (their Telegram bot, the private chat in Slack), as its line here. fleet: the one it came through. After a restart the one that is there."""
+def elsewhere(app, via, ident, text, *, files=(), read=(), fleet=None, team=None):
+    """What the owner wrote in another place that has this chat (their Telegram bot, the private chat in Slack), as its line here. fleet: the one it came through; team: the Slack workspace. After a restart the one that is there."""
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        lines.add(db, ident, 'owner', text, via=via, data={k: v for k, v in (('files', list(files)), ('read', list(read)), ('fleet', fleet)) if v} or None)
+        lines.add(db, ident, 'owner', text, via=via, data={k: v for k, v in (('files', list(files)), ('read', list(read)), ('fleet', fleet), ('team', team)) if v} or None)
         return lines.by_ident(db, ident)
 
 

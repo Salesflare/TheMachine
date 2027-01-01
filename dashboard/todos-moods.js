@@ -14,7 +14,7 @@ const mood={at:'calm',deep:0,frame:0,calm:0,seen:false,timer:0,box:null};
 const moodRun=()=>{const v=talk,runs=x=>['starting','running'].includes(x?.preparation_status),all=state?.suggestions||[],made=talkLog.map(x=>x.made).filter(Boolean);
  return all.find(x=>x.id===v.sid&&runs(x))||all.find(x=>made.includes(x.id)&&runs(x))};
 const moodStep=s=>(steps.get(s.id)||[]).slice(-1)[0]?.look;
-function moodWant(){const v=talk,s=v.playing||v.speaking&&!v.muted?0:moodRun(),want=v.state==='error'?v.setup&&v.setup.step!=='failed'?'calm':'sorry':v.playing?'speak':s===0?'listen':talkAsking(v)?'needs':v.work?'think':s?MOODS[moodStep(s)]?moodStep(s):'think':'calm';
+function moodWant(){const v=talk,s=v.playing||v.speaking&&!v.muted?0:moodRun(),want=v.state==='error'?v.setup&&v.setup.step!=='failed'?'calm':'sorry':v.playing?'speak':s===0?'listen':talkAsking(v)?'needs':v.step||v.work?MOODS[v.step?.look]?v.step.look:'think':s?MOODS[moodStep(s)]?moodStep(s):'think':'calm';
  return want==='calm'||moodPic(MOODS[want][2])?want:'calm'}
 function moodDraw(){const m=MOODS[mood.at],[n,i]=!mood.deep?['mood-ways',{1:1,2:2,3:1}[mood.calm-40]||0]:mood.deep<4?[m[0],m[1]+mood.deep-1]:[m[2],m[3]+mood.frame],c=mood.box.querySelector('canvas'),p=moodPic(n);
  if(!p||c.dataset.now===n+i)return;c.dataset.now=n+i;c.dataset.mood=mood.deep?mood.at:'calm';const x=c.getContext('2d');x.clearRect(0,0,240,228);x.drawImage(p,i*240,0,240,228,0,0,240,228)}
@@ -30,11 +30,11 @@ const moodIO=new IntersectionObserver(l=>{mood.seen=l.at(-1).isIntersecting;mood
 const moodGo=()=>{if(!mood.timer)moodTick()};
 function moodTalk(){const chat=state.main_chat,sec=$(chat?'#main-chat':'#talk-view');if(!sec?.firstElementChild)return;const v=talk,box=sec.querySelector('.mood-talk');
  if(sec.hidden||!v?.main||!chat&&v.state!=='live'){box?.remove();mood.box=null;return}
- if(!moodPic('mood-ways')|!moodPic('mood-listen')|!moodPic('mood-speak'))return;
+ if(!lazyIn('talk')|!moodPic('mood-ways')|!moodPic('mood-listen')|!moodPic('mood-speak'))return;for(const n in MOODS)if(MOODS[n][2].startsWith('work'))moodPic(MOODS[n][2]);
  if(!box||box!==mood.box){const log=sec.querySelector('.chat-log'),end=talkAtEnd(log);box?.remove();const b=mood.box=document.createElement('div');b.className='mood-talk';
-  setHTML(b,html`<canvas class="mood-robot" width="240" height="228" aria-hidden="true"></canvas><ul class="steps" aria-live="polite"></ul>`);log.after(b);if(end)log.scrollTop=log.scrollHeight;
+  setHTML(b,html`<canvas class="mood-robot" width="240" height="228" aria-hidden="true"></canvas>`);log.after(b);talkStepPaint();if(end)log.scrollTop=log.scrollHeight;
   Object.assign(mood,{at:'calm',deep:0,calm:0,seen:false});moodDraw();moodIO.disconnect();moodIO.observe(b.firstElementChild)}
- const s=moodRun(),ul=mood.box.querySelector('.steps');if(s)ul.dataset.steps=s.id;else delete ul.dataset.steps;putIfChanged(ul,htmlNodes(s?stepItems(steps.get(s.id)):html``));moodGo()}
+ talkStepPaint();moodGo()}
 // On the to-dos: brand/mood-s.webp has the calm pose first, then each way in; "needs" and "sorry" end in the pose that stays
 const MOOD_S={think:1,read:4,type:7,needs:10,sorry:14},moodIn=(l,n=MOOD_S[l]||1)=>[n,n+1,n+2];
 const moodWas=new Map,moodWays=new Map;let moodTimer=0;

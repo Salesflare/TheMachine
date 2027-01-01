@@ -212,6 +212,29 @@ class Kept(Case):
         for text in ('You earned 4200 a month in March 2026.', 'In March 2026, you earned 4200 a month.', 'You earned 4200 a month.'):
             self.assertEqual(private_matters.as_said({'text': text, 'at': '2026-03-09T10:00:00'}), 'In March 2026 you earned 4200 a month; unknown whether that is still so.')
 
+    def test_an_older_pass_says_plainly_what_was_over_and_the_daily_one_asks_as_before(self):
+        self.wa(300, 'Sorry to hear it, I had shingles for four weeks in August 2024 myself')
+        self.wa(299, 'I take ramipril for my heart since the summer')
+        items = [self.item('You had shingles for four weeks in August 2024.', 'I had shingles for four weeks in August 2024', lasts='over'),
+                 self.item('You were taking ramipril for your heart.', 'I take ramipril for my heart', lasts='over')]
+        def read(older):
+            self.learn(items, {items[0]['text']: {'over': True}, items[1]['text']: {'over': False}})
+            reader, turn = self.app.private_reader('today', older=older), self.app.history_notes_model
+            self.sent.clear()
+            with self.store.connect() as db:
+                db.execute("DELETE FROM facts WHERE kind='private'")
+                rows = learn_older.rows_of(db, older_accounts, {base.ME}, [r[0] for r in db.execute('SELECT id FROM events ORDER BY id')])
+            reader.read(rows, turn)
+            reader.check(turn)
+            with self.store.connect() as db:
+                return [s['text'] for s in reader.save(db, {r['key'] for r in rows})]
+        older_accounts = older.ACCOUNTS
+        month = f'{base.NOW - __import__("datetime").timedelta(days=299):%B %Y}'
+        self.assertEqual(read(True), ['You had shingles for four weeks in August 2024.', f'In {month} you were taking ramipril for your heart; unknown whether that is still so.'])
+        self.assertTrue(private_matters.OLDER in self.sent[0] and private_matters.CHECK_OLDER in self.sent[1])
+        self.assertTrue(all(text.endswith('unknown whether that is still so.') for text in read(False)))
+        self.assertFalse(private_matters.OLDER in self.sent[0] or private_matters.CHECK_OLDER in self.sent[1])
+
     def test_a_hundred_times_the_same_is_one_the_newest(self):
         self.app.config['learn_private'] = True
         for n in range(12):

@@ -25,7 +25,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/status'){res.end(JSON.stringify({main_chat:true,talk_ready:true,robot_at_work:true,robot_moods:true,first_name:'Pat',suggestions:[card],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}'),a=r.args||{};calls.push([r.action,a]);
   if(r.action==='talk_start'&&setup.length){if(setup[0].step!=='ready'){res.statusCode=400;res.end(JSON.stringify({error:'Talking uses your ChatGPT plan.',field:'talk_codex'}));return}setup=[]}
-  res.end(JSON.stringify(did[r.action]?.(a)||{ok:true}));return}
+  res.end(JSON.stringify(await did[r.action]?.(a)||{ok:true}));return}
  if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(brandFile(url.pathname==='/brand/avatar.png'?'/brand/app-icon-192.png':url.pathname));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -101,6 +101,13 @@ try{for(const [width,scheme] of [[1440,'light'],[390,'dark'],...(SHOTS?[[1440,'d
  // Typed goes to Chat too, and is said
  turns=[{say:'Nothing from Lee.'}];await page.fill('#mc-input','and Lee?');await press('[data-mc-send]');await until(()=>told().some(x=>x.includes('Nothing from Lee.')));
  assert.deepEqual(await page.evaluate(()=>__dc.sent),[],'nothing goes over the page’s own channel');
+
+ // End while Chat works on a question: nothing is said afterwards and the chat is read at once; one that Chat never got goes along, a goodbye doesn't
+ {const hold=()=>new Promise(ok=>{free=ok});let free;const end=()=>press('#main-chat [data-talk-end]'),again=async()=>{await press(TALK);await live()};
+  turns=[hold()];await speak('user','Look for other recordings.');await hand('Look for other recordings.');await until(()=>!turns.length);const views=of('main_chat_view').length,n=told().length;await end();await until(()=>of('main_chat_view').length>views);
+  assert.ok(!of('talk_end').at(-1).asked);free({say:'Two more.'});await page.waitForFunction(()=>!talk);await again();assert.equal(told().length,n);
+  turns=[hold()];await speak('user','And from May?');await hand('And from May?');await until(()=>!turns.length);await speak('user','And June?');await hand('And June?');await end();await until(()=>of('talk_end').at(-1).asked===true);free({});
+  await again();await end();await until(()=>!of('talk_end').at(-1).asked);await again()}
 
  // It ends on their side: why, and no other voice by itself
  ended=UP;await page.evaluate(()=>{__dc.readyState='closed';__dc.onclose()});await says('nothing left for talking');await shot('codex-4-used-up');await press('[data-talk-close]');

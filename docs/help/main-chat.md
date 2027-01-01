@@ -12,7 +12,7 @@ Pick **Chat** in the menu. It opens where you left off, on your phone and your c
 
 ## What to ask
 
-Type it, or press the microphone and say it. You can add photos and files.
+Type it, or press the microphone and say it. You can add photos and files: see [Add files](card-chat.md#add-files). A photo you send during a live talk is answered in writing, and the talk goes on.
 
 - "What should I do next?" or "Who's still waiting for me?" is answered from your to-dos, messages and calendar.
 - "Snooze it until Friday" or "mark the second one as done" happens at once, with **Undo** under it.
@@ -24,13 +24,13 @@ It remembers what you said before, so you can just go on. When two to-dos fit, i
 
 ## Talk with it
 
-Tap the wave in the message box and allow the microphone if asked. When the bar says **Live**, talk as on a call, and talk over it to interrupt. What you both say appears in the chat. See [Talk live](talk-live.md) for what it can do.
+Tap the wave in the message box and allow the microphone if asked. When the microphone and **×** stand next to the message box, talk as on a call, and talk over it to interrupt. What you both say appears in the chat. See [Talk live](talk-live.md) for what it can do.
 
 - It goes on from what you typed before, and you can keep typing: it answers out loud.
 - The to-do it's on shows in the chat, with its draft. To send it by voice, listen to it and say yes out loud.
 - On your watch, or with [Talk from any app](mobile-app.md#talk-from-any-app-android) on Android, it's the same chat.
 - What you said to **Talk** before is at the top of it.
-- Other pages are fine meanwhile: the bar stays at the bottom, and **Chat** brings you back. **End** stops the voice, not the chat.
+- Other pages are fine meanwhile: a small bar stays at the bottom, and **Chat** brings you back. **×** stops the voice, not the chat.
 
 On your own computer, talking can use your ChatGPT plan: see [Talk on your ChatGPT plan](talk-live.md#talk-on-your-chatgpt-plan).
 

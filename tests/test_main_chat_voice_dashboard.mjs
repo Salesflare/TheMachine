@@ -51,7 +51,7 @@ try{for(const [width,live] of [[1440,true],[390,true],[390,false]]){reset();gpt=
  await press('#main-chat [data-talk-main]');await page.waitForFunction(()=>document.querySelector('#main-chat .chat-compose .talk-live strong')?.textContent==='Live');
  assert.equal(of('talk_start')[0].main,true);assert.equal(await page.evaluate(()=>location.hash),'#chat');assert.equal((await said()).length,2);
  await page.waitForSelector('#main-chat .mood-talk canvas');assert.equal(await page.isVisible('.mc-robot'),false,'one robot');assert.equal(await page.isVisible('#main-chat [data-mic]'),false);
- const stands=[await box('#main-chat .mood-robot'),await box('#main-chat .talk-bar'),await box('#main-chat .chat-box')];
+ await page.waitForFunction(()=>document.getAnimations().every(a=>!(a instanceof CSSTransition)||!a.effect.target.classList.contains('chat-box')));const stands=[await box('#main-chat .mood-robot'),await box('#main-chat .talk'),await box('#main-chat .talk-keys'),await box('#main-chat .chat-box')];
  if(live){
   await words('user','What does Dana want ',1000,2400);await words('user','from me?',2400,3000);
   await page.waitForFunction(()=>[...document.querySelectorAll('#mc-log .chat-msg.you')].at(-1).textContent.includes('What does Dana want from me?'));
@@ -63,7 +63,7 @@ try{for(const [width,live] of [[1440,true],[390,true],[390,false]]){reset();gpt=
   await page.waitForFunction(()=>document.querySelectorAll('#mc-log .chat-msg').length===4)}
  const now=await said();assert.deepEqual(now.slice(2),[['you','What does Dana want from me?'],['machine','A day for the offsite. Thursday is in your draft.']],'each line once');
  assert.equal(lines.filter(l=>l.via==='voice').length,2);
- assert.deepEqual([await box('#main-chat .mood-robot'),await box('#main-chat .talk-bar'),await box('#main-chat .chat-box')],stands,'nothing moved while they talked');
+ assert.deepEqual([await box('#main-chat .mood-robot'),await box('#main-chat .talk'),await box('#main-chat .talk-keys'),await box('#main-chat .chat-box')],stands,'nothing moved while they talked');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=0,true);
  // Typed meanwhile: it goes to the voice, once, and is a line
  await page.fill('#mc-input','and Lee?');await press('[data-mc-send]');await page.waitForFunction(()=>[...document.querySelectorAll('#mc-log .chat-msg.you')].at(-1).textContent.includes('and Lee?'));
@@ -77,11 +77,11 @@ try{for(const [width,live] of [[1440,true],[390,true],[390,false]]){reset();gpt=
  await page.evaluate(id=>talkFocus(talk,id),ID);await page.waitForFunction(()=>talk.sid&&!!talkShown(talk));assert.equal(await page.locator('#mc-log .chat-result.current').count(),1);
  lines=lines.filter(l=>l.text!=='What does Dana want from me?'&&!/^What does Dana/.test(l.text));await page.evaluate(()=>mcPoll());await page.waitForFunction(()=>!document.querySelector('#mc-log').textContent.includes('What does Dana want'));
  // Another page: its bar goes along at the foot; Chat again: it is back in the box
- if(phone)await press('#drawer-open');await press('nav [data-tab="calendar"]');await page.waitForSelector('#talk-dock .talk-bar');
- await page.evaluate(()=>{location.hash='#chat'});await page.waitForSelector('#main-chat .chat-compose .talk-bar');await page.waitForFunction(()=>{const l=document.querySelector('#mc-log');return l.scrollTop+l.clientHeight>=l.scrollHeight-2});assert.equal(await page.locator('.talk-bar').count(),1);
+ if(phone)await press('#drawer-open');await press('nav [data-tab="calendar"]');await page.waitForSelector('#talk-dock .talk');
+ await page.evaluate(()=>{location.hash='#chat'});await page.waitForSelector('#main-chat .chat-compose .talk');await page.waitForFunction(()=>{const l=document.querySelector('#mc-log');return l.scrollTop+l.clientHeight>=l.scrollHeight-2});assert.equal(await page.locator('.talk').count(),1);
  await shot('voice-card');
  // End: the thread stays, with the small robot and the way to start again
- await press('#main-chat [data-talk-end]');await page.waitForFunction(()=>!document.querySelector('.talk-bar')&&!document.querySelector('.mood-talk'));assert.equal(await page.isVisible('.mc-robot'),true);
+ await press('#main-chat [data-talk-end]');await page.waitForFunction(()=>!document.querySelector('.talk')&&!document.querySelector('.mood-talk'));assert.equal(await page.isVisible('.mc-robot'),true);
  await page.waitForSelector('#main-chat [data-talk-main]:not([hidden])');assert.ok((await said()).length>=4);
  await waitForAction(calls,c=>c[0]==='talk_end');assert.equal(of('talk_end').length,1);
  // Couldn't go on: he is sorry, and the bar says why

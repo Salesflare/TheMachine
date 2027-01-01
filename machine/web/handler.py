@@ -21,7 +21,7 @@ from machine import ai_access
 import browser_viewer
 from machine.sending import calendar_writes
 from machine import chat_files
-from machine.sources import chat_groups
+from machine.sources import chat_groups, slack_emoji
 from machine.people import crm
 from machine.search import embed_pace
 from machine.search import embeddings, word_ranking
@@ -512,6 +512,7 @@ def make_handler(app):
             '/api/export-download': 'get_api_export_download',
             '/api/chat-file': 'get_api_chat_file',
             '/api/whatsapp-photo': 'get_api_whatsapp_photo',
+            '/api/slack-emoji': 'get_api_slack_emoji',
             '/api/result': 'get_api_result',
             '/result-file': 'get_api_result',
         }
@@ -827,6 +828,8 @@ def make_handler(app):
                 self.output(200, {'meetings': meetings, 'ahead': ahead,
                                   'notes': [*app.calendar_notes(args.get('from', ''), args.get('to', '')),  # trips as bands, and school days
                                             *app.school_calendar(args.get('from', ''), args.get('to', ''))],
+                                  # recordings on no meeting, apart from the meetings; most people have none
+                                  **({'talks': talks} if (talks := app.calendar_conversations(args.get('from', ''), args.get('to', ''))) else {}),
                                   'calendars': writable, 'starts': app.calendar_starts(),  # where its meetings begin: the line at the edge
                                   'ends': app.calendar_ends(),  # and up to where it is read: no "Nothing planned" past it
                                   **({'checking': True} if calendar_writes.checking() else {})})  # ask again for the Edit buttons
@@ -1204,6 +1207,23 @@ def make_handler(app):
             self.send_header('Content-Security-Policy', "default-src 'none'; img-src 'self'; frame-ancestors 'none'; sandbox")
             self.end_headers()
             try:self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):self.close_connection = True
+
+        def get_api_slack_emoji(self, path):
+            # a Slack workspace's own emoji (machine/sources/slack_emoji.py); its key changes with its picture, so it is kept long
+            args = urllib.parse.parse_qs(path.query)
+            found = slack_emoji.picture(app.config, args.get('p', [''])[0], still='still' in args)
+            if not found:
+                self.output(404, {'error': 'Not available'})
+                return
+            self.send_response(200)
+            self.send_header('Content-Type', found[1])
+            self.send_header('Content-Length', str(len(found[0])))
+            self.send_header('Cache-Control', 'private, max-age=2592000, immutable')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Content-Security-Policy', "default-src 'none'; sandbox")
+            self.end_headers()
+            try:self.wfile.write(found[0])
             except (BrokenPipeError, ConnectionResetError):self.close_connection = True
 
         def get_api_result(self, path):

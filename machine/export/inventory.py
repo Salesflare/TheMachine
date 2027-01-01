@@ -742,8 +742,9 @@ DATA_FILES = {
 }
 
 # In the data folder and never moved, backed up or restored: presses on their way into the database (machine/app/presses.py),
-# there for seconds. One in a copy would act on to-dos as they were.
-DATA_STAYS = {'presses'}
+# there for seconds. One in a copy would act on to-dos as they were. And Slack's own emojis, which a day's sync reads again
+# (machine/sources/slack_emoji.py).
+DATA_STAYS = {'presses', 'slack-emoji'}
 
 # Under the home folder, outside the data folder: (path relative to home, part, what it is). Files there move along
 # and come back to the same place; OpenClaw's databases are merged with the new install's sign-ins (machine/export/moving.py).

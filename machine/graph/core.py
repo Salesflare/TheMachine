@@ -1973,6 +1973,7 @@ def open_between(db, node_id, limit=6, skip_card=None, promises_only=False, know
                 said[shown]['differs'] = {'id': other, 'text': accounts.masked(said[other]['text'])}
         if known:
             fact_pairs.all_sources(db, out['known'])
+            out['known'] = fact_pairs.edited_on(db, out['known'])
         out['known'], numbers = accounts.of_facts(out['known'], not row or row['kind'] in ('person', 'org'))
         if known:
             out['accounts'] = numbers

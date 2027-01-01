@@ -14,7 +14,7 @@ const gptGathered=pc=>pc.iceGatheringState==='complete'?0:new Promise(ok=>{pc.ad
 function gptBack(v,old=true){if(talk!==v||!v.gpt)return;if(v.codex){codexFail(v);return}if(v.from&&old&&!v.words){talkCut(v);return}if(v.words){talkLost(v);return}v.gpt=false;v.bye=null;if(v.main)v.sid=null;v.state='start';clearInterval(v.tick);clearTimeout(v.late);const pc=v.pc,id=v.id;v.pc=v.dc=null;v.audio?.remove();
  try{pc?.close()}catch{}micPost('talk_end',{id}).catch(()=>{}).then(()=>{if(talk===v)talkConnect(v,old)})}
 // It closed without this page: a hosted Machine's control plane may have ended it, and then it says why. No answer in 6 s: a lost connection
-async function gptClosed(v){if(v.over)return;v.over=v.ended=true;if(v.cut){gptAgain(v);return}const r=await Promise.race([micPost('talk_end',{id:v.id,closed:true}).catch(()=>{}),new Promise(ok=>setTimeout(ok,6000))]);
+async function gptClosed(v){if(v.over)return;v.over=v.ended=true;if(v.cut){gptAgain(v);return}const r=await Promise.race([micPost('talk_end',{id:v.id,closed:true,...(v.codex&&codexLeft(v)&&{asked:true})}).catch(()=>{}),new Promise(ok=>setTimeout(ok,6000))]);
  await v.judging;v.over=false;if(talk!==v)return;if(!r?.why){talkLost(v);return}
  talkTone();
  const why=t(r.why)+talkUnknown(v);if(document.hidden){talkEnd();toast(why)}else talkFail(v,why)}
@@ -44,13 +44,13 @@ function gptEvent(v,e){const now=Date.now();
  if(e.type==='session.started'){clearTimeout(v.late);talkReady(v)}
  else if(e.type==='session.input_transcript.delta'){v.heardAt=now;gptWords(v,'user',e)}
  else if(e.type==='session.output_transcript.delta'){v.voiceAt=now;if(v.ending)v.byeHeard=true;gptWords(v,'assistant',e)}
- else if(e.type==='session.delegation.created'){v.work=now;talkDoing(v,'look');if(v.asked&&v.askClock!=null&&!v.reading&&!v.judging)v.judging=gptJudge(v)}
+ else if(e.type==='session.delegation.created'){v.work=now;v.askTo=v.userTo;talkDoing(v,'look');if(v.asked&&v.askClock!=null&&!v.reading&&!v.judging)v.judging=gptJudge(v)}
  else if(e.type==='response.event'){const r=e.event||{};
   if(r.type==='response.created')v.called=false;
   else if(r.type==='response.output_item.done'&&r.item?.type==='function_call'){v.called=true;const i=r.item;i.spoke=v.spoke;v.running=(v.running||Promise.resolve()).then(async()=>{await gptSettle(v);return talkTool(v,i)})}
   else if(/^response\.(completed|failed|incomplete)$/.test(r.type)&&!v.called){const judged=v.judging;v.work=0;talkDoing(v,'');v.judging=null;if(r.type==='response.failed')gptFailed(v,judged)}}
  else if(e.type==='session.closed'){v.cut||=e.reason==='content';v.whys=[...(v.whys||[]).filter(x=>now-x.at<5000||x.e.error?.code==='content_filter').slice(-3).map(x=>x.e),{...e,session:undefined}];if(v.ending)talkEnd();else gptClosed(v)}
- else if(e.type==='error'){v.cut||=e.error?.code==='content_filter';(v.whys||=[]).push({at:now,e});console.warn('Talk:',e.error?.code||e.error?.type||'error');if(v.state!=='live'||e.error?.code==='responses_validation_failed')gptBack(v)}
+ else if(e.type==='error'){talkStep(v,'');v.cut||=e.error?.code==='content_filter';(v.whys||=[]).push({at:now,e});console.warn('Talk:',e.error?.code||e.error?.type||'error');if(v.state!=='live'||e.error?.code==='responses_validation_failed')gptBack(v)}
  gptState(v);talkDue(v,false)}
 // The model behind the voice gave no answer (its limit, or it is down): said, never a silence. A yes the Machine took already has its own words
 async function gptFailed(v,judged){const r=await judged;if(talk===v&&!v.ending&&!r?.tell)gptSay(v,v.notes.failed,'failed')}
@@ -71,7 +71,7 @@ function gptWords(v,role,e){const text=String(e.delta||''),from=e.start_ms|0,to=
  gptShow(v,role,l);
  if(role==='assistant'){v.saidTo=to;v.readOut+=text;if(text.trim()&&v.askClock!=null&&from>=v.askClock)v.askText+=to-from;return}
  // The watch plays on from what it has: it is told to stop there, as the Realtime voice's own event does
- if(talkWords(gptSaid(role,l.text)).some(w=>!GPT_HMS.has(w))){v.spoke=(v.spoke||0)+1;v.reading=null;if(gptAgo(v)<GPT_LAG&&!l.cut){l.cut=true;v.wear?.ev?.('output_audio_buffer.cleared')}}}  // talked over: the rest of a draft isn't read
+ v.userTo=to;if(talkWords(gptSaid(role,l.text)).some(w=>!GPT_HMS.has(w))){if(l.began-v.askTo>GPT_LINE)talkStep(v,'');v.spoke=(v.spoke||0)+1;v.reading=null;if(gptAgo(v)<GPT_LAG&&!l.cut){l.cut=true;v.wear?.ev?.('output_audio_buffer.cleared')}}}  // talked over: the rest of a draft isn't read
 // When to speak, stop and wait is the model's: it hears the owner while it talks. The page never touches its sound. It only
 // counts what sounded, for a yes: what the owner starts to say while the voice still sounds was said over it, whatever the
 // session's clock says (v.overAt; its text comes about a second later), and is never a yes to its question.
@@ -142,7 +142,7 @@ function gptSay(v,text,what,id){let s=String(text||'');while(new TextEncoder().e
 function gptOut(v,i,output,quiet){if(v.codex){codexOut(v,output);return}let {readout,...rest}=output||{};
  if(readout&&v.spoke!==i.spoke){readout=null;rest={note:v.notes.over}}
  gptSend(v,{type:'response.item.create',item:{type:'function_call_output',call_id:i.call_id,output:JSON.stringify(rest)}},i.name);
- if(quiet)v.work=0;else gptSend(v,{type:'response.create'});if(readout?.length)gptRead(v,readout)}
+ talkStep(v,quiet||readout?.length?'':'after');if(quiet)v.work=0;else gptSend(v,{type:'response.create'});if(readout?.length)gptRead(v,readout)}
 // A draft and its question, one part after the other: the next goes once the last words of the one before are said. The
 // question is last; from then on (v.askClock) the owner's words can answer it. Talked over, or when the voice stops before
 // the end of a text (most letter pairs of its last words, as a transcript can spell a number its own way), nothing is asked.

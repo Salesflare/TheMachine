@@ -247,6 +247,8 @@ window read never pushes the real contact aside once the owner has dealt with th
   names more than two accounts (a bank, an invoicing service) passes on others', so there only the address counts.
   With no earlier account to compare with (a notice of a change is all there is, or a first invoice), the turn judges by what the sender says: a changed one is not given, an ordinary invoice's is.
 - With Personal picked, Ask leaves out threads the review judged to be with a client or the team, as with Work those of the owner's own life (`search_ask_keep`).
+- What was said aloud is found by its time, not its words (`machine/app/ask_heard.py`): the first turn says by meaning that a question is about
+  that (`heard`) and of which hours. Notes of all of it, the transcript of the one or few it is about, and the hours looked at when there is nothing.
 - Beside what the search finds for the question's subject, Ask reads at most four messages that only the question as they typed it, or the
   subject in another language, finds (`search_ask_typed`). They have places of their own, so nothing the subject found gives way.
 - Of someone nobody has as their "What they are to you" ("the roofer"), Ask passes on what a message says of them only beside the sentence that it
@@ -2480,7 +2482,12 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   family are always Personal, and so is what was said on a Personal connection unless it is about work. Each note says too whether it lasts. What can
   change (where they live, work, a relationship, a diet, a habit, plans) and was said over 180 days ago is kept as how it was
   ("In June 2019 you lived in ...; unknown whether that is still so."), also when the model didn't say how long it lasts, and not
-  at all without such a wording; a passing state is not kept. A fact on Learning or
+  at all without such a wording; a passing state is not kept. What was over already when they wrote it (a past illness, a former job) is plainly
+  past, with its own year ("You worked at ... from 2009 to 2014.") or else when it was said. These passes, and those over AI chats, ask more in
+  the same turns (`WORTH`, `CHECK_OLDER`, `REVIEW_OLDER`; no extra turn, and the ordinary passes are asked nothing else): whether it is worth knowing a year
+  later (not an invitation, one person's errand, the lines of a bill, a sales line, what a program couldn't do that day, an introduction; of a remark made in passing
+  the lasting part stays), and which notes tell one and the same matter: the newest that says it in full stays, resting on all those messages
+  (`one_matter`). One on Learning in words of now stays; one from an older message gives way to a newer one, with Undo. How well this works: `evals/learning-older`. A fact on Learning or
   a message of theirs that is newer ends the older note, never the other way round, and for the learning loop a note read in an
   old message was said on that message's day (`learning_loop.said_at`). It stops when all is
   read, at 350 tokens a message (550 with `learn_private`; 20,000 at least), when the model refuses, or after three failed passes. State and counts are one value,
@@ -2492,7 +2499,7 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   piece of a long one. The prompt and the check have an added part (`AI_CHATS`, `OWN_CHECK`): only what the owner plainly states as
   true about themselves, their people or their work; never a question, a text to write or translate, an example, a role or someone
   else's matter. A note the check gave no answer for is not kept, and none becomes a rule. `--estimate` counts what is new and its price
-  without sending anything; it stops at the list price given with `--most`, $1 at most. Each chat keeps how far it was read, so
+  without sending anything; it stops at the list price given with `--most`, $5 at most. Each chat keeps how far it was read, so
   asking again reads only what is new. These notes are the owner's only (`facts.only_you`): not in a team's learnings, on a page or line
   for teammates, in GBrain or for a connected AI, and neither is one they are later joined into. One that says what is known
   already is dropped, so the known one keeps its own ground. Its own state, counts and `--undo`. A chat that is deleted (**Delete what was

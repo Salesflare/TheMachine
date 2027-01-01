@@ -1,0 +1,10 @@
+/* Recordings on no meeting in the Calendar (calendar-conversations.js): a thin muted line each, quieter than any
+   appointment. In the agenda on the columns of its rows; in the week's grid under the blocks, never beside them. */
+/*@lazy*/
+.cal-talk{display:grid;grid-template-columns:minmax(64px,max-content) 8px minmax(0,1fr);align-items:center;column-gap:12px;box-sizing:border-box;width:calc(100% + 20px);min-height:32px;margin:0 -10px;padding:0 10px;border:0;border-radius:var(--r-sm);background:none;box-shadow:none;color:var(--c-text-3);font:400 var(--fs-sm)/1.2 var(--sans);font-variant-numeric:tabular-nums;text-align:left;cursor:pointer}
+.cal-talk i{justify-self:center;width:2px;height:12px;border-radius:1px;background:var(--c-line-strong)}
+.cal-talk span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-talk:hover{background:var(--c-hover);color:var(--c-text-2)}
+.cal-tg-talk{position:absolute;left:2px;right:3px;z-index:0;box-sizing:border-box;min-height:0;height:16px;margin:0;padding:0 4px 0 6px;overflow:hidden;border:0;border-radius:0;background:none;box-shadow:inset 2px 0 0 var(--c-line-strong);color:var(--c-text-3);font:400 var(--fs-xs)/16px var(--sans);font-variant-numeric:tabular-nums;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.cal-tg-talk:hover{background:none;color:var(--text)}
+@media(max-width:560px){.cal-talk{column-gap:10px;min-height:36px}}

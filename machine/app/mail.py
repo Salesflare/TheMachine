@@ -25,6 +25,7 @@ from machine.store.promises import promise_check_at
 from machine.store import todo_moves
 from machine import todo_states
 from machine.text import message_attachments, message_html, message_images, mime_parts, shown_body
+from machine.meetings import conversations
 from machine.people import departures
 from machine.sources import mail_attachments
 from machine.sources import ms_graph
@@ -205,6 +206,13 @@ class MailApp:
         """Source messages for the dashboard, with Gmail attachments looked up live (read-only):
         a card's, one collected event opened from the Events or People tab, or a conversation's messages in order."""
         items = self.store.originals(suggestion_id) if suggestion_id else self.store.event_views(event_ids or [event_id])
+        if not suggestion_id and any(i['source'] in conversations.KINDS for i in items):
+            with self.store.connect() as db:  # a recording on no meeting: its transcript under its notes, and Delete in its ⋮
+                for item in items:
+                    if halves := conversations.halves(db, item['event_id']):
+                        item['recording'] = True
+                        if item['source'] == conversations.KINDS[0] and 'transcript' in halves:
+                            item['context'] = db.execute('SELECT body FROM events WHERE id=?', (halves['transcript']['id'],)).fetchone()['body']
         cache = self.__dict__.setdefault('_attachments', {})
         for item in items:
             body, cut = shown_body(item['body'])  # read by people: never the model's quoted-history marker

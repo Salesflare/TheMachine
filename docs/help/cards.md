@@ -237,7 +237,7 @@ Close it before adding and your text and choices are there the next time; files 
 - **Repeats**: it comes back on a rhythm. See [Recurring to-dos](recurring.md).
 - **Person**: link the people or companies it's about, up to 5.
 - Message icon: attach the message it's about: an email, Slack, Teams, WhatsApp, Telegram or any other message The Machine has. Search by text or sender. Each result shows where it's from, who sent it and when.
-- **Files**: tap the paperclip, paste a screenshot or drop files on the form. On a phone, the camera next to it takes a photo. Up to 5 files, like in the chat (see [Add files](card-chat.md#add-files)). × takes one back.
+- **Files**: click the paperclip, paste a screenshot or drop files on the form. On a phone or tablet, tap **+** for **Camera**, **Photos** or **Files**. Up to 5 files, like in the chat (see [Add files](card-chat.md#add-files)). × takes one back.
 
 The files stay with the to-do, and The Machine reads them when it works on it. Files alone are enough: it fills in the to-do from a PDF or text file. A photo shows as a small picture: tap it to see it full size.
 

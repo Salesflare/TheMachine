@@ -42,7 +42,7 @@ from machine.text import _address, clamp
 import next_actions
 from machine import readback
 from machine import security_levels
-from machine import talk_live, voice_prefs
+from machine import talk_live, turn_steps, voice_prefs
 from timeutil import local_tz, now
 from machine.voice import codex_voice, voice_input
 from machine import todo_states
@@ -245,7 +245,7 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
             if main:
                 main_chat_voice.begins(self, started['id'])
             view = self.talk_view()
-            return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'per_use': started.get('via') == 'key',
+            return {**started, 'steps': turn_steps.talk(), 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'per_use': started.get('via') == 'key',
                     'noise': talk_live.NOISE, 'transcription': talk_live.transcription(spoken), 'transcription_next': talk_live.transcription_next(spoken), 'languages': spoken,
                     'limit': talk_live.MAIN_LIMIT_SECONDS if main else talk_live.LIMIT_SECONDS,
                     'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
@@ -270,10 +270,12 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
         if name == 'talk_alive':
             if sent := gpt_live.sent_log(args.get('sent')):
                 LOG.info('talk live to the voice: %s', sent)
-            return self.talk.alive(args.get('id'), talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None)
+            return {**self.talk.alive(args.get('id'), talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None), **self.talk_shows(args.get('id'))}
         if name == 'talk_end':
             # audio: the watch Talk's summary from the phone (sample rates, packet timing, buffer fill, underruns): numbers
             # under short names only, one line, so a crackle report can be read from the log
+            if args.get('asked') is True:
+                main_chat_voice.hand_on(self, args.get('id'))
             return self.talk.end(args.get('id'), env, closed=args.get('closed') is True,
                                  sound=talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None, cut=gpt_live.cut_log(args.get('cut'), args.get('why')))
         if name == 'talk_line':
@@ -379,7 +381,7 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
             with self.store.connect() as db:
                 self.talk.carry(db, after, started['id'])
         LOG.info('talk live start via=live main=%s surface=%s%s', main, surface or 'page', ' after=cut' if after else '')
-        return {**started, 'gpt': True, 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
+        return {**started, 'gpt': True, 'steps': turn_steps.talk(), 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
                 **self.talk_after(),
                 'limit': limit, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
                 'time_zone': zone, 'main': main, 'ready': True}
@@ -397,7 +399,7 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
             raise
         main_chat_voice.begins(self, started['id'])
         LOG.info('talk live start via=codex surface=%s', surface or 'page')
-        return {**started, 'gpt': True, 'codex': True, 'voice': voice, 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.NOTES, 'say': talk_codex.SAY, 'nothing': talk_codex.NOTHING}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
+        return {**started, 'gpt': True, 'codex': True, 'steps': turn_steps.talk(), 'voice': voice, 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.NOTES, 'say': talk_codex.SAY, 'nothing': talk_codex.NOTHING}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
                 'warn': talk_live.MAIN_WARN_SECONDS, 'time_zone': zone, 'main': True, 'ready': True}
 
     def talk_said(self, talk_id, out):

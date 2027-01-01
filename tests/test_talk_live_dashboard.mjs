@@ -99,7 +99,7 @@ try{
 
   // Tap: Connecting… while the Machine hands the offer on, then Live with the clock
   let release;hold=new Promise(r=>release=r);
-  await tap(wave);await page.waitForSelector(bar+' .talk-bar');
+  await tap(wave);await page.waitForSelector(bar+' .talk-step');
   await page.waitForFunction(()=>document.querySelector('.chat-compose .talk-live strong')?.textContent==='Connecting…');
   await shot('t2-connecting');release();hold=null;
   await page.waitForFunction(()=>document.querySelector('.chat-compose .talk-live strong')?.textContent==='Live');
@@ -112,7 +112,7 @@ try{
   assert.ok(setup.session.audio.input.transcription.model,'what the owner says is written down');
   assert.deepEqual(setup.session.audio.output,{voice:'cedar',speed:1.1},'the owner\'s voice, a little quicker than the default');
   assert.deepEqual(setup.session.audio.input.turn_detection,{type:'semantic_vad',eagerness:'low',create_response:true,interrupt_response:true},'a short filler or pause doesn\'t end the owner\'s turn');
-  assert.ok(await page.locator(bar+' .talk-cost').isVisible(),'an API key: the cost note shows');
+  assert.ok(await page.locator(bar+' .talk-step.on[data-kind=cost]').isVisible(),'an API key: the cost note shows');
 
   // What both sides say lands in the chat, as normal messages: the voice's once its response is done
   await page.evaluate(()=>{__say({type:'conversation.item.input_audio_transcription.completed',item_id:'i1',transcript:'When can Lotte pick up the paint?'});
@@ -172,7 +172,7 @@ try{
   await page.locator('#chat-log .chat-draft.current [data-smart]').waitFor();
   assert.ok((await page.locator('#chat-log .chat-draft.current').textContent()).includes('Thursday after two works'));
   await page.waitForTimeout(400);
-  assert.equal(await page.locator(bar+' .talk-hint').textContent(),'','a draft on screen, but no send question yet: no hint');
+  assert.equal(await page.locator(bar+' .talk-step.on[data-kind=ask]').count(),0,'a draft on screen, but no send question yet: no hint');
   await shot('t4-asked-chat');
   const said=(n,text,role='user')=>page.evaluate(([n,text,role])=>{if(role==='user'){__say({type:'conversation.item.input_audio_transcription.completed',item_id:n,transcript:text});return}
    __say({type:'response.output_audio_transcript.done',response_id:'r'+n,item_id:n,transcript:text});__say({type:'response.done',response:{id:'r'+n,status:'completed'}})},[n,text,role]);
@@ -185,7 +185,7 @@ try{
   assert.equal(q.draft.text,'Hi Lotte, Thursday after two works. See you then.');
   const asking=actions.filter(a=>a.action==='talk_ask_send').at(-1).args;
   assert.equal(asking.revision,'r1');assert.equal(asking.read_aloud,undefined);
-  if(!phone)await page.waitForFunction(b=>document.querySelector(b+' .talk-hint').textContent==='Say yes to send it.',bar);  // only while the question is open
+  await page.waitForFunction(b=>document.querySelector(b+' .talk-step.on[data-kind=ask] .ts-band')?.textContent==='Say yes to send it.',bar);  // only while the question is open
   await said('i3','Send this reply to Lotte by email?','assistant');
   await page.waitForTimeout(150);await shot('t4b-confirm-question');
 
@@ -232,15 +232,15 @@ try{
   verdict='queued';
 
   // Mute: the microphone track is off
-  await tap(bar+' [data-talk-mute]');
+  await tap('.chat-compose [data-talk-mute]');
   assert.equal(await page.evaluate(()=>window.__stream.getAudioTracks()[0].enabled),false);
-  assert.equal(await page.locator(bar+' [data-talk-mute]').textContent(),'Unmute');
-  await tap(bar+' [data-talk-mute]');assert.equal(await page.evaluate(()=>window.__stream.getAudioTracks()[0].enabled),true);
+  assert.equal(await page.locator('.chat-compose [data-talk-mute]').getAttribute('aria-pressed'),'true');
+  await tap('.chat-compose [data-talk-mute]');assert.equal(await page.evaluate(()=>window.__stream.getAudioTracks()[0].enabled),true);
 
   // A minute before 10 minutes it warns; at 10 it ends by itself
-  await page.evaluate(()=>{window.__skew=545000});
-  await page.waitForFunction(()=>document.querySelector('.chat-compose .talk-live.near'));
-  assert.match(await page.locator(bar+' .talk-time').textContent(),/^0:[0-5]\d left$/);
+  await page.evaluate(()=>{talkStep(talk,'');window.__skew=545000});
+  await page.waitForFunction(()=>document.querySelector('.chat-compose .talk-step.on[data-kind=left]'));
+  assert.match(await page.locator(bar+' .ts-band span').last().textContent(),/^0:[0-5]\d left$/);
   await shot('t5-one-minute-left');
   await page.evaluate(()=>{window.__skew=601000});
   await page.waitForFunction(()=>!document.querySelector('.chat-compose .talk'));await page.waitForTimeout(300);
@@ -251,8 +251,8 @@ try{
   if(scheme==='light'){
    // End, with a ChatGPT sign-in (no cost note)
    perUse=false;await tap(wave);await page.waitForFunction(()=>document.querySelector('.chat-compose .talk-live strong')?.textContent==='Live');
-   assert.equal(await page.locator(bar+' .talk-cost').count(),0,'a ChatGPT sign-in: no cost note');
-   await tap(bar+' [data-talk-end]');await page.waitForFunction(()=>!document.querySelector('.chat-compose .talk'));await page.waitForTimeout(300);
+   assert.equal(await page.locator(bar+' .talk-step.on[data-kind=cost]').count(),0,'a ChatGPT sign-in: no cost note');
+   await tap('.chat-compose [data-talk-end]');await page.waitForFunction(()=>!document.querySelector('.chat-compose .talk'));await page.waitForTimeout(300);
    assert.equal(actions.filter(a=>a.action==='talk_end').length,2);
 
    // A goodbye ends it by itself (end_talk), the same as End, once the goodbye has been heard
@@ -290,7 +290,7 @@ try{
    await page.evaluate(()=>{window.__mic.mode='busy-once';window.__mic.asked=0});const starts=actions.filter(a=>a.action==='talk_start').length;await tap(wave);
    await page.waitForFunction(()=>document.querySelector('.chat-compose .talk-live strong')?.textContent==='Live');
    assert.equal(await page.evaluate(()=>window.__mic.asked),2);assert.equal(actions.filter(a=>a.action==='talk_start').length,starts+1);
-   await tap(bar+' [data-talk-end]');await page.waitForFunction(()=>!document.querySelector('.chat-compose .talk'));
+   await tap('.chat-compose [data-talk-end]');await page.waitForFunction(()=>!document.querySelector('.chat-compose .talk'));
    // Ended while it waits to ask again: no second ask, no error line and no report
    // (the page's clock is Playwright's here, so the 800 ms wait passes when the test says, then runs on again)
    await page.evaluate(()=>{window.__mic.mode='busy';window.__mic.asked=0});await page.clock.install();await tap(wave);

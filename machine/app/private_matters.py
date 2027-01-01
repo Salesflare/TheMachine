@@ -26,9 +26,9 @@ class PrivateMattersApp:
     def reads_private(self):
         return feature_flags.on(self.config, private_matters.FLAG)
 
-    def private_reader(self, today, chats=False):
+    def private_reader(self, today, chats=False, older=False):
         """What reads their private matters along with a pass over their own messages (flag learn_private), or None."""
-        return private_matters.Reader(self.store, today, chats) if self.reads_private() else None
+        return private_matters.Reader(self.store, today, chats, older) if self.reads_private() else None
 
     def private_turn(self, prompt):
         stand_in = getattr(self, 'private_model', None)  # tests and the sandbox

@@ -3,7 +3,7 @@ title: Calendar
 area: calendar
 summary: The week ahead in one place: meetings, to-dos that are due, snoozed to-dos and promises.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
 ---
 ## What it shows
@@ -109,6 +109,14 @@ The Machine can add them too. Ask on a to-do, like "add this transcript to today
 The Machine reads both for the meeting's follow-ups. They are Work or Personal like the meeting, and go to your team only when the meeting does.
 
 A meeting opens with these details wherever you find it: on a timeline, in a message search or as a to-do's source. **Original invite** in the **⋮** menu at the top right shows the invite as it came in. On a phone it opens as its own screen: **Back** at the top left, or your phone's Back, takes you to where you were.
+
+### Conversations outside a meeting
+
+A recording from your watch, phone or computer that matched no meeting shows on the day and time it began, as one thin muted line with its title. It never takes room from an event or makes you busy, and isn't in the day's count. Month shows nothing in its grid. Only you see them, also when you share a calendar.
+
+More than three on a day are one line, like **12 conversations**. Press it to see each.
+
+Press one to open its notes, with **Transcript** folded below. **Delete** in the **⋮** menu removes the notes and the transcript together, and what quoted them. It asks once. Found in a search, a recording opens the same way.
 
 ## Add or change an event
 

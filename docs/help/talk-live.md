@@ -9,13 +9,15 @@ keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt
 ---
 ## Start a conversation
 
-In a to-do's chat, tap the wave next to the mic and allow the microphone if asked. When the bar says **Live**, talk as on a call. The Machine answers out loud. Talk over it to interrupt.
+In a to-do's chat, tap the wave next to the mic and allow the microphone if asked. When the microphone and **×** stand next to the message box, talk as on a call. The Machine answers out loud. Talk over it to interrupt.
 
 It knows this to-do: its messages, draft and chat, and it can look up your other to-dos. Say "mark this as done", "snooze it until tomorrow at 9" or "not needed" and it does it. Say "no, not that" right after to take it back. "Tomorrow" is tomorrow, on a weekend too, and it says the day the to-do comes back. Times follow your [Work hours](work-hours.md) time zone.
 
 It listens in the app's language, the languages your browser lists and the ones you write your messages in, three at most. On a hosted Machine with the newer voice, it speaks one language, the one set for Voice input or else the app's. Ask for another and it switches. Coughs, noise and other languages get no answer and stay out of the transcript.
 
-The bar has **Mute** and **End**. Say goodbye and it ends by itself. A conversation lasts up to 10 minutes, with a countdown in the last minute. Start again to go on.
+While it looks something up, a small pill under the robot shows what it is doing, like "Searching your messages". It goes when the answer comes. The same pill says when it's connecting, when it waits for your yes and when the time is nearly up.
+
+Next to the message box, the microphone mutes and **×** ends the talk. If you end while it is still looking something up with your ChatGPT plan, the answer comes in the chat in writing. Say goodbye and it ends by itself. A conversation lasts up to 10 minutes, with a countdown in the last minute. Start again to go on.
 
 ## Talk through all your to-dos
 
@@ -105,6 +107,10 @@ On your own computer, the voice in [Chat](main-chat.md#talk-with-it) can run on 
 2. Press **Start talking**, or **Open ChatGPT** if Codex isn't signed in there yet.
 
 It speaks as **Cedar** or Marin, and takes a few seconds longer to answer than with an OpenAI key. When the plan has nothing left for talking, it says so, and typing keeps working.
+
+## Talk in the Claude app
+
+Only have Claude? Talk in the Claude app with The Machine connected: see [Talk to it in the Claude app](ai-connections.md#talk-to-it-in-the-claude-app).
 
 ## When it doesn't work
 

@@ -1747,7 +1747,7 @@ def parser():
     c.add_argument('what', choices=['older'])
     c.add_argument('--messages', type=int, help='start: how many of the messages you sent to read, 1000 at most')
     c.add_argument('--source', choices=['messages', 'ai-chats'], default='messages', help='your messages (the default), or what you typed to ChatGPT and Claude')
-    c.add_argument('--most', type=float, help='ai-chats, start: stop at this price in dollars, 1 at most')
+    c.add_argument('--most', type=float, help='ai-chats, start: stop at this price in dollars, 5 at most')
     c.add_argument('--estimate', action='store_true', help='ai-chats: how much is new and what reading it would cost; nothing is sent')
     c.add_argument('--status', action='store_true', help='how far it is and what it kept (the default)')
     c.add_argument('--stop', action='store_true', help='stop it; what it learned stays')

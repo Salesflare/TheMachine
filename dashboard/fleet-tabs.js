@@ -219,7 +219,8 @@ function fleetDraw(view){const f=fleetData;if(!f.on){view._fleetHTML=null;setHTM
  body=html`${body}${html`${panes.map(p=>html`<div class="fleet-pane" role="tabpanel" data-pane="${p.id}"${p.id===current?'':html` hidden`}>${p.html}</div>`)}`}`;
  // Leave unchanged forms in place: a completed background request must not swallow a click.
  if(view._fleetHTML===String(body)){actEmbedFill();return}
- const drafts=[...view.querySelectorAll('form')].map(form=>({key:form.className+'|'+(form.dataset.fleet||''),values:[...form.elements].filter(e=>e.name&&['INPUT','TEXTAREA'].includes(e.tagName)).map(e=>[e.name,e.value])}));
+ // What was typed, never a hidden field: those say which Fleet a form is for, and two Fleets' forms share a key
+ const drafts=[...view.querySelectorAll('form')].map(form=>({key:form.className+'|'+(form.dataset.fleet||''),values:[...form.elements].filter(e=>e.name&&e.type!=='hidden'&&['INPUT','TEXTAREA'].includes(e.tagName)).map(e=>[e.name,e.value])}));
  const typing=fleetTyping(view);
  setHTML(view,body);view._fleetHTML=String(body);actEmbedFill();fleetTypingPut(view,typing);
  if(/^shared-/.test(current))sharedLoad(current.slice(7),true);

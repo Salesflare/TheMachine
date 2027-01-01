@@ -108,6 +108,31 @@ class Notes(Calendar):
         # pasted under a longer summary, in the notes themselves
         self.refused(bearer, self.app_notes('A turmeric summary. ' * 200 + '\n' + TURNS), 'turmeric')
 
+    def test_ask_tells_what_was_said_from_the_notes_it_may_see(self):
+        """Of a time, whatever the words (machine/app/ask_heard.py): never a transcript, nor a recording without a meeting to check it against."""
+        self.save('mine', 'Sam: the turmeric secret.', 'transcript')
+        self.save('school', 'The marzipan plan')
+        at = raw('x', 'x', 20, day=-3)['start']['dateTime']
+        self.store.commit_page('wc', {}, [{'account_id': 'wc', 'source_id': f'wear:x:{part}', 'kind': 'meeting.' + part, 'occurred_at': at, 'title': 'Talk', 'body': 'Only the fennel talk.', 'deleted': 0,
+                                           'metadata': {'via': 'wear', 'start_at': at}} for part in ('notes', 'transcript')])
+        shown = []
+
+        def model(_config, text):
+            if text.startswith('Someone typed this'):
+                return json.dumps({'question': True, 'heard': True, 'from': at[:10], 'to': at[:10]})
+            shown.append(text)
+            return 'The batch ships on Friday [M1].'
+        self.app.ask_model = model
+        out = self.ok(self.bearer(area='work'), 'ask', question='What did I discuss that day?')
+        self.assertEqual([(s['type'], s['read']) for s in out['sources']], [('meeting', 'read_thread')])
+        self.assertIn('ship the saffron batch', shown[0])
+        for word in ('turmeric', 'marzipan', 'fennel'):
+            self.assertNotIn(word, shown[0])
+        with self.db() as db:
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (self.ids['mine'],))
+        self.ok(self.bearer(area='work'), 'ask', question='What did I discuss that day?')
+        self.assertIn('that this connection may see', shown[1])
+
     def test_the_notes_of_a_meeting_kept_private_stay(self):
         zoom = self.app_notes('Next steps: cobalt rollout')
         self.keep_private('mine')

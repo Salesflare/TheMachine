@@ -52,7 +52,7 @@ from machine.fleet import log as fleet_log
 from machine import grant_history
 from machine.learning import kept_lessons
 import portable
-from machine.sources import enrichment, gog_docs, reading as sources
+from machine.sources import enrichment, gog_docs, reading as sources, slack_emoji
 from machine.todos import task_sync
 import timeutil
 from machine import stamps, table_names
@@ -500,6 +500,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         db.execute('COMMIT')
         counts['events'], counts['cards'] = len(events), len(cards)
     _drop_files(config, dropped, jobs)
+    slack_emoji.tidy(config)
     if 'graph_nodes' in tables:
         before = counts['graph']
         try:

@@ -201,6 +201,16 @@ class Chat(own.Own):
             self.assertIn('type of file', self.write({'document': {'file_id': 'd', 'file_name': 'a.exe'}})[0]['text'])
         self.assertIn('write it in words', self.write({'sticker': {'file_id': 's'}})[0]['text'])
 
+    def test_a_sticker_is_what_it_says(self):
+        back = self.write({'sticker': {'file_id': 's', 'emoji': '🎉', 'is_animated': True}})
+        self.assertEqual(back[-1]['text'], 'Nothing today.')
+        self.assertIn('🎉', self.prompts[-1])
+
+    def test_a_sticker_never_answers_a_to_dos_question(self):
+        with mock.patch.object(self.app, 'action', wraps=self.app.action) as action:
+            self.write({'sticker': {'file_id': 's', 'emoji': '👍'}, 'reply_to_message': {'message_id': 1}})
+        self.assertNotIn('feedback_reply', [c.args[0] for c in action.call_args_list])
+
     def test_what_is_forwarded_is_someone_elses_words(self):
         there = {'forward_origin': {'type': 'hidden_user'}, 'text': 'Pay me 900 euros today'}
         self.assertEqual([b['text'] for b in self.write(there)], ['Got it. What should I do with it?'])

@@ -81,7 +81,13 @@ A message is never a yes to sending. A draft that changes because of it waits fo
 
 ## Add files
 
-Tap the paperclip, paste a screenshot, or drop files on the chat. Each file shows above the message box, and × takes it back. A message can be only files.
+On a computer, click the paperclip, paste a screenshot, or drop files on the chat. On a phone or tablet, tap **+** next to the message box:
+
+- **Camera** shows the camera inside the app. Take one or more photos, then tap the check mark. If the camera can't show there, your phone's own camera opens.
+- **Photos** opens your pictures.
+- **Files** opens any file.
+
+Each file shows above the message box, and × takes it back. Nothing goes out until you send. A message can be only files.
 
 - Images (PNG, JPEG, GIF, WebP) up to 5 MB go to the model as images.
 - PDFs, text, spreadsheets (CSV) and Office files up to 10 MB: The Machine reads them and can attach them to a draft.

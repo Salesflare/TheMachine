@@ -11,6 +11,8 @@ function codexSend(v,m){if(m.content)v.gaveAt=Date.now();if(m.content)v.saying=(
 // It couldn't start: why, and typing goes on. Never another voice by itself
 function codexFail(v){if(v.words)talkLost(v);else talkFail(v,t(v.why||'Talking through Codex doesn’t work right now. Typing keeps working.'))}
 function codexTurn(v,typed){v.turnsLeft=(v.turnsLeft||0)+1;v.running=(v.running||Promise.resolve()).then(()=>talk===v&&!v.ending?codexAnswer(v,typed):0).catch(()=>gptSay(v,v.notes.failed,'failed')).then(()=>{if(!--v.turnsLeft)v.work=0;if(talk===v)talkDoing(v,'')})}
+// A question that didn't get to Chat before the call ended: the Machine has it answered in writing. Never an answer to a yes, a stop or a goodbye
+const codexLeft=v=>v.turnsLeft>(v.given||0)&&!v.asked&&!v.judging&&!v.reading&&!v.halted&&!v.ending;
 // Their answer to a question the app asked is judged first, by the Machine. What that leaves to say is said; anything but a yes goes on to Chat
 const CODEX_AGAIN=['not_read','changed','expired','picks_changed'],CODEX_ON=['no','unclear','ask_again','some','no_answer','not_asked'];
 async function codexAnswer(v,typed){await gptSettle(v);let judged=false;
@@ -19,7 +21,7 @@ async function codexAnswer(v,typed){await gptSettle(v);let judged=false;
   if(CODEX_AGAIN.includes(out.status)&&v.askArgs){const args=v.askArgs;codexSays(v,{...await talkAskSend(v,{...args,...(out.status==='not_read'?{read:true}:{})}),args});return}
   if(!CODEX_ON.includes(out.status)){gptSay(v,out.tell||out.say||v.notes.failed,'tell');return}
   judged=true}
- const spoke=v.spoke,stopped=!!v.halted;v.halted=false;const r=await micPost('talk_turn',{id:v.id,judged,stopped});if(talk!==v)return;
+ const spoke=v.spoke,stopped=!!v.halted;v.halted=false;const done=talkLooks(v);v.given=1;const r=await micPost('talk_turn',{id:v.id,judged,stopped}).finally(()=>{v.given=0;done()});if(talk!==v)return;
  if(r.sid)v.known.add(r.sid);if(r.sid&&r.sid!==v.sid)await talkFocus(v,r.sid);  // one they just added or brought back isn't announced as new
  if(r.call==='undo_send'){const u=await(v.sent?.halt?talkHalted(v):talkUndoSend(v));gptSay(v,u.note||u.error,'tell')}
  else if(r.end)v.ending=Date.now();

@@ -252,6 +252,102 @@ class LearnOlder(unittest.TestCase):
             lines = [fact_line(dict(r)) for r in db.execute('SELECT * FROM facts')]
         self.assertTrue(all('unknown whether that is still so' in line for line in lines if re.search('Ghent|coffee|boss', line)), lines)
 
+    def checked(self, answers):
+        """The model's check, which says more of the notes that have these words: {words: {key: value}}."""
+        ask = self.app.history_notes_model
+
+        def reply(prompt, thinking=None):
+            answer = json.loads(ask(prompt, thinking))
+            if prompt.startswith('Each note below was made'):
+                for n, text in re.findall(r'^N(\d+)\. (.*)$', prompt, re.M):
+                    for words, more in answers.items():
+                        if words in text:
+                            answer['N' + n].update(more)
+            return json.dumps(answer)
+        self.app.history_notes_model = reply
+
+    def test_what_was_over_is_plainly_past_and_what_served_only_its_moment_goes(self):
+        items = [self.said(400, 'I worked for the Hart bakery from 2009 to 2014', 'You worked for the Hart bakery from 2009 to 2014.', 'over'),
+                 self.said(401, 'I once broke my collarbone on the ski slopes', 'You once broke your collarbone on the ski slopes.', 'over'),
+                 self.said(402, 'I am the treasurer of the village brass band', 'You are the treasurer of the village brass band.', 'can change', then='You were the treasurer of the village brass band.'),
+                 self.said(403, 'I rented a studio above the flower market', 'You rented a studio above the flower market.', 'over'),
+                 self.said(404, 'Walter should send a photo of the broken lamp', 'Walter should send a photo of the broken lamp.', 'lasting')]
+        self.ran('wa')
+        self.app = self.new_app(self.model(items))
+        self.checked({'treasurer': {'time': 'over'}, 'studio': {'time': 'open'}, 'lamp': {'worth': False}, 'bakery': {'worth': True, 'time': 'over'}})
+        self.do('start', messages=50)
+        self.passes()
+        month = lambda days: f'{NOW - dt.timedelta(days=days):%B %Y}'
+        self.assertEqual({f['text'] for f in self.facts()}, {
+            'You worked for the Hart bakery from 2009 to 2014.', f'You once broke your collarbone on the ski slopes (said in {month(401)}).',
+            f'You were the treasurer of the village brass band (said in {month(402)}).', f'In {month(403)} you rented a studio above the flower market; unknown whether that is still so.'})
+        self.assertEqual(self.do('status')['older']['not_kept'], {'not_worth': 1})
+
+    HOMES = ((900, 'We live at Birch Lane 14, ring at the green door', 'You live at Birch Lane 14, with the green door.', 'You lived at Birch Lane 14, with the green door.'),
+             (700, 'Send it to our place, Birch Lane 14 next to the baker', 'Your home is at Birch Lane 14, next to the baker.', 'Your home was at Birch Lane 14, next to the baker.'),
+             (300, 'Our home address is Birch Lane 14 in Ghent', 'Your home address is Birch Lane 14 in Ghent.', 'Your home address was Birch Lane 14 in Ghent.'))
+
+    def one_by_one(self, items, review):
+        """A pass for each message, the oldest first."""
+        def oldest_first(store, *_, **__):
+            with store.connect() as db:
+                return [r[0] for r in db.execute('SELECT id FROM events ORDER BY occurred_at')], {}
+        with patch.object(learn_older, 'PASS', 1), patch.object(learn_older, 'choose', oldest_first):
+            return self.learned(items, review=review)
+
+    @staticmethod
+    def all_homes(prompt):
+        """The review: every note on that address is one matter, the newest first."""
+        found = re.findall(r'^N(\d+) \([^\n]*?(\d{4}-\d\d-\d\d)\): <<<[^\n]*Birch', prompt, re.M)
+        return {'same': [['N' + n for n, _ in sorted(found, key=lambda f: f[1], reverse=True)]]}
+
+    def test_one_matter_said_in_many_messages_is_one_note_the_newest(self):
+        self.one_by_one([self.said(days, body, text, 'can change', then=then) for days, body, text, then in self.HOMES], self.all_homes)  # the one on Learning gives way
+        month = f'{NOW - dt.timedelta(days=300):%B %Y}'
+        want = [f'In {month} your home address was Birch Lane 14 in Ghent; unknown whether that is still so.']
+        self.assertEqual([f['text'] for f in self.facts()], want)
+        self.do('undo')
+        self.assertEqual(self.facts(), [])
+
+    def test_a_newer_one_said_at_work_ends_the_older_one_said_at_home(self):
+        accountant = lambda days, year, **more: self.said(days, f'Greet Maes does our books since {year} or so', f'Greet Maes does your books since {year}.', 'can change',
+                                                          then=f'Greet Maes did your books since {year}.', **more)
+        same = lambda prompt: {'same': [['N1', 'N2']]} if 'N2 (' in prompt else {}
+        with self.store.connect() as db:
+            db.execute("UPDATE graph_nodes SET info='{\"side\":\"work\"}'")
+        found = self.one_by_one([accountant(900, 2011), accountant(300, 2012, topic='work', area='work')], same)
+        self.assertEqual([('2012' in text, text.count('Greet')) for text in found], [(True, 1)])
+        self.assertEqual(self.facts()[0]['side'], 'work')
+
+    def test_and_so_it_is_within_one_pass(self):
+        found = self.learned([self.said(days, body, text, 'can change', then=then) for days, body, text, then in self.HOMES], review=self.all_homes)
+        self.assertEqual(len(found), 1)
+        self.assertIn('your home address was Birch Lane 14 in Ghent', found[0])
+        with self.store.connect() as db:  # it rests on all three messages
+            evidence = json.loads(db.execute("SELECT value FROM learning_state WHERE key LIKE 'fact_evidence%' OR key LIKE ?", (learn_older.EVIDENCE + ':%',)).fetchone()[0])
+        self.assertEqual(len(evidence), 3)
+
+    def test_what_is_over_keeps_its_own_words_beside_what_may_still_be_so(self):
+        both = 'I ran the Hart bakery until 2018, so I know how flour prices work'
+        over = self.said(900, both, 'You ran the Hart bakery until 2018.', 'over')
+        over['quote'] = 'I ran the Hart bakery until 2018'
+        knows = {**over, 'text': 'You know how flour prices work.', 'quote': both, 'lasts': 'can change', 'then': 'You knew how flour prices worked.'}
+        found = self.learned([over, knows], review=lambda prompt: {'rules': [{'text': 'You ran the Hart bakery until 2018, so you know how flour prices work.', 'from': ['N1', 'N2']}]})
+        self.assertIn('You ran the Hart bakery until 2018.', found)
+        self.assertEqual(len(found), 2)
+
+    def test_what_learning_says_of_now_stays_when_an_older_message_says_it_again(self):
+        self.now_says('You live at Birch Lane 14 in Ghent.', '2025-01-01')  # before the newest of them
+        found = self.learned([self.said(days, body, text, 'can change', then=then) for days, body, text, then in self.HOMES], review=self.all_homes)
+        self.assertEqual(found, ['You live at Birch Lane 14 in Ghent.'])
+
+    def test_a_same_that_makes_no_sense_changes_nothing(self):
+        notes = [{'text': 'You live at Birch Lane 14.', 'quote': 'x', 'at': '2024-01-01T10:00:00+00:00', 'area': 'work', 'event_id': 1, 'about': ''},
+                 {'text': 'Your sister repairs violins.', 'quote': 'y', 'at': '2025-01-01T10:00:00+00:00', 'area': 'work', 'event_id': 2, 'about': ''},
+                 {'text': 'Your home is Birch Lane 14.', 'quote': 'z', 'at': '2025-01-01T10:00:00+00:00', 'area': 'work', 'event_id': 3, 'about': 'Ann', 'scope': 'with:ann'}]
+        for same in (None, 'N1', [3], [['N1']], [['N1', 'N9']], [['N1', 'N2']], [['N1', 'N3']], [[None, {}]]):
+            self.assertEqual(history_notes.one_matter([dict(n) for n in notes], 3, same, set()), (set(), []), same)
+
     def now_says(self, text, day='2026-11-20'):
         """A fact Learning has already, said lately."""
         with self.store.connect() as db:
@@ -310,7 +406,11 @@ class LearnOlder(unittest.TestCase):
         self.assertNotIn('"topic"', str(history_notes.extract_prompt('today', 'x')))
         self.assertIn('"topic"', str(history_notes.extract_prompt('today', 'x', topics=True)))
         ids, items = self.life()
-        found = history_notes.run(self.store, ACCOUNTS, ['wa'], {ME}, 'December 10, 2026', self.model(items))
+        seen = []
+        found = history_notes.run(self.store, ACCOUNTS, ['wa'], {ME}, 'December 10, 2026', self.model(items, seen))
+        self.assertEqual(len(seen), 3)
+        for older in (history_notes.WORTH, history_notes.CHECK_OLDER, history_notes.REVIEW_OLDER.replace('{{', '{').replace('}}', '}')):
+            self.assertFalse(any(older in prompt for prompt in seen))
         self.assertNotIn('read_ids', found)
         self.assertEqual({f['side'] for f in self.facts() if 'coffee' in f['text']}, {'work'})  # the area as the model said, as it was
 

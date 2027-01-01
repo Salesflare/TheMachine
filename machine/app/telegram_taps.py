@@ -124,6 +124,8 @@ def handle(app, update):
         said(app, {**message, 'text': message['caption']})
     elif message.get('photo') or message.get('document'):
         telegram_chat.take(app, message)
+    elif emoji := (message.get('sticker') or {}).get('emoji'):  # as if they typed it, but never the answer to a to-do's question
+        telegram_chat.take(app, {**message, 'text': emoji})
     else:
         inform(app, i18n.t('I can’t read that here. Please write it in words.'))
 

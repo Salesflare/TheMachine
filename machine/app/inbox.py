@@ -38,7 +38,7 @@ import json
 import uuid
 
 from machine.search import newest
-from machine.sources import chat_groups
+from machine.sources import chat_groups, slack_emoji
 from machine.todos import check_now
 from machine.graph import core as graph
 import i18n
@@ -846,12 +846,20 @@ class InboxApp:
             names = [self.config.get('owner_name')]
             judged = self.__dict__.setdefault('_inbox_areas', inbox_areas.Seen())  # kept between loads (inbox_areas)
             if event := args.get('event'):
-                return {'row': row_for_event(db, int(event), accounts, own, slack, names, judged)}
+                return {'row': self.inbox_emoji([row_for_event(db, int(event), accounts, own, slack, names, judged)])[0]}
             if 'q' in args:
                 from machine.app.inbox_search import search  # noqa: PLC0415 - uses the Inbox's row builders
                 if not hasattr(self, '_inbox_search_names'):
                     self._inbox_search_names = {}
-                return search(db, accounts, own, slack, names, args['q'], args.get('channel', ''), args.get('area', ''),
-                              self._inbox_search_names, judged)
-            return page(db, accounts, own, slack, args.get('cursor', ''), args.get('show') or 'inbox',
-                        args.get('channel', ''), args.get('area', ''), owner_names=names, judged=judged)
+                found = search(db, accounts, own, slack, names, args['q'], args.get('channel', ''), args.get('area', ''),
+                               self._inbox_search_names, judged)
+                return {**found, 'names': self.inbox_emoji(found['names'])}
+            found = page(db, accounts, own, slack, args.get('cursor', ''), args.get('show') or 'inbox',
+                         args.get('channel', ''), args.get('area', ''), owner_names=names, judged=judged)
+        return {**found, 'items': self.inbox_emoji(found['items'])}
+
+    def inbox_emoji(self, rows):
+        """These rows, a Slack one with the pictures of its workspace's own emojis in its words (machine/sources/slack_emoji.py)."""
+        accounts = {a['id']: a for a in self.config['accounts']}
+        return [{**r, 'emoji': own} if r and r['kind'] == 'slack.message' and (own := slack_emoji.of_event(self.config, accounts.get(r['account']), r['what']))
+                else r for r in rows]

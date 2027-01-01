@@ -37,6 +37,12 @@ As in the app, Undo doesn't take back what a shared task page or your Fleet alre
 
 A draft waits for you to approve it. Press **Send** yourself, or give one connected AI permission to send a ready email when you ask.
 
+## Talk to it in the Claude app
+
+With The Machine connected, start a voice chat in the Claude app and ask things like "What needs me today?" or "What is that project about?". Claude looks it up in your Machine and answers out loud, on your own Claude plan.
+
+If Claude waits for a tap before it looks something up, set The Machine's tools to always allowed in Claude's connector settings.
+
 ## Send when I say so
 
 In **Settings**, **Apps**, open **Change** for the connected AI and turn on **Send when I say so**. It's off for every new and existing connection. Sending from chat also needs **Read & edit** and **Messages**.
@@ -215,7 +221,7 @@ If more than one connection uses the same email address, search includes all of 
 
 Search says where it looked and how far back the account was read, when known. Phone notifications aren't searched. Telegram leaves out bots and channels, and only reads muted or archived chats if you opted them in.
 
-Meeting notes are the ones you added to a meeting, the ones The Machine wrote, and those from Zoom, Google Meet, Teams, Granola, Fireflies or Notion. What you paste under **Notes** counts as notes. A transcript never goes out, and neither do the notes of a meeting the AI may not see.
+Meeting notes are the ones you added to a meeting, the ones The Machine wrote, and those from Zoom, Google Meet, Teams, Granola, Fireflies or Notion. What you paste under **Notes** counts as notes. A transcript never goes out, and neither do the notes of a meeting the AI may not see, or of a recording that belongs to no meeting in your calendar.
 
 It reads only messages in its area. Some never go out: one-time codes and sign-in links, threads linked to an **Only you** board or project, threads The Machine judged sensitive (deals, HR, legal, health, money), threads you kept private, and deleted messages. A deleted doc, or one no longer shared with you, is gone too.
 

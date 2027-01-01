@@ -38,6 +38,7 @@ from machine.fleet import left_accounts
 from machine.knowledge import note_pages
 from machine.runs import experience, quotes_left, result_files
 from machine.search import result_search
+from machine.sources import slack_emoji
 from machine.store import cards as card_store, core as store_core, entities, events as event_store, facts as fact_store, kinds_held
 from machine.store.connections_left import NOTE, OWN, folder as _folder, items
 from machine.todos import task_sync
@@ -415,6 +416,7 @@ def run(store, config_path, config, item, stop=None, lock=None):
     done = delete(store, config, ids, before=item['at'] if again else None, stop=stop, progress=progress,
                   keep=lambda files: change(config, item['id'], files=files))
     forget_chats(config, item.get('stores') or ())
+    slack_emoji.tidy(config)
     with lock:
         taken(config_path, config, ids, keep=False)
     change(config, item['id'], state=None)

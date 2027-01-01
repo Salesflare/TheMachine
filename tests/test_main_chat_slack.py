@@ -1,9 +1,11 @@
 """Chat and the private chat with The Machine in Slack as one conversation (`main_chat`): made-up words, a stand-in for the cloud and the model."""
 import json
 import unittest
+from unittest import mock
 
 from machine import chat
 from machine.bot import jobs
+from machine.sources import slack_emoji
 import test_main_chat
 import test_slack_bot
 from test_slack_bot import Case, FLEET
@@ -33,6 +35,16 @@ class InSlack(Case):
         self.assertEqual(self.said(), [('owner', 'slack', 'Did Kim answer?'), ('machine', 'slack', self.answer)])
         self.send('j2', text='And what did my sister say?')  # personal things too: it is one conversation
         self.assertIn('Did Kim answer? (you answered: ', self.asked[-1])
+
+    def test_the_workspaces_own_emojis_come_with_what_was_said_there_and_stay_text_in_it(self):
+        pictures = {'sus': 'https://emoji.slack-edge.com/T0ACME0001/sus/a1.png'}
+        slack_emoji._write(slack_emoji._path(self.config, test_slack_bot.TEAM), {'read': 0, 'asked': 0, 'names': pictures, 'missing': []})
+        self.answer = 'Nothing :sus: about it.'
+        self.send('j1', text='Is this :sus:?')
+        with mock.patch.object(slack_emoji, 'only_team', return_value=''):  # by the message's own workspace, not a guess
+            lines = self.view()['lines']
+        self.assertEqual([(r['text'], list(r.get('emoji', ()))) for r in lines], [('Is this :sus:?', ['sus']), (self.answer, ['sus'])])
+        self.assertIn('Is this :sus:?', self.asked[-1])  # the AI reads the name
 
     def test_a_channel_stays_out_of_it(self):
         self.send('j1', kind='mention', text='Did Kim answer?')

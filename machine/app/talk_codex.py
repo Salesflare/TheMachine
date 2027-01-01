@@ -11,6 +11,7 @@ from machine.app import main_chat, main_chat_voice, owner_turn
 from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.store import main_chat as lines
+from machine.text import clamp
 from machine.voice import codex_voice
 
 SAY_MAX = 6000
@@ -30,6 +31,8 @@ RULES = [
 ]
 JUDGED = 'You had just asked for their yes to a send or another step, and what they say now was no clear yes: nothing was sent, and nothing will be. If they still want it, ask_to_send asks again.'
 UNDO = 'undo_send'
+OVER = ('They ended the call meanwhile, so nothing can be read out, sent, approved or undone in it. Your answer is written in the chat: say what you found, and that they can '
+        'do this one on the to-do itself.')
 STOPPED = 'At these words the app itself canceled the send that waited, or found it too late, and tells them which: say nothing about that. Do what else they ask; if that is nothing, answer only that it’s fine.'
 STOP_WORDS = 5   # that many words said no more than stop
 
@@ -82,6 +85,11 @@ class TalkCodex:
             raise OwnerError('This live conversation has ended.')
         return found
 
+    def talk_shows(self, talk_id):
+        """What Chat does for this call's question right now, as typed Chat shows it: {'step': {'title', 'look'}}, or {}."""
+        step = (self.talk.open.get(str(talk_id or '')) or {}).get('step')
+        return {'step': step} if step else {}
+
     def talk_say(self, args):
         """What the page gives the voice, in order."""
         found = self.codex_call(args.get('id'))
@@ -104,7 +112,7 @@ class TalkCodex:
             stopped = args.get('stopped') is True   # the page canceled a send at these words (todos-chat-talk-stop.js)
             if stopped and len(talk_live.answer_words(text)) <= STOP_WORDS:
                 return {}
-            began = time.monotonic()
+            began, turn = time.monotonic(), main_chat_voice.begun(self, talk_id, found, row)
             try:
                 out = self.talk_chat(found, talk_id, row, text, [*([JUDGED] if args.get('judged') is True else []), *([STOPPED] if stopped else [])])
             except OwnerError as error:
@@ -112,6 +120,8 @@ class TalkCodex:
             except (Exception, SystemExit) as error:  # noqa: BLE001 - they are on the line: never silence
                 LOG.warning('talk codex turn error=%s', type(error).__name__)
                 out = {'say': i18n.t('Something went wrong on your Machine. Try again.')}
+            if not turn.get('done'):
+                main_chat_voice.came(self, talk_id, turn, out.get('say'))
             LOG.info('talk codex turn seconds=%.1f to=%s', time.monotonic() - began, ','.join(sorted(out)))
             return out
 
@@ -128,6 +138,13 @@ class TalkCodex:
             return None
         return {'error': 'This one goes to %s, and they said %s. Find the to-do for %s. Only if it is the same one, call this again with who as "%s".' % (', '.join(goes), who, who, goes[0])}
 
+    def talk_on(self, talk_id, sid):
+        """The call goes on about this to-do; False when it has ended."""
+        try:
+            return bool(self.talk.focus(talk_id, sid))
+        except OwnerError:
+            return False
+
     def talk_list(self):
         """Their open to-dos, along with the question: most of what is said on a call is about one of them, and asking for the list first took two seconds."""
         found = owner_tools.call(self, 'voice', 'list_todos', {}, {'list_todos'})
@@ -142,7 +159,8 @@ class TalkCodex:
                 with self.store.connect() as db:
                     if not db.execute('SELECT 1 FROM suggestions WHERE id=?', (sid,)).fetchone():
                         return {'error': 'No to-do with that id.'}
-                self.talk.focus(talk_id, sid)
+                if not self.talk_on(talk_id, sid):
+                    return self.talk_tool(sid, name, {}, ids=True) if name in ('todo_details', 'send_status') else {'error': OVER}
                 if other := self.talk_codex_other(talk_id, sid, str(given.get('who') or '')):
                     return other
                 given = {k: v for k, v in given.items() if k not in ('id', 'who')}
@@ -159,26 +177,32 @@ class TalkCodex:
                 return made
             return run
 
-        def hand(out):
-            def run(given):
-                raise owner_tools.HandedOver(out)
-            return run
-        plain = lambda name, out: ({'name': name, 'description': talk_live.TOOL[name]['description'], 'inputSchema': talk_live.NONE}, hand(out))  # noqa: E731
-        own = {**{name: (tool(name), about(name)) for name in ABOUT_IT}, 'end_talk': plain('end_talk', {'end': True}), UNDO: plain(UNDO, {'call': UNDO})}
+        def bye(given):
+            raise owner_tools.HandedOver({'end': True})
+
+        def undo(given):
+            if main_chat_voice.over(self, talk_id, found):
+                return {'error': OVER}
+            raise owner_tools.HandedOver({'call': UNDO})
+        plain = lambda name, run: ({'name': name, 'description': talk_live.TOOL[name]['description'], 'inputSchema': talk_live.NONE}, run)  # noqa: E731
+        own = {**{name: (tool(name), about(name)) for name in ABOUT_IT}, 'end_talk': plain('end_talk', bye), UNDO: plain(UNDO, undo)}
         try:
-            with turn_steps.showing(lambda words, look: None):
+            with turn_steps.showing(lambda words, look: found.update(step={'title': clamp(words, 120), 'look': look})):   # the page asks for it (talk_alive)
                 came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *now, self.talk_list()])
         except owner_tools.HandedOver as handed:
             return handed.out
+        finally:
+            found.pop('step', None)
         if came.get('problem'):
             return {'say': came['problem']}
         sid = came.get('sid')
+        on = self.talk_on(talk_id, sid) if sid and came.get('state') != 'working' else True
+        main_chat_voice.came(self, talk_id, found['turn'], came['words'], {k: v for k, v in (came.get('data') or {}).items() if k != 'cards' or not on} or None)
         with self.store.connect() as db:
             if came.get('state') == 'working':   # the page follows its own chat, and the voice says what came of it (main_chat.outcome)
                 lines.add(db, main_chat_voice.ident(talk_id, 'work-' + sid), 'machine', '', via='voice', suggestion_id=sid, state='working', data={'decision': owner_turn.decision_of('voice', row['ident']), 'talk': talk_id})
                 return {'say': came['words'] or i18n.t('On it'), 'sid': sid, 'follow': [sid]}
-            if sid:
-                self.talk.focus(talk_id, sid)
+            if sid and on:
                 main_chat_voice.card(db, found, talk_id, sid)
         return {'say': came['words'], **({'sid': sid} if sid else {})}
 

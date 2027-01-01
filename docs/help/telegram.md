@@ -64,6 +64,7 @@ In The Machine's bot or your own, write or say what you want to know: "What did 
 
 - Work becomes a to-do and starts at once: "Write Sam that Friday is fine." The result comes back in Telegram. Nothing is sent without your OK.
 - Photos and files: send one with your question, or forward a message and say what to do with it.
+- Stickers: it takes one as the emoji it stands for.
 - If your Machine is restarting or Telegram is down, the answer comes once they are back. If an answer was cut off on its way, your Machine says that it may not have reached you.
 - To go on, just write. It's the same conversation as [Chat](main-chat.md) in the app, kept there until you delete it. Send /new to start over.
 
