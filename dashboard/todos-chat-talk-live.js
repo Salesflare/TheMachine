@@ -2,7 +2,7 @@
 // needed (dashboard_parts.LAZY): starting a conversation loads it first. Everything here runs only while one is open.
 const talkFresh=given=>({state:'start',muted:false,secs:0,before:0,limit:600,warn:540,per_use:false,said:new Set(),posting:Promise.resolve(),queue:[],relay:null,heard:{},responding:false,tell:[],wire:[],pending:new Set(),dropped:new Set(),respFor:{},after:{},prep:new Set(),sent:null,last:null,told:new Set(),lastUser:'',...given});
 async function talkStart(main,first=null,wear=null,here=false,agreed=false){const s=main?null:wear&&first?state.suggestions?.find(x=>x.id===first)||{id:first}:chatOpen();if(talk||!main&&!s||main&&!wear&&!talkOk())return;talkToastClear();micCancel();
- const v=talk=talkFresh({here,agreed,main:!!main,sid:s?.id||null,wear,known:new Set(talkNeeds().map(x=>x.id))});talkPaint();talkSide();talkViewPaint();
+ const v=talk=talkFresh({here,agreed,main:!!main,sid:s?.id||null,wear,known:new Set(talkNeeds().map(x=>x.id))});talkPaint();talkSide();talkViewPaint();if(main&&wear?.say&&state?.main_chat)talkEarlier(v);
  try{v.stream=wear?await wear.mic():(await lazyPart('voice'),await micStream(()=>talk!==v))}
  catch(e){if(talk!==v)return;const d=self.micTrouble?await micTrouble(e):{msg:e.message};if(talk!==v)return;if(!d){talkEnd();return}v.settings=!!d.settings;talkFail(v,d.msg);return}
  if(talk!==v){v.stream.getTracks().forEach(x=>x.stop());return}
@@ -330,6 +330,9 @@ function talkDoing(v,name,args){talkStep(v,name,args);if(v.wear&&(v.doing||'')!=
 function talkToWatch(v,role,text){if(!v.wear?.say)return;talkDoing(v,'');
  if(role==='assistant'&&talkAsking(v)){v.wear.say({did:'read'});text=text.match(/[^.!?…。！？]*[?？][^\p{L}]*$/u)?.[0]?.trim()||'';if(!text)return}
  v.wear.say({mine:role!=='assistant',...(role==='typed'?{typed:true}:{}),text})}
+// The end of Chat stands above it there, wherever it was said: read once, as it starts. The key (e and the line's number) says to the
+// watch that a line is from before; the phone's app hands keys on as they are, an older one too.
+async function talkEarlier(v){try{const r=await sharePost('main_chat_view',{});if(talk===v)for(const l of r.lines.filter(l=>l.who!=='event'&&l.text).slice(-8))v.wear.say({k:'e'+l.id,mine:l.who==='owner',text:talkPlain(l.text).trim().replace(/^([^]{399})[^]{2,}/,'$1…')})}catch{}}  // Talk goes on without them
 // Typed on the watch's keyboard: the voice answers it aloud. While a question waits for a spoken yes it isn't passed on
 // (the voice once said a typed yes was sent, when nothing was): the watch says to say yes aloud. It is kept as typed,
 // which the Machine never judges as a yes (talk_live.ROLES).

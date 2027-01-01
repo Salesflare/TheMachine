@@ -100,6 +100,8 @@ Machine has. On a self-hosted Machine without an own key it is [Codex's voice](t
   a typed message, and the answer is a written line, once, and not when the voice said most of it already (`main_chat_voice.left`). A question Chat hadn't begun waits like a typed one
   (`talk_end` with `asked`). Nothing is asked, sent or undone for a call that is over. On GPT-Live the model that answers is part of the call and ends with it, so there it must be asked again.
 - The watch and Android's assistant gesture start the same voice, so they talk in the same chat.
+- A Talk from the watch gets the last 8 lines as it starts (`talkEarlier`), read once: nothing polls for it during the call. Their key, `e` and the line's number,
+  tells the watch that they're from before. The phone's app hands keys on as they are, so an older one does too, and an older watch shows them like any other line.
 - Earlier conversations of the menu's Talk are its history: added once, before everything else (`main_chat_voice.earlier`). No message goes on from them, but `look_in_chat` finds
   them. A to-do that was talked about has one line saying so, which opens Chat at that place (`main_chat_view`, `until`).
 - Deleting a line takes its words out of `talk_lines` too, and a yes that was being asked for is asked again.

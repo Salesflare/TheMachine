@@ -40,6 +40,8 @@ The watch matches these in its own language. Tap a to-do in the answer to open i
 
 Tap **Talk** on the main screen or the **Talk** tile, or ask the long-press assistant something else, to start the same Talk as in [Chat](main-chat.md#talk-with-it).
 
+The last lines of Chat stand above it in a quieter look, also what you wrote in the app, Slack or Telegram: turn the crown to read them. They're read as Talk starts, so what comes in elsewhere during a Talk shows the next time. When Talk ends, the words stay until you close it. A Talk about one to-do starts without them.
+
 It goes through **For you** one by one, reads and changes drafts, snoozes, marks done, adds to-dos, looks up people, projects, meetings and promises, remembers earlier talks, and supports "do it" and "report a bug". See [Talk live](talk-live.md#on-your-watch).
 
 When another app opens The Machine, Talk waits for your tap on **Talk**.

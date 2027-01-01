@@ -14,6 +14,21 @@ class TalkWordsTest {
     private fun words(json: String) = TalkWords.parse(JSONObject(json))
 
     @Test
+    fun theEndOfChatStandsAboveAndOnlyOnce() {
+        val before = """{"items":[{"k":"e7","mine":true,"text":"Is the hall booked?"},{"k":"e8","mine":false,"text":"Yes, until ten."}]}"""
+        fun keys(w: TalkWords) = w.lines.map { it.key }
+        val said = TalkWords().with(words("""{"items":[{"k":"t1","mine":true,"text":"Hi"}]}"""), "")
+        // Late, or sent again on a new channel: in their own place, above what is said now
+        val first = TalkWords().with(words(before), "").with(words("""{"items":[{"k":"t1","mine":true,"text":"Hi"}]}"""), "")
+        assertEquals(listOf("e7", "e8", "t1"), keys(first))
+        assertEquals(listOf("e7", "e8", "t1"), keys(first.with(words(before), "")))
+        assertEquals(listOf(true, true, false), first.lines.map { it.earlier })
+        // The next Talk on the same screen: what was said in the last one is in Chat by now
+        assertEquals(listOf("e8", "e9"), keys(first.with(words("""{"items":[{"k":"e8","mine":false,"text":"Yes, until ten."},{"k":"e9","mine":true,"text":"Hi"}]}"""), "")))
+        assertEquals(listOf("t1"), keys(said))
+    }
+
+    @Test
     fun aSentenceGrowsInItsPlaceAndADroppedOneGoes() {
         val first = TalkWords().with(words("""{"items":[{"k":"t1","mine":true,"text":"What is"},{"k":"t2","mine":false,"text":"Two"}]}"""), "calendar")
         assertEquals("calendar", first.doing)
