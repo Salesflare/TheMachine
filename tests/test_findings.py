@@ -206,7 +206,7 @@ class Kept(Base):
     def test_four_changes_wait_for_the_owner_at_most(self):
         todos = []
         for n in range(6):
-            self.time = f'2026-12-{n // 2 + 1:02}T09:00:00+00:00'
+            self.time = f'2026-12-{n // 2 * 2 + 1:02}T09:00:00+00:00'
             todos.append(self.shown(n, maker='consequences', vein='changed', matter=f'change {n}'))
         self.assertEqual([bool(t) for t in todos], [True] * 4 + [False] * 2)
         self.say(todos[0], 'accept')

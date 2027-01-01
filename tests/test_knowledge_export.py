@@ -853,7 +853,8 @@ class KnowledgeExport(unittest.TestCase):
                      'CAREFUL-SENTINEL', PRIVATE_BODY, *experience):
             self.assertNotIn(left, self.text)
         self.assertEqual(self.bundle['left_out'], {'private_projects': 1, 'private_facts': 1, 'private_fact_history': 1, 'private_summary_lines': 1,
-                                                   'private_promises': 1, 'private_todos': 1, 'careful_team_briefs': 1, 'private_proposals': 1,
+                                                   'private_promises': 1, 'private_todos': 1, 'private_findings': 1, 'private_work_kinds': 1,
+                                                   'careful_team_briefs': 1, 'private_proposals': 1,
                                                    'careful_decision_words': 1, 'private_outcomes': 1, 'private_changes': 1, 'changes_elsewhere': 1})
         self.assertNotIn('todo-s-merger', self.text)  # a private to-do keeps its experience out
         self.assertIn('Private threads, Only-you projects and Careful team content are left out', self.files['README.md'].decode())
