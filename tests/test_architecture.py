@@ -444,6 +444,7 @@ OTHER_WRITERS = {
     'fault_versions': {'machine/store/faults.py'},
     'faults': {'machine/store/faults.py'},
     'feedback_prompts': {'machine/app/feedback.py'},
+    'findings': {'evals/proactive/look-further/drafts.py'},  # the eval's made-up Machine: a to-do that was shown
     'fleet_briefs': {'sandbox/run.py'},
     'fleet_in': {'machine/fleet/requests.py'},
     'fleet_learn_read': {'machine/shared_graph/core.py'},
@@ -479,7 +480,7 @@ OTHER_WRITERS = {
     'graph_same': {'machine/graph/publish.py'},
     'graph_touched': {'machine/graph/follow.py'},  # its triggers on a message's words and projects, made with graph_about's; fill.py imports it
     'graph_unnamed': {'machine/graph/publish.py'},
-    'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py'},  # the evals' made-up Slack members' names
+    'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py', 'evals/proactive/look-further/run.py'},  # the evals' made-up Slack members' names
     'slack_members': {'evals/learning-channels/run.py'},  # the eval's made-up Slack: who is in the owner's company and who is a guest
     'manual_nodes': {'machine/people/crm_import.py'},
     'meeting_moves': {'assistant.py'},
