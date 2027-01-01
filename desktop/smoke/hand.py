@@ -70,4 +70,5 @@ def _():
 
 
 app.again('--quit')
+until(lambda: not app.pids(), 15)
 on.finish()
