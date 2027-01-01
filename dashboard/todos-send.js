@@ -200,6 +200,8 @@ function replyKeep(k,b,missing,r){ktWrite(k,x=>missing&&x||(b.trim()?{k,id:'repl
 // that name; otherwise it stays out, as it could be the other's
 async function replyOld(s){const e=ktGet(s.named);if(!e||ktGet(s.key))return;
  try{if((await sharePost('message_reply',{event:s.event,named:true})).alone){ktWrite(s.key,()=>({...e,k:s.key}));ktWrite(s.named,()=>null)}}catch(x){errCaught(x)}}
+// All this dialog showed of a to-do's line: the Machine only takes the yes for exactly that (machine/store/matters.py SHOWN)
+const sendShown=s=>({...Object.fromEntries(['to','cc','bcc','subject','body','message','preview','description','title','when','notes','guests','removed'].filter(k=>Array.isArray(s[k])?s[k].length:s[k]).map(k=>[k,s[k]])),...(s.attachments?.length?{files:s.attachments.map(f=>f.name||'')}:{})});
 async function sendGo(later){const d=$('#send-dialog'),b=$('#send-confirm');let s=sendDraft;
 if(!d.open||b.disabled||sendPending)return;
 b.disabled=true;const label=b.textContent,go=s.button,busy=!later&&SENDS.includes(s.kind)&&label!==t('Next')&&t('Sending…');
@@ -217,7 +219,7 @@ if(body!==original||subject!==undefined&&subject!==(s.subject||'')){const r=awai
  // The saved text is what goes out. When saving changed it (a blank line before the name), it shows first and Send waits.
  if(r.body!=null){sendDraft=s={...s,revision:r.revision,...(subject===undefined?{}:{subject}),[s.kind==='finish'?(s.message?'message':'preview'):'body']:r.body};self.keptGone?.();
   if(r.body.trim()!==body.trim()){if(mail)mailLoad(r.body);else $('#send-body').value=plainDraft(r.body);$('#send-error').textContent=t('Saved with a small change. Check the message, then send.');return}}}}
-const extra={later,revisions:s.revisions,...($('#send-recipients').hidden?{}:{recipients:sendRecipients()}),...(s.kind==='email'&&s.from_options?.length>1&&sendFrom?{sender:sendFrom}:{})};
+const extra={later,revisions:s.revisions,...(s.part?{shown:sendShown(s)}:{}),...($('#send-recipients').hidden?{}:{recipients:sendRecipients()}),...(s.kind==='email'&&s.from_options?.length>1&&sendFrom?{sender:sendFrom}:{})};
 // Several: Next keeps this one, the last Send sends each in order
 if(sendBatch){await lazyPart('sendlater');if(active())await sendBatchGo(extra,active);return}
 await sendConfirmed(sendTask,sendRevision,s.kind,extra);

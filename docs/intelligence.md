@@ -896,7 +896,12 @@ are only counted so far: `assistant changes` gives the counts.
   whether it is worth a to-do. Its two judges are left out for one question only: two times that are stored and overlap, like a meeting
   during the flight. What is kept private, Work and Personal, doubles, Not needed and the limits count there too. At most two new ones a day, and quiet unless it starts within 48 hours.
 - **The to-do** (`machine/store/matters.py`): up to 8 lines, each with its own prepared message or calendar change and its own
-  approval. One press sends one. Not needed puts one line aside. It closes once no line needs anything.
+  approval. Not needed puts one line aside. It closes once no line needs anything.
+- **Nothing unseen goes out**: a line only says what it is about, so its button is **See message** (or **See change**). That shows who gets it
+  and the whole text, with Send under it. The one way into the outbox refuses a step whose exact text and recipient were never
+  shown in full, whoever says yes: the dashboard says what it showed and that has to match, Talk has to have read it out, the watch has to
+  have shown it to its last line, and Siri says it before its question. A text that changes has to be shown again. Telegram has no Send for these, only **See
+  what is ready**, and neither "send it" in the to-do's chat nor a connected AI sends one.
 - **Changed again**: the same to-do gets the new time. What wasn't sent is prepared again, and who already got the old time gets a
   line of their own. At most 3 looks a day and 12 for one matter.
 - **Noticed**: an airline's "new time" mail has none of the words of a booking. With `consequences` on, a program's mail that gives the

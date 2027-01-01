@@ -1479,6 +1479,20 @@ class Api(unittest.TestCase):
 
     # Read once, seen counts: the owner approves what they saw or heard, and never hears the same draft twice
 
+    def test_a_line_of_a_matter_goes_by_voice_only_after_all_of_it_was_read_out(self):
+        from machine.store import findings
+        with self.store.connect() as db:
+            db.execute("INSERT INTO findings(id,maker,vein,area,matter,state,text,found_at,shown_at,suggestion_id) VALUES('f','consequences','change','work','m','shown','{}',?,?,?)", (a.now(), a.now(), SID))
+            part = findings.keep_parts(db, 'f', [{'text': {'text': 'Dana still has the old day.'}, 'sure': 'certain', 'event_id': None, 'ref': None}])[0]
+        self.ready_draft(part=part)
+        for spoken, status in (('', 'not_read'), (self.READ, 'queued')):
+            talk_id = self.act('talk_start', {'suggestion_id': SID, 'replace': True})['id']
+            self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})
+            self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': spoken + 'Send this reply to Dana by email?'})
+            self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes.'})
+            self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], status)
+            self.assertEqual(len(self.jobs()), int(status == 'queued'))
+
     def test_read_then_yes_sends_without_a_second_reading(self):
         # The owner, live: Talk read the draft, then ask_to_send read it again and wanted another yes
         self.ready_draft()

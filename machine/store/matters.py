@@ -5,18 +5,21 @@ Nothing here approves or sends. It keeps the steps and their lines together: a s
 still open, a new preparation never loses what was prepared for the other lines, and the to-do is done once no line is open."""
 import json
 import sqlite3
+import time
 
 import i18n
-from machine import todo_states
+from machine import talk_live, todo_states
 from machine.owner_error import OwnerError
 from machine.prompts.result_check import data as prompt_data
-from machine.store import findings
+from machine.store import findings, proposals
 from machine.store.machine_cards import close_by_itself
 from timeutil import now
 
 READS = ('SELECT f.suggestion_id,p.id AS item,p.n,p.text,p.sure,p.state,p.at,p.ref FROM findings f CROSS JOIN finding_parts p ON p.finding_id=f.id '
          'WHERE f.suggestion_id IN (SELECT value FROM json_each(?)) ORDER BY p.n')
 LEFT = ('open', 'waiting')  # a line that still needs something
+# What the review of a step shows of it (todos-send.js sendShown has the same)
+SHOWN = ('to', 'cc', 'bcc', 'subject', 'body', 'message', 'preview', 'description', 'title', 'when', 'notes', 'guests', 'removed')
 
 
 def _lines(db, suggestion_id):
@@ -139,9 +142,24 @@ def unsettled(db):
                                      "WHERE s.status IN (SELECT value FROM json_each(?)) AND NOT EXISTS(SELECT 1 FROM finding_parts q WHERE q.finding_id=f.id AND q.state IN ('open','waiting'))", (json.dumps(todo_states.WAITING_ON_OWNER),))]
 
 
-def refuse(db, action, later=None):
-    """Raises for a step whose line the owner put aside, or that is settled already. later: picked for another time, which would put the
-    other lines away with it."""
+def words(action):
+    """All that a step says and to whom, as its review shows it."""
+    files = [str(f.get('name') or '') for f in action.get('attachments') or () if isinstance(f, dict)]
+    return {**{k: action[k] for k in SHOWN if action.get(k)}, **({'files': files} if files else {})}
+
+
+def saw(db, suggestion_id, revision, shown):
+    """The dashboard had this step open for review and says what it showed: kept as seen only when that is all of the step as it is now."""
+    row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    action = next((a for a in _steps(row['next_action']) if a.get('revision') == revision), None) if row and row['next_action'] else None
+    if action and action.get('part') and shown == words(action):
+        talk_live.saw(db, suggestion_id, revision, talk_live.digest(action), int(time.time() * 1000), proposals.presented(db, suggestion_id, revision))
+
+
+def refuse(db, suggestion_id, action, source, later=None):
+    """Raises for a step whose line the owner put aside, or that is settled already, and for one whose text and recipient were never shown to them in
+    full: its line only says what it is about. Wherever the yes comes from, this is the one way into the outbox. later: picked for another time,
+    which would put the other lines away with it."""
     if not action.get('part'):
         return
     if later:
@@ -149,6 +167,10 @@ def refuse(db, action, later=None):
     row = db.execute('SELECT state FROM finding_parts WHERE id=?', (action['part'],)).fetchone()
     if not row or row['state'] in ('skipped', 'done'):
         raise OwnerError('This result changed or is no longer ready. Use its current buttons.', field='todo_changed')
+    if source == 'assistant' and action['kind'] == 'doc_write' and action.get('op') == 'create':
+        return  # a new private doc of their own: it reaches nobody
+    if not db.execute('SELECT 1 FROM draft_seen WHERE suggestion_id=? AND revision=?', (suggestion_id, action['revision'])).fetchone():
+        raise OwnerError(i18n.t('Open this message first and read it, then send it from there.'))
 
 
 def sent(db, suggestion_id, job_id):

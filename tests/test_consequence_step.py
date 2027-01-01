@@ -25,7 +25,7 @@ class Step(base.Base):
         self.asked, self.answer = [], {'ok': False, 'answer': None, 'reason': 'no_engine'}
         self.app.finding_ask = self.look
         self.gate = {'ok': True, 'value': 3, 'sure': True, 'step': '', 'line': 'x', 'reason': None}
-        for target, name, new in ((steps_apart, 'finder', self.finder), (finding_gate, 'passes', lambda app, finding, **more: self.passed(finding))):
+        for target, name, new in ((steps_apart, 'finder', self.finder), (finding_gate, 'passes', lambda app, finding, words=None: self.passed(finding, words))):
             patched = mock.patch.object(target, name, new)
             patched.start()
             self.addCleanup(patched.stop)
@@ -40,10 +40,11 @@ class Step(base.Base):
         self.asked.append((area, message))
         return self.answer
 
-    def passed(self, finding):
+    def passed(self, finding, words):
+        self.assertEqual((bool(words['title'] and words['why']), words['step'], words['line']), (True, '', ''))  # the judges get what is shown
         if self.gate['ok']:
             with self.store.connect() as db:
-                findings.looked(db, finding, True, 3, True)
+                findings.looked(db, finding, True, 3, True, text=words)
         return self.gate
 
     def turn(self, at):

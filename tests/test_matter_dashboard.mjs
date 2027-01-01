@@ -31,16 +31,18 @@ try{
   await page.goto(base);const task=page.locator('#task-'+sid),lines=task.locator('.mt-line'),dialog=page.locator('#send-dialog');await lines.first().waitFor();
   // A line for each, one main button among them, the question without a step, and no button for all of them
   assert.equal(await lines.count(),4);assert.equal(await task.locator('button.primary').count(),1);
-  assert.deepEqual(await task.locator('[data-smart]').evaluateAll(l=>l.map(x=>x.textContent+'|'+x.dataset.smart)),['Send|'+rev(0),'Send|'+rev(1),'Save|'+rev(2)]);
+  assert.deepEqual(await task.locator('[data-smart]').evaluateAll(l=>l.map(x=>x.textContent+'|'+x.dataset.smart)),['See message|'+rev(0),'See message|'+rev(1),'See change|'+rev(2)]);
   assert.equal(await lines.nth(3).locator('[data-smart]').count(),0);assert.equal(await lines.nth(3).locator('[data-mt-to="done"]').count(),1);
   assert.equal(await task.locator('[data-result]').count(),0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  // Ines's Send opens her message and approves that one alone
+  // No line has a Send: See message opens Ines's whole message with who gets it, and Send stands under it. The yes says what was shown
+  assert.equal(await task.getByRole('button',{name:/^Send/}).count(),0);
   await lines.nth(1).locator('[data-smart]').click();await dialog.waitFor({state:'visible'});
-  assert.match(await dialog.textContent(),/ines@example\.com/);assert.doesNotMatch(await dialog.textContent(),/hotel@example\.com/);assert.equal(calls.length,0);
+  assert.match(await dialog.textContent(),/ines@example\.com/);assert.match(await dialog.textContent(),/Hello, my flight lands at 23:40 now\./);assert.doesNotMatch(await dialog.textContent(),/hotel@example\.com/);assert.equal(calls.length,0);
   assert.ok(await page.locator('#send-later').isHidden());
   await page.locator('#send-confirm').click();await dialog.waitFor({state:'hidden'});
   assert.deepEqual(calls.map(([name,a])=>[name,a.revision,a.revisions]),[['confirm_action',rev(1),undefined]]);
+  assert.deepEqual(calls[0][1].shown,{to:['ines@example.com'],subject:'New time',body:'Hello, my flight lands at 23:40 now.'});
   // Not needed puts that line aside and nothing else, with Undo; a question is answered in place
   await lines.nth(0).locator('[data-mt-to="skipped"]').click();await task.locator('[data-mt-to="open"]').waitFor();
   assert.deepEqual([calls[1][0],calls[1][1].part,calls[1][1].to],['matter_line',ids[0],'skipped']);assert.equal(await task.locator('.mt-over').count(),1);

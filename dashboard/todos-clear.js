@@ -5,7 +5,7 @@ const crDraft=s=>taskActions(s).find(a=>DRAFT_KINDS.includes(a.kind)&&!['handoff
 // handoff, a stuck run; read it, answer or ask for changes, mark it done or snooze it), or '' (not in the run: while it
 // is being prepared, it joins once its result is ready, todos-clear-live.js crTick)
 function crKind(s){if(!s||!state.suggestions.includes(s)||closed(s)||s.status==='snoozed'||snoozeChecks(s)||looksDone(s)||waitsOnOthers(s)||s.handled_hint||withTeammate(s)||s.review_in||TODO.PREPARING.includes(s.status)&&s.preparation_status!=='blocked')return '';
- if(ownerStep(s)||needsAsk(s)||s.skill_proposal?.update)return 'look';
+ if(ownerStep(s)||needsAsk(s)||s.matter||s.skill_proposal?.update)return 'look';
  if(s.status==='pending')return 'do';
  const a=s.status==='prepared'&&crDraft(s);if(!a)return 'look';
  return SENDS.includes(a.kind)&&!self.keptMark?.(s,a)&&!a.to_options?.length&&(a.from_options||[]).length<2&&!movedLine(a)&&!(a.to||[]).some(x=>a.bounced?.[String(x).toLowerCase()])&&!leftNote(a)?'send':'dialog'}
