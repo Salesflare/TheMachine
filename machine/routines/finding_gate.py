@@ -128,7 +128,7 @@ def _answer(said, found):
         return None, 'unsure'
     if type(data.get('value')) is not int or not 2 <= data['value'] <= 3:
         return None, 'low_value'
-    given = set()
+    given = opportunities.dates_in(str(found['text'].get('known') or ''))
     for e in (*found['events'], *found['since']):
         given |= opportunities.dates_in(_words(e))
         day = dt.datetime.fromisoformat(e['occurred_at'])
