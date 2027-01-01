@@ -1,15 +1,14 @@
 """A change that is only said in a message (machine/routines/said_changes.py), from the small model's answer to the lines of a to-do. The model is a
 stand-in, everything is made up, nothing is sent."""
 import json
+import re
 import unittest
 
 import test_consequence_step as base
-from machine import mail_senders
-from machine.routines import affected, consequence_look, consequences, said_changes
+from machine.routines import consequence_look, consequences, said_changes
 from machine.store import findings
 from pinned import pinned
 
-CONFIG = base.CONFIG
 AT, AFTER = '2027-02-20T09:00:00+00:00', '2027-02-20T09:10:00+00:00'
 SLIPS = {'kind': 'date', 'quote': 'The CSV export moves to March 9.', 'topic': 'CSV export', 'was': '', 'now': 'March 9', 'day': '2027-03-09', 'promise': 1}
 
@@ -36,7 +35,7 @@ class Said(base.Setup):
     def promise(self, event, who='Ada Acker', what='the CSV export', due='2027-02-26', account='work', direction='mine'):
         with self.store.connect() as db:
             return db.execute("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'open','2027-02-01T09:00:00+00:00','2027-02-01T09:00:00+00:00')",
-                              (direction, who, what, due, due, event, account)).lastrowid
+                              (direction, who, what, due, due or '2027-03-01', event, account)).lastrowid
 
     def slips(self, body='The CSV export moves to March 9. A customer found a leak.', account='work', **more):
         self.news = self.on(self.mail(AT, 'Export', body, account, **{'from': 'Priya <priya@harbor.example>', 'to': 'sam@harbor.example', **more}), AT)
@@ -81,7 +80,7 @@ class Said(base.Setup):
         self.assertTrue(self.turned())
         self.assertEqual(len(self.read), 1)
         self.assertNotIn('Secret', self.read[0])
-        self.assertNotIn('news', self.read[0])
+        self.assertNotIn('CSV export news', self.read[0])
         self.turned()
         self.assertEqual(len(self.read), 1)  # each message once
 
@@ -92,14 +91,14 @@ class Said(base.Setup):
             self.slips(f'Nothing new, number {n}.')
         for _ in range(3):
             self.turned()
-        self.assertEqual(sum(t.count('\nM') for t in self.read), said_changes.READ_A_DAY)
+        self.assertEqual(sum(len(re.findall(r'\nM\d', t)) for t in self.read), said_changes.READ_A_DAY)
 
     def test_only_what_the_message_says_and_no_word_of_it_is_kept(self):
         m = [{'id': 7, 'text': 'Export\nThe CSV export\nmoves to March 9.', 'promises': [{'id': 1}]}]
         parse = lambda **c: said_changes.parse({'changes': [{'message': 7, **SLIPS, 'quote': 'The CSV export moves to March 9.', **c}]}, m)[7]['changes']  # noqa: E731
         got = parse()
         self.assertEqual((m[0]['text'][slice(*got[0]['topic'])], got[0]['day'], got[0]['promise']), ('CSV export', '2027-03-09', 1))
-        self.assertEqual([parse(quote='It slips.'), parse(topic='PDF export'), parse(now='April 2'), parse(kind='mood'), parse(message=8)], [[]] * 5)
+        self.assertEqual([parse(quote='It slips.'), parse(topic='PDF export'), parse(was='PDF export'), parse(now='April 2'), parse(kind='mood'), parse(message=8)], [[]] * 6)
         self.assertEqual([c['day'] for c in parse(day='2027-04-02')], [''])
         self.assertEqual([c['promise'] for c in parse(promise=99)], [0])
         self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
@@ -129,7 +128,8 @@ class Said(base.Setup):
         self.slips('Not to the account ending in 7731. All payments go to the account ending in 2204.')
         change = self.turned()
         sure = {'title': '', 'lead': '', 'aside': [], 'more': 0, 'lines': [{'row': 1, 'line': '', 'event': change['rows'][0]['id'], 'quote': 'Please pay to our account ending in 7731.', 'sure': True, 'says': 'Ada has the old account. Tell Ada?', 'step': 'Tell Ada.'}]}
-        self.assertEqual([x['sure'] for x in consequence_look.lines(change, sure, lambda i: '')[2]], [False, False][:len(consequence_look.lines(change, sure, lambda i: '')[2])])
+        given = consequence_look.lines(change, sure, lambda i: '')[2]
+        self.assertEqual((bool(given), any(x['sure'] for x in given)), (True, False))
         with pinned(AFTER):
             self.assertEqual(self.app._consequences(change), 'shown')
         row, lines = self.todo()

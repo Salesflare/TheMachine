@@ -109,7 +109,7 @@ def parse(answer, messages):
         m = by_id.get(c.get('message')) if isinstance(c, dict) else None
         if not m or c.get('kind') not in KINDS:
             continue
-        at = {k: _place(m['text'], c.get(k), 300 if k == 'quote' else SHORT) for k in ('quote', 'topic', 'was', 'now')}
+        at = {k: _place(m['text'], c.get(k), 300 if k == 'quote' else SHORT, k in ('was', 'now')) for k in ('quote', 'topic', 'was', 'now')}
         if not at['quote'] or not at['topic'] or any(c.get(k) and not at[k] for k in ('was', 'now')):
             continue
         day = str(c.get('day') or '')
@@ -121,12 +121,13 @@ def parse(answer, messages):
     return out
 
 
-def _place(text, words, most):
+def _place(text, words, most, value=False):
     words = str(words or '').split()
-    for first in range(min(len(words), 2)):  # "the account" where it says "our account"
+    loose = value and len(words) > 1 and words[0].islower() and len(words[0]) < 5  # "the account" where it says "our account"; never of a topic
+    for first in range(1 + loose):
         found = re.search(r'\s+'.join(map(re.escape, words[first:])), text, re.I) if 1 < len(' '.join(words[first:])) <= most else None
-        if found or most > SHORT:  # the sentence itself is as it stands
-            return [*found.span()] if found else None
+        if found:
+            return [*found.span()]
     return None
 
 
