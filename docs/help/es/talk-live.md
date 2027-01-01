@@ -3,10 +3,10 @@ title: Hablar en directo
 area: cards
 summary: Una conversación hablada con The Machine sobre una tarea, con la voz de OpenAI. Funciona en el chat de la tarea y solo envía un borrador después de que digas que sí.
 covers: talk-live
-code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
+code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 092e0efa9e3678bc
+translated: 61a33d5bf684b70d
 ---
 ## Inicia una conversación
 
@@ -66,7 +66,7 @@ Para enviar un borrador, díselo. The Machine lo lee en voz alta (a quién va di
 - Los eventos y las incidencias se gestionan por voz con la voz más reciente. Si un evento está en otro lugar y tiene su propia zona horaria, queda en pantalla. Los demás se indican según tu hora.
 - Para un evento o una incidencia, hace una sola pregunta completa: qué, cuándo, dónde, la nota y quién. Si te lo pregunta con otras palabras, te lo pregunta una vez más. Después dice «Aprueba este elemento en la pantalla» y lo abre allí.
 - Di «envía todos los que están listos» y te dirá quiénes son en una sola pregunta. Si dices que sí, los envía todos.
-- Después de que digas que sí, aparece **Deshacer** con una cuenta atrás. Tócalo o di «deshacer» o «espera». Cuando tenga la certeza, dice «Cancelado»; si ya es demasiado tarde, también te lo indica.
+- Después de que digas que sí, Hablar muestra **Deshacer** con una cuenta atrás. Tócalo o di «deshazlo», «espera» o «no lo envíes, por favor». Si hay dudas, se cancela. Cuando se confirma, te dice «Cancelado» o que ya era demasiado tarde.
 - Si la llamada termina antes de que The Machine sepa si se ha enviado algo, te lo dice. La tarea también lo muestra.
 - Una vez enviado, The Machine dice «Enviado» y la tarea muestra **Enviado a** esa persona, junto con la hora. Si no se ha podido enviar, te explica por qué. Pregunta «¿se ha enviado?» cuando quieras: lo comprueba, no lo adivina.
 
@@ -98,6 +98,15 @@ Si usas tu propio ordenador, tu Machine necesita una de estas opciones:
 
 **Ajustes**, **General**, **Entrada de voz** indica si Hablar en directo está listo. Si no tienes OpenAI, no aparece la onda. Después de reiniciar o iniciar sesión de nuevo, puede tardar uno o dos minutos en volver. El audio va directamente de tu navegador a OpenAI, o a Microsoft Azure durante los minutos incluidos.
 
+## Habla con tu plan de ChatGPT
+
+Es una función nueva y aún no está disponible en todas las Machine. En tu propio ordenador, la voz de [Chat](main-chat.md#talk-with-it) puede funcionar con tu plan a través de Codex de OpenAI, sin pagar por minuto.
+
+1. Toca la onda. La primera vez, pulsa **Descargar** (unos 100 MB).
+2. Pulsa **Empezar a hablar** o **Abrir ChatGPT** si aún no has iniciado sesión en Codex.
+
+Usa la voz **Cedar** o Marin y tarda unos segundos más en responder que con una clave de OpenAI. Cuando se agote el tiempo de conversación incluido en tu plan, te lo dirá. Podrás seguir escribiendo.
+
 ## Si no funciona
 
 - **El micrófono está bloqueado**: permite el acceso al micrófono para este sitio en los ajustes del navegador.
@@ -106,5 +115,6 @@ Si usas tu propio ordenador, tu Machine necesita una de estas opciones:
 - **La conversación en directo no pudo empezar**: comprueba que has iniciado sesión en ChatGPT o que la clave de OpenAI es correcta, e inténtalo de nuevo.
 - **La conversación ha tardado demasiado en iniciarse** o la IA de tu Machine **no responde**: inténtalo de nuevo dentro de un minuto.
 - **La conversación terminó por sí sola**: el servicio de voz terminó la llamada. A veces lo hace al oír palabras inofensivas. Normalmente, Hablar se reanuda al cabo de un momento en la misma tarea, y el borrador que estaba leyendo queda en pantalla, listo para enviarlo. Si no puede continuar, oirás dos tonos cortos y Hablar te dirá si se ha enviado algo. Vuelve a empezar para continuar.
+- **Hablar con Codex no funciona ahora mismo**: puede que OpenAI haya cambiado algo. Puedes seguir escribiendo. Una actualización de The Machine podría hacer que vuelva a funcionar.
 - **La conversación en directo perdió la conexión**: vuelve a empezar. Lo que se ha dicho permanece en el chat.
 - Si te dice que no entiende lo que dices, comprueba el micrófono o escribe en el chat.

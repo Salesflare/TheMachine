@@ -5,7 +5,7 @@ summary: Ein fortlaufender Chat mit The Machine, in dem du alles fragen oder Auf
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 50055776d148da98
+translated: b9ad6f595b8a9b01
 ---
 ## Öffnen
 
@@ -32,6 +32,8 @@ Tippe im Nachrichtenfeld auf die Welle und erlaube den Mikrofonzugriff, falls du
 - Auf deiner Uhr oder mit [Überall in Apps sprechen](mobile-app.md#talk-from-any-app-android) auf Android ist es derselbe Chat.
 - Was du zuvor in **Sprechen** gesagt hast, steht ganz oben.
 - Du kannst währenddessen andere Seiten öffnen: Die Leiste bleibt unten, und **Chat** bringt dich zurück. **Beenden** stoppt die Spracheingabe, nicht den Chat.
+
+Auf deinem eigenen Computer kannst du zum Sprechen dein ChatGPT-Abo nutzen: siehe [Mit deinem ChatGPT-Abo sprechen](talk-live.md#talk-on-your-chatgpt-plan).
 
 Keine Welle? Deine Machine kann noch nicht sprechen. Tippen und Mikrofon funktionieren genauso, auch wenn die Minuten für **Sprechen** in diesem Monat aufgebraucht sind.
 

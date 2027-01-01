@@ -5,13 +5,23 @@ summary: Qué modelo de IA responde por ti, cuánto razonamiento aplica y qué p
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: ac1d2c6a74a4cfb2
+translated: 58ae9ce2b02f6250
 ---
 **Ajustes**, **Modelo** muestra qué modelos de IA hacen tu trabajo y cómo has iniciado sesión, por ejemplo, con ChatGPT. La línea de cada modelo indica para qué se usa: **Lectura y tareas**, **Borradores** o **Lectura, tareas y borradores** si un mismo modelo se encarga de todo. Si tu plan de ChatGPT o Claude no incluye el modelo elegido, el siguiente modelo más pequeño de tu plan hace el trabajo y la línea indica cuál es.
 
 Claude Opus 5.6 necesita que Anthropic conserve tus datos durante [al menos 30 días](https://support.claude.com/en/articles/15425695). Si tu organización no lo permite, Claude Opus 5.5 hace el trabajo.
 
 Las IA con las que chateas, como Claude o ChatGPT conectadas a tu Machine, son independientes: añadir, cambiar o quitar una no afecta a esta configuración. Consulta [Cambiar o añadir una IA](ai-connections.md#switch-or-add-an-ai).
+
+## Elige tu IA
+
+En una Machine alojada, puedes elegir tu IA en una sola ventana. **Elige tu IA**, **Cambia tu IA** y **Conecta tu propio modelo** abren esa ventana.
+
+- **IA incluida**: modelos más pequeños, sin iniciar sesión. Pulsa **Usarla**.
+- **ChatGPT** o **Claude**: pulsa **Iniciar sesión** y sigue los pasos. ¿Ya has iniciado sesión? Pulsa **Usarla**.
+- **Usar una clave de API**: elige el servicio, pega la clave y pulsa **Conectar**.
+
+Tu Machine hace primero una pregunta breve a la nueva IA. La IA que usas ahora sigue funcionando hasta que la nueva responda. ¿No responde? Entonces no cambia nada y la ventana explica el motivo. Mientras tanto, puedes cerrarla: el cambio se completará automáticamente.
 
 ## IA incluida o tuya
 
@@ -21,7 +31,7 @@ La barra aparece llena cuando lo que queda del mes no alcanza para la siguiente 
 
 Con la IA incluida se preparan menos tareas por adelantado, a un ritmo que evita agotar el uso del mes.
 
-**La tuya** usa la sesión de ChatGPT, Claude u otra IA. **Conecta tu propio modelo** abre la sección Tu IA de tu cuenta, donde puedes iniciar sesión. Hasta que conectes una IA propia, **IA** lo indica y la IA incluida sigue funcionando. Cuando se agota el uso mensual incluido y aún no tienes una IA propia, también aparece **Conecta tu propio modelo**.
+**La tuya** usa tu sesión de ChatGPT, Claude u otra IA. **Conecta tu propio modelo** te permite iniciar sesión ahí mismo o pegar una clave de API. Hasta que conectes una IA propia, **IA** te lo indica y la IA incluida sigue funcionando. Cuando se agota el uso mensual de la IA incluida y aún no tienes una IA propia, también aparece **Conecta tu propio modelo**.
 
 Si cambias a la IA incluida después de alcanzar el límite de tu plan, el trabajo puede continuar enseguida: los límites de tu plan no afectan a la IA incluida.
 
@@ -113,7 +123,7 @@ En la parte superior del panel se indica qué límite se ha alcanzado y cuándo 
 
 Si se alcanza el límite antes de que mires por primera vez, Tareas te lo indica y esa primera comprobación se inicia automáticamente cuando se reinicia el límite. Si una cuenta de clave de API se queda sin crédito, añade crédito con el proveedor. La primera comprobación se iniciará automáticamente en unos minutos. Si una clave de API no tiene límites de uso que se puedan consultar, como una clave gratuita de Gemini, se considera que tiene un límite cuando el proveedor la sigue rechazando. En ese caso, el trabajo espera media hora entre intentos.
 
-Los límites de las claves gratuitas son demasiado bajos para tu Machine, y esperar no lo soluciona. Cuando una clave gratuita o una clave de Gemini que no puede completar una prueba breve alcanza su límite, **Te necesita** muestra «Tu clave de IA alcanza sus límites continuamente, como ocurre con las claves gratuitas». Usa una clave con la facturación activada. En una Machine alojada, **Elige tu IA** abre la sección Tu IA y **Usar la IA incluida** cambia de opción con una sola pulsación.
+Los límites de una clave del plan gratuito son demasiado bajos para tu Machine, y esperar no lo soluciona. Cuando una clave del plan gratuito, o una clave de Gemini que no supera una prueba breve, alcanza el límite, **Te necesita** indica: «Tu clave de IA no deja de alcanzar sus límites, como ocurre con las claves del plan gratuito». Usa una clave con la facturación activada. En una Machine alojada, **Elige tu IA** te permite elegir otra IA y **Usar la IA incluida** cambia a ella con una sola pulsación.
 
 Si tu IA no responde a tiempo a la prueba breve o todavía se está iniciando, Tareas muestra «Tu IA aún no ha respondido. Volverá a intentarlo en unos minutos». No tienes que hacer nada: la prueba se repite automáticamente.
 
@@ -121,7 +131,7 @@ Si el proveedor de IA rechaza tu clave de API o la facturación antes de la prim
 
 Si tu clave funciona, pero no puede usar el modelo principal, The Machine prueba primero otro modelo disponible para tu clave y la primera comprobación se inicia con ese modelo. Si no hay ninguno, **Te necesita** indica qué modelo tienes que permitir. Por ejemplo: «Tu clave de OpenAI no puede usar GPT-6.1 Sol. Permítelo en tu proyecto de OpenAI o usa otra IA».
 
-En una Machine alojada, **Elige tu IA** abre la sección Tu IA, donde puedes pegar una clave nueva, y **Usar la IA incluida** cambia de opción con una sola pulsación. Cuando la clave nueva responda a una prueba breve, la primera comprobación se iniciará automáticamente.
+En una Machine alojada, **Elige tu IA** te permite pegar una clave nueva y **Usar la IA incluida** cambia a ella con una sola pulsación. Cuando la clave nueva responde a una prueba breve, la primera comprobación se inicia automáticamente.
 
 Con otros límites, una Machine alojada que ofrece IA incluida pregunta una vez alcanzado el límite: «Has alcanzado el límite de ChatGPT. ¿Quieres continuar con la IA incluida hasta que se reinicie?». **Usar la IA incluida** permite que el trabajo continúe enseguida. En **IA** también verás «Tu sesión funciona. El límite se reinicia a las 16:30». No hace falta que vuelvas a iniciar sesión por un límite.
 
@@ -149,4 +159,4 @@ Si el servicio de IA de una tarea está sobrecargado o deja de responder por un 
 
 ## Cambiar el modelo principal
 
-El modelo principal es el que usa el resto de The Machine. En una Machine alojada, puedes cambiarlo en la página de configuración, en Tu IA, o con **Cambia tu IA**, debajo del modelo. Si usas tu propio ordenador, consulta [ChatGPT](chatgpt.md), [Mistral](mistral.md) y la [guía de modelos](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+El modelo principal es el que usa el resto de The Machine. En una Machine alojada, **Cambia tu IA**, debajo del modelo, te permite elegir otra IA. Para elegir otro modelo de la misma IA, ve a la página de configuración de tu Machine, en Tu IA. Si usas tu propio ordenador, consulta [ChatGPT](chatgpt.md), [Mistral](mistral.md) y la [guía de modelos](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).

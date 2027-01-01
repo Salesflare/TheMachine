@@ -5,7 +5,7 @@ summary: 与The Machine持续聊天，询问任何问题或交办工作，涵盖
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 50055776d148da98
+translated: b9ad6f595b8a9b01
 ---
 ## 打开聊天
 
@@ -32,6 +32,8 @@ translated: 50055776d148da98
 - 在手表上，或在Android上使用[在任何应用中对话](mobile-app.md#talk-from-any-app-android)，看到的都是同一段聊天。
 - 之前通过**对话**说过的内容会显示在聊天顶部。
 - 你可以同时查看其他页面：状态栏会留在底部，点击**聊天**即可返回。点击**结束**只会结束语音对话，不会结束聊天。
+
+在你自己的电脑上，语音对话可以使用你的ChatGPT套餐：请参阅[使用你的ChatGPT套餐进行语音对话](talk-live.md#talk-on-your-chatgpt-plan)。
 
 没有波形图标？你的Machine目前还没有语音功能。打字和麦克风输入仍可照常使用，即使当月的语音对话分钟数用完也一样。
 

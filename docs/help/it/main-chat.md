@@ -5,7 +5,7 @@ summary: Un’unica chat sempre aperta con The Machine, per chiedere qualsiasi c
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 50055776d148da98
+translated: b9ad6f595b8a9b01
 ---
 ## Aprila
 
@@ -32,6 +32,8 @@ Tocca l’onda nella casella del messaggio e, se richiesto, consenti l’accesso
 - Sull’orologio o con [Parla da qualsiasi app](mobile-app.md#talk-from-any-app-android) su Android, ritrovi la stessa chat.
 - In cima trovi quello che hai detto prima con **Parla**.
 - Nel frattempo puoi aprire altre pagine: la barra resta in basso e **Chat** ti riporta alla conversazione. **Termina** interrompe la conversazione vocale, non la chat.
+
+Sul tuo computer, puoi usare il tuo piano ChatGPT per la conversazione vocale: vedi [Usa il tuo piano ChatGPT per la conversazione vocale](talk-live.md#talk-on-your-chatgpt-plan).
 
 Non vedi l’onda? La tua Machine non ha ancora la voce. Puoi scrivere o usare il microfono allo stesso modo, anche dopo aver esaurito i minuti mensili di **Parla**.
 

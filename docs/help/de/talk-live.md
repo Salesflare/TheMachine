@@ -3,10 +3,10 @@ title: Live sprechen
 area: cards
 summary: Ein gesprochenes Gespräch mit The Machine über eine Aufgabe, mit der Stimme von OpenAI. Es läuft im Chat der Aufgabe und sendet einen Entwurf erst, wenn du zustimmst.
 covers: talk-live
-code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
+code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 092e0efa9e3678bc
+translated: 61a33d5bf684b70d
 ---
 ## Gespräch starten
 
@@ -66,7 +66,7 @@ Wenn du einen Entwurf senden möchtest, sag es. The Machine liest ihn vor (an we
 - Ereignisse und Probleme lassen sich mit der neuesten Stimme per Sprache erstellen. Ein Ereignis an einem Ort mit eigener Zeitzone wartet auf dem Bildschirm. Alle anderen Zeiten werden in deiner Zeitzone genannt.
 - Bei einem Ereignis oder Problem stellt The Machine eine vollständige Frage: was, wann, wo, welche Notiz und wer. Formuliert sie die Frage anders, fragt sie einmal noch nach. Dann sagt sie „Bitte gib das hier am Bildschirm frei“ und öffnet es dort.
 - Sag „sende alle fertigen“, und The Machine nennt alle Empfänger in einer Frage. Ein Ja sendet alles.
-- Nach einem Ja zeigt Sprechen **Rückgängig** mit einem Countdown an. Tippe darauf oder sag „rückgängig“ oder „warte“. Sobald sicher ist, dass es geklappt hat, sagt The Machine „Abgebrochen“, andernfalls, dass es zu spät war.
+- Nach einem Ja zeigt Sprechen **Rückgängig** mit einem Countdown an. Tippe darauf oder sag „rückgängig“, „warte“ oder „bitte nicht senden“. Im Zweifel wird der Vorgang abgebrochen. Sobald sicher ist, dass er abgebrochen wurde, sagt Sprechen „Abgebrochen“. Andernfalls sagt es dir, dass es zu spät war.
 - Wenn der Anruf endet, bevor Sprechen weiß, ob etwas gesendet wurde, sagt The Machine dir Bescheid. Die Aufgabe zeigt den Status an.
 - Nach dem Senden sagt Sprechen „Gesendet.“ Die Aufgabe zeigt **Gesendet an** diese Person und nennt die Uhrzeit. Ist etwas fehlgeschlagen, sagt Sprechen warum. Frag jederzeit „Wurde es gesendet?“. The Machine prüft es und rät nie.
 
@@ -98,6 +98,15 @@ Auf deinem eigenen Computer braucht deine Machine eines davon:
 
 Unter **Einstellungen**, **Allgemein** und **Spracheingabe** siehst du, ob Live sprechen bereit ist. Ohne OpenAI wird die Welle nicht angezeigt. Nach einem Neustart oder einer neuen Anmeldung kann es ein bis zwei Minuten dauern, bis sie wieder erscheint. Dein Audio geht direkt vom Browser an OpenAI oder für die enthaltenen Minuten an Microsoft Azure.
 
+## Sprechen mit deinem ChatGPT-Abo
+
+Neu und noch nicht auf jeder Machine verfügbar. Auf deinem eigenen Computer kann die Sprachfunktion in [Chat](main-chat.md#talk-with-it) über OpenAI Codex mit deinem Abo laufen, ohne Kosten pro Minute.
+
+1. Tippe auf die Welle. Beim ersten Mal tippe auf **Herunterladen** (etwa 100 MB).
+2. Tippe auf **Sprachchat starten** oder auf **ChatGPT öffnen**, falls du dort noch nicht bei Codex angemeldet bist.
+
+Sie spricht mit **Cedar** oder Marin und braucht für eine Antwort ein paar Sekunden länger als mit einem OpenAI-Schlüssel. Wenn dein Abo keine Sprachminuten mehr übrig hat, sagt sie dir Bescheid. Tippen funktioniert weiterhin.
+
 ## Wenn es nicht funktioniert
 
 - **Das Mikrofon ist blockiert**: Erlaube den Mikrofonzugriff für diese Website in den Browsereinstellungen.
@@ -106,5 +115,6 @@ Unter **Einstellungen**, **Allgemein** und **Spracheingabe** siehst du, ob Live 
 - **Live sprechen konnte nicht gestartet werden**: Prüfe deine ChatGPT-Anmeldung oder deinen OpenAI-Schlüssel und versuche es noch einmal.
 - **Der Start von Sprechen hat zu lange gedauert** oder die KI auf deiner Machine **antwortet nicht**: Versuche es in einer Minute noch einmal.
 - **Sprechen wurde von selbst beendet**: Der Sprachdienst hat den Anruf beendet. Das passiert manchmal bei harmlosen Wörtern. Meistens läuft Sprechen nach einem Moment bei derselben Aufgabe weiter. Ein Entwurf, den The Machine gerade vorgelesen hat, wartet auf dem Bildschirm darauf, gesendet zu werden. Wenn es nicht weitergehen kann, hörst du zwei kurze Töne. Sprechen sagt dir, ob noch etwas gesendet wird. Starte erneut, um weiterzumachen.
+- **Sprachchat über Codex funktioniert gerade nicht**: Möglicherweise hat OpenAI etwas geändert. Tippen funktioniert weiterhin. Ein Update von The Machine kann die Funktion wiederherstellen.
 - **Live sprechen hat die Verbindung verloren**: Starte erneut. Das Gesagte bleibt im Chat.
 - The Machine sagt, dass sie dich nicht versteht: Prüfe dein Mikrofon oder schreib im Chat.
