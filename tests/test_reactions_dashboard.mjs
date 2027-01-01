@@ -157,7 +157,8 @@ try{
     continue
    }
    await trigger.focus();await trigger.press('Enter');
-   await picker.getByRole('button',{name:'Thumbs up',exact:true}).click();
+   await shot(channel+'-chosen');
+   await picker.getByRole('button',{name:/^Remove reaction/}).click();
    await parent.locator('.msg-rx summary').filter({hasText:'👍'}).waitFor({state:'detached'});
    await settled();
    await shot(channel+'-removed');

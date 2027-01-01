@@ -50,7 +50,7 @@ The LinkedIn welcome below follows its own schedule after you approve its texts.
 
 LinkedIn doesn't offer an official way to do this. Reading and an occasional message you approved is very unlikely to cause trouble; mass or automated sending can get an account blocked.
 
-Reactions show on the message they're on. Hover over a message or press and hold it to react from your linked LinkedIn account. Choose your emoji again to remove it.
+Reactions show on the message they're on. Hover over a message or press and hold it to react from your linked LinkedIn account. Press **Remove reaction** there to take it back.
 
 ## LinkedIn welcome
 

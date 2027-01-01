@@ -27,7 +27,7 @@ It remembers what you said before, so you can just go on. When two to-dos fit, i
 
 ## React with an emoji
 
-This is open to some people while it's tried. Click a message of The Machine, or tap it on your phone, and pick an emoji. Pick it again to take it back. If that message asked you something, your reaction is your answer, once: changing it later undoes nothing. It never sends anything.
+This is open to some people while it's tried. Click a message of The Machine, or tap it on your phone, and pick an emoji. To take it back, tap the emoji under the message and press **Remove reaction**. If that message asked you something, your reaction is your answer, once: changing it later undoes nothing. It never sends anything.
 
 The Machine reacts to your messages too, sometimes instead of writing, like a heart when you say thanks. Not while you talk.
 
@@ -61,6 +61,6 @@ The to-do's own chat gets a short line, like "Made shorter, as you asked in Chat
 
 Your chat is kept until you delete it. It is stored encrypted on your Machine, and it is part of an [export](knowledge-export.md).
 
-- To copy a message, tap or click it, then press **Copy**.
-- To delete one message, tap or click it, then press **Delete**. That also goes for what you said out loud.
+- To copy a message, tap or click it, then press **Copy text**.
+- To delete one message, tap or click it, then press **Delete message**. That also goes for what you said out loud.
 - To delete everything, press **Delete this chat** at the top of the chat. What changed on your to-dos stays, and so do the messages in Telegram and Slack themselves.

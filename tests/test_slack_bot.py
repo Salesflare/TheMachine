@@ -1184,13 +1184,22 @@ class ConnectionsRow(unittest.TestCase):
 
     def test_where_it_answers_or_the_fleet_to_add_it_for(self):
         self.assertEqual(self.row({self.WORK: {'kind': 'work', 'slack_bot': {'add': True, 'in': []}}}),
-                         {'in': [], 'add': self.WORK, 'files': None})
+                         {'in': [], 'add': self.WORK, 'files': None, 'reactions': None})
         both = {self.WORK: {'kind': 'work', 'slack_bot': {'add': True, 'in': ['Acme', ' Acme ']}},
                 self.OTHER: {'kind': 'work', 'slack_bot': {'add': False, 'in': ['Bocorp', 3]}}}
-        self.assertEqual(self.row(both), {'in': ['Acme', 'Bocorp'], 'add': None, 'files': None})
+        self.assertEqual(self.row(both), {'in': ['Acme', 'Bocorp'], 'add': None, 'files': None, 'reactions': None})
         both[self.WORK]['slack_bot']['files'] = ['Acme', 4]
         self.assertEqual(self.row(both)['files'], {'fleet': self.WORK, 'in': ['Acme']})
         self.assertIsNone(self.row(both, account=None)['files'])
-        both[self.WORK]['slack_bot']['add'] = False  # not theirs to allow
+        both[self.WORK]['slack_bot']['reactions'] = ['Acme', 'Bocorp']
+        self.assertIsNone(self.row(both)['reactions'])  # reactions are off here
+        on = {'slack_bot': True, 'main_chat': True, 'chat_reactions': True}
+        found = bot.connection(on, both, self.ACCOUNT)
+        self.assertEqual((found['files'], found['reactions']), ({'fleet': self.WORK, 'in': ['Acme']}, {'fleet': self.WORK, 'in': ['Acme', 'Bocorp']}))
+        both[self.OTHER]['slack_bot'].update(add=True, files=['Bocorp'])
+        del both[self.WORK]['slack_bot']['files']  # one Fleet at a time: one button
+        self.assertIsNone(bot.connection(on, both, self.ACCOUNT)['files'])
+        both[self.WORK]['slack_bot'].update(files=['Acme'], add=False)  # not theirs to allow
+        both[self.OTHER]['slack_bot']['add'] = False
         self.assertIsNone(self.row(both)['files'])
         self.assertIsNone(self.row({self.WORK: {'kind': 'work', 'slack_bot': {'add': True, 'in': []}}}, account=None))  # not linked to an account
