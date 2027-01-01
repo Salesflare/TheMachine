@@ -31,7 +31,7 @@ from machine.help import search as help_search
 import i18n
 from machine import locale_prefs
 import timeutil
-from machine.app import ai_ask, ask_connections, ask_further, ask_heard, ask_joined, ask_memory, ask_people, ask_time
+from machine.app import ai_ask, ask_connections, ask_further, ask_heard, ask_joined, ask_memory, ask_open, ask_people, ask_time
 from machine.app.recall import recall
 from machine.text import shown_body
 from machine.learning import memory_use, private_matters
@@ -744,6 +744,9 @@ class SearchAskApp:
                 only = got['ids']
         if got and not only:  # not connected, or not in view: nothing to read
             return [], scope
+        if plan.get('open'):  # no message has the words of such a question
+            rows = ask_open.last_words(self, area, plan['open'], mine, days)
+            return rows, {**scope, 'open': plan['open'], 'newest': True, 'none': not rows}
         about = plan.get('about') or ''
         timed = ask_time.on(self.config)
         web_in = browsers(self.config, self.search_ask_accounts(area)) if plan.get('web') and not got else []
@@ -1261,7 +1264,7 @@ class SearchAskApp:
             return ask_error('planned', error)
         over()
         # the mailboxes are read beside the search and the first answer, not after them; when that needs nothing more they are let go and nothing of them is kept
-        older = bool(read and read.get('older', True)) and not (read.get('ago') or read.get('web'))
+        older = bool(read and read.get('older', True)) and not (read.get('ago') or read.get('web') or read.get('open'))
         mailbox = self.search_ask_mailbox_start(question, read, area, None) if older and not read.get('connections') and not read.get('relation') else None  # "my sister" is a name only once she is found
         search_ask_looks(read or {}, listed, question)
         try:
@@ -1309,6 +1312,8 @@ class SearchAskApp:
                     about['looked'] = ((read or {}).get('about') or '', *((read or {}).get('words') or ()))
                     about['whose'] = (read['person'], *read['signs']) if (read or {}).get('relation') and read.get('signs') else ()
                     about['private'] = (read or {}).get('private') if own else ()
+                    if (scope or {}).get('open') and self.ask_blocks is ask_memory.BLOCKS:
+                        about.update(open=scope['open'], blocks=list(ask_open.ROOM), more={**about['more'], **ask_open.ROOM})
                     if (read or {}).get('heard') and ((when := ask_heard.stretch(read, timeutil.local_tz(), dt.datetime.fromisoformat(now()))) or not (scope or {}).get('node')):
                         about.update(heard={'when': when, 'words': ' '.join(dict.fromkeys([read['about'], *read['words']])).strip()}, more={**about['more'], 'meetings': ask_heard.CHARS})
                     if (read or {}).get('bought'):  # only with `admin` on (machine/app/admin.py)
