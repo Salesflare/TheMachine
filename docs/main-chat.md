@@ -137,6 +137,7 @@ mascot does elsewhere (`shell-touch.js`); in an empty chat the one that waves do
 and size, his step, and its time after five seconds. He holds still with reduced motion and in a hidden tab.
 While the voice is on he stands large above the message box instead, with Talk's moods (`robot_moods`), always as high, so nothing moves when someone starts or stops talking. Three poses come from what really happened and never from words (`moodPose`): thumbs up once the owner's yes
 was taken and its step still waits, a wrench while a to-do they asked for there runs and the pill says something it does (`does`, `machine/browser.py` `AT_IT`; never a look-up or "Thinking"), and a check once it is finished, a confirmed step went through or something they asked for was changed.
+With `robot_alive` he also looks at things (`dashboard/robot-eyes.js`, drawn from `brand/robot-eyes.webp`): `moodSight` says at what, and only at what is there. His poses, looks and their times are in `brand/robot-looks.json`.
 The pill and the robot show a to-do's run while the talk is about it and no longer (`moodRun`); after that it stays on its own card. A run
 counts as finished only when it says `done` and leaves no draft, question or step; Chat's own turn says it with `did` (`talk_turn`). What he does stands on a small
 pill under him, and mute and **×** beside the box ([Talk live](talk-live.md#what-it-is-doing-on-the-screen)). With a phone's keyboard open he is small.

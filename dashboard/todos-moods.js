@@ -31,11 +31,29 @@ function moodEnds(v){const now=Date.now();for(const [id,ran] of v.begun||[]){con
   if(now-ran<1e4&&s?.status==='prepared'&&s.preparation_status==='done'&&outState(s)==='done'&&!s.needs_owner&&!taskActions(s).some(a=>a.revision&&!['sent','done'].includes(a.state?.status)))moodDid(v)}}}
 // The pose of a step as the pill says it (todos-talk-step.js), so he and the words are never at odds
 const moodStep=s=>{const x=(steps.get(s.id)||[]).at(-1);return (!x||x.does)&&talk.begun?.has(s.id)?'on':x?.look},moodSaid=()=>ts.said&&ts.kind==='step'&&ts.el.children[1].firstChild.dataset.look;
-function moodWant(){const v=talk,s=v.playing||v.speaking&&!v.muted?0:moodRun();if(s===0&&!v.playing&&Date.now()-v.pose?.at>1e3)v.pose=null;const pose=poseNow(v),look=moodSaid()||(v.step?v.step.look:!v.work&&s&&moodStep(s)),want=v.state==='error'?v.setup&&v.setup.step!=='failed'?'calm':'sorry':v.playing?'speak':s===0||tsReady(v)?'listen':talkAsking(v)?'needs':pose?pose:v.step||v.work||s?MOODS[look]?look:'think':'calm';
- return want==='calm'||moodPic(MOODS[want][2])?want:'calm'}
+// Looks of a step that only the robot who looks at things has a picture for (robot-eyes.js); else as the one it is like
+const MOOD_LIKE={search:'read',compare:'think'};
+// Whether the voice sounds. Its words come before their sound, so he goes by the sound where the page can hear it (gptHear)
+const moodPlays=v=>mood.eyes&&v.gpt&&v.soundAt?Date.now()-v.soundAt<400&&v.soundAt>mood.cut:v.playing;
+function moodWant(){const v=talk,plays=moodPlays(v),s=plays||v.speaking&&!v.muted?0:moodRun();if(s===0&&!plays&&Date.now()-v.pose?.at>1e3)v.pose=null;const pose=poseNow(v),look=moodSaid()||(v.step?v.step.look:!v.work&&s&&moodStep(s)),want=v.state==='error'?v.setup&&v.setup.step!=='failed'?'calm':'sorry':plays?'speak':s===0||tsReady(v)?'listen':talkAsking(v)?'needs':pose?pose:v.step||v.work||s?MOODS[look]||mood.eyes&&MOOD_LIKE[look]?look:MOOD_LIKE[look]||'think':'calm';
+ return want==='calm'||mood.eyes||moodPic(MOODS[want][2])?want:'calm'}
 function moodDraw(){const m=MOODS[mood.at],[n,i]=!mood.deep?['mood-ways',{1:1,2:2,3:1}[mood.calm-40]||0]:mood.deep<4?[m[0],m[1]+mood.deep-1]:[m[2],m[3]+mood.frame],c=mood.box.querySelector('canvas'),p=moodPic(n);
  if(!p||c.dataset.now===n+i)return;c.dataset.now=n+i;c.dataset.mood=mood.deep?mood.at:'calm';const x=c.getContext('2d');x.clearRect(0,0,240,228);x.drawImage(p,i*240,0,240,228,0,0,240,228)}
-function moodTick(){mood.timer=0;if(!mood.box?.isConnected||!mood.seen||document.hidden||!talk)return;const now=Date.now();if(talk.pose&&mood.deep===4&&mood.at===talk.pose.is)talk.pose.ms-=now-mood.was;mood.was=now;const want=moodWant();let ms=MOOD_MS;
+// ---- he looks at things (robot_alive, robot-eyes.js)
+// They talk over him: his mouth stops with the sound, and he looks up at them for a moment before he puts his hand behind his ear
+function moodCut(){if(mood.eyes?.cut())mood.cut=Date.now()}
+// What he looks at, only what is there: a part that was just added, for a moment; else the button of the draft that waits for their yes
+function moodSight(){const log=mood.box.parentNode.querySelector('.chat-log'),now=Date.now(),all=[...log.querySelectorAll('.chat-result.current,.talk-record,[data-part]'),...mood.box.parentNode.querySelectorAll('.talk-about')],last=all.at(-1),key=last&&all.length+(last.dataset.about||'')+(last.querySelector('[data-smart]')?.dataset.smart||'');
+ if(key!==mood.key){if(key&&mood.key!=null)Object.assign(mood,{added:last,until:now+1800});mood.key=key||''}
+ if(now<mood.until&&mood.added.isConnected)return mood.added;
+ return [...mood.box.parentNode.querySelectorAll('.chat-result.current button.primary,.talk-about button.primary')].findLast(b=>!b.disabled&&b.offsetWidth)}
+// He nods a little on their loud words, at most every two seconds
+async function moodHear(v){if(mood.hears||Date.now()-mood.nod<2000||!v.pc?.getStats)return;mood.hears=true;try{for(const s of (await v.pc.getStats()).values())if(s.type==='media-source'&&s.audioLevel>.2&&Date.now()-mood.nod>2000){mood.nod=Date.now();mood.eyes?.nod()}}catch{}mood.hears=false}
+function moodAlive(now){const v=talk,was=moodWant(),up=was==='listen'&&now-mood.cut<1100,want=up?'calm':was,e=mood.eyes;
+ if(talk.pose&&mood.at===talk.pose.is&&e.at()===mood.at)talk.pose.ms-=now-mood.was;mood.was=now;if(e.pose(want))mood.at=want;
+ if(want==='listen')moodHear(v);else if(up)e.look({x:0,y:-1});else if(want==='calm'||want==='needs'){const at=moodSight();if(!at||!e.look(at))e.look(null)}
+ mood.timer=setTimeout(moodTick,100)}
+function moodTick(){mood.timer=0;if(!mood.box?.isConnected||!mood.seen||document.hidden||!talk)return;const now=Date.now();if(mood.eyes)return moodAlive(now);if(talk.pose&&mood.deep===4&&mood.at===talk.pose.is)talk.pose.ms-=now-mood.was;mood.was=now;const want=moodWant();let ms=MOOD_MS;
  if(moodStill.matches){Object.assign(mood,{at:want,deep:want==='calm'?0:4,frame:0,calm:0});moodDraw();return}  // the next look (moodLook) sees a change
  if(mood.at!==want){mood.calm=0;if(!mood.deep||!--mood.deep)mood.at=want;if(!mood.deep&&mood.at==='calm')ms=100}
  else if(want==='calm'){mood.calm=(mood.calm+1)%44;ms=100}  // a blink every four seconds
@@ -44,16 +62,17 @@ function moodTick(){mood.timer=0;if(!mood.box?.isConnected||!mood.seen||document
  if(mood.deep===4)ms=MOODS[want][5];
  moodDraw();mood.timer=setTimeout(moodTick,ms)}
 const moodIO=new IntersectionObserver(l=>{mood.seen=l.at(-1).isIntersecting;moodGo()});
+const moodEyes=c=>{mood.eyes?.stop();mood.eyes=c&&state.robot_alive?robotEyes(c):null;Object.assign(mood,{key:null,until:0,cut:0,nod:0})};
 const moodGo=()=>{if(!mood.timer)moodTick()};
 function moodTalk(){const chat=state.main_chat,sec=$(chat?'#main-chat':'#talk-view');if(!sec?.firstElementChild)return;const v=talk,box=sec.querySelector('.mood-talk');
- if(!state.robot_moods||sec.hidden||!v?.main||!chat&&v.state!=='live'){box?.remove();mood.box=null;return}
+ if(!state.robot_moods||sec.hidden||!v?.main||!chat&&v.state!=='live'){box?.remove();moodEyes(null);mood.box=null;return}
  if(!lazyIn('talk')|!moodPic('mood-ways')|!moodPic('mood-listen')|!moodPic('mood-speak'))return;for(const n in MOODS)if(/work|did/.test(MOODS[n][2]))moodPic(MOODS[n][2]);moodEnds(v);
  if(!box||box!==mood.box){const log=sec.querySelector('.chat-log'),end=talkAtEnd(log);box?.remove();const b=mood.box=document.createElement('div');b.className='mood-talk';
   setHTML(b,html`<canvas class="mood-robot" width="240" height="228" aria-hidden="true"></canvas>`);log.after(b);talkStepPaint();if(end)log.scrollTop=log.scrollHeight;
-  Object.assign(mood,{at:'calm',deep:0,calm:0,seen:false});moodDraw();moodIO.disconnect();moodIO.observe(b.firstElementChild)}
+  Object.assign(mood,{at:'calm',deep:0,calm:0,seen:false});const c=b.firstElementChild;moodEyes(c);if(mood.eyes)c.onclick=()=>mood.eyes?.tap();else moodDraw();moodIO.disconnect();moodIO.observe(b.firstElementChild)}
  talkStepPaint();moodGo()}
 // On the to-dos: brand/mood-s.webp has the calm pose first, then each way in; "needs" and "sorry" end in the pose that stays
-const MOOD_S={think:1,read:4,type:7,needs:10,sorry:14},moodIn=(l,n=MOOD_S[l]||1)=>[n,n+1,n+2];
+const MOOD_S={think:1,read:4,search:4,type:7,needs:10,sorry:14},moodIn=(l,n=MOOD_S[l]||1)=>[n,n+1,n+2];
 const moodWas=new Map,moodWays=new Map;let moodTimer=0;
 const moodAll=()=>{const all=new Map;for(const el of document.querySelectorAll('#suggestions .card .prep-main,#suggestions .card [data-mood]')){const c=el.closest('.card');if(!all.has(c.id)||el.closest('.redo-box'))all.set(c.id,el)}const chat=document.querySelector('#suggestions .chat-prep .prep-main,#main-chat:not([hidden]) .chat-prep .prep-main');if(chat)all.set('chat-prep',chat);return all};
 const moodPut=(el,m)=>{el.classList.toggle('mood-way',m!=null);if(m!=null)return el.style.setProperty('--m',m);el.style.removeProperty('--m');if(!el.getAttribute('style'))el.removeAttribute('style')};
@@ -66,7 +85,7 @@ function moodCards(){if(!state?.robot_moods||!moodPic('mood-s'))return;const all
 function moodWalk(){const all=moodAll();for(const [id,way] of moodWays){way.shift();const el=all.get(id);if(el)moodPut(el,way[0]);if(!way.length)moodWays.delete(id)}
  if(!moodWays.size){clearInterval(moodTimer);moodTimer=0}}
 function moodLook(){const on=!!state?.robot_moods;document.documentElement.classList.toggle('mood-on',on&&!!moodPics['mood-s']?.in);
- if(!on){mood.box?.remove();mood.box=null;return}if(document.querySelector('#suggestions [data-mood]'))moodPic('mood-s');moodWatch($('#chat-log'));moodCards();if(typeof talk!=='undefined'&&!document.hidden)moodTalk()}
+ if(!on){mood.box?.remove();moodEyes(null);mood.box=null;return}if(document.querySelector('#suggestions [data-mood]'))moodPic('mood-s');moodWatch($('#chat-log'));moodCards();if(typeof talk!=='undefined'&&!document.hidden)moodTalk()}
 const moodSee=new MutationObserver(moodCards),moodSeen=new WeakSet,moodWatch=n=>{if(n&&!moodSeen.has(n)){moodSeen.add(n);moodSee.observe(n,{childList:true,subtree:true})}};moodWatch($('#suggestions'));
 document.addEventListener('visibilitychange',moodGo);
 lazyPart('atwork').catch(()=>{});setInterval(()=>{if(!document.hidden)moodLook()},500);moodLook();

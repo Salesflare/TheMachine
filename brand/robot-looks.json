@@ -1,0 +1,26 @@
+{
+ "far": 0.5,
+ "move": {"left": 9, "right": 7, "up": 11, "down": 8, "lean": 2, "slope": 1.5, "turn": 2},
+ "takes": {"eyes": 1, "mouth": 0.8, "cheeks": 0.55},
+ "ease": {"look": "in-out cubic", "fade": "linear", "nod": "ease-in-out", "hop": "ease-in-out"},
+ "look_ms": 220, "blink_ms": [45, 115, 160], "blink_over": 0.9, "blink_every": [4000, 9000], "step_ms": 70, "fade_ms": 200,
+ "nod": {"ms": 420, "turn": 1.6, "down": 1.5}, "hop": {"ms": 360, "up": 6},
+ "search": {"ms": 330, "line_ms": 900, "across": [-0.9, -0.45, 0, 0.45, 0.9], "lines": [-0.3, 0, 0.3]},
+ "compare": {"ms": 1100, "across": [-0.9, 0.9]},
+ "poses": {
+  "calm": {"picture": ["mood-ways", 0], "face": [0, 0, 0, 0, 0, 0]},
+  "listen": {"picture": ["mood-listen", 3, 12, 200], "way": ["mood-listen", 0]},
+  "speak": {"picture": ["mood-speak", 3, 12, 100], "way": ["mood-speak", 0]},
+  "think": {"picture": ["work-think", 0, 12, 200], "way": ["mood-ways", 3]},
+  "read": {"picture": ["work-read", 0, 12, 200], "way": ["mood-ways", 6]},
+  "type": {"picture": ["work-type", 0, 8, 100], "way": ["mood-ways", 9]},
+  "compare": {"picture": ["work-think", 0], "way": ["mood-ways", 3], "face": [1, -5, -5, 0, 0, 0]},
+  "search": {"picture": ["work-read", 0], "way": ["mood-ways", 6], "face": [2, 0, 5, 0, 0, 0]},
+  "needs": {"picture": ["mood-needs", 0], "way": ["mood-s", 10], "face": [3, 0, 0, 4.3, 0.7, 2.7]},
+  "hand": {"picture": ["robot-hand", 0], "way": ["mood-s", 10, 2], "face": [3, 0, 0, 4.3, 0.7, 2.7]},
+  "sorry": {"picture": ["mood-sorry", 0], "way": ["mood-s", 14]},
+  "on": {"picture": ["mood-did", 0]},
+  "done": {"picture": ["mood-did", 1]},
+  "yes": {"picture": ["mood-did", 2]}
+ }
+}

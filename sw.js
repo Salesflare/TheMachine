@@ -1,9 +1,9 @@
 // The installed dashboard app: push notifications, and a copy of the page itself (the app shell) so the app opens at
 // once. The shell holds no data and never its CSRF token; the last cards, chats and Graph lists are kept by the page,
 // encrypted (docs/architecture.md, "On the device"). Brand images and fonts are kept too, up front (Inter's Cyrillic letters once shown). Nothing else is cached.
-// A new ASSETS name drops the kept brand files once (2: the moods became stickers, not the app icon).
+// A new ASSETS name drops the kept brand files once (2: the moods became stickers, not the app icon; 3: his own eyes while he listens and with the "!").
 // And SHELL the kept pages (3: they keep the page's security headers).
-const SHELL = 'tm-shell-3', ASSETS = 'tm-assets-2', SHARE = 'tm-share', SHELL_AGE = 7 * 864e5;
+const SHELL = 'tm-shell-3', ASSETS = 'tm-assets-3', SHARE = 'tm-share', SHELL_AGE = 7 * 864e5;
 // The server no longer puts the token in the page (api/session has it); an older page still may, and it is taken out.
 const CSRF = /(\bconst csrf=')(?:[0-9a-f]{64})?(')/;
 const scopeUrl = () => new URL(self.registration.scope);
@@ -12,9 +12,9 @@ const scopeUrl = () => new URL(self.registration.scope);
 // same as online: the robot, its moods and the typefaces, also ones this device hasn't shown yet. Inter's Cyrillic
 // letters, the robot at work or in a talk and his stickers (LETTERS) are kept once a page shows them (asset() below): most owners never need them.
 const BRAND = ['avatar.png', 'avatar-blink.png', 'favicon-32.png', 'favicon-512.png', 'sleepy.webp', 'sad.webp', 'thinking.webp', 'wave.webp',
-  'wave-blink.webp', 'wave-look.webp', 'wave-hand.webp', 'laugh.webp', 'work-read.webp', 'work-type.webp', 'work-think.webp', 'work-read-s.webp', 'work-type-s.webp', 'work-think-s.webp', 'mood-needs.webp', 'mood-sorry.webp', 'party.webp', 'party-512.webp', 'app-icon-192.png', 'app-icon-maskable-192.png', 'app-icon-maskable-512.png', 'app-icon-badge-96.png', 'serif.woff2', 'sans.woff2', 'sans-cyrillic.woff2', 'sans-cyrillic-ext.woff2', 'idea.webp', 'mood-listen.webp', 'mood-speak.webp', 'mood-ways.webp', 'mood-s.webp', 'mood-did.webp',
+  'wave-blink.webp', 'wave-look.webp', 'wave-hand.webp', 'laugh.webp', 'work-read.webp', 'work-type.webp', 'work-think.webp', 'work-read-s.webp', 'work-type-s.webp', 'work-think-s.webp', 'mood-needs.webp', 'mood-sorry.webp', 'party.webp', 'party-512.webp', 'app-icon-192.png', 'app-icon-maskable-192.png', 'app-icon-maskable-512.png', 'app-icon-badge-96.png', 'serif.woff2', 'sans.woff2', 'sans-cyrillic.woff2', 'sans-cyrillic-ext.woff2', 'idea.webp', 'mood-listen.webp', 'mood-speak.webp', 'mood-ways.webp', 'mood-s.webp', 'mood-did.webp', 'robot-eyes.webp', 'robot-hand.webp',
   'sticker-idea.webp', 'sticker-love.webp', 'sticker-thumbs-up.webp', 'sticker-unicorn.webp', 'sticker-working.webp'];
-const LETTERS = /^(sans-cyrillic|work-|mood-|sticker-|idea)/;
+const LETTERS = /^(sans-cyrillic|work-|mood-|robot-|sticker-|idea)/;
 const brandOk = r => r.status === 200 && r.type === 'basic' && /^(image|font)\//.test(r.headers.get('Content-Type') || '');
 async function warm() {
   const cache = await caches.open(ASSETS);
