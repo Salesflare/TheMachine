@@ -82,7 +82,7 @@ zoom_broker_not_configured
 android_needs_app agent_sorting agent_fitting agent_backfill agent_boards agent_orgs agent_roles agent_unnamed agent_slipped
 agent_next_steps agent_batch_failed agent_learning agent_body_unread agent_no_room finish_unread finish_replies
 finish_waiting finish_left_out finish_expired finish_other_run finish_not_in_batch finish_shape finish_refused
-finish_error finish_not_tried ai_included ai_claude_plan ai_chatgpt_plan ai_own'''.split())
+finish_error finish_not_tried ai_included ai_claude_plan ai_chatgpt_plan ai_own part_id'''.split())
 SAFE_CODES = CODES | {'android_feed_unavailable', 'delivery_outcome_unknown', 'conversations.history', 'HTTP_'}
 # The services a source error names (SourceError categories: salesflare:HTTP_401, trello_http, google_meet_invalid_page)
 SERVICES = set('''gmail calendar outlook slack salesflare hubspot pipedrive intercom leaddelta stripe zoom trello shortcut github google
