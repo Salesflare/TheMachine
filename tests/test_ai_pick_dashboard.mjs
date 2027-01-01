@@ -97,8 +97,8 @@ try{
   // A switch to their own that failed before: the window is there, and closed halfway Settings follows the choice by itself until it is settled
   await close();going=null;ended=null;why=null;using='included';have=new Set(['claude','chatgpt']);old={want:'own',own:true,error:'x (timeout)',why:'timeout'};await page.goto('about:blank');await page.goto(base+'/#settings/model');
   const failed=settings.getByText(T('The switch didn’t finish.'));await failed.waitFor();await shotBox('unfinished');await change.click();await on('claude','Use it').click();await says('Trying {} with a short question. This can take a minute.','Claude');await close();await sheet.waitFor({state:'hidden'});
-  await page.waitForResponse(r=>r.url().endsWith('/_machine/ai-pick'));assert.ok(await failed.isVisible());old=null;end();await failed.waitFor({state:'detached',timeout:15000});await settings.locator('input[value="own"]:checked').waitFor();await shotBox('followed');
-  assert.ok(!await sheet.isVisible());assert.equal(await page.waitForRequest(r=>r.url().endsWith('/_machine/ai-pick'),{timeout:5600}).catch(()=>null),null,'settled: not asked any more');await change.click();await title('Change your AI');
+  const again=()=>page.waitForResponse(r=>r.url().endsWith('/_machine/ai-pick'));await again();assert.ok(await failed.isVisible());const last=again();old=null;end();await last;await failed.waitFor({state:'detached',timeout:15000});await settings.locator('input[value="own"]:checked').waitFor();await shotBox('followed');
+  assert.ok(!await sheet.isVisible());assert.ok(!await page.waitForRequest(r=>r.url().endsWith('/_machine/ai-pick'),{timeout:5600}).catch(()=>null),'settled: not asked any more');await change.click();await title('Change your AI');
   // Their account doesn't answer: said, with Try again; then a link in a message opens the same window
   await close();status=502;await change.click();await says('Can’t reach your account right now.');await shot('down');status=200;ended=null;await press('Try again').click();await on('chatgpt','Use it').waitFor();
   await page.goto('about:blank');await page.goto(base+'/#signin-ai=pick');await title('Change your AI');
