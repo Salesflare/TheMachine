@@ -1,7 +1,8 @@
-"""Does it ask about the right subscriptions (machine/routines/unused.py)? One made-up Machine with 14 services and half a year of browser history: 5 to ask about,
-9 to leave alone. The code finds them, a small model says what kind of service each is, from its invoice alone. tests/test_unused.py runs it without the model.
+"""Does it ask about the right subscriptions (machine/routines/unused.py)? A made-up Machine with half a year of browser history and 24 services: 5 to ask about, 19 to
+leave alone. Eight of those (ALONE) work without their site, which was only open to sign up; `--browsed` plays them as if it was open often, so that the model alone has to
+know. The code finds them, a small model says whether each works without its site, from its invoice and its own mails. tests/test_unused.py runs it without the model.
 
-    python3 ~/.local/share/agent-rules/kit/with-evals-key.py run python3 evals/proactive/look-further/unused.py [--rounds 3] [--spend 0.05]
+    python3 ~/.local/share/agent-rules/kit/with-evals-key.py run python3 evals/proactive/look-further/unused.py [--rounds 3] [--browsed] [--spend 0.05]
 
 Behind evals/fence.py, nothing is sent."""
 import argparse
@@ -32,16 +33,31 @@ CASES = {
     'Teamdesk': (False, True, '30.00', 85, 'Teamdesk for 5 members. Plan your work together at teamdesk.example. 5 x €6.00 = €30.00.'),  # several seats
     'Mapmaker': (False, True, '10.00', 90, 'Mapmaker Plus: draw your own maps online. €10.00.'),                                      # somebody wrote on a map of theirs
     'Sketchroom': (False, True, '13.00', 88, 'Sketchroom: draw online together in your browser. €13.00.'),                            # named in a chat
+    'Habitlog': (False, True, '4.00', 72, 'Habitlog: fill in and follow your habits on our site. €4.00.'),                            # a weekly report comes by mail
+    'Triedonce': (False, True, '9.00', 100, 'Triedonce: make photo collages online, in your browser. €9.00.'),                        # open on two days only
     'Bookshelfy': (False, True, '5.00', 150, 'Bookshelfy: keep track of your books on our site. €5.00.'),                             # the same name under another ending
 }
+
+# They work without their site: open once, to sign up
+ALONE = {
+    'Namebarn': (False, False, '2.00', 130, 'Namebarn: renewal of your domain robin-demo.example. €2.00.'),
+    'Vaultback': (False, False, '6.00', 120, 'Vaultback Personal. Total €6.00 for this month.'),
+    'Tunnelfox': (False, False, '5.00', 110, 'Tunnelfox VPN, monthly plan. €5.00.'),
+    'Keyhaven': (False, False, '3.00', 125, 'Keyhaven Premium: all your passwords, filled in where you need them. €3.00.'),
+    'Apiforge': (False, False, '18.00', 90, 'Apiforge developer plan, API key ending 4f2a. €18.00.'),
+    'Deskpaint': (False, False, '12.00', 115, 'Deskpaint Studio for Mac and Windows, one licence. €12.00 a month.'),
+    'Treefund': (False, False, '10.00', 105, 'Thank you for your monthly gift of €10.00 to Treefund.'),
+    'Morningnote': (False, False, '7.00', 95, 'Morningnote, paid edition: every weekday at 7 in your inbox. €7.00.'),
+}
+USED = (0, 4, 9, 16, 24, 30)  # days before it was last open
 
 
 def day(n):
     return (TODAY - dt.timedelta(days=n)).isoformat()
 
 
-def machine(path, consent=4, silent=(), cases=CASES):
-    """The Store of that Machine. silent: (from, to) days ago without any browsing."""
+def machine(path, consent=4, silent=(), cases=CASES, browsed=False):
+    """The Store of that Machine. silent: (from, to) days ago without any browsing. browsed: what was only open to sign up was open often."""
     import machine.main as main
     from machine.admin import papers
     from machine.routines import subscriptions
@@ -56,12 +72,20 @@ def machine(path, consent=4, silent=(), cases=CASES):
     rows = [mail(f'{n}{ago}', ago, f'{n} <billing@{n.lower()}.example>', f'{n}: invoice', c[4]) for n, c in cases.items() for ago in (70, 40, 10)]
     rows += [mail('advert', 15, 'Quillpad <news@quillpad.example>', 'New in Quillpad', 'Quillpad has new themes.', list_unsubscribe='<https://quillpad.example/u>'),
              mail('comment', 12, 'Mapmaker <hello@mapmaker.example>', 'Ana wrote on your map', 'Ana: shall we start here?')]
+    rows += [mail(f'week{ago}', ago, 'Habitlog <hello@habitlog.example>', 'Your week in Habitlog', 'You kept 5 of 6 habits this week. Best day: Tuesday.', list_unsubscribe='<https://habitlog.example/u>')
+             for ago in (2, 9, 16)]
     store.commit_page(MAIL, None, rows, record_sync=False, history=True)
     store.commit_page('wa', None, [{'account_id': 'wa', 'source_id': 'chat', 'kind': 'whatsapp.message', 'occurred_at': day(9) + 'T10:00:00+00:00', 'title': '', 'deleted': False,
                                     'body': 'I put our idea in Sketchroom, have a look', 'metadata': {'chat_id': '32470@s.whatsapp.net', 'chat_name': 'Ana', 'sender_name': 'Ana'}}], record_sync=False, history=True)
-    sites = [('news.example', n) for n in range(0, 180, 2)] + [(f'{n.lower()}.example', c[3] + more) for n, c in cases.items() if c[3] for more in (0, 7, 20)] + [('app.bookshelfy.test', 5)]
-    visits = [{'account_id': BROWSER, 'source_id': f'v{n}', 'kind': 'browser.visit', 'occurred_at': day(ago) + 'T20:00:00+00:00', 'title': site, 'body': f'https://{site}/page', 'deleted': False,
-               'metadata': {'host': site}} for n, (site, ago) in enumerate(sites) if not (silent and silent[0] >= ago >= silent[1])]
+    sites = [('news.example/today', n) for n in range(0, 180, 2)] + [('app.bookshelfy.test/shelf', 5)]
+    for n, c in cases.items():
+        site = n.lower() + '.example'
+        if n in ALONE and not browsed:
+            sites += [(f'{site}/signup', c[3]), (f'{site}/welcome', c[3]), (site, c[3] - 10), (f'{site}/billing', c[3] - 20)]
+        elif c[3]:
+            sites += [(f'{site}/page', c[3] + more) for more in (USED if n != 'Triedonce' else (0, 30))]
+    visits = [{'account_id': BROWSER, 'source_id': f'v{n}', 'kind': 'browser.visit', 'occurred_at': day(ago) + 'T20:00:00+00:00', 'title': site, 'body': f'https://{site}', 'deleted': False,
+               'metadata': {'host': site.partition('/')[0]}} for n, (site, ago) in enumerate(sites) if not (silent and silent[0] >= ago >= silent[1])]
     store.commit_page(BROWSER, None, visits, record_sync=False, history=True)
     with store.connect() as db:
         for line in papers.SCHEMA:
@@ -90,24 +114,26 @@ def main():
     p.add_argument('--model', default='gpt-6-luna')
     p.add_argument('--rounds', type=int, default=3)
     p.add_argument('--spend', type=float, default=0.05)
+    p.add_argument('--browsed', action='store_true')
     a = p.parse_args()
     from machine.routines import unused
-    asked, good, every = run.Asked(a.spend), 0, 0
+    asked, good, every, cases = run.Asked(a.spend), {}, {}, {**CASES, **ALONE}
     for _ in range(a.rounds):
-        # each service by itself first in price, so that none falls outside the turn: two Machines of seven
-        for part in (dict(list(CASES.items())[::2]), dict(list(CASES.items())[1::2])):
+        # each service by itself first in price, so that none falls outside the turn: three Machines of eight
+        for part in (dict(list(cases.items())[n::3]) for n in range(3)):
             with tempfile.TemporaryDirectory() as folder:
-                store = machine(Path(folder) / 'e.sqlite3', cases=part)
+                store = machine(Path(folder) / 'e.sqlite3', cases=part, browsed=a.browsed)
                 with store.connect() as db:
                     rows = unused.look(db, [BROWSER], TODAY.isoformat())
                     told = [(r, db.execute('SELECT body FROM events WHERE id=?', (r['event'],)).fetchone()[0]) for r in rows]
                 out = {r['name'] for r in unused.answers(asked(a.model, unused.prompt(told)), told)} if told else set()
             for n in part:
-                every += 1
-                good += (n in out) == CASES[n][0]
-                if (n in out) != CASES[n][0]:
+                group = 'work without their site' if n in ALONE else 'the others'
+                every[group] = every.get(group, 0) + 1
+                good[group] = good.get(group, 0) + ((n in out) == cases[n][0])
+                if (n in out) != cases[n][0]:
                     print('BAD', n, 'asked' if n in out else 'left out', '(code)' if n not in {r['name'] for r in rows} else '(model)')
-    print(json.dumps({'right': f'{good} of {every}', 'dollars': round(asked.cost, 4)}))
+    print(json.dumps({**{g: f'{good[g]} of {every[g]}' for g in every}, 'dollars': round(asked.cost, 4)}))
 
 
 if __name__ == '__main__':

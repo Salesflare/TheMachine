@@ -3516,6 +3516,7 @@
  "I found nothing about it.": "I found nothing about it.",
  "I found nothing about it. Older mail in {} could not be searched just now.": "I found nothing about it. Older mail in {} could not be searched just now.",
  "I found the email you were avoiding.": "I found the email you were avoiding.",
+ "I haven’t seen you open it in your browser since {}.": "I haven’t seen you open it in your browser since {}.",
  "I look for what moves this goal and prepare tests. You start each one.": "I look for what moves this goal and prepare tests. You start each one.",
  "I looked again and can’t tell whether this went out. It may already be there, and sending again could send it twice. Check the conversation first, then send again if it isn’t there.": "I looked again and can’t tell whether this went out. It may already be there, and sending again could send it twice. Check the conversation first, then send again if it isn’t there.",
  "I looked further: {}": "I looked further: {}",
@@ -3845,8 +3846,8 @@
   "other": "It comes with {} script or code files ({}) your agent could run."
  },
  "It costs about {} a year.": "It costs about {} a year.",
- "It costs {} a month, and I haven’t seen you open it in your browser since {}.": "It costs {} a month, and I haven’t seen you open it in your browser since {}.",
- "It costs {} a year, and I haven’t seen you open it in your browser since {}.": "It costs {} a year, and I haven’t seen you open it in your browser since {}.",
+ "It costs {} a month.": "It costs {} a month.",
+ "It costs {} a year.": "It costs {} a year.",
  "It could not be opened on this Machine. Pair it again, then sign in again.": "It could not be opened on this Machine. Pair it again, then sign in again.",
  "It couldn’t be turned on. Your Machine tries again by itself.": "It couldn’t be turned on. Your Machine tries again by itself.",
  "It couldn’t start today.": "It couldn’t start today.",

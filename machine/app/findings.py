@@ -342,13 +342,13 @@ class FindingsApp:
 
     def look_further_unused(self):
         """Once a week, with room left: asks about one subscription whose site was not opened for long (machine/routines/unused.py). Its to-do is the Subscriptions one."""
-        today = _moment().date()
+        today, agreed = _moment().date(), browser_history.ask_agreed(self.config)
         browsers = [a['id'] for a in self.config.get('accounts') or [] if a.get('service') == browser_history.SERVICE]
         with self.store.connect() as db:
             asked = findings.state(db, look_further.MAKER, 'unused') or ''
-            if not browsers or asked > (today - dt.timedelta(days=look_further.WEEK)).isoformat() or not any(browser_history.ask_allowed(db, b) for b in browsers):
+            if not browsers or asked > (today - dt.timedelta(days=look_further.WEEK)).isoformat() or not (agreed or any(browser_history.ask_allowed(db, b) for b in browsers)):
                 return None
-        rows = steps_apart.finder(self.store, 'unused', browsers, today.isoformat())
+        rows = steps_apart.finder(self.store, 'unused', browsers, today.isoformat(), agreed)
         if rows is None:
             return None
         if not rows:
@@ -379,17 +379,17 @@ class FindingsApp:
             findings.set_state(db, look_further.MAKER, 'unused', today.isoformat())
 
     def look_further_ask(self, row):
-        """The to-do of one: the question, its price, since when, and Keep or Cancel. Nothing is claimed, sent or canceled."""
-        money = refunds.money_text(row)
-        last = locale_prefs.day_text(dt.date.fromisoformat(row['last']))
+        """The to-do of one: the question, its price, and Keep or Cancel. Nothing is claimed, sent or canceled. Since when it wasn't open is only in the
+        finding, for the owner's own app (subscriptions.view): the to-do's words also go to connected AIs, notifications and chat apps."""
+        money, last = refunds.money_text(row), row['last']
+        row = {k: v for k, v in row.items() if k not in ('last', 'mails')}
         title = i18n.t('Do you still use {}?', row['name'])
-        text = (i18n.t('It costs {} a year, and I haven’t seen you open it in your browser since {}.', money, last) if row['period'] == 'year' else
-                i18n.t('It costs {} a month, and I haven’t seen you open it in your browser since {}.', money, last))
+        text = i18n.t('It costs {} a year.', money) if row['period'] == 'year' else i18n.t('It costs {} a month.', money)
         key = unused.MADE + row['key']
         event = self.store.reviewed_event(row['account'], key, subscriptions.KIND, title, text, {'sender_display': i18n.t('Subscriptions and trials'), 'subs': True, 'rows': [row]})
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            finding = findings.add(db, look_further.MAKER, 'unused', 'personal', {'title': title, 'why': text, 'quotes': []}, [event], 2, False, matter=key)
+            finding = findings.add(db, look_further.MAKER, 'unused', 'personal', {'title': title, 'why': text, 'quotes': [], 'unopened': last}, [event], 2, False, matter=key)
             if not finding:
                 return None
             findings.looked(db, finding, True, 2, False)
