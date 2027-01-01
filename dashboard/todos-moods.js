@@ -112,7 +112,8 @@ function moodCards(){if(state?.robot_alive&&state.robot_moods)return smallAll();
  if(moodWays.size)moodTimer||=setInterval(moodWalk,MOOD_MS)}
 function moodWalk(){const all=moodAll();for(const [id,way] of moodWays){way.shift();const el=all.get(id);if(el)moodPut(el,way[0]);if(!way.length)moodWays.delete(id)}
  if(!moodWays.size){clearInterval(moodTimer);moodTimer=0}}
-function moodLook(){const on=!!state?.robot_moods,root=document.documentElement,alive=on&&!!state.robot_alive&&!!moodPic('robot-small');root.classList.toggle('mood-alive',alive);root.classList.toggle('mood-on',on&&!state.robot_alive&&!!moodPics['mood-s']?.in);if(alive&&typeof atWorkLook!=='undefined'&&!root.matches('.aw-on'))atWorkLook();if(!alive)smallNone();
+const moodMoves=()=>document.documentElement.matches('.mood-alive');
+function moodLook(){const on=!!state?.robot_moods,root=document.documentElement,was=moodMoves(),alive=on&&!!state.robot_alive&&!!moodPic('robot-small');root.classList.toggle('mood-alive',alive);root.classList.toggle('mood-on',on&&!state.robot_alive&&!!moodPics['mood-s']?.in);if(alive&&!was&&typeof atWorkLook!=='undefined')atWorkLook();if(!alive)smallNone();
  if(!on){mood.box?.remove();moodEyes(null);mood.box=null;return}if(!state.robot_alive&&document.querySelector('#suggestions [data-mood]'))moodPic('mood-s');moodWatch($('#chat-log'));moodCards();if(typeof talk!=='undefined'&&!document.hidden)moodTalk()}
 const moodSee=new MutationObserver(moodCards),moodSeen=new WeakSet,moodWatch=n=>{if(n&&!moodSeen.has(n)){moodSeen.add(n);moodSee.observe(n,{childList:true,subtree:true})}};moodWatch($('#suggestions'));
 document.addEventListener('visibilitychange',()=>{moodGo();if(state?.robot_alive)smallTick()});
