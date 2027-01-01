@@ -2,6 +2,14 @@
  "turned_on": [
   {
    "date": "2027-01-01",
+   "flag": "voice_codex",
+   "who": "own-computer",
+   "line": "On your own computer, talk out loud in Chat on the ChatGPT plan you already pay for, with nothing to pay per minute",
+   "refs": [],
+   "help": "talk-live"
+  },
+  {
+   "date": "2027-01-01",
    "flag": "admin",
    "who": "everyone",
    "line": "Admin keeps your orders, parcels, returns, subscriptions and bills in one place, read from your own email",

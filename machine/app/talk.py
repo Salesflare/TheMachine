@@ -163,7 +163,7 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
         if self.talk_codex_first():
             with self.store.connect() as db:
                 live = {**talk_codex.view(self.config), 'voice': talk_codex.voice(db, locale_prefs.language())}
-            return {'ready': True, 'limit': talk_live.LIMIT_SECONDS, 'warn': talk_live.WARN_SECONDS, **live, **({} if gpt_live.ready(self.config) else {'in_chat': True})}
+            return {'ready': True, 'limit': talk_live.LIMIT_SECONDS, 'warn': talk_live.WARN_SECONDS, **live, **({} if gpt_live.ready(self.config) or (self.talk.status(self.talk_env(), check) or {}).get('ready') else {'in_chat': True})}
         if gpt_live.settings(self.config):   # GPT-Live's own voices, for Settings
             language = locale_prefs.language()
             with self.store.connect() as db:
@@ -238,8 +238,6 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
             surface = str(args.get('surface') or '')
             if self.talk_codex_first() and main and feature_flags.on(self.config, 'main_chat'):   # Chat's own voice: never another way by itself, a to-do's own Talk stays as it was
                 return self.talk_start_codex(env, language, spoken, now, zone, args, surface)
-            if codex_voice.on(self.config) and not gpt_live.ready(self.config):
-                raise OwnerError(codex_voice.BROKEN)
             if args.get('old') is not True and (surface != 'wear' or self.talk_watch_live()) and gpt_live.ready(self.config) and self.talk_agreed(args):
                 return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'), args.get('agreed') is True, surface, args.get('after'))
             started = self.talk.start(None if main else sid, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'))

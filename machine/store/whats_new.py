@@ -48,7 +48,7 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
-    {'id': 'voice-codex', 'date': '2026-12-31', 'weight': 3, 'flag': 'voice_codex', 'title': 'Talk on your ChatGPT plan',
+    {'id': 'voice-codex', 'date': '2027-01-01', 'weight': 3, 'flag': 'voice_codex', 'title': 'Talk on your ChatGPT plan',
      'text': 'Tap the wave in Chat and we talk. It uses the ChatGPT plan you already have, so there’s nothing to pay per minute.',
      'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'talk'},
     {'id': 'main-chat', 'date': '2026-12-31', 'weight': 3, 'flag': 'main_chat', 'title': 'Chat for everything',

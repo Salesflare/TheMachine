@@ -650,7 +650,7 @@ class Api(unittest.TestCase):
         self.app.store, self.app.token, self.app.stop = self.store, TOKEN, threading.Event()
         self.app.graph_dirty = threading.Event()
         self.app.owner_token = 'owner-key'
-        self.app.config = {'accounts': [], 'tailscale_owner': 'owner@example.com', 'database': str(Path(temp.name) / 'events.sqlite'),
+        self.app.config = {'accounts': [], 'voice_codex': False, 'tailscale_owner': 'owner@example.com', 'database': str(Path(temp.name) / 'events.sqlite'),
                            'dashboard_host': 'machine.example:8443', 'port': 0, 'http_timeout': 1}
         self.gateway = Gateway()
         self.app._talk = t.Talk({}, runner=self.gateway, holder=self.gateway.hold)
@@ -1102,6 +1102,14 @@ class Api(unittest.TestCase):
         self.act('talk_focus', {'id': talk_id, 'suggestion_id': 'b' * 16})
         self.assertEqual(self.act('talk_tool', {'id': talk_id, 'name': 'todo_details', 'args': {}})['output']['title'], 'Book the offsite venue')
         self.assertIn('error', self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'}))   # nothing to send there
+
+    def test_a_to_dos_own_talk_stays_when_chat_talks_through_codex(self):
+        del self.app.config['voice_codex']   # on by default on a self-hosted Machine
+        with patch.object(self.app.talk, 'status', lambda env, check=False: {'ready': True}):
+            self.assertNotIn('in_chat', self.app.talk_view())
+        with patch.object(self.app.talk, 'status', lambda env, check=False: {'ready': False}):
+            self.assertTrue(self.app.talk_view()['in_chat'])
+        self.assertTrue(self.act('talk_start', {'suggestion_id': SID})['id'])
 
     def test_finding_todos_by_state_says_each_ones_state(self):
         with self.store.connect() as db:
