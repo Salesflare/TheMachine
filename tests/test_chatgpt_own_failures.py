@@ -135,6 +135,16 @@ class Failures(unittest.TestCase):
             self.paste(self.address(url))
         self.old_way_goes_on(None, 'address', 'too_late')
 
+    def test_the_page_says_how_long_a_link_is_good_and_again_makes_a_new_one(self):
+        sheet = (Path(__file__).resolve().parent.parent / 'dashboard' / 'shell-ai-own.js').read_text(encoding='utf-8')
+        self.assertIn(f"t('The link works for {own.WAIT // 60} minutes.')", sheet)
+        old, new = self.press(), self.press()
+        self.assertNotEqual(old, new)
+        with self.assertRaisesRegex(OwnerError, 'isn’t the address of this sign-in'):
+            self.paste(self.address(old))
+        self.paste(self.address(new))
+        self.assertTrue(self.app.chatgpt_own_view()['signed_in'])
+
     def test_an_address_without_its_code(self):
         self.paste(self.address(self.press(), code=None))
         self.old_way_goes_on('incomplete', 'page', 'incomplete')

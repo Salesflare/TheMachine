@@ -37,7 +37,7 @@ With **Sign in with Google** you come back by yourself, and the list of sites op
 
 With your own Google app, do this in The Machine's app, on your phone or computer: it goes on by itself once you've allowed access. So does a browser on the Machine's own computer.
 
-In another browser, press **Open in The Machine’s app**: the setup goes on there, and the page you left follows by itself. No app on this device? Press **Get the app**, or **Paste an address instead**: allow access, then copy the address of the page that doesn't open and paste it in the dashboard.
+In another browser, press **Open in The Machine’s app**: the setup goes on there, and the page you left follows by itself. Without the app you do it right there: allow access, then copy the address of the page that doesn't open and paste it in the dashboard. If the app doesn't open, the page shows these steps by itself.
 
 Closed Google's page, or came back late? The setup is still open: press **Open Google again**.
 

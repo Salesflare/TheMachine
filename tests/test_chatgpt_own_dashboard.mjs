@@ -64,7 +64,7 @@ try{
   await context.close();
  }
  // Another browser, where The Machine's app is to be had: the app first, at this same step; the address behind a link
- stores={phone_app_store:{ios:'https://apps.example/ios',android:'https://apps.example/android'},desktop_app:{on:'linux',get:'https://apps.example/desktop'}};
+ stores={phone_app_store:{ios:'https://apps.example/ios',android:'https://apps.example/android',phones:1},desktop_app:{on:'linux',get:'https://apps.example/desktop'}};
  for(const [width,height,tag] of [[1440,900,'desktop'],[320,700,'small']])for(const colorScheme of ['light','dark']){
   own={...OUT};posts.length=0;const small=width<600,context=await browser.newContext({viewport:{width,height},isMobile:small,hasTouch:small,locale:'en-US',colorScheme});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='machine.example'?route.continue():route.abort());

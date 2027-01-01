@@ -31,7 +31,7 @@ const AS_GOING=['starting','code','link','checking','connecting'];
 const asAway=()=>{const f=make('form',{method:'post',action:'/_machine/account-hop'},make('input',{type:'hidden',name:'to',value:'ai'}));f.hidden=true;document.body.append(f);f.submit()};
 // Which sheet was open, for a page that loads again (an app the phone had put away): 20 minutes, never what it showed
 const asKept=v=>{try{if(v===undefined){const k=JSON.parse(localStorage.getItem(AS_KEY)||'null');return k&&Date.now()-k.at<12e5&&AS_NAME[k.p]?k:null}v?localStorage.setItem(AS_KEY,JSON.stringify(v)):localStorage.removeItem(AS_KEY)}catch{return null}};
-const asKeep=()=>asKept({p:aiSi.p,at:aiSi.since,opened:aiSi.opened,setup:aiSi.setup,choice:aiSi.choice});
+const asKeep=()=>asKept({p:aiSi.p,at:aiSi.since,opened:aiSi.opened,setup:aiSi.setup,choice:aiSi.choice,paste:aiSi.paste});
 // A request the network dropped may never end: after 15 seconds it counts as no answer, and the usual way back goes on
 const asSoon=(p,left=15e3)=>{let n;return Promise.race([p,new Promise((_,no)=>{n=setTimeout(()=>no(new TypeError('no answer')),left)})]).finally(()=>clearTimeout(n))};
 // #signin-ai=<which> (emails, Telegram, a tapped notification), or the sheet this page had before it loaded again. A tapped
@@ -55,7 +55,7 @@ function asDialog(){let d=$('#ai-sheet');if(!d){d=make('dialog',{id:'ai-sheet','
   for(const on of ['input','change'])d.addEventListener(on,e=>{const f=e.target.closest('[data-as-address]'),x=f?.value.trim();if(x&&(on==='change'||x.includes('state=')))asAnswer(f)})}return d}
 // choice: from the window that chooses the AI (shell-ai-pick.js), which goes on once they are signed in
 async function aiSheet(p,{have,from,steps,setup,choice}={}){if(p==='chatgpt'&&(state.chatgpt_own?.dead||state.chatgpt_own?.start))p='own';if(!state.manage_url&&/^(chatgpt|claude)$/.test(p))return showSettings('model');
- const kept=asKept(),back=kept?.p===p,s=aiSi={p,from,back,steps,setup,choice:choice||back&&kept.choice,v:{state:have?'done':'starting'},off:!navigator.onLine,opened:back&&kept.opened,since:back?kept.at:Date.now()};
+ const kept=asKept(),back=kept?.p===p,s=aiSi={p,from,back,steps,setup,choice:choice||back&&kept.choice,v:{state:have?'done':'starting'},off:!navigator.onLine,opened:back&&kept.opened,paste:back&&kept.paste,since:back?kept.at:Date.now()};
  const d=asDialog();
  if(p==='own')await lazyPart('settings').then(()=>lazyPart('chatgptask')).then(()=>lazyPart('chatgptown')).then(()=>lazyPart('aiown')).then(()=>setup&&lazyPart('aisetup'));
  if(aiSi!==s)return;if(!have)asKeep();
@@ -167,9 +167,9 @@ async function asClick(e){const s=aiSi,b=e.target.closest('[data-as]');if(!s||!b
  if(act==='test')return asTest(s,true);
  if(act==='use')return s.use();
  if(act==='clip')return asClip();
- if(act==='app'){s.sent=state.chatgpt_own?.problem||true;s.steps=null;handOpen(s.setup?'chatgpt_setup':'chatgpt');return asOwnPoll(s)}
- if(act==='paste'){s.paste=true;s.steps=!state.chatgpt_own?.waiting;asDraw();$('#ai-sheet input')?.focus();return}
+ if(act==='app')return asApp(s);
+ if(act==='paste'){s.paste=true;s.sent=false;s.steps=!state.chatgpt_own?.waiting;asKeep();asDraw();$('#ai-sheet input')?.focus();return}
  if(b.disabled)return;b.disabled=true;
- try{if(act==='cancel'){cgTried=true;await cgPost({do:'cancel'});s.setup?asuLeave(s):$('#ai-sheet').close()}else if(act==='plan')await cgPost({do:'use'});else{cgTried=true;s.steps=s.bad=null;s.sent=false;s.paste=cgPastes();await cgStart(act==='another')}}catch(err){errCaught(err);toast(err.message,true)}finally{b.disabled=false;asDraw();chatgptOwnDraw();chatgptAsk();if(aiSi)asOwnPoll(aiSi)}}
+ try{if(act==='cancel'){cgTried=true;await cgPost({do:'cancel'});s.setup?asuLeave(s):$('#ai-sheet').close()}else if(act==='plan')await cgPost({do:'use'});else{cgTried=true;s.steps=s.bad=s.why=null;s.sent=false;s.paste=cgPastes();asKeep();await cgStart(act==='another')}}catch(err){errCaught(err);toast(err.message,true)}finally{b.disabled=false;asDraw();chatgptOwnDraw();chatgptAsk();if(aiSi)asOwnPoll(aiSi)}}
 async function asSubmit(e){const f=e.target.closest('[data-as-code]'),s=aiSi;if(!f)asKept(null);if(!f||!s)return;e.preventDefault();const code=f.elements.code.value.trim();if(!code)return f.elements.code.focus();
  f.elements.code.value='';const link=s.v;s.v={...s.v,state:'checking'};asDraw();if(!await asAsk(s,{do:'code',code,mark:link.mark})&&aiSi===s){s.v=link;asDraw();toast(s.off?t('Offline. Paste the code again once you’re back.'):t('Can’t reach your account right now. Try again.'),true)}asPoll(s)}
