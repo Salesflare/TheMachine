@@ -79,7 +79,7 @@ With `chat_reactions` on (off by default; `machine/app/chat_reactions.py`), the 
   was the whole answer, and else nothing is said about it.
 - **Telegram.** The Machine asks Telegram for `message_reaction` only with the switch on. A line keeps the numbers of its messages there (`there`). A bot may use only some emojis, so 😂 goes as 🤣.
 - **Slack.** The Machine's go with its last reply (`react`), when the cloud's job says it takes them (`reacts`). The owner's come as a job of kind `reaction`, if the workspace allowed `reactions:read`.
-- A click or a tap on a line opens one box: the emojis, where it can be reacted to, and below them its time and Delete. Without `chat_reactions` it has only those two. Delete this chat is at the top of the thread.
+- A click or a tap on a line opens one box: the emojis, where it can be reacted to, and below them its time, Copy and Delete. Without `chat_reactions` it has only that row. Copy takes the words without their markup; a sticker or a line with only files has no Copy. Delete this chat is at the top of the thread.
 - A reaction added in the app doesn't show in Telegram or Slack: a bot can't react in someone's name.
 
 `evals/main-chat/reactions.py` checks when it reacts, on twenty made-up messages.

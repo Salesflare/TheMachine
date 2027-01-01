@@ -50,7 +50,7 @@ function mcAloud(known){const out={};for(const x of talkLog){if(!x.ident||!x.tex
 // A person, meeting or message the voice opened
 const mcRecord=r=>lazyIn('talk')?talkRecordHtml(r):(lazyPart('talk').then(()=>mcPaint(),()=>{}),'');
 function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loading…')}</p>`;
- // A line's box, with the reactions, its time and Delete, is the message viewer's picker (events-react-picker.js)
+ // A line's box, with the reactions, its time, Copy and Delete, is the message viewer's picker (events-react-picker.js)
  if(!self.mcReact)lazyPart('rx').then(()=>mcPaint(),()=>{});const rx=l=>l.id&&self.mcReact?mcReact(l):'';
  const known=new Set(d.lines.map(l=>l.ident)),aloud=mcAloud(known),rows=[...mc.older,...d.lines.map(l=>aloud[l.ident]?{...l,text:aloud[l.ident].text}:l),...[...mc.mine,...Object.values(aloud)].filter(m=>!known.has(m.ident)).sort((a,b)=>a.at<b.at?-1:1)],out=[],at={};
  if(!rows.length&&!talk?.main)return html`<div class="mc-hello"><img class="sticker" src="brand/wave.webp" data-look="brand/wave-look.webp" data-hand="brand/wave-hand.webp" alt=""><h3>${state.first_name?t('Hi {}, what are we tackling?',state.first_name):t('Hi, what are we tackling?')}</h3><p>${t('Ask me anything, or tell me what to do. Type it or say it.')}</p></div>`;
