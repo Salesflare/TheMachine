@@ -459,6 +459,13 @@ EXPERIMENT_ACTIONS = {
     'experiment_change',
 }
 OWNER_ACTIONS |= EXPERIMENT_ACTIONS
+# Work offered to take over (machine/app/takeover.py): its examples, a change in the owner's words and the yes, from their dashboard only.
+TAKEOVER_ACTIONS = {
+    'takeover_change',
+    'takeover_examples',
+    'takeover_start',
+}
+OWNER_ACTIONS |= TAKEOVER_ACTIONS
 # Learnings for The Machine team (machine/learning/team_learnings.py): sharing, Not now, Never ask and the Settings switch are the owner's
 # own, from their dashboard only. Nothing is sent without their Send on exactly what they saw, or their choice to send
 # automatically from now on; withdrawing a sent one is theirs too.
@@ -680,6 +687,7 @@ DASHBOARD_ACTIONS = frozenset({
     *SIRI_ACTIONS,
     *SKILL_ACTIONS,
     *SUPPORT_ACTIONS,
+    *TAKEOVER_ACTIONS,
     *TALK_ACTIONS,
     *VOICE_ACTIONS,
     *WEAR_ACTIONS,

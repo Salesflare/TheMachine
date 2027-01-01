@@ -254,6 +254,7 @@
  "Only a running to-do looks these up",
  "Only an approved doc write uses the doc transport",
  "Only http:// and https:// addresses, without a name or password in them.",
+ "Only the owner answers this, on the dashboard",
  "Only the owner forgets what was learned, in their own main chat",
  "Only the owner watches a page, in their own main chat",
  "Open one with node_id for its links, recent signals and what is alive around it.",

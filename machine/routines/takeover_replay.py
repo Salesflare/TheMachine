@@ -380,8 +380,8 @@ that someone who has never seen these could prepare it for them.
   as far as the examples show it. Leave a list empty when the examples say nothing.
 - Each line is one plain sentence in {language}, with the numbers in [brackets] of the messages it rests on. At most 5 lines a list.
 - "offer": for the question whether you may prepare this for them from now on. "title": that question, as in "Prepare your follow-ups on quotes?", at most 80
-  characters. "usually": how they usually do it, said to them as "you", in one or two short sentences without numbers or names, at most 180 characters. "when": what
-  comes in that starts it, as the end of "Whenever ...", such as "a customer asks for our tax number": what it asks, never by which channel. "" when nothing
+  characters. "usually": how they usually do it, said to them as "you", in a few words without numbers or names, like "After about a week, short and friendly.", at most 45 characters. "when": what
+  comes in that starts it, as the end of "Whenever ...", such as "a customer asks for our tax number": what it asks, never by which channel, and wide enough for every one of these moments. "" when nothing
   that comes in starts it. "if": a condition on that, or "". All in {language}.
 - "already": the number of the routine below that does this same work already, or 0.
 - "clear": false when these examples are not one way of working, or what they write rests on something you can't see here (a file, a phone call, numbers
@@ -408,6 +408,9 @@ def learn_question(label, learn, language, have=()):
     return LEARN_ASK.format(label=label, language=language, routines='\n'.join(f'{n}. {w}' for n, w in enumerate(have, 1)) or '(none)', examples='\n\n'.join(out))
 
 
+NUMBERS = re.compile(r' ?\[[\d, ]{1,80}\]')  # "[10, 14]": which messages it learned from, in its words instead of in 'from'
+
+
 def learned(reply, learn):
     """{'when', 'what', 'words', 'not': [{'says', 'from'}]}, each line with messages that were really in the question; None when it isn't clear. 'offer': {'title', 'usually',
     'when', 'if'}, for the to-do and what a yes makes of it. {'already': n} when a routine of theirs does it."""
@@ -418,11 +421,11 @@ def learned(reply, learn):
         return None
     says = found.get('offer') if isinstance(found.get('offer'), dict) else {}
     offer = {k: ' '.join(str(says.get(k) or '').replace(' — ', ', ').replace('—', ', ').split()) for k in ('title', 'usually', 'when', 'if')}
-    if not offer['title'] or len(offer['title']) > 90 or not offer['usually'] or len(offer['usually']) > 240:
+    if not offer['title'] or len(offer['title']) > 90 or not offer['usually'] or len(offer['usually']) > 70:
         raise model_reply.Unreadable('offer')
     there, out = {i for m in learn for i in m['events']}, {}
     for part in PARTS:
-        out[part] = [{'says': ' '.join(line['says'].split())[:300], 'from': ids} for line in found.get(part) or [] if isinstance(line, dict) and isinstance(line.get('says'), str)
+        out[part] = [{'says': NUMBERS.sub('', ' '.join(line['says'].split()))[:300], 'from': ids} for line in found.get(part) or [] if isinstance(line, dict) and isinstance(line.get('says'), str)
                      and (ids := sorted({i for i in line.get('from') or [] if type(i) is int and i in there}))][:5]
     return {**out, 'offer': {**offer, 'when': offer['when'][:200], 'if': offer['if'][:200]}} if out['when'] and out['what'] else None
 

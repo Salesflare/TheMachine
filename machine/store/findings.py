@@ -390,7 +390,8 @@ def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
             return None
         ids = [r[0] for r in db.execute('SELECT x.event_id FROM finding_events x JOIN events e ON e.id=x.event_id WHERE x.finding_id=? ORDER BY e.occurred_at DESC,e.id DESC', (finding_id,))]
         text = json.loads(row['text'])
-        is_open = [k for k in known(db, None, ids) if k['what'] == 'todo' and k['status'] in todo_states.OPEN]
+        own = text.get('signal')  # work to take over: a message of the to-do's own, as no talk it came from is the matter
+        is_open = [] if own else [k for k in known(db, None, ids) if k['what'] == 'todo' and k['status'] in todo_states.OPEN]
         there = next((k for k in is_open if k['area'] in (None, row['area'])), None)
         if is_open and not there and row['maker'] != 'consequences':  # the owner has it on a to-do of the other area. A change has a date: it gets its own
             looked(db, finding_id, False, reason='has_todo')
@@ -410,7 +411,7 @@ def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
                     db.execute("UPDATE findings SET state='dropped',reason='has_todo',text=NULL,looked_at=? WHERE id=?", (_now(), finding_id))
             else:
                 body = '\n'.join(x for x in (text.get('why'), text.get('step')) if x)
-                made = store.suggest(key, text['title'], body, ids, due=row['due'], ahead=ahead, quiet=quiet, **_placed(app, db, row['area'], ids), _db=db)
+                made = store.suggest(key, text['title'], body, [own] if own else ids, due=row['due'], ahead=ahead and not own, quiet=quiet, **_placed(app, db, row['area'], ids), _db=db)
                 sid = made['id']
                 db.execute("UPDATE findings SET state='shown',shown_at=?,suggestion_id=?,reason=NULL WHERE id=?", (_now(), sid, finding_id))
             db.execute('RELEASE shown')

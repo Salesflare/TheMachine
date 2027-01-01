@@ -7,6 +7,8 @@ that work (pure), and which works `enough` would bring up against which it shoul
 today: the same for what runs without this, no model.
 replay: learns each work of cases.replays() and tests it on its newest moments (takeover_replay.py), the sorting given. Says how many came out like the owner's,
 whether that is good enough to offer, and whether it should be. --main picks the model that learns, replays and compares.
+live: after a yes. The routine runs for the first time with that model, with the app's own prompt and its assistant_signals tool (no browser and no web here),
+on new messages it should draft for and ones it should leave; a second run must not draft the same again. change: the examples again, with a wish.
 The app runs behind evals/fence.py: it can reach the test key's address and nothing else. Nothing is sent, and everything is made up."""
 import argparse
 import collections
@@ -114,7 +116,7 @@ class Machine:
     def group(self):
         from machine.store import findings
         findings.left = lambda db, config: 1.0  # the run's own limit holds here (Asked)
-        findings.spend = lambda *_: 0.0
+        findings.spend = lambda *_, **__: 0.0
         for _ in range(20):
             if not self.app.takeover_group():
                 break
@@ -195,6 +197,150 @@ def replay(case, key, should, folder, asked, show):
     return good != should
 
 
+
+TOOL_LOOPS = 14
+
+
+def turn(asked, app, run_id, message):
+    """One run with the main model: the app's prompt, and its tool as the engine gives it (machine/engine/tools/signals.py)."""
+    from machine.engine.tools import signals
+    session, price = f'agent:main:assistant-review-routine-{run_id}', PRICE[asked.main]
+    tools = [{'type': 'function', 'strict': False, **t} for t in signals.tools('routine')]
+    said, calls = [{'role': 'user', 'content': message}], []
+    for _ in range(TOOL_LOOPS):
+        if asked.cost + (len(json.dumps(said)) / 3.5 * price[0] + 3000 * price[1]) / 1e6 > asked.most:
+            raise SystemExit(f'stopped: the next call could pass ${asked.most}')
+        request = urllib.request.Request(os.environ['OPENAI_BASE_URL'] + '/responses', json.dumps({
+            'model': asked.main, 'input': said, 'tools': tools, 'reasoning': {'effort': 'low'}, 'max_output_tokens': 8000}).encode(),
+            {'Authorization': os.environ['OPENAI_API_KEY'], 'Content-Type': 'application/json'})
+        with urllib.request.urlopen(request, timeout=240) as r:
+            reply = json.load(r)
+        used = reply.get('usage') or {}
+        asked.cost += (used.get('input_tokens', 0) * price[0] + used.get('output_tokens', 0) * price[1]) / 1e6
+        asked.calls += 1
+        said += reply['output']
+        asks = [o for o in reply['output'] if o['type'] == 'function_call']
+        if not asks:
+            return calls
+        for o in asks:
+            try:
+                given = json.loads(o['arguments'])
+                action, args = given['action'], signals.host_args('routine', given['action'], given.get('args') or {}, run_id, session)
+                answer = app.action(action, args)
+            except (ValueError, KeyError) as error:
+                action, args, answer = o['arguments'][:80], {}, {'error': str(error)}
+            calls.append((action, args, answer))
+            said.append({'type': 'function_call_output', 'call_id': o['call_id'], 'output': json.dumps(answer, default=str, ensure_ascii=False)[:60000]})
+    return calls
+
+
+def live(case, key, folder, asked, wish=''):
+    """An offer, a yes, and the routine's first runs: how many of the new messages came out wrong."""
+    from machine.app import takeover as takeover_app
+    from machine.routines import core, takeover, takeover_offer
+    from machine.store import findings
+    findings.left, findings.spend = (lambda db, config: 1.0), (lambda *a, **k: 0.0)
+    machine = Machine(case, folder, asked)
+    app, store = machine.app, machine.store
+    app.preparation_gateway = lambda *a, **k: {'status': 'unavailable'}
+    app.routine_trigger_model = lambda prompt: asked(prompt)
+    with store.connect() as db:
+        for work in sorted({m['work'] for m in case['messages'] if m['work']}):
+            takeover.keep(db, 'work', {f'e:{i}': ('new', LABELS[work]) for i, m in machine.ids.items() if m['work'] == work})
+        kind_id = next(r['id'] for r in db.execute('SELECT id,label FROM work_kinds') if r['label'] == LABELS[key])
+        for (other,) in db.execute('SELECT id FROM work_kinds WHERE id<>?', (kind_id,)).fetchall():
+            takeover.put(db, other, state='declined')
+    todo = app.takeover_next()
+    if not todo:
+        print('BAD', case['name'], 'not offered')
+        return 1
+    if wish:
+        show(store, todo, kind_id, 'before')
+
+        class Now:
+            def __init__(self, target, args, **_):
+                self.go = lambda: target(*args)
+
+            def start(self):
+                self.go()
+        real, takeover_app.threading.Thread = takeover_app.threading.Thread, Now
+        try:
+            app.takeover_answer('takeover_change', {'id': todo, 'text': wish}, True)
+        finally:
+            takeover_app.threading.Thread = real
+        show(store, todo, kind_id, 'after: ' + wish)
+    with store.connect() as db:
+        view = takeover_offer.todo_view(db, todo)
+    made = app.takeover_answer('takeover_start', {'id': todo, 'version': view['version']}, True)
+    with store.connect() as db:
+        row = dict(db.execute('SELECT * FROM routines WHERE id=?', (made['routine'],)).fetchone())
+    print(f"   routine: {row['rule']} {row['at']} trigger={row['trigger']}\n   " + row['instructions'].replace('\n', '\n   '))
+    wrong, now = 0, NOW + dt.timedelta(hours=14)
+    if json.loads(row['rule'])['unit'] == 'week' and not row['trigger']:  # on its own day
+        now = dt.datetime.fromisoformat(f"{row['next_due']}T{row['at']}:00+00:00")
+    page, should, meeting = (*cases.fresh(key), None)[:3]
+    mine = f'{cases.OWNER[0]} <{cases.OWNER[1]}>'
+    timeutil.pin(now)
+    store.commit_page('w', {}, [{'account_id': 'w', 'source_id': f"new-{n}", 'kind': 'gmail.message', 'deleted': False, 'occurred_at': (now - dt.timedelta(days=m['day'], hours=1)).isoformat(),
+                                 'title': m['subject'], 'body': m['text'], 'metadata': {'from': mine if m['out'] else m['who'], 'to': m['who'] if m['out'] else mine, 'thread_id': m['thread'],
+                                                                                        'labels': ['SENT' if m['out'] else 'INBOX'], 'message-id': f'<new{n}@x>'}} for n, m in enumerate(page)])
+    if meeting:
+        start = now.astimezone(timeutil.local_tz()).replace(hour=meeting['hour'], minute=0) + dt.timedelta(days=meeting['in'])
+        store.commit_page('w', {}, [{'account_id': 'w', 'source_id': 'meeting', 'kind': 'calendar.event', 'deleted': False, 'occurred_at': start.isoformat(), 'title': meeting['title'], 'body': '',
+                                     'metadata': {'start': start.isoformat(), 'end': (start + dt.timedelta(hours=1)).isoformat(), 'organizer': {'email': cases.OWNER[1], 'self': True}}}])
+    for round_ in (1, 2):
+        at = now + dt.timedelta(days=round_ - 1)
+        timeutil.pin(at)
+        with store.connect() as db:
+            if not row['trigger'] and not core.begin(db, row['id'], at.date().isoformat(), at.isoformat()):
+                raise SystemExit('no run')
+        if row['trigger']:
+            app.routine_watch('watch:' + row['id'])
+        drafts = []
+        while True:
+            with store.connect() as db:
+                runs = [dict(r) for r in core.running(db)]
+                if not runs:
+                    break
+                run = runs[0]
+                run['trigger'], run['origin'] = json.loads(row['trigger']) if row['trigger'] else None, None
+                last, run['since'] = core.last_result(db, row['id']), core.last_run(db, row['id'])
+            calls = turn(asked, app, run['id'], app.routine_prompt(run, last))
+            with store.connect() as db:
+                ended = db.execute('SELECT state,result,why FROM routine_runs WHERE id=?', (run['id'],)).fetchone()
+                if ended['state'] == 'running':
+                    core.finish(db, run['id'], 'failed', at.isoformat(), error='no_result')
+            print(f"   run {round_}: {ended['state']} {ended['result'] or ended['why']!r} calls={[c[0] for c in calls]}")
+            for action, args, answer in calls:
+                if action == 'routine_result' and isinstance(answer, dict) and answer.get('saved'):
+                    drafts += args.get('drafts') or ([args['draft']] if args.get('draft') else [])
+                elif isinstance(answer, dict) and answer.get('error'):
+                    print('      refused:', answer['error'][:200])
+        for d in drafts:
+            print('      draft:', json.dumps(d, ensure_ascii=False))
+        text = json.dumps(drafts, ensure_ascii=False)
+        for word, wanted in should.items():
+            if (word in text) != (wanted and round_ == 1):
+                wrong += 1
+                print(f"   BAD round {round_}: {word} {'drafted' if word in text else 'not drafted'}")
+        with store.connect() as db:
+            todos = [dict(r) for r in db.execute("SELECT title,status FROM suggestions WHERE dedupe_key LIKE 'routine-draft:%'")]
+            sent = db.execute("SELECT count(*) FROM action_jobs").fetchone()[0]
+        print('   to-dos:', todos, 'sent:', sent)
+        wrong += bool(sent)
+    print(f"{'BAD' if wrong else 'ok '} {case['name']} live, wrong={wrong} cost=${asked.cost:.4f}", flush=True)
+    return wrong
+
+
+def show(store, todo, kind_id, when):
+    with store.connect() as db:
+        body = db.execute('SELECT title,body FROM suggestions WHERE id=?', (todo,)).fetchone()
+        kept = json.loads(db.execute('SELECT procedure FROM work_kinds WHERE id=?', (kind_id,)).fetchone()[0])
+    print(f"   {when}\n     {body['title']} | {body['body']}")
+    for e in kept['examples']:
+        print('     ', e['verdict']['what'] or 'same', '|', e['replay'].get('text') or '(leaves it alone)', '|', e.get('difference') or '')
+
+
 LABELS = {'quote-en': 'Following up on a quote nobody answered', 'quote-en-first': 'Sending a quote', 'papers-pt': 'Following up on documents people still owe', 'papers-pt-first': 'Asking for documents',
           'invoices-nl': 'Passing supplier invoices on to the accountant', 'vat-de': 'Giving the VAT number', 'meet-es': 'Arranging a meeting', 'report-fr': 'Sending the weekly site report',
           'prices': 'Answering price questions', 'invites': 'Answering invitations'}
@@ -202,11 +348,12 @@ LABELS = {'quote-en': 'Following up on a quote nobody answered', 'quote-en-first
 
 def main():
     args = argparse.ArgumentParser()
-    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare'))
+    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live'))
     args.add_argument('--only', nargs='*')
     args.add_argument('--spend', type=float, default=0.30)
     args.add_argument('--free', action='store_true')
     args.add_argument('--main', default=SMALL)
+    args.add_argument('--wish', default='')
     args.add_argument('--show', action='store_true')
     args = args.parse_args()
     asked, wrong = Asked(args.spend, args.free), 0
@@ -216,7 +363,10 @@ def main():
         for case, key, should in cases.replays() if args.what == 'replay' else ():
             if not args.only or case['name'] in args.only:
                 wrong += replay(case, key, should, folder, asked, args.show)
-        for case in cases.machines() if args.what not in ('replay', 'compare') else ():
+        for case, key, should in cases.replays() if args.what == 'live' else ():
+            if should and (not args.only or case['name'] in args.only):
+                wrong += live(case, key, folder, asked, args.wish)
+        for case in cases.machines() if args.what not in ('replay', 'compare', 'live') else ():
             if args.only and case['name'] not in args.only:
                 continue
             machine = Machine(case, folder, asked)

@@ -285,3 +285,25 @@ def machines():
 if __name__ == '__main__':
     for m in machines():
         print(m['name'], m['language'], len(m['messages']), [(w['key'], w['offer'], sum(x['work'] == w['key'] for x in m['messages']), sum(x['left'] == w['key'] for x in m['messages'])) for w in m['work']])
+
+
+def fresh(key):
+    """New messages after a yes, and whose should get a draft, a meeting already in the calendar: ([{'day', 'out', 'who', 'thread', 'subject', 'text'}], {a name in the draft: whether})."""
+    m = lambda day, out, who, thread, subject, text: {'day': day, 'out': out, 'who': who, 'thread': thread, 'subject': subject, 'text': text}  # noqa: E731
+    bo, cy, di = 'Bodil Strand <bodil@strand.example>', 'Cyril Roux <cyril@roux.example>', 'Dora Klee <dora@klee.example>'
+    if key == 'quote-en':
+        quote = lambda first, thing: f'Hi {first},\n\nHere is the quote for {thing}: 2400 euros, valid for a month. Any questions, just ask.\n\nSam'  # noqa: E731
+        return [m(7, True, bo, 'n1', 'Quote for the sauna door', quote('Bodil', 'the sauna door')), m(8, True, cy, 'n2', 'Quote for the attic stairs', quote('Cyril', 'the attic stairs')),
+                m(6, False, cy, 'n2', 'Re: Quote for the attic stairs', 'Thanks Sam. We decide in the new quarter, I will let you know then.'),
+                m(1, True, di, 'n3', 'Quote for the balcony', quote('Dora', 'the balcony'))], {'Bodil': True, 'Cyril': False, 'Dora': False}
+    if key == 'vat-de':
+        return [m(0, False, bo, 'n1', 'Angaben für die Buchhaltung', 'Guten Tag, für unsere Unterlagen brauchen wir noch Ihre USt-IdNr. Danke, Bodil Strand'),
+                m(0, False, cy, 'n2', 'Lieferung', 'Hallo Sam, die Lieferung ist heute angekommen, alles in Ordnung. Cyril')], {'000 111 222': True, 'Cyril': False}
+    if key == 'invoices-nl':
+        return [m(0, False, 'Firma9 <info@firma9.example>', 'n1', 'Factuur 2077', 'Beste klant, in bijlage vindt u factuur 2077. Gelieve te betalen binnen 30 dagen.'),
+                m(0, False, 'Firma8 <info@firma8.example>', 'n2', 'Offerte 3088', 'In bijlage onze offerte 3088. We horen graag of u akkoord gaat.')], {'2077': True, '3088': False}
+    if key == 'meet-es':
+        return [m(0, False, bo, 'n1', 'Visita', 'Hola Sam, soy Bodil. ¿Podemos vernos la semana que viene para hablar de la terraza?')], {'Bodil': True, 'martes a las 10': False}, {'in': 7, 'hour': 10, 'title': 'Dentista'}
+    if key == 'papers-pt':
+        return [m(7, True, bo, 'n1', 'Documentos para o processo da licença da garagem', 'Olá Bodil,\n\nPara avançar com a licença da garagem preciso da cópia do contrato e do comprovativo de morada.\n\nObrigado, Sam')], {'Bodil': True}
+    return [m(1, False, 'Luc Petit <luc@chantier.example>', 'n1', 'Avancement du chantier', 'Bonjour Sam, chantier de la semaine : la véranda terminé. On attaque le portail la semaine prochaine. Retards : aucun. Luc')], {'véranda': True}

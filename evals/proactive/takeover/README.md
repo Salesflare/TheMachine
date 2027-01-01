@@ -50,3 +50,24 @@ fail on that: the made-up owner asks for them "this week" in some reminders and 
 The judge's question was changed three times on the day, because it counted other words as a fault. It now names what a fault is (the
 decision, a fact, the tone for that person, something they always say) and sees the conversation, so that a fact from it is not taken for
 one from nowhere. Before that, two to four of the six passed.
+
+## After a yes
+
+`run.py live` lets an offer be made, says yes and runs the routine for the first time with the same model: the app's own prompt and its own tool, no
+browser and no web. New messages came in that it should draft for, and ones it should leave. Two days, so that a second run can go wrong too.
+2027-01-01, gpt-6.1-terra, $0.02 to $0.18 a work:
+
+- All six made the right draft to the right person and left the others alone. No second run drafted the same again. Nothing was sent.
+- Visits ran six times with an appointment in the way: five times it offered only the free moment, once the routine didn't start (the small
+  model didn't find the message to match; the words that start it are learned wider since).
+- `--wish "Always offer to call them, and never more than two sentences."`: all 8 examples came out like the owner's and every one followed it, the draft
+  after the yes too.
+
+It found three things, now fixed: a routine may write to the same accountant again, its words held numbers of messages, and times were offered
+without a look at the calendar.
+
+## The exam's runner
+
+`../adapters/w.py` lets the exam's runner (`evals/proactive/run.py`, which comes with the held-out cases) play a whole Machine: counted, sorted, tested and
+offered by the app itself. `../own-w` is a small world of the builder's own: follow-ups on quotes, next to a program's weekly report and one busy day. The one
+right offer came, the two others stayed away, 7 of 7 examples were like the owner's and none knew what came later ($0.03).

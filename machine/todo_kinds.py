@@ -92,6 +92,9 @@ KINDS = (
     # one button that starts exactly that. No agent works on it: what it says comes from a model.
     TodoKind('experiment', 'machine.experiments.ledger', test='is_experiment', view='todo_view', metas=False, table='experiments', close_only=True,
              hands_off=True, keyed=True, refused=lambda: i18n.t('Start it or set it aside on the to-do.')),
+    # Work to take over (machine/routines/takeover_offer.py): the examples, and the one yes that makes a routine of it.
+    TodoKind('takeover', 'machine.routines.takeover_offer', test='is_offer', view='todo_view', metas=False, table='work_kinds', quiet=True, close_only=True,
+             hands_off=True, keyed=True, refused=lambda: i18n.t('Answer it on the to-do.')),
     # A Notion heads-up (machine/todos/notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
     TodoKind('notion_heads_up', 'machine.todos.notion_heads_up', test='is_heads_up', table='events', quiet=True),
 )
@@ -170,14 +173,15 @@ def reads(db, ids):
     """card_reads' read-ahead: {key: {suggestion_id: {item: row}}} for the kinds that read their items for a list of
     to-dos (ids: their JSON list), and 'of_kind': {key: the to-dos of the list that are one} for the others, so only
     those ask their module. A kind whose table isn't there yet is left out: each to-do looks as before."""
-    pre, of_kind = {}, {}
+    pre, of_kind, keys = {}, {}, None
     for k in KINDS:
         if not k.reads:
             try:
                 if k.keyed:
                     start = k.code().TODO_KEY
-                    of_kind[k.key] = {r[0] for r in db.execute('SELECT id,dedupe_key FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (ids,))
-                                       if str(r[1] or '').startswith(start)}
+                    if keys is None:  # once for every keyed kind
+                        keys = [(r[0], str(r[1] or '')) for r in db.execute('SELECT id,dedupe_key FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (ids,))]
+                    of_kind[k.key] = {i for i, key in keys if key.startswith(start)}
                 elif k.table != 'events':
                     of_kind[k.key] = {r[0] for r in db.execute(f'SELECT DISTINCT suggestion_id FROM {k.table} WHERE suggestion_id IN (SELECT value FROM json_each(?))', (ids,))}
             except sqlite3.OperationalError:

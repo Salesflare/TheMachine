@@ -1,7 +1,7 @@
 """The one check between a finding and a to-do, the same for the look back, what follows from a change and work to take over. In this order, and
 the first no ends it; what is code costs nothing and goes first:
 
-1. a reason: one of REASONS. How long it was quiet is never one.
+1. a reason: one of REASONS. How long it was quiet is never one. For work to take over a passed test stands in for it (takeover_offer.holds), and 3 to 5 don't apply.
 2. real: each quote is in its message word for word, the messages are all there and of one area, no day that is over.
 3. not over: what the same people and the owner said since, in that conversation and any other, is read with it (App.finding_since). Right after the matter and lately are asked apart: with someone close, the last few messages would hide the answer.
 4. a judge, the owner's own model: open or solved, what it is worth (1 to 3), sure or not, and the words of the to-do. Unsure, or worth 1, is a no.
@@ -19,7 +19,7 @@ import logging
 import i18n
 import timeutil
 from machine.prompts.result_check import data as prompt_data
-from machine.routines import opportunities
+from machine.routines import opportunities, takeover_offer
 from machine.store import findings
 from machine.text import quoted_in
 
@@ -54,18 +54,23 @@ def gather(db, since_of, finding_id, people=()):
     if not row or not row['text']:
         return None, 'gone'
     text = json.loads(row['text'])
-    if text.get('reason') not in REASONS:
+    tested = row['maker'] == 'takeover'  # work that comes back has no such reason: a passed test on their own history stands in for it
+    if tested and not takeover_offer.holds(db, text.get('kind'), text.get('test')):
+        return None, 'not_tested'
+    if not tested and text.get('reason') not in REASONS:
         return None, 'no_reason'
     ids = [r[0] for r in db.execute('SELECT x.event_id FROM finding_events x JOIN events e ON e.id=x.event_id WHERE x.finding_id=? ORDER BY e.occurred_at,e.id', (finding_id,))]
     events = {e['id']: e for e in _events(db, ids)}
     quotes = [q for q in text.get('quotes') or () if isinstance(q, dict)]
-    if not quotes or any(q.get('event_id') not in events or not quoted_in(q.get('quote'), _words(events[q['event_id']])) for q in quotes):
+    if not tested and not quotes or any(q.get('event_id') not in events or not quoted_in(q.get('quote'), _words(events[q['event_id']])) for q in quotes):
         return None, 'not_quoted'
     if any(e['side'] not in (None, row['area']) for e in events.values()):
         return None, 'two_areas'
     now = timeutil.clock()
     if row['due'] and row['due'] < now.date().isoformat():
         return None, 'date_over'
+    if tested:
+        return {'tested': True, 'value': row['value']}, None
     newest = max(e['occurred_at'] for e in events.values())
     soon = (dt.datetime.fromisoformat(newest) + dt.timedelta(days=AFTER_DAYS)).isoformat()
     ask = lambda **more: since_of(db, ids, people=people, **more)  # noqa: E731
@@ -173,6 +178,8 @@ def passes(app, finding, second=True, people=(), words=None):
         found, why = gather(db, app.finding_since, finding, people)
     if not found:
         return _kept(store, finding, _no(why)) if why != 'gone' else _no(why)
+    if found.get('tested'):
+        return _kept(store, finding, {'ok': True, 'value': found['value'], 'sure': True, 'step': None, 'line': None, 'reason': None})
     if words:
         words, why = _wording(words, found)
         if why:

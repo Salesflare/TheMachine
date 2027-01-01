@@ -27,7 +27,7 @@ class Model:
         self.asked.append(prompt)
         if 'Learn how one person' in prompt:
             first = int(re.search(r'\[(\d+)\]', prompt.split('--- Moment')[1]).group(1))
-            return parse(json.dumps({**LEARNED, 'when': [{'says': 'About a week after.', 'from': [first]}, {'says': 'Made up.', 'from': [99999]}], 'what': [{'says': 'Ask if the quote is clear.', 'from': [first]}]}))
+            return parse(json.dumps({**LEARNED, 'when': [{'says': 'About a week after [10, 14].', 'from': [first]}, {'says': 'Made up.', 'from': [99999]}], 'what': [{'says': 'Ask if the quote is clear.', 'from': [first]}]}))
         if 'You prepare one kind of work' in prompt:
             if 'we decide later' in prompt.split('and this is all there is:')[1] and self.wrong != 'writes':
                 return parse('{"do": false, "why": "They named a moment."}')

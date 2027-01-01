@@ -877,8 +877,8 @@ taken from before it starts and settled after: $2 of Included AI, $1.50 on a key
 
 ### Work to take over
 
-`machine/routines/takeover.py` sorts what you do again and again into kinds of work, off for now (`takeover`). Nothing is
-shown or offered yet; `assistant drains` lists the kinds. Its eval:
+`machine/routines/takeover.py` sorts what you do again and again into kinds of work, off for now (`takeover`), and
+offers to prepare the ones it can do as you do. `assistant drains` lists the kinds. Its eval:
 [evals/proactive/takeover](../evals/proactive/takeover/README.md).
 
 - `time_drains` counts per exact person or subject, so the same follow-up to 23 people is 23 things. Here a small model
@@ -900,6 +900,14 @@ shown or offered yet; `assistant drains` lists the kinds. Its eval:
   least three in four the same and no serious mistake, or it is not good enough. Work that comes back by the month is tested on
   its latest three, and all three have to be right. Work you never left alone is tested on what it writes only. Both say so.
 - What was learned is kept sealed on its kind, with the messages it rests on. When one of those goes, so does what was learned.
+- What passed becomes a to-do (`machine/routines/takeover_offer.py`): how often you did it, how you usually do, and how the test
+  came out, in at most five lines on a phone. What couldn't be tested is said with the examples. At most two tests and one offer a week. A passed test, at most 14 days old and for these very instructions, stands
+  in for a reason at the one check before something is shown (`machine/routines/finding_gate.py`); the rest of that check stays.
+- Review examples shows what came in, what you wrote and what it would have written, side by side. Say what it should do
+  differently and the same examples are made again. What you start is the version you saw.
+- Start preparing these for me makes one routine: when something comes in, each work day, or in the rhythm of a report. Follow-ups
+  on deals of one board turn on that board's own follow-ups instead. It writes drafts and never sends. Undo ends it. A run knows what its earlier ones drafted and you still have to look at or didn't want, and leaves those.
+- Not interested is for good. A kind whose test went badly rests for 90 days. What a routine of yours does already is not offered.
 - It waits for the same pauses as other background work and stops when the month's purse is empty.
 
 ### Goals

@@ -450,6 +450,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-seq-
  catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
 // a goal's question or test: answered on it, never "done" (todos-goal.js)
 function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal||s.experiment)choices=choices.filter(([c])=>c!=='complete');
+ if(s.takeover&&self.tkActs)[choices,smartButtons]=tkActs(s,choices,smartButtons);
  const skill=skillLead(s),copy=copyLead(s,smart)||skill,asked=moveAsk(s)||useAsk(s)||connectAsk(s);
  const made=smart.some(a=>docMade(s,a)),madeLink=smart.some(a=>docMadeLink(s,a));
  if(moveAsk(s))smartButtons=[k=>html`<button class="${k('primary','button')}" data-card-move="${s.id}" data-area="${s.preparation_move_to}">${moveText(s.preparation_move_to)}</button>`,...smartButtons];
@@ -502,7 +503,7 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal||s.exp
  // done on a ready one without a draft (with one, at the row's end: tail)
  const draft=smart.some(a=>DRAFT_KINDS.includes(a.kind)),ready=s.status==='prepared'&&!answered&&!ask&&!mine&&!withTeammate(s);
  const review=s.status==='prepared'||(s.status==='pending'&&!mine)||!!agentAsk(s);
- const shown=x=>/^send-/.test(x[0])||x[0]==='snooze'&&!made||x[0]==='change'&&review||x[0]==='complete'&&(ready&&(!draft||made)||ask&&!askBlocked(s)||s.reorder||!!ownFix(s)||shStopped(s));
+ const shown=x=>/^(send|tk)-/.test(x[0])||x[0]==='snooze'&&!made&&!s.takeover||x[0]==='change'&&review||x[0]==='complete'&&(ready&&(!draft||made)||ask&&!askBlocked(s)||s.reorder||!!ownFix(s)||shStopped(s));
  const plain=others.filter(x=>!handing(x)&&x[0]!=='reject'&&x[0]!=='takeback');
  // Mark done not in sight (also one behind another lead): twice, at the row's end and atop the …, one of them shown (the CSS and actionsSize)
  const isDone=f=>/choice="complete"/.test(f?.(ID)),tail=!isDone(leads[0])&&all.find(x=>x[0]==='complete'&&(isPrimary(x[0])||!shown(x))),both=tail&&!ask&&!withTeammate(s);
@@ -714,7 +715,7 @@ const reply=s.conversation_reply,checking=reply?.todo_state==='checking',smart=c
 const answered=s.status==='prepared'&&(outState(s)==='answered'||pageDraft(s,smart));
 const buy=smart[0]?.kind==='shop'&&!closed(s);
 // A kind's own box, drawn by its lazy part as <box>Box (cleanupBox and fbBirthdaysBox under 'routinetodos'; goalBox: a goal proposal)
-const box=buy?'buy':s.cleanup?.kind==='inbox'?'inboxclean':s.cleanup||s.facebook_birthdays?'routinetodos':s.digest?'digest':s.subs?'subs':s.secondhand?'secondhand':s.reorder?'reorder':s.goal||s.experiment?'goal':'';
+const box=buy?'buy':s.cleanup?.kind==='inbox'?'inboxclean':s.cleanup||s.facebook_birthdays?'routinetodos':s.digest?'digest':s.subs?'subs':s.secondhand?'secondhand':s.reorder?'reorder':s.goal||s.experiment||s.takeover?'goal':'';
 const handled=!closed(s)&&s.handled_hint?(()=>{try{return JSON.parse(s.handled_hint)}catch{return {}}})():{},hint=handled.reason||'';
 const ask=!checking&&askQuestion(s,smart,hint);
 // Try again already ran without anything new and stopped asking again: retrying alone won't help, so it isn't offered.
@@ -787,7 +788,7 @@ const drafts=(s.status==='prepared'||s.send_later)&&!tpSent?smart.filter(a=>DRAF
     const detailsOpen=expandedDetails.has(s.id),toggle=String(panel)||closed(s)&&section!=='Chat'&&String(s.body||'').length>40;
     // the one Show more of a short ready to-do leads the row
     const shared=section!=='Chat'&&cardDrafted(s),sharedOpen=expandedBodies.has(s.id);
-    const back=s.snoozed_until&&!s.handoff_wait&&!s.send_later,foot=shared||toggle||back||results||section!=='Chat'?html`<div class="card-foot"><span class="foot-row">${shared?html`<button type="button" class="more" data-more="${s.id}" aria-expanded="${sharedOpen}">${sharedOpen?'Show less':'Show more'}</button>`:''}${toggle?html`<button type="button" class="link details-toggle" data-details="${s.id}" aria-expanded="${detailsOpen}" aria-controls="details-${s.id}">Details</button>`:''}${back?html`<span class="back-on" title="${date(s.snoozed_until)}">${backLabel(s.snoozed_until)}</span>`:''}${results}</span>${section==='Chat'?'':chatLink(s)}</div>${toggle?html`<div class="card-details" id="details-${s.id}"${detailsOpen?'':html` hidden`}>${panel}</div>`:''}`:'';
+    const back=s.snoozed_until&&!s.handoff_wait&&!s.send_later,foot=s.takeover&&!back?'':shared||toggle||back||results||section!=='Chat'?html`<div class="card-foot"><span class="foot-row">${shared?html`<button type="button" class="more" data-more="${s.id}" aria-expanded="${sharedOpen}">${sharedOpen?'Show less':'Show more'}</button>`:''}${toggle?html`<button type="button" class="link details-toggle" data-details="${s.id}" aria-expanded="${detailsOpen}" aria-controls="details-${s.id}">Details</button>`:''}${back?html`<span class="back-on" title="${date(s.snoozed_until)}">${backLabel(s.snoozed_until)}</span>`:''}${results}</span>${section==='Chat'?'':chatLink(s)}</div>${toggle?html`<div class="card-details" id="details-${s.id}"${detailsOpen?'':html` hidden`}>${panel}</div>`:''}`:'';
 // A step without a draft box above it (one with nothing to read first) carries its service's logo on its button instead.
 // A page the task's own run worked on opens in the Machine's browser (its viewer, with that tab in front), never in yours.
 // A link to the to-do's own conversation (its source message in Slack, Gmail, Teams…) reads it here, in the viewer

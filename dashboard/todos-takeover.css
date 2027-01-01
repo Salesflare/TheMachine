@@ -1,0 +1,7 @@
+/*@lazy*/
+/* Work to take over (todos-takeover.js): its examples, side by side where there is room */
+.tk-box{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-block:4px 12px}.tk-box>*{margin:0}.tk-toggle{justify-self:start;padding-inline:0;margin-inline-start:-1px}
+.tk-list{display:grid;grid-template-columns:minmax(0,1fr);border-block:1px solid var(--border);padding-block:4px 12px}.tk-one>div{gap:12px;padding-block:8px 16px}.tk-off{color:var(--amber,var(--muted))}
+.tk-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.tk-text{min-width:0}.tk-text small{color:var(--muted)}.tk-text p{white-space:pre-line;overflow-wrap:anywhere;margin-top:4px;max-height:220px;overflow:auto}
+.tk-ask{display:flex;gap:8px}.tk-ask input{flex:1;min-width:0}
+@media(max-width:620px){.tk-two{grid-template-columns:1fr;gap:12px}}

@@ -4,10 +4,12 @@ kind of work they are.
 - work_kinds: one kind of work in one area. `label` (what it is) and `procedure` (how the owner does it, as learned) are sealed; `state` a
   code; kept a year after the last time.
 - work_kind_items: which counted time (time_drain_times.ref) is of which kind (NONE: looked at, and not work that comes back). It goes with
-  that time. Also which messages a kind was learned and tested on ('l:<event id>:<kind id>', learned).
+  that time. Also what a kind's words came from, which stays when a time grows old: the messages it was learned and tested on
+  ('l:<event id>:<kind id>', learned), and the messages ('n:') and to-dos ('s:') it got its name from (keep).
 
-When the message or to-do behind a time is deleted, what was learned from it goes too: the kind's procedure is emptied, to be learned again
-from what is left, and a kind with no time left goes whole. A time that only grew old takes nothing along.
+When the message or to-do behind a time is deleted, what was learned from it goes too, whether it was still counted or not: the kind's procedure is emptied, to be
+learned again from what is left, and its name when that came from it, to be named again (unnamed). A kind with no time left goes whole. A
+time that only grew old takes nothing along.
 
 Grouping (App.takeover_step, machine/app/takeover.py): a small model gets ASKED times at once next to the kinds there are, and says which one
 each is, or names a new one. So a follow-up on a quote to 23 people is one kind. The newest first, each time once: at most FIRST the first
@@ -49,7 +51,7 @@ SCHEMA = (
     'WHEN NOT EXISTS(SELECT 1 FROM events WHERE id=old.event_id AND deleted=0) AND NOT EXISTS(SELECT 1 FROM suggestions WHERE id=old.suggestion_id) BEGIN '
     'UPDATE work_kinds SET procedure=NULL WHERE id=(SELECT kind_id FROM work_kind_items WHERE ref=old.ref); '
     'DELETE FROM work_kinds WHERE id=(SELECT kind_id FROM work_kind_items WHERE ref=old.ref) '
-    "AND NOT EXISTS(SELECT 1 FROM work_kind_items i WHERE i.kind_id=work_kinds.id AND i.ref<>old.ref AND substr(i.ref,1,2)<>'l:'); "
+    "AND NOT EXISTS(SELECT 1 FROM work_kind_items i WHERE i.kind_id=work_kinds.id AND i.ref<>old.ref AND substr(i.ref,1,2) NOT IN ('l:','n:','s:')); "
     'DELETE FROM work_kind_items WHERE ref=old.ref; END',
     'CREATE TRIGGER IF NOT EXISTS work_kind_time_gone AFTER DELETE ON time_drain_times '
     'WHEN EXISTS(SELECT 1 FROM events WHERE id=old.event_id AND deleted=0) OR EXISTS(SELECT 1 FROM suggestions WHERE id=old.suggestion_id) BEGIN '
@@ -61,6 +63,16 @@ SCHEMA = (
     'CREATE TRIGGER IF NOT EXISTS work_kind_lesson_gone AFTER DELETE ON events BEGIN '
     "UPDATE work_kinds SET procedure=NULL WHERE id IN (SELECT kind_id FROM work_kind_items WHERE ref>='l:'||old.id||':' AND ref<'l:'||old.id||';'); "
     "DELETE FROM work_kind_items WHERE ref>='l:'||old.id||':' AND ref<'l:'||old.id||';'; END",
+    # What it got its name from: messages 'n:<event id>:<kind id>' and to-dos 's:<suggestion id>:<kind id>' (keep)
+    'CREATE TRIGGER IF NOT EXISTS work_kind_name_deleted AFTER UPDATE OF deleted ON events WHEN new.deleted=1 BEGIN '
+    "UPDATE work_kinds SET label=NULL,procedure=NULL WHERE id IN (SELECT kind_id FROM work_kind_items WHERE ref>='n:'||new.id||':' AND ref<'n:'||new.id||';'); "
+    "DELETE FROM work_kind_items WHERE ref>='n:'||new.id||':' AND ref<'n:'||new.id||';'; END",
+    'CREATE TRIGGER IF NOT EXISTS work_kind_name_gone AFTER DELETE ON events BEGIN '
+    "UPDATE work_kinds SET label=NULL,procedure=NULL WHERE id IN (SELECT kind_id FROM work_kind_items WHERE ref>='n:'||old.id||':' AND ref<'n:'||old.id||';'); "
+    "DELETE FROM work_kind_items WHERE ref>='n:'||old.id||':' AND ref<'n:'||old.id||';'; END",
+    'CREATE TRIGGER IF NOT EXISTS work_kind_name_todo_gone AFTER DELETE ON suggestions BEGIN '
+    "UPDATE work_kinds SET label=NULL,procedure=NULL WHERE id IN (SELECT kind_id FROM work_kind_items WHERE ref>='s:'||old.id||':' AND ref<'s:'||old.id||';'); "
+    "DELETE FROM work_kind_items WHERE ref>='s:'||old.id||':' AND ref<'s:'||old.id||';'; END",
     'CREATE TRIGGER IF NOT EXISTS work_kind_gone AFTER DELETE ON work_kinds BEGIN DELETE FROM work_kind_items WHERE kind_id=old.id; END')
 # The newest times without a kind
 WAITING = ('SELECT t.ref,t.kind,t.account_id,t.at,t.event_id,t.suggestion_id FROM time_drain_times t WHERE t.at>=:since '
@@ -82,6 +94,9 @@ def look(db, what='', *given):
     if what == 'moments':
         from machine.routines import takeover_replay  # noqa: PLC0415 - it reads this module
         return takeover_replay.read(db, *given)
+    if what == 'next':
+        from machine.routines import takeover_offer  # noqa: PLC0415 - likewise
+        return takeover_offer.candidate(db, *given) or {}
     return waiting(db, *given) if what == 'waiting' else {}
 
 
@@ -130,7 +145,7 @@ def _message(db, r, sides, ours):
     before = _before(db, r, event, meta) if r['kind'] in ('reply', 'chase') else None
     own = str(event['body'] or '') if r['kind'] == 'forward' else unquoted(str(event['body'] or ''), title)
     return {'ref': r['ref'], 'area': side, 'what': r['kind'], 'to': _cut(to, 120), 'subject': _cut(title, 120) if mail else '', 'words': _cut(own, WORDS),
-            **({'before': before} if before else {})}
+            **({'before': before[1], 'after': before[0]} if before else {})}
 
 
 def _a_desk(to):
@@ -140,7 +155,7 @@ def _a_desk(to):
 
 
 def _before(db, r, event, meta):
-    """What was said just before this message in its conversation: an answer is known by its question."""
+    """(the message, its words) said just before this message in its conversation: an answer is known by its question."""
     if event['kind'] == drains.MAIL:
         rows = [n for n in db.execute(drains.THREAD, {'account': r['account_id'], 'key': meta.get('thread_id')}).fetchall()
                 if (n['occurred_at'], n['id']) < (event['occurred_at'], event['id'])] if meta.get('thread_id') else []
@@ -149,7 +164,7 @@ def _before(db, r, event, meta):
         column = drains.CHATS.get(event['kind'])
         last = db.execute(drains.BEFORE[column], {'key': meta.get(column), 'account': r['account_id'], 'at': event['occurred_at']}).fetchone() if column and meta.get(column) else None
     said = last and db.execute(MESSAGE, (last['id'],)).fetchone()
-    return _cut(unquoted(str(said['body'] or ''), str(said['title'] or '')), BEFORE) if said else None
+    return (last['id'], _cut(unquoted(str(said['body'] or ''), str(said['title'] or '')), BEFORE)) if said else None
 
 
 def _todo(db, r, accounts):
@@ -262,14 +277,46 @@ def shown_kinds(db, area):
         'SELECT k.id,k.label FROM work_kinds k WHERE k.area=? ORDER BY (SELECT count(*) FROM work_kind_items i WHERE i.kind_id=k.id) DESC,k.id LIMIT ?', (area, KINDS_SHOWN)) if r['label']]
 
 
-def keep(db, area, found):
-    """Writes what parse gave; (times kept, kinds added). A time that went meanwhile is left out. In the caller's write transaction."""
-    added, kept = {}, 0
+def unnamed(db, accounts, most=5):
+    """Kinds that lost their name with a message, with their newest times as the question shows them: [{'id', 'area', 'items'}]. Those with none left to read stay so."""
+    out = []
+    for k in db.execute('SELECT id,area FROM work_kinds WHERE label IS NULL ORDER BY last_at DESC LIMIT ?', (most,)).fetchall():
+        rows = db.execute('SELECT t.ref,t.kind,t.account_id,t.at,t.event_id,t.suggestion_id FROM work_kind_items i CROSS JOIN time_drain_times t ON t.ref=i.ref '
+                          'WHERE i.kind_id=? ORDER BY t.at DESC LIMIT 8', (k['id'],)).fetchall()
+        ours, sides = _ours(db, rows), {a['id']: a['scope'] for a in accounts}
+        items = [one for r in rows if (one := _todo(db, r, accounts) if r['suggestion_id'] else _message(db, r, sides, ours)) and one['area'] == k['area']]
+        if items:
+            out.append({'id': k['id'], 'area': k['area'], 'items': items})
+    return out
+
+
+def named_again(db, kind, found):
+    """The name most of its times got (found: parse's), with what it came from."""
+    names = collections.Counter(k[1] for k in found.values() if isinstance(k, tuple))
+    if not names:
+        return
+    name = names.most_common(1)[0][0]
+    db.execute('UPDATE work_kinds SET label=? WHERE id=? AND label IS NULL', (name, kind['id']))
+    _from(db, kind['id'], [i for i in kind['items'] if found.get(i['ref']) == ('new', name)])
+
+
+def _from(db, kind_id, items):
+    """Notes what its name came from: their messages and to-dos, and the messages those answer."""
+    events = [int(i['ref'][2:]) for i in items if i['ref'].startswith('e:')] + [i['after'] for i in items if i.get('after')]
+    todos = [i['ref'][2:] for i in items if i['ref'].startswith('t:')]
+    db.execute("INSERT OR IGNORE INTO work_kind_items(ref,kind_id) SELECT 'n:'||e.id||':'||k.id,k.id FROM events e,work_kinds k WHERE k.id=? AND e.deleted=0 AND e.id IN (SELECT value FROM json_each(?))", (kind_id, json.dumps(events)))
+    db.execute("INSERT OR IGNORE INTO work_kind_items(ref,kind_id) SELECT 's:'||s.id||':'||k.id,k.id FROM suggestions s,work_kinds k WHERE k.id=? AND s.id IN (SELECT value FROM json_each(?))", (kind_id, json.dumps(todos)))
+
+
+def keep(db, area, found, items=()):
+    """Writes what parse gave; (times kept, kinds added). A time that went meanwhile is left out. items: what the question showed. In the caller's write transaction."""
+    added, kept, shown = {}, 0, {i['ref']: i for i in items}
     for ref, kind in found.items():
         row = db.execute('SELECT at FROM time_drain_times WHERE ref=?', (ref,)).fetchone()
         if not row:
             continue
-        if isinstance(kind, tuple):
+        named_by = isinstance(kind, tuple)
+        if named_by:
             name = kind[1].casefold()
             if name not in added:
                 added[name] = secrets.token_hex(8)
@@ -278,6 +325,8 @@ def keep(db, area, found):
         if kind != NONE and not db.execute('UPDATE work_kinds SET first_at=min(first_at,?),last_at=max(last_at,?) WHERE id=?', (row['at'], row['at'], kind)).rowcount:
             continue  # the kind went meanwhile: this time waits for the next question
         db.execute('INSERT OR REPLACE INTO work_kind_items(ref,kind_id) VALUES(?,?)', (ref, kind))
+        if named_by:
+            _from(db, kind, [shown.get(ref) or {'ref': ref}])
         kept += 1
     return kept, len(added)
 
@@ -296,6 +345,7 @@ def join(db, groups):
             if not row or row['state'] != 'new' or row['procedure'] or not db.execute(
                     'UPDATE work_kinds SET first_at=min(first_at,?),last_at=max(last_at,?) WHERE id=?', (row['first_at'], row['last_at'], stays)).rowcount:
                 continue
+            db.execute("DELETE FROM work_kind_items WHERE kind_id=? AND substr(ref,1,2) IN ('n:','s:')", (other,))  # its name goes
             db.execute('UPDATE work_kind_items SET kind_id=? WHERE kind_id=?', (stays, other))
             db.execute('DELETE FROM work_kinds WHERE id=?', (other,))
             gone += 1
@@ -316,6 +366,16 @@ def learned(db, kind_id, kept, events, state, now):
                        'AND e.id IN (SELECT value FROM json_each(?))', (kind_id, json.dumps(events if kept else []))).rowcount
     if kept and there < len(events):
         db.execute('UPDATE work_kinds SET procedure=NULL WHERE id=?', (kind_id,))  # a message went while the model was reading
+
+
+def put(db, kind_id, **values):
+    """Its state, what was learned (procedure, a dict) or its finding, as its to-do goes (takeover_offer.py, machine/app/takeover.py)."""
+    if 'procedure' in values:
+        db.execute('UPDATE work_kinds SET procedure=? WHERE id=?', (json.dumps(values['procedure'], ensure_ascii=False), kind_id))
+    if 'state' in values:
+        db.execute('UPDATE work_kinds SET state=? WHERE id=?', (values['state'], kind_id))
+    if 'finding' in values:
+        db.execute('UPDATE work_kinds SET finding_id=? WHERE id=?', (values['finding'], kind_id))
 
 
 def _round(db):

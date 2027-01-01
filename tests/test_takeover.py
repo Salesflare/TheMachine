@@ -75,7 +75,7 @@ class Base(base.Base):
 
     def items(self):
         with self.store.connect() as db:
-            return {r['ref']: r['kind_id'] for r in db.execute('SELECT ref,kind_id FROM work_kind_items')}
+            return {r['ref']: r['kind_id'] for r in db.execute("SELECT ref,kind_id FROM work_kind_items WHERE substr(ref,1,2) IN ('e:','t:')")}
 
 
 class Kept(Base):
@@ -235,6 +235,66 @@ class Rounds(Base):
         with mock.patch.object(findings, 'spend') as spend:
             self.group(model)
         self.assertEqual(spend.call_args.args[2:], (1000, 50, 'small'))
+
+
+class Gone(Base):
+    """A name and what was learned go with the message they came from, whether its time is still counted or not."""
+
+    def made(self):
+        asked = self.got(4, 'The Falcon tender', 'i')
+        mails = [self.sent(3, 'Re: The Falcon tender', thread='i'), self.sent(9, 'Another tender')]
+        self.step(config=CONFIG)
+        with self.store.connect() as db:
+            takeover.keep(db, 'work', {f'e:{mails[0]}': ('new', 'Falcon tenders')}, [{'ref': f'e:{mails[0]}', 'after': asked}])
+            kind = db.execute('SELECT id FROM work_kinds').fetchone()[0]
+            takeover.keep(db, 'work', {f'e:{mails[1]}': kind})
+            db.execute("UPDATE work_kinds SET procedure='{}',state='declined'")
+        return kind, asked, mails
+
+    def row(self):
+        with self.store.connect() as db:
+            r = db.execute('SELECT label,procedure,state FROM work_kinds').fetchone()
+            return tuple(r) if r else None
+
+    def delete(self, event):
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (event,))
+
+    def age(self, event):
+        with self.store.connect() as db:
+            db.execute('DELETE FROM time_drain_times WHERE ref=?', (f'e:{event}',))
+
+    def test_deleted_while_it_is_counted(self):
+        self.delete(self.made()[2][0])
+        self.assertEqual(self.row(), (None, None, 'declined'))  # a no stays a no
+
+    def test_grown_old_first_and_deleted_later(self):
+        first = self.made()[2][0]
+        self.age(first)
+        self.assertEqual(self.row(), ('Falcon tenders', '{}', 'declined'))
+        self.delete(first)
+        self.assertEqual(self.row(), (None, None, 'declined'))
+
+    def test_deleted_first_and_its_time_gone_later(self):
+        first = self.made()[2][0]
+        self.delete(first)
+        self.age(first)
+        self.assertEqual(self.row(), (None, None, 'declined'))
+
+    def test_the_question_it_answered_counts_too_and_another_time_does_not(self):
+        _, asked, mails = self.made()
+        self.delete(mails[1])
+        self.assertEqual(self.row()[0], 'Falcon tenders')
+        self.delete(asked)
+        self.assertIsNone(self.row()[0])
+
+    def test_it_is_named_again_from_what_is_left(self):
+        kind, _, mails = self.made()
+        self.delete(mails[0])
+        self.group(lambda prompt, usage=None: '{"things": [{"n": 1, "new": "Tenders"}]}' if 'Another tender' in prompt else '{"same": []}')
+        self.assertEqual(self.row()[0], 'Tenders')
+        self.delete(mails[1])
+        self.assertIsNone((self.row() or (None,))[0])
 
 
 class Protected(Kinds):
