@@ -188,27 +188,25 @@ class FindingsApp:
         owner_ids = self.store.owner_user_ids or ()
         with self.store.connect() as db:
             state = json.loads(findings.state(db, look_further.MAKER, 'at:' + side) or '{}')
-            group, room = state['read'][:few], findings.left(db, self.config)
+            group = state['read'][:few]
             addresses = {str(a).lower() for a in self.store.review_own_addresses(db)}
             rows = {e['id']: (dict(e), json.loads(e['metadata'] or '{}')) for e in db.execute(
                 'SELECT id,account_id,kind,occurred_at,title,body,metadata,side FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
                 (json.dumps([i for _, ids in group for i in ids]),))}
         talks = [found for _, ids in group if (found := [rows[i] for i in ids if i in rows])]
-        today, named, used = _moment().date(), [], (0, 0)
+        today, named = _moment().date(), []
         if talks:
             owner = {'addresses': addresses, 'slack': set(owner_ids)}
             groups = {n for n, t in enumerate(talks, 1) if look_further.said_to_many(*t[-1], owner)}
             with self.store.connect() as db:  # a Slack member by name, never by id
                 named_talks = [[(e, json.loads(e['metadata'] or '{}')) for e in slack_named(db, [e for e, _ in t])] for t in talks]
             text = look_further.ask(named_talks, today, lambda e: look_further.own(e, owner), groups)
-            if not finding_gate.affords(self.config, room, text, model):
+            said, _, why = finding_gate.turn(self, text, model, thinking, reading=True)
+            if why:
                 return
-            said, used = finding_gate.turn(self, text, model, thinking, reading=True)
             named = look_further.answers(said, talks, today, groups)
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            if talks:
-                findings.spend(db, self.config, *used, model or '')
             tries = state.get('tries', 0) + 1
             if named is None and tries < 2:  # no answer: these once more, and then they are passed by
                 self.look_further_put(db, side, {**state, 'tries': tries})
@@ -270,20 +268,22 @@ class FindingsApp:
         accounts = [a['id'] for a in self.config.get('accounts') or () if account_side(a) == area]
         override = self.background_override(finding_run.KIND)
         out['model'] = model = '/'.join(override) if override else models.openclaw_model(self.config) or ''
-        with self.store.connect() as db:
-            left = findings.left(db, self.config)
-        price, room = cost.price(self.config, model), finding_run.ROOM
-        if left * 1e6 < room[0] * price[0] + room[1] * price[1]:
-            return {**out, 'reason': 'purse'}
         job, loop = uuid.uuid4().hex, self.own_loop()
         request = {'action': 'start', 'kind': finding_run.KIND, 'background': True, 'job_id': job,
                    'message': f'{message}\n\nANSWER, in JSON Schema:\n{json.dumps(schema, ensure_ascii=False)}', **(dict(zip(('provider', 'model'), override)) if override else {})}
         if not accounts or not loop or not loop.takes(request):
             return {**out, 'reason': 'no_engine'}
+        with self.store.connect() as db:  # taken before it begins, settled when it is over; cut off in between, it stays spent
+            db.execute('BEGIN IMMEDIATE')
+            held = findings.reserve(db, self.config, *finding_run.ROOM, model)
+        if held is None:
+            return {**out, 'reason': 'purse'}
         finding_run.begin(job, area, accounts, schema)
+        end = None
         try:
             receipt = self.preparation_gateway(request)
             if receipt.get('status') != 'admitted':
+                end = {'tokens_in': 0, 'tokens_out': 0, 'model': model}  # it never began
                 return {**out, 'reason': 'waits' if receipt.get('error') in ('usage_limited', 'rate_limited') else 'model'}
             self.background_started()
             run = finding_run.of(job)
@@ -295,12 +295,13 @@ class FindingsApp:
                 self.preparation_gateway({'action': 'stop', 'kind': finding_run.KIND, 'job_id': job, 'probe': True})
                 run['over'].wait(5)
         finally:
-            answer, end = finding_run.take(job)
-        if end:
-            out.update({k: end[k] for k in ('tokens_in', 'tokens_out')}, model=end['model'] or model)
-            with self.store.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
-                findings.spend(db, self.config, out['tokens_in'], out['tokens_out'], out['model'])
+            answer, over = finding_run.take(job)
+            end = over or end
+            if end:
+                out.update({k: end[k] for k in ('tokens_in', 'tokens_out')}, model=end['model'] or model)
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    findings.spend(db, self.config, out['tokens_in'], out['tokens_out'], out['model'], held=held)
         if answer is None:
             return {**out, 'reason': 'no_answer' if end and end['status'] == 'ok' or end and end['error'] == 'review_not_finished' else 'model'}
         return {**out, 'ok': True, 'answer': answer}

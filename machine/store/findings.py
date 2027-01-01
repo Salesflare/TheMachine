@@ -28,8 +28,8 @@ import sqlite3
 import uuid
 
 import timeutil
-from machine import todo_states
-from machine.store import thread_rows
+from machine import todo_areas, todo_states
+from machine.store import row_sides, thread_rows
 from machine.store.newer_messages import ROWS
 
 LOG = logging.getLogger('personal-assistant')
@@ -40,6 +40,7 @@ STATES = ('found', 'waiting', 'shown', 'dropped', 'resting')
 OPEN_MOST = 3           # shown and not decided on: until the owner does, nothing new comes
 FIRST_DAY, A_DAY, A_WEEK = 3, 1, 4
 CHANGES_A_DAY = 2       # of maker consequences, outside the week's count: it has a date
+CHANGES_OPEN = 4        # of maker consequences, not decided on: the next ones wait
 OFFERS_A_WEEK = 1       # of maker takeover
 STALE_DAYS = 7          # judged longer ago than this: judged again before it is shown
 REST_AFTER, REST_DAYS = 3, 90  # so many noes in a row rest a vein
@@ -119,18 +120,24 @@ def _together(db, rows):
 
 def known(db, area, event_ids, people=()):
     """What is there already on the matter of these messages, in any state: [{'what': 'todo' or 'finding', 'id', 'status', 'at', 'same':
-    'event', 'conversation' or 'people'}], the closest first. Look here before any model is asked. people: graph ids it is about; a to-do that only
-    shares those (open, or closed lately, in this area) may be another matter: that is for the judge, never for code."""
+    'event', 'conversation' or 'people', 'area'}], the closest first. Look here before any model is asked. people: graph ids it is about; a to-do that
+    only shares those (open, or closed lately) may be another matter: that is for the judge, never for code.
+    area: only of that one, as Work and Personal never mix. None: of any, to know that the matter is taken, never to show or to add to."""
+    return [k for k in _known(db, area, event_ids, people) if area is None or k['area'] in (None, area)]
+
+
+def _known(db, area, event_ids, people):
     rows = _rows(db, event_ids)
-    found = {}
+    found, accounts = {}, row_sides.known(db)
+    side = lambda todo: row_sides.todo_side(db, todo, accounts) if accounts else None  # noqa: E731
     for same, ids in (('event', [row['id'] for row, _ in rows]), ('conversation', _together(db, rows))):
         asked = json.dumps(sorted(ids))
         for r in db.execute('SELECT DISTINCT s.id,s.status,s.created_at FROM ref_suggestion_events r CROSS JOIN suggestions s ON s.id=r.suggestion_id '
                             'WHERE r.ref IN (SELECT value FROM json_each(?))', (asked,)):
-            found.setdefault(('todo', r['id']), {'what': 'todo', 'id': r['id'], 'status': r['status'], 'at': r['created_at'], 'same': same})
-        for r in db.execute('SELECT DISTINCT f.id,f.state,coalesce(f.no_at,f.shown_at,f.looked_at,f.found_at) at FROM finding_events x CROSS JOIN findings f ON f.id=x.finding_id '
+            found.setdefault(('todo', r['id']), {'what': 'todo', 'id': r['id'], 'status': r['status'], 'at': r['created_at'], 'same': same, 'area': side(r['id'])})
+        for r in db.execute('SELECT DISTINCT f.id,f.state,f.area,coalesce(f.no_at,f.shown_at,f.looked_at,f.found_at) at FROM finding_events x CROSS JOIN findings f ON f.id=x.finding_id '
                             'WHERE x.event_id IN (SELECT value FROM json_each(?))', (asked,)):
-            found.setdefault(('finding', r['id']), {'what': 'finding', 'id': r['id'], 'status': r['state'], 'at': r['at'], 'same': same})
+            found.setdefault(('finding', r['id']), {'what': 'finding', 'id': r['id'], 'status': r['state'], 'at': r['at'], 'same': same, 'area': r['area']})
     if people:
         since = (_time(_now()) - dt.timedelta(days=PEOPLE_DAYS)).isoformat()
         for r in db.execute('SELECT s.id,s.status,s.created_at FROM suggestions s WHERE (s.status IN (SELECT value FROM json_each(?)) OR s.created_at>=?) AND EXISTS('
@@ -138,7 +145,7 @@ def known(db, area, event_ids, people=()):
                             'EXISTS(SELECT 1 FROM graph_events g WHERE g.node_id IN (SELECT value FROM json_each(?)) AND g.event_id=r.ref AND g.direct=1) OR '
                             'EXISTS(SELECT 1 FROM graph_history_events g WHERE g.node_id IN (SELECT value FROM json_each(?)) AND g.event_id=r.ref AND g.direct=1))) '
                             'ORDER BY s.created_at DESC LIMIT 40', (json.dumps(todo_states.OPEN), since, area, *[json.dumps(list(people))] * 2)):
-            found.setdefault(('todo', r['id']), {'what': 'todo', 'id': r['id'], 'status': r['status'], 'at': r['created_at'], 'same': 'people'})
+            found.setdefault(('todo', r['id']), {'what': 'todo', 'id': r['id'], 'status': r['status'], 'at': r['created_at'], 'same': 'people', 'area': side(r['id'])})
     return list(found.values())
 
 
@@ -175,7 +182,7 @@ def add(db, maker, vein, area, text, event_ids, value, sure, matter=None, due=No
         return None
     key, newest = _matter(rows, matter), rows[-1][0]
     old = db.execute('SELECT * FROM findings WHERE matter=? AND maker=? ORDER BY found_at DESC LIMIT 1', (key, maker)).fetchone()
-    there = [] if matter else [k for k in known(db, area, event_ids) if not old or k['id'] not in (old['id'], old['suggestion_id'])]
+    there = [] if matter else [k for k in known(db, None, event_ids) if not old or k['id'] not in (old['id'], old['suggestion_id'])]
     for k in there:
         if k['what'] == 'todo' and k['status'] in todo_states.CLOSED:
             shut = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND choice IN ('complete','reject')", (k['id'],)).fetchone()[0]
@@ -282,16 +289,17 @@ def resting(db, maker, vein):
 
 
 def room(db, maker, now):
-    """How many more this maker may show now. What follows from a change has its own count, as it has a date. The rest share one: so many
+    """How many more this maker may show now. What follows from a change has its own counts, as it has a date: a day's, and how many
+    may wait for the owner. The rest share one: so many
     waiting for the owner at most, the first day FIRST_DAY, after that A_DAY and A_WEEK, where the week also has the to-dos of Connect the dots,
     What changed? and Discoveries."""
     day, seven = ((_time(now) - dt.timedelta(days=n)).astimezone(dt.timezone.utc).isoformat() for n in (1, 7))
     n = db.execute("SELECT sum(maker='consequences' AND shown_at>=:day) AS changes,sum(maker<>'consequences' AND shown_at>=:day) AS today,"
                    "sum(maker<>'consequences' AND shown_at>=:week) AS week,sum(maker='takeover' AND shown_at>=:week) AS offers,"
-                   "sum(maker<>'consequences' AND state='shown' AND reason IS NULL) AS waiting,min(CASE WHEN maker<>'consequences' THEN shown_at END) AS first "
+                   "sum(maker<>'consequences' AND state='shown' AND reason IS NULL) AS waiting,min(CASE WHEN maker<>'consequences' THEN shown_at END) AS first,sum(maker='consequences' AND state='shown' AND reason IS NULL) AS changes_open "
                    'FROM findings WHERE shown_at IS NOT NULL', {'day': day, 'week': seven}).fetchone()
     if maker == 'consequences':
-        return max(0, CHANGES_A_DAY - (n['changes'] or 0))
+        return max(0, min(CHANGES_A_DAY - (n['changes'] or 0), CHANGES_OPEN - (n['changes_open'] or 0)))
     left_open = OPEN_MOST - (n['waiting'] or 0)
     if not n['first'] or _time(n['first']) > _time(now) - dt.timedelta(days=1):
         rest = FIRST_DAY - (n['today'] or 0)
@@ -338,21 +346,40 @@ def left(db, config):
     return float('inf') if most is None else max(0.0, most - float(state(db, 'all', 'purse:' + _now()[:7]) or 0))
 
 
-def spend(db, config, tokens_in, tokens_out, model):
-    """Takes a turn's tokens from the purse; gives the dollars it was. In a write transaction."""
+def reserve(db, config, tokens_in, tokens_out, model):
+    """Takes what a turn may cost from the purse before it is asked: the dollars, or None when there is no room for it. In a write transaction, so two at
+    once never share the last of it. `spend` settles it (held); what nobody settles, as the app stopped halfway, stays counted as spent."""
+    dollars = _dollars(config, tokens_in, tokens_out, model)
+    if dollars and left(db, config) < dollars:
+        return None
+    _take(db, dollars)
+    return dollars
+
+
+def spend(db, config, tokens_in, tokens_out, model, held=0.0):
+    """Takes a turn's tokens from the purse, less what was held for it (reserve); gives the dollars it was. In a write transaction."""
+    dollars = _dollars(config, tokens_in, tokens_out, model)
+    _take(db, dollars - held)
+    return dollars
+
+
+def _dollars(config, tokens_in, tokens_out, model):
     from machine.admin import cost
-    price = cost.price(config, model) if _purse(config) is not None else (0, 0)
-    dollars = (tokens_in * price[0] + tokens_out * price[1]) / 1e6
+    price = cost.price(config, model or '') if _purse(config) is not None else (0, 0)
+    return (tokens_in * price[0] + tokens_out * price[1]) / 1e6
+
+
+def _take(db, dollars):
     if dollars:
         name = 'purse:' + _now()[:7]
-        set_state(db, 'all', name, round(float(state(db, 'all', name) or 0) + dollars, 6))
+        set_state(db, 'all', name, round(max(0.0, float(state(db, 'all', name) or 0) + dollars), 6))
         db.execute("DELETE FROM finding_state WHERE maker='all' AND name LIKE 'purse:%' AND name<>?", (name,))
-    return dollars
 
 
 def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
     """Makes the to-do of a finding that passed the gate, or adds its messages to the open one on the same matter: its id, or None when there is
-    no room or it isn't true any more. The only way from a finding to a to-do. key: the to-do's own dedupe key. quiet: no notification.
+    no room or it isn't true any more. The only way from a finding to a to-do, which is in the finding's own area; one of the other area on the
+    same matter gets nothing added, and then there is no second. key: the to-do's own dedupe key. quiet: no notification.
     ahead: prepared by itself, in the budget for that. Pressed twice or cut off halfway, it makes one: all of it is one transaction."""
     store = app.store
     with store.connect() as db:
@@ -363,7 +390,11 @@ def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
             return None
         ids = [r[0] for r in db.execute('SELECT x.event_id FROM finding_events x JOIN events e ON e.id=x.event_id WHERE x.finding_id=? ORDER BY e.occurred_at DESC,e.id DESC', (finding_id,))]
         text = json.loads(row['text'])
-        there = next((k for k in known(db, row['area'], ids) if k['what'] == 'todo' and k['status'] in todo_states.OPEN), None)
+        is_open = [k for k in known(db, None, ids) if k['what'] == 'todo' and k['status'] in todo_states.OPEN]
+        there = next((k for k in is_open if k['area'] in (None, row['area'])), None)
+        if is_open and not there and row['maker'] != 'consequences':  # the owner has it on a to-do of the other area. A change has a date: it gets its own
+            looked(db, finding_id, False, reason='has_todo')
+            return None
         if not there and room(db, row['maker'], _now()) < 1:
             return None
         db.execute('SAVEPOINT shown')
@@ -379,7 +410,7 @@ def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
                     db.execute("UPDATE findings SET state='dropped',reason='has_todo',text=NULL,looked_at=? WHERE id=?", (_now(), finding_id))
             else:
                 body = '\n'.join(x for x in (text.get('why'), text.get('step')) if x)
-                made = store.suggest(key, text['title'], body, ids, due=row['due'], ahead=ahead, quiet=quiet, _db=db)
+                made = store.suggest(key, text['title'], body, ids, due=row['due'], ahead=ahead, quiet=quiet, **_placed(app, db, row['area'], ids), _db=db)
                 sid = made['id']
                 db.execute("UPDATE findings SET state='shown',shown_at=?,suggestion_id=?,reason=NULL WHERE id=?", (_now(), sid, finding_id))
             db.execute('RELEASE shown')
@@ -390,6 +421,16 @@ def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
             looked(db, finding_id, False, reason='refused')
             return None
         return sid
+
+
+def _placed(app, db, area, ids):
+    """Store.suggest's own words for the area: Personal, the one company of its messages, or Work."""
+    if area == todo_areas.PERSONAL:
+        return {'personal': True}
+    accounts = getattr(app.store, 'accounts', None) or []
+    came = {r[0] for r in db.execute('SELECT DISTINCT account_id FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
+    firms = {todo_areas.area_of_account(a) for a in accounts if a.get('id') in came} & {c['id'] for c in todo_areas.owner_companies(accounts)}
+    return {'company': firms.pop()} if len(firms) == 1 else {'private_area': todo_areas.WORK}
 
 
 def best(db, maker=None, state='waiting'):

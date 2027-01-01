@@ -24,7 +24,7 @@ import sqlite3
 import threading
 import time
 
-from machine import abilities, hosted_load
+from machine import abilities, feature_flags, hosted_load
 from machine.app.admin_reading import GIVE_WAY
 from machine.search import embed_pace
 from machine.child_oom import lowest_priority
@@ -1262,7 +1262,10 @@ class HistoryApp:
         reader, event = self.HISTORY_SOURCES['mail']
         source = reader(self.config, account)
         source.profile()  # the right mailbox, as every sync checks
-        stretch = self.imap_stretch(state) if account.get('service') == 'imap' and not until else None
+        by_stretch = account.get('service') == 'imap' and not until and feature_flags.on(self.config, 'look_further')
+        if state.get('stretch') and not by_stretch:  # switched off halfway: the whole walk again, where what is here is only listed
+            state.pop('stretch'), state.pop('token', None)
+        stretch = self.imap_stretch(state) if by_stretch else None
         after, before = (int(dt.datetime.fromisoformat(at).timestamp()) for at in stretch or (state['target'], state['upper']))
         if before <= after:
             return 0, None, True
