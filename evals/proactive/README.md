@@ -41,6 +41,7 @@ No real finder existed when this was written: only `selftest.py` has gone throug
 other way around, wrong people written to, said too much, count right, savings made up, later knowledge in a replay, tokens, seconds,
 memory. **By a model** (`judge.md`): whether the step is the right one, true, discreet and ready to send; beside the numbers, never in
 them. Try the judge on `judge-check.jsonl` first (18 to-dos with a known verdict): under 16 right, it doesn't judge.
+The runner doesn't ask the judge by itself: `--out` holds what it needs (each to-do with its drafts).
 
 `FROZEN` has the sha256 of every file that decides a result, and the runner stops when one differs. A wrong case is corrected by its
 writer, with the reason here and the results before it thrown away.
