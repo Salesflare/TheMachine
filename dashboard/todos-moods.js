@@ -48,7 +48,7 @@ function moodSight(){const log=mood.box.parentNode.querySelector('.chat-log'),no
  if(now<mood.until&&mood.added.isConnected)return mood.added;
  return [...mood.box.parentNode.querySelectorAll('.chat-result.current button.primary,.talk-about button.primary')].findLast(b=>!b.disabled&&b.offsetWidth)}
 // He nods a little on their loud words, at most every two seconds
-async function moodHear(v){if(mood.hears||Date.now()-mood.nod<2000||!v.pc?.getStats)return;mood.hears=true;try{for(const s of (await v.pc.getStats()).values())if(s.type==='media-source'&&s.audioLevel>.2&&Date.now()-mood.nod>2000){mood.nod=Date.now();mood.eyes?.nod()}}catch{}mood.hears=false}
+async function moodHear(v){if(mood.hears||Date.now()-mood.nod<2000||!v.pc?.getStats)return;mood.hears=true;try{for(const s of (await v.pc.getStats()).values())if(s.type==='media-source'&&s.audioLevel>.2&&Date.now()-mood.nod>2000)if(mood.eyes?.nod())mood.nod=Date.now()}catch{}mood.hears=false}
 function moodAlive(now){const v=talk,was=moodWant(),up=was==='listen'&&now-mood.cut<1100,want=up?'calm':was,e=mood.eyes;
  if(talk.pose&&mood.at===talk.pose.is&&e.at()===mood.at)talk.pose.ms-=now-mood.was;mood.was=now;if(e.pose(want))mood.at=want;
  if(want==='listen')moodHear(v);else if(up)e.look({x:0,y:-1});else if(want==='calm'||want==='needs'){const at=moodSight();if(!at||!e.look(at))e.look(null)}
@@ -73,19 +73,47 @@ function moodTalk(){const chat=state.main_chat,sec=$(chat?'#main-chat':'#talk-vi
  talkStepPaint();moodGo()}
 // On the to-dos: brand/mood-s.webp has the calm pose first, then each way in; "needs" and "sorry" end in the pose that stays
 const MOOD_S={think:1,read:4,search:4,type:7,needs:10,sorry:14},moodIn=(l,n=MOOD_S[l]||1)=>[n,n+1,n+2];
+// The same robot small (robot_alive; 18 pixels on a to-do, 26 in a chat): one sheet, brand/robot-small.webp, and the same list (ROBOT_LOOKS.small). A look aside can't be seen there, so
+// he leans: a little along the line while he searches, left and right while he compares. One clock for all of them, five times a second and never a tween (that would have the page work at every frame), so they move in step: each turn costs the page the same for one as for twenty. Only those at work and on the screen
+// have a turn, and with none there is no clock. The page's own elements stay as they are (a changed one would be drawn again at every refresh): what moves is an animation of their ::before
+const small={all:new Map,on:new Set,play:new WeakMap,timer:0,shut:0,next:0},smallIO=new IntersectionObserver(l=>{for(const e of l)small.on[e.isIntersecting?'add':'delete'](e.target);smallTick()});
+const smallNone=()=>{if(!small.all.size)return;clearTimeout(small.timer);smallIO.disconnect();small.on.clear();for(const s of small.all.values())for(const a of Object.values(small.play.get(s.el)||{}))a.cancel?.();small.play=new WeakMap;small.all.clear()};
+function smallAll(){const S=ROBOT_LOOKS.small;if(!moodPic(S.picture))return;const now=moodAll(),step=document.querySelector('.talk-step .prep-main');if(step)now.set('talk-step',step);
+ for(const [id,s] of small.all)if(now.get(id)!==s.el){smallIO.unobserve(s.el);small.on.delete(s.el);if(!now.has(id))small.all.delete(id)}
+ for(const [id,el] of now){const look=el.dataset.mood||el.querySelector('[data-look]:not(img)')?.dataset.look,want=S.poses[look]?look:'think',s=small.all.get(id);
+  if(!s)small.all.set(id,{el,want,is:want,deep:4,at:0});else{s.want=want;if(s.el===el)continue;if(s.seen)small.on.add(el);s.el=el}
+  smallPut(small.all.get(id),performance.now());smallIO.observe(el)}
+ smallTick()}
+// Which of his pictures, and how far he leans, at this moment. Returns how long that stays
+function smallPut(s,t){const L=ROBOT_LOOKS,S=L.small,p=S.poses[s.is],live=small.on.has(s.el)&&!moodStill.matches&&!document.hidden;s.seen=small.on.has(s.el);let wait=Infinity,lean=0,dip=false;
+  if(!live){s.is=s.want;s.deep=4}
+  else if(s.is!==s.want||s.deep<4){if(t-s.at>=L.step_ms-4){s.at=t;
+    if(s.is!==s.want){const q=S.poses[s.want];if(s.deep===4)dip=true;if(s.deep===4&&q.way===p.way)s.is=s.want;else if(!s.deep){s.is=s.want;s.deep=1}else s.deep--}else s.deep++}
+   if(s.is!==s.want||s.deep<4)wait=L.step_ms}
+  const q=S.poses[s.is],full=s.deep===4;let n=!s.deep?0:full?q.at:q.way+s.deep-1;
+  if(live&&full&&q.many){n=q.at+Math.floor(t/q.ms)%q.many;wait=Math.min(wait,q.ms-t%q.ms);if(t>=small.shut&&t<small.shut+L.blink_ms[1]){n=q.shut;wait=small.shut+L.blink_ms[1]-t}
+   const w=S.lean[s.is];if(w)lean=w[0]*Math.max(-1,Math.min(1,w[2]*Math.sin(Math.floor(t/q.ms)*q.ms/w[1]*2*Math.PI)))}
+  const a=small.play.get(s.el)||{},of=(k,d)=>s.el.animate(k,{pseudoElement:'::before',fill:'both',...d});small.play.set(s.el,a);
+  if(!a.pic){a.pic=of({backgroundPosition:Array.from({length:S.across*S.down},(_,i)=>`${i%S.across/(S.across-1)*100}% ${Math.floor(i/S.across)/(S.down-1)*100}%`)},{duration:S.across*S.down-1});a.turn=of({transform:['rotate(-10deg)','rotate(10deg)']},{duration:20});a.pic.pause();a.turn.pause()}
+  if(a.n!==n)a.pic.currentTime=a.n=n;
+  if(a.lean!==lean)a.turn.currentTime=(a.lean=lean)+10;
+  if(dip){a.dip?.cancel();a.dip=of({scale:['1',`${1+L.dip.squash} ${1-L.dip.squash*2}`,'1']},{duration:L.dip.ms,easing:'ease-in-out',fill:'none'})}
+  return wait}
+function smallTick(){clearTimeout(small.timer);small.timer=0;const t=performance.now(),[from,to]=ROBOT_LOOKS.blink_every;let wait=Infinity;if(t>small.shut+ROBOT_LOOKS.blink_ms[1])if(t>small.next){if(small.next)small.shut=t;small.next=t+from+Math.random()*(to-from)}
+ for(const s of small.all.values())wait=Math.min(wait,smallPut(s,t));if(wait<Infinity)small.timer=setTimeout(smallTick,Math.max(8,wait+1))}
 const moodWas=new Map,moodWays=new Map;let moodTimer=0;
 const moodAll=()=>{const all=new Map;for(const el of document.querySelectorAll('#suggestions .card .prep-main,#suggestions .card [data-mood]')){const c=el.closest('.card');if(!all.has(c.id)||el.closest('.redo-box'))all.set(c.id,el)}const chat=document.querySelector('#suggestions .chat-prep .prep-main,#main-chat:not([hidden]) .chat-prep .prep-main');if(chat)all.set('chat-prep',chat);return all};
 const moodPut=(el,m)=>{el.classList.toggle('mood-way',m!=null);if(m!=null)return el.style.setProperty('--m',m);el.style.removeProperty('--m');if(!el.getAttribute('style'))el.removeAttribute('style')};
-function moodCards(){if(!state?.robot_moods||!moodPic('mood-s'))return;const all=moodAll();
- for(const [id,el] of all){const look=el.dataset.mood||el.querySelector('[data-look]')?.dataset.look||'think',was=moodWas.get(id),r=el.getBoundingClientRect();moodWas.set(id,look);
+function moodCards(){if(state?.robot_alive&&state.robot_moods)return smallAll();if(!state?.robot_moods||!moodPic('mood-s'))return;const all=moodAll();
+ for(const [id,el] of all){const look=el.dataset.mood||el.querySelector('[data-look]:not(img)')?.dataset.look||'think',was=moodWas.get(id),r=el.getBoundingClientRect();moodWas.set(id,look);
   if(was&&was!==look&&!moodStill.matches&&!document.hidden&&r.bottom>0&&r.top<innerHeight)moodWays.set(id,[...moodIn(was).reverse(),0,...moodIn(look)]);
   const way=moodWays.get(id);if(way)moodPut(el,way[0])}
  for(const id of moodWas.keys())if(!all.has(id)){moodWas.delete(id);moodWays.delete(id)}
  if(moodWays.size)moodTimer||=setInterval(moodWalk,MOOD_MS)}
 function moodWalk(){const all=moodAll();for(const [id,way] of moodWays){way.shift();const el=all.get(id);if(el)moodPut(el,way[0]);if(!way.length)moodWays.delete(id)}
  if(!moodWays.size){clearInterval(moodTimer);moodTimer=0}}
-function moodLook(){const on=!!state?.robot_moods;document.documentElement.classList.toggle('mood-on',on&&!!moodPics['mood-s']?.in);
- if(!on){mood.box?.remove();moodEyes(null);mood.box=null;return}if(document.querySelector('#suggestions [data-mood]'))moodPic('mood-s');moodWatch($('#chat-log'));moodCards();if(typeof talk!=='undefined'&&!document.hidden)moodTalk()}
+function moodLook(){const on=!!state?.robot_moods,root=document.documentElement,alive=on&&!!state.robot_alive&&!!moodPic('robot-small');root.classList.toggle('mood-alive',alive);root.classList.toggle('mood-on',on&&!state.robot_alive&&!!moodPics['mood-s']?.in);if(alive&&typeof atWorkLook!=='undefined'&&!root.matches('.aw-on'))atWorkLook();if(!alive)smallNone();
+ if(!on){mood.box?.remove();moodEyes(null);mood.box=null;return}if(!state.robot_alive&&document.querySelector('#suggestions [data-mood]'))moodPic('mood-s');moodWatch($('#chat-log'));moodCards();if(typeof talk!=='undefined'&&!document.hidden)moodTalk()}
 const moodSee=new MutationObserver(moodCards),moodSeen=new WeakSet,moodWatch=n=>{if(n&&!moodSeen.has(n)){moodSeen.add(n);moodSee.observe(n,{childList:true,subtree:true})}};moodWatch($('#suggestions'));
-document.addEventListener('visibilitychange',moodGo);
+document.addEventListener('visibilitychange',()=>{moodGo();if(state?.robot_alive)smallTick()});
 lazyPart('atwork').catch(()=>{});setInterval(()=>{if(!document.hidden)moodLook()},500);moodLook();

@@ -54,12 +54,16 @@ try{
   await t.step('search');await t.pose('search');const seen=new Set;for(let i=0;i<14;i++){seen.add((await t.look()).join());await t.wait(200)}assert.ok([...seen].some(x=>x.startsWith('-0.9'))&&[...seen].some(x=>x.startsWith('0.9')),'along a line: '+[...seen].join(' '));await t.shot('search');
   await t.step('compare');await t.pose('compare');await t.looks(`${AT}[0]<-.8`,'left');await t.wait(300);await t.shot('compare-left');await t.looks(`${AT}[0]>.8`,'right');await t.wait(300);await t.shot('compare-right');
   await t.step('read');await t.pose('read');await t.step('');await t.pose('calm');await t.looks(`${AT}.join()==='0,0'`,'back in the middle');
-  // From pose to pose in one movement: no picture on the way is lighter than he is, or see-through, and there are many small steps
-  const ways=await page.evaluate(async()=>{const c=document.querySelector('.mood-robot'),x=c.getContext('2d'),all=[],was=new Set;let on=true;const sum=()=>{const d=x.getImageData(80,120,60,40).data;let n=0,a=255;for(let i=0;i<d.length;i+=4){n+=d[i]+d[i+1]+d[i+2];a=Math.min(a,d[i+3])}return [n/(d.length/4*3),a]};
-   const look=()=>{const s=sum();all.push(s);was.add(s[0].toFixed(1));if(on)requestAnimationFrame(look)};look();for(const p of ['think','type','done','needs','listen','calm']){talk.pose=null;const t0=Date.now();while(!mood.eyes.pose(p)&&Date.now()-t0<3000)await new Promise(r=>setTimeout(r,20));clearTimeout(mood.timer);mood.timer=1;await new Promise(r=>setTimeout(r,800))}on=false;mood.timer=0;moodGo();return [Math.max(...all.map(s=>s[0])),Math.min(...all.map(s=>s[1])),was.size]});
-  assert.ok(ways[0]<215&&ways[1]>=250&&ways[2]>40,'smooth: '+ways);await t.pose('calm');
+  // From pose to pose by whole pictures of him, through calm, with a small dip: never two through each other, which shows an arm twice
+  const went=await page.evaluate(async()=>{const c=document.querySelector('.mood-robot'),x=c.getContext('2d'),clear=x.clearRect,draw=x.drawImage,out={names:[],most:0,faded:false,dips:0};let bodies=0;
+   x.clearRect=(...a)=>{bodies=0;return clear.apply(x,a)};x.drawImage=(...a)=>{if(a[0] instanceof Image)out.most=Math.max(out.most,++bodies);out.faded||=x.globalAlpha<1;return draw.apply(x,a)};
+   const was=c.animate;c.animate=(...a)=>{out.dips++;return was.apply(c,a)};const seen=new MutationObserver(()=>{if(out.names.at(-1)!==c.dataset.now)out.names.push(c.dataset.now)});seen.observe(c,{attributes:true,attributeFilter:['data-now']});
+   clearTimeout(mood.timer);mood.timer=1;for(const p of ['listen','read','done','calm']){const t0=Date.now();while(!mood.eyes.pose(p)&&Date.now()-t0<3000)await new Promise(r=>setTimeout(r,20));await new Promise(r=>setTimeout(r,1100))}
+   seen.disconnect();delete x.clearRect;delete x.drawImage;delete c.animate;talk.pose=null;mood.timer=0;moodGo();return out});
+  assert.deepEqual([went.most,went.faded],[1,false],'one whole picture at a time');assert.ok(went.dips>=3,'a dip on the way');
+  const pictures=went.names.filter((x,i)=>!/^mood-listen([4-9]|1\d)$/.test(x)).join(' ');assert.ok(pictures.includes('mood-listen2 mood-listen1 mood-listen0 mood-ways0 mood-ways6 mood-ways7 mood-ways8 work-read0'),'by its own pictures, through calm: '+pictures);assert.match(pictures,/mood-ways0 mood-did1 mood-ways0$/);await t.pose('calm');
   // A tap: a blink and a small hop, and no more
-  await page.evaluate(()=>{window.__hops=0;const c=document.querySelector('.mood-robot'),was=c.animate;c.animate=(...a)=>{__hops++;return was.apply(c,a)}});await page.tap('.mood-robot');assert.equal(await page.evaluate(()=>__hops),1);await t.wait(500);
+  await page.evaluate(()=>{window.__hops=0;const c=document.querySelector('.mood-robot'),was=c.animate;c.animate=(...a)=>{if(!String(a[0][1].transform).includes('scale'))__hops++;return was.apply(c,a)}});await page.tap('.mood-robot');assert.equal(await page.evaluate(()=>__hops),1);await t.wait(500);
   // They speak: his hand goes behind his ear, and he nods on a loud word, not on every one
   await page.evaluate(()=>{__level=.5});await t.say('input_audio_buffer.speech_started');await t.pose('listen');await t.wait(1200);assert.equal(await page.evaluate(()=>__hops),2,'one nod');await t.shot('listen');await page.evaluate(()=>{__level=0});
   await t.say('input_audio_buffer.speech_stopped');await t.pose('calm');
@@ -77,6 +81,10 @@ try{
   await t.add(line(3,'machine','Sent.'),{...todo(),status:'done',next_actions:[]});await t.looks(`${AT}.join()==='0,0'`,'nothing to look at');
   // Out of sight nothing runs
   await t.step('search');await t.pose('search');await page.evaluate(()=>{document.querySelector('.mood-robot').style.cssText='position:fixed;top:-900px'});await t.wait(400);assert.equal(await t.drawn(900),0,'off the screen');await t.context.close()}
+ // To look at by eye: both widths, light and dark
+ if(SHOTS)for(const width of [390,1440])for(const colorScheme of ['light','dark']){const t=await open({robot_alive:true},{viewport:{width,height:844},isMobile:width<500,colorScheme}),at=`${SHOTS}/page-${width}-${colorScheme}`;
+  await t.say('input_audio_buffer.speech_started');await t.pose('listen');await t.page.screenshot({path:at+'-listen.png'});await t.say('input_audio_buffer.speech_stopped');await t.step('search');await t.pose('search');await t.wait(400);await t.page.screenshot({path:at+'-search.png'});
+  await t.step('');await t.add(line(2,'machine','Here is the message to Dana.',{cards:[ID]}),todo());await t.pose('calm');await t.wait(2600);await t.page.screenshot({path:at+'-draft.png'});await t.context.close()}
  // Less motion: a still of the same pose and look
  {const t=await open({robot_alive:true},{reducedMotion:'reduce'});await t.step('compare');await t.pose('compare');await t.wait(200);assert.deepEqual(await t.look(),[-.9,0]);assert.equal(await t.drawn(1500),0,'a still');
   await t.say('output_audio_buffer.started');await t.pose('speak');await t.page.evaluate(()=>{__say({type:'input_audio_buffer.speech_started'});__say({type:'output_audio_buffer.cleared'})});await t.looks(`${AT}[1]===-1`,'up');await t.pose('listen');await t.shot('still-listen');await t.context.close()}

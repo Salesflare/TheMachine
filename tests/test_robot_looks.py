@@ -24,6 +24,14 @@ class RobotLooks(unittest.TestCase):
                 self.assertTrue(BRAND_ASSETS[f'/brand/{picture}.webp'].is_file(), f'{name}: {picture}')
         self.assertTrue(BRAND_ASSETS['/brand/robot-eyes.webp'].is_file())
 
+    def test_small_he_has_every_pose_he_has_there_in_his_sheet(self):
+        small = LOOKS['small']
+        self.assertTrue(BRAND_ASSETS[f"/brand/{small['picture']}.webp"].is_file())
+        self.assertLessEqual({look for _, look in turn_steps.TOOLS.values()} | set(browser.AT_WORK.values()) | {'compare', 'needs', 'sorry', 'calm'}, set(small['poses']))
+        self.assertLessEqual(set(small['poses']), set(LOOKS['poses']))
+        for name, pose in small['poses'].items():
+            self.assertLess(max(pose['at'] + pose.get('many', 1) - 1, pose.get('way', 0) + 2, pose.get('shut', 0)), small['across'] * small['down'], name)
+
     def test_every_look_of_a_step_is_a_pose(self):
         looks = {look for _, look in (*turn_steps.TOOLS.values(), *turn_steps.TALK.values())} | set(browser.AT_WORK.values())
         self.assertLessEqual(looks, set(LOOKS['poses']))
