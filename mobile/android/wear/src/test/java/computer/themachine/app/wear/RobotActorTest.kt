@@ -24,7 +24,7 @@ class RobotActorTest {
     fun aChangeGoesThroughCalmOnePictureAtATime() {
         val a = actor()
         a.pose("speak", 0)
-        assertEquals((0..2).map { "mood-speak" to it } + (3..5).map { "mood-speak" to it }, a.watch(0, 470))
+        assertEquals((0..2).map { "mood-speak" to it } + (3..5).map { "mood-speak" to it }, a.watch(0, 390))
         assertEquals("speak", a.at)
         a.pose("listen", 500)
         val way = a.watch(500, 800)
@@ -39,7 +39,7 @@ class RobotActorTest {
         a.pose("speak", 0)
         a.watch(0, 80)
         a.pose("listen", 90)
-        assertEquals(listOf("mood-speak" to 1, "mood-speak" to 0, "mood-ways" to 0, "mood-listen" to 0), a.watch(90, 200))
+        assertEquals(listOf("mood-speak" to 1, "mood-speak" to 0, "mood-ways" to 0, "mood-listen" to 0), a.watch(90, 130))
     }
 
     @Test
@@ -50,7 +50,6 @@ class RobotActorTest {
         a.cut(1_001)
         a.tick(1_001)
         assertEquals("mood-speak" to 2, a.drawn(1_001).let { it.to.sheet to it.to.index })
-        assertNull(a.drawn(1_001).from)
         assertEquals("mood-ways" to 0, a.watch(1_001, 400).last())
     }
 
@@ -103,6 +102,20 @@ class RobotActorTest {
         assertEquals("mood-needs" to 0, a.watch(510, 500).last())
         a.pose("a pose of later", 1_100)
         assertEquals("mood-ways" to 0, a.watch(1_100, 800).last())
+    }
+
+    @Test
+    fun aPoseWithoutPicturesOfAWayComesAndGoesBehindABlink() {
+        val a = actor()
+        a.pose("done", 0)
+        val seen = (0L..400L step 5).map { a.tick(it); a.drawn(it) }
+        assertEquals(2, seen.last { it.to.sheet == "mood-ways" }.to.lid)
+        assertEquals("mood-did" to 1, seen.last().to.let { it.sheet to it.index })
+        assertTrue(seen.maxOf { it.dip } > looks.squash * 0.9f) // one small dip on his feet on the way
+        a.pose("calm", 500)
+        assertEquals(2, a.drawn(501).to.lid)
+        a.tick(700)
+        assertEquals(0, a.drawn(700).to.lid)
     }
 
     @Test

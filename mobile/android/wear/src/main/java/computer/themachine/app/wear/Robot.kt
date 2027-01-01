@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -107,20 +108,7 @@ internal fun Robot(pose: String, modifier: Modifier, moves: Boolean = true, look
     val still = RobotActor.still(looks, pose, look)
     Canvas(tap) {
         val now = if (runs) drawn else still.takeIf { it.to.sheet in sheets } ?: RobotActor.still(looks, RobotActor.CALM, null)
-        translate(0f, -now.hop * size.height) { robot(now, sheets, looks) }
-    }
-}
-
-private fun DrawScope.robot(now: RobotDrawn, sheets: Map<String, ImageBitmap>, looks: RobotLooks) {
-    val from = now.from
-    if (from == null) return picture(now.to, sheets, looks)
-    // From the picture before to this one, each for its share: nothing gets lighter or see-through on the way
-    val all = Rect(0f, 0f, size.width, size.height)
-    drawIntoCanvas { c ->
-        c.saveLayer(all, Paint())
-        c.saveLayer(all, Paint().apply { alpha = 1f - now.share }); picture(from, sheets, looks); c.restore()
-        c.saveLayer(all, Paint().apply { alpha = now.share; blendMode = BlendMode.Plus }); picture(now.to, sheets, looks); c.restore()
-        c.restore()
+        translate(0f, (now.dip / 2 - now.hop) * size.height) { scale(1 + now.dip / 2, 1 - now.dip) { picture(now.to, sheets, looks) } }
     }
 }
 
