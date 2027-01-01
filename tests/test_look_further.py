@@ -79,12 +79,12 @@ class Picks(Base):
         self.mail('hi', '2026-08-01', 'a', sent=True)
         self.mail('known', '2026-09-01', 'b', body='Could you send it before October 20?')
         self.mail('once', '2026-09-02', 'c', who='seller@stranger.example', body='Could you send it before October 20?')
-        self.mail('first', '2026-09-03', 'd', who='Ann Berg <ann@harbor.example>', body='Could you send it before October 20?')
-        self.mail('again', '2026-09-04', 'e', who='Ann Berg <ann@harbor.example>', title='Re: The boat', body='Could you send it before October 20?')
+        self.mail('first', '2026-09-03', 'd', who='ann@harbor.example', body='Could you send it before October 20?')
+        self.mail('again', '2026-09-04', 'e', who='ann@harbor.example', title='Re: The boat', body='Could you send it before October 20?')
         self.build()
         found = self.look()
         by = {name: p for name, p in zip(self.names(found), found['picked'])}
-        self.assertEqual({n: p[3:] for n, p in by.items()}, {'known': [], 'once': ['unknown'], 'first': ['unknown'], 'again': ['unknown']})
+        self.assertEqual({n: p[3:] for n, p in by.items()}, {'hi': [], 'known': [], 'once': ['unknown'], 'first': ['unknown'], 'again': ['unknown']})
         self.assertGreater(by['known'][0], by['again'][0])
         self.assertGreater(by['again'][0], by['once'][0])
         rows = [[({'id': 1, 'kind': 'gmail.message', 'occurred_at': '2026-09-02T08:00:00+00:00', 'title': 'Hi', 'body': 'Hello', 'metadata': '{}'}, {})]]
@@ -165,7 +165,7 @@ class Picks(Base):
         picked = [['a', 9, 'loud', [n]] for n in range(50)] + [['a', 5, f'p{n}', [100 + n]] for n in range(50)] + [['b', 1, f'q{n}', [200 + n]] for n in range(50)]
         chosen = look_further.choose(picked, 20, 2)
         self.assertEqual((len(chosen), sum(ids[0] < 50 for _, ids in chosen), sum(c == 'a' for c, _ in chosen)), (20, 5, 12))  # 8 of each, then the best of what is left
-        self.assertEqual(len(look_further.choose(picked[:60], 20, 2)), 15)  # the other connection has nothing: its part is for this one
+        self.assertEqual(len(look_further.choose(picked[:60], 20, 2)), 20)  # the other connection has nothing: its part is for this one, and then for more of the loud one
 
 
 class Answers(Base):
@@ -284,7 +284,7 @@ class Whole(Base):
         self.assertEqual(did[:4], ['looked', 'read', 'checked', 'shown'])
         self.assertEqual(set(did[4:]), {None})
         self.assertEqual(len(self.read), 2)
-        self.assertNotIn('2026-08-11', self.read[1])
+        self.assertNotIn('2026-08-11', self.read[1].split('\nbeside it')[0])
 
     def test_what_is_for_later_is_read_again_when_its_time_has_come(self):
         self.mail('hi', '2026-08-01', 't', sent=True)
@@ -365,7 +365,7 @@ class Whole(Base):
             state = json.loads(findings.state(db, look_further.MAKER, 'at:work'))
         self.assertEqual((state['only'], state['known']), (['second'], ['work', 'second']))
         self.assertEqual((did[0], len(self.read)), ('shown', 2))
-        self.assertNotIn('2026-08-11', self.read[-1])
+        self.assertNotIn('2026-08-11', self.read[-1].split('\nbeside it')[0])
 
     def test_a_model_that_fails_is_not_asked_again_in_the_same_go(self):
         self.mail('hi', '2026-09-20', 't', sent=True)

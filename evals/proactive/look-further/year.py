@@ -123,7 +123,8 @@ def main():
     cases = types.SimpleNamespace(OWNER=one.OWNER, WORK=one.WORK, HOME=one.HOME, CASES=[c for f in files for c in f.CASES])
     right = [c[0] for c in cases.CASES if c[1] in run.GOOD]
     if a.spread:  # the whole conversation moves, with what was said before it
-        moved = {cid: int(n * 300 / len(right)) for n, cid in enumerate(rng.sample(right, len(right)))}
+        oldest = {c[0]: max(d for d, *_ in (*c[7], *c[8].get('before', ()))) for c in cases.CASES}
+        moved = {cid: max(0, min(int(n * 340 / len(right)), 355 - oldest[cid])) for n, cid in enumerate(rng.sample(right, len(right)))}
         cases.CASES = [(c[0], *c[1:7], [(d + moved.get(c[0], 0), *x) for d, *x in c[7]], {**c[8], 'before': [(d + moved.get(c[0], 0), *x) for d, *x in c[8].get('before', ())]}) for c in cases.CASES]
     if a.places:
         look_further.MOST = {k: round(v * a.places / sum(look_further.MOST.values())) for k, v in look_further.MOST.items()}
