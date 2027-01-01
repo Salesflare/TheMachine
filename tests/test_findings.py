@@ -330,8 +330,9 @@ class Agreed(Base):
                              ([], None, 3, [], [], None, False))
 
     def test_a_finders_reading_has_a_process_of_its_own(self):
+        given = {'look_further': ('work', 'work', '2026-01-01T00:00:00+00:00', '2027-01-01T00:00:00+00:00', None, {'addresses': [], 'slack': []}, '2027-01-01')}
         for name in steps_apart.FINDERS:
-            self.assertEqual(steps_apart.finder(self.store, name), {})
+            self.assertEqual(steps_apart.finder(self.store, name, *given.get(name, ())), {'picked': [], 'rows': 0, 'before': None} if name in given else {})
 
 
 if __name__ == '__main__':

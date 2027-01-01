@@ -18,6 +18,10 @@ import timeutil
 LOG = logging.getLogger('personal-assistant')
 
 
+def _moment():
+    return dt.datetime.fromisoformat(timeutil.now())
+
+
 class FindingsApp:
     ACTIONS = {}
 
@@ -80,12 +84,12 @@ class FindingsApp:
         if row and not row['done_at'] and not (through and through <= begin) or not row and history.depth(self.config, account):
             return False
         seen = graph_history.since(db)
-        horizon = (timeutil.clock() - dt.timedelta(days=graph.HORIZON_DAYS - 1)).isoformat()
+        horizon = (_moment() - dt.timedelta(days=graph.HORIZON_DAYS - 1)).isoformat()
         return bool(seen and seen <= max(begin, horizon)) or not seen and not db.execute('SELECT 1 FROM events WHERE history=1 AND deleted=0 LIMIT 1').fetchone()
 
     def look_further_look(self, side, days, state):
         """One step of plain code over the stretch, in a process of its own; at its end the conversations to read are chosen."""
-        now, accounts = timeutil.clock(), self.finding_sides()[side]
+        now, accounts = _moment(), self.finding_sides()[side]
         if not state.get('began'):
             if (state.get('last') or '') > (now - dt.timedelta(hours=look_further.APART_HOURS)).isoformat():
                 return None  # the stretch before it began less than two hours ago
@@ -99,7 +103,7 @@ class FindingsApp:
                 return None
             owner = {'addresses': sorted(self.store.review_own_addresses(db)), 'slack': sorted(self.store.owner_user_ids or ())}
         if account:
-            found = steps_apart.finder(self.store, look_further.FLAG, account['id'], side, state['begin'], state['end'], state.get('before'), owner, now.date())
+            found = steps_apart.finder(self.store, look_further.FLAG, account['id'], side, state['begin'], state['end'], state.get('before'), owner, now.date().isoformat())
             if found is None:
                 return None
             state['picked'] = [*state['picked'], *([account['id'], *p] for p in found['picked'])]
@@ -159,7 +163,7 @@ class FindingsApp:
                 'SELECT id,account_id,kind,occurred_at,title,body,metadata,side FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
                 (json.dumps([i for _, ids in group for i in ids]),))}
         talks = [found for _, ids in group if (found := [rows[i] for i in ids if i in rows])]
-        today, named, used = timeutil.clock().date(), [], (0, 0)
+        today, named, used = _moment().date(), [], (0, 0)
         if talks:
             owner = {'addresses': addresses, 'slack': set(owner_ids)}
             text = look_further.ask(talks, today, lambda e: look_further.own(e, owner))

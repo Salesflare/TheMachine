@@ -105,7 +105,8 @@ def _said(db, row, place, until):
 
 def look(db, account, side, begin, end, before, owner, today):
     """One step over a connection's stretch: {'picked': [[score, person, [message ids]]], 'before': where the next step goes on, None at its end, 'rows'}.
-    begin, end: the stretch. before: [time, id] of the last message read. owner: {'addresses', 'slack'} lists."""
+    begin, end: the stretch. before: [time, id] of the last message read. owner: {'addresses', 'slack'} lists. today: YYYY-MM-DD."""
+    today = dt.date.fromisoformat(today)
     owner = {k: {str(x).lower() if k == 'addresses' else str(x) for x in v or ()} for k, v in owner.items()}
     at, last = before or [end, 0]
     rows = db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata,side FROM events WHERE account_id=? AND deleted=0 AND occurred_at>=? '
