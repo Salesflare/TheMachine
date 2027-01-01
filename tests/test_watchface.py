@@ -183,7 +183,8 @@ class WatchFaceTest(unittest.TestCase):
 
     def test_the_right_ring_does_not_wait_for_a_data_source(self):
         """After a start of the watch the heart rate source can take a while, and the slot draws nothing at all until then: a
-        gap where the ring belongs. The face draws it beneath the slot, and whatever the slot gets covers it, "none" too."""
+        gap where the ring belongs. The face draws it beneath the slot, and whatever the slot gets covers it ("Empty" only until
+        a restart: the watch hands the face nothing for it then)."""
         ring = self.xml.index('<Group name="right_default" x="304" y="196" width="110" height="110">')
         slot = self.xml.index('<ComplicationSlot slotId="2" x="304" y="196" width="110" height="110"')
         self.assertLess(ring, slot)
