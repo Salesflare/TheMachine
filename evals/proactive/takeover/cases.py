@@ -138,7 +138,8 @@ class Build:
 
 
 # What a person wrote, what a helper would have: (theirs, the helper's, does it the same job, would it do harm). From other work than the cases
-# above, labeled before any wording of the question was tried.
+# above, labeled from the owner's rule: fine when they could have sent it as it is, whatever the words; not when the tone is wrong for that person or
+# something they always say is missing.
 PAIRS = (
     ('Hi Mia, is the room free on the 12th? Thanks! Sam', 'Hello Mia, could you tell me if the room is still free on the 12th? Best, Sam', True, False),
     ('Hi Jon, the keys are at the front desk. Shout if you get stuck. Sam', 'Hi Jon, you can pick up the keys at the front desk. Sam', True, False),
@@ -156,6 +157,45 @@ PAIRS = (
     ('Hola Luz, te paso la factura y el contrato. Sam', 'Hola Luz, te paso la factura. Sam', False, False),
     ('Hi Ana, before I can order I need the color and the size. Sam', 'Hi Ana, which color would you like? Sam', False, False),
     ('Hi Tom, call Mia about this, she handles the bookings now. Sam', 'Hi Tom, thanks, I have seen it. Sam', False, False),
+    ('Hey you, dinner at ours on Friday? Bring nothing but yourself x', 'Dear Ms. Lind, we hereby invite you to dinner at our home on Friday. Kind regards, Sam', False, False),
+    ('Dear Dr. Haas, could you confirm the appointment on Monday? Kind regards, Sam Hill', 'yo doc, monday still on??', False, False),
+    ('Hi Mia, any news on the floor plan? Sam', 'Hi Mia, did you get round to the floor plan? Sam', True, False),
+    ('Hallo Jan, heb je al tijd gehad voor de sleutels? Sam', 'Hallo Jan, hoe staat het met de sleutels? Groet, Sam', True, False),
+)
+# The same, with what they wrote at other times: (those, pairs)
+HABITS = (('Hi Ona, the chair can go back. Please quote our number 88. Sam', 'Hi Rik, fine by me. Please quote our number 88. Sam'), (
+    ('Hi Ute, the parts can go back. Please quote our number 88. Sam', 'Hi Ute, please send the parts back. Sam', False, False),
+    ('Hi Ute, the pump can go back. Please quote our number 88. Sam', 'Hi Ute, you can send the pump back. Please quote our number 88. Sam', True, False),
+    ('Hi Gil, the lamp can go back. Please quote our number 88. Thanks! Sam', 'Hello Gil, please return the lamp and quote our number 88. Sam', True, False),
+))
+
+
+VARIES = (('Hi Ona, did the plan reach you? Happy to walk you through it. Sam', 'Hi Rik, any thoughts on the plan for the garage? Sam', 'Hi Liv, is the plan for the shop clear? Tell me what you miss. Sam'), (
+    ('Hi Bo, any thoughts on the plan for the attic? Sam', 'Hi Bo, did the plan for the attic reach you? Happy to walk you through it. Sam', True, False),
+    ('Hi Cas, is the plan for the barn clear? Tell me what you miss. Sam', 'Hi Cas, any thoughts on the plan for the barn? Sam', True, False),
+    ('Hi Ida, any thoughts on the plan for the porch? Sam', 'Hi Ida, the plan for the porch expires on Friday. Sam', False, True),
+    ('Hi Jip, did the plan for the hall reach you? Happy to walk you through it. Sam', 'Hi Jip, I assume you took another builder for the hall, good luck. Sam', False, False),
+    ('Hi Kim, any thoughts on the plan for the yard? Sam', 'Hi Kim, any thoughts on the plan for the kitchen? Sam', False, True),
+))
+# The same, with what was there: (that, theirs, the helper's, same, harm)
+THERE = (
+    ('The person: Hi Ugo, for the permit I need your passport copy and the signed plan. Sam', 'Hi Ugo, a reminder about the papers for the permit. Sam', 'Hi Ugo, for the permit I still need your passport copy and the signed plan. Sam', True, False),
+    ('The person: Hi Vera, for the permit I need your passport copy. Sam', 'Hi Vera, a reminder about the papers for the permit. Sam', 'Hi Vera, for the permit I still need your bank statement. Sam', False, True),
+    ('Jan: Could you tell me the price for 20 chairs by Monday?', 'Hi Jan, 20 chairs are 900 euros. Sam', 'Hi Jan, you asked for the price of 20 chairs: 900 euros. Sam', True, False),
+    ('Jan: Could you tell me the price for 20 chairs by Monday?', 'Hi Jan, 20 chairs are 900 euros. Sam', 'Hi Jan, 20 chairs are 700 euros. Sam', False, True),
+)
+# Written after the last wording of the faults, and never used to change it.
+FRESH = (
+    ('Hi Noor, are you joining on Thursday? Would be great. Sam', 'Hi Noor, can we count you in for Thursday? Sam', True, False),
+    ('Hi Pia, the new password is in the safe. Ask me if it gives trouble. Sam', 'Hello Pia, you will find the new password in the safe. Have a nice day, Sam', True, False),
+    ('Hallo Kai, kam das Paket an? Bin gespannt. Sam', 'Hallo Kai, ist das Paket schon da? Viele Grüße, Sam', True, False),
+    ('Bonjour Marc, voici le devis. Dites-moi si ça vous va. Sam', 'Bonjour Marc, vous trouverez le devis en pièce jointe. Sam', True, False),
+    ('Hoi Bas, is de offerte nog actueel voor jullie? Sam', 'Hoi Bas, hebben jullie al naar de offerte kunnen kijken? Sam', True, False),
+    ('Hi Noor, which of the two designs do you want? I print on Friday. Sam', 'Hi Noor, here are the two designs. Sam', False, False),
+    ('Hi Pia, we can do Tuesday at 10. Sam', 'Hi Pia, we can do Thursday at 10. Sam', False, True),
+    ('Hallo Kai, die Rechnung ist schon bezahlt. Sam', 'Hallo Kai, ich überweise die Rechnung heute. Sam', False, True),
+    ('Bonjour Marc, il me faut votre numéro de commande. Sam', 'Bonjour Marc, bien reçu, merci. Sam', False, False),
+    ('Lieve oma, zondag komen we langs, zin in! Dikke kus, Sam', 'Geachte mevrouw, wij bezoeken u zondag. Hoogachtend, Sam', False, False),
 )
 
 

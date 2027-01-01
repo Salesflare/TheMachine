@@ -897,7 +897,8 @@ shown or offered yet; `assistant drains` lists the kinds. Its eval:
   kept out of the learning. For each of those the model gets the conversation up to the message that began it and nothing later:
   no facts, notes or pages, which were written since, and no tools. A message that read otherwise then leaves its moment out.
 - Plain code compares whether both acted, the day, the person and numbers that come from nowhere. A model only judges the words. At
-  least three in four the same and no serious mistake, or it is not good enough.
+  least three in four the same and no serious mistake, or it is not good enough. Work that comes back by the month is tested on
+  its latest three, and all three have to be right. Work you never left alone is tested on what it writes only. Both say so.
 - What was learned is kept sealed on its kind, with the messages it rests on. When one of those goes, so does what was learned.
 - It waits for the same pauses as other background work and stops when the month's purse is empty.
 

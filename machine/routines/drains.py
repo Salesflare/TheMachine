@@ -31,11 +31,12 @@ import time
 from machine import feature_flags, mail_senders
 from machine.kinds import CHAT, KINDS as KINDS_KNOWN
 from machine.routines import patterns
+from machine.store import findings
 from machine.todos import recurring
 
 FLAG = 'time_drains'
 TAKEOVER = 'takeover'  # machine/routines/takeover.py sorts what is counted here, so its flag counts too
-KEEP_WEEKS = 26
+KEEP_WEEKS = 52   # a year: what comes back each month shows itself, and is tested, over that long
 SHOWN_DAYS = 56
 BATCH = 4000   # message ids passed at a time
 SECONDS = 4    # of reading in one step
@@ -251,6 +252,10 @@ def step(store, config, now, owner_ids=(), look_apart=None):
         return None
     day = now.date().isoformat()
     with store.connect() as db:
+        if feature_flags.on(config, TAKEOVER) and not findings.state(db, TAKEOVER, 'year'):  # counted before for 26 weeks only: once more, a year back
+            db.execute('BEGIN IMMEDIATE')
+            db.execute('UPDATE time_drain_mark SET event_id=0,move_id=0,use_id=0,day=NULL')
+            findings.set_state(db, TAKEOVER, 'year', 1)
         row = db.execute('SELECT event_id,move_id,use_id,day FROM time_drain_mark WHERE id=1').fetchone()
     if row and row['day'] == day:
         return None

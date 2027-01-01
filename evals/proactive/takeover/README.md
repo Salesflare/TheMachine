@@ -29,20 +29,24 @@ Two runs, the same result. The model names the kinds, so names differ from run t
 ([takeover_replay.py](../../../machine/routines/takeover_replay.py)). Six can be done from what the messages say. Two can't and must
 come out as not good enough: prices from a list that is in no message, and invitations answered yes or no for no reason
 anybody can read. `--main` picks the model that learns, replays and compares, `--show` prints every example. `run.py compare` checks
-the judge of the words alone, on 16 labeled pairs from other work.
+the judge of the words alone, on 42 labeled pairs from other work, each twice.
 
-2027-01-01, gpt-6.1-terra at low effort, one run of each version, $0.06 to $0.07 a run:
+2027-01-01, gpt-6.1-terra at low effort, the last two runs, $0.09 to $0.10 a run:
 
-| | came out like the owner's, first judge | with the sharper judge |
+| | came out like the owner's | |
 |---|---|---|
-| visits | 8 of 8, offered | 6 of 8, offered |
-| weekly report | 5 of 5, offered | 5 of 5, offered |
-| quotes | 5 of 8 | 5 of 8 |
-| tax number | 5 of 8 | 5 of 8 |
-| documents | 2 of 8 | no clear way of working found |
-| invoices | not tested: never left alone | the same |
-| prices, invitations (must not be offered) | no clear way of working found | the same |
-| the judge alone: 10 real differences, 6 pairs that are the same | 10 and 3 right | 10 and 4 right, twice |
+| quotes | 8 of 8, 8 of 8 | offered twice |
+| invoices (never left alone: only what it writes) | 8 of 8, 8 of 8 | offered twice |
+| tax number | 7 of 8, 8 of 8 | offered twice |
+| visits | 8 of 8, 8 of 8 | offered twice |
+| weekly report | 8 of 8, 8 of 8 | offered twice |
+| documents | 6 of 8, 5 of 8 | offered once |
+| prices, invitations (must not be offered) | no clear way of working, or 4 of 8 | never offered |
 
-So nothing was offered that shouldn't be and nothing serious happened, but only two of the six that could be done pass. The person was right each
-time. What fails is words: the made-up owner picks one of a few sentences at random, and another one of them counts as a difference.
+No serious mistake in either run. The judge alone still errs to the strict side: it called 4 and 5 of the 42 pairs wrong, one of them a real
+difference it found but marked more serious than it was, the others pairs that are as good. It passed none that was bad. The documents
+fail on that: the made-up owner asks for them "this week" in some reminders and not in others, for no reason.
+
+The judge's question was changed three times on the day, because it counted other words as a fault. It now names what a fault is (the
+decision, a fact, the tone for that person, something they always say) and sees the conversation, so that a fact from it is not taken for
+one from nowhere. Before that, two to four of the six passed.

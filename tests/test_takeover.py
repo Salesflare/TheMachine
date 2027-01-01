@@ -150,6 +150,14 @@ class Kinds(Base):
         self.assertTrue(takeover._enough({**found, 'people': 1, 'things': 1}, [(*t[:3], 'forward') for t in times]))  # each invoice to one accountant
         self.assertFalse(takeover._enough(found, [(at(n * 5), f'p{n}', f't{n}', 'chase') for n in range(8)]))  # always at 9:00 sharp
 
+    def test_a_machine_that_counted_before_looks_a_year_back_once(self):
+        long_ago = self.sent(300, 'Hours')
+        with self.store.connect() as db:
+            db.execute("INSERT INTO time_drain_mark(id,event_id,move_id,use_id,day) VALUES(1,?,0,0,'2026-01-01')", (long_ago + 1000,))
+        self.step(config={**base.CONFIG, **CONFIG})
+        with self.store.connect() as db:
+            self.assertTrue(db.execute('SELECT 1 FROM time_drain_times WHERE ref=?', (f'e:{long_ago}',)).fetchone())
+
     def test_four_months_in_a_row_come_back_too(self):
         month = lambda *days: takeover.monthly([base.NOW - dt.timedelta(days=d) for d in days], base.NOW)  # noqa: E731
         self.assertTrue(month(5, 36, 66, 97))

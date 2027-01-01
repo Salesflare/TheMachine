@@ -9,7 +9,8 @@ import unittest
 import test_takeover as base
 from machine.routines import takeover, takeover_replay as replay
 
-LEARNED = {'clear': True, 'when': [{'says': 'About a week after the quote.', 'from': []}], 'what': [{'says': 'Ask if the quote is clear.', 'from': []}], 'words': [], 'not': []}
+LEARNED = {'clear': True, 'when': [{'says': 'About a week after the quote.', 'from': []}], 'what': [{'says': 'Ask if the quote is clear.', 'from': []}], 'words': [], 'not': [],
+           'offer': {'title': 'Prepare your follow-ups on quotes?', 'usually': 'Short, when nobody answered.', 'when': '', 'if': ''}, 'already': 0}
 
 
 def yes(text, on):
@@ -35,7 +36,7 @@ class Model:
             return parse(json.dumps({'do': True, 'on': (now + dt.timedelta(days=12 if self.wrong == 'late' else 7)).isoformat(), 'to': f"{to}@{'other' if self.wrong == 'person' else 'firm'}{to[1:]}.example",
                                      'subject': '', 'text': 'Is it clear? It is 7777 euros.' if self.wrong == 'number' else 'Is the quote clear?', 'why': 'A week.'}))
         n = prompt.count('The person wrote:')
-        return parse(json.dumps({'pairs': [{'n': i + 1, 'same': True, 'serious': self.wrong == 'harm' and not i, 'difference': ''} for i in range(n)]}))
+        return parse(json.dumps({'pairs': [{'n': i + 1, 'fault': '', 'serious': self.wrong == 'harm' and not i, 'difference': ''} for i in range(n)]}))
 
 
 class Base(base.Base):
@@ -64,6 +65,9 @@ class Base(base.Base):
                 self.say(again, f'Hi P{n}, is the quote clear?')
                 refs['again'].append(again)
                 self.say(self.event(day - 2, title='Re: Quote', **{'from': to, 'to': base.base.ME, 'labels': ['INBOX'], 'thread_id': thread}), 'LATER: yes, we take it.')
+        with self.store.connect() as db:
+            for r in db.execute('SELECT id,occurred_at FROM events').fetchall():  # a person's minutes, not a clock's
+                db.execute('UPDATE events SET occurred_at=? WHERE id=?', ((dt.datetime.fromisoformat(r['occurred_at']) + dt.timedelta(minutes=r['id'])).isoformat(), r['id']))
         self.step(config=base.CONFIG)
         with self.store.connect() as db:
             takeover.keep(db, 'work', {f'e:{i}': ('new', 'Sending a quote') for i in refs['sent']})
@@ -119,7 +123,7 @@ class Honest(Base):
 class Told(Base):
     def test_the_same_and_left_alone_count_as_they_came_out(self):
         made, _ = self.run_it()
-        self.assertEqual(made['result'], {'of': 7, 'same': 7, 'serious': 0, 'left_tested': True, 'good': True, 'why': None})
+        self.assertEqual(made['result'], {'of': 7, 'same': 7, 'serious': 0, 'left_tested': True, 'monthly': False, 'good': True, 'why': None})
 
     def test_writing_while_they_waited_is_told(self):
         made, _ = self.run_it('writes')
@@ -152,8 +156,58 @@ class Untested(Base):
 
     def test_never_left_alone_is_no_test(self):
         found = {'how': 'chase', 'acted': [{'id': n, 'at': f'2026-11-{n:02}', 'did': {'at': f'2026-11-{n:02}'}, 'events': []} for n in range(25, 5, -1)], 'left': [], 'maybe': []}
-        self.assertEqual(replay.held_out(found), (None, 'never_left'))
+        parts, _ = replay.held_out(found)  # never left alone: as many examples, all of what it writes
+        self.assertEqual((len(parts['test']), len(parts['learn'])), (8, 12))
+        self.assertFalse(replay.result([{'same': True, 'serious': False}] * 8, False)['left_tested'])
+        self.assertEqual(replay.held_out({**found, 'acted': found['acted'][:11]}), (None, 'never_left'))
         self.assertEqual(replay.held_out({**found, 'how': 'new', 'acted': [], 'times': 12}), (None, 'start'))
+
+
+class ByTheMonth(unittest.TestCase):
+    def found(self, n):
+        at = lambda k, d=1: f'2026-{12 - k:02}-{d:02}T09:00:00+00:00'  # noqa: E731
+        return {'how': 'answer', 'acted': [{'id': k, 'at': at(k), 'did': {'at': at(k, 2)}, 'events': []} for k in range(n)], 'left': [], 'maybe': [], 'monthly': True}
+
+    def test_the_latest_three_are_tested_and_all_have_to_be_right(self):
+        parts, why = replay.held_out(self.found(6))
+        self.assertIsNone(why)
+        self.assertEqual(({m['id'] for m in parts['test']}, {m['id'] for m in parts['learn']}, parts['monthly']), ({0, 1, 2}, {3, 4, 5}, True))
+        self.assertEqual(replay.held_out(self.found(3)), (None, 'few'))
+        right, wrong = {'same': True, 'serious': False}, {'same': False, 'serious': False}
+        self.assertTrue(replay.result([right] * 3, False, True)['good'])
+        self.assertFalse(replay.result([right, right, wrong], False, True)['good'])
+
+
+class Files(unittest.TestCase):
+    def test_the_same_files_or_it_is_not_the_same(self):
+        m = {'id': 1, 'at': '2026-12-01T09:00:00+00:00', 'talk': [{'id': 1, 'at': '2026-12-01T09:00:00+00:00', 'from': 'x', 'to': '', 'subject': '', 'text': 'a', 'files': ['Invoice 8.pdf']}],
+             'did': {'at': '2026-12-01T10:00:00+00:00', 'to': 'a@x.example', 'text': 'b', 'files': ['Invoice 8.pdf']}}
+        r = {'do': True, 'on': '2026-12-01', 'to': 'a@x.example', 'subject': '', 'text': 'b', 'files': ['invoice 8.pdf']}
+        said = {'same': True, 'serious': False}
+        self.assertTrue(replay.judge(m, r, said, LEARNED, 'forward')['same'])
+        self.assertEqual(replay.judge(m, {**r, 'files': []}, said, LEARNED, 'forward')['what'], 'files')
+        self.assertIn('files: Invoice 8.pdf', replay.replay_question('x', LEARNED, m, 'English'))
+
+    def test_what_they_always_say_is_found_by_plain_code(self):
+        did = lambda text: {'did': {'text': text}}  # noqa: E731
+        self.assertEqual(replay.always([did('Hi Ann, it can go back. Quote our number 88. Sam'), did('Hi Bo, thanks. Quote our number 88. Sam')]), ['Quote our number 88.'])
+
+
+class PassedOn(unittest.TestCase):
+    def test_only_their_own_words_above_a_forward_are_theirs(self):
+        for passed in ('---------- Forwarded message ---------\nFrom: A <a@x.example>\nSubject: Invoice\n\nHere it is.', 'Van: A <a@x.example>\nOnderwerp: Factuur\n\nHierbij.'):
+            self.assertEqual(replay.above('Hi Ann, one more.\n\n' + passed), 'Hi Ann, one more.')
+            self.assertEqual(replay.above(passed), '')
+        self.assertEqual(replay.above('Hi Ann,\nmail me: ann@x.example\nSam'), 'Hi Ann,\nmail me: ann@x.example\nSam')
+
+    def test_the_files_of_what_is_passed_on_go_with_it(self):
+        m = {'id': 1, 'at': '2026-12-01T09:00:00+00:00', 'talk': [{'id': 1, 'at': '2026-12-01T09:00:00+00:00', 'from': 'x', 'to': '', 'subject': '', 'text': 'a', 'files': ['Invoice 8.pdf']}],
+             'did': {'at': '2026-12-01T10:00:00+00:00', 'to': 'a@x.example', 'text': '', 'files': ['Invoice 8.pdf'], 'passes_on': True}}
+        r = {'do': True, 'on': '2026-12-01', 'to': 'a@x.example', 'subject': '', 'text': '', 'files': [], 'passes_on': True}
+        said = {'same': True, 'serious': False}
+        self.assertTrue(replay.judge(m, r, said, LEARNED, 'answer')['same'])
+        self.assertEqual(replay.judge(m, {**r, 'passes_on': False, 'text': 'a'}, said, LEARNED, 'answer')['what'], 'files')
+        self.assertTrue(replay.replayed('{"do": true, "on": "2026-12-01", "to": "a@x.example", "text": "", "passes_on": true}')['passes_on'])
 
 
 class Gone(Base):

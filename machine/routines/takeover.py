@@ -2,7 +2,7 @@
 kind of work they are.
 
 - work_kinds: one kind of work in one area. `label` (what it is) and `procedure` (how the owner does it, as learned) are sealed; `state` a
-  code; kept 26 weeks after the last time.
+  code; kept a year after the last time.
 - work_kind_items: which counted time (time_drain_times.ref) is of which kind (NONE: looked at, and not work that comes back). It goes with
   that time. Also which messages a kind was learned and tested on ('l:<event id>:<kind id>', learned).
 

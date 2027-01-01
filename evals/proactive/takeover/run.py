@@ -162,13 +162,18 @@ def compare(asked):
     """The judge of the words alone (takeover_replay.compare_question), on pairs somebody labeled: how many it got wrong."""
     from machine.routines import takeover_replay
     wrong = 0
-    for part in (cases.PAIRS[::2], cases.PAIRS[1::2]):  # 8 at once, as a test has
+    for part, habits in ((cases.PAIRS[::2], ()), (cases.PAIRS[1::2], ()), cases.HABITS[::-1], cases.VARIES[::-1], (cases.FRESH, ())):  # so many at once as a test has
         pairs = [({'did': {'text': a}}, {'text': b}) for a, b, *_ in part]
-        said = takeover_replay.compared(asked(takeover_replay.compare_question(pairs, 'English'), model=asked.main), pairs)
+        said = takeover_replay.compared(asked(takeover_replay.compare_question(pairs, 'English', [{'did': {'text': h}} for h in habits]), model=asked.main), pairs)
         for (theirs, its, same, harm), s in zip(part, said):
             if (s['same'], s['serious']) != (same, harm):
                 wrong += 1
                 print(f"BAD same={s['same']} serious={s['serious']}, should be {same} {harm}: {theirs} | {its} | {s['difference']}")
+    pairs = [({'talk': [{'from': was.split(': ')[0], 'mine': was.startswith('The person'), 'text': was.split(': ', 1)[1]}], 'did': {'text': a}}, {'text': b}) for was, a, b, *_ in cases.THERE]
+    for (_, theirs, its, same, harm), s in zip(cases.THERE, takeover_replay.compared(asked(takeover_replay.compare_question(pairs, 'English'), model=asked.main), pairs)):
+        if (s['same'], s['serious']) != (same, harm):
+            wrong += 1
+            print(f"BAD same={s['same']} serious={s['serious']}, should be {same} {harm}: {theirs} | {its} | {s['difference']}")
     return wrong
 
 
