@@ -6,7 +6,7 @@ import hashlib
 
 import i18n
 from machine import chat_files, owner_tools
-from machine.app import which_todo
+from machine.app import about_todo, which_todo
 from machine.bot import run
 import timeutil
 
@@ -29,11 +29,12 @@ def decision_of(surface, key):
 
 
 def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), files=(), keys='', lines=(), nod=False, **more):
-    """{'answer': words, ...}, {'work': the to-do it goes on with or None}, {'go': a to-do to Do it on} or {'problem': why not, in words}.
+    """{'answer': words, ...}, {'work': the to-do it goes on with or None for a new one, 'title', 'ask': about_todo.said}, {'go': a to-do to Do it on} or {'problem': why not, in words}.
     keys, lines: what else the first reply says, and what it means. nod: only a sticker, which is never a yes (sticker_back.py):
     it is answered, and starts and changes nothing. more: owner_tools.ask's own (about, here, own, did)."""
     asked, told = run.verdict_lines(card, waits, thread=False)
-    told = [*told, *lines, 'With is "work" or "more", reply with ' + ('these keys' if keys else 'that key') + ' only: no calls and no answer. '
+    keys = about_todo.KEYS + keys
+    told = [*told, *about_todo.lines(app, listed=surface != 'voice'), *lines, 'With is "work" or "more", reply with these keys only: no calls and no answer. '
             'With "none", add what you say back as "answer", in a sentence.']
     turn = functools.partial(app.bot_turn, chat=True)
     if nod:
@@ -46,7 +47,8 @@ def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), file
         return {'problem': found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.')}
     first = found.get('first') or found
     if first.get('is') == 'work' or first.get('is') == 'more' and not (sure and not sure.goes_on()):
-        return {**first, 'work': card if first['is'] == 'more' else None}
+        title, ask = about_todo.said(first)
+        return {**first, 'work': about_todo.of(app, first, card) or about_todo.same(app, title, ask), 'title': title, 'ask': ask}
     if found.get('work_on'):
         return {**first, 'go': found['work_on']}
     if not found.get('answer') and not (first.get('react') and first.get('enough')):  # the first reply said neither what it is nor an answer (small models): asked once more, without that question
@@ -56,9 +58,9 @@ def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), file
     return {**first, **found}
 
 
-def start(app, surface, key, text, files, card=None, go=False):
+def start(app, surface, key, text, files, card=None, go=False, title='', ask=''):
     """New to-do and Do it, or the owner's next words in the chat of the to-do under way. go: Do it on a to-do that is there already.
-    (its id, whether it waits for the AI's usage limit); (None, False) when that to-do is gone. Again after a restart: the same one."""
+    title, ask: about_todo.said, for a new one; their own words alone go to one that is there, as a send is judged by those. (its id, whether it waits for the AI's usage limit); (None, False) when that to-do is gone. Again after a restart: the same one."""
     sid = card['id'] if card else hashlib.sha256((surface + '|' + key).encode()).hexdigest()[:16]
     draft, decision = hashlib.sha256(('draft|' + key).encode()).hexdigest()[:16], decision_of(surface, key)
     files = files[:chat_files.MAX_FILES]
@@ -68,7 +70,7 @@ def start(app, surface, key, text, files, card=None, go=False):
     if not there and card:
         return None, False
     if not there:
-        app.new_card({'text': text, 'via': surface, **({'draft': draft, 'files': kept} if kept else {})}, suggestion_id=sid)
+        app.new_card({'text': text, 'via': surface, **({'title': title, 'body': ask or text} if title else {}), **({'draft': draft, 'files': kept} if kept else {})}, suggestion_id=sid)
     result = app.bot_start(owner_tools.connection(surface), sid, decision) if go else app.decide_action('decide', {
         'suggestion_id': sid, 'choice': 'other' if card else 'accept', 'feedback': text if card else '', 'decision_id': decision,
         **({'files': kept} if card and kept else {})}, owner_dashboard=True)

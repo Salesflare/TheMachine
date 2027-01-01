@@ -36,7 +36,11 @@ class Watch(unittest.TestCase):
         self.told, self.went = [], ['push']
 
     def look(self, *found):
-        return cert_watch.look(self.app, HOST, lambda host: list(found), lambda app, tag, title, body: self.told.append((tag, body)) or self.went)
+        def notice(app, tag, title, body, *, fragment):
+            self.assertEqual(fragment, '#settings/apps')  # pressed, it opens where the dashboard says it
+            self.told.append((tag, body))
+            return self.went
+        return cert_watch.look(self.app, HOST, lambda host: list(found), notice)
 
     def test_its_own_are_never_told_also_when_a_try_was_cut_off(self):
         challenges = {}

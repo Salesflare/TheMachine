@@ -37,6 +37,9 @@ const statusPayload = () => ({
   review_health: {}, review_runs: [], review_live: {runs: []}, connectors: [], fleet: {on: true, fleets: []},
 });
 
+// Chat's lines, from any place (main_chat_view): more than the watch gets, with a change in between
+const CHAT = [...Array.from({length: 9}, (_, n) => ({id: n + 1, ident: 'x' + n, who: n % 2 ? 'machine' : 'owner', via: n === 7 ? 'slack' : 'app', text: 'Line ' + (n + 1)})),
+  {id: 10, ident: 'x10', who: 'event', via: 'app', text: 'Marked done'}, {id: 11, ident: 'x11', who: 'machine', via: 'telegram', text: '**Booked** until ten. ' + 'And more. '.repeat(60)}];
 let gpt = false; // talk_start gives GPT-Live
 let ask = null; // another answer to talk_ask_send
 const actions = [];
@@ -58,6 +61,7 @@ const server = createServer(async (req, res) => {
     const a = r.args || {};
     const card = cards.find(c => c.id === a.suggestion_id);
     const answer = {
+      main_chat_view: () => ({lines: CHAT, todos: {}, mark: 'm1'}),
       talk_start: () => ({
         id: 'feedfeedfeedfeed', via: 'signin', ...(gpt ? {gpt: true} : {}),
         limit: a.main ? 1800 : 600, warn: a.main ? 1740 : 540, main: !!a.main,
@@ -373,7 +377,7 @@ try {
   assert.equal(await page.evaluate(() => window.__watchEvents.filter(e => e.type === 'words').length), 0, 'an older watch app is sent none');
   await page.evaluate(() => { __fromWatch({op: 'end'}); window.__watchEvents.length = 0; window.__dc = null; window.__loud = 0; });
   actions.length = 0;
-  await page.evaluate(() => __fromWatch({op: 'start', main: true, todo_id: '', languages: ['en'], words: true, screen: true}));
+  await page.evaluate(() => { state.main_chat = true; __fromWatch({op: 'start', main: true, todo_id: '', languages: ['en'], words: true, screen: true}); });
   await page.waitForFunction(() => window.__dc?.readyState === 'open');
   await page.evaluate(() => __say({type: 'session.started'}));
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.state === 'live' && e.typing === true));
@@ -394,6 +398,13 @@ try {
     __say({type: 'response.event', event: {type: 'response.output_item.done', item: {type: 'function_call', name, call_id: id, arguments: JSON.stringify(args)}}});
     __say({type: 'response.event', event: {type: 'response.completed', response: {id}}});
   }, [name, args, id]);
+  // The end of Chat comes first, as lines from before (an e and the line's number): read once
+  await holds(h => h.lines.length === 8, 'the end of Chat');
+  assert.deepEqual((await held()).lines.map(l => [l.k, l.mine]), [['e3', true], ['e4', false], ['e5', true], ['e6', false], ['e7', true], ['e8', false], ['e9', true], ['e11', false]]);
+  const long = (await held()).lines.at(-1).text;
+  assert.ok(long.startsWith('Booked until ten.') && long.endsWith('…') && long.length === 400, long);
+  assert.equal(actions.filter(a => a.action === 'main_chat_view').length, 1);
+  await page.evaluate(() => { delete state.main_chat; });
   await words('input', 'What do I have today', 1000);
   await holds(h => h.lines.some(l => l.mine && l.text === 'What do I have today'), 'the owner’s words');
   await backend('open_todo', {id: A}, 'w1');

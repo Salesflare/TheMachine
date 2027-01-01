@@ -24,13 +24,13 @@ const acme=()=>({id:FL,name:'Acme',kind:'work',role:'owner',free:false,until:'',
  billing:{email:'',name:'Acme Inc.',vat:'',placeholder:'sam@acme.example',card:'',shared:false,invoices:false,ends:'',cancel:false,card_step:true}});
 const does=asked=>({id:FA,name:'The Does',kind:'family',role:'member',free:false,until:'',payer:'Alex Doe',leave:{can:true,web:false,work:false,last:false},
  yours:asked?{pays:'self',asked:'standard'}:{pays:'self',ask:20,first:true}});
-let asked=false,leaveWeb=false,createHop=false;const posts=[],hops=[];
+let asked=false,leaveWeb=false,createHop=false,left='',known='';const posts=[],hops=[];
 const view=()=>{const a=does(asked);if(leaveWeb)a.leave={can:true,web:true,work:false,last:false};return {fleets:[acme(),a],start:{kinds:['work'],max_name:60,email:'sam@acme.example'}}};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify({suggestions:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],
   fleet:{on:true,waiting:0},manage_url:'https://app.example.test/setup',account_url:'https://app.example.test/account'}));return}
- if(req.url.startsWith('/api/fleet')){res.end(JSON.stringify(fleet));return}
+ if(req.url.startsWith('/api/fleet')){if(/refresh=1/.test(req.url))known=left;res.end(JSON.stringify({...fleet,fleets:fleet.fleets.filter(f=>f.id!==known)}));return}  // its list is from before until it asks anew
  if(req.url==='/_machine/account-hop'){hops.push(Object.fromEntries(new URLSearchParams(body)));res.setHeader('Content-Type','text/html');res.end('<p>hop</p>');return}
  if(req.url==='/_machine/fleet-costs'){
   if(req.method!=='POST'){res.end(JSON.stringify(view()));return}
@@ -40,6 +40,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   if(d.do==='ask-withdraw')asked=false;
   if(d.do==='create'&&createHop){res.end(JSON.stringify({hop:'fleet_start'}));return}
   if(d.do==='leave'&&leaveWeb){res.end(JSON.stringify({hop:'fleet_leave'}));return}
+  if(d.do==='leave')left=d.fleet;
   res.end(JSON.stringify({ok:true,...view()}));return}
  res.statusCode=404;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -121,6 +122,8 @@ try{
   await shot(page,'leave',width);
   posts.length=0;await d.locator('[data-fc-do="leave"]').click();assert.deepEqual(await posted('leave'),{do:'leave',fleet:FA,origin:url});
   await settled(()=>d.evaluate(e=>e.open),false,'the window closes');
+  // The Fleet just left is gone from the tab
+  await settled(()=>page.locator('#fleet-view').evaluate(e=>e.textContent.includes('The Does')),false,'The Does is gone');left=known='';page=await open(context);d=page.locator('#fc-dialog');
   await go(page,FL,'Leave this Fleet');
   assert.match(await d.innerText(),/To leave, first make someone else an admin, then its owner\./);
   await page.keyboard.press('Escape');

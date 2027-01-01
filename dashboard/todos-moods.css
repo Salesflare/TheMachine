@@ -1,7 +1,7 @@
 /* The robot's moods (todos-moods.js, robot_moods). On a to-do he stands where the Preparing line's robot stands
    (todos-at-work.css), beside the first line of the question or the reason. */
+.card [data-mood]{display:block;position:relative;padding-left:20px}
 /*@lazy*/
-.mood-on .card [data-mood]{display:block;position:relative;padding-left:20px}
 .mood-on .card [data-mood]::before,.mood-on :is(.card,.chat-prep) .prep-main.mood-way.mood-way::before{content:'';position:absolute;left:-2px;top:calc(.5lh - 9px);width:18px;height:17px;background:url(brand/mood-s.webp) calc(var(--m,13)*-18px) 0/324px 17px no-repeat!important;animation:none!important}
 .mood-on :is(.card,.chat-prep) .prep-main.mood-way.mood-way::before{top:calc(50% - 8.5px)}
 .mood-on .chat-prep .prep-main.mood-way.mood-way::before{left:0;top:calc(50% - 12.5px);width:26px;height:25px;background-position:calc(var(--m,13)*-26px) 0!important;background-size:468px 25px!important}

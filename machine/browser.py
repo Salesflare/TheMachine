@@ -714,9 +714,13 @@ AT_WORK = {
                      'Saving the result', 'Noting what is needed', PREPARING_DRAFT, PREPARING_DOC, PREPARING_RESULT), 'type')}
 
 
+# Steps that do or make something, in Talk with the robot's wrench (dashboard/todos-moods.js). The rest looks something up or thinks
+AT_IT = frozenset({title for title, look in AT_WORK.items() if look == 'type'} - {'Searching the web', 'Noting what is needed'} | {PREPARING_OTHER})
+
+
 def at_work(steps):
-    """The steps, each with its picture (look: read, type or think)."""
-    return [{**step, 'look': AT_WORK.get(step['title'], 'think')} for step in steps]
+    """The steps, each with its picture (look: read, type or think), and does: whether it does or makes something."""
+    return [{**step, 'look': AT_WORK.get(step['title'], 'think'), **({'does': True} if step['title'] in AT_IT else {})} for step in steps]
 
 
 def preparing_command(command):

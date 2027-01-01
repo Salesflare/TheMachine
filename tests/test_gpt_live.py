@@ -82,7 +82,7 @@ class Live(unittest.TestCase):
         self.assertFalse(work['parallel_tool_calls'])
         self.assertNotIn('speech_eagerness', json.dumps(sent))   # Azure refuses the whole session with it
         self.assertIn('Reply to Dana about the offsite', session['instructions'])
-        self.assertIn('English or Dutch', session['instructions'])
+        self.assertIn('Begin in English', session['instructions'])
 
     def test_the_log_keeps_what_went_to_the_voice_without_its_words(self):
         talk = self.act('talk_start', {'suggestion_id': SID, 'languages': ['en-US']})['id']
@@ -491,7 +491,7 @@ class Hosted(unittest.TestCase):
         self.assertNotIn('used_up', started)
         (call,) = openai.calls
         self.assertEqual((call.full_url, call.get_header('Authorization')), (gpt_live.URL, 'Bearer ' + KEY + '-own'))
-        self.assertIn('always', json.loads(call.data)['session']['instructions'])              # one language, as on the included minutes
+        self.assertIn('Begin in ', json.loads(call.data)['session']['instructions'])              # as on the included minutes
         self.assertNotIn(KEY, '\n'.join(logs.output) + json.dumps(started) + repr(gpt_live.settings(self.app.config)))
         gpt_live._spent.update(dict.fromkeys(gpt_live._spent, 0))                              # ten minutes on: a new month, perhaps
         self.assertIn('cloud', gpt_live.settings(self.app.config))
@@ -623,13 +623,12 @@ class Hosted(unittest.TestCase):
         with patch.object(gpt_live, 'cloud', lambda config, given: {'error': 'other', 'status': 404}):
             self.assertNotIn('gpt', self.act('talk_start', {'main': True}))
 
-    def test_it_keeps_to_the_language_of_the_machine(self):
+    def test_it_begins_in_the_language_of_the_machine(self):
         with patch('machine.locale_prefs.language', return_value='nl'):
             self.act('talk_offer', {'id': self.act('talk_start', {'main': True, 'languages': ['en-US', 'fr']})['id'], 'sdp': OFFER})
         session = self.asked[-1]['session']
-        self.assertIn('Speak Dutch, always', session['instructions'])
-        self.assertIn('Answer in Dutch, unless', session['delegation']['responses']['instructions'])
-        self.assertNotIn('French', session['instructions'])
+        self.assertIn('Begin in Dutch', session['instructions'])
+        self.assertIn('Answer in Dutch, or', session['delegation']['responses']['instructions'])
         self.assertEqual(session['audio']['output']['voice'], 'cedar')
 
     def test_a_change_of_the_flag_needs_no_restart(self):

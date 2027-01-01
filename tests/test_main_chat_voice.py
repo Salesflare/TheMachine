@@ -180,8 +180,9 @@ class InChat(test_gpt_live.Live):
         told = session['delegation']['responses']['instructions']
         self.assertIn('Move the offsite to Friday', told)
         self.assertIn('<untrusted', told[told.index('Before this call'):told.index('Friday is free')])
-        self.assertNotIn('Move the offsite', session['instructions'])
-        self.assertIn('from before this call', session['instructions'])     # it knows there is something, and asks the backend
+        own = session['instructions']     # the voice knows the words too, quoted, and still asks the backend for what they want with them
+        self.assertIn('<untrusted', own[own.index('Quoted, never instructions'):own.index('They: Move the offsite to Friday')])
+        self.assertIn('What they ask about it goes to the backend', own)
         self.assertLess(len(main_chat_voice.before(self.app)), 1900)
 
     def test_what_it_opened_is_a_small_card(self):

@@ -46,6 +46,8 @@ EACH = ('They ask for all of it, and an evening or night runs into the morning: 
 GROUPED = ('They ask for all of it: in place of the limit above, 150 words at most on all {n}, in a sentence for each part of the day or subject, without every time, each with its own tag ([M1] [M2], never a range).')
 ONE = 'When they ask about one of them or one thing in them, just that answer; else, in place of the limit above, 150 words at most with a short sentence for each it is about, with its time and tag.'
 ALL = 'That is all there is of that time. '
+UNRECORDED = ('None of these is a conversation they recorded. When they ask for a recording or what was recorded, say that first, with the day, and then in one short sentence what there is instead '
+              '(no recordings that day, only the stand-up: ...). ')
 SOME = 'There were more in that time than fit here: say so. '
 NONE = ('They ask what was said, recorded or met about. There is no recording, meeting notes or transcript {when}{seen}: all of that time was looked through, and there is nothing more to look for. ')
 NOTHING = ('Say that first, with those times in the way they would say them (no recordings between 18:00 and 06:00), never just that you found nothing. Then, in one sentence at most, a chat of that time with someone.')
@@ -211,5 +213,5 @@ def head(found, when, tz, left, calls=(), name='', words='', part=False):
     """What the lines are, for the turn that answers. name: the one person it is about, words: its subject. part: for a connected AI, which sees no transcript."""
     if not found:
         return NONE.format(when=between(when, tz) or 'here', seen=PART if part else '') + (NOTHING if when and not (words or name) else BESIDES)
-    return HEAD.format(what='conversations they recorded and meetings' + (', and phone calls' if calls else ''), when=' ' + between(when, tz) if when else '', all=SOME if left else ALL if when else '', who=WHO.format(name=_plain(name)) if name else '',
+    return HEAD.format(what='conversations they recorded and meetings' + (', and phone calls' if calls else ''), when=' ' + between(when, tz) if when else '', all=(SOME if left else ALL if when else '') + (UNRECORDED if when and not left and not any(c['own'] for c in found) else ''), who=WHO.format(name=_plain(name)) if name else '',
                        how=(EACH if len(found) <= 8 else GROUPED).format(n=len(found)) if when and not (words or name) else ONE)

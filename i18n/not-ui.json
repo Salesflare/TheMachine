@@ -237,6 +237,7 @@
  "Nothing is waiting to be sent: it went out already.",
  "Nothing is waiting to send any more.",
  "Nothing to continue there. {}",
+ "Nothing was added: their open to-do {} is for the same: {}. Go on with that one, and tell them it is on their list.",
  "Nothing was marked done: what they said was for the question you asked. Call send_answer. Mark it done only when they ask for that.",
  "Nothing was sent from this to-do.",
  "Nothing you did is left to undo.",

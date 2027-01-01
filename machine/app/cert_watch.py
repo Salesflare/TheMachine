@@ -63,7 +63,7 @@ def look(app, host, issued=issued, notice=passkey_notice.notice):
     if new:
         LOG.warning('certificates for the address for AIs not asked for here: %d', len(new))
         went = notice(app, TAG, i18n.t('Someone could pose as your address for AIs'),
-               i18n.t('A certificate this Machine didn’t ask for exists for {}. Don’t connect AIs there. Run: assistant passkey reset', host))
+               i18n.t('A certificate this Machine didn’t ask for exists for {}. Don’t connect AIs there. Run: assistant passkey reset', host), fragment=passkey_notice.PLACE)
         if went:  # else the next look tells it again
             ai_reach.asked_for(app.config, host, told=new)
     return new

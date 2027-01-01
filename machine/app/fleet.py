@@ -324,7 +324,8 @@ class FleetApp:
             with self.store.connect() as db:
                 notify.hold(db, 'fleet', 'result', '', 0, payload={'text': text, 'anchor': anchor})
             return
-        root = dashboard_link(self.config)
+        about = re.fullmatch(r'(?:task-page|review)-([a-f0-9]{16})', anchor)  # about a to-do: that one; else what it is on the Fleet
+        root = dashboard_link(self.config, '#card=' + about[1] if about else '#fleet=' + anchor)
         subscriptions, phones = push_reach(self.store, self.config)
         if subscriptions or phones:
             with self.store.connect() as db:
