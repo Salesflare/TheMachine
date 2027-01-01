@@ -16,7 +16,7 @@ const moodPics={},moodPic=n=>{const p=moodPics[n];if(p)return p.in&&p;const i=mo
 const mood={at:'calm',deep:0,frame:0,calm:0,seen:false,timer:0,box:null};
 // The run the pill and he show: of the to-do that is open, or that the conversation is about now. Once they go on to something else (v.off) it is on its
 // own card, and an answer that is being worked out for them always goes before it (talkSays, moodWant)
-const moodRun=()=>{const s=chatOpen()||!talk.off&&poseTodo(talk.sid);return ['starting','running'].includes(s?.preparation_status)?s:null};
+const moodRun=()=>{const s=chatOpen()||!talk.off&&poseTodo(talk.about||talk.sid);return ['starting','running'].includes(s?.preparation_status)?s:null};
 // For a moment, from what Talk knows happened, never from words (v.pose): 'yes', the owner's yes was taken and its step still waits; 'done',
 // what they asked for is finished. by: too late to show it after that; so: whether it is true now. ms is
 // counted while he shows it, so he can after the voice's own words too. The owner speaking ends it: what comes next is about something else

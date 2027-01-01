@@ -26,7 +26,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDe
 if(history.state?.under)history.replaceState({...history.state,under:0},'');
 // the first popstate handler (shell-core.js)
 function backPop(e){if(drawerPopping)return;const s=history.state||{},at=s.layer||0,skip=backSkip;backSkip=0;let shut;
- while(backLayers.at(-1)?.id>at){const l=backLayers.pop();if(backLive(l)){l.close();shut=l}}
+ while(backLayers.at(-1)?.id>at){const l=backLayers.pop();if(backLive(l)){l.close();shut=l;if(backLive(l))break}}  // one they keep open (No) is asked about once
  if(shut){if(location.href===shut.url)e.stopImmediatePropagation()}
  else if(at&&!backIn(at)||!skip&&s.under){e.stopImmediatePropagation();backSkip=1;history.back();return}
  if(s.under)history.replaceState({...s,under:0},'')}

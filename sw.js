@@ -261,7 +261,7 @@ self.addEventListener('notificationclick', event => {
   event.waitUntil((async () => {
     if (quick) url = new URL('#quick=' + await quickKeep(tag, event.action, undo ? approval : undefined), scopeUrl()).href;
     const open = await self.clients.matchAll({type: 'window', includeUncontrolled: true});
-    const client = open.find(c => c.url.startsWith(self.registration.scope));
+    const client = open.find(c => c.url.split(/[?#]/)[0] === self.registration.scope);  // the dashboard itself: another page under it (an approval, a sign-in) doesn't listen
     // An open dashboard shows the link itself (only its # part changes): never navigate it, which reloads the page.
     if (client) { client.postMessage({open: url}); return client.focus().catch(() => {}); }
     return self.clients.openWindow(url);
