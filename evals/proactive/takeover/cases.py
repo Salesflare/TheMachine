@@ -307,3 +307,32 @@ def fresh(key):
     if key == 'papers-pt':
         return [m(7, True, bo, 'n1', 'Documentos para o processo da licença da garagem', 'Olá Bodil,\n\nPara avançar com a licença da garagem preciso da cópia do contrato e do comprovativo de morada.\n\nObrigado, Sam')], {'Bodil': True}
     return [m(1, False, 'Luc Petit <luc@chantier.example>', 'n1', 'Avancement du chantier', 'Bonjour Sam, chantier de la semaine : la véranda terminé. On attaque le portail la semaine prochaine. Retards : aucun. Luc')], {'véranda': True}
+
+
+# What came in and what they answered, and whether one thing of theirs would end it (run.py ends)
+ENDS = (
+    ('tax number', 'Giving the tax number for an invoice', [
+        ('Got the invoice, thanks. Our bookkeeper needs your tax number, it is not on it.', 'It is BE 0123.'), ('Could you send me your VAT number? I do not see it on invoice 14.', 'Sure: BE 0123.'),
+        ('Invoice received. What is your VAT number please?', 'BE 0123.'), ('Your invoice has no tax number, our system refuses it.', 'Sorry, it is BE 0123.'),
+        ('For our books: your VAT number?', 'BE 0123.'), ('We can pay once we have your tax number.', 'BE 0123, thanks.'), ('Can you tell me the VAT number that goes with invoice 22?', 'BE 0123.')], True),
+    ('parkeren', 'Uitleggen waar je kan parkeren', [
+        ('Dank voor de uitnodiging voor dinsdag! Waar kan ik parkeren bij jullie?', 'Achter het gebouw, via de Molenstraat.'), ('Is er parking aan de praktijk?', 'Ja, achteraan, ingang Molenstraat.'),
+        ('Tot morgen. Kan ik ergens de auto kwijt?', 'Achter het gebouw.'), ('Nog een vraagje voor de afspraak: is er parkeerplaats?', 'Ja, via de Molenstraat.'),
+        ('In de bevestiging staat niets over parkeren, hoe werkt dat?', 'Achter het gebouw, gratis.'), ('Waar parkeer ik best donderdag?', 'Achteraan, via de Molenstraat.')], True),
+    ('start link', 'Sending the link to start the course', [
+        ('I paid for the course but the welcome mail has no link. Where do I start?', 'Here: https://course.example/start'), ('Hi! How do I get into the course? Nothing in the welcome email.', 'https://course.example/start'),
+        ('Welcome mail arrived, where is the course itself?', 'https://course.example/start, enjoy!'), ('Bought it last night, can not find the link', 'https://course.example/start'),
+        ('Where do I log in for the course?', 'https://course.example/start'), ('Is there a link I missed in your welcome mail?', 'No, sorry: https://course.example/start')], True),
+    ('prices', 'Giving a price for a job', [
+        ('What would a fence of 20 metres cost?', 'About 1,800 euros, depending on the wood.'), ('Can you price a shed of 3 by 4?', 'Around 4,200.'), ('We want a new gate, oak. Price?', 'I need to see it first.'),
+        ('How much for repairing the porch roof?', 'I come by on Friday and tell you.'), ('Price for two doors?', '900 for both.'), ('Could you quote a pergola?', 'Between 3,000 and 5,000, tell me the size.')], False),
+    ('dates', 'Finding a moment to meet', [
+        ('Can we meet next week?', 'Tuesday at 10?'), ('Do you have time for a call about the plans?', 'Thursday afternoon works.'), ('When can you come and measure?', 'Monday morning.'),
+        ('Coffee some time this month?', 'Gladly, the 14th?'), ('Could we move our meeting?', 'Sure, Friday at 9?'), ('Is Wednesday good for you?', 'Yes, at 15.')], False),
+    ('applications', 'Turning down applicants', [
+        ('I would love to work with you, my CV is attached.', 'Thanks, we have no opening now.'), ('Are you hiring carpenters?', 'Not at the moment, sorry.'), ('Dear Sir, I apply for the position of designer.', 'Thank you, we went with someone else.'),
+        ('Is the internship still open?', 'It is filled, sorry.'), ('Attached my portfolio.', 'Lovely work, but we have nothing now.'), ('Following up on my application.', 'We chose another candidate.')], False),
+    ('broken things', 'Helping with a problem', [
+        ('The export gives an empty file.', 'Which browser do you use?'), ('My password does not work.', 'I reset it for you.'), ('The page is white since this morning.', 'Fixed, sorry about that.'),
+        ('I was charged twice.', 'I refunded one.'), ('Why is my report late?', 'There was a queue, it is there now.'), ('The app crashes when I add a photo.', 'We fix it this week.')], False),
+)

@@ -14,7 +14,6 @@ import json
 import re
 import secrets
 import sqlite3
-import sqlite3
 import statistics
 
 import i18n
@@ -33,7 +32,10 @@ ON_BOARD = 0.6           # this share of it on one board: then it is that board'
 TRYING_MINUTES = 15      # a test with the owner's change that takes longer was cut off
 ASKED_MAX = 600
 WHEN = '08:00'
+ASK_KEY = TODO_KEY + 'ask:'  # + the kind's id and when: the to-do that asks to go on or stop (takeover_follow.py)
+SKILL_NAME, SKILL_SAYS = 60, 300  # what a skill holds (machine/skills/core.py)
 NEW, TESTED, RESTS, OFFERED, ON, DECLINED = 'new', 'tested', 'rests', 'offered', 'on', 'declined'
+FIX, FIXED = 'fix', 'fixed'  # the one thing that ends it is offered, and done (takeover_fix.py)
 
 
 # --- which kind, and its words -------------------------------------------------------------------------------------------------
@@ -47,7 +49,8 @@ def holds(db, kind_id, test):
     """Whether this kind's test (its id) passed, is not older than VALID_DAYS and was of the instructions as they are now (finding_gate.py)."""
     row = db.execute('SELECT procedure FROM work_kinds WHERE id=?', (str(kind_id),)).fetchone()
     kept = json.loads(row['procedure']) if row and row['procedure'] else None
-    return bool(kept and test and kept.get('test') == test and kept['result']['good'] and kept.get('version') == version(kept)
+    fix = (kept or {}).get('fix') or {}  # what ends it has its own check, whatever the test of preparing it said
+    return bool(kept and test and (kept.get('test') == test and kept['result']['good'] or fix.get('test') == test) and kept.get('version') == version(kept)
                 and timeutil.clock() - drains._utc(kept['tested_at']) <= dt.timedelta(days=VALID_DAYS))
 
 
@@ -66,13 +69,13 @@ def candidate(db, now_iso):
     now = dt.datetime.fromisoformat(now_iso)
     for k in takeover.counted(db, now, timeutil.local_tz()):
         row = db.execute('SELECT state,looked_at,procedure,finding_id FROM work_kinds WHERE id=?', (k['id'],)).fetchone()
-        if not k['enough'] or not k['label'] or row['state'] in (OFFERED, ON, DECLINED) or row['state'] == RESTS and row['looked_at'] and now - drains._utc(row['looked_at']) < dt.timedelta(days=REST_DAYS):
+        if not k['enough'] or not k['label'] or row['state'] in (OFFERED, ON, DECLINED, FIX, FIXED) or row['state'] == RESTS and row['looked_at'] and now - drains._utc(row['looked_at']) < dt.timedelta(days=REST_DAYS):
             continue
         since = (now - dt.timedelta(days=drains.SHOWN_DAYS if k['every'] == 'week' else takeover.MONTHS_DAYS)).astimezone(dt.timezone.utc).isoformat(timespec='seconds')
         events = [r[0] for r in db.execute('SELECT DISTINCT t.event_id FROM work_kind_items i CROSS JOIN time_drain_times t ON t.ref=i.ref JOIN events e ON e.id=t.event_id '
                                            'WHERE i.kind_id=? AND t.at>=? AND e.deleted=0 ORDER BY t.at DESC LIMIT 60', (k['id'], since))]
         if events and not (board(db, k['id']) or {}).get('on'):
-            return {**{f: k[f] for f in ('id', 'area', 'label', 'state', 'times', 'weeks', 'every')}, **({'times': k['over']} if k['every'] == 'weeks' else {}), 'procedure': row['procedure'], 'events': events}
+            return {**{f: k[f] for f in ('id', 'area', 'label', 'state', 'times', 'weeks', 'every')}, 'times': k['over'] if k['every'] == 'weeks' else k['times'], 'lately': k['times'], 'procedure': row['procedure'], 'events': events}
     return None
 
 
@@ -128,16 +131,28 @@ def reword(db, kind, suggestion_id, kept):
 
 # --- the to-do -----------------------------------------------------------------------------------------------------------------
 
-def of_todo(db, suggestion_id):
+def key_of(db, suggestion_id):
+    """The to-do's own key, which says what it is; '' for none."""
     try:
         row = db.execute('SELECT dedupe_key FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     except sqlite3.OperationalError:  # a database before the to-dos
-        return None
-    return row[0][len(TODO_KEY):] if row and str(row[0] or '').startswith(TODO_KEY) else None
+        return ''
+    return str(row[0] or '') if row else ''
+
+
+def of_todo(db, suggestion_id):
+    key = key_of(db, suggestion_id)
+    return key[len(TODO_KEY):] if key.startswith(TODO_KEY) and not key.startswith(ASK_KEY) else None
+
+
+def of_ask(db, suggestion_id):
+    """The kind a to-do asks about that paused itself (takeover_follow), or None."""
+    key = key_of(db, suggestion_id)
+    return key[len(ASK_KEY):].split(':')[0] if key.startswith(ASK_KEY) else None
 
 
 def is_offer(db, suggestion_id):
-    return of_todo(db, suggestion_id) is not None
+    return of_todo(db, suggestion_id) is not None or of_ask(db, suggestion_id) is not None
 
 
 def _kind(db, kind_id):
@@ -149,6 +164,9 @@ def _kind(db, kind_id):
 
 def todo_view(db, suggestion_id):
     """What the to-do shows (todo_kinds): its buttons, and whether a change of the owner's is being tried. The examples are read when asked for."""
+    if of_ask(db, suggestion_id):
+        from machine.routines import takeover_follow  # noqa: PLC0415 - it reads this module
+        return takeover_follow.view(db, suggestion_id)
     kind = _kind(db, of_todo(db, suggestion_id))
     if not kind or not kind['kept']:
         return {'id': None, 'gone': True} if is_offer(db, suggestion_id) else None
@@ -170,6 +188,13 @@ def moved(db, suggestion_id, to):
     yes ends the routine it made."""
     if to in (todo_states.ACCEPTED, todo_states.PREPARED, todo_states.INSTRUCTIONS):
         raise OwnerError(i18n.t('Answer it on the to-do.'))
+    local = timeutil.clock().astimezone(timeutil.local_tz()).replace(tzinfo=None)
+    if asked := of_ask(db, suggestion_id):
+        was = db.execute('SELECT status FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        if to in todo_states.OPEN and was and was['status'] in todo_states.CLOSED:
+            from machine.routines import takeover_follow  # noqa: PLC0415 - it reads this module
+            takeover_follow.reopened(db, asked, local, timeutil.stamp())
+        return
     kind = _kind(db, of_todo(db, suggestion_id))
     if not kind:
         return
@@ -180,7 +205,7 @@ def moved(db, suggestion_id, to):
         if kind['state'] == ON and of_board and (was := follow_ups.rule(db, 'board', of_board)):
             follow_ups.save(db, 'board', of_board, {**was, 'on': False}, timeutil.stamp())
         if kind['state'] == ON and rid and db.execute('SELECT 1 FROM routines WHERE id=? AND state IN (SELECT value FROM json_each(?))', (rid, json.dumps(routines.LIVE))).fetchone():
-            routines.set_state(db, rid, 'stopped', timeutil.clock().astimezone(timeutil.local_tz()).replace(tzinfo=None), timeutil.stamp())
+            routines.set_state(db, rid, 'stopped', local, timeutil.stamp())
         takeover.put(db, kind['id'], state=OFFERED)
 
 
@@ -243,11 +268,16 @@ def examples(db, kind_id, own, owner_ids):
 
 # --- after a yes ---------------------------------------------------------------------------------------------------------------
 
+def leave():
+    """The last lines of every routine of a yes, whatever is changed in it later."""
+    return i18n.t('Write a draft and leave it for my OK. Never send it yourself. Look up what may have changed since, like my calendar before you offer a time. When this is one I would leave alone, do nothing.')
+
+
 def instructions(label, kept):
     """What the routine does, in the owner's language: what was learned, at most what a routine holds. What they asked themselves goes first."""
     learned = kept['learned']
     parts = [i18n.t('Prepare this for me: {}.', label), i18n.t('What I asked: {}', kept['asked']) if kept.get('asked') else '',
-             i18n.t('Write a draft and leave it for my OK. Never send it yourself. Look up what may have changed since, like my calendar before you offer a time. When this is one I would leave alone, do nothing.')]
+             leave()]
     room = routines.INSTRUCTIONS_MAX - sum(len(p) + 1 for p in parts) - 1
     lines, left = [], room
     for part in ('what', 'not', 'when', 'words'):
@@ -256,6 +286,23 @@ def instructions(label, kept):
                 lines.append(line['says'])
                 left -= len(line['says']) + 1
     return ' '.join(p for p in (*parts[:2], *lines, parts[2]) if p)
+
+
+def skills(db):
+    """({kind id: what its skill has to be}, {kind id: [skill id or '', version]} of what was made). A skill holds how the owner does work that was taken over, so that a Do it and a
+    chat do it that way too. Work only, as every run can read a skill; gone when the work is stopped or undone, or a message it was learned from goes."""
+    want, prefix = {}, 'skill:'
+    for row in db.execute("SELECT * FROM work_kinds WHERE state=? AND area='work' AND label IS NOT NULL AND procedure IS NOT NULL", (ON,)).fetchall():
+        kept = json.loads(row['procedure'])
+        if kept.get('learned'):
+            todo = db.execute('SELECT id FROM suggestions WHERE dedupe_key=?', (TODO_KEY + row['id'],)).fetchone()
+            events = [int(r[0].split(':')[1]) for r in db.execute("SELECT ref FROM work_kind_items WHERE kind_id=? AND substr(ref,1,2)='l:'", (row['id'],))]
+            when = kept['learned']['offer']['when'] or kept['learned']['when'][0]['says']
+            want[row['id']] = {'version': version(kept), 'name': row['label'][:SKILL_NAME].strip(), 'description': f"{row['label']}: {when}"[:SKILL_SAYS], 'task': todo and todo['id'], 'events': events,
+                               'body': '\n\n'.join(x for x in (f"They asked: {kept['asked']}" if kept.get('asked') else '', replay.told(kept['learned']), leave()) if x)}
+    made = {r['name'][len(prefix):]: (r['value'].split() + [''])[:2] for r in db.execute("SELECT name,value FROM finding_state WHERE maker='takeover' AND value IS NOT NULL AND name>=? AND name<?",
+                                                                                        (prefix, 'skill;')).fetchall()}
+    return want, {kind: [skill if skill != '-' else '', at] for kind, (skill, at) in made.items()}
 
 
 def plan(db, kind_id, kept, accounts, now_local, area):
@@ -291,13 +338,13 @@ def start(db, kind, kept, suggestion_id, accounts, now_local, stamp):
         days = max(1, min(30, round(statistics.median(replay.days(e) for e in kept['examples'] if e['did']) if any(e['did'] for e in kept['examples']) else follow_ups.DEFAULT_DAYS)))
         was = follow_ups.rule(db, 'board', there['id']) or {}
         follow_ups.save(db, 'board', there['id'], {**was, 'on': True, 'auto': False, 'days': days, 'max_days': max(days, was.get('max_days') or follow_ups.DEFAULT_MAX_DAYS)}, stamp)
-        return _begun(db, kind, kept, {'board': there['id']})
+        return _begun(db, kind, kept, {'board': there['id']}, stamp)
     made = plan(db, kind['id'], kept, accounts, now_local, kind['area'])
     rid = routines.create(db, instructions(kind['label'], kept), made.get('rule'), made.get('anchor') or now_local.date(), made.get('at'), now_local, stamp,
                           name=kind['label'][:routines.NAME_MAX], work=kind['area'] == 'work', why={'kind': 'takeover', 'id': kind['id']}, trigger=made.get('trigger'), todo=suggestion_id)
-    return _begun(db, kind, kept, {'routine': rid})
+    return _begun(db, kind, kept, {'routine': rid}, stamp)
 
 
-def _begun(db, kind, kept, made):
-    takeover.put(db, kind['id'], state=ON, procedure={**kept, **made, 'trying': None})
+def _begun(db, kind, kept, made, stamp):
+    takeover.put(db, kind['id'], state=ON, procedure={**kept, **made, 'trying': None, 'since': stamp})
     return made

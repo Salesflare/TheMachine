@@ -37,6 +37,7 @@ class TodoKindsTest(unittest.TestCase):
             'experiment': (False, False, True, True, False, False),  # a test of a goal: only the owner's own press on it (machine/experiments)
             'goal': (True, False, True, True, False, False),  # a goal proposal: quiet, answered on the to-do (machine/routines/goals.py)
             'takeover': (True, False, True, True, False, False),  # work to take over: quiet, answered on the to-do (machine/routines/takeover_offer.py)
+            'takeover_fix': (True, False, False, False, False, False),  # the one thing that ends recurring work: quiet, a to-do like any other (machine/routines/takeover_fix.py)
             'notion_heads_up': (True, False, False, False, False, False),  # a page changed as asked: quiet, a to-do like any other
         })
         # the owner's decision asked cleanup, then Subscriptions, then the digest

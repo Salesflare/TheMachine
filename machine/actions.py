@@ -463,6 +463,7 @@ OWNER_ACTIONS |= EXPERIMENT_ACTIONS
 TAKEOVER_ACTIONS = {
     'takeover_change',
     'takeover_examples',
+    'takeover_follow',
     'takeover_start',
 }
 OWNER_ACTIONS |= TAKEOVER_ACTIONS

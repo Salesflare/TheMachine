@@ -35,7 +35,7 @@ const cardViaIcon=s=>{const v=srcHead(s),svc=(Array.isArray(s.account_ids)?s.acc
 const lineNamed=v=>{const w=v.toLowerCase().replace(/^(microsoft|google) /,'').split(/[^a-z]/)[0];
  return w==='doc'||w==='suggested'?'gdocs':w==='meet'?'google_meet':/^(slack|whatsapp|telegram|signal|linkedin|x|intercom|teams|zoom|github|stripe|salesflare|salesforce|trello|shortcut|notion|linear)$/.test(w)?w:''};
 // A card the owner added has their own words as its only signal until the review links an email: nothing to open yet.
-const hasOriginal=s=>s.cleanup?.kind!=='inbox'&&Boolean(s.source_line||(!['owner','machine'].includes(s.origin)&&eventIds(s).length)||(s.original_urls||[]).length);  // machine: an update's note, no thread; Inbox Cleanup: each row opens its own
+const hasOriginal=s=>s.cleanup?.kind!=='inbox'&&!s.takeover_fix&&Boolean(s.source_line||(!['owner','machine'].includes(s.origin)&&eventIds(s).length)||(s.original_urls||[]).length);  // machine: an update's note, no thread; Inbox Cleanup: each row opens its own
 // A meeting's notes lead ("Source: notes from Board meeting", machine/meetings/meeting_mail.py): not an email, even with its notes mail among the originals
 // and the message the line names decides: a WhatsApp line with an email among the rest is not one
 const isEmail=s=>s.source_mark?.kind?/^(gmail|email)\./.test(s.source_mark.kind):/^Source: email/.test(s.source_line||'')||!/^Source: notes from /.test(s.source_line||'')&&!lineNamed(srcHead(s))&&(s.original_urls||[]).some(u=>/^https:\/\/(mail\.google\.com|outlook\.(office|office365|live)\.com)\//.test(u));

@@ -802,6 +802,14 @@ class Skills:
             self.sync()
         return bool(done)
 
+    def forget_learned(self, skill_id):
+        """Takes a learned skill away with the work it came from (machine/app/takeover.py). One the owner changed is theirs, and stays."""
+        with self.connect() as db:
+            gone = db.execute("DELETE FROM skills WHERE id=? AND origin='learned'", (skill_id,)).rowcount
+        if gone:
+            self.sync()
+        return bool(gone)
+
     def get(self, skill_id):
         with self.connect() as db:
             row = self.row(db, skill_id)

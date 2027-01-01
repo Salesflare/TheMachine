@@ -283,6 +283,24 @@ def small(case, folder, asked):
     return got
 
 
+def ends(asked, show):
+    """The one thing that would end a kind of work (takeover_fix.look): found where there is one, and nothing where there is none."""
+    from machine.routines import takeover_fix
+
+    def said(text):
+        reply = asked(text, model=asked.main)
+        if show:
+            print('    ' + ' '.join(reply.split())[:400])
+        return reply
+    wrong = 0
+    for name, label, times, should in cases.ENDS:
+        found = {'how': 'answer', 'acted': [{'at': f'2026-11-{n:02}', 'talk': [{'mine': False, 'subject': '', 'text': came}], 'did': {'text': did}} for n, (came, did) in enumerate(times, 1)]}
+        made = takeover_fix.look(found, label, lambda text, parse: parse(said(text)), 'English')
+        wrong += bool(made) != should
+        print(f"{'ok ' if bool(made) == should else 'BAD'} {name:<14} {made or 'nothing'}", flush=True)
+    return wrong
+
+
 TOOL_LOOPS = 14
 
 
@@ -433,7 +451,8 @@ LABELS = {'quote-en': 'Following up on a quote nobody answered', 'quote-en-first
 
 def main():
     args = argparse.ArgumentParser()
-    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live', 'small', 'missed'))
+    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live', 'small', 'missed', 'ends'))
+    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live', 'ends'))
     args.add_argument('--only', nargs='*')
     args.add_argument('--spend', type=float, default=0.30)
     args.add_argument('--free', action='store_true')
@@ -444,6 +463,7 @@ def main():
     asked, wrong = Asked(args.spend, args.free), 0
     asked.main = args.main
     wrong += compare(asked) if args.what == 'compare' else 0
+    wrong += ends(asked, args.show) if args.what == 'ends' else 0
     with tempfile.TemporaryDirectory() as folder:
         for case, key, should in cases.replays() if args.what == 'replay' else ():
             if not args.only or case['name'] in args.only:
@@ -464,7 +484,7 @@ def main():
         for case, key, should in cases.replays() if args.what == 'live' else ():
             if should and (not args.only or case['name'] in args.only):
                 wrong += live(case, key, folder, asked, args.wish)
-        for case in cases.machines() if args.what not in ('replay', 'compare', 'live', 'small', 'missed') else ():
+        for case in cases.machines() if args.what not in ('replay', 'compare', 'live', 'small', 'missed', 'ends') else ():
             if args.only and case['name'] not in args.only:
                 continue
             machine = Machine(case, folder, asked)

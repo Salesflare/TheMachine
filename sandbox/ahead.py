@@ -7,7 +7,7 @@
     detail_sources  where the details on Mila's page come from
     admin           the Admin page: what is on its way, what can go back, and everything bought
     morning_story   this morning's digest as a story, from the line above the to-dos
-    takeover        work that keeps coming back, offered on three to-dos with their examples
+    takeover        work that keeps coming back, offered on to-dos with their examples; one that ends it, and one that wasn't used
 
 `all` has only those that are on for everyone (on_for_everyone), so the site's demo, recorded from `all`, shows a feature
 from the release that turns its flag on. All of it goes through the app's own code; no model runs."""
@@ -301,27 +301,38 @@ def takeover_told():
             acted.append(len(out))
             out.append((5 + n * 30, 10, True, 'Paul Meyer', 'paul@northgate.example', 'Monthly update', f'Hi Paul,\n\nLast month we welcomed {48 - n * 3} new customers and {6 + n % 3} left.\n\nAlex', f'r{n}'))
         return out, acted
+
+    def numbers():
+        out, acted = [], []
+        for n, name in enumerate(PEOPLE[:12]):
+            first, address = name.split()[0], f"{name.split()[0].lower()}@{name.split()[1].lower()}.example"
+            out.append((3 + n * 4, 9, False, name, address, f'Invoice {310 + n}', f'Hi Alex, what is your VAT number? It is not on invoice {310 + n}. {first}', f'v{n}'))
+            acted.append(len(out))
+            out.append((3 + n * 4, 11, True, name, address, f'Re: Invoice {310 + n}', f'Hi {first}, our VAT number is BE 0123.456.789. Alex', f'v{n}'))
+        return out, acted
     learned = lambda when, what, not_, title, usually, starts='': {'when': when, 'what': what, 'words': 'Short and friendly, with the first name, signed Alex.', 'not': not_, 'offer': {'title': title, 'usually': usually, 'when': starts, 'if': ''}}  # noqa: E731
     return (('Following up on proposals', 'chase', *quotes(), learned('About a week after the proposal, when nobody answered.', 'Ask if they had a chance to look at it, and offer to go through it.', 'They named a moment to come back.',
              'Prepare your follow-ups on proposals?', 'After about a week, short and friendly.')),
             ('Sending invoices to your accountant', 'forward', *invoices(), learned('The same day an invoice comes in.', 'Forward it to Claire Dumont with one line above it.', '',
              'Get invoices ready for Claire?', 'The same day, with one line above it.', 'a supplier sends an invoice')),
             ('Writing the monthly update', 'sent', *report(), learned('The day after the numbers come in.', 'Write Paul how many customers came and left.', '',
-             'Prepare your monthly update for Paul?', 'The day after the numbers come in.')))
+             'Prepare your monthly update for Paul?', 'The day after the numbers come in.')),
+            ('Giving your VAT number', 'reply', *numbers(), {**learned('When a customer asks for the VAT number.', 'Say that the VAT number is BE 0123.456.789.', '', 'Answer who asks for your VAT number?', 'The same day, in one line.', 'a customer asks for your VAT number'),
+             'ends': {'title': 'Put your VAT number on your invoices', 'step': 'I write the line for your invoice template, for you to add.'}}))
 
 
 def load_takeover(store, config, base):
-    """Three kinds of work from made-up mail, tested and offered by the app's own code (machine/app/takeover.py); what a model would say is written here."""
+    """Kinds of work from made-up mail, tested and offered by the app's own code (machine/app/takeover.py); what a model would say is written here."""
     from load import insert_events
     import machine.main as main
     import timeutil
-    from machine.routines import drains, takeover
+    from machine.routines import drains, takeover, takeover_follow, takeover_offer
     from machine.store import findings
     now = base.astimezone(timeutil.local_tz())
     app = object.__new__(main.App)
     app.store, app.config, app.fleet = store, config, None
     app.background_pause = lambda job=None: None
-    room, findings.room = findings.room, lambda *a, **k: 3  # one a week for real: here all three, to look at
+    room, findings.room = findings.room, lambda *a, **k: 9  # one a week for real: here all of them, to look at
     try:
         for label, kind, messages, acted, says in takeover_told():
             rows = []
@@ -349,6 +360,10 @@ def load_takeover(store, config, base):
                     return json.dumps({'clear': True, 'already': 0, 'offer': says['offer'], **{p: [{'says': says[p], 'from': [first]}] if says[p] else [] for p in ('when', 'what', 'words', 'not')}})
                 if 'You prepare one kind of work' in prompt:
                     return json.dumps(takeover_again(prompt.split('and this is all there is:')[1], prompt))
+                if '"fix"' in prompt:
+                    return json.dumps({'fix': bool(says.get('ends')), **(says.get('ends') or {})})
+                if 'Say for each:' in prompt:
+                    return json.dumps({'messages': [{'n': n, 'is': 'answered' if n > 1 else 'more'} for n in range(1, 20)]})
                 if 'look at first sight like' in prompt:
                     return '{"alike": []}'
                 return json.dumps({'pairs': [{'n': n + 1, 'difference': '', 'fault': '', 'serious': False} for n in range(prompt.count('The person wrote:'))]})
@@ -358,8 +373,15 @@ def load_takeover(store, config, base):
                 row = db.execute('SELECT procedure FROM work_kinds WHERE id=?', (found['id'],)).fetchone()
             made = app.takeover_test({**found, 'procedure': row['procedure']})
             if not (made.get('result') or {}).get('good'):
-                raise SystemExit(f"sandbox: no offer for {label}: {made.get('why') or made['result']}")
-            app.takeover_offer({**found, 'events': [i for i, _ in at][:40]})
+                raise SystemExit(f"sandbox: no offer for {label}: {made.get('why') or [(e['verdict']['what'], e['replay']) for e in made['examples']][:2]}")
+            todo = app.takeover_offer({**found, 'events': [i for i, _ in at][:40]}, made.get('fix'))
+            if kind == 'forward':  # said yes to, and then not used
+                with store.connect() as db:
+                    local, of = now.replace(tzinfo=None), takeover_offer._kind(db, found['id'])
+                    takeover_offer.start(db, of, of['kept'], todo, config['accounts'], local, timeutil.stamp())
+                    takeover_follow.pause(db, takeover_offer._kind(db, found['id']), ('noes', 3, 5), store.suggest, 'work-gmail', local, now)
+                    db.commit()
+                store.decide(todo, 'complete', '', 'sandbox-' + todo, 'dashboard')
     finally:
         findings.room = room
 
@@ -367,11 +389,14 @@ def load_takeover(store, config, base):
 def takeover_again(talk, prompt):
     """What would have been written at one moment, from what the question holds."""
     today = re.search(r'It is \w+ (\d{4}-\d\d-\d\d)', prompt).group(1)
-    if 'invoice' in talk.lower():
+    if 'invoice' in talk.lower() and 'VAT number' not in talk:
         return {'do': True, 'on': today, 'to': 'Claire Dumont <claire@ledger.example>', 'subject': '', 'text': 'Hi Claire, one more for the books. Alex', 'files': [], 'passes_on': True, 'why': 'An invoice came in.'}
     if 'new customers' in talk:
         came, left = re.findall(r'the numbers: (\d+) new customers, (\d+) left', talk)[-1]
         return {'do': True, 'on': today, 'to': 'Paul Meyer <paul@northgate.example>', 'subject': 'Monthly update', 'text': f'Hi Paul,\n\nLast month we welcomed {came} new customers and {left} left.\n\nAlex', 'files': [], 'why': 'The numbers came in.'}
+    if 'VAT number' in talk:
+        to = re.search(r'from (\w[\w ]{1,40}<[^<>]{3,60}>)', talk).group(1)
+        return {'do': True, 'on': today, 'to': to, 'subject': '', 'text': 'Our VAT number is BE 0123.456.789. Alex', 'files': [], 'why': 'They asked for it.'}
     first, thing = re.search(r'Hi (\w+),\n', talk).group(1), re.search(r'Proposal for ([\w ]+)', talk).group(1).strip()
     if 'board meeting' in talk and first != 'Lena':
         return {'do': False, 'why': 'They come back after their board meeting.'}

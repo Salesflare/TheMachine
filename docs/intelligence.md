@@ -903,6 +903,8 @@ offers to prepare the ones it can do as you do. `assistant drains` lists the kin
   least three in four the same and no serious mistake, or it is not good enough. Work that comes back by the month is tested on
   its latest three, and all three have to be right. Work you did only six to eight times is tested on the newest three, all three
   right too; with fewer it says nothing. Work you never left alone is tested on what it writes only, and the to-do asks when it shouldn't.
+- For Work, a yes also keeps a skill of how you do it, so a Do it and a chat do it that way too. Stopping or undoing it, or deleting a message it
+  was learned from, takes the skill away again. One you changed yourself stays.
 - What was learned is kept sealed on its kind, with the messages it rests on. When one of those goes, so does what was learned.
 - What passed becomes a to-do (`machine/routines/takeover_offer.py`): how often you did it, how you usually do, and how the test
   came out, in at most five lines on a phone. What couldn't be tested is said with the examples. At most two tests and one offer a week. A passed test, at most 14 days old and for these very instructions, stands
@@ -911,6 +913,13 @@ offers to prepare the ones it can do as you do. `assistant drains` lists the kin
   differently and the same examples are made again. What you start is the version you saw.
 - Start preparing these for me makes one routine: when something comes in, each work day, or in the rhythm of a report. Follow-ups
   on deals of one board turn on that board's own follow-ups instead. It writes drafts and never sends. Undo ends it. A run knows what its earlier ones drafted and you still have to look at or didn't want, and leaves those.
+- Once a day plain code looks at what you started (`machine/routines/takeover_follow.py`). Three of the last five not needed, or
+  nothing used for 60 days: it pauses and asks once to change it, go on or stop. It never stops anything by itself beyond that.
+- When people keep asking you the same thing, it first looks for one change that ends the questions, such as your tax number on the
+  quote (`machine/routines/takeover_fix.py`). Two separate looks have to agree that it answers three in four of them beforehand. That is an ordinary
+  to-do: Do it prepares the change. Not needed, or the work still comes back eight weeks later: it may be offered to be prepared instead.
+- `assistant drains` says what became of it: sent as prepared, sent after changes, not needed, and how often you still did it by hand,
+  before and since.
 - Not interested is for good. A kind whose test went badly rests for 90 days. What a routine of yours does already is not offered.
 - It waits for the same pauses as other background work and stops when the month's purse is empty.
 

@@ -93,6 +93,12 @@ browser and no web. New messages came in that it should draft for, and ones it s
 It found three things, now fixed: a routine may write to the same accountant again, its words held numbers of messages, and times were offered
 without a look at the calendar.
 
+## What ends it
+
+`run.py ends --main gpt-6.1-terra`: seven made-up kinds of answering. Three have one change that ends the questions (a tax number on the invoice, parking in the
+confirmation, a link in the welcome mail), four have none (prices, dates, applicants, problems). 2027-01-01, three runs in a row: 21 of 21 right, $0.007 a run. Asking the
+model to give the numbers of the messages in one go found one of the three at best; a word per message found all.
+
 ## The exam's runner
 
 `../adapters/w.py` lets the exam's runner (`evals/proactive/run.py`, which comes with the held-out cases) play a whole Machine: counted, sorted, tested and

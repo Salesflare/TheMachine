@@ -716,7 +716,12 @@ def collect(reader, options=Options(), now=None):
                        'text': signatures.text(v.get('html')), 'html': v.get('html')}
                       for k, v in sorted(sig.items()) if isinstance(v, dict) and signatures.text(v.get('html'))]
     voices = reader.voices()
-    skill_list = [{**s, 'slug': skill_slug(s)} for s in reader.skills()]
+    skill_list = []
+    for s in reader.skills():
+        if private(json.loads(s.get('input_event_ids') or '[]')):  # what it was learned from
+            leave('private_skills')
+            continue
+        skill_list.append({**s, 'slug': skill_slug(s)})
     # what took a past fact's place, by its merged_into: an id in this export, else none (forgotten, private, gone)
     targets = {'fact:' + r['id'].split('-', 1)[1]: r['id'] for r in fact_rows + rule_rows + history_rows}
     targets.update({'skill:' + s['id']: 'skill-' + s['slug'] for s in skill_list})
@@ -1147,7 +1152,7 @@ LEFT_NAMES = {'private_projects': 'Only-you projects', 'private_facts': 'private
               'careful_team_briefs': 'Careful team briefs', 'private_closed_todos': 'private closed to-dos', 'private_proposals': 'private proposals',
               'private_draft_edits': 'private draft edits', 'private_outcomes': 'private outcomes', 'private_changes': 'private changes',
               'changes_elsewhere': 'changes to records not in this export',
-              'private_findings': 'private findings', 'private_work_kinds': 'private kinds of work',
+              'private_findings': 'private findings', 'private_work_kinds': 'private kinds of work', 'private_skills': 'private skills',
               'careful_decision_words': "teammates' words in a Careful Fleet"}
 
 

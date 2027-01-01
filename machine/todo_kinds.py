@@ -95,6 +95,8 @@ KINDS = (
     # Work to take over (machine/routines/takeover_offer.py): the examples, and the one yes that makes a routine of it.
     TodoKind('takeover', 'machine.routines.takeover_offer', test='is_offer', view='todo_view', metas=False, table='work_kinds', quiet=True, close_only=True,
              hands_off=True, keyed=True, refused=lambda: i18n.t('Answer it on the to-do.')),
+    # The one thing that ends recurring work (machine/routines/takeover_fix.py): an ordinary to-do, quiet, with no message behind it.
+    TodoKind('takeover_fix', 'machine.routines.takeover_fix', test='is_fix', view='todo_view', metas=False, table='work_kinds', quiet=True, keyed=True),
     # A Notion heads-up (machine/todos/notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
     TodoKind('notion_heads_up', 'machine.todos.notion_heads_up', test='is_heads_up', table='events', quiet=True),
 )
