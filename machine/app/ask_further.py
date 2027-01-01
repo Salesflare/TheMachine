@@ -14,7 +14,7 @@ from timeutil import local_tz, now
 
 LOG = logging.getLogger('assistant')
 FLAG = 'ask_further'
-APART = ('connections', 'web', 'maybe')  # answered from their own mailbox search or pages, or by asking who someone is
+APART = ('connections', 'web', 'maybe', 'open')  # answered from their own mailbox search or pages, by asking who someone is, or from all that is open
 
 
 def on(app):

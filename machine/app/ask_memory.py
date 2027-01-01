@@ -39,7 +39,7 @@ from machine.search import passages
 from machine.people import person_summary
 from machine import feature_flags, kinds
 from machine.knowledge import trip_notes
-from machine.app import admin as app_admin, ask_heard, ask_owner, ask_todos, retained_facts
+from machine.app import admin as app_admin, ask_heard, ask_open, ask_owner, ask_todos, retained_facts
 from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
 from machine.store import events, row_sides
 from machine.store.promise_aside import NOT_ASIDE
@@ -214,7 +214,8 @@ def stands(state, due, settled=''):
 def promises(app, about, room):
     """Open and lately closed promises on the question's records or on a message the search found for it."""
     accounts, nodes, hits = about['accounts'], [s['id'] for s in about['subjects']], set(about['best'])
-    if not accounts or not (nodes or hits):
+    side = about.get('open')
+    if not accounts or not (nodes or hits or side):
         return _block([], [])
     since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=CLOSED_DAYS)).isoformat()
     area, configured = about['area'], app.config.get('accounts', [])
@@ -230,7 +231,7 @@ def promises(app, about, room):
             nodes = _on(db, nodes)
             on = {r[0] for r in db.execute('SELECT DISTINCT event_id FROM graph_events WHERE probable=0 AND node_id IN (SELECT value FROM json_each(?)) '
                                            'AND event_id IN (SELECT value FROM json_each(?))', (json.dumps(nodes), json.dumps([r['event_id'] for r in rows])))}
-        rows = [r for r in rows if r['event_id'] in on or r['event_id'] in hits]
+        rows = [r for r in rows if (r['direction'] == side and r['status'] in ('open', 'carded') if side else r['event_id'] in on or r['event_id'] in hits)]
         for r in rows:
             r['who'] = who_named(db, r['who'])
             if r['status'] == 'carded':  # the to-do it is now (the one it was merged into), as the promises page reads it
@@ -243,6 +244,8 @@ def promises(app, about, room):
         day = (r['due'] + 'T12:00:00+00:00') if r['due'] else ''
         if r['event_id'] in kept and (_within(r['made_at'], about['days']) or (day and _within(day, about['days']))):
             found.append(r)
+    if side:  # of what is open, the rest is no answer
+        found = [r for r in found if r['state'] in ('open', 'card')]
     found.sort(key=lambda r: (r['event_id'] not in on, r['state'] not in ('open', 'card')))  # on the record first, open first, newest first
     def line_of(n, p):
         tag = f'P{n}'
@@ -254,7 +257,7 @@ def promises(app, about, room):
                         source='signal', at=p['made_at'])
         return note, tag, line, {'type': 'promise', 'id': p['id'], 'title': _data(p['what'])[:160], 'from': p['who'], 'at': str(p['made_at'] or '')[:32],
                            'state': p['state']}
-    return _block(*_lines(found[:PROMISES], room, line_of))
+    return _block(*_lines(found[:ask_open.PROMISES if side else PROMISES], room, line_of))
 
 
 def _closest(app, about, facts, other=''):
@@ -646,17 +649,19 @@ def admin(app, about, room):
 
 
 def todos(app, about, room):
-    """The open to-dos the question is about (machine/app/ask_todos.py)."""
+    """The open to-dos the question is about (machine/app/ask_todos.py), or those that are open on the side it asks (ask_open.py)."""
     if not about['accounts']:
         return _block([], [])
+    found, more = ask_open.todos(app, about) if about.get('open') else (ask_todos.matching(app, about, _distinct), 0)
 
     def line_of(n, t):
         tag, text = f'T{n}', _data(shown_body(t['body'])[0])[:ask_todos.TEXT_CHARS]
         line = f"[{tag}] To-do, {t['standing']}" + (f", due {t['due']}" if t['due'] else '') + f", made {str(t['created_at'])[:10]}: <<<{_data(t['title'])}. {text}>>>"
         note = lambda: memory_use.note('history', t['id'], line, 'match', source='signal', at=t['created_at'])
         return note, tag, line, {'type': 'todo', 'id': t['id'], 'title': _data(t['title'])[:160], 'from': '', 'at': str(t['created_at'] or '')[:32]}
-    lines, entries = _lines(ask_todos.matching(app, about, _distinct), min(room, ask_todos.CHARS) - len(ask_todos.HEAD) - 1, line_of)
-    return _block([ask_todos.HEAD, *lines] if lines else [], entries)
+    lines, entries = _lines(found, min(room, ask_open.ROOM['todos'] if about.get('open') else ask_todos.CHARS) - len(ask_todos.HEAD) - 1, line_of)
+    more += len(found) - len(lines)
+    return _block([ask_todos.HEAD, *lines, *([f'And {more} more such to-dos on their list.'] if more and about.get('open') else [])] if lines else [], entries)
 
 
 BLOCKS = {  # in the prompt's order

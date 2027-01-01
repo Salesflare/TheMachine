@@ -399,6 +399,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
   - `machine/app/ask_memory.py`: what Ask reads besides messages, as blocks on the `ask` recall: promises, facts,
     the asked-about record's summary, meeting notes and more that match the question, cited as what they are. The open to-dos:
     `machine/app/ask_todos.py`.
+  - `machine/app/ask_open.py`: what is open, for a question about no one in particular: who the owner waits for, what they still have to do and who waits for them.
   - `machine/app/ask_heard.py`: what was said aloud, recorded or met about in a stretch of time: recordings, every meeting app's notes and
     transcripts, and calls, by when they were. For Ask's first turn (`heard`, `hours`) and as a further look.
   - `machine/app/ask_owner.py`: a question about its own owner ("who am I"; the first turn says so): who they are, their own facts
