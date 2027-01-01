@@ -92,8 +92,9 @@ try{
     await app.click();await pane.getByText('The app didn’t open. You can sign in here.').waitFor();await pane.locator('#connect-answer').waitFor();
     assert.match(await pane.locator('[data-google="open"]').innerText(),/^Open Google ↗/);assert.equal(await app.count(),0);assert.equal(await pane.getByRole('link',{name:'Get the app'}).count(),1);await shot('11-did-not-open');
     await context.close();
-    const back=await open(AWAY,run(2),['wentTo',true]);await back.page.evaluate(()=>{window.away=true;const has=document.hasFocus.bind(document);document.hasFocus=()=>!window.away&&has()});
-    await back.pane.getByRole('button',{name:'Open in The Machine’s app'}).click();await back.page.waitForTimeout(3200);assert.equal(await back.pane.locator('#connect-answer').count(),0);
+    const back=await open(AWAY,run(2),['wentTo',true]);await back.page.evaluate(()=>{window.away=true;window.looks=0;const has=document.hasFocus.bind(document);document.hasFocus=()=>{looks++;return !window.away&&has()}});
+    await back.pane.getByRole('button',{name:'Open in The Machine’s app'}).click();await back.page.evaluate(()=>{looks=0});await back.page.waitForFunction(()=>looks>7);  // it looked every half second whether they are back
+    assert.equal(await back.pane.locator('#connect-answer').count(),0);
     await back.page.evaluate(()=>{window.away=false});await back.pane.getByText('Not signed in yet. You can also do it here.').waitFor();await back.pane.locator('#connect-answer').waitFor();await back.shot('12-came-back');await back.context.close();
     if(phone){stores.phone_app_store.phones=0;const none=await open(AWAY,run(2));await none.pane.locator('#connect-answer').waitFor();assert.equal(await none.pane.getByRole('button',{name:'Open in The Machine’s app'}).count(),1);await none.shot('13-steps-first');await none.context.close();stores.phone_app_store.phones=1}
    }

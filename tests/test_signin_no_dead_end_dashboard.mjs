@@ -31,7 +31,7 @@ try{
   const open=async({known=0,userAgent,app}={})=>{own={...OUT};late=false;phones=known;posts.length=0;
    const context=await browser.newContext({viewport:{width,height},isMobile:phone,hasTouch:phone,locale:'en-US',colorScheme,deviceScaleFactor:shots?2:1,...(userAgent?{userAgent}:{})});
    await context.route('**/*',route=>new URL(route.request().url()).hostname==='machine.example'?route.continue():route.abort());
-   await context.addInitScript(()=>{window.went=[];window.away=false;const has=document.hasFocus.bind(document);document.hasFocus=()=>!window.away&&has();
+   await context.addInitScript(()=>{window.went=[];window.away=false;window.looks=0;const has=document.hasFocus.bind(document);document.hasFocus=()=>{looks++;return !window.away&&has()};
     navigation.addEventListener('navigate',e=>{if(e.destination.url.startsWith('computer.')){went.push(e.destination.url);e.preventDefault()}})});
    if(app)await context.addInitScript(()=>{window.machinePhone={signIn:true}});
    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));const sheet=page.locator('#ai-sheet');
@@ -63,14 +63,14 @@ try{
 
   { // the app opens and nothing comes of it (not connected to this Machine, or an old one): back here, the steps. Then it does start there
    const {context,page,sheet,press,says,calm,shot}=await open({known:1});
-   await press('Open in The Machine’s app').click();await page.evaluate(()=>{away=true});await page.waitForTimeout(3500);
+   await press('Open in The Machine’s app').click();await page.evaluate(()=>{away=true;looks=0});await page.waitForFunction(()=>looks>7);  // the page looks every half second whether they are back
    assert.equal(await sheet.getByText(GONE).count(),0,'away: nothing changes');await page.evaluate(()=>{away=false});
    await says(BACK);await calm();assert.equal(await press('Sign in with ChatGPT').count(),1);await shot('7-came-back');
    own={...OUT,waiting:true,away:true};await says('Go on in the app.');own={...OUT,ended:false,signed_in:true,plan:true};await says('You’re signed in to ChatGPT.');await context.close()}
 
   { // it goes on in the app: said without a spinner, and this page follows
    const {context,page,sheet,press,says,calm,shot}=await open({known:1});
-   await press('Open in The Machine’s app').click();await page.evaluate(()=>{away=true});own={...OUT,waiting:true,away:true};await page.waitForTimeout(700);await page.evaluate(()=>{away=false});
+   await press('Open in The Machine’s app').click();await page.evaluate(()=>{away=true;looks=0});own={...OUT,waiting:true,away:true};await page.waitForFunction(()=>looks>1);await page.evaluate(()=>{away=false});
    await sheet.locator('.spin').waitFor({state:'detached',timeout:15000});await says('Go on in the app.');await shot('8-goes-on-there');
    own={...OUT,ended:false,signed_in:true,plan:true};await says('You’re signed in to ChatGPT.');await context.close()}
 
