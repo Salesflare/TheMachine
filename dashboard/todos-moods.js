@@ -20,8 +20,8 @@ const moodRun=()=>{const s=chatOpen()||!talk.off&&poseTodo(talk.about||talk.sid)
 // For a moment, from what Talk knows happened, never from words (v.pose): 'yes', the owner's yes was taken and its step still waits; 'done',
 // what they asked for is finished. by: too late to show it after that; so: whether it is true now. ms is
 // counted while he shows it, so he can after the voice's own words too. The owner speaking ends it: what comes next is about something else
-const POSE_MS={yes:1500,done:2000},moodPose=(v,is,by,so=()=>true)=>{v.pose={is,by,so,ms:POSE_MS[is],at:Date.now()}};
-const poseNow=v=>{const p=v.pose;if(p&&(p.ms<=0||Date.now()>p.by))v.pose=null;return v.pose&&p.so()&&moodPic('mood-did')?p.is:''};
+const POSE_MS={yes:1500,done:2000},moodPose=(v,is,by,so=()=>true)=>{v.pose={is,by,so,ms:POSE_MS[is]+(state.robot_alive?700:0),at:Date.now()}};
+const poseNow=v=>{const p=v.pose;if(p&&(p.ms<=0||Date.now()>p.by))v.pose=null;return v.pose&&p.so()&&(state.robot_alive||moodPic('mood-did'))?p.is:''};
 const poseRuns=s=>[s?.preparation_status,s?.agent?.status].some(x=>x==='starting'||x==='running'),poseTodo=id=>state?.suggestions?.find(x=>x.id===id);
 // What Talk did: a to-do's work that started (followed in v.begun until it ends), a yes that waits with its Undo, or something finished at once
 function moodDid(v,id,act){const now=Date.now();if(act==='yes'){const x=v.sent;moodPose(v,'yes',x.until,()=>!x.undone&&!x.undoing&&Date.now()<x.until)}
@@ -68,8 +68,8 @@ function moodTalk(){const chat=state.main_chat,sec=$(chat?'#main-chat':'#talk-vi
  if(!state.robot_moods||sec.hidden||!v?.main||!chat&&v.state!=='live'){box?.remove();moodEyes(null);mood.box=null;return}
  if(!lazyIn('talk')|!moodPic('mood-ways')|!moodPic('mood-listen')|!moodPic('mood-speak'))return;for(const n in MOODS)if(/work|did/.test(MOODS[n][2]))moodPic(MOODS[n][2]);moodEnds(v);
  if(!box||box!==mood.box){const log=sec.querySelector('.chat-log'),end=talkAtEnd(log);box?.remove();const b=mood.box=document.createElement('div');b.className='mood-talk';
-  setHTML(b,html`<canvas class="mood-robot" width="240" height="228" aria-hidden="true"></canvas>`);log.after(b);talkStepPaint();if(end)log.scrollTop=log.scrollHeight;
-  Object.assign(mood,{at:'calm',deep:0,calm:0,seen:false});const c=b.firstElementChild;moodEyes(c);if(mood.eyes)c.onclick=()=>mood.eyes?.tap();else moodDraw();moodIO.disconnect();moodIO.observe(b.firstElementChild)}
+  setHTML(b,html`<canvas class="mood-robot ${state.robot_alive?'alive':''}" width="${state.robot_alive?320:240}" height="${state.robot_alive?268:228}" aria-hidden="true"></canvas>`);log.after(b);talkStepPaint();if(end)log.scrollTop=log.scrollHeight;
+  Object.assign(mood,{at:'calm',deep:0,calm:0,seen:false});const c=b.firstElementChild;moodEyes(c);b.onclick=mood.eyes&&(e=>{const r=c.getBoundingClientRect();if(e.target===b&&e.clientX>r.left&&e.clientX<r.right)mood.eyes?.tap()});if(!mood.eyes)moodDraw();moodIO.disconnect();moodIO.observe(b.firstElementChild)}
  talkStepPaint();moodGo()}
 // On the to-dos: brand/mood-s.webp has the calm pose first, then each way in; "needs" and "sorry" end in the pose that stays
 const MOOD_S={think:1,read:4,search:4,type:7,needs:10,sorry:14},moodIn=(l,n=MOOD_S[l]||1)=>[n,n+1,n+2];

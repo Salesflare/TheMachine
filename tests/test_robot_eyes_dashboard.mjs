@@ -55,27 +55,29 @@ try{
   await t.step('compare');await t.pose('compare');await t.looks(`${AT}[0]<-.8`,'left');await t.wait(300);await t.shot('compare-left');await t.looks(`${AT}[0]>.8`,'right');await t.wait(300);await t.shot('compare-right');
   await t.step('read');await t.pose('read');await t.step('');await t.pose('calm');await t.looks(`${AT}.join()==='0,0'`,'back in the middle');
   // From pose to pose by whole pictures of him, through calm, with a small dip: never two through each other, which shows an arm twice
-  const went=await page.evaluate(async()=>{const c=document.querySelector('.mood-robot'),x=c.getContext('2d'),clear=x.clearRect,draw=x.drawImage,out={names:[],most:0,faded:false,dips:0};let bodies=0;
-   x.clearRect=(...a)=>{bodies=0;return clear.apply(x,a)};x.drawImage=(...a)=>{if(a[0] instanceof Image)out.most=Math.max(out.most,++bodies);out.faded||=x.globalAlpha<1;return draw.apply(x,a)};
+  const went=await page.evaluate(async()=>{const c=document.querySelector('.mood-robot'),x=c.getContext('2d'),clear=x.clearRect,draw=x.drawImage,out={names:[],bodies:[],most:0,faded:false,dips:0,cut:0};let bodies=0;
+   x.clearRect=(...a)=>{bodies=0;if(x.getImageData(0,267,320,1).data.some(v=>v))out.cut++;return clear.apply(x,a)};x.drawImage=(...a)=>{const did=a[0].src?.includes('robot-did'),cell=did&&a[1]/320;if(a[0] instanceof Image&&!(cell>=3&&cell<9)){out.most=Math.max(out.most,++bodies);const b=did?cell:'his own';if(out.bodies.at(-1)!==b)out.bodies.push(b)}out.faded||=x.globalAlpha<1;return draw.apply(x,a)};
    const was=c.animate;c.animate=(...a)=>{out.dips++;return was.apply(c,a)};const seen=new MutationObserver(()=>{if(out.names.at(-1)!==c.dataset.now)out.names.push(c.dataset.now)});seen.observe(c,{attributes:true,attributeFilter:['data-now']});
    clearTimeout(mood.timer);mood.timer=1;for(const p of ['listen','read','done','calm']){const t0=Date.now();while(!mood.eyes.pose(p)&&Date.now()-t0<3000)await new Promise(r=>setTimeout(r,20));await new Promise(r=>setTimeout(r,1100))}
    seen.disconnect();delete x.clearRect;delete x.drawImage;delete c.animate;talk.pose=null;mood.timer=0;moodGo();return out});
   assert.deepEqual([went.most,went.faded],[1,false],'one whole picture at a time');assert.ok(went.dips>=3,'a dip on the way');
-  const pictures=went.names.filter((x,i)=>!/^mood-listen([4-9]|1\d)$/.test(x)).join(' ');assert.ok(pictures.includes('mood-listen2 mood-listen1 mood-listen0 mood-ways0 mood-ways6 mood-ways7 mood-ways8 work-read0'),'by its own pictures, through calm: '+pictures);assert.match(pictures,/mood-ways0 mood-did3 mood-did4 mood-did1 mood-did4 mood-did3 mood-ways0$/);await t.pose('calm');
+  const pictures=went.names.filter((x,i)=>!/^mood-listen([4-9]|1\d)$/.test(x)).join(' ');assert.ok(pictures.includes('mood-listen2 mood-listen1 mood-listen0 mood-ways0 mood-ways6 mood-ways7 mood-ways8 work-read0'),'by its own pictures, through calm: '+pictures);assert.match(pictures,/mood-ways0 robot-did1 mood-ways0$/);
+  // The check comes with a jump: his arm goes up, the original picture takes over at the top and stays until the jump back, and no foot goes through the floor
+  assert.deepEqual(went.bodies,['his own',9,10,1,10,9,'his own']);assert.equal(went.cut,0,'no foot cut off');await t.pose('calm');
   // A tap: a blink and a small hop, and no more
-  await page.evaluate(()=>{window.__hops=0;const c=document.querySelector('.mood-robot'),was=c.animate;c.animate=(...a)=>{if(!String(a[0][1].transform).includes('scale'))__hops++;return was.apply(c,a)}});await page.tap('.mood-robot');assert.equal(await page.evaluate(()=>__hops),1);await t.wait(500);
+  await page.evaluate(()=>{window.__hops=0;const c=document.querySelector('.mood-robot'),was=c.animate;c.animate=(...a)=>{if(!String(a[0][1].transform).includes('scale'))__hops++;return was.apply(c,a)}});await page.tap('.mood-talk');assert.equal(await page.evaluate(()=>__hops),1);await t.wait(500);
   // They speak: his hand goes behind his ear, and he nods on a loud word, not on every one
   await page.evaluate(()=>{__level=.5});await t.say('input_audio_buffer.speech_started');await t.pose('listen');await t.wait(1200);assert.equal(await page.evaluate(()=>__hops),2,'one nod');await t.shot('listen');await page.evaluate(()=>{__level=0});
   await t.say('input_audio_buffer.speech_stopped');await t.pose('calm');
   // They talk over him: his mouth is closed in the very frame, then he looks up, then he listens
   await t.say('output_audio_buffer.started');await t.pose('speak');await t.wait(500);
-  const cut=await page.evaluate(()=>{const c=document.querySelector('.mood-robot'),at=()=>{const d=c.getContext('2d').getImageData(100,88,40,30).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>200&&d[i+1]<165&&d[i+2]<110)n++;return n};
+  const cut=await page.evaluate(()=>{const c=document.querySelector('.mood-robot'),at=()=>{const d=c.getContext('2d').getImageData(140,128,40,30).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>200&&d[i+1]<165&&d[i+2]<110)n++;return n};
    __say({type:'input_audio_buffer.speech_started'});const before=c.dataset.now;__say({type:'output_audio_buffer.cleared'});return [before,c.dataset.now,at()]});
   assert.match(cut[0],/^mood-speak/);assert.equal(cut[1],'mood-speak2');assert.ok(cut[2]<12,'his mouth is closed: '+cut[2]);
   await t.looks(`${AT}[1]===-1&&document.querySelector('.mood-robot').dataset.pose==='calm'`,'up at them');await t.wait(260);await t.shot('up');await t.pose('listen');await t.say('input_audio_buffer.speech_stopped');await t.pose('calm');await t.looks(`${AT}.join()==='0,0'`,'rests again');
   // A draft comes: he looks at it, and then keeps his eyes on its button
   await t.add(line(2,'machine','Here is the message to Dana.',{cards:[ID]}),todo());await page.waitForSelector('.chat-result.current button.primary');await t.looks(`${AT}.some(x=>Math.abs(x)>.2)`,'at the draft');await t.wait(2200);
-  const way=await page.evaluate(()=>{const b=[...document.querySelectorAll('.chat-result.current button.primary')].at(-1).getBoundingClientRect(),c=document.querySelector('.mood-robot').getBoundingClientRect();return [b.left+b.width/2-c.left-c.width/2,b.top+b.height/2-c.top-c.height*.37]}),look=await t.look();
+  const way=await page.evaluate(()=>{const b=[...document.querySelectorAll('.chat-result.current button.primary')].at(-1).getBoundingClientRect(),c=document.querySelector('.mood-robot').getBoundingClientRect();return [b.left+b.width/2-c.left-c.width/2,b.top+b.height/2-c.top-c.height*124/268]}),look=await t.look();
   assert.ok(way[0]*look[0]+way[1]*look[1]>0,`to its button: ${way} ${look}`);assert.ok(await t.drawn(1200)===0,'and keeps still');await t.shot('draft');
   // Gone: back in the middle
   await t.add(line(3,'machine','Sent.'),{...todo(),status:'done',next_actions:[]});await t.looks(`${AT}.join()==='0,0'`,'nothing to look at');
@@ -83,7 +85,7 @@ try{
   await t.step('search');await t.pose('search');await page.evaluate(()=>{document.querySelector('.mood-robot').style.cssText='position:fixed;top:-900px'});await t.wait(400);assert.equal(await t.drawn(900),0,'off the screen');await t.context.close()}
  // To look at by eye: both widths, light and dark
  if(SHOTS)for(const width of [390,1440])for(const colorScheme of ['light','dark']){const t=await open({robot_alive:true},{viewport:{width,height:844},isMobile:width<500,colorScheme}),at=`${SHOTS}/page-${width}-${colorScheme}`;
-  await t.say('input_audio_buffer.speech_started');await t.pose('listen');await t.page.screenshot({path:at+'-listen.png'});await t.say('input_audio_buffer.speech_stopped');await t.step('search');await t.pose('search');await t.wait(400);await t.page.screenshot({path:at+'-search.png'});
+  await t.say('input_audio_buffer.speech_started');await t.pose('listen');await t.page.screenshot({path:at+'-listen.png'});await t.say('input_audio_buffer.speech_stopped');for(const p of ['on','done','yes']){await t.page.evaluate(async p=>{clearTimeout(mood.timer);mood.timer=1;while(!mood.eyes.pose(p))await new Promise(r=>setTimeout(r,20));await new Promise(r=>setTimeout(r,1500))},p);await t.page.screenshot({path:`${at}-${p}.png`})}await t.page.evaluate(()=>{talk.pose=null;mood.timer=0;moodGo()});await t.step('search');await t.pose('search');await t.wait(400);await t.page.screenshot({path:at+'-search.png'});
   await t.step('');await t.add(line(2,'machine','Here is the message to Dana.',{cards:[ID]}),todo());await t.pose('calm');await t.wait(2600);await t.page.screenshot({path:at+'-draft.png'});await t.context.close()}
  // Less motion: a still of the same pose and look
  {const t=await open({robot_alive:true},{reducedMotion:'reduce'});await t.step('compare');await t.pose('compare');await t.wait(200);assert.deepEqual(await t.look(),[-.9,0]);assert.equal(await t.drawn(1500),0,'a still');
@@ -100,7 +102,7 @@ try{
   await page.evaluate(()=>{__level=.4});await t.say('input_audio_buffer.speech_started');await t.wait(2600);await page.evaluate(()=>{__level=0});await t.add(line(2,'owner','Did Dana say anything about the room for the offsite?'));await t.say('input_audio_buffer.speech_stopped');
   await t.step('search');await t.wait(4600);await t.step('compare');await t.wait(3800);await t.step('');await t.say('output_audio_buffer.started');await t.add(line(3,'machine','Yes. Thursday is free for twelve people. There is a smaller room too, which'));await t.wait(2400);
   await page.evaluate(()=>{__say({type:'input_audio_buffer.speech_started'});__say({type:'output_audio_buffer.cleared'})});await t.wait(2700);await t.add(line(4,'owner','No, the big one. Write to her.'));await t.say('input_audio_buffer.speech_stopped');
-  await t.step('type');await t.wait(2200);await t.step('');await t.add(line(5,'machine','Here it is.',{cards:[ID]}),todo());await t.wait(3800);await page.tap('.mood-robot');await t.wait(1400);
+  await t.step('type');await t.wait(2200);await t.step('');await t.add(line(5,'machine','Here it is.',{cards:[ID]}),todo());await t.wait(3800);await page.tap('.mood-talk');await t.wait(1400);
   await cdp.send('Page.stopScreencast');const list=[];frames.forEach(([at,data],i)=>{const f=`${FILM}/f${String(i).padStart(5,'0')}.jpg`;writeFileSync(f,Buffer.from(data,'base64'));list.push(`file '${f}'\nduration ${((frames[i+1]?.[0]??at+.5)-at).toFixed(4)}`)});
   writeFileSync(FILM+'/list.txt',list.join('\n')+'\n');console.log(frames.length,'frames');await t.context.close()}
  assert.deepEqual(errors,[]);console.log('ok robot eyes');
