@@ -23,6 +23,8 @@ Found is what passed the check, before the cap of three open to-dos. With the ca
 | 4: the plan's models | Luna, Terra | 21 | 0 | 1 | $0.09 |
 | 5: the other findings with the same people are read too, 8 conversations a turn | Luna, Terra | 23 | 0 | 0 | $0.09 |
 | 6: money promised within a time that is well over is enough, and the to-do says to look first | Luna, Terra | 23 | 0 | 0 | $0.10 |
+| 7: the second judge decides on the exact words that would be shown | Luna, Terra | 22 | 0 | 0 | $0.10 |
+| 7, twice | Luna, Luna | 18, 21 | 0 | 0 | $0.04 |
 
 The three it left out differ per round: one of the two judges was not sure.
 
