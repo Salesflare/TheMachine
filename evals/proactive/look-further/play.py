@@ -51,7 +51,9 @@ def mailbox(a_day):
 
 class Gmail:
     def __init__(self, messages):
-        self.all, self.by_id = messages, {m['id']: m for m in messages}
+        self.all, self.by_id, self.threads, self.calls = messages, {m['id']: m for m in messages}, {}, 0
+        for m in messages:
+            self.threads.setdefault(m['threadId'], []).append(m)
 
     def __call__(self, config, account):
         return self
@@ -60,13 +62,18 @@ class Gmail:
         return {'emailAddress': cases.WORK, 'historyId': '1'}
 
     def get(self, resource, params=None):
+        self.calls += 1
+        if resource.startswith('threads/'):
+            return {'messages': self.threads[resource.partition('/')[2]][::-1]}
         if resource != 'messages':
             return self.by_id[resource.partition('/')[2]]
-        words = dict(w.split(':') for w in params['q'].split() if w[0] != '-')
-        here = [m for m in self.all if int(words['after']) <= int(m['internalDate']) // 1000 < int(words['before'])]
+        words = dict(w.split(':') for w in params['q'].partition('{')[0].split() if w[0] != '-')
+        people = [w.split(':')[1] for w in params['q'].partition('{')[2].strip('}').split()]
+        here = [m for m in self.all if int(words['after']) <= int(m['internalDate']) // 1000 < int(words['before']) and ('in' not in words or 'SENT' in m['labelIds'])
+                and (not people or any(p in m['payload']['headers'][1]['value'] for p in people))]
         start = int(params.get('pageToken') or 0)
         end = start + params['maxResults']
-        return {'messages': [{'id': m['id']} for m in here[start:end]], **({'nextPageToken': str(end)} if end < len(here) else {})}
+        return {'messages': [{'id': m['id'], 'threadId': m['threadId']} for m in here[start:end]], **({'nextPageToken': str(end)} if end < len(here) else {})}
 
 
 def main():
@@ -90,7 +97,7 @@ def main():
         store.accounts = [account]
         app = object.__new__(main_module.App)
         app.store, app.fleet, app.collector_resting = store, None, {'w'}
-        app.config = {'accounts': [account], 'owner_name': cases.OWNER, 'openclaw_config': '/nowhere', 'database': str(store.path)}
+        app.config = {'accounts': [account], 'owner_name': cases.OWNER, 'openclaw_config': '/nowhere', 'look_further': True, 'database': str(store.path)}
         app.HISTORY_SOURCES = {'mail': (gmail, main_module.message_event)}
         app.background_pause, app.background_spaced = lambda **_: None, lambda: True
         app.finding_reader, app.finding_model = lambda _, text: asked('gpt-6-luna', text), lambda _, text: asked('gpt-6.1-terra', text)
@@ -105,7 +112,6 @@ def main():
         store.commit_page('w', {'mode': 'incremental'}, week, record_sync=False)
         with store.connect() as db:
             graph_history.ensure(db)
-            db.execute("UPDATE events SET analyzed_version=version")
             for name in ('tracking_since', 'first_page:w', 'first_import:w', 'first_dig', 'first_dig_done'):
                 db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, run.NOW.isoformat(), 'cards' if name == 'first_dig_done' else None))
         now, at, next_build, log, last = 0.0, {'step': 0.0, 'look': 120.0}, 0.0, [], None
@@ -122,9 +128,11 @@ def main():
                 with store.connect() as db:
                     oldest = history.get(db, 'w')
                 back = (run.NOW - dt.datetime.fromisoformat(oldest['oldest'])).days if oldest and oldest['oldest'] else 7
+                if oldest and oldest['state'].get('lead', {}).get('over') and 'led' not in [x[1] for x in log]:
+                    log.append((now, 'led', f'the conversations the owner wrote in are here, {gmail.calls} calls'))
                 for mark in (30, 90, 180):
                     if back >= mark and mark not in [x[1] for x in log]:
-                        log.append((now, mark, f'{mark} days of mail are here'))
+                        log.append((now, mark, f'{mark} days of mail are here, {gmail.calls} calls'))
             if wanted[0] or now >= next_build:
                 wanted[0] = False
 
@@ -134,8 +142,6 @@ def main():
                         graph.build(db, app.config, timeutil.now(), history=True)
                 _, seconds = took(build)
                 last = (now, seconds)
-                with store.connect() as db:
-                    db.execute('UPDATE graph_state SET built_at=?', ((run.NOW + dt.timedelta(seconds=now + seconds)).isoformat(),))
                 timeutil.pin(run.NOW + dt.timedelta(seconds=now + seconds + 1))
                 next_build = now + (60 if app.history_graph_step() else BUILD)
             if now >= at['look'] or app.__dict__.pop('_look_further_due', False):
@@ -146,8 +152,10 @@ def main():
                 with store.connect() as db:
                     done = db.execute('SELECT detail FROM milestones WHERE name=?', (first_look.FIRST_FINDING,)).fetchone()
                     if done:
-                        title = db.execute('SELECT title FROM suggestions ORDER BY rowid LIMIT 1').fetchone()[0]
-                        log.append((now + seconds, 'first', f'FIRST TO-DO: {title}'))
+                        title, ids = db.execute('SELECT title,event_ids FROM suggestions ORDER BY rowid LIMIT 1').fetchone()
+                        of = {r[0].partition(':')[0] for r in db.execute('SELECT source_id FROM events WHERE id IN (SELECT value FROM json_each(?))', (ids,))}
+                        right = any(c[0] in of and c[1] for c in cases.CASES)
+                        log.append((now + seconds, 'first', f"FIRST TO-DO ({'right' if right else 'WRONG'}): {title}"))
                         break
             now = min(at['step'], at['look'], *([now + 1] if wanted[0] else [next_build]))
         timeutil.pin(None)

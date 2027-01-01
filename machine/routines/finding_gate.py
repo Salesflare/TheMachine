@@ -63,7 +63,7 @@ def _same_number(db, area, events, quotes, now, owner_ids):
              for w in re.findall(r'[^\W\d_]{3,}', name or '')}
     asks = [f'"{c}"' for c in sorted(codes)[:6]]
     for a in sorted(amounts)[:4]:
-        written = f'"{a}"' + (f' OR "{a[:-3]} {a[-3:]}"' if len(a) > 3 else '')
+        written = ' OR '.join('"' + w + '"' for w in (a, *((a[:-3] + ' ' + a[-3:],) if len(a) > 3 else ())))
         if names:
             asks.append(f'(({written}) AND (' + ' OR '.join(f'"{w}"' for w in sorted(names)[:8]) + '))')
     if not asks:
@@ -185,7 +185,7 @@ def _verdict(said):
 
 def _wording(said, found):
     """(the words of a yes as they would stand, None), or (None, a code) for what code finds wrong in them."""
-    data, given = opportunities.answers(said), opportunities.dates_in(f"{found['now']:%Y-%m-%d}")
+    data, given = opportunities.answers(said), opportunities.dates_in(f"{found['now']:%Y-%m-%d}\n{found['text'].get('known') or ''}")
     for e in (*found['events'], *found['since']):
         given |= opportunities.dates_in(_words(e)) | {('md', opportunities.MONTHS[m[2].casefold()], int(m[1])) for m in EITHER.finditer(_words(e))}
         day = dt.datetime.fromisoformat(e['occurred_at'])

@@ -37,14 +37,14 @@ the same thing, a project with an open decision, a message that changes an older
 0 of 6 wrong in all four. What it taught: a judge never believed in an outstanding refund (the bank can't be seen), so now a term that is well over is enough and the
 to-do says to look first; and "the November fee" was taken for a day that is over.
 
-`play.py`: one import of made-up mail on the clock of the real steps, until the first to-do. The clock starts when the first look ended; how long that takes is
-not played, and the mailbox answers at once.
+`play.py`: one import of made-up mail on the clock of the real steps, until the first to-do. The clock starts when the first look ended, and the mailbox answers at
+once. Two rounds with the conversations the owner wrote in first; the first to-do was a right one in all six.
 
-| Mails a day | 30 days are here | First to-do |
+| Mails a day | Newest first, 30 days whole | What the owner wrote first |
 |---|---|---|
-| 15 | 5.7 min | 5.9 min |
-| 40 | 15.3 min | 15.6 min |
-| 100 | 38.3 min | 38.6 min |
+| 15 | 5.9 min | 0.8 and 0.9 min |
+| 40 | 15.6 min | 1.8 and 1.8 min |
+| 100 | 38.6 min | 4.2 and 4.2 min |
 
 Before the look back was told that mail came in, and the Graph was asked for a build, it was 32 minutes at 15 a day, most of it waiting.
 
