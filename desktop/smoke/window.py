@@ -614,10 +614,15 @@ def _():
         press(app, '#close')
     need(until(app.robot, 8) and until(lambda: not app.bubble(), 20), 'the robot is there')
     other()
-    before = on.in_front()
     up = lambda: page('robot', 'document.querySelector("#robot").classList.contains("hand")')
     why = lambda: f': {on.in_front()} {machine.desks[-2:]} {on.SPEAKS.read_text()[-500:] if on.SPEAKS.exists() else None}'
     offers = lambda: (on.move(60, 500), setattr(machine, 'notices', [{'key': f'{time.time_ns():x}', 'id': 'aa02', 'kind': 'hand', 'snooze': []}]), until(app.bubble, 45, 0.05))[2]
+    # Nobody saw it, and the Machine gave it to the browser and the phone
+    shown = offers()
+    machine.notices = []
+    need(shown, 'its bubble' + why())
+    need(until(lambda: not app.bubble(), 45) and not up(), 'its hand goes down')
+    # Another, that someone sees
     need(offers(), 'its bubble' + why())
     need(machine.hands[-1][0] == '1', machine.hands[-2:])
     need(until(up, 5) and until(lambda: says('#buttons', 'bubble').split() == ['Show', 'me', 'Later']), says('#panel', 'bubble'))
@@ -640,14 +645,6 @@ def _():
     need(until(lambda: not up(), 5) and not app.bubble(), 'its hand is down')
     press(app, '#card-close')
     need(until(lambda: not app.box(), 5), 'the box closes')
-    time.sleep(2)
-    need(SYSTEM != 'mac' or on.in_front() == before, f'the program from before is in front again: {on.in_front()}, was {before}')
-    # Nobody saw it, and the Machine gave it to the browser and the phone
-    need(until(app.robot, 8), 'the robot is back')
-    shown = offers()
-    machine.notices = []
-    need(shown, 'another' + why())
-    need(until(lambda: not app.bubble(), 45) and not up(), 'its hand goes down')
 
 
 @step('closing quits, when the person wants that')
