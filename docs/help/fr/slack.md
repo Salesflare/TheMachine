@@ -5,7 +5,7 @@ summary: Lisez les conversations Slack auxquelles vous participez et envoyez des
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 88656af2260e69cb
+translated: 2eda75c2f0714568
 ---
 ## Ce que The Machine lit
 
@@ -34,6 +34,8 @@ Rien n’est envoyé avant que vous appuyiez sur **Envoyer**. Dans un canal ou u
 Une tâche peut tout de même rédiger un message direct à une personne. Une réponse au message Slack à l’origine de la tâche est ajoutée au fil de ce message. Le brouillon indique **Dans le fil** et attend votre approbation.
 
 Les réactions Slack s’affichent sur le message. Avec **Se connecter avec Slack**, vous pouvez ajouter ou retirer vos propres réactions depuis le tableau de bord. Elles ne sont envoyées que lorsque vous appuyez dessus. Si vous vous êtes connecté avant l’ajout des réactions, le bouton permettant d’en ajouter n’apparaît pas. La carte Slack affiche alors **Reconnecter pour ajouter des réactions**. Reconnectez-vous pour pouvoir les ajouter. Une connexion Slack via une clé API Maton ne permet pas d’envoyer de réactions.
+
+Les émojis personnalisés de votre espace de travail, comme `:party-blob:`, s’affichent sous forme d’images dans Chat, la Boîte de réception et les messages que vous ouvrez, y compris comme réactions. Connectez Slack pour les importer aussi. Si vous l’avez déjà connecté, la page Slack dans **Connexions** peut afficher **Autoriser les émojis** : appuyez dessus une fois, puis autorisez l’accès dans Slack. Sans cette autorisation, leurs noms s’affichent, mais tout le reste fonctionne de la même façon. Dans les résultats de recherche et le texte copié, leur nom s’affiche toujours.
 
 ## The Machine dans Slack
 

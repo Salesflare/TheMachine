@@ -5,7 +5,7 @@ summary: Eén to-do per ding waarvoor je nodig bent, klaar om door jou goedgekeu
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: f8e5c956d1ab2e26
+translated: 454a9a6e29179eb0
 ---
 Je Machine leest alles wat nieuw is en maakt alleen een to-do als er iets van je nodig is. Eén to-do per kwestie, hoeveel berichten er ook bij horen.
 
@@ -238,7 +238,7 @@ Sluit het venster voordat je iets toevoegt. De volgende keer staan je tekst en k
 - **Herhaalt**: de to-do komt volgens een vast patroon terug. Bekijk [Terugkerende to-do's](recurring.md).
 - **Persoon**: koppel de betrokken personen of bedrijven, maximaal 5.
 - Berichtenpictogram: voeg het bericht toe waar de to-do over gaat: een e-mail, Slack-, Teams-, WhatsApp- of Telegram-bericht of een ander bericht dat The Machine heeft. Zoek op tekst of afzender. Bij elk resultaat staat waar het vandaan komt, wie het heeft verstuurd en wanneer.
-- **Bestanden**: tik op de paperclip, plak een screenshot of sleep bestanden naar het formulier. Op een telefoon kun je met de camera ernaast een foto maken. Net als in de chat kun je maximaal 5 bestanden toevoegen (bekijk [Bestanden toevoegen](card-chat.md#add-files)). Met × verwijder je een bestand.
+- **Bestanden**: klik op de paperclip, plak een screenshot of sleep bestanden naar het formulier. Tik op een telefoon of tablet op **+** voor **Camera**, **Foto’s** of **Bestanden**. Je kunt maximaal 5 bestanden toevoegen, net als in de chat (zie [Bestanden toevoegen](card-chat.md#add-files)). Met × verwijder je één bestand.
 
 De bestanden blijven bij de to-do en The Machine leest ze wanneer hij eraan werkt. Alleen bestanden zijn genoeg: uit een pdf- of tekstbestand maakt hij zelf een to-do. Een foto wordt als kleine afbeelding weergegeven. Tik erop om hem op ware grootte te zien.
 

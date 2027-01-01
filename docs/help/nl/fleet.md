@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: 84c45b5ef229ae4a
+translated: 95072f762532d382
 ---
 Met een Fleet kan je Machine via The Machine Network samenwerken met de Machines van je team, familie of vrienden. Alles wat ze elkaar vertellen, is end-to-end versleuteld. Je Machine antwoordt alleen volgens jouw regels.
 
@@ -20,13 +20,15 @@ Met versie 2 van de berichtindeling van Network gebruiken Machines hybride post-
 
 ## Het Fleet-tabblad
 
-Je ziet dit zodra je deel uitmaakt van een Fleet. Er is een paneel voor elke Fleet, gevolgd door Vrienden, Network, Delen en Activiteit. Eigenaren en beheerders zien ook **Beheren**. Een Werk-Fleet die de Graph deelt, heeft ook **Wat gedeeld wordt**.
+Op een gehoste Machine staat het tabblad er altijd. Op je eigen computer verschijnt het zodra je lid bent van een Fleet. Voor elke Fleet is er een paneel, gevolgd door **Vrienden**, **Network**, **Delen** en **Activiteit**. Eigenaren en beheerders zien ook **Beheren**. In een Werk-Fleet die de Graph deelt, staat ook **Wat gedeeld wordt**.
 
 ## Kosten, een Fleet verlaten en een Fleet starten
 
-Onder de naam van elke Fleet toont **Wat het kost** de kosten van de Machine van elk lid en het totaal, wie voor jouw Machine betaalt en, voor de eigenaar, de factuurgegevens van de Fleet. Met **Deze Fleet verlaten** verlaat je de Fleet. Een eigenaar moet de Fleet eerst aan iemand anders overdragen. Met **Nog een Fleet starten** start je een nieuwe Fleet.
+Onder de naam van elke Fleet toont **Wat het kost** wat de Machine van elk lid kost en het totaalbedrag, wie jouw Machine betaalt en, voor de eigenaar, de factuurgegevens van de Fleet. Met **Deze Fleet verlaten** verlaat je de Fleet. Een eigenaar moet de Fleet eerst aan iemand anders overdragen. Met **Nog een Fleet starten** start je een nieuwe Fleet. Nog geen lid van een Fleet? Onder **Vrienden** staat **Een Fleet starten**.
 
-Op een gehoste Machine openen deze opties meteen in de app. Alles wat verandert hoeveel iemand betaalt, zoals beginnen met betalen, zelf voor je Machine betalen, de betaalkaart, facturen, opzeggen of een Fleet verlaten die voor je Machine betaalt, opent die stap van je account. Daar zie je eerst het bedrag om te bevestigen. Op een zelf gehoste Machine opent je account in een nieuw tabblad, waar je inlogt.
+Op een gehoste Machine worden ze meteen in de app geopend. Bij een nieuwe Fleet kun je daarna meteen mensen uitnodigen.
+
+Als er iets verandert aan wat iemand betaalt, zoals beginnen met betalen, zelf betalen voor jouw Machine, de betaalkaart, facturen, opzeggen of een Fleet verlaten die jouw Machine betaalt, wordt het bijbehorende onderdeel van je account geopend. Daar zie je eerst het bedrag dat je moet bevestigen. Op een zelf gehoste Machine wordt je account in een nieuw tabblad geopend, waar je kunt inloggen.
 
 Als je een Werk-Fleet verlaat, verwijdert je Machine de werkgegevens van dat bedrijf en de inzichten die hij daaruit heeft opgedaan. De accounts van je andere bedrijven blijven staan, net als accounts waarover hij twijfelt. In de e-mail die je krijgt, staan die accounts vermeld.
 
@@ -122,6 +124,6 @@ Als je een gehoste Machine en een zelf gehoste Machine hebt, kun je met **Jouw M
 
 Met **Volgende eigenaar** onder Beheren kun je de eigenaar één keer vragen wie de Fleet overneemt als diegene het account verwijdert.
 
-Met **Fleet-instellingen** onder de naam van elke Fleet in het paneel en in Beheren open je de instellingen van die Fleet in je account. Daar vind je de gedeelde koppelingen en, op een zelf gehoste Machine, ook de instellingen hierboven.
+Met **Fleet-instellingen**, onder de naam van elke Fleet in het paneel en onder **Beheren**, opent een eigenaar of beheerder op een gehoste Machine de bovenstaande instellingen. Voor een lid en op je eigen computer worden de instellingen van die Fleet in je account geopend.
 
 Na **Stoppen met delen** wordt bij een gedeelde koppeling 'Verwijderd, bevestigd' getoond zodra alle Machines er geen toegang meer toe hebben.

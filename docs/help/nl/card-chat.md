@@ -5,7 +5,7 @@ summary: Stel vragen over een to-do of wijzig het concept in een chat die bij di
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: b5fe7ce5b51b2bf4
+translated: 2f93b2d5ac14559e
 ---
 ## Openen
 
@@ -82,7 +82,13 @@ Een bericht geldt nooit als toestemming om iets te versturen. Een concept dat da
 
 ## Bestanden toevoegen
 
-Tik op de paperclip, plak een schermafbeelding of sleep bestanden naar de chat. Elk bestand verschijnt boven het berichtveld. Tik op × om het weer te verwijderen. Een bericht mag alleen uit bestanden bestaan.
+Op een computer klik je op de paperclip, plak je een screenshot of sleep je bestanden naar de chat. Op een telefoon of tablet tik je op **+** naast het berichtveld:
+
+- **Camera** opent de camera in de app. Maak een of meer foto's en tik daarna op het vinkje. Als de camera daar niet kan worden weergegeven, opent de camera-app van je telefoon.
+- **Foto’s** opent je foto's.
+- **Bestanden** opent je bestanden.
+
+Elk bestand verschijnt boven het berichtveld. Tik op × om het te verwijderen. Er wordt niets verstuurd tot je het bericht verstuurt. Een bericht kan alleen uit bestanden bestaan.
 
 - Afbeeldingen (PNG, JPEG, GIF, WebP) van maximaal 5 MB worden als afbeeldingen naar het model gestuurd.
 - PDF's, tekstbestanden, spreadsheets (CSV) en Office-bestanden van maximaal 10 MB: The Machine leest ze en kan ze aan een concept toevoegen.

@@ -5,7 +5,7 @@ summary: Una tarea por cada cosa que necesita tu atención, lista para que des t
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: f8e5c956d1ab2e26
+translated: 454a9a6e29179eb0
 ---
 Tu Machine lee todo lo nuevo y crea una tarea solo cuando algo necesita tu atención. Una tarea por asunto, aunque haya varios mensajes.
 
@@ -238,7 +238,7 @@ Si cierras el formulario antes de añadir la tarea, el texto y las opciones se g
 - **Se repite**: la tarea vuelve periódicamente. Consulta [Tareas recurrentes](recurring.md).
 - **Persona**: vincula las personas o empresas relacionadas, hasta un máximo de 5.
 - Icono de mensaje: adjunta el mensaje relacionado, como un correo, un mensaje de Slack, Teams, WhatsApp, Telegram o cualquier otro que tenga The Machine. Busca por texto o remitente. Cada resultado indica de dónde procede, quién lo ha enviado y cuándo.
-- **Archivos**: pulsa el clip, pega una captura de pantalla o arrastra archivos al formulario. En el móvil, la cámara que aparece al lado permite hacer una foto. Puedes añadir hasta 5 archivos, como en el chat (consulta [Añadir archivos](card-chat.md#add-files)). Pulsa × para quitar un archivo.
+- **Archivos**: haz clic en el clip, pega una captura de pantalla o arrastra archivos al formulario. En un móvil o una tableta, pulsa **+** para elegir **Cámara**, **Fotos** o **Archivos**. Hasta 5 archivos, como en el chat (consulta [Añadir archivos](card-chat.md#add-files)). Pulsa × para quitar uno.
 
 Los archivos se quedan con la tarea y The Machine los lee mientras trabaja en ella. Puedes añadir solo archivos: completará la tarea a partir de un PDF o un archivo de texto. Las fotos aparecen como imágenes pequeñas. Púlsalas para verlas a tamaño completo.
 

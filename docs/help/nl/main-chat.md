@@ -5,7 +5,7 @@ summary: Eén doorlopende chat met The Machine. Stel er al je vragen of geef wer
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: b9ad6f595b8a9b01
+translated: d971b70aaf322cbd
 ---
 ## Openen
 
@@ -13,7 +13,7 @@ Kies **Chat** in het menu. De chat opent waar je gebleven was, op je telefoon en
 
 ## Wat je kunt vragen
 
-Typ je vraag of druk op de microfoon en spreek hem in. Je kunt foto's en bestanden toevoegen.
+Typ je vraag, of druk op de microfoon en zeg het hardop. Je kunt foto's en bestanden toevoegen: zie [Bestanden toevoegen](card-chat.md#add-files). Op een foto die je tijdens een spraakchat verstuurt, krijg je schriftelijk antwoord. De spraakchat gaat gewoon door.
 
 - Op “Wat moet ik hierna doen?” of “Wie wacht er nog op me?” krijg je antwoord op basis van je to-do's, berichten en agenda.
 - “Zet het op snooze tot vrijdag” of “markeer de tweede als gedaan” wordt meteen uitgevoerd. Daaronder staat **Ongedaan maken**.
@@ -25,13 +25,13 @@ The Machine onthoudt wat je eerder hebt gezegd, dus je kunt gewoon verdergaan. A
 
 ## Praten met hem
 
-Tik op de golf in het berichtveld en geef toegang tot de microfoon als daarom wordt gevraagd. Zodra de balk **Live** aangeeft, kun je praten alsof je belt. Praat erdoorheen om hem te onderbreken. Wat jullie allebei zeggen, verschijnt in de chat. Bekijk [Live praten](talk-live.md) om te zien wat je ermee kunt doen.
+Tik op de golf in het berichtvak en geef toegang tot de microfoon als daarom wordt gevraagd. Zodra de microfoon en **×** naast het berichtvak staan, kun je praten alsof je belt. Praat erdoorheen om hem te onderbreken. Wat jullie allebei zeggen, verschijnt in de chat. Bekijk [Live praten](talk-live.md) om te zien wat je ermee kunt doen.
 
 - Hij gaat verder met wat je eerder hebt getypt. Je kunt blijven typen en hij antwoordt hardop.
 - De to-do waar hij mee bezig is, verschijnt in de chat met het concept. Wil je die via spraak versturen, luister er dan naar en zeg hardop ja.
 - Op je horloge of met [Praten vanuit elke app](mobile-app.md#talk-from-any-app-android) op Android is het dezelfde chat.
 - Wat je eerder in **Praten** hebt gezegd, staat bovenaan.
-- Je kunt ondertussen andere pagina's bekijken: de balk blijft onderaan staan en met **Chat** ga je terug. **Beëindigen** stopt de spraakchat, niet de chat.
+- Je kunt ondertussen andere pagina's openen. Onderaan blijft een kleine balk staan. Met **Chat** ga je terug. **×** stopt de spraakchat, niet de chat.
 
 Op je eigen computer kan de spraakchat gebruikmaken van je ChatGPT-abonnement: bekijk [Praten met je ChatGPT-abonnement](talk-live.md#talk-on-your-chatgpt-plan).
 

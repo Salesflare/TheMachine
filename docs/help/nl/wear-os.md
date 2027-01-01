@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: f7ad1094cf054df8
+translated: bb5e35784aa3b44d
 ---
 De Wear OS-app wordt meegeleverd met [The Machine voor Android](mobile-app.md) op Google Play (Wear OS 4 en hoger). De app gebruikt de bestaande login op je gekoppelde Android-telefoon. Je hoeft je horloge niet apart te koppelen of in te loggen.
 
@@ -110,6 +110,8 @@ Wanneer je horloge luistert, staat **De hele dag aan het luisteren** bovenaan he
 Je horloge bewaart alleen stemmen: geluid met de toonhoogte van iemand die praat en de toonhoogtewisselingen van een stem. Elk spraakfragment, dat eindigt na een minuut stilte of na 10 minuten, wordt naar je Machine gestuurd. Een fragment tijdens een meeting in je agenda wordt toegevoegd aan de notities van die meeting.
 
 De rest wordt stilletjes bewaard als gesprekken. Fragmenten die een paar minuten of korter na elkaar zijn opgenomen, worden samengevoegd tot één gesprek met één transcriptie en één set notities. Ze zijn beschikbaar in Zoeken, je Graph en je geheugen, net als je andere bronnen, maar er wordt geen to-do 'Notities van je opname' van gemaakt. Alleen een echte vervolgstap wordt een to-do, bijvoorbeeld iets wat je hebt beloofd of iemand je heeft gevraagd. Het gesprek wordt dan als bron toegevoegd.
+
+Elk gesprek verschijnt ook als dunne lijn in je [Agenda](calendar.md#conversations-outside-a-meeting). Daar kun je het openen of verwijderen. Vraag [Chat](main-chat.md): ‘Waar heb ik het gisteravond over gehad?’ Je Machine vat de gesprekken dan samen.
 
 Stilte, geluiden zoals geritsel, voetstappen of verkeer, een constant gezoem zoals van een ventilator of koelkast en korte geluiden verlaten je horloge nooit. Dat geldt ook voor fragmenten met maar een beetje stemgeluid en muziek met bijna geen stiltes, zoals veel popmuziek. Gesprekken op tv en gesprekken met zacht afgespeelde muziek op de achtergrond worden bewaard. Een gesprek boven muziek die bijna even hard staat, wordt mogelijk niet bewaard. De audio van elk fragment wordt van je horloge en telefoon verwijderd zodra je Machine het heeft ontvangen.
 

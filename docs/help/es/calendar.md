@@ -3,9 +3,9 @@ title: Calendario
 area: calendar
 summary: La semana que tienes por delante, en un solo lugar: reuniones, tareas que vencen, tareas pospuestas y promesas.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 25ac7d66e8c11cd5
+translated: 3597554ca9f70784
 ---
 ## Qué muestra
 
@@ -110,6 +110,14 @@ The Machine también puede añadirlas. Pídeselo en una tarea, por ejemplo: «a�
 The Machine usa ambas para identificar las tareas pendientes de la reunión. Son de Trabajo o Personal, igual que la reunión, y solo van a tu equipo si la reunión también es de tu equipo.
 
 Los detalles de una reunión se muestran dondequiera que la encuentres: en una cronología, en una búsqueda de mensajes o como origen de una tarea. **Invitación original**, en el menú **⋮** de la parte superior derecha, muestra la invitación tal como llegó. En el móvil, se abre en una pantalla propia: pulsa **Atrás** en la parte superior izquierda o el botón Atrás del móvil para volver a donde estabas.
+
+### Conversaciones fuera de una reunión
+
+Una grabación de tu reloj, móvil u ordenador que no coincida con ninguna reunión aparece el día y a la hora en que empezó, en una línea fina y atenuada con su título. No ocupa espacio ni te marca como ocupado, y no cuenta en el total del día. En la cuadrícula mensual no aparece. Solo tú puedes ver estas grabaciones, también cuando compartes un calendario.
+
+Si hay más de tres en un día, aparecen en una sola línea, como **12 conversaciones**. Tócala para verlas todas.
+
+Toca una para abrir sus notas, con **Transcripción** plegada debajo. **Eliminar**, en el menú **⋮**, borra las notas y la transcripción, además de cualquier contenido que las cite. Te pide confirmación una vez. Si encuentras una grabación en una búsqueda, se abre de la misma forma.
 
 ## Añadir o cambiar un evento
 

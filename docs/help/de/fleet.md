@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: 84c45b5ef229ae4a
+translated: 95072f762532d382
 ---
 Mit einer Fleet kann deine Machine über The Machine Network mit den Machines deines Teams, deiner Familie oder deiner Freunde zusammenarbeiten. Alles, was sie einander mitteilen, ist Ende-zu-Ende-verschlüsselt. Deine Machine antwortet nur nach deinen Regeln.
 
@@ -20,13 +20,15 @@ Mit Version 2 des Nachrichtenformats von Network verwenden Machines einen hybrid
 
 ## Der Fleet-Tab
 
-Der Tab wird angezeigt, sobald du einer Fleet beigetreten bist. Für jede Fleet gibt es einen eigenen Bereich, danach folgen Freunde, Network, Teilen und Aktivität. Inhaber und Admins sehen außerdem **Verwalten**. In einer Work Fleet, die ihren Graph teilt, gibt es außerdem **Was geteilt wird**.
+Auf einer gehosteten Machine ist der Fleet-Tab immer sichtbar. Auf deinem eigenen Computer wird er angezeigt, sobald du einer Fleet beigetreten bist. Er enthält einen Bereich für jede Fleet sowie **Freunde**, Network, **Teilen** und **Aktivität**. Inhaber und Admins sehen außerdem **Verwalten**. Bei einer Work Fleet, die ihren Graph teilt, gibt es auch **Was geteilt wird**.
 
 ## Kosten, Fleet verlassen und eine Fleet starten
 
-Unter dem Namen jeder Fleet zeigt **Was sie kostet**, wie viel die Machine jedes Mitglieds kostet, die Gesamtkosten, wer für deine Machine zahlt und für den Inhaber die Abrechnungsdetails der Fleet. Mit **Diese Fleet verlassen** verlässt du sie. Ein Inhaber muss sie vorher an jemand anderen übergeben. Mit **Weitere Fleet starten** startest du eine neue Fleet.
+Unter dem Namen jeder Fleet findest du **Was sie kostet**. Dort siehst du, was die Machine jedes Mitglieds kostet und wie hoch die Gesamtsumme ist, wer für deine Machine zahlt und, als Inhaber, die Abrechnungsdetails der Fleet. Mit **Diese Fleet verlassen** verlässt du die Fleet. Als Inhaber musst du sie zuerst jemand anderem übertragen. Mit **Weitere Fleet starten** startest du eine neue Fleet. Noch in keiner Fleet? Unter **Freunde** findest du **Fleet starten**.
 
-Auf einer gehosteten Machine öffnen sich diese Bereiche direkt in der App. Alles, was ändert, was jemand bezahlt, zum Beispiel wenn jemand anfängt zu zahlen, selbst für deine Machine zahlt, die Karte oder Rechnungen verwaltet, kündigt oder eine Fleet verlässt, die für deine Machine zahlt, führt zum entsprechenden Schritt in deinem Konto. Dort wird zuerst der Betrag zur Bestätigung angezeigt. Auf einer selbst gehosteten Machine öffnet sich dein Konto in einem neuen Tab, in dem du dich anmeldest.
+Auf einer gehosteten Machine werden sie direkt in der App geöffnet. Bei einer neuen Fleet kannst du sofort Personen einladen.
+
+Jeder Schritt, der ändert, was jemand bezahlt (zum Beispiel, wenn jemand anfängt zu zahlen, selbst für deine Machine zahlt, die Karte oder Rechnungen ändert, kündigt oder eine Fleet verlässt, die für deine Machine zahlt), öffnet den entsprechenden Schritt in deinem Konto. Dort wird zuerst der Betrag angezeigt, den du bestätigen musst. Auf einer selbst gehosteten Machine wird dein Konto in einem neuen Tab geöffnet. Dort meldest du dich an.
 
 Wenn du eine Work Fleet verlässt, entfernt deine Machine die Arbeitsdaten dieses Unternehmens und alles, was sie daraus gelernt hat. Die Konten deiner anderen Unternehmen bleiben erhalten, ebenso jedes Konto, bei dem sie sich nicht sicher ist. In der E-Mail, die du erhältst, werden diese Konten genannt.
 
@@ -122,6 +124,6 @@ Wenn du eine gehostete und eine selbst gehostete Machine hast, kannst du unter *
 
 Unter **Verwalten** kannst du mit **Nächster Inhaber** den aktuellen Inhaber einmalig fragen, wer die Fleet übernehmen soll, falls er sein Konto löscht.
 
-Über **Fleet-Einstellungen** unter dem Namen jeder Fleet in ihrem Bereich und unter Verwalten öffnest du die Einstellungen dieser Fleet in deinem Konto: geteilte Verbindungen und, auf einer selbst gehosteten Machine, auch die oben genannten Einstellungen.
+Unter dem Namen jeder Fleet im jeweiligen Bereich und unter Verwalten öffnet **Fleet-Einstellungen** für Inhaber und Admins auf einer gehosteten Machine die oben genannten Einstellungen. Für Mitglieder und auf deinem eigenen Computer werden die Einstellungen dieser Fleet in deinem Konto geöffnet.
 
 Nach **Nicht mehr teilen** wird bei einer geteilten Verbindung „Entfernt, bestätigt“ angezeigt, sobald alle Machines keinen Zugriff mehr darauf haben.

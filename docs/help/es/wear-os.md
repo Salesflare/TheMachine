@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: f7ad1094cf054df8
+translated: bb5e35784aa3b44d
 ---
 La app complementaria para Wear OS viene incluida con [The Machine para Android](mobile-app.md) en Google Play (Wear OS 4 y versiones posteriores). Funciona con la sesión iniciada que ya tienes en tu teléfono Android emparejado. No hace falta emparejar ni iniciar sesión por separado en el reloj.
 
@@ -110,6 +110,8 @@ Mientras escucha, **Escuchando todo el día** aparece al principio de la pantall
 El reloj solo conserva la voz: sonidos con el tono de una persona hablando, que varía como lo hace una voz. Cada fragmento de conversación, que termina tras un minuto de silencio o al cabo de 10 minutos, se envía a tu Machine. Si el fragmento coincide con una reunión del calendario, se añade a las notas de esa reunión.
 
 El resto se guarda discretamente como conversaciones: los fragmentos separados por unos minutos o menos se agrupan en una conversación, con una transcripción y un conjunto de notas. Se añaden a las búsquedas, a tu Graph y a la memoria, como las demás fuentes, pero no crean una tarea llamada «Notas de tu grabación». Solo se crea una tarea si hay un seguimiento real, como algo que prometiste o que alguien te pidió, y la conversación queda como fuente.
+
+Cada una aparece también como una línea fina en tu [Calendario](calendar.md#conversations-outside-a-meeting), donde puedes abrirla o eliminarla. Pregúntale a [Chat](main-chat.md) «¿De qué hablé anoche?» y te las resumirá.
 
 El silencio, los ruidos como el roce, los pasos o el tráfico, los sonidos constantes como los de un ventilador o una nevera y los sonidos breves nunca salen del reloj. Tampoco lo hace un fragmento con muy poca voz ni la música que casi no se interrumpe, como mucha música pop. Se conserva la conversación que suena en la tele o con música de fondo suave. Si la música suena casi tan alta como la conversación, puede que no se conserve. El audio de cada fragmento se elimina del reloj y del teléfono cuando tu Machine lo recibe.
 

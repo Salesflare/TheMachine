@@ -3,9 +3,9 @@ title: 日历
 area: calendar
 summary: 一处查看未来一周的会议、截止待办、稍后处理的待办和承诺。
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 25ac7d66e8c11cd5
+translated: 3597554ca9f70784
 ---
 ## 显示内容
 
@@ -110,6 +110,14 @@ Google日历邀请中附带的文件会显示在**文件**下，每个文件都�
 The Machine会读取这两部分内容，处理会议的后续事项。事项会和会议一样归类为工作或个人；只有会议归属团队时，事项才会发送给团队。
 
 无论你在哪里找到会议，都可以打开并查看这些详情，例如时间线、消息搜索结果，或待办的来源。点击右上角**⋮**菜单中的**原始邀请**，可查看收到的邀请原文。在手机上，邀请会在单独的页面中打开；点击左上角的**返回**或手机上的返回键，即可回到之前所在的位置。
+
+### 会议之外的对话
+
+手表、手机或电脑上的录音如果没有匹配到会议，会按开始时间显示在当天，作为一条细细的淡色横线，并显示标题。它不会占用活动的位置，也不会让你变为忙碌状态，更不会计入当天的数量。月视图的网格中不会显示录音。只有你能看到这些录音，即使你共享了日历也是如此。
+
+一天内超过3条录音时，会合并显示为一行，例如**12段对话**。点击后可查看每条录音。
+
+点击一条录音可打开笔记，下方的**转录文本**默认收起。在**⋮**菜单中点击**删除**，会同时删除笔记、转录文本，以及引用了这些内容的记录。删除前会确认一次。在搜索结果中找到的录音也会以相同方式打开。
 
 ## 添加或更改活动
 

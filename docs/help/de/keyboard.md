@@ -5,7 +5,7 @@ summary: Greif über die Tastatur auf alles im Dashboard zu: die Palette, Tasten
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: e90bebac0d038a2b
+translated: 5435c5a59d284e90
 ---
 ## Die Palette
 
@@ -44,6 +44,8 @@ Wenn der Browserverlauf verbunden ist, kannst du auch nach deinem eigenen Surfve
 Wenn du nach einer nicht verbundenen Adresse fragst, sagt die KI das und verweist dich auf Verbindungen. Ein privates Postfach ist nicht sichtbar, wenn der Bereich Arbeit ausgewählt ist, und umgekehrt.
 
 Frag nach einem Zeitraum, wie du es auch sonst tun würdest. „Was wollte Sam zu Weihnachten?“ sucht auch in den Wochen vor Weihnachten. Und „Um wie viel Uhr fahren wir am Samstag los?“ findet auch eine frühere Nachricht, in der dieser Tag erwähnt wird. Wenn die Antwort aus einem anderen Zeitraum stammt als dem, nach dem du gefragt hast, nennt die KI das Datum.
+
+Frag danach, was mündlich gesagt wurde, zum Beispiel „Worüber habe ich gestern Abend gesprochen?“ oder „Fass meine Aufnahmen vom Dienstag zusammen.“ Die KI liest deine Aufnahmen, Meeting-Notizen, Transkripte und Anrufe aus diesem Zeitraum, unabhängig davon, welche Wörter darin vorkommen. Eine Nacht reicht bis in den Morgen. Fragst du nach einer bestimmten Unterhaltung, liest sie, was dort tatsächlich gesagt wurde. Wenn sie nichts findet, sagt sie dir, welche Stunden sie durchsucht hat.
 
 In einem Chat steht die Antwort oft eine Zeile unter der Frage. Deshalb liest die KI auch die wenigen Nachrichten direkt vor und nach einer passenden Nachricht.
 

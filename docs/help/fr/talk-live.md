@@ -6,17 +6,19 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 6d2cd19ea90429af
+translated: e76f1e61f50812b2
 ---
 ## Lancer une conversation
 
-Dans le chat d’une tâche, touchez l’onde à côté du micro et autorisez l’accès au microphone si la demande s’affiche. Quand la barre indique **En direct**, parlez comme au téléphone. The Machine vous répond à voix haute. Parlez par-dessus elle pour l’interrompre.
+Dans le chat d’une tâche, touchez l’onde à côté du micro et autorisez l’accès au microphone si vous y êtes invité. Quand le micro et **×** s’affichent à côté de la zone de message, parlez comme au téléphone. The Machine vous répond à voix haute. Parlez en même temps pour l’interrompre.
 
 Elle connaît cette tâche : ses messages, son brouillon et son chat. Elle peut aussi consulter vos autres tâches. Dites « marque ça comme fait », « mets-la en attente jusqu’à demain à 9 h » ou « pas nécessaire » et elle s’en charge. Dites « non, pas ça » juste après pour annuler. « Demain », c’est bien le lendemain, même si c’est un week-end, et elle vous indique le jour où la tâche réapparaît. Les heures suivent le fuseau horaire de vos [Heures de travail](work-hours.md).
 
 Elle écoute dans la langue de l’application, celles répertoriées par votre navigateur et celles dans lesquelles vous écrivez vos messages, trois au maximum. Sur une Machine hébergée chez nous avec la nouvelle voix, elle parle une seule langue : celle définie dans **Saisie vocale** ou, à défaut, celle de l’application. Demandez-lui de passer à une autre langue et elle change. Les toux, le bruit et les autres langues n’obtiennent aucune réponse et ne figurent pas dans la transcription.
 
-La barre contient les options **Couper le micro** et **Terminer**. Dites au revoir pour mettre fin à la conversation. Une conversation dure jusqu’à 10 minutes, avec un compte à rebours pendant la dernière minute. Recommencez pour continuer.
+Pendant qu’elle effectue une recherche, une petite pastille sous l’icône du robot indique ce qu’elle fait, par exemple « Recherche dans vos messages ». Elle disparaît quand la réponse arrive. La même pastille indique qu’elle se connecte, qu’elle attend votre confirmation ou que le temps est presque écoulé.
+
+À côté de la zone de message, le micro permet de couper le son et **×** met fin à la conversation. Si vous y mettez fin pendant qu’elle effectue une recherche avec votre forfait ChatGPT, la réponse apparaît dans le chat sous forme de texte. Dites au revoir pour mettre fin à la conversation. Elle dure jusqu’à 10 minutes, avec un compte à rebours pendant la dernière minute. Relancez une conversation pour reprendre.
 
 ## Parcourir toutes vos tâches à l’oral
 
@@ -106,6 +108,10 @@ Sur votre propre ordinateur, vous pouvez utiliser la voix dans [Chat](main-chat.
 2. Appuyez sur **Commencer à parler**, ou sur **Ouvrir ChatGPT** si vous n’y êtes pas encore connecté à Codex.
 
 La voix est **Cedar** ou Marin, et les réponses prennent quelques secondes de plus qu’avec une clé OpenAI. Quand votre forfait n’a plus de minutes pour parler, Parler vous le signale. Vous pouvez toujours écrire.
+
+## Parler dans l’application Claude
+
+Vous n’avez que Claude ? Parlez dans l’application Claude avec The Machine connectée : consultez [Parler dans l’application Claude](ai-connections.md#talk-to-it-in-the-claude-app).
 
 ## En cas de problème
 

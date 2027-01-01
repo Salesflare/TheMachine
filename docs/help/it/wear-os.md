@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: f7ad1094cf054df8
+translated: bb5e35784aa3b44d
 ---
 L’app complementare per Wear OS è inclusa in [The Machine per Android](mobile-app.md) su Google Play (Wear OS 4 e versioni successive). Usa l’accesso già attivo sul tuo telefono Android associato, senza bisogno di un’associazione o di un accesso separati sullo smartwatch.
 
@@ -110,6 +110,8 @@ Mentre ascolta, **In ascolto tutto il giorno** è la prima voce nella schermata 
 Lo smartwatch conserva solo la voce: suoni con il tono di una persona che parla, un tono che varia come quello di una voce. Ogni segmento di parlato, che termina dopo un minuto di silenzio o al raggiungimento dei 10 minuti, viene inviato alla tua Machine. Se il segmento si verifica durante una riunione di calendario, viene aggiunto alle note della riunione.
 
 Gli altri segmenti vengono conservati in modo discreto come conversazioni: quelli separati da pochi minuti o meno vengono uniti in un’unica conversazione, con una sola trascrizione e un solo insieme di note. Contribuiscono alla ricerca, al tuo Graph e alla memoria come le altre fonti, ma non creano un’attività «Note dalla registrazione». Solo un vero passaggio successivo diventa un’attività, per esempio una promessa fatta o una richiesta ricevuta, con la conversazione come fonte.
+
+Ogni conversazione compare anche come una riga sottile nel [Calendario](calendar.md#conversations-outside-a-meeting), dove puoi aprirla o eliminarla. Chiedi a [Chat](main-chat.md) «Di cosa ho parlato ieri sera?» e ne farà un riepilogo.
 
 Il silenzio, i rumori come fruscii, passi o traffico, un ronzio continuo come quello di un ventilatore o di un frigorifero e i suoni brevi non lasciano mai lo smartwatch. Lo stesso vale per i segmenti con poca voce e per la musica con poche pause, come molti brani pop. Le voci dalla TV o con musica di sottofondo a basso volume vengono conservate; quelle con musica quasi altrettanto forte potrebbero non esserlo. Ogni segmento audio viene eliminato dallo smartwatch e dal telefono non appena la tua Machine lo riceve.
 

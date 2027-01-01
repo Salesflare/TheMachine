@@ -3,9 +3,9 @@ title: Calendario
 area: calendar
 summary: La settimana che ti aspetta, tutto in un unico posto: riunioni, attività in scadenza, attività posticipate e promesse.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 25ac7d66e8c11cd5
+translated: 3597554ca9f70784
 ---
 ## Cosa mostra
 
@@ -110,6 +110,14 @@ Puoi chiedere anche a The Machine di aggiungerle. Per esempio, chiedi in un’at
 The Machine legge entrambe per individuare le attività successive della riunione. Sono di lavoro o personali come la riunione e vengono condivise con il tuo team solo se lo è anche la riunione.
 
 Puoi aprire i dettagli della riunione ovunque la trovi: nella cronologia, nei risultati di una ricerca nei messaggi o come fonte di un’attività. **Invito originale** nel menu **⋮** in alto a destra mostra l’invito così come è arrivato. Sul telefono si apre in una schermata dedicata: tocca **Indietro** in alto a sinistra o il tasto Indietro del telefono per tornare alla schermata precedente.
+
+### Conversazioni al di fuori di una riunione
+
+Una registrazione dal tuo orologio, telefono o computer che non corrisponde a una riunione appare nel giorno e all’ora in cui è iniziata, come una riga sottile in tono attenuato con il titolo. Non occupa spazio agli eventi, non ti segnala come occupato e non viene conteggiata nel totale del giorno. Nella griglia mensile non appare. La vedi solo tu, anche se condividi un calendario.
+
+Se in un giorno ce ne sono più di tre, vengono raccolte in una riga, per esempio **12 conversazioni**. Fai clic per vedere le singole conversazioni.
+
+Fai clic su una conversazione per aprire le note, con **Trascrizione** compressa sotto. **Elimina** nel menu **⋮** rimuove insieme le note e la trascrizione, oltre ai contenuti che le citano. Ti viene chiesta conferma una sola volta. Se trovi una registrazione in una ricerca, si apre allo stesso modo.
 
 ## Aggiungere o modificare un evento
 

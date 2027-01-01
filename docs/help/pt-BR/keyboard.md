@@ -5,7 +5,7 @@ summary: Acesse tudo no painel pelo teclado: a paleta, os atalhos de navegação
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: e90bebac0d038a2b
+translated: 5435c5a59d284e90
 ---
 ## A paleta
 
@@ -44,6 +44,8 @@ Com o Histórico do navegador conectado, pergunte sobre o que você pesquisou, c
 Se você ainda não conectou um endereço, a assistente avisa: adicione-o em Conexões. Uma caixa de e-mail Pessoal não aparece quando Trabalho está selecionado, e vice-versa.
 
 Pergunte sobre uma época do jeito que você falaria. “O que Sam queria de Natal?” também busca nas semanas antes do Natal, e “a que horas saímos no sábado?” também encontra uma mensagem enviada antes que mencione esse dia. Quando a resposta vem de outra época, a assistente informa a data.
+
+Pergunte sobre o que foi falado, como “o que conversei ontem à noite?” ou “resuma minhas gravações de terça-feira”. Ela lê suas gravações, notas de reunião, transcrições e chamadas desse período, independentemente do que foi dito. A noite vai até a manhã. Pergunte sobre uma conversa e ela lê o que foi realmente dito nela. Quando não encontrar nada, ela informa quais horários pesquisou.
 
 Em um chat, a resposta costuma aparecer algumas linhas abaixo da pergunta. Por isso, a assistente também lê algumas mensagens próximas daquela que encontrou.
 
