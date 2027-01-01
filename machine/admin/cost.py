@@ -36,6 +36,9 @@ def _home(config, ref):
         return host == 'localhost' or host.endswith('.local')
 
 
+at_home = _home
+
+
 def free(config, usage, ref):
     """Whether words cost nothing: a plan, Included AI, a model at home."""
     return models.included(config) or chat_model.claude_code(config, ref) or pace.own_plan(config, usage) or models.oauth_configured(config, ref) or _home(config, ref)

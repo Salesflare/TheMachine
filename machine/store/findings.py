@@ -388,11 +388,11 @@ def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
         return sid
 
 
-def best(db, maker=None):
-    """The ids of what waits for room, the best first: its value, a day within two weeks, a tie, then the newest."""
+def best(db, maker=None, state='waiting'):
+    """The ids of what waits for room (or, `found`, for the gate), the best first: its value, a day within two weeks, a tie, then the newest."""
     soon = (_time(_now()) + dt.timedelta(days=14)).date().isoformat()
-    return [r[0] for r in db.execute("SELECT id FROM findings WHERE state='waiting' AND (?1 IS NULL OR maker=?1) ORDER BY value*2+(due IS NOT NULL AND due<=?2)*2+tie DESC,"
-                                     'sure DESC,newest_at DESC,id', (maker, soon))]
+    return [r[0] for r in db.execute("SELECT id FROM findings WHERE state=?3 AND (?1 IS NULL OR maker=?1) ORDER BY value*2+(due IS NOT NULL AND due<=?2)*2+tie DESC,"
+                                     'sure DESC,newest_at DESC,id', (maker, soon, state))]
 
 
 def prune(db):

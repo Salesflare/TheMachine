@@ -157,15 +157,15 @@ def passes(app, finding, second=True, people=()):
         room = findings.left(db, config)
     if not found:
         return _kept(store, finding, _no(why)) if why != 'gone' else _no(why)
-    asked, model = prompt(found, store.owner_user_ids or ()), _model(config)
+    asked, model = prompt(found, store.owner_user_ids or ()), model_of(config)
     judges, tokens = [], 0
     for _ in range(2 if second else 1):
         if app.background_pause():
             return _no('waits')
-        if not _affords(config, room, asked, model):
+        if not affords(config, room, asked, model):
             return _no('purse')
         try:
-            said, used = _ask(app, config, asked, model)
+            said, used = turn(app, asked, model)
         except Exception as error:  # noqa: BLE001 - no answer is no decision: it is asked again with the next turn
             LOG.warning('finding gate error=%s', type(error).__name__)
             return _no('model')
@@ -196,12 +196,13 @@ def _kept(store, finding, out, tokens=0, words=None):
     return out
 
 
-def _model(config):
+def model_of(config):
     import models
-    return '/'.join(models.background_model(config) or ()) or models.openclaw_model(config)
+    return '/'.join(models.backgroundmodel_of(config) or ()) or models.openclawmodel_of(config)
 
 
-def _affords(config, room, text, model):
+def affords(config, room, text, model):
+    """Whether what is left in the purse covers this turn."""
     from machine.admin import cost
     if room == float('inf'):
         return True
@@ -209,14 +210,18 @@ def _affords(config, room, text, model):
     return room >= (len(text) / 4 * price[0] + TOKENS_OUT * price[1]) / 1e6
 
 
-def _ask(app, config, text, model):
-    """(the answer, (tokens in, tokens out)). Tokens nobody counted are estimated from the letters."""
-    stand_in = getattr(app, 'finding_model', None)  # tests and evals: (config, prompt)
-    usage = []
+def turn(app, text, model, thinking=None, reading=False):
+    """One call, never inside a transaction: (the answer, (tokens in, tokens out)). reading: the small model's look at many, not the check of one.
+    Tokens nobody counted are estimated from the letters."""
+    config, usage = app.config, []
+    stand_in = getattr(app, 'finding_reader' if reading else 'finding_model', None)  # tests and evals: (config, prompt)
     if stand_in:
         said = stand_in(config, text)
     else:
         import model_service
-        said = model_service.run(config, text, model, timeout=TIMEOUT, purpose='finding_gate', usage=usage)
+        if reading:
+            said = model_service.run(config, text, model, thinking, timeout=TIMEOUT, purpose='finding_read', usage=usage)
+        else:
+            said = model_service.run(config, text, model, thinking, timeout=TIMEOUT, purpose='finding_gate', usage=usage)
     counted = [sum(u.get(k) or 0 for u in usage) for k in ('input', 'cached', 'output')]
     return said, (counted[0] + counted[1] // 10 or len(text) // 4, counted[2] or len(str(said)) // 4)  # what the provider kept costs a tenth

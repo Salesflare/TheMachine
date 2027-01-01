@@ -1,0 +1,209 @@
+"""The look back (machine/routines/look_further.py and App.look_further_step) without any model: which conversations it picks and which never, how it goes
+on after a restart, what it costs at most, and the way from an old mail to a to-do with stand-ins for the two models. Made-up data."""
+import datetime as dt
+import json
+import re
+import unittest
+from unittest import mock
+
+import machine.main as machine_main
+import test_findings_history as history_base
+import test_handled_first as handled
+from machine.routines import finding_gate, look_further
+from machine.store import findings, history
+
+OWNER = {'addresses': ['owner@example.com'], 'slack': ['UOWNER1']}
+TODAY = dt.date(2026, 10, 19)
+END, YEAR = '2026-10-12T09:00:00+00:00', '2025-10-19T09:00:00+00:00'
+
+
+class Base(history_base.Base):
+    def setUp(self):
+        super().setUp()
+        with self.store.connect() as db:
+            db.execute('DELETE FROM events')
+
+    def mail(self, name, at, thread=None, **more):
+        self.older(name, at + 'T08:00:00+00:00', thread or name, **more)
+
+    def chat(self, name, at, body, mine=False, chat='32470@s.whatsapp.net'):
+        self.store.commit_page('wa', None, [{'account_id': 'work', 'source_id': name, 'kind': 'whatsapp.message', 'occurred_at': at + 'T08:00:00+00:00', 'title': '', 'body': body,
+                                             'deleted': False, 'metadata': {'chat_id': chat, 'from_me': mine, 'sender_name': 'Nora'}}], record_sync=False, history=True)
+
+    def look(self, before=None, begin=YEAR, end=END):
+        with self.store.connect() as db:
+            return look_further.look(db, 'work', 'work', begin, end, before, OWNER, TODAY)
+
+    def names(self, found=None):
+        found = found or self.look()
+        with self.store.connect() as db:
+            return [db.execute('SELECT source_id FROM events WHERE id=?', (ids[-1],)).fetchone()[0] for _, _, ids in found['picked']]
+
+
+class Picks(Base):
+    def test_what_waits_on_somebody_is_picked_and_what_was_answered_is_not(self):
+        self.mail('hello', '2026-09-01', 't1', sent=True)
+        self.mail('ask', '2026-09-02', 't1')                       # asked, never answered
+        self.mail('ask2', '2026-09-03', 't2')
+        self.mail('answer2', '2026-09-04', 't2', sent=True, body='Here it is.')  # answered: its last message is the owner's
+        self.mail('promise', '2026-09-05', 't3', sent=True, body='I will send you the contract by September 12.')
+        self.build()
+        self.assertEqual(set(self.names()), {'ask', 'answer2', 'promise'})  # answer2 only as the owner's own last word, with what it answers
+        scores = {name: p[0] for name, p in zip(self.names(), self.look()['picked'])}
+        self.assertGreater(scores['promise'], scores['answer2'])
+
+    def test_mailings_strangers_programs_groups_and_thanks_never(self):
+        self.mail('stranger', '2026-09-02', who='seller@stranger.example')
+        self.mail('noreply', '2026-09-03', who='no-reply@client.example')
+        self.mail('hi', '2026-08-01', 'x', sent=True)
+        self.mail('thanks', '2026-09-04', 'x', title='Re: Contract', body='Thanks, have a good weekend')
+        crowd = handled.email('crowd', '2026-09-05T08:00:00+00:00', thread='crowd')
+        crowd['metadata']['to'] = ', '.join(f'p{n}@client.example' for n in range(12))
+        letter = handled.email('letter', '2026-09-06T08:00:00+00:00', thread='letter')
+        letter['metadata']['list_unsubscribe'] = '<https://client.example/u>'
+        self.store.commit_page('work', None, [crowd, letter], record_sync=False, history=True)
+        self.build()
+        self.assertEqual(set(self.names()) & {'stranger', 'noreply', 'thanks', 'crowd', 'letter'}, set())
+
+    def test_an_ordinary_ask_grows_old_and_one_about_money_does_not(self):
+        self.mail('hi', '2025-12-01', 'a', sent=True)
+        self.mail('old', '2026-03-01', 'a')
+        self.mail('hi2', '2025-12-01', 'b', sent=True)
+        self.mail('money', '2026-03-02', 'b', body='Could you pay the 180 EUR back?')
+        self.build()
+        self.assertEqual([n for n in self.names() if n in ('old', 'money')], ['money'])
+
+    def test_a_private_chat_counts_only_with_a_day_and_only_while_it_was_not_answered(self):
+        self.chat('c1', '2026-09-01', 'How are you? Could you call me?')
+        self.chat('c2', '2026-09-10', 'Could you bring the drill on September 20?')
+        self.chat('c3', '2026-09-25', 'Can you send the photos before October 1?')
+        self.chat('c4', '2026-09-26', 'Sent!', mine=True)
+        self.assertEqual(self.names(), ['c2'])
+
+    def test_it_stops_after_its_rows_and_goes_on_there(self):
+        for n in range(9):
+            self.mail(f'm{n}', f'2026-09-0{n + 1}', sent=True, body='I will call you on September 20.')
+        with mock.patch.object(look_further, 'ROWS', 4):
+            found, seen = {'before': None}, []
+            for _ in range(5):
+                found = self.look(found['before'])
+                seen += self.names(found)
+                if not found['before']:
+                    break
+        self.assertEqual(sorted(seen), [f'm{n}' for n in range(9)])
+        self.assertEqual(self.look(begin='2030-01-01T00:00:00+00:00', end='2031-01-01T00:00:00+00:00'), {'picked': [], 'rows': 0, 'before': None})
+
+    def test_one_person_or_connection_never_takes_it_all(self):
+        picked = [['a', 9, 'loud', [n]] for n in range(50)] + [['a', 5, f'p{n}', [100 + n]] for n in range(50)] + [['b', 1, f'q{n}', [200 + n]] for n in range(50)]
+        chosen = look_further.choose(picked, 20, 2)
+        self.assertEqual((len(chosen), sum(ids[0] < 50 for _, ids in chosen), sum(c == 'a' for c, _ in chosen)), (20, 5, 8))
+        self.assertEqual(len(look_further.choose(picked[:60], 20, 2)), 15)  # the other connection has nothing: its part is for this one
+
+
+class Answers(Base):
+    def test_only_what_the_message_says_counts(self):
+        self.mail('ask', '2026-09-02', body='Could you send the contract? I need it by September 9.')
+        self.mail('old', '2026-02-02', body='Could you send the contract?')
+        with self.store.connect() as db:
+            talks = [[(dict(e), json.loads(e['metadata']))] for e in db.execute('SELECT * FROM events ORDER BY id')]
+        one, old = (t[0][0]['id'] for t in talks)
+        said = lambda **a: json.dumps({'C1': {'reason': 'asked', 'message': f'E{one}', 'quote': 'Could you send the contract?', 'due': '2026-09-09', 'value': 2, **a}})  # noqa: E731
+        good = look_further.answers('Sure: ' + said(), talks, TODAY)
+        self.assertEqual(good, [(1, {'reason': 'asked', 'event_id': one, 'quote': 'Could you send the contract?', 'due': '2026-09-09', 'value': 2})])
+        for bad in ({'quote': 'Please pay me'}, {'reason': 'quiet'}, {'value': 1}, {'value': True}, {'message': 'E999'}, {'reason': 'intended', 'due': '2027-01-01'}):
+            self.assertEqual(look_further.answers(said(**bad), talks, TODAY), [], bad)
+        self.assertEqual(look_further.answers(json.dumps({'C2': {'reason': 'asked', 'message': f'E{old}', 'quote': 'Could you send the contract?', 'value': 3}}), talks, TODAY), [])
+        self.assertEqual((look_further.answers('{}', talks, TODAY), look_further.answers('no', talks, TODAY)), ([], None))
+
+
+class Whole(Base):
+    """The step by step way, each step as after a restart: nothing is kept in the App itself."""
+    def setUp(self):
+        super().setUp()
+        self.read, self.judged = [], []
+        with self.store.connect() as db:
+            history.save(db, 'work', {}, '2026-10-19T08:00:00+00:00', 1, '2025-10-01T00:00:00+00:00', True, 365)
+
+    def app(self, **more):
+        app = object.__new__(machine_main.App)
+        app.store, app.config = self.store, {'accounts': [handled.GMAIL], 'openclaw_config': '/nowhere'}
+        app.look_further_waits = lambda: False
+        app.background_pause = lambda **k: None
+        app.finding_reader, app.finding_model = self.reader, self.judge
+        return app
+
+    def reader(self, config, text):
+        self.read.append(text)
+        out = {}
+        for block in re.split(r'^(?=C\d+$)', text, flags=re.M)[1:]:
+            e = re.findall(r'^E(\d+) ', block, re.M)[-1]
+            if 'Could you send the contract?' in block:
+                out[block.split('\n')[0]] = {'reason': 'asked', 'message': 'E' + e, 'quote': 'Could you send the contract?', 'due': None, 'value': 2}
+        return json.dumps(out)
+
+    def judge(self, config, text):
+        self.judged.append(text)
+        return json.dumps({'open': True, 'value': 3, 'sure': True, 'title': 'Send Sam the contract', 'why': 'Sam asked for it. Nothing was sent since.',
+                           'step': 'A late reply.', 'line': 'Sam still waits.'})
+
+    def go(self, most=200):
+        """Every step until nothing is left, the clock two hours on each time. What they did."""
+        did, still = [], 0
+        for n in range(most):
+            self.at((dt.datetime(2026, 10, 19, 9, tzinfo=dt.timezone.utc) + dt.timedelta(minutes=30 * n)).isoformat())
+            word = self.app().look_further_step()
+            still = 0 if word else still + 1
+            if word:
+                did.append(word)
+            if still > 6:
+                return did
+        self.fail(did)
+
+    def todos(self):
+        with self.store.connect() as db:
+            return [dict(r) for r in db.execute('SELECT * FROM suggestions ORDER BY rowid')]
+
+    def test_from_a_year_of_mail_to_three_to_dos_and_then_silence(self):
+        for n in range(6):
+            self.mail(f'hi{n}', '2026-08-01', f't{n}', sent=True, who=f'p{n}@client{n}.example')
+            self.mail(f'ask{n}', f'2026-08-1{n}', f't{n}', who=f'p{n}@client{n}.example')
+        self.build()
+        did = self.go()
+        self.assertEqual((did.count('looked'), did.count('read'), did.count('checked'), did.count('shown')), (4, 1, 6, 3))
+        self.assertEqual(len(self.todos()), 3)
+        with self.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute('SELECT DISTINCT status FROM deliveries')], ['not_sent'])
+            self.assertEqual(db.execute("SELECT count(*) FROM findings WHERE state='waiting'").fetchone()[0], 3)
+        self.assertEqual((len(self.read), len(self.judged), self.go()), (1, 12, []))  # the rest waits for the owner, and nothing is read again
+
+    def test_an_empty_machine_asks_no_model_and_shows_nothing(self):
+        self.assertEqual(set(self.go()), {'looked'})
+        self.assertEqual((self.read, self.judged, self.todos()), ([], [], []))
+
+    def test_an_answer_that_never_comes_is_passed_by_after_a_second_try(self):
+        self.mail('hi', '2026-08-01', 't', sent=True)
+        self.mail('ask', '2026-08-11', 't')
+        self.build()
+        self.reader = lambda config, text: self.read.append(text) or 'sorry'
+        self.assertEqual(self.go().count('read'), 2)
+        self.assertEqual(self.todos(), [])
+
+    def test_it_waits_until_a_connection_is_all_here(self):
+        with self.store.connect() as db:
+            db.execute("UPDATE history_backfill SET done_at=NULL,oldest='2026-08-01T00:00:00+00:00'")
+        self.assertEqual(self.go(), ['looked'])  # 30 days are here, 90 are not
+
+    def test_an_empty_purse_asks_nobody_and_loses_nothing(self):
+        self.mail('hi', '2026-08-01', 't', sent=True)
+        self.mail('ask', '2026-08-11', 't')
+        self.build()
+        with mock.patch.object(findings, 'left', lambda db, config: 0.0):
+            for _ in range(20):
+                self.app().look_further_step()
+            self.go_on = self.read
+        self.assertEqual(self.read, [])
+        self.assertEqual(self.go().count('shown'), 1)
+
+
+if __name__ == '__main__':
+    unittest.main()
