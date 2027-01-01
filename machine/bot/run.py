@@ -14,7 +14,7 @@ import unicodedata
 
 from machine import ai_access
 import i18n
-from machine import chat_files, owner_tools, todo_states
+from machine import chat_files, owner_tools, todo_states, turn_steps
 from machine.bot import jobs
 from machine.cards import blocker_questions
 from machine.dashboard_link import dashboard_link
@@ -200,17 +200,20 @@ def work(app, entry):
 
 @contextlib.contextmanager
 def looking(app, entry):
-    """A line when the answer takes long, which the answer then replaces (the cloud takes a status away)."""
+    """A line when the answer takes long, which the answer then replaces (the cloud takes a status away). In a channel the cloud
+    shows words of its own; those become a joke as soon as the message is read as a light one (turn_steps.Mood)."""
     def tell():
         if not app.stop.is_set():
             with app.store.connect() as db:
-                jobs.reply(db, entry, 'status', i18n.t('I’m still looking…'))
+                jobs.reply(db, entry, 'status', mood.line(i18n.t('I’m still looking…')), light=mood.light)
             app.bot_wake().set()
+    mood = turn_steps.Mood(tell if (entry['body'].get('place') or {}).get('type') != 'dm' else None)
     timer = threading.Timer(SLOW, tell)
     timer.daemon = True
     timer.start()
     try:
-        yield
+        with turn_steps.showing(None, mood):
+            yield
     finally:
         timer.cancel()
         timer.join()  # never after the answer

@@ -149,11 +149,12 @@ def told_privately(db, fleet):
 
 
 # ---------------------------------------------------------------- replies
-def reply(db, entry, kind, text, final=False, stop=False, state=DONE, asks=False, shown=(), react=None):
+def reply(db, entry, kind, text, final=False, stop=False, state=DONE, asks=False, shown=(), react=None, light=False):
     """Puts a reply in the outbox, and with final ends the job in the same transaction. False once the job is over, so
     nothing is ever said twice. It goes where the message was written, or to the person alone when they asked for that.
     asks: the work waits for what they write back. shown: the drafts it shows whole, [[revision, digest]], kept as
-    shown once it went out (App.bot_send); never sent to the cloud. react: a reaction on their message (chat_reactions.for_slack)."""
+    shown once it went out (App.bot_send); never sent to the cloud. react: a reaction on their message (chat_reactions.for_slack).
+    light: a channel may show a joke of the cloud's while they wait."""
     row = db.execute('SELECT seq,state,suggestion_id FROM bot_jobs WHERE id=?', (entry['id'],)).fetchone()
     if not row or row['state'] not in (NEW, RUNNING, WATCHING):
         return False
@@ -166,6 +167,8 @@ def reply(db, entry, kind, text, final=False, stop=False, state=DONE, asks=False
         body['asks'] = True
     if react:
         body['react'] = react
+    if light:
+        body['light'] = True
     if shown:
         body['shown'] = [list(pair) for pair in shown]
     db.execute("DELETE FROM bot_outbox WHERE job_id=? AND kind='status'", (entry['id'],))  # only the latest progress counts

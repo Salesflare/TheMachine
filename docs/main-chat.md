@@ -26,7 +26,7 @@ chat was last about. When another one fits too, it asks.
 
 While it works, the page says what it does right now (`main_chat_view`, `thinking`: the words, the robot's pose and since when): the tool that runs, where
 the search looks, how many messages it reads, and that it checks its answer when it does. The code that does the work says each step
-(`machine/turn_steps.py`), so it is never a guess, and before the first one it is only "Thinking…". Of calls that run at once it is the first that still runs. A name is in it
+(`machine/turn_steps.py`), so it is never a guess, and before the first one it is only "Thinking…". A line that says nothing ("Working on it", "Going through the results") is a small joke ("Rewinding the tape…", `machine/jokes.py`, with its own list in each language) when the first turn says beside its tool calls that the message is a light one; nothing sad, private or serious is, and no turn is added for it. Of calls that run at once it is the first that still runs. A name is in it
 only when the owner wrote that name themselves. It is kept in memory until the answer is there, and only the owner's dashboard gets it. The to-do chats have
 their run's own steps.
 
