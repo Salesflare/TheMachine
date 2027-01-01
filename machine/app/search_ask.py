@@ -1182,7 +1182,7 @@ class SearchAskApp:
         """The `ask` tool's answer (machine/app/ai_ask.py)."""
         return ai_ask.answer(self, question, **more)
 
-    def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False, over=lambda: None, tone='', own=False):
+    def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False, over=lambda: None, tone='', own=False, tell=None):
         """{'answer', 'sources'} (and 'messages': the other messages it read, newest first, when it read one person's or
         one time's; 'memory': the promises, facts, summaries and meeting notes it cited, ask_memory.py); {'none': True} when the words aren't a question; when nothing was found the answer says so; {'off': True} without a
         model; {'error': True} when the turn failed. plan: the person and days of a suggested question it offered
@@ -1190,7 +1190,8 @@ class SearchAskApp:
         it may go on from (search_ask.earlier). staged: the page takes it in two parts: when what is kept here doesn't answer it all, what
         there is comes at once ('looking' when that is nothing) with 'more', to ask on with (search_ask_more). refers: what "this" in it stands for (search_ask.prompt). over: raises when nobody waits for it any more (ask_joined.py). tone: how the answer talks, in a chat (character.SORRY). Never sends, drafts
         or makes a to-do. own: asked on a surface only the owner reads, so what they said of their private matters may answer
-        a question about them (machine/learning/private_matters.py)."""
+        a question about them (machine/learning/private_matters.py). tell: gets the first words of the answer while the rest is made
+        (turn_steps.telling); the answer then starts with them, and what a further look adds comes under them."""
         from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
@@ -1201,23 +1202,25 @@ class SearchAskApp:
         if len(question.split()) + len(UNSPACED.findall(question)) // 3 < 2 and not (before and question):
             return {'none': True}
         if stand_in:
-            answer = plan_run = lambda text: stand_in(self.config, text)
+            plan_run = lambda text: stand_in(self.config, text)
+            answer = lambda text, written: stand_in(self.config, text)
         else:
             model, thinking = self.search_ask_model()
             # one long-running helper, not a new OpenClaw process per turn (model_service.py)
-            answer = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT, purpose='search_answer', asked=True)
+            answer = lambda text, written: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT, purpose='search_answer', asked=True, **({'on_text': written} if written else {}))
             plan_run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT, purpose='search_plan', asked=True)
 
         def first_turn(text):
             self.search_ask_may()
             return plan_run(text)
 
+        so_far = []  # what was told of the answer while it was written
         said = []  # what the answer turns replied: NONE is the only reply that shows nothing
 
-        def run(text):
+        def run(text, written=None):
             self.search_ask_may()
             with timing.phase('ask_answer_turn'):
-                said.append(answer(text + ('\n\n' + tone if tone else '')))
+                said.append(answer(text + ('\n\n' + tone if tone else ''), written))
                 return said[-1]
         lang = locale_prefs.language_of(self.config)
         today = self.search_ask_today()
@@ -1325,7 +1328,7 @@ class SearchAskApp:
                 held, first_known = self.search_ask_accounts_held(rows or [], area, mine)
             further = ask_further.on(self) and ask_further.fits(scope) and not ask_further.came_up_empty(scope)
             found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, first=first_known, scope=scope, counted=counted, mine=mine,
-                                memory=kept, kept=tags, before=before, refers=refers, **({'heard': min(ask_heard.CHARS, len(kept))} if heard else {}), **({'further': [w for w in dict.fromkeys([(read or {}).get('about') or '', *((read or {}).get('words') or ())]) if w] or ['']} if further else {}))
+                                memory=kept, kept=tags, before=before, refers=refers, **({'heard': min(ask_heard.CHARS, len(kept))} if heard else {}), **({'further': [w for w in dict.fromkeys([(read or {}).get('about') or '', *((read or {}).get('words') or ())]) if w] or ['']} if further else {}), **({'tell': lambda text: so_far.append(text) or tell(text)} if tell else {}))
             if not further and ask_further.on(self) and ask_further.nobody(self, scope, found, area):  # none of the people it might be: maybe a company, or a word for a group
                 further = True
                 found['short'], found['look'] = True, scope.get('unknown') or question
@@ -1361,7 +1364,7 @@ class SearchAskApp:
                 return got
             try:
                 if short and further and not (said and search_ask.no_question(said[-1])):
-                    more = ask_further.answer(self, question, area, run, rows or [], (first or {}).get('answer') or '', hint, before or (), later, mine)
+                    more = ask_further.answer(self, question, area, run, rows or [], (first or {}).get('answer') or '', hint, before or (), later, mine, stands=bool(tell))
                     if more and more.get('answer'):
                         let_go()
                         looked = more.pop('looked')
@@ -1405,12 +1408,25 @@ class SearchAskApp:
                 found = {**found, 'answer': found['answer'] + ' ' + search_ask.say(read, 'Older mail in {} could not be searched just now.', names)} if found else \
                     {'answer': search_ask.say(read, 'I found nothing about it. Older mail in {} could not be searched just now.', names), 'sources': []}
             if found:
-                return found
+                return {**found, 'answer': search_ask.say(read, 'I looked further: {}', found['answer'])} if first and tell else found
             if said and search_ask.no_question(said[-1]):  # no question after all
                 return {'none': True}
             return {'answer': search_ask.say(read, 'I found nothing about it.'), 'sources': []}  # a question never ends in nothing; without 'messages' the page's own search stays
-        if not (staged and short and (mailbox or further)):
+        if not ((staged or tell) and short and (mailbox or further)):
             return finish()
+        if tell:
+            shown, whole = sure if further else found, found
+            if so_far:  # what they read already stands, also where the turn itself didn't call its answer short
+                shown = {**(shown or found), 'answer': ' '.join(filter(None, (so_far[-1], search_ask.unsaid(shown['answer'], so_far[-1]) if shown else '')))}
+            shown = shown if shown and (shown['sources'] or shown.get('memory')) else None
+            tell(shown['answer'] if shown else '', further=True)
+            rest = finish(shown)
+            if not shown or rest.get('answer') == whole['answer']:
+                return rest
+            if rest.get('same'):
+                return self.search_ask_listed(whole, rows, scope, mine, (read or {}).get('about'))
+            return {**rest, 'answer': f"{shown['answer']}\n\n{rest['answer']}",
+                    **{k: [*shown.get(k, ()), *(s for s in rest.get(k) or () if s not in shown.get(k, ()))] for k in ('sources', 'memory') if shown.get(k) or rest.get(k)}}
         token, waiting = secrets.token_hex(8), self.__dict__.setdefault('_ask_rest', {})
         while len(waiting) >= WAITING:  # pages that never asked on
             gone = waiting.pop(next(iter(waiting), ''), None)

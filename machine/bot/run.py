@@ -211,8 +211,16 @@ def looking(app, entry):
     timer = threading.Timer(SLOW, tell)
     timer.daemon = True
     timer.start()
+
+    def first(text, further=False):
+        """An answer that fell short stands in place of that line, until the whole one does."""
+        if further and text and not app.stop.is_set():
+            timer.cancel()
+            with app.store.connect() as db:
+                jobs.reply(db, entry, 'status', text + '\n\n' + i18n.t('I’m looking a bit further.'))
+            app.bot_wake().set()
     try:
-        with turn_steps.showing(None, mood):
+        with turn_steps.showing(None, mood, first):
             yield
     finally:
         timer.cancel()
