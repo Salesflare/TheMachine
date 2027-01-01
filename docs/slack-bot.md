@@ -90,7 +90,9 @@ didn't ask for that, or the Machine can't tell, it is answered where they asked.
 
 Only the work asked for in Slack is told there. When the person goes on with the to-do on the dashboard, the Slack message
 ends without a word. **Stop** is the to-do chat's own Stop, and only for that work. An answer that is a question says so to
-the cloud (`asks`), so what the person writes back in their direct messages reaches that to-do.
+the cloud (`asks`), so what the person writes back in their direct messages reaches that to-do. With [Chat](main-chat.md) on, Chat's
+turn gets that to-do and what it waits for (`App.bot_about`): in the question's thread always, and for a plain message when it is the only one that waits and
+the chat didn't go on about another to-do since. Otherwise Chat asks which one they mean.
 
 When Ask found nothing, one more turn may look elsewhere, but only until 7 seconds after the question came: then Ask's own words say so
 (`NOTHING_SECONDS`).
