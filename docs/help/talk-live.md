@@ -79,7 +79,7 @@ Say "do it" to start The Machine on the to-do, like **Do it**. Say "report a bug
 
 ## Pick a voice
 
-In **Settings**, **General**, under **Voice input**, pick a **Voice** and tap play to hear it. **Cedar** is the default. ChatGPT's Cove voice isn't available.
+In **Settings**, **General**, under **Voice input**, pick a **Voice** and tap play to hear it. **Cedar** is the default. ChatGPT's own voices, such as Cove, are only there when you [talk on your ChatGPT plan](talk-live.md#talk-on-your-chatgpt-plan).
 
 ## A record in the chat
 
@@ -108,7 +108,7 @@ On your own computer, the voice in [Chat](main-chat.md#talk-with-it) can run on 
 1. Tap the wave. The first time, press **Download** (about 100 MB).
 2. Press **Start talking**, or **Open ChatGPT** if Codex isn't signed in there yet.
 
-It speaks as **Cedar** or Marin, and takes a few seconds longer to answer than with an OpenAI key. When the plan has nothing left for talking, it says so, and typing keeps working.
+It speaks with the voice you picked in ChatGPT, such as Cove. To change it, open ChatGPT and go to its settings, under Voice; the next talk uses it. An answer takes a few seconds longer than with an OpenAI key. When the plan has nothing left for talking, it says so, and typing keeps working.
 
 ## Talk in the Claude app
 

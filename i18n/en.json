@@ -3935,6 +3935,8 @@
  "It used more memory than it is allowed, so the system stopped it.": "It used more memory than it is allowed, so the system stopped it.",
  "It uses about half a gigabyte of memory.": "It uses about half a gigabyte of memory.",
  "It uses about half a gigabyte of your {} GB, so a busy Machine can slow down.": "It uses about half a gigabyte of your {} GB, so a busy Machine can slow down.",
+ "It uses your ChatGPT voice, {}. Change it in ChatGPT, under Settings, Voice.": "It uses your ChatGPT voice, {}. Change it in ChatGPT, under Settings, Voice.",
+ "It uses your ChatGPT voice. Change it in ChatGPT, under Settings, Voice.": "It uses your ChatGPT voice. Change it in ChatGPT, under Settings, Voice.",
  "It uses your plan as it does now, also for the reviews, briefs and drafts it does by itself.": "It uses your plan as it does now, also for the reviews, briefs and drafts it does by itself.",
  "It was already on its way.": "It was already on its way.",
  "It was already sent, so this isn’t scheduled.": "It was already sent, so this isn’t scheduled.",

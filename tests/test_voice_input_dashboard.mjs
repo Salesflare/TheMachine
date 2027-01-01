@@ -285,6 +285,12 @@ try{
    await page.waitForFunction(x=>document.querySelector('#talk-hint')?.textContent===x,words);
    assert.ok(await page.locator('#talk-hint').isVisible());assert.equal(await page.locator('#talk-voice').count(),0);
    await page.locator('#talk-hint').scrollIntoViewIfNeeded();await shot('11a-settings-talk-'+(openai?'not-now':'needs-openai'))}
+  // On their ChatGPT plan the voice is ChatGPT's own: named once Codex said which, and nothing to pick here
+  for(const [voice,words] of [[null,'It uses your ChatGPT voice. Change'],[undefined,'It uses your ChatGPT voice. Change'],['Cove','It uses your ChatGPT voice, Cove. Change']]){
+   talkNo={ready:true,limit:600,warn:540,plan:'Talking uses your ChatGPT plan. When it’s used up, typing keeps working.',voice};await page.evaluate(()=>loadDictation(true));
+   await page.waitForFunction(x=>document.querySelector('#talk-note')?.textContent.includes(x),words);
+   assert.equal(await page.locator('#talk-voice,[data-talk-sample]').count(),0);await page.locator('#talk-note').scrollIntoViewIfNeeded();
+   await shot('11a-settings-talk-chatgpt-voice'+(voice?'-named':''))}
   talkNo=null;await page.evaluate(()=>loadDictation(true));await page.waitForSelector('#talk-voice');
   engine='auto';local={state:'preparing',step:'model',done:10,total:100};await page.evaluate(()=>loadDictation(true));
   await page.waitForFunction(()=>document.querySelector('#dictation-note')?.textContent==='Getting ready (in the background).');

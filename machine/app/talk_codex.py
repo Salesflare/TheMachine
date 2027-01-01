@@ -74,6 +74,28 @@ class TalkCodex:
             self.codex_setup.sign_in(args.get('here') is True)
         return self.codex_setup.view()
 
+    def talk_codex_view(self, check=False):
+        """For Settings: what talking uses, and `voice`, the name of the voice they picked in ChatGPT: None until the program answered, left out when it can't
+        say. Asked in the background, once per look at Settings (`check`), kept a minute."""
+        kept = getattr(self, '_codex_speaks', None)
+        if check and (not kept or kept[0] < time.monotonic()) and codex_voice.program(self.config).exists():
+            self._codex_speaks = (time.monotonic() + 60, kept[1] if kept else None)
+
+            def ask():
+                name, found = '', None
+                try:
+                    if found := codex_voice.signed_in(self.config):
+                        name = found.voice()
+                except (codex_voice.Gone, OSError):
+                    pass
+                finally:
+                    if found:
+                        found.close()
+                    self._codex_speaks = (time.monotonic() + 60, name)
+            threading.Thread(target=ask, name='codex-voice-name', daemon=True).start()
+        name = self._codex_speaks[1] if getattr(self, '_codex_speaks', None) else ''
+        return {'plan': PLAN, **({} if name == '' else {'voice': name})}
+
     def talk_codex_held(self, session):
         """The program, running and signed in, for one call; else what is missing, which the page shows with its one button."""
         held = codex_voice.Call(self.config, {**session, 'instructions': codex_voice.instructions(session['instructions'])}) if codex_voice.program(self.config).exists() else None
@@ -212,15 +234,3 @@ class TalkCodex:
                 main_chat_voice.card(db, found, talk_id, sid)
             finished = any(d['tool'] not in DRAFTS and main_chat.said(db, d['tool'], d['result'])[0] for d in did)
         return {'say': came['words'], **({'sid': sid} if sid else {}), **({'did': True} if finished else {})}
-
-
-def view(config):
-    """For Settings: what talking uses."""
-    return {'plan': PLAN, 'voices': list(codex_voice.VOICES)} if codex_voice.first(config) else {}
-
-
-def voice(db, language):
-    """The voice they picked, while this one has it: else Cedar, as on every other way."""
-    from machine.voice import voice_input
-    kept = dict(db.execute("SELECT key,value FROM voice_prefs WHERE key IN ('talk_voice','talk_voice_live')").fetchall())
-    return next((v for v in (kept.get('talk_voice_live'), kept.get('talk_voice'), voice_input.live_voice(db, language)) if v in codex_voice.VOICES), codex_voice.VOICES[0])

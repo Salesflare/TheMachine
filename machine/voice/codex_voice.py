@@ -8,7 +8,7 @@ publishes it, holds the call, and The Machine answers in it. `voice_codex` in co
   (NOWHERE): so neither the question nor the person's own Codex instructions go to it. It has no tools, no shell, no files and no web. The person's
   own tool servers never start, and their settings, which can hold keys, are never asked for or opened here (CLEARED). What the voice asks
   goes to Chat (machine/app/talk_codex.py), whose answer is given back to be said.
-- It runs only while somebody talks or signs in."""
+- It runs only while somebody talks or signs in, and for a moment when Settings opens, to say which voice they picked in ChatGPT (`Program.voice`)."""
 from __future__ import annotations
 
 import hashlib
@@ -25,7 +25,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from machine import feature_flags, gpt_live, voice_prefs
+from machine import feature_flags, gpt_live
 
 LOG = logging.getLogger('personal-assistant')
 FLAG = 'voice_codex'
@@ -46,7 +46,6 @@ FILES = {
     ('windows', 'arm64'): ('codex-app-server-aarch64-pc-windows-msvc.exe', 96651037, '0e9406bd44ed43609ee84dc5e277dd5721125738bdec18323ba66ea690f1999a',
         'c8ebca18b32f83a8afb0ab0de73c2eee78387127c84059291bc8e134557f2a22'),
 }
-VOICES = voice_prefs.LIVE_VOICES   # Cedar and Marin, which speak every language. It has more; those have no sample here to choose by
 ROOM = 800_000_000       # bytes free before it is downloaded: the file and what is in it
 UNPACKED = 600_000_000   # bytes, at most, of the program
 # Everything of the program that isn't the voice
@@ -267,6 +266,12 @@ class Program:
         self.free = account.get('planType') == 'free'
         return account.get('type') == 'chatgpt'
 
+    def voice(self):
+        """The name of the voice they picked in ChatGPT, or ''. The call speaks with that one: this version takes none of ours, and can only change it for ChatGPT too."""
+        found = self.ask('account/voiceSettings/read')
+        names = {v.get('voice'): v.get('name') for v in found.get('voices') or [] if isinstance(v, dict)}
+        return ' '.join(str(names.get(found.get('selected')) or '').split())[:40]
+
     def close(self, wait=False):
         """It ends by itself once nobody is on its channel. What it still says then is for nobody. wait: until it has."""
         self.on_event = lambda method, params: None
@@ -388,7 +393,7 @@ class Call:
         self.opened.wait(CONNECT)
         if self.thread and not self.ended:
             try:
-                self.found.ask('thread/realtime/start', {'threadId': self.thread, 'outputModality': 'audio', 'version': 'v3', 'voice': self.session['audio']['output']['voice'],
+                self.found.ask('thread/realtime/start', {'threadId': self.thread, 'outputModality': 'audio', 'version': 'v3',
                                                          'includeStartupContext': False, 'clientManagedHandoffs': True, 'delegationAckFiller': True, 'transport': {'type': 'webrtc', 'sdp': sdp},
                                                          'prompt': self.session['instructions']}, CONNECT)
                 self.answer.wait(CONNECT)
