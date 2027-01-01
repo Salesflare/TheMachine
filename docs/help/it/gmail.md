@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: 473390dd6407e16a
+translated: 4cde9009485b2e34
 ---
 ## Cosa legge
 
@@ -63,7 +63,7 @@ Preferisci non abbinarla? Usa il tuo client OAuth di Google: apri **Usa la tua a
 
 Nell’app di The Machine, sul telefono o sul computer, e in un browser sul computer della Machine, la configurazione prosegue automaticamente dopo che hai autorizzato l’accesso.
 
-In un altro browser, premi **Apri nell’app di The Machine**: la configurazione continua lì e la pagina che hai lasciato si aggiorna da sola. Non hai l’app su questo dispositivo? Premi **Scarica l’app** oppure **Incolla un indirizzo invece**: autorizza l’accesso, poi copia l’indirizzo della pagina che non si apre e incollalo nella dashboard.
+In un altro browser, premi **Apri nell’app di The Machine**: la configurazione prosegue lì e la pagina che hai lasciato si aggiorna da sola. Senza l’app, completa la configurazione direttamente lì: autorizza l’accesso, poi copia l’indirizzo della pagina che non si apre e incollalo nella dashboard. Se l’app non si apre, la pagina mostra automaticamente questi passaggi.
 
 Hai chiuso la pagina di Google o hai ripreso più tardi? La configurazione è ancora aperta: premi **Apri di nuovo Google**.
 

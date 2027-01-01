@@ -5,7 +5,7 @@ summary: Bekijk hoe je sites presteren in Google Search met Google Search Consol
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: 74fa8cfe6952f7c2
+translated: bb720ee1c56fd8ce
 ---
 ## Wat de koppeling leest
 
@@ -23,22 +23,27 @@ Niets in Search Console. De koppeling leest alleen gegevens en wijzigt nooit je 
 
 Toestemming om Search Console-gegevens te bekijken in het Google-account dat je kiest. Dit is een aparte login. Wat dat account hier al doet, zoals mail en agenda gebruiken, blijft hetzelfde.
 
-Op je eigen computer gebruikt de koppeling je eigen Google-app als Gmail of Google Agenda eraan is gekoppeld. Anders gebruik je **Inloggen met Google**, ook op Machines die we hosten.
+Dat is **Inloggen met Google**. Dit werkt op Machines die we hosten en op je eigen computer zodra die [aan je account is gekoppeld](friends.md#a-machine-on-your-own-computer). Daarna keer je vanzelf terug. Op een computer die niet is gekoppeld, gebruik je je eigen Google-app.
 
 ## De koppeling maken
 
-1. Ga in het dashboard naar **Koppelingen**, **Statistieken**, Google Search Console. Op je eigen computer doet `assistant connect search_console` hetzelfde.
-2. Laat **Werk** staan (of kies **Privé**) en klik op **Koppelen**.
-3. Kies het Google-account waarmee je Search Console opent, klik op **Google openen** en geef daar toegang. Met **Inloggen met Google** kies je het account op de pagina van Google.
-4. Vink de sites aan die je wilt volgen, zoveel als je wilt, en klik op **Volgen**. Sites met klikken in de afgelopen 28 dagen zijn al aangevinkt. Is er maar één site, dan wordt die meteen gevolgd.
+1. Ga in het dashboard naar **Koppelingen**, **Statistieken** en Google Search Console.
+2. Klik op **Inloggen met Google**, kies het Google-account waarmee je Search Console opent en geef toegang.
+3. Vink de sites aan die je wilt volgen, zoveel als je wilt, en klik op **Volgen**. Sites waarop je de afgelopen 28 dagen hebt geklikt, zijn al aangevinkt. Als er maar één site is, wordt die meteen gevolgd.
 
 Een **Domeineigenschap** omvat een heel domein met alle bijbehorende adressen. Een **URL-prefix** omvat alleen URL's die met dat exacte adres beginnen. Een adres binnen een domein in je lijst staat eronder en is niet aangevinkt: de cijfers van het domein tellen de bezoeken eraan al mee. Vink het ook aan om de cijfers ervan apart te bekijken. Elk heeft eigen cijfers, dus tel ze niet bij elkaar op.
 
-Met **Inloggen met Google** keer je vanzelf terug en wordt de lijst met sites geopend. Heb je die gesloten? In Search Console vind je onder **Koppelingen** de optie **Sites kiezen**. Er worden pas gegevens opgehaald nadat je een keuze hebt gemaakt.
+De lijst met sites verschijnt vanzelf zodra je bent ingelogd. Heb je die gesloten? In Search Console onder **Koppelingen** vind je **Sites kiezen**. Er worden pas gegevens opgehaald nadat je sites hebt gekozen.
 
-Met je eigen Google-app doe je dit in de app van The Machine, op je telefoon of computer. Zodra je toegang hebt gegeven, gaat alles vanzelf verder. Dat geldt ook voor een browser op de eigen computer van The Machine.
+Heb je eerder gekoppeld via je eigen Google-app? Dat blijft werken. Met **Opnieuw koppelen** stap je over op **Inloggen met Google**. Je sites en cijfers blijven hetzelfde als je hetzelfde Google-account kiest.
 
-Kies in een andere browser **Openen in de app van The Machine**. De installatie gaat daar verder en de pagina die je hebt verlaten wordt vanzelf geopend. Staat de app niet op dit apparaat? Kies dan **Download de app** of **In plaats daarvan een adres plakken**. Geef toegang, kopieer daarna het adres van de pagina die niet opengaat en plak het in het dashboard.
+## Met je eigen Google-app
+
+Alleen op een computer die niet aan een account is gekoppeld. `assistant connect search_console` werkt hiervoor ook. Laat **Werk** staan (of kies **Privé**), klik op **Koppelen**, kies het Google-account, klik op **Google openen** en geef daar toegang.
+
+Voer deze stappen uit in de app van The Machine, op je telefoon of computer. Zodra je toegang hebt toegestaan, gaat de installatie vanzelf verder. Dat geldt ook voor een browser op de computer van The Machine zelf.
+
+Klik in een andere browser op **Openen in de app van The Machine**. De installatie gaat daar verder en de pagina die je hebt verlaten opent vanzelf weer. Heb je de app niet, rond de stappen dan in de browser af: geef toegang, kopieer daarna het adres van de pagina die niet opent en plak het in het dashboard. Opent de app niet, dan toont de pagina deze stappen vanzelf.
 
 Heb je de pagina van Google gesloten of ben je later teruggekomen? De installatie staat nog open. Kies **Google opnieuw openen**.
 

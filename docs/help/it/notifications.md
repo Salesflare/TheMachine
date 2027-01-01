@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: d6c3a77bb45ebede
+translated: 12cdf27617cb2ed0
 ---
 Vuoi ricevere meno notifiche o notifiche diverse? In **Impostazioni**, **Notifiche**, scegli dove ricevere ogni tipo:
 
@@ -78,7 +78,7 @@ Nell’app per telefono, **Posticipa** e **Segna come completata** richiedono pr
 
 Le email hanno link **Apri** (e **Posticipa** per le attività in attesa). Aprono solo la dashboard.
 
-Toccando una notifica, oppure **Apri** in un’email o su Telegram, vedrai l’attività evidenziata nel tuo elenco, ovunque si trovi in quel momento: **Appena fatto**, **Fatto**, **Torna più tardi** o un’altra vista. Non apre mai la chat. Se la pagina non è ancora aggiornata, seguirà l’attività non appena lo sarà.
+Toccando una notifica, oppure **Apri** in un’email o su Telegram, vedi l’attività evidenziata nel tuo elenco, ovunque si trovi: **Appena fatto**, **Fatto**, **Torna più tardi** o un’altra visualizzazione. Non apre mai la chat. Se la pagina non è ancora aggiornata, segue l’attività non appena lo è. Una notifica su qualcos’altro apre l’elemento corrispondente: una pagina pronta, una routine o una connessione a cui accedere di nuovo.
 
 ## Il riepilogo del mattino
 

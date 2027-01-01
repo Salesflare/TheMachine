@@ -10,6 +10,7 @@ from pathlib import Path
 
 from machine.runs import run_stamp
 from machine.engine.tools import policy
+from machine.routines import finding_run
 
 NAME = policy.SIGNALS
 ACTIONS = (*policy.ACTIONS, policy.SHOP, policy.ROUTINES)
@@ -28,6 +29,7 @@ ONLY = {
     'routine_result': ('routine', 'Only a routine’s own run reports its result'),
 }
 SAVE_NOW = 'You have read enough. Save now what you have with page_save, and say in missing what you could not find.'
+ANSWER_NOW = 'You have read enough. Call finding_result now with what you have, and say in it what you could not find.'
 UNSEEN = 'Only the owner sends: save the draft without send_now, for them to read and tap Send'
 
 TOOL = {'name': NAME,
@@ -69,7 +71,7 @@ def page_look(run, action, sent):
     if action == 'filter_messages' and len(words.split()) > 1 and isinstance(answer, dict) and not answer.get('messages'):
         if any(sent.get(k) for k in ('person', 'sent_by', 'after', 'before', 'channel', 'same_conversation_as')):
             return {**answer, 'note': 'No message here has all of these words. Give one or two, or none.'}
-        answer = run.act('events', {k: v for k, v in sent.items() if k in ('account_ids', '_page_run', '_review_read')} | {'query': words, 'semantic': True, 'limit': 12})
+        answer = run.act('events', {k: v for k, v in sent.items() if k in ('account_ids', '_page_run', '_finding_run', '_review_read')} | {'query': words, 'semantic': True, 'limit': 12})
     return {**answer, 'not_used': ignored} if ignored and isinstance(answer, dict) else answer
 
 
@@ -97,7 +99,7 @@ def tools(kind, owner_choices=None):
     # Only what can work in this kind of run: no action it would be refused
     actions = [a for a in policy.RULES[kind].actions if ONLY.get(a, (kind,))[0] == kind]
     given = TOOL['parameters']
-    if kind == 'page':
+    if kind in ('page', 'finding'):
         return [{**TOOL, 'description': PAGE_TOOL, 'parameters': {**given, 'properties': {'action': {'type': 'string', 'enum': actions}, 'args': {'type': 'object', 'additionalProperties': True}}}}]
     return [{**TOOL, 'parameters': {**given, 'properties': {**given['properties'], 'action': {'type': 'string', 'enum': actions}}}}]
 
@@ -114,6 +116,8 @@ def host_args(kind, action, args, job, session):
         raise ValueError(why)
     if kind == 'page':
         return {**{k: v for k, v in args.items() if k in PAGE_ARGS}, '_page_run': job, '_review_read': True}
+    if kind == 'finding':  # its connections and its area are the app's to say, whatever the model wrote
+        return {**{k: v for k, v in args.items() if k in PAGE_ARGS}, **finding_run.reads(job), '_finding_run': job, '_review_read': True}
     todo = kind == 'preparation'
     if action in ('preparation_history', 'mail_attachment', 'slack_read'):
         args['job_id'] = job
@@ -152,12 +156,12 @@ def do(run, name, params):
     if not isinstance(action, str) or action not in policy.RULES[run.kind.name].actions:
         raise ValueError(f'No action {json.dumps(action, ensure_ascii=False)[:60]} here. Use one of: ' + ', '.join(tools(run.kind.name)[0]['parameters']['properties']['action']['enum']))
     if getattr(run, 'spent', False):  # Kind.tokens
-        raise ValueError(SAVE_NOW)
+        raise ValueError(ANSWER_NOW if run.kind.name == 'finding' else SAVE_NOW)
     sent = host_args(run.kind.name, action, {**params, **(nested if isinstance(nested, dict) else {})}, run.job, run.kind.session + run.session)
     if run.kind.name == 'page':
         run.act('page_doing', sent)  # the line on the page that says what happens now
     with run_stamp.bound(sent), _lookups if looks(run.kind.name, {'action': action}) else contextlib.nullcontext():
-        answer = page_look(run, action, sent) if run.kind.name == 'page' else run.act(action, sent)
+        answer = page_look(run, action, sent) if run.kind.name in ('page', 'finding') else run.act(action, sent)
         if run.kind.name == 'page':
             page_read(run, action, answer)
         return json.dumps(answer, ensure_ascii=False, separators=(',', ':'), default=str)

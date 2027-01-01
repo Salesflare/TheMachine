@@ -88,8 +88,9 @@ def prompt(found, owner_ids=()):
     quotes = '\n'.join(f"- E{q['event_id']}: {prompt_data(q['quote'], 300)}" for q in found['quotes'])
     todos = '\n'.join(f"- [{t['status']}] {prompt_data(t['title'], 90)}" for t in found['todos']) or '- none'
     refused = f"\nThe owner said no to this matter on {found['refused'][:10]}. Only something newer than that, which was not known then, makes it worth showing again.\n" if found['refused'] else ''
+    known = f"\nAlso known, from the assistant itself: {prompt_data(found['text']['known'], 300)}" if found['text'].get('known') else ''  # a fact these messages can't show, made by code
     return f'''Background check of a personal assistant, not a chat. Today is {found['now']:%A, %Y-%m-%d}.
-In the owner's older messages this was found: {because}. Nobody has looked at it since. Decide if it is worth a to-do for the owner now.
+In the owner's older messages this was found: {because}. Nobody has looked at it since. Decide if it is worth a to-do for the owner now.{known}
 {refused}
 Be strict. A to-do that is already solved, or that nobody cares about any more, costs the owner's trust; leaving one out costs little.
 - "open": false when anything since answers it, does it, cancels it or overtakes it, also in another conversation or in other words; when the next step is really the other person's and waiting costs the owner nothing; or when its time is over.
@@ -127,7 +128,7 @@ def _answer(said, found):
         return None, 'unsure'
     if type(data.get('value')) is not int or not 2 <= data['value'] <= 3:
         return None, 'low_value'
-    given = set()
+    given = opportunities.dates_in(str(found['text'].get('known') or ''))
     for e in (*found['events'], *found['since']):
         given |= opportunities.dates_in(_words(e))
         day = dt.datetime.fromisoformat(e['occurred_at'])

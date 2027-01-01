@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: 473390dd6407e16a
+translated: 4cde9009485b2e34
 ---
 ## 会读取哪些内容
 
@@ -63,7 +63,7 @@ Gmail中的表情回应会显示在所回应邮件下方，作为一个小表情
 
 在手机或电脑上的The Machine应用中，以及在Machine所在电脑的浏览器中，授权后设置会自动继续。
 
-在其他浏览器中，点击**在The Machine应用中打开**：设置会在那里继续，原页面也会自动继续。此设备上没有应用？点击**下载应用**，或点击**改为粘贴地址**：授权后，复制未能打开的页面地址并粘贴到控制面板。
+在其他浏览器中，点击**在The Machine应用中打开**：设置会在应用中继续，原来的页面也会自动完成后续步骤。没有该应用时，直接在当前页面操作：允许访问，然后复制未能打开的页面地址并粘贴到控制面板中。如果应用未能打开，页面会自动显示这些步骤。
 
 关闭了Google页面，或回来晚了？设置仍在进行中：点击**再次打开Google**。
 

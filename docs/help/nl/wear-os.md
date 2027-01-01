@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: bb5e35784aa3b44d
+translated: 077f55a8fc4e364a
 ---
 De Wear OS-app wordt meegeleverd met [The Machine voor Android](mobile-app.md) op Google Play (Wear OS 4 en hoger). De app gebruikt de bestaande login op je gekoppelde Android-telefoon. Je hoeft je horloge niet apart te koppelen of in te loggen.
 
@@ -41,6 +41,8 @@ Je horloge herkent deze vragen in de eigen taal. Tik op een to-do in het antwoor
 
 Tik op **Praten** op het hoofdscherm of op de tegel **Praten**, of stel via de assistent die je opent door lang indrukken een andere vraag om dezelfde spraakchat te starten als in [Chat](main-chat.md#talk-with-it).
 
+De laatste regels van Chat staan erboven in een rustigere weergave, net als wat je in de app, Slack of Telegram hebt geschreven. Draai aan de kroon om ze te lezen. Ze worden voorgelezen zodra Praten start. Wat er tijdens een spraakchat ergens anders binnenkomt, zie je de volgende keer. Als Praten eindigt, blijven de woorden staan tot je het sluit. Een spraakchat over één to-do begint zonder die regels.
+
 De assistent neemt **Voor jou** stap voor stap door, leest concepten en past ze aan, snoozet ze en markeert ze als gedaan. Hij voegt to-do's toe, zoekt personen, projecten, meetings en beloftes op, onthoudt eerdere gesprekken en ondersteunt opdrachten als “Doe het” en “Meld een bug”. Zie [Live praten](talk-live.md#on-your-watch).
 
 Als een andere app The Machine opent, wacht Praten totdat je op **Praten** tikt.
@@ -48,6 +50,8 @@ Als een andere app The Machine opent, wacht Praten totdat je op **Praten** tikt.
 Open een to-do op je horloge en tik op **Praten** om alleen over die to-do te praten (maximaal 10 minuten; Praten over alles duurt maximaal 30 minuten, met een aftelling in de laatste minuut).
 
 Je horloge gebruikt de microfoon en luidspreker, of een verbonden Bluetooth-koptelefoon als die beschikbaar is. De audio wordt via je gekoppelde Android-telefoon gestreamd. Praat gewoon door om te onderbreken. De microfoon van je horloge staat alleen aan wanneer **Live** is ingeschakeld en het geluid niet is gedempt. Audio wordt nooit opgeslagen. Een actieve activiteit houdt Praten gaande wanneer het scherm uit is. Als je afscheid neemt, wordt Praten beëindigd.
+
+De robot laat zien wie er aan de beurt is: hij luistert als jij praat, spreekt wanneer The Machine antwoord geeft en leest terwijl hij iets opzoekt.
 
 Als de verbinding met je telefoon even wegvalt of de spraakdienst het gesprek beëindigt, toont je horloge **Opnieuw verbinden…** en hervat het dezelfde Praten-sessie. Stond er nog een concept klaar voor je akkoord toen het gesprek eindigde? Dan opent het op je horloge met de knop **Versturen**. Is Praten al geopend op je computer, dan biedt je horloge **Daar stoppen en hier starten** aan.
 

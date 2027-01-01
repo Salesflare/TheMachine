@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: bb5e35784aa3b44d
+translated: 077f55a8fc4e364a
 ---
 Wear OSのコンパニオンアプリは、Google Playの[The Machine for Android](mobile-app.md)に付属しています（Wear OS 4以降）。ペアリング済みのAndroidスマートフォンでのログインを使うため、ウォッチとの別のペアリングやログインは必要ありません。
 
@@ -41,6 +41,8 @@ Wear OSのコンパニオンアプリは、Google Playの[The Machine for Androi
 
 メイン画面または**会話**タイルで**会話**をタップするか、長押しアシスタントに別の質問をすると、[チャット](main-chat.md#talk-with-it)と同じ会話が始まります。
 
+チャットの最後の数行が、少し控えめな表示でその上に表示されます。アプリ、Slack、Telegramで書いた内容も含まれます。リューズを回すと読めます。会話の開始時に読み込まれるため、会話中に別の場所で届いた内容は、次回の会話で表示されます。会話が終わっても、閉じるまでは内容が残ります。ひとつのToDoについて会話する場合は、これらの内容は表示されません。
+
 **確認待ち**を順番に確認し、下書きを読み上げて編集したり、スヌーズしたり、完了にしたり、ToDoを追加したりできます。人物、プロジェクト、会議、約束を調べたり、以前の会話を思い出したり、「実行」や「バグを報告」にも対応しています。[ライブで会話する](talk-live.md#on-your-watch)をご覧ください。
 
 別のアプリからThe Machineを開いた場合は、**トーク**をタップするまで待機します。
@@ -48,6 +50,8 @@ Wear OSのコンパニオンアプリは、Google Playの[The Machine for Androi
 ウォッチでToDoを開いて**会話**をタップすると、そのToDoだけについて話せます（最長10分）。すべてについて話す場合は最長30分で、最後の1分間はカウントダウンが表示されます。
 
 音声にはウォッチのマイクとスピーカーを使います。接続済みのBluetoothイヤホンがある場合は、そちらを使い、ペアリング済みのAndroidスマートフォン経由で音声をストリーミングします。話しかけると、再生中の音声に割り込めます。ウォッチのマイクがオンになるのは、ミュートされていない**会話中**の間だけです。音声が保存されることはありません。アクティビティが進行中なら、画面が消えてもトークは続きます。「さようなら」と言うと終了します。
+
+ロボットの様子で、どちらの番かわかります。話している間は聞き取り、Machineが答えるときは話し、調べものをしている間は読み上げます。
 
 スマートフォンとの接続が一時的に切れたり、音声サービスが通話を終了したりすると、ウォッチに**再接続中…**と表示され、同じ会話が再開されます。通話終了時に確認待ちの下書きがあった場合は、ウォッチで開き、**送信**ボタンが表示されます。コンピューターですでに会話を開いている場合は、ウォッチに**終了してここで開始**が表示されます。
 

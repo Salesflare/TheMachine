@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: bb5e35784aa3b44d
+translated: 077f55a8fc4e364a
 ---
 L’app complementare per Wear OS è inclusa in [The Machine per Android](mobile-app.md) su Google Play (Wear OS 4 e versioni successive). Usa l’accesso già attivo sul tuo telefono Android associato, senza bisogno di un’associazione o di un accesso separati sullo smartwatch.
 
@@ -41,6 +41,8 @@ Lo smartwatch riconosce queste domande nella propria lingua. Tocca un’attivit�
 
 Tocca **Parla** nella schermata principale o nel riquadro **Parla**, oppure fai un’altra domanda all’assistente avviato con una pressione prolungata, per avviare la stessa conversazione vocale di [Chat](main-chat.md#talk-with-it).
 
+Le ultime righe di Chat compaiono sopra la conversazione, con uno stile più discreto. Ci sono anche quelle che hai scritto nell’app, su Slack o Telegram: gira la corona per leggerle. Vengono lette quando avvii Parla, quindi i messaggi che arrivano altrove durante una conversazione vocale compaiono la volta successiva. Quando termini Parla, il testo resta visibile finché non chiudi la schermata. Una conversazione vocale su una sola attività si avvia senza queste righe.
+
 Esamina una per una le attività in **Per te**, legge e modifica le bozze, posticipa le attività, le segna come fatte, aggiunge attività, cerca persone, progetti, riunioni e promesse, ricorda le conversazioni precedenti e supporta i comandi «fallo» e «segnala un bug». Scopri di più in [Parla dal vivo](talk-live.md#on-your-watch).
 
 Se un’altra app apre The Machine, la conversazione attende che tu tocchi **Parla**.
@@ -48,6 +50,8 @@ Se un’altra app apre The Machine, la conversazione attende che tu tocchi **Par
 Apri un’attività sullo smartwatch e tocca **Parla** per parlare solo di quell’attività (fino a 10 minuti; la conversazione vocale su tutto dura fino a 30 minuti, con un conto alla rovescia nell’ultimo minuto).
 
 L’audio usa il microfono e l’altoparlante dello smartwatch oppure, se sono connessi, gli auricolari Bluetooth. Lo streaming passa dal telefono Android associato. Puoi interrompere la conversazione parlando. Il microfono dello smartwatch è attivo solo quando **Dal vivo** è attivo e l’audio non è disattivato. L’audio non viene mai salvato. Un’attività in corso mantiene attiva la conversazione a schermo spento; per terminarla, basta salutare.
+
+Il robot indica a chi tocca: ascolta mentre parli, parla quando risponde la tua Machine e legge mentre cerca qualcosa.
 
 Se il collegamento al telefono si interrompe per un momento o il servizio vocale termina la chiamata, sullo smartwatch compare **Riconnessione…** e riprende la stessa conversazione vocale. Se al termine della chiamata c’era una bozza in attesa della tua conferma, si apre sullo smartwatch con il pulsante **Invia**. Se Parla è già aperto sul computer, sullo smartwatch compare **Chiudilo e inizia qui**.
 

@@ -111,6 +111,22 @@ class Gate(history.Base):
         finding_gate.passes(self.app, self.finding(self.event('bad')))
         self.assertNotIn('contract? >>>', self.asked[0])
 
+    def test_a_fact_the_messages_cannot_show_is_told_only_when_there_is_one(self):
+        fid = self.finding()
+        self.assertTrue(finding_gate.passes(self.app, fid)['ok'])
+        self.assertNotIn('Also known', self.asked[0])
+        with self.store.connect() as db:
+            db.execute("UPDATE findings SET state='found',text=json_set(text,'$.known','The owner can no longer be there.')")
+        self.asked = []
+        self.assertTrue(finding_gate.passes(self.app, fid)['ok'])
+        self.assertIn('Also known, from the assistant itself: <<<The owner can no longer be there.>>>', self.asked[-1])
+        with self.store.connect() as db:
+            found, _ = finding_gate.gather(db, self.app.finding_since, fid)
+        said = json.dumps({**YES, 'why': 'It moved to April 15.'})
+        self.assertEqual(finding_gate._answer(said, found)[1], 'made_up_day')
+        found['text']['known'] = 'It is now on Apr 15, 19:00.'
+        self.assertIsNone(finding_gate._answer(said, found)[1])
+
     def test_without_money_time_or_an_answer_nothing_is_decided(self):
         fid = self.finding()
         self.pause = {'window': 'week'}
