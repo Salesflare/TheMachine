@@ -120,7 +120,7 @@ It is kept on the line it stands under (`part` in its data), so it is sealed, ex
 - **A pick** starts a to-do, prepared for their OK. It never books, sends, orders or pays. A time becomes a calendar step where the calendar can be written to, with a guest only when it is certain who is meant and which address is theirs.
   Without one it asks whether to write them. A yes to that makes a to-do with the draft, and never counts as the OK for the calendar (`chat.unseen_draft`).
   Undo closes that to-do, unless something happened to it since.
-- **Where.** The dashboard draws it from a part of its own, loaded the first time one shows (`dashboard/main-chat-rows.js`, `dashboard/main-chat-shown.js`): whole where it came up last, earlier only its name. Telegram, Slack and the watch get the rows as text. The
+- **Where.** The dashboard draws it from a part of its own, loaded the first time one shows (`dashboard/main-chat-rows.js`): whole where it came up last, earlier only its name. Telegram, Slack and the watch get the rows as text. The
   voice says at most the first three, and both voices can show and change them.
 
 ## Talking in it

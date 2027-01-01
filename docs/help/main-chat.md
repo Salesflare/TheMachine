@@ -3,7 +3,7 @@ title: Chat
 area: cards
 summary: One ongoing chat with The Machine, to ask anything or hand over work, across all your to-dos.
 covers: main-chat
-code: dashboard/main-chat.js, dashboard/main-chat-rows.js, dashboard/main-chat-shown.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
 ---
 ## Open it
