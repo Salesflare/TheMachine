@@ -3,7 +3,7 @@ title: Chat
 area: cards
 summary: One ongoing chat with The Machine, to ask anything or hand over work, across all your to-dos.
 covers: main-chat
-code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/show_there.py, dashboard/shell-there.js, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
 ---
 ## Open it
@@ -50,6 +50,16 @@ This is open to some people while it's tried. Ask "When am I meeting Pieter next
 - In Telegram and Slack you get a link to the app. The answer comes back where you asked.
 
 Connecting only lets The Machine read or use that source. Whatever goes out still waits for your OK.
+
+## Show it on another device
+
+This is open to some people while it's tried. Say "show that on my computer" or "put it on my phone", and it opens there: a to-do, a page, or an answer with its chart or list. On a page, the **⋯** menu has **Show on my phone** or **Show on my computer**.
+
+- It goes to the one you used last. If you're using two computers, The Machine asks which.
+- Open The Machine there within ten minutes and it's on the screen. If you're busy on that device, you get a small line with **Show** instead.
+- With the [desktop app](desktop-app.md), its robot says it's ready when The Machine isn't on your screen there. Press **Show**.
+- There's no notification for it, so nothing shows on a locked phone. **Undo** takes it back until it's opened.
+- It only goes to a device where you're signed in and used The Machine in the last day.
 
 ## React with an emoji
 

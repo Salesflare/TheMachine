@@ -61,6 +61,7 @@ mod shortcut;
 mod signin;
 mod snip;
 mod speak;
+mod there;
 mod touched;
 mod updates;
 mod vault;
@@ -147,6 +148,8 @@ pub struct Shared {
     /// A browser that may be on this computer has notifications on, so nothing is said here until the person says which
     /// it is: the Machine's number of those, or 0 (speak.rs).
     browser: AtomicU64,
+    /// There is another device to ask something to be shown here from (there.rs).
+    several: AtomicBool,
     /// The to-do the box opens on.
     pub wanted: Mutex<Option<String>>,
     /// That to-do's hand was raised: the box opens on Chat about it (card.rs).
@@ -193,6 +196,11 @@ impl Shared {
         let url = self.saved.lock().unwrap().machine.clone()?;
         let alone = self.alone.lock().unwrap().as_ref().is_some_and(|(of, alone)| *of == url && *alone);
         Some((url, alone))
+    }
+
+    /// This robot as a device, for the Machine (there.rs): of its own id.
+    fn device(&self) -> String {
+        self.saved.lock().unwrap().desk.chars().take(24).collect()
     }
 
     fn save(&self) {
@@ -332,6 +340,7 @@ fn ask_status(app: &AppHandle, shared: &Shared, machine: &Machine) -> Result<(Va
         return Ok((Value::Null, Value::Null)); // the sign-in changed while it asked
     }
     let said = (status["notices"].take(), status["meeting"].take()); // not part of the status
+    shared.several.store(status["show_there"].as_u64().is_some_and(|n| n > 1), Ordering::Relaxed);
     let browser = status["browser"].take();
     let can_record = record::can(&shared.saved.lock().unwrap());
     if let Some(call) = record::came(&status["call"].take(), &machine.url, can_record) { // a meeting going on now, offered once (record.rs)
@@ -770,6 +779,9 @@ fn bubble_hold(shared: State<Shared>) {
 /// It opens as a row of the box does.
 #[tauri::command]
 async fn bubble_open(app: AppHandle, todo: String) -> Result<(), String> {
+    if let Some(key) = todo.strip_prefix(speak::THERE_ID).filter(|k| k.bytes().all(|b| b.is_ascii_alphanumeric())) {
+        return open_path(&app, &format!("#there={key}"));
+    }
     todo_id(&todo)?;
     let hand = speak::raised(&app.state::<Shared>()).as_ref() == Some(&todo);
     speak::seen(&app.state::<Shared>());
@@ -1581,6 +1593,7 @@ fn main() {
                 given: Mutex::default(),
                 tall: Mutex::new(90.0),
                 browser: AtomicU64::new(0),
+                several: AtomicBool::new(false),
                 dot: AtomicBool::new(false),
                 snip: AtomicBool::new(false),
                 picking: AtomicBool::new(false),
@@ -1653,6 +1666,7 @@ fn main() {
             }
             here_at_start(app.handle());
             watch(app.handle().clone());
+            there::watch(app.handle());
             way_out(app.handle());
             #[cfg(not(feature = "store"))]
             vault::start(app.handle());

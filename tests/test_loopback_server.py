@@ -1,5 +1,6 @@
 """The Machine's own web servers on 127.0.0.1 start without a reverse DNS lookup of their address (http.server's
-socket.getfqdn when it binds), which can take seconds on macOS before anything is answered. Loopback only; nothing
+socket.getfqdn when it binds), which can take seconds on macOS before anything is answered, and have room for many
+connections at once. Loopback only; nothing
 leaves this computer."""
 import http.client
 import http.server
@@ -40,6 +41,12 @@ class LoopbackServer(unittest.TestCase):
         self.addCleanup(conn.close)
         conn.request('GET', '/')
         self.assertEqual(conn.getresponse().read(), b'hi')
+
+    def test_sixty_connections_in_the_same_instant_all_get_in(self):
+        server = machine_web_loopback.Server(('127.0.0.1', 0), http.server.BaseHTTPRequestHandler)
+        self.addCleanup(server.server_close)
+        for _ in range(60):  # nothing is accepted yet: each waits in the line
+            self.addCleanup(socket.create_connection(server.server_address, timeout=5).close)
 
     def test_the_key_waiting_page_starts_without_one(self):
         page = KeyWaitingPage({'port': 0})

@@ -408,6 +408,11 @@ impl Machine {
         self.page("api/fleet")
     }
 
+    /// Something they asked to see on this computer (there.rs).
+    pub fn there(&self, args: Value, seconds: u64) -> Result<Value, String> {
+        self.action("show_there", args, false, seconds)
+    }
+
     /// One of OBSIDIAN's actions. A batch of notes is at most 64 KB (vault.rs batches), so it gets a minute.
     pub fn obsidian(&self, name: &str, args: Value) -> Result<Value, String> {
         if !OBSIDIAN.contains(&name) {
