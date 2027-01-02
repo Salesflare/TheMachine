@@ -36,7 +36,7 @@ the judge for its reason). Answers are kept by question, so a second run costs o
 READER=gpt-6-luna READ_ON=1 python3 evals/what-follows/lived.py --model gpt-6.1-terra [--only en1,nl] [--show] [--why] [--again 2]
 ```
 
-Twelve Machines in six languages, January 2, 2027, Terra with Luna as reader and for what counts on a change:
+Thirteen Machines in six languages, January 2, 2027, Terra with Luna as reader and for what counts on a change:
 
 | Worlds | Before | First time, untouched | Now |
 |---|---|---|---|

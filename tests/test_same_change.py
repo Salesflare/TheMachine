@@ -2,9 +2,11 @@
 everything is made up, nothing is sent."""
 import json
 import re
+from zoneinfo import ZoneInfo
 
 import test_consequence_step as base
-from machine.routines import same_change
+import timeutil
+from machine.routines import consequences, same_change
 from machine.store import matters
 from pinned import pinned
 
@@ -77,6 +79,18 @@ class SameChange(base.Setup):
         self.assertEqual(self.turns('2027-04-08T09:10:00+00:00'), ['told'])
         self.assertEqual((self.todos(), len(self.looks)), (was, asked))  # nobody was asked to write anything
         self.assertEqual(self.turns('2027-04-08T10:10:00+00:00'), [])
+
+    def test_counts_say_what_came_of_it_and_no_words(self):
+        self.first()
+        self.again(quote='the spring celebration is on May 15 now', topic='spring celebration')
+        self.turns('2027-04-08T09:10:00+00:00')
+        with pinned('2027-04-08T10:00:00+00:00'), self.store.connect() as db:
+            found = consequences.report(db, base.CONFIG, timeutil.clock(), ZoneInfo('Europe/Brussels'))
+        became = found['became']
+        self.assertEqual((became['looked'], became['todos'], became['again'], became['refused'], became['lines']), (2, 1, 1, {}, {'open': 1}))
+        text = '\n'.join(consequences.lines(found))
+        self.assertIn('2 looked into, 1 to-dos made, 1 told again', text)
+        self.assertNotRegex(text, '(?i)yara|hall|party|celebration')
 
     def test_told_twice_at_once_is_one(self):
         self.again(at='2027-04-07T09:01:00+00:00', quote='the spring celebration is on May 15 now', topic='spring celebration')

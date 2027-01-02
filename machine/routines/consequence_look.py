@@ -401,8 +401,9 @@ def known(change, lines=(), title=''):
         touched = ['another date for it', *touched] if 'again' in refs else touched
         # Questions with a choice each: a judge who reads them as one step misses what the choices do
         so = 'Certain, nobody acted on it yet. The owner is only asked what to do with each, nothing is decided:' if is_off(change) and not any(x['sure'] for x in lines) else 'Certain, also who is who. Nobody acted on it yet, so none of these moved:'
+        asks = 'Each question is the right step: the owner picks, then it is prepared. ' if lines and not is_off(change) and not all(x['sure'] for x in lines) else ''
         about = change['topic'] if change.get('topic') and change['kind'] != 'said_off' else heading(change)[0]
-        return f"{about}.{was} {so} {' / '.join(touched)}"[:300] if touched or planned else None
+        return f"{about}.{was} {asks}{so} {' / '.join(touched)}"[:300] if touched or planned else None
     if not change['rows']:
         return None
     at = str(_at(change['rows'][0]))[:16].replace('T', ' ')

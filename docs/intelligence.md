@@ -915,6 +915,11 @@ it touches. So does something with a name that changed: a release, a deadline, a
   other about one thing, the to-do asks which day is right ("Catering: May 19 or May 20?") and never takes one of them as the change, also
   when the review moved a promise by it. Code writes both, always as a question;
   where nobody said that the day moved, nothing gets a ready message. `KINDS` there has each kind in one table. A contract with another price or that ended comes from Admin.
+- **One change, one to-do** (`machine/routines/same_change.py`): told again, by somebody else, on another channel or in other words, it
+  makes no second one. What the new message adds becomes a line of the to-do that is there; when the day moves once more, that to-do gets
+  the new day. A line you dealt with stays as it is, and a to-do you closed isn't reopened by the same news. Two changes are the same when
+  they give the same new day or value and don't contradict each other on the old one, and somebody hangs on both or the one is named in the
+  message of the other; or when the small model says that a to-do there is about it. Never across Work and Personal.
 - **Who counts on it** (`machine/routines/counts_on.py`): plain code takes what shares a day or a telling word with the change, at most 45 (20 on the other side):
   messages to you and from you, calendar entries, open promises both ways and open to-dos, and then whatever names a day until two weeks after the new one, as
   who says "it is only ready on the 14th" seldom says which day it was. The small model says which of those really go

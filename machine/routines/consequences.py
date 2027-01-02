@@ -328,6 +328,9 @@ def promise_changes(db, since):
                         "WHERE c.tbl='promises' AND c.field='due' AND c.at>=? ORDER BY c.id", (since.isoformat(timespec='seconds'),)).fetchall():
         if not r['old'] or not r['new']:
             continue  # a first date is no change
+        said = r['said'] and db.execute('SELECT occurred_at FROM events WHERE id=?', (r['said'],)).fetchone()
+        if said and utc(said[0]) < since:
+            continue  # an older message that was only read now: no news
         key = matter('promise', r['id'])
         held = next((x for x in out if x['key'] == key and utc(r['at']) - utc(x['at']) <= TOGETHER), None)
         if held:
@@ -502,7 +505,7 @@ def look(db, config=None, since=None, zone=None, told=None):
 def report(db, config, now, zone, days=30):
     """Counts only, of the last days: {'days', 'kinds': {kind: {'changed', 'touching', 'sure', LEFT...}}, 'touched': {what: n}, 'said': how many
     matters the owner would have heard of, 'held': how many the limit of TWO_A_DAY kept back, 'weeks': {its Monday: said}, 'most': on one day,
-    'messages': {'read', 'left', 'waiting'} (said_changes.counted), None while it is off}."""
+    'messages': {'read', 'left', 'waiting'} (said_changes.counted), None while it is off, 'became': what came of it since it is on (became), or None}."""
     from machine.routines import affected
     found, left = changes(db, now.astimezone(dt.timezone.utc) - dt.timedelta(days=days), config, zone)
     kinds = {kind: collections.Counter() for kind in KINDS}
@@ -526,8 +529,22 @@ def report(db, config, now, zone, days=30):
     from machine.store import findings
     on, since = findings.state(db, FLAG, 'on'), now.astimezone(dt.timezone.utc) - dt.timedelta(days=days)
     messages = said_changes.counted(db, config, utc(on), since, now.astimezone(dt.timezone.utc), heard(db), it.areas, [*sources.of(family=sources.MAIL), *sources.of(family=sources.CHAT)]) if on else None
-    return {'messages': messages, 'days': days, 'kinds': {k: dict(+c) for k, c in kinds.items() if c}, 'touched': dict(touched.most_common()), 'said': sum(by_day.values()), 'held': held,
+    return {'messages': messages, 'became': became(db, on, since) if on else None, 'days': days, 'kinds': {k: dict(+c) for k, c in kinds.items() if c}, 'touched': dict(touched.most_common()), 'said': sum(by_day.values()), 'held': held,
             'weeks': dict(sorted(weeks.items())), 'most': max(by_day.values(), default=0)}
+
+
+def became(db, on, since):
+    """What came of it, counts only: {'on': the day it was switched on, 'looked': changes looked into, 'again': told again or changed again, which went to the
+    to-do that was there, 'todos': to-dos made, 'refused': {why the check said no: n}, 'waiting': for room, 'lines': {state: n} of those to-dos}."""
+    from machine.store import findings
+    since = max(utc(on), since).isoformat()
+    seen = [v for v in json.loads(findings.state(db, FLAG, 'seen') or '{}').values() if v.get('days') and v['at'] >= since]
+    count = lambda sql: dict(db.execute(sql, (FLAG, since)).fetchall())  # noqa: E731
+    made = count('SELECT state,count(*) FROM findings WHERE maker=? AND shown_at>=? GROUP BY state')
+    return {'on': on[:10], 'looked': len(seen), 'again': sum(bool(v.get('as')) for v in seen), 'todos': sum(made.values()),
+            'refused': count("SELECT reason,count(*) FROM findings WHERE maker=? AND state='dropped' AND shown_at IS NULL AND looked_at>=? GROUP BY reason"),
+            'waiting': sum(count("SELECT id,1 FROM findings WHERE maker=? AND state IN ('found','waiting') AND found_at>=?").values()),
+            'lines': count('SELECT p.state,count(*) FROM finding_parts p JOIN findings f ON f.id=p.finding_id WHERE f.maker=? AND f.shown_at>=? GROUP BY p.state')}
 
 
 SAID = {'booking_moved': 'Bookings that moved', 'booking_canceled': 'Bookings canceled', 'event_moved': 'Events that moved', 'event_canceled': 'Events canceled',
@@ -541,6 +558,10 @@ WHY = {'small': 'under 30 minutes', 'over': 'over already', 'ours': 'done from h
 def lines(found):
     m = found['messages']
     read = [f"Messages read for it: {m['read']}. Never read, as the days' share of the budget was used up: {m['left']}. Still to read: {m['waiting']}"] if m else []
+    if b := found['became']:
+        few = lambda d, name=str: ', '.join(f'{n} {name(k)}' for k, n in sorted(d.items()))  # noqa: E731
+        read += [f"Since it is on ({b['on']}): {b['looked']} looked into, {b['todos']} to-dos made, {b['again']} told again and put on the to-do that was there, {b['waiting']} waiting for room"
+                 + (f", {sum(b['refused'].values())} refused by the check ({few(b['refused'])})" if b['refused'] else '') + '.', *([f"Lines of those to-dos: {few(b['lines'], lambda k: {'skipped': 'not needed'}.get(k, k))}"] if b['lines'] else [])]
     if not found['kinds']:
         return [f"No changes found in the last {found['days']} days.", *read]
     out = [f"The last {found['days']} days, counts only. Nothing of this is shown or sent anywhere.", '']
