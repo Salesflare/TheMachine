@@ -139,6 +139,18 @@ a few words, what kind of file it is, how a file begins that was read already, a
 first wording lost three of them, as it took an offer that came in for the end of the matter. Of 6 settled ones 1 is shown, before and after: the photo went to somebody whose chat has another name than the mail. Also missed: an empty
 mail with a cancellation in a file's name, from another address than the booking.
 
+**Money ends it, and nobody writes.** That last set on the code with files, after its runner gave it the files too: 25 shown, 19 right, 3 half, 3 already settled (76%), 19 of 39 found, 3 of 45 silent ones shown. Two of the
+settled ones ended in a line of the bank: a deposit that came back, a thing paid at the counter. Now money that moved after the matter with the same party or the very same amount is always before the judges. `world8.py` has
+seven that ended that way, or with "doing it right now", and seven that look the same and are open: a part of it, a monthly fee or the rent, the same amount from somebody else, the same party for another thing, "I will".
+
+| world8 | Settled ones shown | Right ones passed | Half the evidence |
+|---|---|---|---|
+| before, twice | 2 of 7, 2 of 7 | 7, 7 | 0 |
+| after, three times | 0, 0, 0 | 7, 7, 7 | 0 |
+
+On the same code: cases.py 26 of 26 and 0 of 29 wrong, world4 10 of 12 with 0 of 10 settled ones shown, world5 19 of 19 (one half), world6 14 of 14, world7 6 of 7 with 1 of 6 shown, as before.
+Written by who wrote the code, and small. Matters that end by phone, in person or with cash leave no trace at all.
+
 How many of the right ones are read, spread over the year, by how many conversations are read in an area (world 1, no model): 300: 10 of 20, 600: 11, 900: 14, all of them (about 1,300): 20.
 One year costs about $0.15 to read and $0.16 to check, at list prices.
 
