@@ -12,6 +12,7 @@ or an old refund is never a to-do by itself. That a subscription is unused is no
 from __future__ import annotations
 
 import datetime as dt
+import heapq
 import json
 import re
 
@@ -25,6 +26,9 @@ LINES = 12                            # running subscriptions side by side
 SHOWN = 6
 POINTS = {'notice': 3, 'refund': 8, 'charged': 9, 'twice': 9, 'project': 5}  # beside the 0 to 9 of a conversation (look_further._judge)
 MONTH = 35
+PAGE = 500                            # messages looked at in one read
+MAILS = ("SELECT id,kind,title,body,metadata,occurred_at FROM events WHERE account_id=:account AND +kind='gmail.message' AND deleted=0 AND (side IS NULL OR side=:side) "
+         'AND occurred_at>=:from_at AND occurred_at<=:at AND (occurred_at,id)>=(:from_at,:from_id) AND (occurred_at,id)<(:at,:last) ORDER BY occurred_at DESC,id DESC')
 # A month or a year that is paid for, or a word for what runs on
 _MONTHS = '|'.join(sorted((re.escape(m) for m in opportunities.MONTHS if len(m) > 2), key=len, reverse=True))
 RUNS_ON = re.compile(rf'(?i)\b(?:{_MONTHS})\.?\s+(?:de\s+)?20\d\d\b|\b(?:subscri\w+|membership|plans?|premium|renew\w*|monthly|yearly|abonn\w+|lidmaatschap|maandelijks\w*|jaarlijks\w*|mitglied\w+|monatlich\w*|jährlich\w*|mensuel\w*|annuel\w*|'
@@ -63,13 +67,29 @@ def look(db, side, begin, end, accounts, owner, today):
     return given
 
 
+def pages(db, sql, account, begin, end, **given):
+    """A connection's messages from `begin` up to `end`, newest first, PAGE looked at in each read: a year of a large mailbox in one go holds the database too long.
+    sql: reads what lies between (:from_at,:from_id) and (:at,:last) for :account."""
+    at, last = end, 0
+    while at:
+        first = db.execute('SELECT occurred_at,id FROM events WHERE account_id=? AND occurred_at>=? AND (occurred_at,id)<(?,?) ORDER BY occurred_at DESC,id DESC LIMIT 1 OFFSET ?',
+                           (account, begin, at, last, PAGE - 1)).fetchone()
+        from_at, from_id = first or (begin, 0)
+        yield from db.execute(sql, {**given, 'account': account, 'from_at': from_at, 'from_id': from_id, 'at': at, 'last': last}).fetchall()
+        at, last = first or (None, None)
+
+
+def mails(db, side, accounts, begin, end):
+    """The side's mail of these connections, newest first."""
+    return heapq.merge(*(pages(db, MAILS, a, begin, end, side=side) for a in accounts), key=lambda r: (r['occurred_at'], r['id']), reverse=True)
+
+
 def notices(db, side, begin, end, accounts):
     """The latest automatic mail of each sender and subject that names an amount, or a day. What has an unsubscribe link only with an amount and a number of its own."""
     from machine.routines import look_further
     from machine.routines.finding_gate import CODE, all_of
     out, had = [], set()
-    for r in db.execute("SELECT id,kind,title,body,metadata FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind='gmail.message' AND deleted=0 AND (side IS NULL OR side=?) "
-                        'AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at DESC,id DESC', (json.dumps(list(accounts)), side, begin, end)):
+    for r in mails(db, side, accounts, begin, end):
         meta = json.loads(r['metadata'] or '{}')
         sender = next((a for _, a in addresses(meta.get('from'))), '')
         listed = bool(meta.get('list_unsubscribe') or meta.get('list_id'))
@@ -91,8 +111,7 @@ def receipts(db, side, accounts, begin, end):
     from machine.routines import look_further
     from machine.routines.finding_gate import all_of
     last = {}
-    for r in db.execute("SELECT id,kind,title,body,metadata FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind='gmail.message' AND deleted=0 AND (side IS NULL OR side=?) "
-                        'AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at DESC,id DESC', (json.dumps(list(accounts)), side, begin, end)):
+    for r in mails(db, side, accounts, begin, end):
         meta = json.loads(r['metadata'] or '{}')
         sender = next((a for _, a in addresses(meta.get('from'))), '')
         if sender in last or owner_sent(meta) or not (automated(meta) or bulk(sender)) or set(meta.get('labels') or ()) & {'SPAM', 'TRASH', 'DRAFT'}:

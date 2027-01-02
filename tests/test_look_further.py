@@ -9,7 +9,7 @@ from unittest import mock
 import machine.main as machine_main
 import test_findings_history as history_base
 import test_handled_first as handled
-from machine.routines import beside, finding_gate, look_further
+from machine.routines import beside, finding_gate, further_leads, look_further
 from machine.store import findings, history, look_back
 
 OWNER = {'addresses': ['owner@example.com'], 'slack': ['UOWNER1']}
@@ -166,6 +166,19 @@ class Picks(Base):
         chosen = look_further.choose(picked, 20, 2)
         self.assertEqual((len(chosen), sum(ids[0] < 50 for _, ids in chosen), sum(c == 'a' for c, _ in chosen)), (20, 5, 12))  # 8 of each, then the best of what is left
         self.assertEqual(len(look_further.choose(picked[:60], 20, 2)), 20)  # the other connection has nothing: its part is for this one, and then for more of the loud one
+
+    def test_a_few_messages_in_each_read_give_the_same_as_all_at_once(self):
+        for n in range(23):  # some at the very same moment, where one read ends and the next begins
+            self.mail(f'm{n}', f'2026-07-{1 + n // 4:02}', f't{n}')
+        with self.store.connect() as db:
+            accounts = [r[0] for r in db.execute('SELECT DISTINCT account_id FROM events')]
+            begin, end = '2026-07-02', '2026-07-06'
+            expected = [r[0] for r in db.execute("SELECT id FROM events WHERE kind='gmail.message' AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at DESC,id DESC", (begin, end))]
+            self.assertGreater(len(expected), 9)
+            for size in (1, 2, 3, 7, len(expected), 500):
+                with mock.patch.object(further_leads, 'PAGE', size):
+                    self.assertEqual([r['id'] for r in further_leads.mails(db, 'work', accounts, begin, end)], expected)
+                    self.assertEqual(look_further.look(db, accounts[0], 'work', begin, end, None, {'addresses': []}, '2026-09-01')['rows'], len(expected))
 
 
 class Answers(Base):
