@@ -1360,6 +1360,9 @@ public class MachineShellPlugin extends Plugin {
             } else if ("chat".equals(data.getHost())) { // the watch's "Continue on phone"
                 String place = AppLink.chat(data.getQueryParameter("id"), "1".equals(data.getQueryParameter("signin")));
                 if (place != null && machine() != null) open(place);
+            } else if ("go".equals(data.getHost())) { // the robot widget
+                String place = AppLink.tab(data.getQueryParameter("to"));
+                if (place != null && machine() != null) open(place);
             }
             intent.setData(null);
             return;

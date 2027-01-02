@@ -4,6 +4,8 @@ import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -25,7 +27,8 @@ import org.json.JSONObject
  * - Pushes "For you" to-dos via DataClient (/machine/todos) when the watch app first connects (WearBridgeService), when
  *   the watch asks (its app, tile or complication opening on stale data), on every push from the Machine, notification
  *   actions, watch actions, and every 15 minutes via WearRefreshWorker (only while a paired watch has the app).
- * - Never runs polling loops on the watch, and adds zero network overhead on phones without a paired watch.
+ * - Never runs polling loops on the watch, and adds zero network overhead on phones without a paired watch or the robot
+ *   widget (RobotWidget), which lives on the same answers.
  */
 object WearSync {
     private const val OLD_PERIODIC_JOB = 7321
@@ -33,6 +36,7 @@ object WearSync {
     private const val FLUSH_JOB = 7322
     private const val BACKOFF_MS = 60_000L
     private const val TASK_TIMEOUT_SEC = 10L
+    private const val LEFT_MS = 1_500L
     private const val STARTED_MS = 12 * 60 * 60_000L
     private val WORKER = Executors.newSingleThreadExecutor()
 
@@ -61,10 +65,41 @@ object WearSync {
         val app = context.applicationContext
         RecordOffer.refresh(app) // the phone's own "Record <meeting>?", watch or not
         WORKER.execute {
-            if (!hasConnectedWatch(app)) return@execute
-            logic(app).refreshTodos(force = true)
+            if (!RobotWidget.placed(app) && !hasConnectedWatch(app)) return@execute
+            refresh(app)
             ensurePeriodic(app)
         }
+    }
+
+    /** The to-dos now, for the watch and the robot widget, which also hears that there was no answer. */
+    internal fun refresh(app: Context) {
+        if (!logic(app).refreshTodos(force = true)) RobotWidget.missed(app, logic(app).lastStatus)
+    }
+
+    /** The robot widget was placed, the phone started, or its last answer is old: a fresh one. */
+    internal fun onWidget(context: Context, done: () -> Unit = {}) {
+        val app = context.applicationContext
+        WORKER.execute {
+            try {
+                refresh(app)
+                ensurePeriodic(app)
+            } finally {
+                done()
+            }
+        }
+    }
+
+    /** The last robot widget is gone: the 15-minute refresh stays only for a watch. */
+    internal fun onWidgetGone(context: Context) {
+        val app = context.applicationContext
+        WORKER.execute { if (!hasConnectedWatch(app)) cancelPeriodic(app) }
+    }
+
+    /** The app went to the background: what was done in it shows on the robot widget, once its last press is through. */
+    @JvmStatic
+    fun onLeft(context: Context) {
+        val app = context.applicationContext
+        if (RobotWidget.placed(app)) Handler(Looper.getMainLooper()).postDelayed({ WORKER.execute { refresh(app) } }, LEFT_MS)
     }
 
     private fun started(c: Context) = c.getSharedPreferences("wear_started", Context.MODE_PRIVATE)
@@ -93,6 +128,10 @@ object WearSync {
         RecordOffer.refresh(app, force = true)
         WORKER.execute {
             val l = logic(app)
+            if (RobotWidget.placed(app)) {
+                refresh(app)
+                ensurePeriodic(app)
+            }
             val watchNodes = watchNodeIds(app)
             if (watchNodes.isEmpty()) return@execute
             l.refreshTodos(force = false)
@@ -114,7 +153,7 @@ object WearSync {
     }
 
     /**
-     * The 15-minute refresh (WearRefreshWorker), only while a paired watch has the app. WorkManager keeps it across
+     * The 15-minute refresh (WearRefreshWorker), only while a paired watch has the app or the robot widget is on the home screen. WorkManager keeps it across
      * reboots and app updates, so the watch stays current without the phone app being opened. Kept as it is when it
      * runs already (KEEP).
      */
@@ -169,6 +208,7 @@ object WearSync {
         }
 
         override fun pushTodos(snapshot: WearBridgeLogic.TodoSnapshot) {
+            RobotWidget.told(context, snapshot.signedIn, snapshot.count, snapshot.preparing)
             val arr = JSONArray()
             for (item in snapshot.todos) {
                 val obj = JSONObject()

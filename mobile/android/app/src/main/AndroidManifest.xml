@@ -255,6 +255,18 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/record_widget" />
         </receiver>
+        <!-- The little Machine on the home screen, with the number of open to-dos -->
+        <receiver
+            android:name=".RobotWidget"
+            android:label="@string/app_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/robot_widget" />
+        </receiver>
         <!-- "Record <meeting>?" at an in-person meeting's start (RecordOffer): only opens the record screen -->
         <receiver
             android:name=".RecordOfferAlarm"

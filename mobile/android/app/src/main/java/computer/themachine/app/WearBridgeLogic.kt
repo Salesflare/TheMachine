@@ -103,6 +103,11 @@ class WearBridgeLogic(
     @Volatile
     private var lastRefreshMs: Long = 0L
 
+    /** What the Machine answered to the last refresh, 0 for nothing (RobotWidget). */
+    @Volatile
+    var lastStatus = 0
+        private set
+
     /** Refresh "For you" to-dos from the Machine and push them to the watch via DataClient. */
     fun refreshTodos(force: Boolean): Boolean {
         val now = clock()
@@ -114,6 +119,7 @@ class WearBridgeLogic(
         }
         if (talking()) return false
         val answer = machine.act("wear_todos", emptyMap(), timeoutMs = 15_000)
+        lastStatus = answer.status
         if (answer.status != 200 || answer.body == null) return false
         val count = (answer.body["count"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0
         val updatedAt = answer.body["updated_at"] as? String ?: ""
