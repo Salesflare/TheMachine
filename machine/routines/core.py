@@ -65,6 +65,7 @@ from machine.routines import secondhand
 from machine.owner_error import OwnerError
 
 STATES = ('on', 'paused', 'stopped')
+FIRST = 'first'  # one run that prepares work that comes back, before the owner was asked (takeover_offer.py): on no page, never due
 LIVE = ('on', 'paused')  # the owner's routines; 'sorting', 'suggested' and 'skipped' are suggestions (OpenClaw jobs, patterns); 'trying': a new one on trial
 OWN = LIVE + ('suggested',)  # what Edit, Change when and Run now (Run again) work on: a suggestion too, before Add
 SHORT_MAX = 18  # a suggested routine's name: it fits a phone's row next to its status
@@ -639,7 +640,7 @@ def running(db):
 def begin(db, routine_id, period, stamp, now_local=None):
     """A run for (routine, period), or None when that period has one already (it never runs twice). A scheduled period
     moves the routine's next date past it in the same transaction, never back."""
-    row = get(db, routine_id, LIVE + ('sorting', 'trying'))
+    row = get(db, routine_id, LIVE + ('sorting', 'trying', FIRST))
     run_id = uuid.uuid4().hex
     made = db.execute('INSERT OR IGNORE INTO routine_runs(id,routine_id,period,version,state,started_at,steps) VALUES(?,?,?,?,?,?,?)',
                       (run_id, row['id'], period, row['version'], 'running', stamp, row['steps'])).rowcount
@@ -718,6 +719,27 @@ def is_test(run):
 def _drop(db, routine_id):
     db.execute('DELETE FROM routine_runs WHERE routine_id=?', (routine_id,))
     db.execute("DELETE FROM routines WHERE id=? AND state='trying'", (routine_id,))
+
+
+def first_run(db, routine_id, event_ids, stamp):
+    """The one run of a routine in state FIRST, with the messages that started it, if any."""
+    run_id = begin(db, routine_id, 'event:first:' + stamp, stamp)
+    if run_id and event_ids:
+        db.execute('UPDATE routine_runs SET events=? WHERE id=?', (json.dumps([int(i) for i in event_ids]), run_id))
+    return run_id
+
+
+def drop_first(db, routine_id):
+    """One the owner never said yes to goes, with its run."""
+    db.execute('DELETE FROM routine_runs WHERE routine_id IN (SELECT id FROM routines WHERE id=? AND state=?)', (routine_id, FIRST))
+    db.execute('DELETE FROM routines WHERE id=? AND state=?', (routine_id, FIRST))
+
+
+def one_side(db, routine_id):
+    """The side a routine for work that comes back keeps to: Work, always (work_only.py). None for any other routine."""
+    row = db.execute('SELECT why FROM routines WHERE id=?', (str(routine_id or ''),)).fetchone()
+    why = json.loads(row[0] or 'null') or {} if row else {}
+    return 'work' if why.get('kind') == 'takeover' else None
 
 
 def drop_offer(db, routine_id):
@@ -1121,7 +1143,7 @@ def sorted_as(db, run_id, kind, stamp, name=None, instructions=None, text=None, 
 def accept(db, routine_id, now_local, stamp):
     """Add a suggested routine, or a new one after its test run: it runs on its rhythm from its next date; its preview
     (or test run) stays its first result."""
-    row = get(db, routine_id, ('suggested', 'trying'))
+    row = get(db, routine_id, ('suggested', 'trying', FIRST))
     room(db)
     keep_test(db, row['id'])
     _watch_from_now(db, row)

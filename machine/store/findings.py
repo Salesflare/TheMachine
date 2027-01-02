@@ -272,6 +272,10 @@ def set_state(db, maker, name, value, account_id=''):
                'value=excluded.value,at=excluded.at', (maker, account_id, name, None if value is None else str(value), _now()))
 
 
+def drop_state(db, maker, name, account_id=''):
+    db.execute('DELETE FROM finding_state WHERE maker=? AND account_id=? AND name=?', (maker, account_id, name))
+
+
 def _count(db, maker, vein, step):
     """Noes in a row of a vein: 1 more, 1 back (an Undo, which also ends a rest it began), 0 after a yes."""
     noes = 0 if not step else max(0, int(state(db, maker, 'noes:' + vein) or 0) + step)
@@ -385,6 +389,18 @@ def _take(db, dollars):
         name = 'purse:' + _now()[:7]
         set_state(db, 'all', name, round(max(0.0, float(state(db, 'all', name) or 0) + dollars), 6))
         db.execute("DELETE FROM finding_state WHERE maker='all' AND name LIKE 'purse:%' AND name<>?", (name,))
+
+
+def from_run(db, maker, vein, area, event_ids, suggestion_id, matter):
+    """A to-do that came from a run of its own (machine/routines/takeover_offer.py), not through `show`: it counts as shown, in the same caps. Its finding's id."""
+    key, stamp = hashlib.sha256(json.dumps(matter).encode()).hexdigest()[:32], _now()
+    old = db.execute('SELECT id FROM findings WHERE matter=? AND maker=?', (key, maker)).fetchone()
+    fid = old['id'] if old else uuid.uuid4().hex[:16]
+    if not old:
+        db.execute("INSERT INTO findings(vein,area,state,value,sure,tie,newest_at,id,maker,matter,found_at) VALUES(?,?,'shown',3,1,0,?,?,?,?,?)", (vein, area, stamp, fid, maker, key, stamp))
+    db.execute("UPDATE findings SET state='shown',reason=NULL,shown_at=?,suggestion_id=?,looked_at=? WHERE id=?", (stamp, suggestion_id, stamp, fid))
+    db.executemany('INSERT OR IGNORE INTO finding_events(finding_id,event_id) VALUES(?,?)', [(fid, i) for i in event_ids])
+    return fid
 
 
 def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
@@ -616,9 +632,9 @@ def _of(db, suggestion_id):
 
 
 def made(db, suggestion_ids):
-    """Which of these to-dos `show` made: their own words say what was last said and when, and nobody asked the owner yet."""
-    return {r[0] for r in db.execute('SELECT suggestion_id FROM findings WHERE shown_at IS NOT NULL AND suggestion_id IN (SELECT value FROM json_each(?))',
-                                     (json.dumps(list(suggestion_ids)),))}
+    """Which of these to-dos `show` made: their own words say what was last said and when, and nobody asked the owner yet. Not work that comes back: that is prepared as the owner does it."""
+    return {r[0] for r in db.execute('SELECT suggestion_id FROM findings WHERE shown_at IS NOT NULL AND maker<>? AND suggestion_id IN (SELECT value FROM json_each(?))',
+                                     ('takeover', json.dumps(list(suggestion_ids))))}
 
 
 def parts(db, suggestion_id):

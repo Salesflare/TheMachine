@@ -375,6 +375,7 @@ def routine_lines(app, asked, room):
     draft account), else those of Work: a scheduled run's draft goes out from a work account more often than not,
     and the owner's own life stays out of it."""
     from machine import todo_areas  # noqa: PLC0415
+    from machine.routines import work_only  # noqa: PLC0415
     if room <= 0:
         return ''
     query = ' '.join(x for x in (asked.get('title'), asked.get('text')) if x)[:400]
@@ -382,6 +383,8 @@ def routine_lines(app, asked, room):
 
     def visible(r):
         area = todo_areas.current(r['account_ids'], accounts, pinned=r['area'])
+        if asked.get('only') is not None and not work_only.todo(db, r['suggestion_id'], asked['only']):
+            return False  # for work that comes back: of no to-do that is of both sides
         return not _held(r) and (area in scope if scope is not None else area not in (None, todo_areas.PERSONAL))
     with app.store.connect() as db:
         found = search(db, query, ROUTINE_RESULTS, visible=visible)

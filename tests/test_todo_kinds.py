@@ -37,10 +37,12 @@ class TodoKindsTest(unittest.TestCase):
             'experiment': (False, False, True, True, False, False),  # a test of a goal: only the owner's own press on it (machine/experiments)
             'goal': (True, False, True, True, False, False),  # a goal proposal: quiet, answered on the to-do (machine/routines/goals.py)
             'matter': (False, False, True, False, True, False),  # everything one change touches: approved per line on the dashboard
+            'takeover': (False, False, False, False, True, False),  # a piece of work that comes back: a to-do like any other, with one line under it (machine/routines/takeover_offer.py)
+            'takeover_ask': (True, False, True, True, False, False),  # it paused itself: quiet, answered on the to-do (machine/routines/takeover_follow.py)
             'notion_heads_up': (True, False, False, False, False, False),  # a page changed as asked: quiet, a to-do like any other
         })
         # the owner's decision asked cleanup, then Subscriptions, then the digest
-        self.assertEqual([k.key for k in todo_kinds.KINDS if k.refused], ['cleanup', 'subs', 'digest', 'secondhand', 'reorder', 'goal', 'experiment'])
+        self.assertEqual([k.key for k in todo_kinds.KINDS if k.refused], ['cleanup', 'subs', 'digest', 'secondhand', 'reorder', 'goal', 'experiment', 'takeover_ask'])
 
     def test_core_paths_ask_the_registry_not_a_kinds_module(self):
         modules = {k.module for k in todo_kinds.KINDS}

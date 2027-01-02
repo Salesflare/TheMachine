@@ -8,6 +8,7 @@
     admin           the Admin page: what is on its way, what can go back, and everything bought
     morning_story   this morning's digest as a story, from the line above the to-dos
     look_further    three to-dos from older messages nobody came back to: a promise, a refund, a question
+    takeover        work that keeps coming back: this month's piece with the line under it, and one that wasn't used and paused itself
 
 `all` has only those that are on for everyone (on_for_everyone), so the site's demo, recorded from `all`, shows a feature
 from the release that turns its flag on. All of it goes through the app's own code; no model runs."""
@@ -22,7 +23,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(1, str(ROOT))
 from machine import feature_flags  # noqa: E402 - reads no config, so it may come before the sandbox's HOME
 
-FLAGS = ('trip_line', 'school_days', 'chat_plans', 'spam_auto', 'detail_sources', 'admin', 'morning_story', 'look_further')
+FLAGS = ('trip_line', 'school_days', 'chat_plans', 'spam_auto', 'detail_sources', 'admin', 'morning_story', 'look_further', 'takeover')
 DAY = 24 * 60
 
 
@@ -367,4 +368,54 @@ def load_look_back(store, config, base):
             decisions.preparation_saved(db, made, base.isoformat())
 
 
-LOADERS = {'school_days': load_school, 'chat_plans': load_plan, 'spam_auto': load_spam, 'detail_sources': load_details, 'admin': load_admin, 'morning_story': load_story, 'look_further': load_look_back}
+def load_takeover(store, config, base):
+    """A monthly update to one person, prepared by the app's own code (machine/app/takeover.py) with what its run would have written here; and the weekly
+    hours, said yes to earlier and then not used."""
+    from load import insert_events
+    import timeutil
+    from machine.routines import core as routines, drains, takeover, takeover_follow, takeover_offer
+    now = base.astimezone(timeutil.local_tz())
+    local, stamp = now.replace(tzinfo=None), timeutil.stamp()
+
+    def work(label, days, who, address, subject, text):
+        rows = []
+        for n, back in enumerate(days):
+            at = (now - dt.timedelta(days=back)).replace(hour=10, minute=(n * 7) % 60, second=0)
+            row = mail(f'takeover:{label[:4].lower()}:{n}', int((base - at).total_seconds() // 60), 'work-gmail', subject, f'{who} <{address}>', text.format(48 - n * 3, 6 + n % 3))
+            row['metadata'].update({'from': 'Alex Morgan <alex@lumenlabs.example>', 'to': f'{who} <{address}>', 'labels': ['SENT']})
+            rows.append(row)
+        with store.connect() as db:
+            return label, list(insert_events(db, rows, base).values())
+
+    def counted(label, ids):
+        with store.connect() as db:
+            takeover.keep(db, 'work', {f'e:{i}': ('new', label) for i in ids})
+            return next(dict(k) for k in takeover.counted(db, now, now.tzinfo) if k['label'] == label)
+
+    def prepared(kind, title, text):
+        """Its run's draft as the to-do it becomes."""
+        with store.connect() as db:
+            run = takeover_offer.begin(db, kind, kind['way'], config['accounts'], local, stamp)['run']
+            routines.report(db, run, text='Ready.', stamp=stamp)
+            routine = takeover_offer.routine(db, kind['id'])['id']
+        event = store.reviewed_event('work-gmail', f'routine-draft:{run}', 'routine.draft', title, text, {'routine': routine, 'act': 'send', 'sender_display': kind['label']})
+        todo = store.suggest(f'routine-draft:{run}', title, text, [event], when='now', work=True)['id']
+        with store.connect() as db:
+            takeover_offer.settle(db)
+        return todo
+    with store.connect() as db:
+        drains.ensure(db)
+    hours = work('Sending the weekly hours', (7, 14, 21, 28), 'Priya Nair', 'priya@lumenlabs.example', 'Hours this week', 'Hi Priya, {} hours this week. Alex')
+    update = work('Writing the monthly update', (30, 60, 91, 121), 'Paul Meyer', 'paul@northgate.example', 'Monthly update', 'Hi Paul,\n\nLast month we welcomed {} new customers and {} left.\n\nAlex')
+    while drains.step(store, {**config, 'takeover': True}, local.replace(hour=10)) is not None:
+        pass
+    hours, update = counted(*hours), counted(*update)
+    todo = prepared(hours, 'Send Priya the hours of this week', 'Hi Priya, 38 hours this week. Alex')
+    with store.connect() as db:
+        takeover_offer.answer(db, todo, True, local, stamp)
+        takeover_follow.pause(db, takeover_offer._kind(db, hours['id']), ('noes', 3, 5), store.suggest, 'work-gmail', local, now)
+    prepared(update, 'Send Paul the monthly update', 'Hi Paul,\n\nLast month we welcomed 51 new customers and 6 left.\n\nAlex')
+    store.decide(todo, 'complete', '', 'sandbox-' + todo, 'dashboard')
+
+
+LOADERS = {'school_days': load_school, 'chat_plans': load_plan, 'spam_auto': load_spam, 'detail_sources': load_details, 'admin': load_admin, 'morning_story': load_story, 'look_further': load_look_back, 'takeover': load_takeover}

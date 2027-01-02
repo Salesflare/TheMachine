@@ -117,7 +117,7 @@ CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'd
                'events', 'experiment_steps', 'experiments', 'facebook_birthdays', 'facts', 'feedback_prompts', 'finding_parts', 'finding_state', 'findings', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
                'identity_names', 'mail_cleanup_items', 'main_chat', 'person_facts', 'preparation_calls', 'preparation_runs', 'preparations', 'projects',
                'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'result_files', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
-               'slack_members', 'subs_items', 'suggestions', 'task_pages', 'thread_snoozes', 'todo_moves', 'whatsapp_photos')
+               'slack_members', 'subs_items', 'suggestions', 'task_pages', 'thread_snoozes', 'todo_moves', 'whatsapp_photos', 'work_kind_items', 'work_kinds')
 CARD_KEEP_S = 120
 # Of those, what changes all day, with nearly every message or round of the Fleet (fleet_meta: when it last asked, what it
 # sent): when nothing else did, the to-dos' own reads of it are made again and compared (stamps.Reads), and their views

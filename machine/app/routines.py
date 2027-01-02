@@ -58,6 +58,7 @@ from machine.routines import routine_imports
 from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
 from machine.routines import patterns as routine_patterns
+from machine.routines import takeover_offer
 from machine.routines import defaults, examples as routine_examples, github_checks
 from machine.routines import templates as routine_templates
 from machine.routines import triggers as routine_triggers
@@ -543,6 +544,9 @@ class RoutinesApp:
         if args.get('needs') and ask_connect.on(self.config):
             return self.routine_lacks(m.group(1), args)
         given = drafted(args)
+        if given:
+            with self.store.connect() as db:
+                given = self.takeover_given(db.execute(RUN_ROW, (m.group(1),)).fetchone(), given)
         voice = self.routine_draft_voice(m.group(1), given[0])
         if voice:  # its first draft: once more in the owner's voice, kept in case the run ends before that
             with self.store.connect() as db:
@@ -562,7 +566,7 @@ class RoutinesApp:
                 # an edited Newsletter or Spam cleanup's picks: read before this run's report moves "since"
                 cleanup = self.template('spam').routine_cleanup_picked(db, mine, args.get('cleanup')) if mine and mine['trial'] is None and not key \
                     and not routines.is_test(mine) and args.get('cleanup') else None
-                draft = self.routine_drafts(given, args.get('title'), self.routine_run_accounts(mine) if mine else [], bool(mine and routine_asks.by_chat(mine)))
+                draft = self.routine_drafts(given, args.get('title'), self.routine_run_accounts(mine) if mine else [], bool(mine and routine_asks.ready(mine)))
                 checked = mine and routines.steps_of({'steps': mine['run_steps']}).get('check')
                 (routines.hold if checked else routines.report)(
                     db, m.group(1), text=args.get('text'), nothing=args.get('nothing') is True, why=args.get('why'),
@@ -647,11 +651,11 @@ class RoutinesApp:
             mine = db.execute(RUN_ROW, (run_id,)).fetchone()
         try:
             kept = json.loads(mine['drafted'])
-            draft = self.routine_drafts(drafted(kept), kept.get('title'), self.routine_run_accounts(mine), bool(routine_asks.by_chat(mine)))
+            draft = self.routine_drafts(self.takeover_given(mine, drafted(kept)), kept.get('title'), self.routine_run_accounts(mine), bool(routine_asks.ready(mine)))
         except (TypeError, ValueError) as error:
             LOG.info('routine draft not kept error=%s', type(error).__name__)
             draft = None
-        if draft:
+        if draft and not (takeover_offer.of_routine(mine['why']) and takeover_offer.thin(draft)):
             self.routine_draft_todo(mine, run_id, draft)
         with self.store.connect() as db:
             routines.keep_draft(db, run_id, None)
@@ -662,6 +666,11 @@ class RoutinesApp:
         area of the account the draft goes out from (draft account, the run's judgment): a company's post is in that
         company's Work with its accounts, so its run never stops to ask for a move. Without one, the routine's side; a
         trigger's run never leaves the area of the messages that started it."""
+        comes_back = takeover_offer.of_routine(routine['why'])
+        if comes_back and self.takeover_stays(run_id):
+            return None
+        if comes_back and (joined := self.takeover_joins(routine, run_id)):
+            return joined
         accounts = self.routine_run_accounts(routine)
         account = next((a for a in accounts if a.get('id') == draft.get('account')), None)
         if not account:
@@ -674,6 +683,8 @@ class RoutinesApp:
         key = f'routine-draft:{run_id}'
         event_id = self.store.reviewed_event(account['id'], key, 'routine.draft', draft['title'], draft.get('whole') or draft['text'],
                                              {'sender_display': routine['name'], 'routine': routine['id'], **({'act': draft['act']} if draft.get('act') else {})})
+        if comes_back:
+            return self.takeover_draft(comes_back, run_id, draft, [event_id, *json.loads(routine['events'] or '[]')], company)
         try:
             return self.store.suggest(key, draft['title'], draft['text'], [event_id], when='now', company=company, ahead=bool(draft.get('ahead')),
                                       work=area != todo_areas.PERSONAL if area else bool(routine['work']))['id']
@@ -849,7 +860,7 @@ class RoutinesApp:
         lines.append(self.routine_learned_lines(run))
         lines.append(self.template('spam').routine_cleanup_lines(run))  # an edited Newsletter or Spam cleanup (machine/app/mail_cleanup.py)
         lines.append(self.template('secondhand').secondhand_lines(run))  # an edited Second-hand finds: its search (machine/app/secondhand.py)
-        if last and not routines.run_events(run):  # a run a message started: another area's result may be the last one
+        if last and not routines.run_events(run) and not self.routine_one_side(run):  # work that comes back reads how the owner did it, never an earlier result; a run a message started: another area's result may be the last one
             lines.append(f'The last result ({last["started_at"][:10]}), so you can say what changed:\n{last["result"][:1500]}')
         return '\n'.join(x for x in lines if x)
 
@@ -857,7 +868,7 @@ class RoutinesApp:
         """For a routine asked for in a chat: several drafts at once, and what it carries over from its to-do. '' for any other."""
         with self.store.connect() as db:
             row = db.execute('SELECT * FROM routines WHERE id=?', (run['routine_id'],)).fetchone()
-            if not row or not routine_asks.by_chat(row):
+            if not row or not routine_asks.ready(row):
                 return ''
             origin = routine_asks.origin_lines(db, row['id'])
         return '\n'.join(x for x in [
@@ -880,7 +891,8 @@ class RoutinesApp:
         mine = self.config.get('accounts', [])
         scope = {todo_areas.current([a['id']], mine) for a in self.routine_run_accounts(run) if a.get('id')} - {None} if area else None
         memory = recall(self, 'routine', {'run': run['id'], 'title': run['name'], 'text': self.routine_words(run), 'channels': channels,
-                                          **({'area': area, 'accounts': mine, 'scope': scope} if area else {})})
+                                          **({'area': area, 'accounts': mine, 'scope': scope} if area else {}),
+                                          **({'only': [a['id'] for a in self.routine_run_accounts(run)]} if self.routine_one_side(run) else {})})
         facts, rules = memory.text('facts'), memory.text('rules')
         try:  # earlier Do it results that share its words, in what its facts left of their room (machine/search/result_search.py)
             results = memory.text('results', ROUTINE_FACTS - len(facts))
@@ -954,13 +966,21 @@ class RoutinesApp:
             return ''
 
     def routine_since(self, run, now):
-        """What's new is since the last run that ended well, or the last 24 hours on the first run (its own words may say otherwise)."""
+        """What's new is since the last run that ended well, or the last 24 hours on the first run (its own words may say otherwise). Work that
+        comes back (takeover_offer.py): since the owner did it last."""
         try:
             since = dt.datetime.fromisoformat(run['since']).astimezone(self.routines_tz()) if run.get('since') else None
         except (TypeError, ValueError):
             since = None
         if since:
             return f'The last run started {since.strftime("%A %Y-%m-%d %H:%M")}: what is new means since then, unless the owner\'s words say otherwise.'
+        with self.store.connect() as db:
+            row = db.execute('SELECT why FROM routines WHERE id=?', (run.get('routine_id'),)).fetchone()
+            kind = takeover_offer.of_routine(row['why']) if row else None
+            last = takeover_offer.last_done(db, kind) if kind else None
+        if last:
+            at = dt.datetime.fromisoformat(last).astimezone(self.routines_tz())
+            return f'The owner did this last on {at.strftime("%A %Y-%m-%d %H:%M")}: what is new means everything since then.'
         return (f'This is its first run: what is new means the last 24 hours, since {(now - dt.timedelta(days=1)).strftime("%A %Y-%m-%d %H:%M")}, '
                 'unless the owner\'s words say otherwise.')
 
@@ -1158,6 +1178,10 @@ class RoutinesApp:
                 message = self.routine_template_run(run, template)
                 if message is True:
                     return
+            if stays := self.takeover_stays(run['id']):
+                with self.store.connect() as db:
+                    routines.finish(db, run['id'], 'nothing', stamp, why=i18n.t('Your to-do about that message is closed already.') if stays == 'answered' else None)
+                return
             if self.routine_held(run):
                 return
             if template:
@@ -1262,7 +1286,8 @@ class RoutinesApp:
                     watch['capped'] = today
                 rows = rows[:room]
             said = []
-            matched = routine_triggers.judge(trigger, rows, lambda prompt: said.append(self.routine_trigger_ask(prompt, watch)) or said[-1])
+            matched = routine_triggers.judge(trigger, rows, lambda prompt: said.append(self.routine_trigger_ask(prompt, watch)) or said[-1],
+                                             files=bool(takeover_offer.of_routine(row['why'])))
             unjudged = matched is None
             if unjudged and said[-1] and tries + 1 >= UNREAD_LOOKS:  # the model answers, never with a verdict: the ones after these go on
                 LOG.error('routine trigger got no verdict in %s looks, its messages left out', tries + 1)
@@ -1328,7 +1353,7 @@ class RoutinesApp:
         """Test against history: which messages of the past DRY_DAYS days would have started this trigger routine, as the
         test run's result. Reads only: no run starts, nothing is kept, its look at new messages stays where it was."""
         with self.store.connect() as db:
-            run = db.execute('SELECT r.id,t.trigger,t.watch FROM routine_runs r JOIN routines t ON t.id=r.routine_id WHERE r.id=?',
+            run = db.execute('SELECT r.id,t.trigger,t.watch,t.why FROM routine_runs r JOIN routines t ON t.id=r.routine_id WHERE r.id=?',
                              (run_id,)).fetchone()
             trigger = routine_triggers.of(run) if run else None
             if not trigger:
@@ -1342,7 +1367,7 @@ class RoutinesApp:
             reach = routine_triggers.dry_reach(db, trigger, ids, since, rows)
         watch = routine_triggers.watch_of(run)
         rows = rows[:routine_triggers.DRY_JUDGE] if trigger.get('judge') else rows
-        matched = routine_triggers.judge(trigger, rows, lambda prompt: self.routine_trigger_ask(prompt, watch))
+        matched = routine_triggers.judge(trigger, rows, lambda prompt: self.routine_trigger_ask(prompt, watch), files=bool(takeover_offer.of_routine(run['why'])))
         stamp = self.routines_stamp()
         with self.store.connect() as db:
             if matched is None:
@@ -1385,7 +1410,9 @@ class RoutinesApp:
     def routine_run_accounts(self, run):
         """The accounts a run works in: all of the owner's, a trigger's run only those in the area of the messages that
         started it (its drafts go out from one of them)."""
-        mine, ids = self.config.get('accounts', []), routines.run_events(run)
+        mine, ids, side = self.config.get('accounts', []), routines.run_events(run), self.routine_one_side(run)
+        if side:  # work that comes back is of one side (machine/routines/takeover_offer.py)
+            mine = [a for a in mine if graph.account_side(a) == side]
         if not ids:
             return mine
         with self.store.connect() as db:
@@ -1393,10 +1420,15 @@ class RoutinesApp:
         areas = {todo_areas.area_of_account(a) for a in mine if a.get('id') in found}
         return [a for a in mine if todo_areas.area_of_account(a) in areas]
 
+    def routine_one_side(self, run):
+        """The side a routine for work that comes back keeps to, whatever starts it, or None."""
+        with self.store.connect() as db:
+            return routines.one_side(db, run['routine_id'] if 'routine_id' in run.keys() else run['id'])
+
     def routine_run_area(self, run):
-        """The area (work or personal) of a run a message started, for what it learned (only that area's facts and
-        rules); None for any other run, which gets what holds everywhere."""
-        if not routines.run_events(run):
+        """The area (work or personal) of a run a message started, or one for work that comes back, for what it learned (only that
+        area's facts and rules); None for any other run, which gets what holds everywhere."""
+        if not routines.run_events(run) and not self.routine_one_side(run):
             return None
         sides = {graph.account_side(a) for a in self.routine_run_accounts(run)}
         return sides.pop() if len(sides) == 1 else 'none'
@@ -1405,6 +1437,7 @@ class RoutinesApp:
         """ValueError when a routine's run a message started calls an action that sees every area (ROUTINE_CLOSED)."""
         if name in ROUTINE_CLOSED and args.get('_routine_session') and self.routine_read_scope(args) is not None:
             raise ValueError('This run reads only the messages of its own area: use events and related with its accounts')
+        self.takeover_closed(name, args)
 
     def routine_read_scope(self, args):
         """The account ids a read may see (events, related, read_around, filter_messages): in a run a message started
@@ -1413,8 +1446,8 @@ class RoutinesApp:
         if not m:
             return None
         with self.store.connect() as db:
-            run = db.execute('SELECT events FROM routine_runs WHERE id=?', (m.group(1),)).fetchone()
-        if not run or not routines.run_events(run):
+            run = db.execute('SELECT events,routine_id FROM routine_runs WHERE id=?', (m.group(1),)).fetchone()
+        if not run or not routines.run_events(run) and not self.routine_one_side(run):
             return None
         return {a['id'] for a in self.routine_run_accounts(run)}
 

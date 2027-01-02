@@ -18,7 +18,7 @@ function openReconnectLink(){const m=/^#reconnect=([a-f0-9]{12})$/.exec(location
 async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([cf]_[0-9a-f]{16}|stopped))?$/.exec(location.hash);if(!m)return;
  if(/^chatgpt(_setup)?$/.test(m[1])&&!state.chatgpt_own&&shownCached)return;  // the live status says it, and comes back to this link
  history.replaceState(null,'',location.pathname+location.search);const n=m[1];
- if(n==='slack'&&/^(c_|stopped)/.test(m[2]||'')&&await lazyPart('ownemoji').then(()=>emoBack(),()=>0))return;  // Allow, pressed at a message: back to it
+ if(n==='slack'&&m[2]&&await lazyPart('ownemoji').then(()=>emoBack(m[2][0]==='f'),()=>0))return;  // Allow, pressed at a message: back to it; f_: it was another workspace
  if(n==='chatgpt')return state.chatgpt_own?lazyRun('aisheet',()=>aiSheet('own',{steps:true})):toast(t('This isn’t available on this Machine.'),true);
  // From their account's setup: a step of it (shell-ai-setup.js), or straight back where that can't be
  if(n==='chatgpt_setup')return lazyRun('aisheet',()=>state.chatgpt_own?aiSheet('own',{steps:true,setup:1}):asAway());

@@ -216,7 +216,7 @@ LAZY = {
     'matter': ('todos-matter.css', 'todos-matter.js'),  # a to-do with everything one change touches (machine/store/matters.py)
     'reorder': ('todos-reorder.css', 'todos-reorder.js'),
     # a goal proposal's to-do: its questions inline (machine/routines/goals.py); and a test of a goal: its to-do, and what a goal shows of
-    # its tests (machine/experiments). One group: a second one costs every first load its name and hash
+    # its tests (machine/experiments); and work that keeps coming back (machine/routines/takeover_offer.py). One group: a second one costs every first load its name and hash
     'goal': ('todos-experiment.css', 'todos-goal.js', 'todos-experiment.js'),
     'buy': ('todos-shop.css', 'todos-shop.js'),
     'older': ('todos-older.css', 'todos-older.js'),
@@ -226,6 +226,7 @@ LAZY = {
     'talkstep': ('todos-talk-step.css', 'todos-talk-step.js'),  # what it does while an answer is awaited, loaded with 'talk' (lazyPeer); not in it, which is at its budget
     'mainchat': ('main-chat.css', 'main-chat.js'),  # Chat, the one ongoing conversation (main_chat)
     'there': ('shell-there.js',),  # something they asked to see on this device (hand_over), asked for once the status says it is on
+    'map': ('answer-map.css', 'answer-map.js'),  # the map above places under an answer (answer_map)
     'parts': ('main-chat-rows.css', 'main-chat-rows.js'),  # rows under an answer that they can change (answer_parts), and what to connect for one (ask_connect), also on a to-do and a routine
     'during': ('todos-chat-during.css', 'todos-chat-during.js'),  # a message sent while The Machine works on the to-do (steering)
     'atwork': ('todos-at-work.css', 'todos-at-work.js'),  # the robot next to a running to-do's step and in Talk (robot_at_work)
@@ -275,6 +276,7 @@ LAZY_WITH = {
     'press': ('help',),  # only once Help's own model box is there to press
     # drawn or opened only by that part
     'moods': ('talk', 'talkstep'), 'talk': ('talkstep',), 'talkstep': ('moods', 'talk'), 'atwork': ('talk',),  # only while a call is on
+    'map': ('parts',),  # only drawn by it
     'parts': ('mainchat',),  # asked for only by Chat (mcPart)
     'there': ('pages',),  # pagesShown only from the menu that part drew
     'mainchat': ('sendcancel', 'talk'),  # chatSendLine once chatSendOn says so; Talk's names while the voice is on, or once its part is in

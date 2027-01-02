@@ -216,7 +216,10 @@ class ConnectApp:
                     if source not in (self.fleet.signins() or ()):
                         return {'state': 'unavailable'}
                     return {'url': self.fleet.connect_start(source, another=args.get('another') is True), 'state': 'started'}
-                return {'url': self.fleet.connect_start(source), 'state': 'started'}
+                found = {'url': self.fleet.connect_start(source), 'state': 'started'}
+                if source == 'slack':
+                    emoji_ask.dropped(self)
+                return found
             except fleet.SigninUnavailable:
                 return {'state': 'unavailable'}  # no tab: the dashboard opens the other way
         if name == 'connect_address_signin':

@@ -997,6 +997,58 @@ words, or the same page, on three or more days over at least three weeks.
 
 The made-up searches are in [evals/proactive/searches](../evals/proactive/searches/cases.py).
 
+### Work that keeps coming back
+
+`machine/routines/takeover.py` sorts what you do again and again into kinds of work, off for now (`takeover`), and the next time
+one is due its piece is simply ready, with one line under it: "You do this every month. Shall I get it ready each time?" `assistant drains` lists the kinds. Its eval:
+[evals/proactive/takeover](../evals/proactive/takeover/README.md).
+
+- Work only, in code (`machine/routines/work_only.py`). Nothing from a Personal connection, one without a side or one that is no longer connected is read, sorted, kept,
+  counted or offered, and no to-do that is Personal, or that has such a connection or message next to a Work one. With `takeover` on and `time_drains` off those
+  aren't counted either; `time_drains` counts both sides for itself. A kind that was sorted as Personal before stays as it is and is never offered. When you label a
+  connection Personal, its work goes out of sight at once.
+- `time_drains` counts per exact person or subject, so the same follow-up to 23 people is 23 things. Here a small model
+  sorts the single times, 30 at once, next to the kinds there are: it picks one or names a new one. At the end of a round
+  it reads each kind's messages together and lets out what isn't that work (first messages and their
+  reminders are two kinds), looks once more at what was set aside or hardly
+  came back, and is asked which names are the same work.
+- Each time is sorted once, the newest first: at most 2,400 the first time, then 400 a week. A time judged again after
+  older mail came in keeps its kind.
+- Plain code leaves out what The Machine sent, automatic answers, one mail to five or more people within the hour and a Do
+  it that followed a skill.
+- A question shows who a message went to, its subject, its first 260 characters
+  and the 200 before it in the conversation.
+- Plain code says how a kind comes back. A rhythm: three weeks in a row on about the same weekday, four times every two or three weeks, or four
+  months in a row. Otherwise whenever something starts it: four times in 130 days, in three different weeks, and still going on (the last time no
+  longer ago than twice its usual gap, 14 days at least). What comes back less often, like each quarter or year, isn't seen.
+- It stays silent about the rest: too few times, work that ended, four in five word for word the same at the same minute of the day (a program), and one mail conversation that
+  goes on. Mail you schedule for a fixed hour counts as yours. What a mailing tool sent is left out. `assistant drains` says for each kind which of these it is, and the log
+  says in numbers how many times were sorted, set aside or unread, and how many kinds stay silent for which reason.
+- On a rhythm the piece is made on the day it is due, about an hour before you usually do it, a day later when the Machine was off. Not when you did it yourself already.
+- Work that something starts waits for that: every two hours at most, and only when new messages came in that you haven't answered, one small question asks whether
+  one of them starts one of these kinds, and what comes in each time ("each time Kim asks for the hours").
+- The piece is made by a routine's ordinary run (`machine/routines/takeover_offer.py`). It reads the last three times you did it, everything since the last one and what was said
+  with the same people since (work that ended or that somebody else does now makes nothing), looks up this time's facts itself and leaves a draft, whose
+  to-do the ordinary Do it gets ready. What it can't find stays open, like [price]. The line is only there when the piece can go as it is: nothing open and no question to you first. With more open than filled in, or nothing to do, there is no to-do. Twice nothing to do and it is left alone for good.
+- When there is an open to-do about that message already, the line goes under that one and its Do it reads the last three times. No second to-do comes.
+- Such a run reads only Work connections. `graph`, `status`, notes and earlier conversations are closed to it, and what was learned about Personal stays out. The Do it on its to-do
+  reads from Work connections only too, without `graph`, notes, earlier conversations or the list of to-dos. When that to-do is moved to Personal, or gets a Personal message or connection,
+  that Do it reads and saves nothing more and stops; your own Do it after that is an ordinary one. Of your routines and of its earlier drafts it is told only what is of Work and nothing else. An open to-do about that message that is Personal or of both sides gets no line, and no to-do comes beside it.
+- It goes only to somebody on the messages it is about or in their conversation, to somebody you sent this work to before, or to an address you typed on the to-do (`machine/routines/takeover_to.py`). Anyone else, such as
+  an address in the text of a message or a file, is left out, and To stays empty for you to pick.
+- A message whose to-do you did or dismissed starts nothing again, also after a restart or when this was off in between.
+- The questions and the run that makes a piece before your yes come out of the month's purse of proactive work. What is held for a run is settled by what it used, and stays counted when it doesn't say. A routine you said yes to counts as any routine.
+- Whether it is still on is looked at again after each answer of a model and before anything is written or offered. Switched off, a piece that was being made gives no to-do.
+- Yes turns that same routine on, on its rhythm or whenever such a message comes in. It prepares; you send. Not interested is for good. Without an answer it comes once more at the next occasion, then never again.
+- One new one a week, inside the four a week that all findings share, and none while one waits for your answer.
+- Once a day plain code looks at what you said yes to (`machine/routines/takeover_follow.py`). Three of the last five not needed, or
+  nothing used for 60 days: it pauses and asks once to change it, go on or stop. It never stops anything by itself beyond that.
+- What is kept on a kind is sealed. When a message its name or words came from is deleted, those go, and so does a piece that was still being made.
+- `assistant drains` says what became of it: sent as prepared, sent after changes, not needed, and how often you still did it by hand,
+  before and since.
+- The same change made in two systems is only counted (`machine/routines/twice.py`), for `assistant drains`: numbers, nothing kept, nothing offered.
+- It waits for the same pauses as other background work and stops when the month's purse is empty.
+
 ### Goals
 
 `machine/routines/goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. On by default.

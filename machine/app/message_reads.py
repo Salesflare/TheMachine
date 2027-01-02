@@ -90,6 +90,8 @@ class MessageReadsApp:
             accounts = {i: a for i, a in accounts.items() if i in routine}
             if selected in ('all', ['all']):
                 raise ValueError('This run reads only the accounts of the messages that started it: ' + ', '.join(accounts))
+        if (piece := self.takeover_scope(args)) is not None:  # a prepared piece of work that comes back: Work connections only
+            accounts = {i: a for i, a in accounts.items() if i in piece}
         if selected in ('all', ['all']):
             selected = list(accounts)
         if not isinstance(selected, list) or not selected or not set(map(str, selected)) <= set(accounts):

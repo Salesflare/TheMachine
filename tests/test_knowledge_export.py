@@ -513,6 +513,20 @@ class KnowledgeExport(unittest.TestCase):
         whole = knowledge.collect(self.reader, knowledge.Options(private=True))
         self.assertEqual((len(whole['findings']), len(whole['work_kinds'])), (3, 2))
 
+    def test_work_named_after_a_private_message_stays_out_when_its_time_is_gone(self):
+        with self.store.connect() as db:
+            private, = db.execute("SELECT t.event_id FROM time_drain_times t WHERE t.ref='quiet'").fetchone()
+            db.execute("DELETE FROM work_kind_items WHERE kind_id IN ('quote','quiet')")
+            db.execute("INSERT INTO work_kind_items(ref,kind_id) VALUES(?,'quiet')", (f'n:{private}:quiet',))
+        try:
+            found = knowledge.collect(self.reader, knowledge.Options())
+            self.assertNotIn('Work quiet', [k['name'] for k in found['work_kinds']])
+            self.assertEqual(found['left_out']['private_work_kinds'], 1)
+        finally:
+            with self.store.connect() as db:
+                db.execute("DELETE FROM work_kind_items WHERE kind_id='quiet'")
+                db.execute("INSERT INTO work_kind_items(ref,kind_id) VALUES('quote','quote'),('quiet','quiet')")
+
     def test_every_id_field_is_in_the_manifest(self):
         """Apart from the references the code lists: every exported field whose name says it holds an id, or whose value
         is the id of an exported row, is a row's own `id`, a field manifest.json `references` lists, or an outside id

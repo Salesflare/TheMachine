@@ -83,7 +83,7 @@ from machine.runs import finish_once, preparation_state
 from machine.app import shop_todos
 from machine.app.model_pacing import hold
 from machine.todos import recurring
-from machine.routines import changes as routine_changes
+from machine.routines import changes as routine_changes, takeover_offer
 from machine import talk_live
 from timeutil import clock as wall_clock, local_tz, now
 from machine import todo_areas
@@ -612,10 +612,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
 
     def routine_change_lines(self, job):
         """A run on the owner's note on a routine's to-do: the routine's words and when to offer a lasting change of them
-        (machine/routines/changes.py). Empty for any other run."""
+        (machine/routines/changes.py). For a piece of work that comes back: how the owner did it the last times (takeover_offer.py). Empty for any other run."""
         try:
             with self.store.connect() as db:
-                return routine_changes.prompt_lines(db, job)
+                piece = takeover_offer.piece_lines(db, job.get('suggestion_id') or '')
+                if piece and not job.get('finish'):
+                    db.execute('BEGIN IMMEDIATE')
+                    takeover_offer.starts(db, job['suggestion_id'])
+                return '\n\n'.join(x for x in (routine_changes.prompt_lines(db, job), piece) if x)
         except Exception as error:
             LOG.error('routine change line error=%s', type(error).__name__)
             return ''
@@ -894,6 +898,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
 
     def preparation_run_step(self, job, runner):
         """One start or status check for one admitted preparation."""
+        if self.takeover_left(job):return  # a piece of work that comes back whose to-do is no longer only Work
         action='status' if job['status']=='running' else 'start'
         if action=='start' and self.store.machine_fix(job):return  # Do it on a to-do from the computer's logs: its one fix
         request={'action':action,'job_id':job['job_id'],'session_job_id':job.get('session_job_id') or job['job_id']}

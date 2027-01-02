@@ -10,3 +10,8 @@
 #facts .list>div:has(>.xp-goal){flex-wrap:wrap;row-gap:0}#facts .fact-row>.xp-goal{flex:0 0 100%;min-width:0}
 @media(max-width:620px){#facts .fact-row:has(>.xp-goal)>.learn-acts{order:1}.xp-head button{padding-inline:8px}}
 :is(#facts,form) .xp-on.xp-on{display:flex;gap:10px;align-items:flex-start}:is(#facts,form) .xp-on.xp-on input{flex:none;width:18px;height:18px;min-height:0;margin:3px 0 0}.xp-on small{display:block;color:var(--muted)}
+/* Work that keeps coming back: the line under a ready piece, and the to-do of one that paused itself */
+.tk-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-block:12px}.tk-line p{margin:0;flex:1 1 260px;min-width:0}
+.tk-line button{margin:0}
+.tk-box{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-block:4px 12px}.tk-box>*{margin:0}
+.tk-ask{display:flex;gap:8px}.tk-ask input{flex:1;min-width:0}

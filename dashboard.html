@@ -49,6 +49,7 @@ var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'
 /*@include dashboard/todos-chat-during.css*/
 /*@include dashboard/main-chat.css*/
 /*@include dashboard/main-chat-rows.css*/
+/*@include dashboard/answer-map.css*/
 /*@include dashboard/events-message-media.css*/
 /*@include dashboard/events-thread-end.css*/
 /*@include dashboard/events-message.css*/
@@ -174,9 +175,6 @@ var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'
 <!--@include dashboard/shell-dialogs.html-->
 <!--@include dashboard/connections-dialogs.html-->
 <!--@include dashboard/shell-load-failed.html-->
-<script>(()=>{const d=document,box=d.getElementById('load-failed');let at=0,again=()=>{if(self.appStarted||Date.now()-at<5e3||navigator.onLine===false)return;at=Date.now();location.reload()},fail=()=>{if(self.appStarted||!box.hidden)return;box.hidden=false;addEventListener('online',again);d.addEventListener('visibilitychange',()=>{if(!d.hidden)again()})};
-box.querySelector('button').onclick=()=>location.reload();
-addEventListener('load',fail);setTimeout(fail,30e3)})();</script>
 <script>const csrf='__CSRF__',UI_VERSION='__UI_VERSION__',CACHE_SCOPE='__CACHE_SCOPE__';</script>
 <script id="source-kinds" type="application/json">__SOURCE_KINDS__</script>
 <script id="i18n">
@@ -375,6 +373,7 @@ addEventListener('load',fail);setTimeout(fail,30e3)})();</script>
 /*@include dashboard/main-chat.js*/
 /*@include dashboard/main-chat-rows.js*/
 /*@include dashboard/shell-there.js*/
+/*@include dashboard/answer-map.js*/
 /*@include dashboard/shell-tabs.js*/
 /*@include dashboard/shell-back.js*/
 /*@include dashboard/learning-bring.js*/

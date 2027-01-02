@@ -364,12 +364,15 @@ class StoreReader:
         return rows
 
     def work_kinds(self):
-        """The kinds of work that come back (machine/routines/takeover.py), with the messages and to-dos each was seen in."""
+        """The kinds of work that come back (machine/routines/takeover.py), with the messages and to-dos each was seen in, and those its name and words came from,
+        which stay when the times grow old."""
         with self.store.connect() as db:
             rows = [dict(r) for r in db.execute('SELECT id,area,label,procedure,state,first_at,last_at FROM work_kinds WHERE label IS NOT NULL ORDER BY first_at,id')]
             for r in rows:
                 seen = db.execute('SELECT t.event_id,t.suggestion_id FROM work_kind_items i JOIN time_drain_times t ON t.ref=i.ref WHERE i.kind_id=? ORDER BY t.at,t.ref', (r['id'],)).fetchall()
-                r.update(events=[x['event_id'] for x in seen if x['event_id']], todos=[x['suggestion_id'] for x in seen if x['suggestion_id']])
+                came = [(x['ref'][0], x['ref'].split(':')[1]) for x in db.execute("SELECT ref FROM work_kind_items WHERE kind_id=? AND substr(ref,1,2) IN ('l:','n:','s:') ORDER BY ref", (r['id'],))]
+                r.update(events=list(dict.fromkeys([*(x['event_id'] for x in seen if x['event_id']), *(int(i) for what, i in came if what != 's')])),
+                         todos=list(dict.fromkeys([*(x['suggestion_id'] for x in seen if x['suggestion_id']), *(i for what, i in came if what == 's')])))
         return rows
 
     def experience(self, todo_ids):
