@@ -48,6 +48,9 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'android-widget', 'date': '2027-01-02', 'weight': 2, 'app': 'assistant', 'title': 'Put me on your home screen',
+     'text': 'On Android, add my widget to see how many to-dos wait. Tap me to chat, or the number to open them.',
+     'art': 'moods'},
     {'id': 'todo-event-invite', 'date': '2027-01-01', 'weight': 2, 'service': 'calendar', 'title': 'Bring someone along from a to-do',
      'text': 'An event on a to-do has an Invite field now. On a personal one, whoever you usually take along is one tap. Google mails them once you add it.',
      'action': {'label': 'Open Calendar', 'run': 'go-calendar'}, 'art': 'calsteps'},

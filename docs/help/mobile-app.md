@@ -65,6 +65,12 @@ Siri only works with the phone unlocked. It needs a Machine on the latest versio
 
 The Android app can also bring your phone's notifications to your Machine, so messages from any app reach your to-dos. It explains this first, then opens Android's settings to allow notification access. See [Android notifications](android.md).
 
+## Your Machine on the home screen (Android)
+
+Touch and hold an empty spot on your home screen, tap "Widgets" and pick The Machine. It shows your Machine with the number of open to-dos: tap your Machine for Chat, or the number for To-dos. Made wide, it also says when it works on something. It never shows a title or a name.
+
+The number follows within seconds of what you do in the app, and otherwise about every 15 minutes, less often when Android saves battery. Asleep without a number means it got no answer for two hours: open the app.
+
 ## Talk from any app (Android)
 
 On Android 10 and up, The Machine can be your phone's digital assistant app: your assistant gesture then opens [Talk](talk-live.md), from any app.
