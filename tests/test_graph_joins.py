@@ -465,3 +465,10 @@ class KnownToTalk(Joins):
         self.say('email:dana.lee@evil.example', 'email:dana@client.example', True)
         with self.store.connect() as db:
             self.assertEqual(set(known_addresses(db, ['dana.lee@evil.example'])), {'dana.lee@evil.example'})
+            ran = []   # each guest once took seconds: a look through all stored mail
+            db.set_trace_callback(ran.append)
+            known_addresses(db, ['kim@evil.example'])
+            db.set_trace_callback(None)
+            plans = [row[3] for sql in ran if sql.startswith('SELECT') and 'events' in sql for row in db.execute('EXPLAIN QUERY PLAN ' + sql)]
+            self.assertTrue(plans)
+            self.assertFalse([x for x in plans if x in ('SCAN e', 'SCAN events', 'SCAN g')], plans)

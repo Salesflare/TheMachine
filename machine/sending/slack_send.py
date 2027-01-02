@@ -175,6 +175,7 @@ class SlackTransport:
         return data
 
     def react(self, action, emoji, previous):
+        from machine import emoji_names
         from machine.reactions import SLACK_NAMES
         account = self.account(action)
         if account.get('transport') != 'broker' or received(account):
@@ -186,7 +187,7 @@ class SlackTransport:
             return {'rejected': 'not_own'}
         name = emoji or previous
         reply = self.call(action, 'reactions.add' if emoji else 'reactions.remove',
-                          {'channel': action['channel_id'], 'timestamp': action['message_id'], 'name': SLACK_NAMES.get(name, name.strip(':'))})
+                          {'channel': action['channel_id'], 'timestamp': action['message_id'], 'name': SLACK_NAMES.get(name) or emoji_names.code(name) or name.strip(':')})
         if reply.get('ok') or reply.get('error') == ('already_reacted' if emoji else 'no_reaction'):
             return {'message_id': action['message_id']}
         return {'rejected': True}

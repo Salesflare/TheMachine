@@ -3384,7 +3384,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         found = self.meta('signin:' + str(source)) or {}
         if found.get('state') in ('started', 'connecting') and (clock or time.time)() - float(found.get('at') or 0) > SIGNIN_EXPIRES:
             return {'state': 'stopped'}
-        return {k: found[k] for k in ('state', 'name', 'error', 'replies') if k in found} or {'state': 'none'}
+        return {k: found[k] for k in ('state', 'name', 'error', 'replies', 'restarting') if k in found} or {'state': 'none'}
 
     def connects_round(self, now=False):
         """Sign-ins for this paired self-hosted Machine: its owner pressed Sign in with Intercom, Google, Microsoft or Zoom on
@@ -3438,7 +3438,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                 source = next((s for s in sorted(SIGNIN_SOURCES) if (self.meta('signin:' + s) or {}).get('state') == 'started'), None)
             if source:  # what the dashboard shows: "Connected to <workspace>" or why not
                 self.set_meta('signin:' + source, {'state': 'done' if result.get('ok') else 'failed',
-                                                   **{k: result[k] for k in ('name', 'error', 'replies') if k in result}})
+                                                   **{k: result[k] for k in ('name', 'error', 'replies', 'restarting') if k in result}})
             try:
                 self.relay.call('POST', '/connects', {'id': item['id'], 'result': result}, timeout=30)
             except (Off, Unavailable, OSError, ValueError):

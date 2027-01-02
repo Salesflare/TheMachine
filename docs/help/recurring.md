@@ -41,4 +41,6 @@ In its chat you can also give it a last day: "until the 15th". Tap the "Repeats"
 
 ## Suggestions
 
-When your Machine learns about something you do yourself on a rhythm, or sees the same to-do done on a regular schedule, it asks once: **Make this a recurring to-do?** **Make it recurring** or **No thanks**. Terms of a deal, a charge or subscription that renews by itself, and what someone else does are never suggested. It never makes one by itself, and nothing is sent by itself.
+When your Machine learns about something you do yourself on a rhythm, or sees the same to-do done on a regular schedule, it asks once: **Make this a recurring to-do?** **Make it recurring** or **No thanks**.
+
+It asks only for a task you could forget and would tick off, like **Pay the cleaner**. A habit, a commute, an appointment or a class isn't one, and neither are the terms of a deal, a charge or subscription that renews by itself, or what someone else does. It never makes one by itself, and nothing is sent by itself.

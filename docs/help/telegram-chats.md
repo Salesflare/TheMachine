@@ -15,7 +15,7 @@ It never reads channels, bots, Saved Messages or Telegram's own service messages
 
 It leaves your read and online status alone: nothing is marked read, and your phone still shows new messages as new.
 
-This is separate from [Telegram](telegram.md), where your own bot sends you your to-dos.
+This is separate from [Telegram](telegram.md), where a bot sends you your to-dos.
 
 ## What it can send
 

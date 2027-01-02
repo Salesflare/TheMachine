@@ -403,6 +403,8 @@ OTHER_WRITERS = {
                     'evals/ask-for-ais/open_with.py'},  # the eval's made-up Machine: a reply that really went out
     # one feature in two steps: papers.py reads a mail into papers, rows.py works the purchases and contracts out of them
     **{f'admin_{t}': {'machine/admin/rows.py'} for t in ('buys', 'contracts', 'said', 'state', 'uses')},
+    'admin_contracts': {'machine/admin/rows.py', 'evals/proactive/look-further/unused.py'},  # the eval's made-up services, their invoices and its browser
+    'admin_papers': {'evals/proactive/look-further/unused.py'},
     'admin_queue': {'machine/admin/sieve.py'},  # which mail waits, and the first question's yes or no
     'agent_jobs': {'machine/agents/remote.py', 'assistant.py', 'sandbox/load.py'},
     'agent_result_receipts': {'machine/agents/remote.py'},
@@ -412,7 +414,7 @@ OTHER_WRITERS = {
     'board_fit_undo': {'machine/graph/board_reviews.py'},
     'board_fits': {'machine/graph/board_reviews.py'},
     'board_offers': {'assistant.py'},
-    'browser_devices': {'evals/own-records/run.py'},  # the eval's made-up browser, whose owner said yes to preparing with it
+    'browser_devices': {'evals/own-records/run.py', 'evals/proactive/look-further/unused.py', 'evals/proactive/searches/run.py'},  # the eval's made-up browser, whose owner said yes to preparing with it
     'boards': {'machine/shared_graph/core.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: a board for its projects
     'calendar_writes': {'machine/app/meeting_writes.py'},
     'chats': {'telegram_mirror.py'},
@@ -444,6 +446,7 @@ OTHER_WRITERS = {
     'fault_versions': {'machine/store/faults.py'},
     'faults': {'machine/store/faults.py'},
     'feedback_prompts': {'machine/app/feedback.py'},
+    'findings': {'evals/proactive/look-further/drafts.py'},  # the eval's made-up Machine: a to-do that was shown
     'fleet_briefs': {'sandbox/run.py'},
     'fleet_in': {'machine/fleet/requests.py'},
     'fleet_learn_read': {'machine/shared_graph/core.py'},
@@ -454,6 +457,7 @@ OTHER_WRITERS = {
     'fleet_rules': {'machine/fleet/requests.py'},
     'graph_edits': {'machine/stamps.py', 'machine/graph/publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
     'graph_events': {'evals/job-moves/run.py',  # its made-up people
+                     'evals/what-follows/run.py',  # the eval's made-up Machine: the project its messages are about
                      'machine/graph/publish.py',  # a build's publish, as the changes only (machine/graph/core.py is at its line budget)
                      'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: which messages are whose
     'graph_imports': {'machine/people/crm_import.py'},
@@ -461,6 +465,7 @@ OTHER_WRITERS = {
     'graph_names': {'machine/people/crm.py', 'machine/people/crm_import.py'},
     'graph_nodes': {'evals/job-moves/run.py',  # its made-up people
                     'evals/calendar-guests/run.py',  # the people its owner knows
+                    'evals/what-follows/run.py',  # the eval's made-up Machine: the project its messages are about
                     'machine/people/crm.py', 'machine/people/crm_fields.py', 'machine/graph/publish.py', 'machine/graph/show.py',
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
                     'evals/learning-older/run.py',  # the eval's made-up Machine: the people its owner knows
@@ -480,14 +485,14 @@ OTHER_WRITERS = {
     'graph_same': {'machine/graph/publish.py'},
     'graph_touched': {'machine/graph/follow.py'},  # its triggers on a message's words and projects, made with graph_about's; fill.py imports it
     'graph_unnamed': {'machine/graph/publish.py'},
-    'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py'},  # the evals' made-up Slack members' names
+    'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py', 'evals/proactive/look-further/run.py'},  # the evals' made-up Slack members' names
     'slack_members': {'evals/learning-channels/run.py'},  # the eval's made-up Slack: who is in the owner's company and who is a guest
     'manual_nodes': {'machine/people/crm_import.py'},
     'meeting_moves': {'assistant.py'},
     'meeting_writes': {'machine/app/meeting_writes.py'},
     'merge_effects': {'machine/app/action_runs.py'},
     'messages': {'telegram_mirror.py'},
-    'milestones': {'machine/app/first_look.py', 'machine/app/preparation.py',
+    'milestones': {'machine/app/first_look.py', 'machine/app/preparation.py', 'evals/proactive/look-further/play.py',  # the eval's made-up import
                    'machine/app/setup_nudge.py'},  # setup_nudge: today's suggestion, read and kept in one transaction
     'network_people': {'machine/graph/core.py'},
     'network_request_nodes': {'machine/fleet/network.py'},
@@ -510,6 +515,7 @@ OTHER_WRITERS = {
     'project_people': {'machine/projects/split.py'},  # Split up moves people between projects (machine/graph/core.py is at its line budget)
     'projects': {'machine/people/crm.py', 'machine/people/crm_import.py', 'machine/people/follow_ups.py', 'machine/graph/board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (machine/graph/core.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
     'promises': {'machine/graph/core.py', 'machine/app/mail.py', 'machine/app/promise_checks.py', 'sandbox/load.py',
+                 'evals/what-follows/run.py',  # the eval's made-up Machine: what its owner promised before something changed
                  'evals/priority/run.py'},  # the eval's made-up promise of the owner's on an item (its set has no reply to record one from)
     'push_subscriptions': {'machine/app/notifications.py', 'machine/delivery/push.py', 'machine/export/hold.py'},
     'recap_items': {'machine/app/recap.py'},
@@ -523,7 +529,7 @@ OTHER_WRITERS = {
     'skills': {'sandbox/load.py'},
     'suggestions': {'machine/fleet/core.py', 'machine/people/follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
                     'machine/app/mail.py', 'machine/app/new_cards.py', 'machine/app/promise_checks.py',
-                    'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'machine/app/skills.py',
+                    'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'sandbox/ahead.py', 'machine/app/skills.py',  # ahead: made-up drafts
                     'machine/work_removal.py', 'evals/dismissals/run.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
     'sync_activity': {'retention.py', 'sandbox/load.py'},
     'talk_lines': {'evals/calendar-guests/run.py'},  # what its owner said aloud
@@ -1172,6 +1178,7 @@ EVENT_CONTENT = re.compile(r'\b(kind|source_id|occurred_at|title|body|metadata|d
 # readings is added here on purpose, with its deletion and sharing rules.
 EVENT_VERSIONS_NAMED = {'machine/store/event_versions.py', 'machine/store/events.py', 'machine/store/core.py', 'machine/message_seal.py',
                         'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/graph/core.py',
+                        'machine/routines/consequences.py',  # which calendar events changed; what they said only through events.readings, so under today's deletion and privacy rules
                         'machine/store/review.py',  # changed_lines: which lines of a long note's current reading are new, never what it said before
                         # Chat's "what changed": the owner's own app alone shows what it said before; prompts and other apps get the new text only,
                         # only for what the chat may read, and a reading that was cleared is gone here too (tests/test_answer_shown.py)
@@ -1445,14 +1452,14 @@ MODEL_RUN_SITES = {
     'machine/app/learned_skills.py': 1,
     'machine/app/inbox_cleanup.py': 1, 'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'machine/learning/missed_work.py': 1, 'machine/app/reading_digest.py': 1,
     'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routine_chat.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
-    'machine/experiments/turns.py': 1, 'machine/knowledge/page_making.py': 1,
+    'machine/experiments/turns.py': 1, 'machine/knowledge/page_making.py': 1, 'machine/routines/finding_gate.py': 2,
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 2, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
     'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1,
     'machine/app/private_matters.py': 1,
     'machine/app/draft_first.py': 1, 'machine/app/draft_language.py': 1, 'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/morning_story.py': 1, 'machine/app/message_reply.py': 1,
     'machine/app/promise_checks.py': 3, 'machine/app/promise_look.py': 1, 'machine/app/result_checks.py': 1, 'machine/app/same_ask.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2, 'machine/app/settled.py': 1, 'machine/app/plan_look.py': 1,
     'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/words_only.py': 1, 'machine/app/lasting.py': 1, 'machine/app/workers.py': 1, 'machine/app/school_days.py': 1,
-    'machine/app/shop_todos.py': 1, 'machine/app/talk_steps.py': 1, 'model_fallback.py': 1,
+    'machine/app/shop_todos.py': 1, 'machine/app/small_ask.py': 1, 'machine/app/talk_steps.py': 1, 'model_fallback.py': 1,
 }
 # The only places that may still start `openclaw infer model run` themselves, and why
 MODEL_RUN_CLI = {

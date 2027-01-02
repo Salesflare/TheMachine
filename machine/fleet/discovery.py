@@ -721,5 +721,9 @@ class Discovery:
         # Turned on by default (not by the owner) in the last DEFAULT_NOTE_DAYS: the Network block says so, with Turn off
         note = found.get('default_at') if found.get('default_on') and found.get('discoverable') and 'discoverable' not in self.network_chosen() \
             and not self._ago(found.get('default_at'), DEFAULT_NOTE_DAYS * 86400) else None
-        return {'find': found.get('find'), 'discoverable': found.get('discoverable'), 'asked': bool(found.get('asked')), 'default_at': note,
+        # The question "Which of your contacts have a Machine?": only where the default leaves it off (Careful). At Standard the
+        # next round turns it on by itself (network_defaults), so a question shown before that went away without an answer.
+        # App.fleet_view holds it back on someone's first day.
+        ask = found.get('find') is None and not found.get('asked') and not self.network_default()
+        return {'find': found.get('find'), 'discoverable': found.get('discoverable'), 'asked': bool(found.get('asked')), 'ask': ask, 'default_at': note,
                 'last': max(filter(None, (found.get('last'), found.get('checked'))), default=None), 'people': people, 'addresses': addresses}

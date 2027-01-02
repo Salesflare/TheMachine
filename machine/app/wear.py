@@ -2,7 +2,7 @@
 
 - Talk on the watch is the dashboard's own Talk live, run by the phone app (wear-talk-bridge.js): nothing here.
 - wear_todos: returns the "For you" count and its whole list (title, one-line summary, due) using the same rules as
-  the dashboard and phone notifications, plus the next meetings (_next_meetings), so the watch answers "What's next?"
+  the dashboard and phone notifications, plus the next meetings (next_meetings), so the watch answers "What's next?"
   or "What's my next meeting?" by itself, without a model. Each says its lead (do or draft) when that is plain from its
   row, so its button is there at once; what one to-do offers, its chat and its draft are machine/app/wear_todo.py.
 - wear_add / wear_undo_add: Add a to-do by voice on the watch: the spoken words become a to-do as New to-do makes it,
@@ -197,7 +197,7 @@ def _due_soon(row, local_now):
     return str(row['due'])[:10] <= tomorrow
 
 
-def _next_meetings(db, current):
+def next_meetings(db, current):
     """The owner's next calendar meetings for the watch's "What's my next meeting?", answered on the watch without a
     model: going on now or starting within a day, by start, at most MEETINGS_LIMIT, as [{'title', 'at', 'end'}] (ISO
     times). The owner's: their own calendar, or a shared one they organize or are invited to (calendar_owned);
@@ -334,7 +334,7 @@ class WearApp(WearTodo):
             items.append(item)
         with self.store.connect() as db:
             working = _working(db, current)
-            meetings = _next_meetings(db, dt.datetime.fromisoformat(current))
+            meetings = next_meetings(db, dt.datetime.fromisoformat(current))
         answer = {'count': len(ordered) + asks, 'todos': items, 'preparing': sum(r['id'] in working for r in ordered), 'meetings': meetings,
                   'updated_at': current}
         if feature_flags.on(self.config, 'robot_at_work'):

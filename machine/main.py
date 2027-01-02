@@ -26,6 +26,10 @@ from machine.app.send_later import SendLaterApp
 from machine.app.bot import BotApp
 from machine.app.browser import BrowserApp
 from machine.app.calendar_clashes import CalendarClashesApp
+from machine.app.consequences import ConsequencesApp
+from machine.app.findings import FindingsApp
+from machine.app.takeover import TakeoverApp
+from machine.app.lookups_again import LookupsApp
 from machine.app.plan_todos import PlanTodosApp
 from machine.app.meeting_prep import MeetingPrepApp
 from machine.app.admin import AdminApp
@@ -252,6 +256,7 @@ APP_MIXINS += (TeammateLineApp,)
 APP_MIXINS += (LinkedInSequencesApp,)
 APP_MIXINS += (BotApp,)
 APP_MIXINS += (TryNextApp,)
+APP_MIXINS += (FindingsApp, ConsequencesApp, TakeoverApp, LookupsApp)
 
 
 class BirthdaysTemplate(BirthdaysFacebook, Birthdays):

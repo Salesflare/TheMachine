@@ -727,7 +727,11 @@ class FleetApp:
                     LOG.warning('connect delivered source=%s failed code=%s', body['args'].get('source'), error.code)
                 return {'ok': False, 'error': error.message, **({'code': error.code} if error.code else {})}
         LOG.info('connect delivered source=%s replies=%s', body['args'].get('source'), result.get('replies'))
-        result['restarting'] = self.take_accounts()[1]  # the running app reads it now (follow_config); else a restart
+        # the running app reads it now (follow_config), a connection signed in again too, whose config.json may be as it was; else a restart
+        grant = body['args'].get('grant') if isinstance(body['args'].get('grant'), dict) else {}
+        sign = (grant.get('provider'), str(grant.get('email') or '').strip().lower())
+        again = [a['id'] for a in self.config.get('accounts') or [] if not a.get('shared') and signin_key(self.config, a) == sign]
+        result['restarting'] = self.take_accounts(account_ids=again)[1]
         return result
 
     def fleet_circles(self):
@@ -815,6 +819,11 @@ class FleetApp:
         view = self.fleet.view()
         if any(f.get('kind') == family.KIND for f in view.get('fleets') or ()):  # "I'm in" says where a plan goes; no grant check inline
             view['plan_calendar'] = (self.family_plan_calendar(wait=False) or {}).get('name')
+        if (view.get('network') or {}).get('ask'):  # not on the first day: a day after the first messages came in, the first look done
+            day = (timeutil.clock() - dt.timedelta(days=1)).astimezone(dt.timezone.utc).isoformat()
+            with self.store.connect() as db:
+                view['network']['ask'] = self.first_look_over(db) and bool(
+                    db.execute("SELECT 1 FROM sync_activity WHERE status='success' AND at<=? LIMIT 1", (day,)).fetchone())
         try:
             view['shared'] = self.fleet.shared_view()  # shared connectors: what this Machine shares or holds, and OKs to give
         except (ValueError, OSError, KeyError, TypeError, fleet.Off) as error:

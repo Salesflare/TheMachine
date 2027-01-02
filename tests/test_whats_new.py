@@ -270,6 +270,19 @@ class WhatsNew(unittest.TestCase):
         self.assertIsNone(self.morning(10, entries=many))
         self.assertEqual([e['app'] for e in whats_new.ENTRIES if e['id'] == 'android-assistant'], ['assistant'])
 
+    def test_what_our_cloud_opens_is_told_only_where_it_did(self):
+        """The Machine's Telegram bot: not without an account, not while it's closed, and not once connected."""
+        entry = [{'id': 'bot', 'date': '2026-03-08', 'weight': 3, 'title': 'B', 'text': 'Connect.', 'open': 'telegram'}]
+        self.assertIsNone(self.morning(8, entries=entry))
+        for directory, told in (({'fleets': []}, None), ({'telegram': {'open': False}}, None), (None, None), ({'telegram': {'open': True, 'linked': '1000001'}}, None),
+                                ({'telegram': {'open': True, 'linked': None}}, ['bot'])):
+            store = self.machine()
+            with store.connect() as db:
+                db.execute('CREATE TABLE IF NOT EXISTS fleet_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
+                db.execute("INSERT INTO fleet_meta(key,value) VALUES('directory',?)", (json.dumps(directory),))
+            self.assertEqual(self.morning(8, store, entry), told, directory)
+        self.assertEqual([e['open'] for e in whats_new.ENTRIES if e['id'] == 'telegram-one-press'], ['telegram'])
+
     def test_a_bad_candidate_is_named(self):
         self.assertEqual(whats_new.problems(ENTRIES[2]), [])
         bad = {'id': 'Big One', 'date': '2026-3-1', 'weight': 5, 'title': 'Wow!', 'text': 'x', 'who': 'all', 'shade': 1}

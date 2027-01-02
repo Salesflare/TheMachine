@@ -127,7 +127,7 @@ class Own(unittest.TestCase):
         self.assertFalse(bot.direct(self.app.config))
         self.says(OWNER, 2, text='/start')
         self.until(lambda: self.app.telegram_own_view()['name'])
-        self.assertEqual(self.app.telegram_own_view(), {'shared': None, 'own': True, 'name': 'larkspur_todo_bot', 'waiting': None, 'problem': None, 'links': False})
+        self.assertEqual(self.app.telegram_own_view(), {'shared': None, 'own': True, 'name': 'larkspur_todo_bot', 'waiting': None, 'problem': None, 'links': False, 'there': False})
         self.assertTrue(bot.reads(self.app.config))
         self.assertEqual({p['chat_id'] for p in self.until(lambda: self.sent('sendMessage'))}, {OWNER})
 

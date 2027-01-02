@@ -345,7 +345,7 @@ def slack_event(account, channel, raw, names=None):
         metadata[doc_shared.DOCUMENTS] = named
     if channel.get('external'):
         metadata['slack_connect'] = True  # shared with another company (Slack Connect): may be a client conversation
-    from machine.reactions import SLACK_EMOJI
+    from machine.reactions import SLACK_EMOJI  # the picker's own; any other stays as Slack names it, and is its emoji where it shows (machine/emoji_names.py)
     counts = stamp.get('reactions')
     metadata['reaction_counts'] = [[SLACK_EMOJI.get(r['name'], ':' + r['name'] + ':'), r['count'],
                                     account.get('user_id') in (r.get('users') or [])]

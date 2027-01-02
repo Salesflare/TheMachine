@@ -233,10 +233,10 @@ def scopes(config, credential, account, provider='google'):
 
 
 def token(config, credential, account, scope, fresh=False, provider='google'):
-    key = (provider, signin(account).lower(), scope)
+    key, sign = (provider, signin(account).lower(), scope), mail_grants.mark(config, provider, signin(account))
     with _lock:
         hit = _tokens.get(key)
-        if hit and not fresh and hit[1] > time.monotonic():
+        if hit and not fresh and hit[1] > time.monotonic() and sign in (None, hit[2]):  # not one from before the owner signed in again
             return hit[0]
     try:
         kept = mail_grants.get(config, provider, signin(account))
@@ -249,7 +249,7 @@ def token(config, credential, account, scope, fresh=False, provider='google'):
     if kept and answer.get('refresh_token') and answer['refresh_token'] != kept:
         mail_grants.rotate(config, provider, signin(account), kept, answer['refresh_token'])
     with _lock:
-        _tokens[key] = (answer['access_token'], time.monotonic() + max(0, int(answer.get('expires_in') or 0) - 120))
+        _tokens[key] = (answer['access_token'], time.monotonic() + max(0, int(answer.get('expires_in') or 0) - 120), sign)
     return answer['access_token']
 
 

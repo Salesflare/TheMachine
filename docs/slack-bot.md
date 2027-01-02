@@ -47,8 +47,8 @@ for this person.
 - **Work** becomes a to-do on the person's Machine and starts right away, as New to-do and Do it would. Its steps come
   back as short status lines, at most one every 5 seconds, and its result or question as the answer. Later messages in
   that conversation go to that to-do's chat until it is closed.
-- **Help**, a greeting or a thanks, or an empty mention, is answered without a model: only the whole message, in any of
-  the app's languages (each catalog's own list).
+- **Help** (the word alone, or `/help`), a thanks or an empty mention is answered without a model: only the whole message, a thanks in any of
+  the app's languages (each catalog's own list). A greeting gets one back from the model (`run.SMALL_TALK`), never what it can do.
 - **A reaction** (`chat_reactions`, off by default) on what the bot said to someone directly comes as a job of its own (kind `reaction`), if the
   workspace allowed Slack's optional `reactions:read`. It shows in Chat and is answered only when that message asked them something. The
   Machine's own reaction on a direct message goes with its last reply (`react`) and may stand in for the words. See [Reactions](main-chat.md#reactions).

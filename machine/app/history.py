@@ -24,7 +24,7 @@ import sqlite3
 import threading
 import time
 
-from machine import abilities, hosted_load
+from machine import abilities, feature_flags, hosted_load
 from machine.app.admin_reading import GIVE_WAY
 from machine.search import embed_pace
 from machine.child_oom import lowest_priority
@@ -37,7 +37,8 @@ from machine.sources import doc_pages, gog_docs
 from machine.search import asked_vectors, embeddings, local
 from machine.graph import core as graph
 from machine.knowledge import trip_notes
-from machine.store import graph_history
+from machine.routines import look_further
+from machine.store import findings, graph_history
 from machine.store import history, look_back, mail_met, mail_spacing
 from machine.owner_error import OwnerError
 from machine.store.facts import FACT_VECTOR_BATCH
@@ -60,7 +61,9 @@ STEP_GAP_SECONDS = 20  # between two steps; a step is one small page from one so
 WAIT_SECONDS = 300  # after a step found a reason to wait
 MAIL_MET_SECONDS = 5  # at a step: two million messages are in within a few hours
 SHORT_WAITS = {'first_look', 'review', 'first_import', 'sync', 'run'}  # over soon: tried again after STEP_GAP_SECONDS, so steps slot in between them
+LEAD_LIST, LEAD_MAILS = 100, 60  # history_lead: ids a list gives, and messages after which a step ends
 MAIL_PAGE = 20  # messages per mail step: one list call and at most this many reads, far inside Gmail's and Graph's limits
+IMAP_STRETCHES = (30, 90, 180, 365)  # days: an IMAP walk ends one before it starts the next (imap_stretch)
 MAIL_SPACING_PAGE = 8  # one profile and up to eight full reads; IMAP and the CRM have one message per step
 MAIL_SPACING_DAYS = 30  # do these before the ordinary history walk; older mail takes the gaps after it
 MONTH_MAIL, MONTH_SECONDS = 200, 60  # history_month reads at most this many messages, for at most this long
@@ -330,7 +333,7 @@ class HistoryApp:
             self.history_part('mail_met', self.history_mail_met)  # beside the rest: it reads no source
         # every other step, or each with history off: email files (machine/search/attachment_passages.py), new mail's first
         turn = self.__dict__['attachments_turn'] = not self.__dict__.get('attachments_turn')
-        if (turn if why != 'off' else not self.history_hold(current)) and self.history_part('attachments', self.history_attachments):
+        if (turn and not self.__dict__.get('history_leads') if why != 'off' else not self.history_hold(current)) and self.history_part('attachments', self.history_attachments):
             self.history_waits(None)
             return True
         stamp = now()
@@ -400,7 +403,7 @@ class HistoryApp:
             elif again:
                 state = {**{k: v for k, v in state.items() if k == 'bookings'}, 'signin': account['connected_at']}
             elif uncut:  # what is here already is only listed, not read again; its bookings pass (state['bookings']) stays
-                for key in ('upper', 'target', 'token'):
+                for key in ('upper', 'target', 'token', 'stretch'):
                     state.pop(key, None)
             elif found and found['done_at']:  # a deeper setting since: walk on from where it stopped
                 state.update(upper=state.get('target'), target=None, cursor=None, token=None)
@@ -417,6 +420,8 @@ class HistoryApp:
             state['target'] = state.get('target') or history.target(stamp, days)  # fixed for the walk: a page token holds its query
             if not found:
                 state['joined'] = True  # it begins where the first import did (note_missing_days)
+                if account.get('service', 'gmail') == 'gmail' and feature_flags.on(self.config, 'look_further'):
+                    state['lead'] = {}  # what the owner wrote comes first (history_lead)
             state.pop('error_at', None)
             try:
                 source = kind(account, self.config)
@@ -444,6 +449,7 @@ class HistoryApp:
                     LOG.info('history account=%s disconnected during its step: nothing saved', account['id'])
                     return True
                 history.save(db, account['id'], state, now(), kept, oldest, done, days)
+            self.look_further_came(found and found['oldest'], oldest, done)
             self.history_waits(None)
             if kept or done:
                 LOG.info('history account=%s kept=%d done=%s', account['id'], kept, done)
@@ -812,6 +818,8 @@ class HistoryApp:
     def history_graph_step(self):
         """After a graph build (graph_worker): the Graph takes in one more slice of history (graph_history.advance),
         only while nothing holds history back. True when it did, so the next build counts it soon."""
+        if self.__dict__.pop('_look_further_graph', False):
+            self._look_further_due = True  # it waited for this build (machine/app/findings.py)
         if self.history_hold():
             return False
         stamp = now()
@@ -1242,14 +1250,123 @@ class HistoryApp:
             whole = whole and done
         return whole
 
+    @staticmethod
+    def imap_stretch(state):
+        """The stretch of an IMAP walk's days it is at, (from, to). A folder is listed in the order mail came into it, so what was moved in
+        from elsewhere is anywhere between the rest: only a whole stretch says that all of it is here (state `through`), which the server
+        picks by date. None for a walk from before the stretches, which ends as it began."""
+        if not state.get('stretch'):
+            if state.get('token'):
+                return None
+            state['stretch'] = [state['upper'], state['upper']]
+        top, begin = state['stretch']
+        found = next((at for days in IMAP_STRETCHES if (at := history.before(begin, days)) < top), state['target'])
+        return max(found, state['target']), top
+
+    def history_lead(self, account, source, event, state):
+        """Before the ordinary walk, for the look back (machine/app/findings.py): the conversations the owner wrote in during its first stretch, a thread a
+        call, and then, when it asks, what the people of its findings sent since. The walk itself goes as ever and skips what is here. It tells no
+        `oldest`, since not all of those days are in. A step's (kept, None, False), or None when it is the walk's turn."""
+        lead = state.get('lead')
+        if lead is None:
+            return None
+        with self.store.connect() as db:
+            if 'begin' not in lead:
+                lead['begin'] = max(history.before(now(), look_further.STRETCHES[0]), state['target'])
+                lead['over'] = lead['begin'] >= state['upper'] or look_back.whole(db, account['id'], lead['begin'])
+            wanted = json.loads(findings.state(db, look_further.MAKER, 'wants:' + account['id']) or '{}') if lead['over'] else {}
+        self.history_leads = not lead['over'] or bool(wanted)  # the first to-do waits for this: email files come after it
+        if not self.history_leads:
+            return None
+        after, before = (int(dt.datetime.fromisoformat(at).timestamp()) for at in (lead['begin'], state['upper']))
+        words = f'after:{after} before:{before}'
+        if wanted:
+            kept, more = self.history_from(account, source, event, state, wanted, words)
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                findings.set_state(db, look_further.MAKER, 'wants:' + account['id'], json.dumps(more) if more else None)
+            self._look_further_due = not more or self.__dict__.get('_look_further_due', False)
+            return kept, None, False
+        queue = lead.setdefault('threads', [])
+        if len(queue) < MAIL_PAGE and not lead.get('listed'):
+            page = self.mail_page(source, {'q': words + ' in:sent', 'maxResults': LEAD_LIST}, lead)
+            if page is None:
+                return 0, None, False
+            had = set(lead.setdefault('had', []))
+            new = list(dict.fromkeys(r['threadId'] for r in page.get('messages') or [] if r.get('threadId') and r['threadId'] not in had))
+            queue += new
+            lead['had'] += new
+            lead['token'] = page.get('nextPageToken')
+            lead['listed'] = not lead['token']
+        raws, taken = [], 0
+        for thread in queue[:MAIL_PAGE]:
+            try:
+                raws += source.get('threads/' + thread, {'format': 'full'}).get('messages') or []
+            except SourceError as error:
+                if error.status != 404 and ((error.status or 0) < 500 or lead.get('tries', 0) + 1 < MESSAGE_TRIES):
+                    if (error.status or 0) >= 500:
+                        lead['tries'] = lead.get('tries', 0) + 1
+                    if not raws:
+                        raise
+                    break  # what was read is kept; this one is first in the next step
+            lead.pop('tries', None)  # the walk reads it later, message by message, if it has to
+            taken += 1
+            if len(raws) >= LEAD_MAILS:
+                break
+        kept = self.history_take(account, event, state, raws)
+        lead['threads'] = queue[taken:]
+        if lead['listed'] and not lead['threads']:
+            state['lead'] = {'begin': lead['begin'], 'over': True}
+            self._look_further_due = True
+        return kept, None, False
+
+    def history_take(self, account, event, state, raws):
+        """Keeps those of these messages that are in the walk's days and not here yet, out of spam, the bin and the drafts."""
+        first, last = (dt.datetime.fromisoformat(state[k]).timestamp() * 1000 for k in ('target', 'upper'))
+        raws = [m for m in raws if first <= int(m.get('internalDate') or 0) < last and not {'SPAM', 'TRASH', 'DRAFT'} & set(m.get('labelIds') or ())]
+        with self.store.connect() as db:
+            have = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))',
+                                             (account['id'], json.dumps([m['id'] for m in raws])))}
+        skipped = Skips('invalid_message')  # the walk meets and counts it
+        found = [skipped.take(event, account, m, self.config) for m in raws if m['id'] not in have]
+        return self.history_keep(account, [e for e in found if e and e is not SKIPPED], state)[0]
+
+    def history_from(self, account, source, event, state, wanted, words):
+        """(kept, what is still wanted or None): a page of what these people sent."""
+        who = ' '.join('from:' + a for a in wanted['people'])
+        page = self.mail_page(source, {'q': words + ' {' + who + '}', 'maxResults': LEAD_LIST}, wanted)
+        if page is None:
+            return 0, {'people': wanted['people']}
+        ids = [r['id'] for r in page.get('messages') or [] if r.get('id')]
+        with self.store.connect() as db:
+            have = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))', (account['id'], json.dumps(ids)))}
+        left = [i for i in ids if i not in have and i not in wanted.get('passed', ())]
+        raws, passed = [], list(wanted.get('passed', ()))
+        for ref in left[:MAIL_PAGE]:
+            try:
+                raws.append(source.get('messages/' + ref, {'format': 'full'}))
+            except SourceError as error:
+                if error.status != 404:
+                    raise
+            passed.append(ref)  # one that is left out (excluded words, a draft) is not asked again
+        kept = self.history_take(account, event, state, raws)
+        if left[MAIL_PAGE:]:
+            return kept, {**wanted, 'passed': passed}
+        return kept, {'people': wanted['people'], 'token': page['nextPageToken']} if page.get('nextPageToken') else None
+
     def history_mail(self, account, state, until=None):
         """One page of the mailbox's older mail (Gmail or Outlook, the read-only sign-in it has), newest first. until:
         history_month's, by time.monotonic(): then no more is read, and Gmail leaves out what the look back never chooses."""
         reader, event = self.HISTORY_SOURCES['mail']
         source = reader(self.config, account)
         source.profile()  # the right mailbox, as every sync checks
-        after = int(dt.datetime.fromisoformat(state['target']).timestamp())
-        before = int(dt.datetime.fromisoformat(state['upper']).timestamp())
+        if not until and (led := self.history_lead(account, source, event, state)) is not None:
+            return led
+        by_stretch = account.get('service') == 'imap' and not until and feature_flags.on(self.config, 'look_further')
+        if state.get('stretch') and not until and not by_stretch:  # switched off halfway: the whole walk again, where what is here is only listed
+            state.pop('stretch'), state.pop('token', None)
+        stretch = self.imap_stretch(state) if by_stretch else None
+        after, before = (int(dt.datetime.fromisoformat(at).timestamp()) for at in stretch or (state['target'], state['upper']))
         if before <= after:
             return 0, None, True
         aside = ' -category:promotions -category:social -category:forums' if until and account.get('service', 'gmail') == 'gmail' else ''
@@ -1296,6 +1413,9 @@ class HistoryApp:
         if skipped.check().note(state):
             LOG.info('history account=%s skipped=%s', account['id'], ','.join(f'{k}:{n}' for k, n in sorted(skipped.items())))
         state['token'] = page.get('nextPageToken')
+        if stretch and not state['token']:  # all of it is here: the next one
+            state['through'], state['stretch'] = stretch[0], [stretch[0], state['stretch'][1]]
+            return kept, oldest, stretch[0] <= state['target']
         return kept, oldest, not state['token']
 
     def history_calendar(self, account, state):

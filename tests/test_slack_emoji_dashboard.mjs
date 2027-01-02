@@ -17,13 +17,14 @@ const raw=await dashboardPage(process.env.PAGE),SCOPE='a1'.repeat(16),shots=proc
 const SAID='Ship it :sus: at 10:30:45, `:sus:` in code, a:sus:b, :nobody: and :yes:';
 const only=(...names)=>Object.fromEntries(names.map(n=>[n,emoji[n]]));
 const lines=[{who:'owner',via:'slack',text:':sus:',emoji:only('sus')},{who:'machine',via:'slack',text:'That one again :party-blob: fine by me.',emoji:only('party-blob')},
- {who:'owner',via:'slack',text:SAID,emoji:only('sus','yes')},{who:'owner',via:'app',text:'typed in the app :sus:'},{who:'machine',via:'slack',text:'And :gone: it is',emoji:only('gone')}]
+ {who:'owner',via:'slack',text:SAID,emoji:only('sus','yes')},{who:'owner',via:'app',text:'typed in the app :sus:'},{who:'machine',via:'slack',text:'And :gone: it is',emoji:only('gone')},
+ {who:'machine',via:'slack',text:'The lamps are in.',react:[':sus:',at],emoji:only('sus')},{who:'machine',via:'slack',text:'And the chairs.',react:[':nobody:',at]}]
  .map((l,i)=>({id:i+1,ident:'line-'+i,at,...l}));
 const row=(id,what,more)=>({id,thread:'thread'+id,kind:'slack.message',account:'work-slack',channel:'slack',who:'Avery Stone',what,at,state:'unchecked',conversation_state:'open',waits:[],...more});
 const rows=[row(1,'Looks :sus: to me',{emoji:only('sus')}),row(2,':party-blob: see you there',{mine:true,emoji:only('party-blob')}),
  row(3,'plain :sus: text',{kind:'whatsapp.message',channel:'whatsapp',account:'wa',who:'Milo Grant'})];
 const turn=(id,from,body,more)=>({event_id:id,kind:'slack',view:'chat',chat:'#studio',from,body,occurred_at:at,...more});
-const original=turn(1,'Avery Stone','Looks :sus: to me',{emoji:only('sus','party-blob'),reactMode:'multiple',rxCounts:[[':party-blob:',2,true],['🎉',1,false]]});
+const original=turn(1,'Avery Stone','Looks :sus: to me',{emoji:only('sus','party-blob'),reactMode:'multiple',rxCounts:[[':party-blob:',2,true],['🎉',1,false],[':nobody:',1,false]]});
 const around={before:[turn(91,'Milo Grant',':sus: :party-blob: 🎉',{occurred_at:new Date(Date.parse(at)-9e5).toISOString(),emoji:only('sus','party-blob')}),turn(92,'Milo Grant',SAID,{occurred_at:new Date(Date.parse(at)-6e5).toISOString(),emoji:only('sus','yes')})],after:[]};
 const asked=[];
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid'),p=url.pathname;
@@ -61,6 +62,9 @@ try{for(const [width,scheme] of shots?[[390,'light'],[390,'dark'],[1440,'light']
  const words='Ship it :sus: at 10:30:45, :sus: in code, a:sus:b, :nobody: and 👍';
  assert.equal((await page.textContent(say(3))).trim(),words);assert.equal(await copied(page,say(3)),words,'a copy has the name');
  assert.equal((await page.textContent(say(5))).trim(),'And :gone: it is','a picture that doesn’t come is its name again');
+ // A reaction with the workspace's own: its picture, else its name
+ const badge=n=>`#mc-log [data-line="${n}"] [data-rx-badge] summary`;await page.waitForSelector(badge(6)+' .emo-own');assert.deepEqual(await drawn(page,badge(6)),[[':sus:',true]]);
+ assert.equal((await page.textContent(badge(7))).trim(),'nobody');assert.equal(await page.getAttribute(badge(6),'title'),'You sus');
  const size=q=>page.$eval(q+' .emo-own img',e=>e.getBoundingClientRect().height),line=q=>page.$eval(q,e=>e.getBoundingClientRect().height);
  assert.ok(await size(say(1))>1.5*await size(say(2)),'larger on its own');
  const without=await page.$eval(say(2),e=>{const c=e.cloneNode(true);c.querySelector('.emo-own').replaceWith('x');e.after(c);const h=c.getBoundingClientRect().height;c.remove();return h});
@@ -79,7 +83,7 @@ try{for(const [width,scheme] of shots?[[390,'light'],[390,'dark'],[1440,'light']
  const said=await page.$$eval(box+' .convo-say',x=>x.map(say=>{const e=say.cloneNode(true);for(const r of e.querySelectorAll('.msg-rx,.rx-open,.rx-menu,time,.convo-time'))r.remove();return e})
   .map(e=>[e.textContent.trim(),[...e.querySelectorAll('.emo-own')].map(i=>i.title),e.querySelectorAll('.emo-big').length]));
  assert.deepEqual(said,[[':sus: :party-blob: 🎉',[':sus:',':party-blob:'],3],[words,[':sus:'],0],['Looks :sus: to me',[':sus:'],0]]);
- assert.match(await page.textContent(box+' .msg-rx summary'),/:party-blob:/);assert.deepEqual(await drawn(page,box+' .msg-rx summary'),[[':party-blob:',true]]);
+ assert.match(await page.textContent(box+' .msg-rx summary'),/:party-blob: 2 🎉 1 nobody 1/);assert.deepEqual(await drawn(page,box+' .msg-rx summary'),[[':party-blob:',true]]);
  await quiet(page);
  const [pill,pic]=await page.$eval(box+' .msg-rx summary',e=>[e,e.querySelector('img')].map(x=>{const r=x.getBoundingClientRect();return [r.top,r.bottom]}));
  assert.ok(pic[0]-pill[0]>=1&&pill[1]-pic[1]>=1&&Math.abs(pic[0]-pill[0]-pill[1]+pic[1])<2.1,'in the middle of its badge: '+[pill,pic]);

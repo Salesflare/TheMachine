@@ -146,7 +146,7 @@ document.addEventListener('click',e=>{for(const m of document.querySelectorAll('
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-change-pill]');if(!b)return;
  const save=b.closest('.change-editor,dialog').querySelector('[data-choice="other"],#send-ask-save,[data-cr="ask-save"]');
  if(save.disabled)return;const box=save.parentElement.parentElement.querySelector('textarea');const p=b.textContent,had=box.value.trim();box.value=!had||had.split('\n').at(-1)===p?had||p:had+'\n'+p;box.dispatchEvent(new Event('input',{bubbles:true}));save.click()});
-const careAnswer=answer=>{const h=state.care_hint;state.care_hint=null;localEdits++;focusKept(render);connectPost('try_answer',{id:'care:'+h.id,answer}).catch(errCaught)};
+const careAnswer=answer=>{const h=state.care_hint;goneNow(s=>goneFrom(s,'care_hint'),()=>connectPost('try_answer',{id:'care:'+h.id,answer}))};
 $('#suggestions').onclick=async e=>{const b=e.target.closest('button');if(!b||b.dataset.browserFocus)return;const id=b.dataset.id;
 if(b.dataset.useDraft){b.disabled=true;try{await fleetPost('revise_draft',{suggestion_id:id,revision:b.dataset.useDraft,...(b.dataset.event?{event:JSON.parse(b.dataset.event)}:{alternative:b.dataset.alternative})});await refresh();toast('Saved.')}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}return}
 if(b.dataset.tipDone){tipDone(b.dataset.tipDone);render();return}

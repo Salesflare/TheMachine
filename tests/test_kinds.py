@@ -166,7 +166,8 @@ def kind_lists():
 class Registry(unittest.TestCase):
     def test_every_row_is_complete_and_known(self):
         fields = {'service', 'name', 'via', 'view', 'family', 'timeline', 'send', 'mark', 'markdown', 'media', 'messenger',
-                  'reactions', 'react', 'notes', 'receipts', 'body_spacing_reread', 'apart', 'figures', 'conversation_key'}
+                  'reactions', 'react', 'notes', 'receipts', 'body_spacing_reread', 'apart', 'figures', 'conversation_key',
+                  'files_apart', 'company'}
         for kind, row in kinds.KINDS.items():
             with self.subTest(kind):
                 self.assertRegex(kind, r'^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$')
@@ -185,6 +186,8 @@ class Registry(unittest.TestCase):
         self.assertEqual(kinds.of(family=kinds.MAIL)[:2], ('gmail.message', 'outlook.message'))
         self.assertEqual(set(kinds.of(flag='media')), {'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message'})
         self.assertEqual(kinds.of(family=kinds.CHAT, flag='media', service='signal'), ('signal.message',))
+        self.assertEqual(set(kinds.of(flag='files_apart')), {'gmail.message', 'imessage.message', 'linkedin.message'})
+        self.assertEqual(set(kinds.of(flag='company')), {'slack.message', 'teams.message', 'intercom.conversation'})
         self.assertEqual(set(kinds.of(flag='body_spacing_reread')), {'salesflare.email', 'intercom.conversation'})
         # the owner's notes: what a to-do's run reads and searches as notes (machine/app/obsidian.py), from here only
         from machine.app import obsidian

@@ -66,11 +66,13 @@ function draftSeenBoxes(){const out=[],c=chatOpen();
  for(const box of document.querySelectorAll('article.card .draft[data-rev]')){const id=(box.closest('article')?.id||'').replace(/^task-/,'');if(id)out.push([box,id,box.dataset.rev,box.querySelector('.db')])}
  if(c)for(const box of document.querySelectorAll('#chat-log .chat-draft.current')){const r=box.querySelector('[data-smart]')?.dataset.smart;if(r)out.push([box,c.id,r,box.querySelector('.chat-clamp')])}
  for(const box of document.querySelectorAll('[data-about] .chat-draft.current')){const id=box.closest('[data-about]')?.dataset.about,r=box.querySelector('[data-smart]')?.dataset.smart;if(id&&r)out.push([box,id,r,box.querySelector('.chat-clamp')])}
+ for(const box of document.querySelectorAll('[data-about] [data-step-rev]'))out.push([box,box.closest('[data-about]').dataset.about,box.dataset.stepRev,null]);
  return out}
 // The hidden Wear WebView has its native bridge from page load through teardown, even when no Talk is open.
 function draftSeenTick(){if(document.hidden||!state.suggestions||window.MachineWearTalk)return;const now=Date.now(),H=innerHeight;
  for(const [box,id,rev,text] of draftSeenBoxes()){const s=state.suggestions.find(x=>x.id===id),a=s?.status==='prepared'&&(s.next_actions||[]).find(x=>x.revision===rev);
-  if(!a||a.kind==='doc_write'||!Array.isArray(a.to))continue;const body=String(a.body??a.message??''),key=id+'|'+rev+'|'+body;if(draftSeen.done.has(key))continue;
+  // An event or an issue counts only when it was seen during this talk, with every line of it
+  const step=talk?.id&&['calendar','linear'].includes(a?.kind);if(!a||a.kind==='doc_write'||!step&&!Array.isArray(a.to))continue;const body=step?draftText(a):String(a.body??a.message??''),key=id+'|'+rev+'|'+(step?talk.id:body);if(draftSeen.done.has(key)||step&&body.split('\n').some(x=>!box.textContent.includes(x.trim())))continue;
   // Every copy and file has to be on it: a yes sends those too
   const all=(box.closest('article')||box).textContent,copies=k=>(a[k]||[]).map(String),files=(a.attachments||[]).map(f=>String(f.name||''));if([...copies('cc'),...copies('bcc'),...files].some(x=>!all.includes(x)))continue;
   const r=box.getBoundingClientRect(),el=text||box;if(!r.height||r.bottom<=0||r.top>=H||box.classList.contains('clamp')||box.closest('details:not([open])'))continue;
@@ -78,7 +80,7 @@ function draftSeenTick(){if(document.hidden||!state.suggestions||window.MachineW
   let k=draftSeen.seen.get(key);if(!k)draftSeen.seen.set(key,k={top:false,end:false,ms:0,last:now,from:!scrolls,to:!scrolls});
   if(now-k.last<2000)k.ms+=now-k.last;k.last=now;if(r.top>=0)k.top=true;if(r.bottom<=H)k.end=true;
   if(scrolls){if(el.scrollTop<4)k.from=true;if(el.scrollTop+el.clientHeight>=el.scrollHeight-4)k.to=true}
-  if(k.top&&k.end&&k.from&&k.to&&k.ms>=1500){draftSeen.done.add(key);micPost('draft_seen',{suggestion_id:id,revision:rev,to:a.to.map(String),subject:String(a.subject||''),body,cc:copies('cc'),bcc:copies('bcc'),files}).catch(()=>{})}}}
+  if(k.top&&k.end&&k.from&&k.to&&k.ms>=1500){draftSeen.done.add(key);micPost('draft_seen',step?{suggestion_id:id,revision:rev,step:body}:{suggestion_id:id,revision:rev,to:a.to.map(String),subject:String(a.subject||''),body,cc:copies('cc'),bcc:copies('bcc'),files}).catch(()=>{})}}}
 setInterval(draftSeenTick,500);
 async function undoSend(id,approval){await micPost('talk_undo',{suggestion_id:id,approval_id:approval});if(talk?.sent)talkUndone(talk,approval);toast(t('Canceled. It won’t be sent.'))}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-voice-undo]');if(!b)return;e.preventDefault();b.disabled=true;

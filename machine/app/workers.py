@@ -52,7 +52,7 @@ from machine import message_seal, model_reply
 from models import background_model, openclaw_model
 from machine.people import ms_photos
 import next_actions
-from machine.routines import openclaw_records
+from machine.routines import finding_steps, openclaw_records
 import retention
 from machine.fleet import shared_connectors
 from machine.sources.reading import credential, gog_read, SourceError
@@ -140,11 +140,12 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
                'own_loop_browser', 'do_it_quicker', 'same_ask', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want',
-               'talk_live_hosted', 'talk_still_looking', 'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto',
+               'talk_live_hosted', 'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto',
                'linkedin_catch_up', 'browser_whole_answers', 'promise_look', 'school_days', 'morning_story', 'ai_settings', 'robot_moods', 'robot_alive', 'android_assistant', 'browser_half_loaded', 'chat_fixed_first', 'chat_first_words', 'voice_tiny', 'main_chat', 'chat_sticker_pick', 'answer_parts', 'ask_connect', 'robot_invites',
+               'findings', 'look_further', 'consequences', 'takeover', 'lookups_again', browser_history.ASK,
                'learn_private', 'voice_own', 'voice_own_model', 'voice_codex', 'openai_by', feature_flags.ALL_DATA)
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
-GONE = {'meeting_practice', 'one_turn_changes', 'prompt_cut', 'quick_try_wait'}
+GONE = {'meeting_practice', 'one_turn_changes', 'prompt_cut', 'quick_try_wait', 'talk_still_looking'}
 
 # Accounts in config.json the running app takes without a restart (follow_config): a connect from the account page,
 # the dashboard or a terminal, a sign-in again, a Disconnect, Work or Personal, and the two abilities. The restart after
@@ -249,8 +250,10 @@ class WorkersApp:
         # above looks new; it reads now, whatever error it was waiting out. One swapped above already does (at_once).
         signed_in = {str(i) for i in (args or {}).get('signed_in') or ()}
         for account in self.config.get('accounts') or []:
-            if account['id'] in signed_in and any(a is account for a in before):
-                self.read_now(account['id'])
+            if account['id'] in signed_in:
+                if any(a is account for a in before):
+                    self.read_now(account['id'])
+                self.emojis_now(account)
         # taken: nothing in the file the running app doesn't have (a changed setting, a bridge's source: a restart)
         return {'accounts': live, 'taken': left is not None and not any(left)}
 
@@ -1032,6 +1035,7 @@ class WorkersApp:
         self.school_todo_step()
         self.admin_step()  # purchases, subscriptions and utilities read from mail, with `admin` on (machine/app/admin.py)
         self.trip_notes_step()  # trips and events from booking and ticket mail, plain code (machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py)
+        finding_steps.step(self)  # the look back, what follows from a change, work to take over: each behind its flag (machine/routines/finding_steps.py)
         if seeded or learned:
             LOG.info('style learned voices=%s replies=%s', seeded, learned)
 

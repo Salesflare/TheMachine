@@ -27,7 +27,7 @@ Otherwise paste an Anthropic API key, or press Enter and choose your AI in the d
 
 **OpenClaw already on this computer?** The Machine works with it as before: it takes its model and sign-in, and adds a bridge to its Gateway. Or say yes when the installer asks whether it should work without it: it then copies the model and API keys you set up there, tries each once, and leaves your OpenClaw as it is. A ChatGPT plan needs its own sign-in in the dashboard.
 
-For Telegram, with OpenClaw, you make a bot first: message @BotFather, send /newbot, choose a name, find a free username ending in "bot", and paste the token it gives you. Check: your bot answers you in Telegram.
+For Telegram, nothing to do now: once your Machine is [paired with an account](help/friends.md#a-machine-on-your-own-computer), press **Connect** next to Telegram in **Settings**, **Notifications** ([how](help/telegram.md#connect-it)). Rather have a bot of your own, with OpenClaw? Message @BotFather, send /newbot, choose a name, find a free username ending in "bot", and paste the token it gives you. Check: your bot answers you in Telegram.
 
 The wizard fills in what it can find, so most questions only need Enter:
 

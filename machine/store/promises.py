@@ -835,9 +835,11 @@ class PromisesStore:
                 due = dt.date.fromisoformat(str(args['due'])[:10]).isoformat()
             except ValueError:
                 raise ValueError('due must be YYYY-MM-DD') from None
-            newer = None
-            if args.get('event_id') is not None:
-                newer = db.execute('SELECT id,occurred_at FROM events WHERE id=? AND deleted=0', (args['event_id'],)).fetchone()
+            newer, gave = None, args.get('event_id')
+            if gave is None and source == 'assistant':  # the review gives its messages as event_ids: the newest of them gave the date
+                gave = (db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC LIMIT 1', (json.dumps(args.get('event_ids') or []),)).fetchone() or [None])[0]
+            if gave is not None:
+                newer = db.execute('SELECT id,occurred_at FROM events WHERE id=? AND deleted=0', (gave,)).fetchone()
                 if not newer:
                     raise ValueError('event_id is the newer message that gave the new date')
             note = reason or row['note'] if owner else reason or None

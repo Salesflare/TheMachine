@@ -81,8 +81,8 @@ def list_headers(headers):
     return found
 
 
-# The Machine's own purely informational mail to its owner: the morning digest and what still waits (notify.mail) and
-# fix notices. The control plane's mailer sends it from NOTICE_DOMAIN and stamps NOTICE_HEADER on it, and only on it:
+# The Machine's own purely informational mail to its owner: the morning digest and what still waits (notify.mail),
+# fix notices, and the welcome of a trial that just started. The control plane's mailer sends it from NOTICE_DOMAIN and stamps NOTICE_HEADER on it, and only on it:
 # billing, a trial ending, an invite or an account change come from the same address without it and may need a to-do.
 NOTICE_HEADER = 'x-the-machine'
 NOTICE_DOMAIN = 'themachine.computer'

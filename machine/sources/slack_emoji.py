@@ -22,6 +22,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
+from machine import emoji_names
 from machine.credentials.vault import write_private
 from machine.sources import enrichment, slack_api
 from machine.sources.reading import SourceError
@@ -100,10 +101,11 @@ def refresh(config, account, source, at=None):
     if not team:
         return
     path = _path(config, team)
-    if slack_api.cached_scopes(account) and not allowed(account) and slack_api.signed_in_again(config, account):
-        try:
-            slack_api.broker_token(config, account, fresh=True)
-        except slack_api.TokenError:
+    if slack_api.cached_scopes(account) and not allowed(account):
+        try:  # signed in again meanwhile (Allow emojis): a new token, with what it may do now; else the one it has
+            slack_api.broker_token(config, account)
+        except slack_api.TokenError as error:
+            LOG.info('slack emoji sign-in error=%s', error.label)
             return  # the sync's own next call says so
     if not allowed(account):
         if slack_api.cached_scopes(account) and path.exists() and not any(allowed(a) for a in config.get('accounts') or () if _team(a) == team):
@@ -160,7 +162,7 @@ def only_team(config):
 
 
 def used(config, team, *texts):
-    """{name: its picture's address here, or ':name:' of the standard emoji it stands for} for the workspace's own emojis
+    """{name: its picture's address here, or the standard emoji it stands for} for the workspace's own emojis
     in these texts. A name that isn't known is looked for with the next sync."""
     names = {n for text in texts if text and ':' in text for n in CODE.findall(text)}
     team = str(team or '').upper()
@@ -180,7 +182,7 @@ def used(config, team, *texts):
         if value and value.startswith('https:'):
             out[name] = 'api/slack-emoji?p=' + _key(value)
         elif at != name and not value:
-            out[name] = f':{at}:'
+            out[name] = emoji_names.emoji(at) or f':{at}:'  # one Slack got since: the page may know it
         elif (not value and ASKABLE.fullmatch(name) and any(c.isalpha() for c in name) and not name.startswith('skin-tone-')
               and name not in (kept.get('missing') or ())):
             with _lock:

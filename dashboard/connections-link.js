@@ -3,7 +3,8 @@
 // Back from the provider (cloud: open_dashboard to=connect): that sign-in's form, following how it goes
 // c_: the command its callback queued; f_: why the provider's answer was refused, which the account keeps for this form
 function openSignedInLink(){const m=/^#signed-in=([a-z_]{1,32})(\/again)?$/.exec(location.hash);if(!m)return openReconnectLink();
- history.replaceState(null,'',location.pathname+location.search);showTab('health');connectionsSettle(()=>{picksDue(m[1]);chatBack()});
+ history.replaceState(null,'',location.pathname+location.search);if(m[1]==='slack')lazyRun('ownemoji',async()=>await emoBack()||signedInShow(m));else signedInShow(m)}
+function signedInShow(m){showTab('health');connectionsSettle(()=>{picksDue(m[1]);chatBack()});
  const s=SIGNIN_COPY[m[1]];if(s&&!ON_DASHBOARD.includes(m[1]))
   toast(t(m[2]?'Reconnected to {}.':'Connected to {}.',s.title||s.label))}
 // A notice about a source that stopped (machine/app/source_stopped.py): its Reconnect, the one its Needs you line has. That
@@ -17,6 +18,7 @@ function openReconnectLink(){const m=/^#reconnect=([a-f0-9]{12})$/.exec(location
 async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([cf]_[0-9a-f]{16}|stopped))?$/.exec(location.hash);if(!m)return;
  if(/^chatgpt(_setup)?$/.test(m[1])&&!state.chatgpt_own&&shownCached)return;  // the live status says it, and comes back to this link
  history.replaceState(null,'',location.pathname+location.search);const n=m[1];
+ if(n==='slack'&&/^(c_|stopped)/.test(m[2]||'')&&await lazyPart('ownemoji').then(()=>emoBack(),()=>0))return;  // Allow, pressed at a message: back to it
  if(n==='chatgpt')return state.chatgpt_own?lazyRun('aisheet',()=>aiSheet('own',{steps:true})):toast(t('This isn’t available on this Machine.'),true);
  // From their account's setup: a step of it (shell-ai-setup.js), or straight back where that can't be
  if(n==='chatgpt_setup')return lazyRun('aisheet',()=>state.chatgpt_own?aiSheet('own',{steps:true,setup:1}):asAway());

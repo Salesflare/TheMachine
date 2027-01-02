@@ -213,6 +213,7 @@ LAZY = {
     'digest': ('todos-digest.css', 'todos-digest.js'),
     'secondhand': ('todos-secondhand.css', 'todos-secondhand.js'),
     'subs': ('todos-subs.css', 'todos-subs.js'),
+    'matter': ('todos-matter.css', 'todos-matter.js'),  # a to-do with everything one change touches (machine/store/matters.py)
     'reorder': ('todos-reorder.css', 'todos-reorder.js'),
     # a goal proposal's to-do: its questions inline (machine/routines/goals.py); and a test of a goal: its to-do, and what a goal shows of
     # its tests (machine/experiments). One group: a second one costs every first load its name and hash

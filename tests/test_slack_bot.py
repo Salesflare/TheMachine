@@ -327,8 +327,15 @@ class Questions(Case):
     def test_help_needs_no_model(self):
         self.send('j1', text='Help')
         self.send('j2', 'mention', text='')
-        self.assertEqual([self.cloud.last(j)['text'] for j in ('j1', 'j2')], [run.help_text()] * 2)
+        self.assertEqual([self.cloud.last(j)['text'] for j in ('j1', 'j2')], [run.help_text(), 'What can I do for you?'])
         self.assertEqual(self.asked, [])
+
+    def test_a_greeting_gets_one_back(self):
+        self.verdict = {'is': 'none', 'answer': 'Morning. Coffee first.'}
+        for n, kind in enumerate(('mention', 'dm')):
+            self.send(f'j{n}', kind, 'Good morning', conversation=f'c{n}')
+            self.assertEqual(self.cloud.last(f'j{n}')['text'], 'Morning. Coffee first.')
+            self.assertIn(run.SMALL_TALK, self.asked[-1])
 
     def test_a_thread_that_goes_on_among_people_gets_no_word(self):
         self.verdict = {'is': 'none'}

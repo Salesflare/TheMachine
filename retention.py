@@ -62,7 +62,7 @@ from machine.runs import run_record
 from machine.runs import run_stamp
 from machine import todo_states
 from machine.export import inventory
-from machine.store import runtime_items
+from machine.store import findings, runtime_items
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -538,6 +538,11 @@ def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=N
             report['ai_activity'] = ai_access.prune(db, now)
     except sqlite3.Error as error:  # tried again tomorrow
         report['ai_activity'] = {'failed': type(error).__name__}
+    try:  # what the proactive work found, and the noes it remembers (machine/store/findings.py)
+        with connect() as db:
+            findings.prune(db)
+    except sqlite3.Error as error:  # tried again tomorrow
+        report['findings'] = {'failed': type(error).__name__}
     try:  # procedures that wait for a learned skill's check, a few days at most
         report['learned_drafts'] = learned_skills.prune(connect, now)
     except sqlite3.Error as error:  # tried again tomorrow

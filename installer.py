@@ -430,8 +430,9 @@ def offer_openclaw(ui):
         ui.say('\nOpenClaw is not set up yet. Its own guided setup comes next; this is what The Machine needs from it:\n'
                '  1. Model: pick the provider you use and sign in or paste its key. Checks and Do it run on it.\n'
                '  2. Gateway: say yes to running it as a service, so it keeps running in the background.\n'
-               '  3. Channels (optional): choose Telegram to get to-dos there too. Make a bot first: in Telegram, message\n'
-               '     @BotFather, send /newbot, pick a name and a free username ending in "bot", and paste the token. Skip it to use the dashboard app\'s notifications.\n'
+               '  3. Channels (optional): skip it. For to-dos in Telegram, connect The Machine\'s bot later, in one press: Settings, Notifications, once\n'
+               '     this Machine is paired with an account. For a bot of your own instead, choose Telegram: in Telegram, message @BotFather, send /newbot,\n'
+               '     pick a name and a free username ending in "bot", and paste the token.\n'
                '  The rest is up to you. When it finishes, you come back here.')
         if ui.yes('Start OpenClaw\'s setup now?', True):
             run([openclaw, 'onboard', '--install-daemon'], timeout=None, capture_output=False)
@@ -442,7 +443,8 @@ def offer_openclaw(ui):
             return
     if not has_telegram(settings):
         ui.say('\nOpenClaw has no Telegram bot. That is optional: to-dos also reach you through the dashboard app\n'
-               '(add it to your phone\'s home screen, turn on notifications). For Telegram too: in Telegram, message\n'
+               '(add it to your phone\'s home screen, turn on notifications). For Telegram, connect The Machine\'s bot later, in one press: Settings,\n'
+               'Notifications, once this Machine is paired with an account. Or use a bot of your own: in Telegram, message\n'
                '@BotFather, send /newbot, pick a name and a free username ending in "bot", and copy the token it gives you.')
         if ui.yes('Connect a Telegram bot to OpenClaw now? (runs: openclaw channels add --channel telegram)', False):
             run([openclaw, 'channels', 'add', '--channel', 'telegram'], timeout=None, capture_output=False)

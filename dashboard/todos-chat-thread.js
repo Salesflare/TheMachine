@@ -73,6 +73,8 @@ const chatEmoji=t=>String(t).replace(/:([a-z0-9_+-]{1,40}):(?::skin-tone-([2-6])
 // h with a Slack workspace's own emojis (o.emoji: {name: picture}) as pictures; without any, as it is. Drawn before
 // that part is in (events-own-emoji.js), it waits for it in [data-emo].
 const ownEmo=(o,h,big)=>!o.emoji?h:self.emoPics?emoPics(o,h,big):(lazyPart('ownemoji').catch(()=>{}),html`<span data-emo="${JSON.stringify([o.emoji,big])}">${h}</span>`);
+// A reaction with one of those: its picture where there is one, else its name without the colons (events-react-picker.js)
+const rxSays=(e,data)=>e[0]===':'&&!data?.pics?.[e.slice(1,-1)]?e.slice(1,-1):e;
 // The one markdown renderer for what people and sources wrote (a reply here, a message in the viewer: events-email.js):
 // `code` and ``` blocks as written, ~~strike~~, and a custom :emoji: code nobody can show as quiet text.
 const mdPieces=(s,mark)=>s.replace(/~~([^~\n]+)~~/g,(m,x)=>mark(html`<del>`)+x+mark(html`</del>`))
@@ -128,10 +130,10 @@ function chatParts(s){const card=htmlNodes(suggestionCard(s,'Chat')).querySelect
  const sends=chatSends(s),going=sends.some(x=>chatGoing(x.st)),went=sends.some(x=>x.st.status==='sent');
  // While a message goes out nothing is the next step yet; once it went out, Mark done is; after a failure, Try again
  let lead=back&&!ld||going||later.length?null:acts.find(n=>n.classList.contains('primary'))||(withTeammate(s)?acts.find(n=>n.dataset.choice==='complete'):null)||null;
- if(went&&!going&&!back&&!lead?.dataset.smart)lead=acts.find(n=>n.dataset.choice==='complete')||lead;
+ if(went&&!s.matter&&!going&&!back&&!lead?.dataset.smart)lead=acts.find(n=>n.dataset.choice==='complete')||lead;
  if(lead?.dataset.smart&&chatFailed(sends.find(x=>String(x.a.revision)===lead.dataset.smart)?.st))lead.textContent='Try again';
  const ready=sendReady(s);
- if(lead?.dataset.smart&&ready.length>1&&ready.some(a=>a.revision==lead.dataset.smart)){lead.dataset.smart=ready[0].revision;lead.dataset.sendAll=1;lead.textContent=window.t(ready.every(a=>a.kind==='email')?'Review and send {} emails':'Review and send all {}',ready.length)}
+ if(lead?.dataset.smart&&!s.matter&&ready.length>1&&ready.some(a=>a.revision==lead.dataset.smart)){lead.dataset.smart=ready[0].revision;lead.dataset.sendAll=1;lead.textContent=window.t(ready.every(a=>a.kind==='email')?'Review and send {} emails':'Review and send all {}',ready.length)}
  // On the card the title, project and area change with a tap on each; here they are in the menu too.
  const edits=document.createElement('template');setHTML(edits,closed(s)||ld?'':html`<button type="button" class="ghost" data-rename="${s.id}">${window.t('Rename')}</button>${s.project_node?html`<button type="button" class="ghost" data-card-project="${s.id}">${window.t('Change project')}</button>`:''}${moveTargets(s).length?html`<button type="button" class="ghost" data-card-area="${s.id}">${window.t('Change area')}</button>`:''}`);
  // Looks done: Done's menu (Reopen), and Mark done to say it is

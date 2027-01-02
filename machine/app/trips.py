@@ -61,7 +61,7 @@ class TripsApp:
         Returns how many mails had bookings."""
         from machine.help import chat as help_chat
         with self.store.connect() as db:
-            mails = trip_notes.pending(db, EXTRACT_MAILS, model_reply.waiting(self, 'trip-extract').spent)
+            mails = trip_notes.pending(db, EXTRACT_MAILS, model_reply.waiting(self, 'trip-extract').spent, self.config.get('consequences') is True)
         if not mails:
             return 0
         owner = self.config.get('owner_name') or portable.owner_name()  # whose bookings are theirs, not a colleague's

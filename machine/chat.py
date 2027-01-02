@@ -12,6 +12,7 @@ from machine.text import _address, clamp, intercom_note, own_part
 import next_actions
 from machine import run_calls
 from machine import talk_live
+from machine import todo_kinds
 from timeutil import local_tz, now
 
 LAYER = 1
@@ -589,6 +590,8 @@ def unseen_draft(db, suggestion_id, revision, job_id=None):
     row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     if not row or not any(a.get('revision') == revision for a in next_actions.actions(row['next_action'] or 'null')):
         return 'this draft is new or changed in this turn'
+    if todo_kinds.by_line(db, suggestion_id):  # its chat shows a line for each, not their texts
+        return 'each line of this to-do has its own message, which the owner opens and sends there'
     saved = db.execute('SELECT saved_at FROM draft_saves WHERE suggestion_id=? AND revision=?', (suggestion_id, revision)).fetchone()
     job = db.execute('SELECT decision_id FROM preparations WHERE suggestion_id=? AND job_id=?', (suggestion_id, job_id)).fetchone() if job_id else None
     turn = (db.execute("SELECT id,surface,created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept')",

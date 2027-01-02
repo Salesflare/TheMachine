@@ -62,7 +62,7 @@ from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
 from machine.sources import browser_history, groups, slack_emoji
-from machine.store import event_counts, message_delivery, open_drafts, own_cards
+from machine.store import event_counts, findings, message_delivery, open_drafts, own_cards
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -70,7 +70,7 @@ from machine.store import outcomes
 from machine.store import history as history_store
 from machine.store import graph_identifiers
 from machine import names, stamps
-from machine import reactions, reply_target
+from machine import emoji_names, reactions, reply_target
 from machine.store.cards import source_kind, source_lead, use_view
 from machine.store.conversation import ConversationStore
 from machine.store.decisions import checking_in, delivery_rows, delivery_state, handoff_wait, handoffs_of, owner_area_open, skill_update_view, UNDO_MERGE
@@ -93,7 +93,7 @@ from machine.routines import defaults as routine_defaults
 from machine.runs import result_files
 from machine.routines import changes as routine_changes
 from machine.routines import asked as routine_asks
-from machine.routines import offers as routine_offers
+from machine.routines import lookups_again, offers as routine_offers
 from machine.fleet import shared_connectors
 from machine.skills import core as skills
 from machine.sources.reading import CALENDAR_SERVICES, short_outage
@@ -114,7 +114,7 @@ import timeutil
 # CARD_KEEP_S (what it works out from the clock: Older, Still needed?; then only that is worked out again: own_cards.py). CARD_TABLES: all it reads (a test checks
 # that). Kept as deep copies: the status changes what it is handed, never the kept copy.
 CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'decision_annotations', 'decision_asks', 'decisions', 'digest_items', 'draft_edits', 'email_bounces',
-               'events', 'experiment_steps', 'experiments', 'facebook_birthdays', 'facts', 'feedback_prompts', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
+               'events', 'experiment_steps', 'experiments', 'facebook_birthdays', 'facts', 'feedback_prompts', 'finding_parts', 'finding_state', 'findings', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
                'identity_names', 'mail_cleanup_items', 'main_chat', 'person_facts', 'preparation_calls', 'preparation_runs', 'preparations', 'projects',
                'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'result_files', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
                'slack_members', 'subs_items', 'suggestions', 'task_pages', 'thread_snoozes', 'todo_moves', 'whatsapp_photos')
@@ -730,7 +730,7 @@ class ViewsStore(ConversationStore):
             if result[-1].get('react'):
                 result[-1]['rxActor'] = 'owner' if mine else str(m.get('sender_id') or m.get('user_id') or sent_by or '')
             if m.get('reaction_counts'):
-                result[-1]['rxCounts'] = m['reaction_counts']
+                result[-1]['rxCounts'] = [[emoji_names.shown(r[0]), *r[1:]] for r in m['reaction_counts']] if r['kind'] == 'slack.message' else m['reaction_counts']
             if r['kind'] == 'slack.message' and (own_emoji := slack_emoji.of_event(self.config, accounts.get(r['account_id']), body, m)):
                 result[-1]['emoji'] = own_emoji
             if m.get('reaction_observed_at'):
@@ -740,7 +740,7 @@ class ViewsStore(ConversationStore):
                 if reaction_send.allowed(self.config, accounts[r['account_id']]):
                     result[-1]['reactMode'] = mode
                 if kept:
-                    result[-1]['rxSent'] = [{k: v for k, v in x.items() if k in ('outcome', 'at', 'emoji', 'previous')} for x in kept]
+                    result[-1]['rxSent'] = [{k: emoji_names.shown(v) if k in ('emoji', 'previous') else v for k, v in x.items() if k in ('outcome', 'at', 'emoji', 'previous')} for x in kept]
                     result[-1]['rxSentMode'] = mode
         mail = [o for o in result if o.get('view') == 'email']
         rest = [o for o in result if o.get('view') != 'email']
@@ -1100,6 +1100,7 @@ class ViewsStore(ConversationStore):
             for sid, photos in whatsapp_images.of_cards(db, {'database': str(self.path)}, cards).items():
                 next(c for c in cards if c['id'] == sid)['photos'] = photos  # a WhatsApp photo it came from (machine/sources/whatsapp_images.py)
             routine_asks.annotate(db, cards)  # a routine asked for on it: "Repeats weekly", with a link to it (machine/routines/asked.py)
+            todo_kinds.annotate(db, cards)  # what ran into a plan of theirs on the other side, for the owner only
             calendar_clashes.annotate(db, cards)  # the other side of a calendar clash, for the owner only (machine/meetings/calendar_clashes.py)
             outcomes.result_summaries(cards)  # closed because its result came: it says the result, not the wait (outcomes.py)
             if timely is None:
@@ -1158,11 +1159,12 @@ class ViewsStore(ConversationStore):
         stamp = now()
         gaps = gap_note.Lines(db, [a.get('service', 'gmail') for a in getattr(self, 'accounts', None) or []],
                               lambda e: own_message(e, self.owner_user_ids), stamp)
+        found = findings.made(db, [c['id'] for c in cards])
         for suggestion in cards:
             if suggestion['status'] in gap_note.OPEN_STATUSES and suggestion.get('people'):
                 try:  # one short line on what isn't known about them, only where it helps (gap_note.card_gap)
                     gap = gaps.of(suggestion['people'])
-                    if gap:
+                    if gap and (suggestion['id'] not in found or gap.get('unsynced')):  # a found one says itself how long it was quiet
                         suggestion['gap'] = gap
                 except (sqlite3.Error, ValueError, TypeError, KeyError):
                     pass
@@ -1425,7 +1427,7 @@ class ViewsStore(ConversationStore):
             # Follow-ups going out spaced, per board: "Sending 3 of 8…", then "Sent 8" (follow_ups.progress)
             'follow_up_progress': follow_ups.progress(db, now()),
             'recurring_offer': recurring.offer_view(db),  # "Make this a recurring to-do?", once (machine/todos/recurring.py)
-            'routine_offer': routine_offers.view(db, self.config)}  # "Turn on Newsletter cleanup?", once (machine/routines/offers.py)
+            'routine_offer': routine_offers.view(db, self.config) or lookups_again.offer(db)}  # "Turn on Newsletter cleanup?", once (machine/routines/offers.py)
 
     def open_cards(self):
         """({open to-do: a fingerprint of its row}, the last decision's row): which ones changed or were decided on since a
@@ -1520,7 +1522,7 @@ class ViewsStore(ConversationStore):
                                   'conversation_errors': sum(bool(c.get('error')) for c in channels),
                                   'first_import': slack_first_import_progress(state),
                                   **({'reconnect': i18n.t('Reconnect to add reactions.')} if reaction_send.slack_reconnect(account) else
-                                     {'reconnect': i18n.t('Your workspace’s own emojis show as text.'), 'reconnect_label': i18n.t('Allow emojis')}
+                                     {'reconnect': i18n.t('Your workspace’s own emojis show as text.'), 'reconnect_label': i18n.t('Allow emojis'), 'reconnect_emoji': True}
                                      if slack_emoji.ask(account) else {})}
             if account.get('service') == 'salesflare':  # its round of accounts, what it set aside, Stop and Restart
                 channel_health = {'salesflare': salesflare_progress(account, state)}

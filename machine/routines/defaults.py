@@ -17,7 +17,7 @@ import json
 import i18n
 from machine.routines import core as routines
 from machine.routines import templates as routine_templates
-from machine.store import whats_new
+from machine.store import findings, whats_new
 
 FLAG = 'routines_by_default'
 SINCE = '2026-12-28'
@@ -68,11 +68,14 @@ def turned_on(db, suggestion_id):
     return {'id': row['id'], 'name': row['name']} if row else None
 
 
-def week_left(db, now):
-    """How many more to-dos the weekly routines may make this week; None where none was turned on for them."""
-    if not db.execute("SELECT 1 FROM routines WHERE json_extract(why,'$.kind')='default' LIMIT 1").fetchone():
+def week_left(db, now, everybody=False):
+    """How many more to-dos the weekly routines may make this week; None where none was turned on for them. everybody (flag `findings`): for
+    everyone, and what the look back and the offers to take work over showed counts in it too (findings.room counts these the other way)."""
+    if not everybody and not db.execute("SELECT 1 FROM routines WHERE json_extract(why,'$.kind')='default' LIMIT 1").fetchone():
         return None
     since = (now - dt.timedelta(days=7)).astimezone(dt.timezone.utc).isoformat()
     made = sum(db.execute(sql, (since,)).fetchone()[0] for sql in (
         'SELECT count(*) FROM opportunity_items WHERE created_at>=?', 'SELECT count(*) FROM discover_finds WHERE created_at>=?'))
+    if everybody:
+        made += findings.shown_since(db, since)
     return max(0, WEEK_CAP - made)

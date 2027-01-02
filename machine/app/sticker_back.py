@@ -9,7 +9,7 @@ import random
 import time
 
 import i18n
-from machine import ai_access, stickers, todo_states
+from machine import owner_tools, stickers, todo_states
 from machine.app import main_chat, main_chat_voice
 from machine.bot import run
 from machine.config import LOG
@@ -30,7 +30,7 @@ NOT_IN_SLACK = 'You have stickers in Chat and Telegram, not in Slack: say so onl
 
 def no_yes(name, args, calls=()):
     """owner_tools.ask's `sure` for a sticker: whatever isn't only looking something up waits for words."""
-    return None if ai_access.TOOLS[name][0] == 'read' and name not in ai_access.ASKS else 'Nothing changed. ' + NOD
+    return None if owner_tools.only_looks(name) else 'Nothing changed. ' + NOD
 
 
 def asked(words):

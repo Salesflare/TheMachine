@@ -260,6 +260,7 @@ who changed a record outlives the 90 days of Undo.
 | `add_record` | Read & edit | A person or organization the owner met (`kind`, `name`, optional `email`, `org`, `website`, `details` and `tags`), with the connection's area as its side. One already in the Graph isn't added twice, and one this connection can't see is refused without its id. A Personal-only connection adds no organization, also not as where someone works, and nobody the owner deleted for good comes back this way. With Messages on it waits for the owner's OK, like any Graph change. **Undo** in Activity takes it out again with its details and tags (`crm_import.drop_made`, `graph_show.drop_records`) |
 | `add_summary_line` | Read & edit | A line on a person's summary (`id`, `text`), shown "AI: <name>" (`person_summary.add_line`) |
 | `list_purchases` | Read, with Messages on | **With `admin` on** ([Purchases and bills](#purchases-and-bills)). What the owner bought and pays for: `kind` (purchase, parcel, return, subscription, bill, voucher), `query`, `after` and `before`, `paid_by`, `area`. Up to 30 `items` at a time, `found`, and `totals` over all that was found |
+| `add_up_payments` | Read, with Messages on | **With `admin` on** ([Purchases and bills](#purchases-and-bills)). What was paid, added up: `about` (what it was for, by meaning) or `companies`, `after` and `before` (left out: the past year), `by` (month, year, supplier, kind), `paid_by`, `area`. `rows` and `companies` with their sums, `payments` one by one, and `complete`, false when something can be missing |
 | `get_purchase` | Read, with Messages on | **With `admin` on.** One of them by `id`: things and prices, payments, parcels, last days to return or cancel, and the ids of its emails for `read_thread` |
 | `search_messages` | Read, with Messages on | [Search messages](#messages) by exact words, participants and meaning, or list the newest without a query. Filters: `channel`, `area`, `account`, `person`, `from`, `to`, `participant`, `after` and `before`. Returns who, when, subject, a snippet of up to 300 characters, a thread ID and why it matched. Also returns up to four matching parts of readable email files, with their page, heading, cell range or slide. |
 | `read_thread` | Read, with Messages on | The thread or chat around one message (`id`), oldest first, the requested message and up to four neighbors on each side; or a meeting's notes ([Meeting notes](#meeting-notes)) |
@@ -479,6 +480,13 @@ sums (`subs.section`, `bills.section`, `documents.section`, `payers.total`), by 
 - **Left out:** pickup codes, meter, customer and serial numbers, what looks like a bank or card number, file names, and in names and
   subjects every run of 8 or more digits. Names from emails are marked untrusted.
 - `how` says which days and amounts were worked out. `proof_of_payment: none seen` never means unpaid.
+
+`add_up_payments` (`machine/app/ai_spending.py`) adds up every payment, invoice and order over some months, by plain code and under the same rules per item:
+
+- **By meaning.** `about` is what the money was for. On the owner's own surfaces (Chat, Talk, Telegram, Slack) their model says which lines are for that, in one small question, kept in memory for the next one. A connected AI gets the companies with what each is for (`choose_from`), and calls again with the `companies` it means: its question costs the owner's model nothing. What only could belong to it is in `in_doubt`, each company with its amount, and in no sum. When nothing fits, `there` has the companies that were paid in that time, as a word may have been misheard. When nothing at all was paid in it yet ("this year", in its first days), `year_before` has the same for the year before.
+- **One currency.** Amounts in several are turned into the owner's own (`converted`); `payments` has what was really charged. One without a known rate or amount is in no sum (`not_converted`).
+- **Paid or only invoiced** is on each row (`paid`: true, `part`, false) and in `total`. A payment counts on the day it was paid, an invoice without proof and an order on their own day, money back below zero.
+- **Empty months are there** with 0.00. Over 36 months the rows are years.
 
 `ask` uses the same items (`ask_seen.bought`), under the same rules; a source of type `purchase` opens with `get_purchase`.
 

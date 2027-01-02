@@ -79,7 +79,7 @@ SEEN_KEEP = 500
 MY_NOTES_SCOPES = (('my_notes:read:note', 'my_notes:read'), ('my_notes:read:content', 'my_notes_content:read'))
 NOTES_MEETINGS = 30  # calendar meetings a run asks My Notes for, newest first
 NOTE_EARLY, NOTE_LATE = dt.timedelta(hours=1), dt.timedelta(hours=12)  # a note made this near a meeting is of that meeting
-_tokens = {}
+_tokens = {}  # the last of each: which sign-in kept here it is from (mail_grants.mark), so one from before a new sign-in no longer counts
 _lock = threading.Lock()
 
 
@@ -97,8 +97,8 @@ def broker_token(config, account, helpers, fresh=False):
     if not email:
         raise helpers.SourceError('zoom_no_email')
     with _lock:
-        hit = _tokens.get(email)
-        if hit and not fresh and hit[1] > time.monotonic():
+        hit, sign = _tokens.get(email), mail_grants.mark(config, 'zoom', email)
+        if hit and not fresh and sign in (None, hit[-1]) and hit[1] > time.monotonic():
             return hit[0]
         url = (config.get('zoom_broker') or {}).get('url')
         if not url or not str(url).startswith('https://'):
@@ -135,7 +135,7 @@ def broker_token(config, account, helpers, fresh=False):
             mail_grants.rotate(config, 'zoom', email, kept, rotated)
         scopes = answer.get('scopes')
         _tokens[email] = (access, time.monotonic() + max(0, int(answer.get('expires_in') or 0) - 120),
-                          frozenset(str(s) for s in scopes) if isinstance(scopes, list) else frozenset())
+                          frozenset(str(s) for s in scopes) if isinstance(scopes, list) else frozenset(), sign)
         return access
 
 

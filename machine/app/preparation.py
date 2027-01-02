@@ -90,7 +90,7 @@ from machine import todo_areas
 from machine import owner_name
 from machine import todo_states
 from machine.owner_error import OwnerError
-from machine.store import browsing_refs, card_explanations, todo_context
+from machine.store import browsing_refs, card_explanations, matters, todo_context
 from machine.dashboard_link import dashboard_link
 
 
@@ -539,6 +539,7 @@ If what you are about to submit differs from what they reviewed (another amount,
         else:
             standing += shop_todos.PROMPT
     opening+=job.get('redo') or ''
+    opening+=job.get('lines') or ''
     opening+=job.get('redo_fix') or ''
     if job.get('chase'):  # it came back to chase them (cards.bring_back): its Write a nudge, or a note of theirs
         opening+=f"\nIt came back still waiting on: {job['chase']}. Unless the owner's note asks for something else, the next step is a short nudge to them where this conversation is, ready to send."
@@ -963,6 +964,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                         job['scheduled_check'] += f"\nEarlier owner request ({asked_at}): {origin['feedback'][:1000]}"
                 if card['done_when']:job['done_when']=card['done_when']  # the result that closes it (outcomes.py)
                 job['chase']=still_waiting_on(card)
+                job['lines']='' if job.get('finish') else matters.brief(db,job['suggestion_id'])  # a line for each thing a change touches
                 redo=None if job.get('finish') or job.get('scheduled_check') else parked_redo(db,job['suggestion_id'])
                 if str(job.get('decision_id') or '').startswith(corrections.REDO_PREFIX):  # redone after fixes on other to-dos
                     notes=[r[0] for r in db.execute("SELECT feedback FROM decisions WHERE suggestion_id=? AND source=? AND created_at>=coalesce("

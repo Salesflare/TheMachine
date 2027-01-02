@@ -143,7 +143,7 @@ $('#suggestions').addEventListener('click',e=>{const b=e.target.closest('[data-f
  if(k==='person'){const p=flAskOf(state.first_look_done||{});if(!p)return;const q=p.week==='this'?t('what did {} say this week?',p.name):t('what did {} say last week?',p.name);
   lazyRun('palette',()=>{palShow();pal.hint={q,plan:{person:p.id,from:p.from,to:p.to,said_by:'person'}};palTry()});return}
  if(k==='ask'){lazyRun('palette',()=>{palShow();pal.hint={q:t('what changed this week?')};palTry()});return}showTab('health','add');connectAdd(true)});
-function renderFirstLook(live){const i=firstLookInfo(live),el=$('#first-look'),empty=$('#suggestions .all-clear');
+function renderFirstLook(live){const i=mailUnknown()?null:firstLookInfo(live),el=$('#first-look'),empty=$('#suggestions .all-clear');
 if(empty){el.hidden=true;if(i){empty.classList.add('first-look-empty');flPut(empty,firstLookInner(i))}else if(empty.classList.contains('first-look-empty'))refresh();return}
 if(i){flPut(el,[flHead(i),...firstLookBar(i),i.wait?make('small',{},i.wait):'',flDetail(i)]);el.hidden=false}else el.hidden=true}
 // The bar moves between polls: only the bar and the count change, a second at a time

@@ -51,6 +51,8 @@ from timeutil import now
 SERVICE, TRANSPORT = 'browser', 'extension'
 PREPARE = 'browser_prepare'
 PREPARE_CONSENT = 3
+ASK = 'unused_subscriptions'  # in config.json: this person told us so themselves, which counts as that agreement. Only we set it, and only on a self-hosted Machine
+ASK_CONSENT = 4  # an agreement that also covers asking about a subscription nobody opens (machine/routines/unused.py). No extension offers it yet, so nobody is asked
 KINDS = kinds.of(service=SERVICE)  # browser.visit, browser.search
 IN_KINDS = '(' + ','.join(f"'{k}'" for k in KINDS) + ')'  # SQL: kind IN {IN_KINDS}
 Limits, Refused, read_body, AHEAD_MS = phone_app.Limits, phone_app.Refused, phone_app.read_body, phone_app.AHEAD_MS  # the phone's, the same
@@ -249,6 +251,16 @@ def prepare_on(config):
 def prepare_allowed(db, account_id):
     return db.execute('SELECT 1 FROM browser_devices WHERE account_id=? AND paired_at IS NOT NULL '
                       'AND ended_at IS NULL AND consent_version>=? LIMIT 1', (account_id, PREPARE_CONSENT)).fetchone() is not None
+
+
+def ask_agreed(config):
+    """Whether the owner agreed to it in person: on their own Machine alone, never on a hosted one."""
+    return config.get(ASK) is True and not config.get('manage_url')
+
+
+def ask_allowed(db, account_id):
+    return db.execute('SELECT 1 FROM browser_devices WHERE account_id=? AND paired_at IS NOT NULL '
+                      'AND ended_at IS NULL AND consent_version>=? LIMIT 1', (account_id, ASK_CONSENT)).fetchone() is not None
 
 
 def token_hash(token):

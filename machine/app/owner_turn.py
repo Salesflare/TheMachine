@@ -1,12 +1,13 @@
 """One message of the owner's to The Machine, where nobody else reads along: Chat (machine/app/main_chat.py), its Telegram bot
 (machine/app/telegram_chat.py) and its private chat in Slack while that is part of Chat (machine/app/bot.py, bot_in_chat). What it is and its answer come from one tool loop (machine/owner_tools.py); work is New to-do and Do it,
 with the to-do's own rules for everything that goes out. Each place keeps its own lines and says what came of it."""
+import datetime as dt
 import functools
 import hashlib
 
 import i18n
-from machine import chat_files, owner_tools
-from machine.app import about_todo, which_todo
+from machine import ai_access, chat_files, owner_tools
+from machine.app import about_todo, wear, which_todo
 from machine.bot import run
 import timeutil
 
@@ -35,7 +36,7 @@ def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), file
     asked, told = run.verdict_lines(card, waits, thread=False)
     keys = about_todo.KEYS + keys
     told = [*told, *about_todo.lines(app, listed=surface != 'voice'), *lines, 'With is "work" or "more", reply with these keys only: no calls and no answer. '
-            'With "none", add what you say back as "answer", in a sentence.']
+            'With "none", add what you say back as "answer", in a sentence.', *(today(app) if surface != 'voice' else ())]
     turn = functools.partial(app.bot_turn, chat=True)
     if nod:
         found = owner_tools.ask(app, surface, text, turn, before=before, files=files, alone=True, **{**more, 'sure': sticker_back.no_yes, 'here': [*more.get('here', ()), sticker_back.NOD], 'own': {}})
@@ -55,7 +56,18 @@ def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), file
         found = owner_tools.ask(app, surface, text or NO_WORDS, turn, **common)
         if found.get('work_on'):
             return {**first, 'go': found['work_on']}
+        if found.get('error'):
+            return {'problem': found.get('message') or run.no_answer()}
     return {**first, **found}
+
+
+def today(app):
+    """What a greeting may come back with, without a look: their next meeting stands here, their open to-dos already do (about_todo.lines)."""
+    with app.store.connect() as db:
+        meeting = next(iter(wear.next_meetings(db, timeutil.clock())), None)
+    at = meeting and dt.datetime.fromisoformat(meeting['at']).astimezone(timeutil.local_tz())
+    return ['Back to a good morning or another hello you may add the one thing of today that helps them most, from what stands here and nothing else: never a list, never a guess.',
+            *([f"Their next meeting, {at:%A %H:%M}: {ai_access.untrusted(meeting['title'], 'calendar')}"] if meeting else [])]
 
 
 def start(app, surface, key, text, files, card=None, go=False, title='', ask=''):

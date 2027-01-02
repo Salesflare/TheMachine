@@ -12,7 +12,7 @@ import i18n
 from machine import locale_prefs
 from machine import notify
 from machine.todos import recurring
-from machine.routines import offers as routine_offers
+from machine.routines import lookups_again, offers as routine_offers
 from machine.routines import templates as routine_templates
 from machine.routines import triggers as routine_triggers
 from machine.routines import core as routines
@@ -137,7 +137,7 @@ def suggested(app, db, key):
             return f"{view['name']}: {view['what']}", rhythm(routine_templates.rule(name), app.routines_now().date(), routine_templates.AT), None
         return None
     rows = routines.view(db, ('suggested',), routine_id=name)
-    if not rows:
+    if not rows or lookups_again.is_ours(rows[0]['origin']):
         return None
     row = rows[0]
     app.routine_view_words(row)

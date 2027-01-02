@@ -118,7 +118,7 @@ class OwnRecords(buys.Base):
         self.assertEqual(self.app.talk_tool('', 'ask', {'question': 'What did my shoes cost?'}, ids=True), {'answer': 'Shoes, EUR 94.95'})
         self.assertIn('ask', [t['name'] for t in self.app.talk_main_tools()])
         self.app.config['all_data'] = False
-        self.assertEqual(self.app.talk_main_tools(), talk_live.MAIN_TOOLS)
+        self.assertEqual([t for t in self.app.talk_main_tools() if t['name'] != talk_live.PAID], talk_live.MAIN_TOOLS)
         with self.assertRaises(ValueError):
             self.app.talk_tool('', 'ask', {'question': 'What did my shoes cost?'}, ids=True)
 

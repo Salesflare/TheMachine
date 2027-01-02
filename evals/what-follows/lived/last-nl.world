@@ -1,0 +1,56 @@
+owner: Femke Bos | organiseert schoolreizen, moeder van twee | nl
+account: w gmail work:Bos femke@bosreizen.example
+account: s slack work:Bos U0FEMKE
+account: c calendar work:Bos femke@bosreizen.example
+account: wa whatsapp personal:home +3100000006
+person: hostel | Hostel De Duinen | groepen@deduinen.example
+person: bus | Van Dam Tours | planning@vandamtours.example
+person: school | Meneer Kuipers | kuipers@lyceum.example
+person: gids | Yara Blom | yara@blomgids.example
+person: col | Dirk Mulder | dirk@bosreizen.example
+person: druk | Printhuis | info@printhuis.example
+person: buur | Ans Visser | ans@visser.example
+person: tim | Tim Bos | tim@bos.example
+person: dak | Dekker Dak | info@dekkerdak.example
+moments: 2027-04-05T18:00 2027-04-06T18:00 2027-04-08T18:00 2027-04-09T18:00
+
+@h1 w 2027-03-15T09:00 me>school #school | Schoolreis
+Dag meneer Kuipers, de reis naar de duinen is van 18 tot 20 mei. Femke
+@h2 w 2027-03-15T10:00 bus>me #bus | Bevestiging
+Wij rijden op 18 mei om 8:30 met twee bussen vanaf het lyceum.
+@h3 w 2027-03-15T11:00 gids>me #gids | Wadlopen
+Ik loop op 19 mei met de groep het wad op, ik heb het opgeschreven. Yara
+@h4 w 2027-03-16T09:00 me>school #school2 | Reisgids
+De reisgidsjes voor de leerlingen stuur ik u op 30 april.
+@h5 w 2027-03-16T10:00 druk>me #druk | Opdracht ontvangen
+Dank voor uw opdracht, wij gaan aan de slag met de reisgidsjes.
+@h6 wa 2027-03-17T19:00 me>buur
+Ans, op 22 april komt de dakdekker om 8 uur. Kan jij hem binnenlaten?
+@h7 wa 2027-03-17T19:10 buur>me
+Tuurlijk meid
+@c1 c 2027-04-28T10:00/11:00 who=col seen=2027-03-18T10:00 | Evaluatie met Dirk op kantoor
+
+@a1 w 2027-04-05T09:00 hostel>me #hostel | Uw groep
+Beste Femke, door een lekkage kunnen we de groep pas een week later ontvangen: van 25 tot 27 mei is alles vrij. Als we vrijdag niets gehoord hebben, zetten we dat zo vast. Hostel De Duinen
+@b1 wa 2027-04-05T12:00 tim>me
+Mam ik heb een 8 voor wiskunde!!
+@d1 wa 2027-04-06T09:00 dak>me
+Goedemorgen, past vrijdag 23 april ook? Dan hebben we beter weer
+@d2 wa 2027-04-06T09:20 me>dak
+Prima hoor
+@e1 w 2027-04-06T10:00 druk>me #druk | Re: Opdracht ontvangen
+Dag Femke, de proef is goedgekeurd. Met de feestdagen erbij liggen de reisgidsjes op 7 mei voor u klaar.
+@f1 s 2027-04-08T09:00 col>me
+Ik heb net de offertes voor de zomer verstuurd. En vanaf de 26e zit ik twee weken in Portugal, heerlijk
+@g1 w 2027-04-08T10:00 bus>me #bus2 | Nieuwe bussen
+Onze nieuwe elektrische bussen rijden vanaf 1 september. Kom gerust eens kijken.
+@k1 w 2027-04-09T09:00 gids>me #gids2 | Foto's
+Hierbij de foto's van vorig jaar, leuk voor op de site.
+
+= ln-hostel | change=a1 | need=Kuipers|lyceum ; Dam|bus ; Yara|wad
+= ln-wiskunde | change=b1 | quiet
+= ln-dak | change=d1,d2 | need=Ans
+= ln-gidsjes | change=e1 | need=Kuipers|leerling
+= ln-dirk | change=f1 | need=Evaluatie
+= ln-bussen | change=g1 | quiet
+= ln-fotos | change=k1 | quiet

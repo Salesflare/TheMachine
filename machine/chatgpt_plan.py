@@ -59,11 +59,11 @@ UNSUPPORTED = 'subscription_sharing_unsupported_capability'
 # is on this list, goes OpenClaw's way. The Slack bot's writer is this Machine's own person (BotApp.bot_refusal).
 OWN = frozenset('''
     admin_papers ai_draft batch_review birthday_wished board_stages bot bring_in bug_gate discoveries done_elsewhere draft_check draft_language
-    experiments fact_ties first_pass goals graph_describe handled_step help history_notes inbox_cleanup kept_lessons lasting learned_skills
+    experiments fact_ties finding_gate finding_read first_pass goals graph_describe handled_step help history_notes inbox_cleanup kept_lessons lasting learned_skills
     meeting_notes meeting_prep memory_import message_reply missed_work model_check morning_story notes_people one_turn
-    opportunities owed_check own_question page_review person_summary photo plan_look private_check project_about project_split project_stalled promise_check promise_look promise_twins
+    opportunities owed_check page_review person_summary photo plan_look private_check proactive project_about project_split project_stalled promise_check promise_look promise_twins
     reading_digest recurring reorder result_check routine_claim routine_trigger same_ask same_item school_days search_answer search_plan secondhand
-    settled shop_rank spam_pass stay_in_touch subscriptions trip_extract unsubscribe_page
+    settled shop_rank spam_pass spoken_yes stay_in_touch subscriptions trip_extract unsubscribe_page
     words_only
 '''.split())
 # A plan can lack a model that is chosen here (seen on the free plan through OpenClaw's sign-in on 2026-12-25; this one takes paid plans only): then these, in this order, on the same

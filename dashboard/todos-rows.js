@@ -7,16 +7,16 @@ const stillLine=s=>stillAsks(s)?lazyIn('older')?stillNeeded(s):(lazyRun('older',
 const doneBy=s=>{if(closed(s)||!s.done_elsewhere)return null;try{const d=JSON.parse(s.done_elsewhere);return d&&!d.kept&&d.at?d:null}catch{return null}};
 function doneElsewhere(s){const d=doneBy(s);if(!d)return '';const day=localeDate(new Date(d.at),DL,{weekday:'short',day:'numeric',month:'short'});
  return html`<div class="done-elsewhere"><span>${d.name?t('{} did this · {}',d.name,day):t('Someone in your Family did this · {}',day)}</span><span class="still-acts"><button type="button" class="ghost" data-id="${s.id}" data-choice="complete">${t('Done')}</button><button type="button" class="quiet" data-done-keep="${s.id}">${t('Still needed')}</button></span></div>`}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-done-keep]');if(!b)return;e.preventDefault();b.disabled=true;
- try{await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'family_still_needed',args:{suggestion_id:b.dataset.doneKeep}})});
-  toast(t('Kept'));await refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-done-keep]');if(!b)return;e.preventDefault();const id=b.dataset.doneKeep;
+ if(await goneNow(s=>goneFrom(s.suggestions?.find(x=>x.id===id),'done_elsewhere'),()=>sharePost('family_still_needed',{suggestion_id:id}))){toast(t('Kept'));refresh()}});
 // Coming back later (render): a heading per day they come back, then the ones Still needed? set aside
 const backDay=s=>{if(setAside(s))return t('Still needed?');const d=new Date(s.snoozed_until),next=new Date();next.setDate(next.getDate()+1);return localDay(d)===localDay(new Date())?'Today':localDay(d)===localDay(next)?'Tomorrow':localeDate(d,DL,{weekday:'long',day:'numeric',month:'short'})};
 const laterCards=items=>html`${items.map((s,i)=>html`${i===0||backDay(s)!==backDay(items[i-1])?html`<h3 class="day-head">${backDay(s)}</h3>`:''}${suggestionCard(s,'Later')}`)}`;
 function mergeOffer(s){const o=mergeOther(s);return o?html`<div class="merge-offer"><span>Looks like the same as “${o.title}”. Merge?</span><button type="button" class="ghost" data-merge="yes" data-card="${s.id}">Merge</button><button type="button" class="quiet" data-merge="no" data-card="${s.id}">Keep both</button></div>`:''}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-merge]');if(!b)return;e.preventDefault();b.disabled=true;const id=b.dataset.card,merge=b.dataset.merge==='yes';
- try{const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'card_merge',args:{suggestion_id:id,merge,decision_id:crypto.randomUUID()}})});
-  toast(merge?'Merged.':'Kept both');if(merge&&chatId===id&&r?.merged)chatGo(r.id);await refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-merge]');if(!b)return;e.preventDefault();const id=b.dataset.card,merge=b.dataset.merge==='yes';
+ if(!merge){if(await goneNow(s=>goneFrom(s.suggestions?.find(x=>x.id===id),'merge_offer'),()=>sharePost('card_merge',{suggestion_id:id,merge,decision_id:crypto.randomUUID()}))){toast(t('Kept both'));refresh()}return}
+ b.disabled=true;try{const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'card_merge',args:{suggestion_id:id,merge,decision_id:crypto.randomUUID()}})});
+  toast('Merged.');if(chatId===id&&r?.merged)chatGo(r.id);await refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
 
 // Rename: the owner's title is kept over the generated one, on every surface. A field opens over the title in the
 // sidebar (the ⋯ on hover, a double click, a right click, a long press on a phone), the chat's header (a click, or

@@ -26,6 +26,7 @@ import calendar
 import datetime as dt
 import json
 import re
+import sqlite3
 from decimal import Decimal, InvalidOperation
 
 from machine.graph import core as graph
@@ -613,8 +614,18 @@ def view(db, suggestion_id, metas):
             out.append({'n': n, **{k: row.get(k) for k in ('name', 'amount', 'currency', 'period', 'next', 'change', 'area')},
                         'choice': picks[n], 'event': row.get('event') if row.get('event') in kept else None,
                         'link': row.get('link') if str(row.get('link') or '').startswith('https://') else None, 'reply': bool(row.get('reply'))})
-        return {'rows': out}
+        since = _unopened(db, suggestion_id)
+        return {'rows': out, **({'unopened': since} if since else {})}
     return None
+
+
+def _unopened(db, suggestion_id):
+    """The day its site was last open in the owner's browser, on a to-do that asks about it (machine/routines/unused.py). For the owner's own app only."""
+    try:
+        row = db.execute("SELECT text FROM findings WHERE suggestion_id=? AND vein='unused' LIMIT 1", (suggestion_id,)).fetchone()
+    except sqlite3.OperationalError:  # a database before that table
+        return None
+    return json.loads(row[0] or '{}').get('unopened') if row else None
 
 
 def soon_due(db, now, every):

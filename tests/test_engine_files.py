@@ -38,7 +38,7 @@ PROMPTS = {'preparation': ('PREPARATION.md', 'machine/chat_files.py', 'machine/p
            'profile': ('machine/prompts/profile.py', 'machine/prompts/review.py'),
            'routine': ('machine/app/routines.py',), 'skills': ('machine/app/skills.py', 'machine/prompts/profile.py'),
            'page': ('machine/knowledge/page_work.py',), 'pagemaker': ('machine/knowledge/page_making.py', 'machine/knowledge/page_query.py'),
-           'connector': ('machine/sources/connector_builds.py',)}
+           'connector': ('machine/sources/connector_builds.py',), 'finding': ('machine/app/findings.py',)}
 TOLD_TO_READ = re.compile(r'(?i)\bread (?:the file|it by its path|by path|documents with your tools)|`saved`')
 
 

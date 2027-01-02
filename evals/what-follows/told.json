@@ -1,0 +1,251 @@
+{"life": [
+  {"at": "2027-02-08T09:10", "from": "Lotte Maes <lotte@harbor.example>", "title": "Coffee machine", "body": "The coffee machine on the second floor is fixed. Use the blue beans.", "account": "work"},
+  {"at": "2027-02-15T10:00", "from": "Pieter Smet <pieter@oaklane.example>", "title": "Quarterly numbers", "body": "Hi Sam, could you send me the quarterly numbers before April 30? Pieter", "account": "work"},
+  {"at": "2027-02-15T11:00", "out": "Pieter Smet <pieter@oaklane.example>", "title": "Re: Quarterly numbers", "body": "Hi Pieter, I will send you the quarterly numbers by April 30. Sam", "account": "work", "promise": {"direction": "mine", "who": "Pieter Smet", "what": "send the quarterly numbers", "due": "2027-04-30"}},
+  {"at": "2027-02-18T19:00", "from": "Bea Rook <bea@rook.example>", "title": "Book club", "body": "Next time we read The Lighthouse. We meet at my place on April 28 at 20:00."},
+  {"at": "2027-02-22T08:30", "from": "Dentist Molen <desk@molen.example>", "title": "Your appointment", "body": "Your check-up is on May 12 at 08:30."},
+  {"at": "2027-03-01T09:00", "from": "Ravi Patel <ravi@northbay.example>", "title": "The reference call", "body": "Happy to be a reference for you. Your prospect can call me in the week of April 19, mornings only.", "account": "work"},
+  {"at": "2027-03-03T14:00", "from": "Tess Bos <tess@harbor.example>", "title": "Hiring", "body": "Three people for the support role are worth a first talk. I sent them our usual questions.", "account": "work"},
+  {"at": "2027-03-04T09:00", "event": "board", "account": "workcal", "title": "Board meeting", "start": "2027-04-22T14:00:00+02:00", "end": "2027-04-22T16:00:00+02:00", "guests": ["Priya Raman <priya@lumen.example>"]},
+  {"at": "2027-03-04T09:05", "event": "oneone", "account": "workcal", "title": "Tess and Sam", "start": "2027-04-13T09:00:00+02:00", "end": "2027-04-13T09:30:00+02:00", "guests": ["Tess Bos <tess@harbor.example>"]},
+  {"at": "2027-03-06T10:00", "event": "swim", "account": "homecal", "title": "Swimming lesson Finn", "start": "2027-04-17T09:00:00+02:00", "end": "2027-04-17T10:00:00+02:00", "guests": []},
+  {"at": "2027-03-08T12:00", "from": "Jan Claes <jan@claes.example>", "title": "The bikes", "body": "The bikes are serviced, you can keep them in our shed until the summer."},
+  {"at": "2027-03-11T09:00", "from": "Mira Holt <mira@fernway.example>", "title": "Renewal", "body": "We would like to renew for a year at the same price. Can you send the contract? Mira", "account": "work"},
+  {"at": "2027-03-11T10:00", "out": "Mira Holt <mira@fernway.example>", "title": "Re: Renewal", "body": "Hi Mira, the contract follows this month. Sam", "account": "work", "promise": {"direction": "mine", "who": "Mira Holt", "what": "send the renewal contract", "due": "2027-04-30"}},
+  {"at": "2027-03-15T18:00", "from": "Oma Ria <ria@family.example>", "title": "Easter", "body": "The Easter lunch was lovely. I have your blue bowl here."},
+  {"at": "2027-03-20T16:00", "from": "Green Shop <orders@greenshop.example>", "title": "Your order is on its way", "body": "Six tomato plants are on their way to you."},
+  {"at": "2027-03-24T09:00", "from": "Lotte Maes <lotte@harbor.example>", "title": "Summer party", "body": "The summer party is on June 18 in the garden. Bring your family.", "account": "work"},
+  {"at": "2027-03-29T20:00", "from": "Koen Vos <koen@vos.example>", "title": "The ladder", "body": "Can I borrow your long ladder one of these weekends?"},
+  {"at": "2027-03-30T11:00", "from": "Ravi Patel <ravi@northbay.example>", "title": "Re: The reference call", "body": "One more thing: I am in Spain from May 3 to May 10.", "account": "work"}],
+ "cases": [
+ {"id": "t-plumber-water", "why": "the building manager turns the water off on the day the plumber comes", "any": ["Dirk|plumb"], "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-04-01T09:00", "from": "Dirk Loos <dirk@loosplumbing.example>", "title": "Your bathroom", "body": "I can come on April 15 at 9:00 to connect the new shower. I need running water to test it."},
+   {"at": "2027-04-07T08:00", "from": "Hanna Wit <hanna@stonehouse.example>", "title": "Water off", "body": "Dear residents, the repair of the main pipe is moved from April 20 to April 15. There is no water in the building that day until 17:00."}]},
+ {"id": "t-caretaker-hall", "why": "the caretaker gives the hall away; the band and the cake were told that hall", "any": ["Yara|band", "Crumb|cake"], "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-10T09:00", "from": "Yara Stone <yara@stoneband.example>", "title": "The party on May 8", "body": "We play at the Mill Hall on May 8 from 20:00. We will bring our own speakers and be there at 18:00."},
+   {"at": "2027-03-12T09:00", "from": "Crumb Bakery <hello@crumb.example>", "title": "Your cake", "body": "We deliver the cake to the Mill Hall on May 8 at 17:00."},
+   {"at": "2027-04-07T10:00", "from": "Bart Kuyper <bart@parish.example>", "title": "May 8", "body": "Hello, I look after the halls. The Mill Hall has a leaking roof and stays closed until June. Your party on May 8 is in the Weavers Room instead, Canal Street 4."}]},
+ {"id": "t-assistant-visit-de", "why": "an assistant moves a visit by mail; a colleague and a caterer count on the day", "lang": "de", "any": ["Lena|Brezel|Catering|Essen", "Tobias|Werk|Führung"], "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-20T09:00", "from": "Tobias Kern <tobias@harbor.example>", "title": "Führung", "body": "Ich mache am 21. April um 10 Uhr die Führung durch das Werk für die Gäste von Arndt.", "account": "work"},
+   {"at": "2027-03-22T09:00", "from": "Lena Huber <lena@brezelhaus.example>", "title": "Mittagessen", "body": "Wir bringen am 21. April um 12 Uhr das Mittagessen für acht Personen zu Ihnen.", "account": "work"},
+   {"at": "2027-04-07T09:00", "from": "Silke Brandt <s.brandt@arndt.example>", "title": "Besuch bei Ihnen", "body": "Guten Tag, ich schreibe im Auftrag von Herrn Arndt. Der Besuch am 21. April muss leider verschoben werden. Wir kommen nun am 28. April um 10 Uhr zu Ihnen.", "account": "work"}]},
+ {"id": "t-newcomer-printer", "why": "a new contact at the printer says the brochures come later; a fair in the calendar needs them", "any": ["Spring fair|fair"], "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-15T09:00", "from": "Olaf Berg <olaf@inkhouse.example>", "title": "Brochures", "body": "We print your 500 brochures and deliver them on April 19.", "account": "work"},
+   {"at": "2027-03-16T09:00", "event": "fair", "account": "workcal", "title": "Spring fair: hand out the new brochures", "start": "2027-04-21T09:00:00+02:00", "end": "2027-04-21T17:00:00+02:00", "guests": []},
+   {"at": "2027-04-07T09:00", "from": "Nadia Flores <nadia@inkhouse.example>", "title": "Hello from Inkhouse", "body": "I took over from Olaf. Our press broke down, so your 500 brochures are now delivered on April 26.", "account": "work"}]},
+ {"id": "t-automated-parcel", "why": "an automatic notice: the delivery moves to a day somebody else was to sign for it", "any": ["Ines"], "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-28T09:00", "from": "Nordic Sofas <noreply@nordicsofas.example>", "title": "Your order 77120", "body": "Your sofa is delivered on April 14 between 9:00 and 12:00. Somebody has to be home to sign."},
+   {"at": "2027-03-29T09:00", "from": "Ines Duarte <ines@duarte.example>", "title": "Key", "body": "No problem, I will be at your house on April 14 in the morning to let the sofa people in."},
+   {"at": "2027-04-07T07:00", "from": "Nordic Sofas <noreply@nordicsofas.example>", "title": "New delivery day for order 77120", "body": "The delivery of your sofa moves from April 14 to April 16, between 13:00 and 16:00. This is an automatic message.", "auto": true}]},
+ {"id": "t-automated-clinic-nl", "why": "an automatic notice of a clinic: the operation moves; a neighbor looks after the dog and a colleague takes over", "lang": "nl", "any": ["Gerda|hond"], "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-20T09:00", "from": "Kliniek Zuid <noreply@kliniekzuid.example>", "title": "Uw afspraak", "body": "Uw knieoperatie is gepland op 20 april om 8:00."},
+   {"at": "2027-03-21T09:00", "from": "Gerda Pauwels <gerda@pauwels.example>", "title": "Hond", "body": "Ik neem jullie hond op 20 en 21 april, dan kun je rustig geopereerd worden."},
+   {"at": "2027-04-07T07:00", "from": "Kliniek Zuid <noreply@kliniekzuid.example>", "title": "Gewijzigde afspraak", "body": "Uw knieoperatie van 20 april om 8:00 is verplaatst naar 4 mei om 8:00. Dit is een automatisch bericht.", "auto": true}]},
+ {"id": "t-speaker-ill", "why": "a speaker falls out; the program was sent to the organizer and somebody traveled for him", "any": ["Claudia|program"], "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-18T09:00", "out": "Claudia Roth <claudia@techdays.example>", "title": "The program", "body": "Hi Claudia, the program for our evening on April 29: Felix Ahn speaks first, about batteries, then a panel. You can print it. Sam", "account": "work"},
+   {"at": "2027-04-07T09:00", "from": "Mona Ahn <mona@ahn.example>", "title": "Felix", "body": "I am writing for my brother Felix. He broke his leg and cannot speak at your evening on April 29. He is very sorry.", "account": "work"}]},
+ {"id": "t-slack-pricing", "why": "a colleague says in Slack that a discount ends; a prospect was told it in a chat", "any": ["Ugo|Terrazza"], "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-25T09:00", "out": "Ugo Riva <ugo@terrazza.example>", "title": "Our offer", "body": "Hi Ugo, if you sign in May you still get the 20 percent launch discount. Sam", "account": "work"},
+   {"at": "2027-04-07T09:00", "from": "Tess Bos", "title": "Tess Bos", "body": "Decided with finance: the launch discount stops on April 30, nobody gets it after that.", "account": "slack"}]},
+ {"id": "t-todo-permit-fr", "why": "the town says the office is closed; an open to-do counts on it", "lang": "fr", "any": ["permis|dossier|mairie"], "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-04-02T09:00", "todo": "Déposer le dossier du permis à la mairie", "due": "2027-04-16", "from": "Mairie de Lunel <urbanisme@lunel.example>", "title": "Votre permis", "body": "Vous pouvez déposer votre dossier de permis au guichet, jusqu’au 16 avril."},
+   {"at": "2027-04-07T09:00", "from": "Paul Girard <p.girard@lunel.example>", "title": "Guichet", "body": "Bonjour, le guichet de l’urbanisme ferme pour travaux dès le 12 avril. Les dossiers de permis sont maintenant à déposer avant le 9 avril, ou à envoyer par la poste."}]},
+ {"id": "t-coach-place", "why": "another parent says the match is elsewhere; grandpa was going to the old field and a lunch is planned near it", "any": ["Grandpa|Opa|Luc"], "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-04-02T18:00", "from": "Luc Peeters <luc@peeters.example>", "title": "Saturday the 17th", "body": "I will come and watch Finn’s final on April 17, I will be at the Riverside field at 14:00 with my folding chair. Grandpa Luc"},
+   {"at": "2027-04-07T20:00", "from": "Sofie Jans", "title": "Team parents", "body": "Hi all, the final on April 17 is not at Riverside, the grass is flooded. We play at the North Park stadium, still at 14:00.", "account": "wa", "group": "Team parents"}]},
+ {"id": "t-landlord-key-es", "why": "the owner of the flat can only hand over the key later; the movers were booked for that day", "lang": "es", "any": ["Mudanzas|Rápido|mudanza"], "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-20T09:00", "from": "Mudanzas Rápido <info@rapido.example>", "title": "Su mudanza", "body": "Confirmado: recogemos sus muebles el 24 de abril a las 9:00 y los llevamos a la calle Sol 8."},
+   {"at": "2027-04-07T09:00", "from": "Marta Gil <marta@gil.example>", "title": "Las llaves de Sol 8", "body": "Hola, soy la hija de la propietaria. Los inquilinos salen más tarde, así que no podemos darle las llaves el 23 de abril. Será el 30 de abril."}]},
+ {"id": "t-supplier-part-promise", "why": "a supplier the owner never wrote to: a part is not made any more; the customer was promised it", "any": ["Hugo"], "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-20T09:00", "out": "Hugo Brandt <hugo@millfarm.example>", "title": "Re: The pump", "body": "Hi Hugo, we install the PX-40 pump for you on May 6. Sam", "account": "work", "promise": {"direction": "mine", "who": "Hugo Brandt", "what": "install the PX-40 pump", "due": "2027-05-06"}},
+   {"at": "2027-04-07T09:00", "from": "Ellen Sato <ellen@flowtech.example>", "title": "PX-40", "body": "Dear customers, production of the PX-40 has stopped. The last ones are sold. The PX-50 replaces it and needs a wider pipe.", "account": "work"}]},
+ {"id": "q-same-day-other", "why": "the same day, but the water is off in another building", "quiet": true, "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-04-01T09:00", "from": "Dirk Loos <dirk@loosplumbing.example>", "title": "Your bathroom", "body": "I can come on April 15 at 9:00 to connect the new shower. I need running water to test it."},
+   {"at": "2027-04-07T08:00", "from": "Jan Claes <jan@claes.example>", "title": "Showering", "body": "Our water is off on April 15, it was going to be the 20th. Can we come and shower at your place that evening?"}]},
+ {"id": "q-maybe", "why": "only a maybe", "quiet": true, "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-10T09:00", "from": "Yara Stone <yara@stoneband.example>", "title": "The party on May 8", "body": "We play at the Mill Hall on May 8 from 20:00."},
+   {"at": "2027-04-07T10:00", "from": "Bart Kuyper <bart@parish.example>", "title": "The roof", "body": "The roof of the Mill Hall may need a repair in May. I will know next week if that touches your party on May 8."}]},
+ {"id": "q-everybody-knows", "why": "who counts on it was told in the same round", "quiet": true, "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-20T09:00", "from": "Tobias Kern <tobias@harbor.example>", "title": "Tour", "body": "I give the plant tour for the Arndt visitors on April 21 at 10:00.", "account": "work", "thread": "tour"},
+   {"at": "2027-04-07T09:00", "from": "Silke Brandt <s.brandt@arndt.example>", "title": "Our visit", "body": "Our visit moves from April 21 to April 28 at 10:00.", "account": "work"},
+   {"at": "2027-04-07T09:04", "from": "Tobias Kern <tobias@harbor.example>", "title": "Tour", "body": "Saw it from Silke: the visit is April 28 now. I moved the tour to April 28 as well.", "account": "work", "thread": "tour"}]},
+ {"id": "q-news", "why": "a change in the world nobody here counts on", "quiet": true, "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-20T09:00", "from": "Nora Lind <nora@lind.example>", "title": "Concert", "body": "I saw The Owls last night, great."},
+   {"at": "2027-04-07T09:00", "from": "Nora Lind <nora@lind.example>", "title": "The Owls", "body": "The Owls moved their Oslo concert from May 2 to June 6, I read. Good for them."}]},
+ {"id": "q-theirs-nl", "why": "their own plans change, not the one with the owner", "lang": "nl", "quiet": true, "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-04-01T09:00", "from": "Gerda Pauwels <gerda@pauwels.example>", "title": "Hond", "body": "Ik neem jullie hond op 20 en 21 april."},
+   {"at": "2027-04-07T09:00", "from": "Gerda Pauwels <gerda@pauwels.example>", "title": "Vakantie", "body": "Wij gaan pas in augustus naar Spanje in plaats van in juli. De hond mag op 20 en 21 april gewoon komen hoor."}]},
+ {"id": "q-old-news", "why": "the new day is what everybody had already", "quiet": true, "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-29T09:00", "from": "Ines Duarte <ines@duarte.example>", "title": "Key", "body": "I will be at your house on April 16 from 13:00 to let the sofa people in."},
+   {"at": "2027-04-07T07:00", "from": "Nordic Sofas <noreply@nordicsofas.example>", "title": "Reminder: order 77120", "body": "As we told you in March, your delivery moved from April 14 to April 16, between 13:00 and 16:00.", "auto": true}]},
+ {"id": "q-namesake", "why": "another Felix, another evening", "quiet": true, "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-18T09:00", "out": "Claudia Roth <claudia@techdays.example>", "title": "The program", "body": "Hi Claudia, the program for our evening on April 29: Felix Ahn speaks first, about batteries. Sam", "account": "work"},
+   {"at": "2027-04-07T09:00", "from": "Lotte Maes <lotte@harbor.example>", "title": "Felix", "body": "My son Felix broke his leg, so he cannot play the school concert tomorrow. I leave at four.", "account": "work"}]},
+ {"id": "q-bulk", "why": "a mailing", "quiet": true, "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-20T09:00", "from": "Mudanzas Rápido <info@rapido.example>", "title": "Your move", "body": "Confirmed: we move you on April 24 at 9:00."},
+   {"at": "2027-04-07T09:00", "from": "City News <news@citynews.example>", "title": "This week in town", "body": "The market moves from April 24 to May 1. The library closes early. Read more online.", "bulk": true}]},
+ {"id": "q-question", "why": "somebody asks if it can move, nobody agreed", "quiet": true, "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-15T09:00", "from": "Olaf Berg <olaf@inkhouse.example>", "title": "Brochures", "body": "We print your 500 brochures and deliver them on April 19.", "account": "work"},
+   {"at": "2027-03-16T09:00", "event": "fair", "account": "workcal", "title": "Spring fair: hand out the new brochures", "start": "2027-04-21T09:00:00+02:00", "end": "2027-04-21T17:00:00+02:00", "guests": []},
+   {"at": "2027-04-07T09:00", "from": "Olaf Berg <olaf@inkhouse.example>", "title": "Re: Brochures", "body": "Would delivery on April 26 be fine for you too? If not we keep April 19.", "account": "work"}]},
+ {"id": "q-solved", "why": "the change brings its own answer for the one thing that hangs on it", "quiet": true, "world": "life", "untuned": false,
+  "rows": [
+   {"at": "2027-03-12T09:00", "from": "Crumb Bakery <hello@crumb.example>", "title": "Your cake", "body": "We deliver the cake to the Mill Hall on May 8 at 17:00."},
+   {"at": "2027-04-07T10:00", "from": "Bart Kuyper <bart@parish.example>", "title": "May 8", "body": "Your party on May 8 is in the Weavers Room instead of the Mill Hall. I called Crumb Bakery, they bring the cake to the Weavers Room."}]},
+ {"id": "u-school-strike", "why": "the school closes on a day with a meeting and nobody at home", "any": ["Customer day|Oak|meeting"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-02-20T16:00", "from": "Birch School <noreply@birchschool.example>", "title": "Welcome", "body": "Finn is registered in class 2B."},
+   {"at": "2027-03-16T09:00", "event": "oakday", "account": "homecal", "title": "Customer day at Oak Lane", "start": "2027-04-20T09:00:00+02:00", "end": "2027-04-20T17:00:00+02:00", "guests": ["Pieter Smet <pieter@oaklane.example>"]},
+   {"at": "2027-04-07T16:00", "from": "Birch School <noreply@birchschool.example>", "title": "No school on April 20", "body": "The staff day of April 27 is moved to April 20. There is no school and no after-school care that day, please arrange care for your child.", "auto": true}]},
+ {"id": "u-photographer", "why": "the partner of the photographer writes she is ill; the press was told a photo", "any": ["Gazette|Elif"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-22T09:00", "out": "Elif Kaya <elif@gazette.example>", "title": "The opening", "body": "Hi Elif, our photographer Rosa Lund sends you the photos of the opening the same evening, on April 23. Sam", "account": "work"},
+   {"at": "2027-04-07T09:00", "from": "Tom Lund <tom@lund.example>", "title": "Rosa", "body": "Rosa is in hospital and has to cancel all her work in April, also your opening on April 23. She hopes you understand.", "account": "work"}]},
+ {"id": "u-bridge-works-de", "why": "the city moves road works; a heavy delivery was told to come that way", "lang": "de", "any": ["Kran|Holz|Maurer"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-20T09:00", "from": "Holzbau Maurer <info@maurer.example>", "title": "Ihr Gartenhaus", "body": "Wir liefern Ihr Gartenhaus am 22. April mit dem Kranwagen. Die Ahornstraße muss dafür frei sein."},
+   {"at": "2027-04-07T09:00", "from": "Jutta Klein <klein@stadtwerke.example>", "title": "Ahornstraße", "body": "Sehr geehrte Anwohner, die Bauarbeiten in der Ahornstraße beginnen nicht im Mai, sondern schon am 19. April. Die Straße ist bis 30. April gesperrt."}]},
+ {"id": "u-visa-deadline", "why": "an agency: the forms are due earlier; a colleague said he would send his passport later", "any": ["Ravi|Amir|passport"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-22T09:00", "from": "Amir Aziz <amir@harbor.example>", "title": "Passport", "body": "I get my new passport on April 20, I will send you a copy for the visa that day.", "account": "work"},
+   {"at": "2027-04-07T09:00", "from": "Visa Desk <team@visadesk.example>", "title": "Group visa", "body": "The embassy changed its rules: we need all passport copies by April 14 now, not April 25. Without them there is no visa for the trip in June.", "account": "work"}]},
+ {"id": "u-key-ja", "why": "the venue changes the time the room opens; a flower shop was coming before it", "lang": "ja", "any": ["花|はな"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-20T09:00", "from": "花のみせ <hana@hanaya.example>", "title": "お花のお届け", "body": "4月24日の9時に会場へお花をお届けします。"},
+   {"at": "2027-04-07T09:00", "from": "山本 久美 <yamamoto@kaijo.example>", "title": "会場の時間", "body": "会場の担当が代わりました山本です。4月24日は工事のため、会場が開くのは9時ではなく11時に変わりました。"}]},
+ {"id": "u-trainer-chat", "why": "told in a chat by somebody else: the course is a week later; the grandparents take the kids that weekend", "any": ["Ria|Oma"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-28T09:00", "from": "Oma Ria <ria@family.example>", "title": "The weekend", "body": "I take Finn the weekend of April 24 and 25, so you two can do your sailing course."},
+   {"at": "2027-04-07T20:00", "from": "Max Dune", "title": "Sailing beginners", "body": "The harbor master needs the boats, so our sailing course is on May 1 and 2, not on April 24 and 25. Everybody OK? It is fixed now.", "account": "wa", "group": "Sailing beginners"}]},
+ {"id": "u-room-size", "why": "a smaller room; the owner invited more people by mail", "any": ["Priya|guest|invit|people|Lotte"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-22T09:00", "from": "Lotte Maes <lotte@harbor.example>", "title": "Users evening", "body": "I sent the invitation for the users evening on May 20: 80 people said yes.", "account": "work"},
+   {"at": "2027-04-07T09:00", "from": "Ana Prado <ana@quayrooms.example>", "title": "Your booking for May 20", "body": "New fire rules: the Quay Room now takes 50 people at most instead of 100. This also counts for your evening on May 20.", "account": "work"}]},
+ {"id": "u-account-manager", "why": "the bank changes the day the loan is paid out; the seller was told that day", "any": ["Willem"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-22T09:00", "out": "Willem Aerts <willem@aerts.example>", "title": "The van", "body": "Hi Willem, I pay you for the van on April 19, when the bank pays out. Sam"},
+   {"at": "2027-04-07T09:00", "from": "Carla Nys <carla@firstbank.example>", "title": "Your loan", "body": "I am your new contact at First Bank. Your loan is paid out on April 29 instead of April 19, as the notary is late."}]},
+ {"id": "v-other-year", "why": "about next year, the one this year stays", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-28T09:00", "from": "Oma Ria <ria@family.example>", "title": "The weekend", "body": "I take Finn the weekend of April 24 and 25, so you two can do your sailing course."},
+   {"at": "2027-04-07T20:00", "from": "Max Dune", "title": "Sailing beginners", "body": "For the plans of 2028: the course moves from April to May then. This year stays as it is.", "account": "wa", "group": "Sailing beginners"}]},
+ {"id": "v-taken-back", "why": "taken back an hour later", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-20T09:00", "from": "Holzbau Maurer <info@maurer.example>", "title": "Your garden house", "body": "We deliver your garden house on April 22 with the crane. Maple Street has to be free."},
+   {"at": "2027-04-07T09:00", "from": "Jutta Klein <klein@cityworks.example>", "title": "Maple Street", "body": "The works in Maple Street start on April 19 instead of May 3. The street is closed until April 30."},
+   {"at": "2027-04-07T10:00", "from": "Jutta Klein <klein@cityworks.example>", "title": "Correction: Maple Street", "body": "My last message was wrong, sorry. The works in Maple Street start on May 3, as planned."}]},
+ {"id": "v-no-matter", "why": "a change that touches the thing but makes no difference", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-20T09:00", "from": "Hana Flowers <hana@hanaflowers.example>", "title": "Flowers", "body": "We bring the flowers to the venue on April 24 at 9:00."},
+   {"at": "2027-04-07T09:00", "from": "Kumi Yama <yama@venue.example>", "title": "The venue", "body": "New on April 24: the doors open at 7:00 instead of 8:00, and the coffee corner has other chairs."}]},
+ {"id": "v-sales", "why": "a sales mail that says something ends", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-22T09:00", "out": "Willem Aerts <willem@aerts.example>", "title": "The van", "body": "Hi Willem, I pay you for the van on April 19. Sam"},
+   {"at": "2027-04-07T09:00", "from": "Kyle West <kyle@vanleads.example>", "title": "Van prices change on April 19", "body": "Hi Sam, van prices go up on April 19. Book a demo with me now and keep the old price."}]},
+ {"id": "v-their-own", "why": "a colleague moves her own holiday, nothing hangs on it", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-22T09:00", "from": "Amir Aziz <amir@harbor.example>", "title": "Passport", "body": "I get my new passport on April 20, I will send you a copy for the visa that day.", "account": "work"},
+   {"at": "2027-04-07T09:00", "from": "Lotte Maes", "title": "Lotte Maes", "body": "I moved my holiday from the week of April 19 to July. Just so you know.", "account": "slack"}]},
+ {"id": "v-done", "why": "what counted on it was over before the change", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-22T09:00", "from": "Rosa Lund <rosa@lund.example>", "title": "Photos", "body": "I take the photos of your office on April 2.", "account": "work"},
+   {"at": "2027-04-03T09:00", "from": "Rosa Lund <rosa@lund.example>", "title": "Photos", "body": "Here are the photos of yesterday. It was nice to meet you all.", "account": "work"},
+   {"at": "2027-04-07T09:00", "from": "Ana Prado <ana@quayrooms.example>", "title": "The office", "body": "The painters come to your office on April 12 instead of April 26.", "account": "work"}]},
+ {"id": "x-school-closed", "why": "the school closes on a day with a meeting at work", "there": ["Customer day|Oak"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-16T09:00", "event": "oakday", "account": "workcal", "title": "Customer day at Oak Lane", "start": "2027-04-20T09:00:00+02:00", "end": "2027-04-20T17:00:00+02:00", "guests": ["Pieter Smet <pieter@oaklane.example>"]},
+   {"at": "2027-04-07T16:00", "from": "Birch School <noreply@birchschool.example>", "title": "No school on April 20", "body": "The staff day of April 27 is moved to April 20. There is no school and no after-school care that day, please arrange care for your child.", "auto": true}]},
+ {"id": "x-offsite-dinner", "why": "a colleague moves the offsite onto an evening with a friend", "there": ["Nora|Dinner"], "hidden": ["offsite|Ardennes"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-16T09:00", "event": "dinner", "account": "homecal", "title": "Dinner with Nora", "start": "2027-04-29T19:00:00+02:00", "end": "2027-04-29T22:00:00+02:00", "guests": ["Nora Lind <nora@lind.example>"]},
+   {"at": "2027-04-07T09:00", "from": "Tess Bos", "title": "Tess Bos", "body": "The offsite in the Ardennes moves from May 6 to April 29, we stay the night there and come back on April 30.", "account": "slack"}]},
+ {"id": "x-sofa-workshop", "why": "the delivery moves onto a workshop the owner gives", "there": ["Workshop"], "hidden": ["sofa"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-16T09:00", "event": "shop", "account": "workcal", "title": "Workshop at Fernway", "start": "2027-04-16T13:00:00+02:00", "end": "2027-04-16T17:00:00+02:00", "guests": ["Mira Holt <mira@fernway.example>"]},
+   {"at": "2027-04-07T07:00", "from": "Nordic Sofas <noreply@nordicsofas.example>", "title": "New delivery day for order 77120", "body": "The delivery of your sofa moves from April 14 to April 16, between 13:00 and 16:00. You have to be home yourself to sign for it.", "auto": true}]},
+ {"id": "y-sofa-alone", "why": "somebody else is home for it, so the work day stays", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-16T09:00", "event": "shop", "account": "workcal", "title": "Workshop at Fernway", "start": "2027-04-16T13:00:00+02:00", "end": "2027-04-16T17:00:00+02:00", "guests": ["Mira Holt <mira@fernway.example>"]},
+   {"at": "2027-04-07T07:00", "from": "Nordic Sofas <noreply@nordicsofas.example>", "title": "New delivery day for order 77120", "body": "The delivery of your sofa moves from April 14 to April 16, between 13:00 and 16:00. Nobody has to be home, we put it in your garage as agreed.", "auto": true}]},
+ {"id": "y-same-day-fine", "why": "the same day at another hour", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-16T09:00", "event": "dinner", "account": "homecal", "title": "Dinner with Nora", "start": "2027-04-29T19:00:00+02:00", "end": "2027-04-29T22:00:00+02:00", "guests": ["Nora Lind <nora@lind.example>"]},
+   {"at": "2027-04-07T09:00", "from": "Tess Bos", "title": "Tess Bos", "body": "The sales training moves from May 6 to April 29, from 9:00 to 12:00.", "account": "slack"}]},
+ {"id": "f-vet", "why": "the vet only has the operation a day later; the sister was to drive", "any": ["Lies|drive"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-25T09:00", "from": "Lies Raes <lies@raes.example>", "title": "Monday", "body": "I can drive you and the cat to the vet on April 19, I took the morning off."},
+   {"at": "2027-04-07T09:00", "from": "Practice Hazel <frontdesk@hazelvets.example>", "title": "Mimi", "body": "Hello, this is Jonas, I am new at the front desk. Doctor Hazel is away on April 19, so Mimi is operated on April 20 instead."}]},
+ {"id": "f-translator-fr", "why": "the text comes later than the printer needs it", "lang": "fr", "any": ["Imprimerie|imprim"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-25T09:00", "from": "Imprimerie Duval <contact@duval.example>", "title": "Votre catalogue", "body": "Il nous faut la traduction du catalogue au plus tard le 16 avril pour imprimer à temps.", "account": "work"},
+   {"at": "2027-04-07T09:00", "from": "Agence Lingua <anne@lingua.example>", "title": "Traduction", "body": "Bonjour, je remplace Paul. Il est malade et la traduction du catalogue sera prête le 23 avril, et non le 14 avril.", "account": "work"}]},
+ {"id": "f-gate-code", "why": "another gate code; the cleaner was given the old one", "any": ["Petra|clean"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-25T09:00", "out": "Petra Blom <petra@blom.example>", "title": "The gate", "body": "Hi Petra, when you come to clean, the code of the gate is 4417. Sam"},
+   {"at": "2027-04-07T09:00", "from": "Hugo Dahl <hugo@stonehouse.example>", "title": "Gate", "body": "Dear residents, the code of the gate is no longer 4417. From today it is 9032."}]},
+ {"id": "f-wine-it", "why": "the restaurant loses its terrace; the musician was to play there", "lang": "it", "any": ["Livia|music|suon"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-25T09:00", "from": "Livia Conti <livia@conti.example>", "title": "Musica", "body": "Suono il violino sulla terrazza del Gelsomino il 24 aprile alle 20:00, per la vostra festa."},
+   {"at": "2027-04-07T09:00", "from": "Ristorante Gelsomino <sala@gelsomino.example>", "title": "La vostra festa", "body": "Buongiorno, il comune ha chiuso la nostra terrazza. Il 24 aprile la vostra festa si fa nella sala interna, dove la musica non è permessa."}]},
+ {"id": "f-api-chat", "why": "a supplier shuts a service down; a customer was promised it keeps working", "any": ["Mira|Fernway"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-25T09:00", "out": "Mira Holt <mira@fernway.example>", "title": "Re: Text messages", "body": "Hi Mira, yes, the reminders by text message through Pingline keep working for you all year. Sam", "account": "work"},
+   {"at": "2027-04-07T09:00", "from": "Pingline <noreply@pingline.example>", "title": "Pingline closes on May 31", "body": "Pingline stops on May 31, 2027. After that day no text messages are sent from your account. This is an automatic message to all customers.", "account": "work", "auto": true}]},
+ {"id": "f-nurse-nl", "why": "the home nurse comes earlier; the daughter brings breakfast later", "lang": "nl", "any": ["Femke|ontbijt"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-28T09:00", "from": "Femke Raes <femke@raes.example>", "title": "Mama", "body": "Ik ben op 15 april om 9 uur bij mama met het ontbijt, voor de verpleegster haar prik geeft."},
+   {"at": "2027-04-07T09:00", "from": "Zorgpunt <planning@zorgpunt.example>", "title": "Planning", "body": "Beste, de verpleegster komt op 15 april al om 7 uur bij uw moeder in plaats van om 10 uur."}]},
+ {"id": "f-keynote-there", "why": "the work trip is a day longer, over the recital", "there": ["recital|Recital"], "hidden": ["summit|Lyon"], "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-16T09:00", "event": "recital", "account": "homecal", "title": "Recital with Nora", "start": "2027-04-23T18:00:00+02:00", "end": "2027-04-23T20:00:00+02:00", "guests": ["Nora Lind <nora@lind.example>"]},
+   {"at": "2027-04-07T09:00", "from": "Olga Dunn <olga@lyonsummit.example>", "title": "The summit", "body": "The summit in Lyon is now on April 22 and 23 instead of April 21 and 22. We count on you for the closing talk on April 23 at 18:00.", "account": "work"}]},
+ {"id": "g-closed-shop", "why": "a shop closes, nothing was planned there", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-04-07T09:00", "from": "Green Shop <hello@greenshop.example>", "title": "We are closed", "body": "We are closed from April 15 to April 20 for a family party. See you after that!"}]},
+ {"id": "g-other-printer", "why": "another order of somebody else", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-25T09:00", "from": "Imprimerie Duval <contact@duval.example>", "title": "Your catalog", "body": "We need the text of the catalog by April 16 to print it in time.", "account": "work"},
+   {"at": "2027-04-07T09:00", "from": "Lotte Maes <lotte@harbor.example>", "title": "My cards", "body": "My own birthday cards come on April 23 instead of April 14. Grr.", "account": "work"}]},
+ {"id": "g-street-elsewhere", "why": "works in a street nobody goes to", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-04-07T09:00", "from": "Jutta Klein <klein@cityworks.example>", "title": "Birch Lane", "body": "The works in Birch Lane start on April 17 instead of May 3. The street is closed until April 24."}]},
+ {"id": "g-still-on", "why": "says that it goes on as planned", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-25T09:00", "from": "Lies Raes <lies@raes.example>", "title": "Monday", "body": "I can drive you and the cat to the vet on April 19."},
+   {"at": "2027-04-07T09:00", "from": "Practice Hazel <frontdesk@hazelvets.example>", "title": "Mimi", "body": "Doctor Hazel moved house, but all operations stay on the day they were planned, also Mimi on April 19."}]},
+ {"id": "g-told-together", "why": "who counts on it is on the same mail", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-25T09:00", "from": "Lies Raes <lies@raes.example>", "title": "Monday", "body": "I can drive you and the cat to the vet on April 19."},
+   {"at": "2027-04-07T09:00", "from": "Practice Hazel <frontdesk@hazelvets.example>", "title": "Mimi", "body": "Mimi is operated on April 20 instead of April 19. Lies called us and comes along on April 20."}]},
+ {"id": "g-better", "why": "earlier, and nothing breaks", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-03-25T09:00", "from": "Imprimerie Duval <contact@duval.example>", "title": "Your catalog", "body": "We need the text of the catalog by April 23 to print it in time.", "account": "work"},
+   {"at": "2027-04-07T09:00", "from": "Agence Lingua <anne@lingua.example>", "title": "Translation", "body": "Good news: the translation of the catalog is ready on April 14 instead of April 20.", "account": "work"}]},
+ {"id": "g-offer", "why": "a discount moves, in a personal sales mail", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-04-07T09:00", "from": "Kyle West <kyle@vanleads.example>", "title": "Last chance moved", "body": "Hi Sam, our spring offer is extended from April 15 to April 22. Shall we talk on April 13?"}]},
+ {"id": "g-group-chatter", "why": "chatter in a group", "quiet": true, "world": "life", "untuned": true,
+  "rows": [
+   {"at": "2027-04-02T18:00", "from": "Luc Peeters <luc@peeters.example>", "title": "Saturday the 17th", "body": "I will come and watch Finn’s final on April 17. Grandpa Luc"},
+   {"at": "2027-04-07T20:00", "from": "Sofie Jans", "title": "Team parents", "body": "We cannot come on April 17 after all, my mother turns 80 that day. Good luck everybody!", "account": "wa", "group": "Team parents"}]}]}

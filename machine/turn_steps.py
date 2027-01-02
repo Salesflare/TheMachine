@@ -19,7 +19,7 @@ TOOLS = {
     'list_events': ('Reading your calendar', 'read'), 'list_promises': ('Checking your promises', 'read'),
     'search_graph': ('Looking up people and projects', 'search'), 'get_graph_record': ('Looking up people and projects', 'read'),
     'search_messages': ('Searching your messages', 'search'), 'read_thread': ('Reading the messages', 'read'),
-    'list_purchases': ('Looking through your purchases', 'read'), 'get_purchase': ('Looking through your purchases', 'read'),
+    'list_purchases': ('Looking through your purchases', 'read'), 'add_up_payments': ('Adding up your payments', 'read'), 'get_purchase': ('Looking through your purchases', 'read'),
     'search_notes': ('Searching your notes', 'search'), 'get_note': ('Reading a note', 'read'),
     'list_routines': ('Checking your routines', 'read'), 'get_spoken_brief': ('Reading your brief', 'read'), 'get_team_brief': ('Reading the team brief', 'read'),
     'look_in_file': ('Looking through the files', 'search'), 'look_in_chat': ('Looking back in this chat', 'read'),
@@ -125,6 +125,15 @@ def going_through(results):
         step(i18n.t('Going through what I found: {}', ' · '.join(counts)), 'compare' if sum(n for n, _ in found) > 1 else 'think')
     else:
         step(empty('Going through the results'), 'think')
+
+
+# What is made of it for the screen, by the kind of rows (machine/app/answer_parts.py)
+MAKING = {'chart': 'Making the chart', 'table': 'Making the table', 'slots': 'Putting the times together', 'todos': 'Putting your to-dos in order', 'messages': 'Marking the words that count', 'differences': 'Comparing the texts'}
+
+
+def making(kind):
+    if kind in MAKING:
+        step(i18n.t(MAKING[kind]), 'type')
 
 
 class Beside:
