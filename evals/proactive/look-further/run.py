@@ -194,7 +194,7 @@ class Machine:
         """Every step until nothing is left: what they did."""
         self.app.finding_reader, self.app.finding_model = (lambda _, text: read(text)), (lambda _, text: judge(text))
         did, still, at = collections.Counter(), 0, NOW
-        while still < 7:
+        while still < 20:  # two stretches are two hours apart
             timeutil.pin(at)
             word = self.app.look_further_step()
             still = 0 if word else still + 1

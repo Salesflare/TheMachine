@@ -47,7 +47,7 @@ MOST = {30: 400, 90: 600, 180: 800, 365: 1400}  # conversations the small model 
 PER_PERSON, SHARE = 5, 0.4  # before the others had theirs
 PEOPLE = 8               # more on a conversation: a group, where nobody asks the owner alone
 RECENT_DAYS = 7          # the reviews and the promises have these
-ASK_DAYS = 180           # an ordinary ask; money, a contract, a promise or a day that has come: the whole year
+ASK_DAYS = 90            # an ordinary ask; money, a contract, a promise, a day or month that is still to come: the whole year
 CHAT_ANSWER_DAYS = 7     # in a chat the owner answers within so many days, or it was no answer to that
 SHOWN, SHOWN_CHARS, LAST_CHARS = 6, 500, 2000  # the last two in full length, where the ask may be the last line
 TAIL = 3                 # the messages whose day, amount or question counts for the last one: "Will do!" answers one
@@ -323,6 +323,12 @@ def _meant(quote, text):
     return quoted_in(best, text) if same and re.findall(r'\d+', best) == re.findall(r'\d+', quote) else None
 
 
+def _ahead(text, sent, today):
+    """Whether a month it names ("until the end of January") is this one or still to come, counted from when it was said."""
+    sent = dt.date.fromisoformat(sent[:10])
+    return any((opportunities.MONTHS[m.casefold()] - sent.month) % 12 >= (today.year - sent.year) * 12 + today.month - sent.month for m in MONTH.findall(text))
+
+
 def _with(event, meta, mine):
     """Who a message is with: addresses and names."""
     return {x.casefold() for pair in addresses(meta.get('to' if mine else 'from')) for x in pair if x} | ({str(meta.get('chat_name') or meta.get('sender_name') or '').casefold()} - {''})
@@ -366,7 +372,7 @@ def answers(said, conversations, today, groups=(), mine=lambda e: True, leads=No
         except ValueError:
             due = None
         old = (today - dt.datetime.fromisoformat(e['occurred_at']).date()).days
-        if a['reason'] == 'asked' and old > ASK_DAYS and a['value'] < 3 and not (due and due >= today.isoformat()) and not AMOUNT.search(all_of(e)):
+        if a['reason'] == 'asked' and old > ASK_DAYS and a['value'] < 3 and not (due and due >= today.isoformat() or _ahead(all_of(e), e['occurred_at'], today)) and not AMOUNT.search(all_of(e)):
             continue
         ahead = a['reason'] in ('promised', 'intended') and due and due > (today + dt.timedelta(days=AHEAD_DAYS if a['reason'] == 'promised' and mine(e) else 0)).isoformat()
         named = a.get('with') if isinstance(a.get('with'), list) else [a.get('with')]

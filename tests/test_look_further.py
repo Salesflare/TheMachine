@@ -189,6 +189,8 @@ class Answers(Base):
         for reason, due, mine, later in (('intended', '2027-01-01', True, True), ('intended', '2026-10-01', True, False), ('promised', '2026-11-20', False, True),
                                          ('promised', '2026-11-01', True, False), ('promised', '2026-11-20', True, True), ('asked', '2026-12-20', False, False)):
             self.assertEqual('later' in look_further.answers(said(reason=reason, due=due), talks, TODAY, mine=lambda _, m=mine: m)[0][1], later, (reason, due, mine))
+        for text, still in (('until the end of December', True), ('before October', True), ('in early March', False), ('may I come?', False), ('soon', False)):
+            self.assertEqual(look_further._ahead(text, '2026-02-02T08:00:00+00:00', TODAY), still, text)
         for day, kept in (('2026-12-01', 1), ('2026-03-01', 0)):  # its own day is still to come, or over
             said_old = json.dumps({'C2': {'reason': 'asked', 'message': f'E{old}', 'quote': 'Could you send the contract?', 'value': 2, 'due': day}})
             self.assertEqual(len(look_further.answers(said_old, talks, TODAY)), kept, day)

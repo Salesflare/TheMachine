@@ -61,7 +61,7 @@ CASES = [
 ]
 LEADS = (('refund', 'refund-de'), ('refund', 'refund-fr'), ('refund', 'refund-done'), ('refund', 'refund-bank'), ('charged', 'charged-es'), ('charged', 'charged-last'),
          ('twice', 'twice-a', 'twice-b', 'twice-c'), ('twice', 'apart-a', 'apart-b', 'apart-c'), ('project', 'project-pt'), ('project', 'project-over'),
-         ('changed', 'change-old', 'change-en'), ('changed', 'lease-old', 'lease-fr'), ('changed', 'same-old', 'same-en'))
+         (None, 'change-old'), (None, 'lease-old'), (None, 'same-old'))  # a newer message elsewhere: what stands beside it (machine/routines/beside.py)
 
 
 def main():
@@ -88,7 +88,7 @@ def main():
             if accounts is None or side in given:
                 return {'picked': [], 'rows': 0, 'before': None}
             box = 'w' if side == 'work' else 'p'
-            out = [[box, 9, lead + ':' + parts[-1], [i for c in parts for i in ids[c]], lead] for lead, *parts in LEADS if side_of[parts[0]] == side]
+            out = [[box, 9, f'{lead}:{parts[-1]}', [i for c in parts for i in ids[c]], *([lead] if lead else [])] for lead, *parts in LEADS if side_of[parts[0]] == side]
             given.append(side)
             return {'picked': out, 'rows': 0, 'before': None}
         steps_apart.finder = finder
