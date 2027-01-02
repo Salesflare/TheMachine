@@ -111,6 +111,9 @@ that end nothing (the same amount from somebody else, the same person about some
 | world4, run once before anything was changed for it | before | 4 of 10 | 8 of 12 | 1 |
 | world4, that one run | after | 0 | 9 | 0 |
 | world4, after two changes made for what it still missed | after | 0 | 10 | 0 |
+| world4, the same inside a full made-up year | after | 0 | 10 | 0 |
+
+In that year nothing came out of the other messages, and it cost $0.29: 344 turns to read, 63 checks.
 
 Still missed: news that shares no word with the matter, or only in another language, and a thing that was promised in a notice without an amount or a day. One case in world3 was wrong
 itself (the news in another case ended it) and was rewritten.
