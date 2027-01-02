@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [p for p in (str(ROOT),) if p not in sys.path]
 
+import timeutil  # noqa: E402
 from evals.proactive.searches import cases  # noqa: E402
 
 NOW = dt.datetime(2027, 1, 13, 10, 0, tzinfo=dt.timezone.utc)
@@ -36,7 +37,6 @@ def add(store, rows, name='c'):
 def app(rows, model, config=None, noise=True):
     """A Machine with this history in a store of its own. .folder is the caller's to clean up."""
     import machine.main as main
-    import timeutil
     from machine.routines import core as routines
     from machine.sources import browser_history
     folder = tempfile.TemporaryDirectory()

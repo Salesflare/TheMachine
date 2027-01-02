@@ -62,8 +62,10 @@ def same_subject(words, earlier):
 
 # --- the repeats, by plain code -------------------------------------------------------------------------------------------
 
-def look(db, account_id, now, tz):
+def look(db, account_id=None, now=None, tz=None):
     """What came back, the most times first: [{'key', 'page', 'said': [(day, text)], 'url', 'n', 'since', 'events', 'words'}]. Read-only (steps_apart.finder)."""
+    if not account_id:
+        return {}
     at, zone = dt.datetime.fromisoformat(now), timeutil.zone(tz, 'UTC')
     rows = db.execute(EVENTS, (account_id, (at - dt.timedelta(days=LOOK_DAYS)).astimezone(dt.timezone.utc).isoformat())).fetchall()
     searches, pages = [], collections.defaultdict(list)

@@ -414,7 +414,7 @@ OTHER_WRITERS = {
     'board_fit_undo': {'machine/graph/board_reviews.py'},
     'board_fits': {'machine/graph/board_reviews.py'},
     'board_offers': {'assistant.py'},
-    'browser_devices': {'evals/own-records/run.py', 'evals/proactive/look-further/unused.py'},  # the eval's made-up browser, whose owner said yes to preparing with it
+    'browser_devices': {'evals/own-records/run.py', 'evals/proactive/look-further/unused.py', 'evals/proactive/searches/run.py'},  # the eval's made-up browser, whose owner said yes to preparing with it
     'boards': {'machine/shared_graph/core.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: a board for its projects
     'calendar_writes': {'machine/app/meeting_writes.py'},
     'chats': {'telegram_mirror.py'},

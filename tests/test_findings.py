@@ -47,7 +47,7 @@ class Off(unittest.TestCase):
             finding_steps.step(app)
         app.look_further_step.assert_called_once_with()
         app.takeover_step.assert_called_once_with()
-        self.assertEqual({flag for flag, _ in finding_steps.TURNS}, set(findings.FLAGS))
+        self.assertEqual({flag for flag, _ in finding_steps.TURNS}, {*findings.FLAGS, 'lookups_again'})  # that one offers a routine, no finding
 
     def test_the_app_has_each_step(self):
         for _, name in finding_steps.TURNS:
