@@ -67,8 +67,11 @@ class PlanTodos(unittest.TestCase):
     def agreed(self):
         return self.add(said(1, '2027-03-09T18:00', 'Robin', 'Shall we go bowling on Friday at 8 pm?'), said(2, '2027-03-09T18:05', 'owner', 'Sounds good, count us in!'))
 
-    def keep(self, ids, *entries):
-        return plan_todos.keep(self.app, [{'event_id': ids[-1], **e} for e in entries], set(ids), dt.datetime.fromisoformat(NOW))
+    def keep(self, ids, *entries, at=-1):
+        return plan_todos.keep(self.app, [{'event_id': ids[at], **e} for e in entries], set(ids), dt.datetime.fromisoformat(NOW))
+
+    def first(self, sid):
+        return next_actions.actions(json.loads(self.row(sid)['next_action']))[0]
 
     def row(self, sid):
         with self.store.connect() as db:
@@ -88,6 +91,33 @@ class PlanTodos(unittest.TestCase):
             self.assertEqual(db.execute('SELECT count(*) FROM action_jobs').fetchone()[0], 0)
             self.assertEqual(db.execute('SELECT status FROM deliveries').fetchone()[0], 'not_sent')
         self.assertEqual(row['expires_at'], '2027-03-12T19:00:00+00:00')
+
+    def test_a_reaction_is_no_message_and_never_the_reason(self):
+        """An open choice, a thumbs down on it, and "see you": the day stands, the choice stays open, and nothing of the reaction is quoted."""
+        ids = self.add(said(1, '2027-03-09T17:00', 'Robin', 'We are free on Wednesday!'), said(2, '2027-03-09T17:10', 'owner', 'tomorrow the Mill or the Dairy? what time preferably?', message_id='q'),
+                           said(3, '2027-03-09T17:20', 'Kim', 'Reacted 👎 to tomorrow the Mill or the Dairy? what time preferably?', reaction={'to': 'q', 'emoji': '👎'}),
+                           said(4, '2027-03-09T17:30', 'Robin', 'We will be there'), said(5, '2027-03-09T17:40', 'owner', 'see you tomorrow!'))
+        entry = {'what': 'Outing', 'day': '2027-03-10', 'weekday': 'Wed', 'time': '11:00', 'time_said': None, 'where': 'the Mill', 'open': 'the Mill or the Dairy? what time preferably?',
+                 'asked': 'tomorrow the Mill or the Dairy?', 'yes': 'We will be there'}
+        made, = self.keep(ids, entry, at=3)
+        step, body = self.first(made), self.row(made)['body']
+        self.assertEqual((step['all_day'], step['start'], step.get('location') or ''), (True, '2027-03-10', ''))
+        self.assertEqual(body, '**Wednesday, March 10:** “tomorrow the Mill or the Dairy?”')
+        self.assertEqual(step['later']['line'], 'Still open: “the Mill or the Dairy? what time preferably?”')
+        with self.store.connect() as db:
+            self.assertNotIn('Reacted', json.dumps([list(map(str, r)) for r in db.execute('SELECT title,body,next_action FROM suggestions')]))
+
+    def test_an_emoji_on_a_proposal_is_a_yes_to_it(self):
+        ids = self.add(said(1, '2027-03-09T17:00', 'Robin', 'bowling on Friday at 8 pm?', message_id='q'),
+                           said(2, '2027-03-09T17:10', 'owner', 'Reacted 👍 to bowling on Friday at 8 pm?', reaction={'to': 'q', 'emoji': '👍'}), said(3, '2027-03-09T17:20', 'Robin', 'Booked a lane'))
+        made, = self.keep(ids, {**ENTRY, 'yes': '👍', 'where': None}, at=2)
+        self.assertEqual(self.row(made)['body'], '**Friday, March 12:** “bowling on Friday at 8 pm?”')
+        self.assertEqual(self.first(made)['start'], '2027-03-12T20:00:00+01:00')
+
+    def test_what_settled_the_time_stands_beside_the_day(self):
+        ids = self.add(said(1, '2027-03-09T17:00', 'Robin', 'Lunch on Friday? 12 or 1?'), said(2, '2027-03-09T17:10', 'owner', '1 please, at Bar Nero'), said(3, '2027-03-09T17:20', 'Robin', 'Booked!'))
+        made, = self.keep(ids, {**ENTRY, 'what': 'Lunch with Robin', 'time': '13:00', 'time_said': '1 please', 'where': 'Bar Nero', 'open': None, 'asked': 'Lunch on Friday?', 'yes': 'Booked!'}, at=2)
+        self.assertEqual((self.first(made)['start'], self.first(made)['location']), ('2027-03-12T13:00:00+01:00', 'Bar Nero'))
 
     def test_never_twice_also_after_not_needed_or_from_another_chat(self):
         ids = self.agreed()

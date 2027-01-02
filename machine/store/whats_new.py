@@ -48,6 +48,12 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'todo-event-invite', 'date': '2027-01-01', 'weight': 2, 'service': 'calendar', 'title': 'Bring someone along from a to-do',
+     'text': 'An event on a to-do has an Invite field now. On a personal one, whoever you usually take along is one tap. Google mails them once you add it.',
+     'action': {'label': 'Open Calendar', 'run': 'go-calendar'}, 'art': 'calsteps'},
+    {'id': 'ask-connect', 'date': '2027-01-01', 'weight': 2, 'flag': 'ask_connect', 'title': 'Just ask, and connect on the spot',
+     'text': 'When I need your calendar or another source for an answer, the button is right there. Once it’s connected, I answer by myself.',
+     'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'chats'},
     {'id': 'answer-parts', 'date': '2027-01-01', 'weight': 2, 'flag': 'answer_parts', 'title': 'Change my answer until it’s right',
      'text': 'Ask when you can meet or what to do first, then say “remove the second” or tap to pick. I book and send nothing until you say so.',
      'action': {'label': 'Open the chat', 'run': 'talk'}, 'art': 'chats'},

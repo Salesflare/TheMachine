@@ -94,8 +94,13 @@ def closed(still, stand, gone):
     return [k[0] for k in still if is_gone(k[2], k[3])]
 
 
+def reacted(m):
+    """The emojis on a message, after its words."""
+    return ''.join(f" ({'owner' if r['owner'] else r['name'] or r['who']} put {r['emoji']} on this)" for r in m.get('reacted') or ())
+
+
 def _ask(app, messages, offered=()):
-    prompt = plan_look_prompt([(m['at'], 'owner' if m['owner'] else m['name'] or m['who'], m['text'][:TEXT_MAX]) for m in messages], plan_later.rule(offered) if offered else '')
+    prompt = plan_look_prompt([(m['at'], 'owner' if m['owner'] else m['name'] or m['who'], m['text'][:TEXT_MAX] + reacted(m)) for m in messages], plan_later.rule(offered) if offered else '')
     given = app.__dict__.get('plan_look_turn')
     return given(prompt) if given else model_service.run(app.config, prompt, DECIDES, timeout=SECONDS, purpose='plan_look')
 
@@ -122,7 +127,8 @@ def keep(app, entries, batch, current=None):
                 continue
             row = next(iter(plan_todos.batch_after(db, row, batch)), row)
             messages = plan_todos.chat(db, row, app.store.owner_user_ids, tz)
-            if messages and any(m['owner'] for m in messages) and any(not m['owner'] for m in messages):
+            sides = {x['owner'] for m in messages for x in (m, *m['reacted'])}  # an emoji on their message is an answer too
+            if messages and len(sides) == 2:
                 chats[plan_todos.chat_key(row)] = (row, messages)
     for chat_id, (row, messages) in chats.items():
         if not _room(app, chat_id, messages[-1]['id'], current.date()):

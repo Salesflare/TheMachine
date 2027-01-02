@@ -381,6 +381,7 @@
  "The arguments were not valid JSON. Send the call again.",
  "The browser in OpenClaw’s settings is on another computer.",
  "The browser was started again and this run’s tabs are gone. Open the page again.",
+ "The button only shows in the chat. Say that they can connect it under Connections.",
  "The calendars gave no answer just now. Carry on with the calendar messages that are collected.",
  "The caller typed {}. Reply aloud now.",
  "The changed file would not open: {}",

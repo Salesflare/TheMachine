@@ -1,6 +1,5 @@
 package computer.themachine.app.wear
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -43,7 +42,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -110,7 +108,7 @@ fun TodoDetailScreen(
     val why = whyText(open.why)
     val adds = look != null && detail?.add.orEmpty().isNotEmpty() // goes into the work that is going on
     val waiting = detail == null && !open.old && open.why.isEmpty() && phoneConnected && todo.lead.isEmpty() && look == null
-    val stopped = if (look == null && detail?.question.orEmpty().isNotEmpty()) stoppedPose(detail?.mood.orEmpty()) else null
+    val stopped = if (look == null && detail?.question.orEmpty().isNotEmpty()) RobotPose.stopped(detail?.mood.orEmpty()) else null
     val stop = if (stopped == null || detail == null || sending != null || why != null || !wordsVisible) null else when (detail.lead) {
         TodoLead.PHONE -> StopButton(stringResource(phoneWords(detail.phoneFor)), null, true, actions.onOnPhone)
         TodoLead.RETRY -> StopButton(detail.leadLabel, R.drawable.ic_undo, !busy) { actions.onDo("retry") }
@@ -121,7 +119,7 @@ fun TodoDetailScreen(
         if (stop != null) item { StopHead(detail?.title?.ifEmpty { null } ?: todo.title, detail?.question.orEmpty(), stopped!!, stop, actions.onRead) }
         else if (stopped != null) item {
             val width = LocalConfiguration.current.screenWidthDp * 0.2f
-            Image(painterResource(stopped.picture), contentDescription = null, modifier = Modifier.size(width.dp, (width * 0.95f).dp))
+            Robot(stopped, Modifier.size(width.dp, (width * 0.95f).dp), moves = !LocalDim.current, small = true)
         }
         if (look != null) item { RobotAtWork(look, step.ifEmpty { stringResource(R.string.robot_preparing) }, small = adds) }
         if (stop == null) item {
@@ -185,12 +183,12 @@ private class StopButton(val label: String, val icon: Int?, val enabled: Boolean
  * it. The words come first: the robot gets the height they leave, and stays away when that is next to nothing.
  */
 @Composable
-private fun StopHead(title: String, reason: String, pose: TalkPose, button: StopButton, onRead: () -> Unit) {
+private fun StopHead(title: String, reason: String, pose: String, button: StopButton, onRead: () -> Unit) {
     val w = LocalConfiguration.current.screenWidthDp
     Column(Modifier.fillMaxWidth().heightIn(min = (w * (STOP_END - STOP_TOP)).dp), horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             val height = minOf(maxHeight, (w * 0.19f).dp)
-            if (height >= 18.dp) Image(painterResource(pose.picture), contentDescription = null, modifier = Modifier.height(height))
+            if (height >= 18.dp) Robot(pose, Modifier.size(height * 240 / 228, height), moves = !LocalDim.current, small = true)
         }
         Text(
             title, color = WearColors.OnSurface, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
@@ -257,12 +255,7 @@ internal fun phoneWords(what: String): Int = when (what) {
     else -> R.string.todo_open_phone
 }
 
-/** The robot with a to-do that stopped or asks something; null with any other. */
-internal fun stoppedPose(mood: String): TalkPose? = when (mood) {
-    "" -> null
-    "sorry" -> TalkPose.SORRY
-    else -> TalkPose.NEEDS
-}
+
 
 /** Why the last press or look got nowhere, in the watch's language; what the Machine said itself is already in its owner's. */
 @Composable
@@ -499,8 +492,12 @@ fun TodoChatScreen(
                 if (hearing != null) R.drawable.ic_stop else R.drawable.ic_mic, stringResource(if (hearing != null) R.string.todo_voice_stop else R.string.todo_voice), button, onVoice,
                 Modifier.align(Alignment.Center).offset(x.dp, y.dp), WearColors.Primary, WearColors.OnPrimary,
             )
-            val stopped = stoppedPose(detail?.mood.orEmpty()).takeIf { hearing == null }
-            TalkRobot(if (working) TalkPose.LOOKS_UP else stopped ?: TalkPose.LISTENS, wordsVisible && !LocalDim.current, Modifier.align(Alignment.BottomCenter).padding(bottom = (w * 0.02f).dp).size((w * 0.27f).dp, (w * 0.224f).dp))
+            val pose = when {
+                hearing != null -> RobotActor.LISTEN
+                working -> RobotPose.work(detail?.look.orEmpty())
+                else -> RobotPose.stopped(detail?.mood.orEmpty()) ?: RobotActor.CALM
+            }
+            Robot(pose, Modifier.align(Alignment.BottomCenter).padding(bottom = (w * 0.02f).dp).size((w * 0.236f).dp, (w * 0.224f).dp), moves = wordsVisible && !LocalDim.current, small = true)
         }
     }
 }

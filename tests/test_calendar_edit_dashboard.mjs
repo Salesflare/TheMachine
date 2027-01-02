@@ -10,15 +10,18 @@ const {chromium}=await import('./browser.mjs');
 process.env.TZ='Europe/Brussels';
 const NOW=new Date('2026-12-30T10:00:00Z'),dashboard=await dashboardPage(),sid='abcdef0123456789',rev=c=>c.repeat(12);
 const walk=(more={})=>({kind:'calendar',op:'create',revision:rev('a'),account_id:'home',calendar_name:'robin@example.com',title:'Walk with Sam',when:'Thu 31 Dec 2026, all day',start:'2026-12-31',end:'2026-12-31',all_day:true,location:'',notes:'',...more});
-let actions=[],status='prepared',calls=[],refuse='';
+const KIM={email:'kim@home.example',name:'Kim Vale'},SAM={email:'sam@home.example',name:'Sam Oak'},PAM={email:'kim@acme.example',name:'Kim Ash'};
+let actions=[],status='prepared',calls=[],refuse='',usual=[],can=true,asks=[];
 const PLAN='**Thursday, December 31:** “Shall we go for a walk on Thursday?”';let body=PLAN,title='Add to your calendar: Walk with Sam';
 const card=()=>({id:sid,title,body,status,scope:'personal',created_at:NOW.toISOString(),event_ids:[],next_action:{kind:'menu',actions},next_actions:actions});
-const saved=e=>{const a={...actions.find(x=>x.revision===e.revision)},v=e.event;Object.assign(a,v,{revision:rev('b')});if(v.calendar){a.account_id=v.calendar;a.calendar_name='Family';delete a.calendar}delete a.later;
+const saved=e=>{const a={...actions.find(x=>x.revision===e.revision)},v=e.event;Object.assign(a,v,{revision:rev('b')});if(v.guests)a.guest_names=Object.fromEntries([KIM,SAM].filter(p=>v.guests.includes(p.email)).map(p=>[p.email,p.name]));if(v.calendar){a.account_id=v.calendar;a.calendar_name='Family';delete a.calendar}delete a.later;
  if(v.start&&!a.all_day){a.start=v.start+':00+01:00';a.end=v.end+':00+01:00';a.when='Thu 31 Dec 2026, '+v.start.slice(11)+' to '+v.end.slice(11)}return a};
 const server=createServer(async(req,res)=>{let sent='';for await(const c of req)sent+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({hours:{timezone:'Europe/Brussels'},suggestions:[card()],promises:[],connectors:[],suggestion_counts:{[status]:1},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]}}));return}
  if(url.pathname==='/api/calendar'){res.end(JSON.stringify({meetings:[],calendars:[{id:'home',name:'robin@example.com',own:true,invite:true},{id:'family',name:'Family',own:false,invite:false}]}));return}
+ if(url.pathname==='/api/invitees'){const q=url.searchParams;if(q.get('todo')){asks.push([q.get('revision'),q.get('calendar')]);res.end(JSON.stringify(can&&q.get('calendar')!=='family'?{can:true,people:usual}:{can:false,people:[]}));return}
+  res.end(JSON.stringify({people:[KIM,PAM,SAM].filter(p=>(p.name+p.email).toLowerCase().includes(q.get('q').toLowerCase()))}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(sent||'{}');if(['revise_draft','confirm_action'].includes(r.action))calls.push([r.action,r.args]);
   if(r.action==='revise_draft'&&refuse){res.statusCode=400;res.end(JSON.stringify({error:refuse}));return}
   if(r.action==='revise_draft'){const a=saved(r.args);actions=actions.map(x=>x.revision===r.args.revision?a:x);res.end(JSON.stringify({status:'revised',revision:a.revision,action:a}));return}
@@ -71,10 +74,37 @@ try{
   await page.waitForFunction(()=>document.querySelector('#send-error').textContent);assert.deepEqual(calls.map(c=>c[0]),['revise_draft']);refuse='';await page.locator('#send-cancel').click();await shut();
   // Guests: named, one can leave, and the button says how many are left. Their calendar is the owner's own
   await show([walk({guests:['sam@acme.example','kim@example.net'],guest_names:{'sam@acme.example':'Sam Lee'}})]);await open();
-  assert.match(await add.textContent(),/Add and invite 2/);assert.match(await dialog.locator('.ev-guests').textContent(),/Sam Lee <sam@acme\.example>.*kim@example\.net/s);
-  assert.equal(await f('calendar').locator('option').count(),1);await shot(dialog,'guests');
-  await dialog.locator('[data-ev-guest="kim@example.net"]').click();assert.match(await add.textContent(),/Add and invite 1/);await add.click();await shut();
+  assert.match(await add.textContent(),/Add and invite 2/);assert.match(await dialog.locator('.cse-invite').textContent(),/Sam Lee <sam@acme\.example>.*kim@example\.net/s);
+  await shot(dialog,'guests');
+  // A calendar that sends no invitations takes them away in sight, and the other one brings them back
+  await page.waitForFunction(()=>document.querySelector('[data-ev="calendar"]').options.length===2);
+  await f('calendar').selectOption('family');assert.equal(await dialog.locator('.cse-none').textContent(),'Family can’t send invitations, so nobody is invited.');assert.equal(await dialog.locator('.cse-invite').isVisible(),false);assert.equal(await add.textContent(),'Add');await shot(dialog,'no-invites');
+  await f('calendar').selectOption('home');assert.equal(await dialog.locator('.cse-none').isVisible(),false);assert.match(await add.textContent(),/Add and invite 2/);
+  await dialog.locator('[data-guest="kim@example.net"]').click();assert.match(await add.textContent(),/Add and invite Sam/);await add.click();await shut();
   assert.deepEqual(calls[0][1].event,{guests:['sam@acme.example']});assert.equal(calls[1][0],'confirm_action');
+  // Inviting: who they usually take along with one press, undone as any guest; somebody found by name; an address typed. Nobody twice
+  usual=[KIM,SAM];asks=[];await show([walk()]);assert.equal(await task.locator('.cal-usual').count(),0);await open();
+  const field=dialog.locator('#send-invite'),chips=dialog.locator('.cal-guest'),offer=dialog.locator('.cal-usual button');await offer.first().waitFor();assert.deepEqual(asks[0],[rev('a'),'home']);
+  assert.deepEqual(await offer.allTextContents(),['Invite Kim','Invite Sam']);assert.equal(await add.textContent(),'Add');await fits();await shot(dialog,'usual');
+  assert.deepEqual(await page.evaluate(()=>[['Maximiliana-Josephine Vale'],[''],[undefined],['Kim Vale','Sam Oak']].map(inviteWho)),['Maximiliana-Jos…',1,1,2]);
+  await offer.first().click();assert.deepEqual(await chips.locator('> span').allTextContents(),['Kim Vale <kim@home.example>']);assert.deepEqual(await offer.allTextContents(),['Invite Sam']);assert.equal(await add.textContent(),'Add and invite Kim');await shot(dialog,'one-invited');
+  await chips.locator('button').click();assert.equal(await chips.count(),0);assert.deepEqual(await offer.allTextContents(),['Invite Kim','Invite Sam']);assert.equal(await add.textContent(),'Add');
+  await field.pressSequentially('kim',{delay:20});await dialog.locator('#send-invite-sug button').first().waitFor();assert.deepEqual(await dialog.locator('#send-invite-sug small').allTextContents(),[KIM.email,PAM.email]);await fits();
+  await dialog.locator('#send-invite-sug').scrollIntoViewIfNeeded();await shot(page,'field-open');
+  await dialog.locator('#send-invite-sug button').nth(1).click();assert.deepEqual(await offer.allTextContents(),['Invite Kim Vale','Invite Sam'],'two Kims: in full');
+  await field.fill('kim');await add.click();assert.equal(await page.locator('#send-error').textContent(),'Add or clear the address under Invite.');assert.deepEqual(calls,[]);
+  await field.press('Enter');assert.equal(await page.locator('#send-error').textContent(),'That isn’t an email address.');assert.deepEqual(calls,[]);
+  await field.fill('KIM@acme.example');await field.press('Enter');assert.equal(await chips.count(),1,'never twice');
+  await field.fill('lee@home.example');await field.press('Enter');assert.equal(await chips.count(),2);
+  if(mobile){const small=await dialog.locator('#send-invite,.cal-usual button,.cal-guest button').evaluateAll(l=>l.filter(x=>x.getBoundingClientRect().height<32).length);assert.equal(small,0)}
+  // Closed: kept with its guests; then added, each one named in what is saved first
+  await page.keyboard.press('Escape');await shut();await task.locator('.kept-mark').waitFor();await open();await page.waitForFunction(()=>document.querySelectorAll('.cal-guest').length===2);
+  await chips.locator('button').first().click();await offer.first().click();await add.click();await shut();
+  assert.deepEqual(calls[0][1].event,{guests:['lee@home.example',KIM.email]});assert.deepEqual(calls.map(c=>[c[0],c[1].revision]),[['revise_draft',rev('a')],['confirm_action',rev('b')]]);
+  await show([walk({revision:rev('b'),guests:[KIM.email],guest_names:{[KIM.email]:KIM.name}})]);assert.match(await task.locator('.cal-rows').textContent(),/Kim Vale <kim@home\.example>/);assert.match(await task.textContent(),/Add and invite Kim/);await page.waitForFunction(()=>getComputedStyle($('#toast')).opacity==='0');await shot(task,'invited');
+  // Work, or nobody usual: only the field. Refused or not reachable: no field, and the rest works
+  usual=[];await show([walk()]);await open();await field.waitFor();assert.equal(await offer.count(),0);await page.keyboard.press('Escape');await shut();
+  can=false;await show([walk({op:'update',event:7,event_id:'g7',changed:['title'],was:{title:'Walk',when:'Thu 31 Dec 2026, all day',start:'2026-12-31',end:'2026-12-31',all_day:true}})]);await open();assert.equal(await field.isVisible(),false);await page.keyboard.press('Escape');await shut();can=true;
   // A change of an event: what it was stays in sight, its calendar is fixed, and a place it doesn't touch is left alone
   await show([walk({op:'update',event:7,event_id:'g7',changed:['all_day','end','start'],all_day:false,start:'2026-12-31T13:00:00+01:00',end:'2026-12-31T14:00:00+01:00',when:'Thu 31 Dec 2026, 13:00 to 14:00',was:{title:'Walk with Sam',when:'Thu 31 Dec 2026, all day',start:'2026-12-31',end:'2026-12-31',all_day:true}})]);
   await open();assert.equal(await dialog.locator('[data-ev="calendar"]').count(),0);assert.match(await page.locator('#send-head').textContent(),/Was.*all day/);assert.equal(await f('location').getAttribute('placeholder'),'As it is now');assert.equal(await add.textContent(),'Save');assert.equal(await page.locator('#send-subject-label').isVisible(),false);

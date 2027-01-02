@@ -19,7 +19,7 @@ from machine import kinds, reaction_send, reactions
 import machine.main as machine_main
 from machine.app import inbox
 from machine.sources import gmail, whatsapp
-from machine.store import message_view
+from machine.store import judged_words, message_view
 
 WA = {'id': 'home', 'service': 'whatsapp'}
 MAIL = {'id': 'work', 'service': 'gmail', 'email': 'owner@lumen.example'}
@@ -264,6 +264,14 @@ class Ingest(unittest.TestCase):
         raw = {'id': 'o1', 'threadId': 'c1', 'labelIds': ['INBOX'], 'internalDate': '1792483200000', 'snippet': '',
                'webLink': 'https://outlook.office.com/mail/o1', 'payload': ms_graph.payload(mime.as_bytes())}
         self.assertEqual(gmail.message_event(OUTLOOK, raw)['metadata']['reaction'], {'to': 'orig-2@mail.example', 'emoji': '❤️'})
+
+    def test_a_model_reads_a_reaction_as_one_and_never_as_their_words(self):
+        meta = {'reaction': {'to': 'm1', 'emoji': '👎'}}
+        self.assertEqual(reactions.said_as('whatsapp.message', meta, 'Reacted 👎 to See you at 6'), 'put 👎 on “See you at 6”')
+        self.assertEqual(reactions.said_as('whatsapp.message', {'reaction': {'to': 'm1', 'emoji': ''}}, 'Reacted to See you at 6'), 'took back a reaction on “See you at 6”')
+        self.assertEqual(reactions.said_as('signal.message', meta, ''), 'put 👎 on a message')
+        self.assertIsNone(reactions.said_as('whatsapp.message', {}, 'See you at 6'))
+        self.assertEqual(judged_words.words('whatsapp.message', meta, 'Kim', 'Reacted 👎 to See you at 6'), 'Kim — (put 👎 on “See you at 6”)')
 
     def test_an_older_whatsapp_row_is_known_by_wacli_fixed_text(self):
         self.assertEqual(reactions.of('whatsapp.message', {}, 'Reacted 😂 to Sent image'), {'to': '', 'emoji': '😂'})

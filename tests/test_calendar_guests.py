@@ -1,5 +1,6 @@
 """machine/sending/calendar_guests.py: a to-do invites only people whose address is certain, and only after the owner's own approval.
 Made-up people, no provider."""
+import datetime as dt
 import json
 import time
 import unittest
@@ -8,12 +9,13 @@ import test_calendar_writes as tcw
 import test_preparation as p
 import next_actions
 import timeutil
-from machine.sending import calendar_guests as cg
+from machine.sending import calendar_guests as cg, calendar_writes as cw
 from machine.graph import core as graph
 from machine.runs import run_record
 from machine.sources import calendar
-from machine.store import main_chat
+from machine.store import main_chat, row_sides
 
+NOW = dt.datetime(2026, 12, 20, tzinfo=dt.UTC)
 EVENT = {'kind': 'calendar', 'op': 'create', 'calendar': 'cal', 'title': 'Offsite', 'start': '2027-01-05T15:00:00+01:00', 'end': '2027-01-05T15:30:00+01:00'}
 
 
@@ -335,7 +337,7 @@ class Certain(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'never guess one'):
             self.saved(guests=['kim@acme.example'])
         action = self.saved(guests=['dana@acme.example'])
-        self.assertEqual((action['guests'], action['guest_names'], next_actions.label(action)), (['dana@acme.example'], {'dana@acme.example': 'Dana Reed'}, 'Add and invite 1'))
+        self.assertEqual((action['guests'], action['guest_names'], next_actions.label(action)), (['dana@acme.example'], {'dana@acme.example': 'Dana Reed'}, 'Add and invite Dana'))
         for source in ('assistant', 'auto', 'ai:c1'):   # nobody but the owner approves an invitation
             with self.assertRaisesRegex(ValueError, 'Inviting people waits'):
                 self.store.confirm_action(self.sid, action['revision'], 'x-' + source, source)
@@ -348,6 +350,129 @@ class Certain(unittest.TestCase):
             self.assertIsNone(self.app.action_step(transport))
         [(method, params, payload, _)] = google.writes
         self.assertEqual((method, params['sendUpdates'], payload['attendees']), ('calendar.events.insert', 'all', [{'email': 'dana@acme.example'}]))
+
+    def test_invite_somebody_too_in_words_on_an_event_from_a_chat(self):
+        """A step made without a run (machine/app/plan_todos.py): the owner asks for somebody the Graph knows, and the next run saves it."""
+        self.app.config = self.store.config = tcw.CONFIG
+        self.person('n1', 'Kim Vale', 'kim@home.example')
+        with self.store.connect() as db:
+            made = self.store.code_draft(self.sid, next_actions.validate(EVENT, tcw.CONFIG, ['cal']))
+        self.assertTrue(made)
+        self.store.decide(self.sid, 'other', 'invite Kim too', 'chat-1', 'dashboard')
+        self.app.preparation_step(lambda r: {'status': 'admitted'})
+        self.app.action('prepare', {'suggestion_id': self.sid, 'job_id': self.job()['job_id'], 'body': 'Kim is on it.', 'next_actions': [{**EVENT, 'guests': ['kim@home.example']}], 'outcome': 'needs_you', 'needs': 'Add it', 'note_kind': 'new_ask'})
+        with self.store.connect() as db:
+            action = next_actions.actions(db.execute('SELECT next_action FROM suggestions WHERE id=?', (self.sid,)).fetchone()[0])[0]
+        self.assertEqual((action['guests'], action['guest_names'], next_actions.label(action)), (['kim@home.example'], {'kim@home.example': 'Kim Vale'}, 'Add and invite Kim'))
+
+    def test_my_partner_is_who_the_owner_said_it_is(self):
+        self.person('n1', 'Kim Vale', 'kim@home.example')
+        self.refused('kim@home.example', 'should Kim Vale be invited too', typed='invite my girlfriend too')
+        self.role('n1', 'girlfriend')
+        self.assertEqual(self.check('kim@home.example', typed='invite my girlfriend too'), 'Kim Vale')
+        self.person('n2', 'Lou Hart', 'lou@home.example')
+        self.role('n2', 'wife')   # two: nobody can tell
+        self.refused('kim@home.example', 'which one do they mean: Kim Vale .girlfriend. or Lou Hart .wife.', typed='invite my girlfriend too')
+
+    def role(self, node, role, by='owner', **info):
+        with self.store.connect() as db:
+            kept = json.loads(db.execute('SELECT info FROM graph_nodes WHERE id=?', (node,)).fetchone()[0])
+            db.execute('UPDATE graph_nodes SET info=? WHERE id=?', (json.dumps({**kept, 'role': role, 'role_by': by, **info}), node))
+
+    def past(self, n, *guests, mine=True, series=None, account='cal', day=1):
+        """An event the owner had, with these guests."""
+        raw = tcw.raw('p%s' % n, 'Outing', start={'dateTime': '2026-11-%02dT15:00:00+01:00' % day}, end={'dateTime': '2026-11-%02dT16:00:00+01:00' % day}, organizer={'email': 'owner@example.com', 'self': mine},
+                      attendees=[{'email': a, 'displayName': a.partition('@')[0].title()} for a in guests], **({'recurringEventId': series} if series else {}))
+        self.store.commit_page(account, {}, [{**calendar.calendar_event(tcw.OWN, raw, 'Europe/Brussels'), 'account_id': account}])
+
+    def usual(self, owner=('owner@example.com',)):
+        with self.store.connect() as db:
+            return [(p['email'], p['name']) for p in cg.usual(db, ['cal'], owner, NOW)]
+
+    def test_who_they_usually_take_along(self):
+        self.assertEqual(self.usual(), [])
+        for n in range(3):
+            self.past(n, 'kim@home.example', 'owner@example.com')
+        for n in range(3, 5):
+            self.past(n, 'lou@home.example')
+        self.past(5, 'once@home.example')
+        for n in range(6, 9):   # every Tuesday is one time, somebody else's event none, and a crowd says nothing
+            self.past(n, 'trainer@home.example', series='s1')
+            self.past(n + 10, 'host@home.example', mine=False)
+            self.past(n + 20, *['g%d@home.example' % i for i in range(9)])
+        self.assertEqual(self.usual(), [('kim@home.example', 'Kim'), ('lou@home.example', 'Lou')])
+        self.person('n1', 'Lou Hart', 'lou@home.example')   # somebody from work is left out
+        self.role('n1', 'colleague', side='work')
+        self.assertEqual(self.usual(), [('kim@home.example', 'Kim')])
+
+    def test_the_partner_comes_first_at_the_address_they_use(self):
+        for n in range(2):
+            self.past(n, 'kim@home.example')
+        self.person('n1', 'Lou Hart', 'lou@home.example')
+        self.assertEqual(self.usual(), [('kim@home.example', 'Kim')])
+        self.role('n1', 'wife', by='review')   # a guess of a review is nobody's word
+        self.assertEqual(self.usual(), [('kim@home.example', 'Kim')])
+        self.role('n1', 'partner')   # as often one in business
+        self.assertEqual(self.usual(), [('kim@home.example', 'Kim')])
+        self.role('n1', 'partner', side='personal', side_why='owner')
+        self.assertEqual(self.usual(), [('lou@home.example', 'Lou Hart'), ('kim@home.example', 'Kim')])
+        self.person('n2', 'Ada Moss', 'ada@home.example', 'ada@old.example')
+        self.role('n1', 'friend')
+        self.role('n2', 'wife')
+        self.assertEqual([name for _, name in self.usual()], ['Ada Moss', 'Kim'])
+        self.past(9, 'ada@old.example')
+        with self.store.connect() as db:
+            db.execute("INSERT INTO graph_events(node_id,event_id,at,direct) SELECT 'n2',id,occurred_at,1 FROM events WHERE source_id='p9'")
+        self.assertEqual(self.usual(), [('ada@old.example', 'Ada Moss'), ('kim@home.example', 'Kim')])   # the one that was used
+
+    def test_the_form_on_a_to_do(self):
+        self.enterContext(tcw.granted(tcw.FakeGoogle()))
+        for n in range(2):
+            self.past(n, 'kim@home.example')
+        action, able = self.saved(), cw.calendars(tcw.CONFIG)
+        def field(config=tcw.CONFIG, calendar_id='', revision=action['revision']):
+            with self.store.connect() as db:
+                return cg.field(db, config, able, self.sid, revision, calendar_id, ('owner@example.com',), row_sides.todo_side(db, self.sid, config['accounts']))
+        mine = {**tcw.CONFIG, 'accounts': [{**a, 'boundary': 'personal:home', 'scope': 'personal'} for a in tcw.CONFIG['accounts']]}
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET area='personal'")
+        self.assertEqual(field(mine), {'can': True, 'people': [{'email': 'kim@home.example', 'name': 'Kim'}]})
+        self.assertEqual(field(mine, 'kid-cal'), {'can': False, 'people': []})   # it sends no invitations
+        self.assertEqual(field(mine, revision='old'), {'can': False, 'people': []})
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET area='work'")
+        self.assertEqual(field(mine), {'can': True, 'people': []})   # never on a Work event
+
+    def test_the_owner_adds_somebody_in_the_form(self):
+        self.person('n1', 'Kim Vale', 'kim@home.example')
+        self.store.config = tcw.CONFIG
+        action = self.saved()
+        edit = lambda event: self.app.action('revise_draft', {'suggestion_id': self.sid, 'revision': action['revision'], 'event': event}, owner_dashboard=True)  # noqa: E731
+        with self.assertRaises(ValueError):
+            edit({'guests': ['kim@home.example'], 'calendar': 'kid-cal'})
+        with self.assertRaises(ValueError):
+            edit({'guests': ['not an address']})
+        saved = edit({'guests': ['Kim@home.example', 'lee@home.example']})['action']
+        self.assertEqual((saved['guests'], saved['guest_names'], next_actions.label(saved)), (['kim@home.example', 'lee@home.example'], {'kim@home.example': 'Kim Vale'}, 'Add and invite 2'))
+
+    def test_only_an_event_the_owner_organizes_gets_guests_in_the_form(self):
+        for mine in (True, False):
+            event = self.alone(mine)
+            with self.subTest(mine=mine), self.store.connect() as db:
+                known = {event: {**calendar.calendar_write_events(db, [event])[event], 'guests': 0}}
+                action = next_actions.validate({'kind': 'calendar', 'op': 'update', 'event': event, 'title': 'Other'}, tcw.CONFIG, ['cal'], calendar_events=known)
+                asked = cg.picked(db, action, {'guests': ['lee@home.example']})
+                if mine:
+                    self.assertEqual(next_actions.revise(action, event={'guests': ['lee@home.example']}, config=tcw.CONFIG, asked=asked)['guests'], ['lee@home.example'])
+                else:
+                    with self.assertRaisesRegex(ValueError, 'you organize'):
+                        next_actions.revise(action, event={'guests': ['lee@home.example']}, config=tcw.CONFIG, asked=asked)
+
+    def alone(self, mine):
+        times = {k: {'dateTime': EVENT[k]} for k in ('start', 'end')}
+        self.store.commit_page('cal', {}, [calendar.calendar_event(tcw.OWN, tcw.raw('alone%s' % mine, 'Offsite', **times, organizer={'email': 'owner@example.com', 'self': mine}), 'Europe/Brussels')])
+        with self.store.connect() as db:
+            return db.execute('SELECT id FROM events WHERE source_id=?', ('alone%s' % mine,)).fetchone()[0]
 
 
 if __name__ == '__main__':

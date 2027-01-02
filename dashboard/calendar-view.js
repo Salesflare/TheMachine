@@ -542,7 +542,7 @@ function calEditor(id){const m=id?(calMeetings||[]).find(x=>x.id===id):null;if(i
  const sel=$('#cal-f-cal'),mine=m?calCals.filter(c=>c.id===m.account_id):calCals;if(!mine.length){toast('That calendar can’t be changed here.',true);return}
  sel.innerHTML=mine.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');sel.disabled=!!m||mine.length<2;
  const last=sideStore.get('cal-new-cal');if(!m&&mine.some(c=>c.id===last))sel.value=last;
- calEdit={id:m?.id||null,m,request:crypto.randomUUID(),sure:false};calGuests.length=0;$('#cal-f-invite').value='';calWhere.close();calInvite.close();
+ calEdit={id:m?.id||null,m,request:crypto.randomUUID(),sure:false};calGuests.length=0;calFields();calWhere.close();calInvite.clear();
  $('#cal-dlg-title').textContent=m?'Change event':'New event';$('#cal-f-save').textContent=m?'Save':'Add';$('#cal-f-delete').hidden=!m;$('#cal-f-delete').textContent='Delete';$('#cal-f-delete').classList.remove('sure');
  $('#cal-f-title').value=m?m.title:'';$('#cal-f-where').value=m?m.location||'':'';$('#cal-f-notes').value='';$('#cal-f-notes-label').hidden=!!m;$('#cal-f-error').textContent='';
  $('#cal-f-see-notes').hidden=!m;$('#cal-f-see-notes').textContent=t(m?.notes?'See notes':'Add notes');
@@ -554,45 +554,22 @@ function calEditor(id){const m=id?(calMeetings||[]).find(x=>x.id===id):null;if(i
  calEdit.before=calFormValues();calEdit.day=$('#cal-f-date').value;calLength();calGuestsShow();
  $('#cal-dialog').showModal();if(!m)$('#cal-f-title').focus()}
 // Invite: only on the owner's own calendar. Who gets an invite is listed above the button, and the button says how
-// many ("Add and invite 2"): Google sends the invitations on that tap, never before and never without it.
-const calGuests=[],calEmail=v=>/^[^@\s<>(),;:"[\]]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(v);
+// many ("Add and invite Kim", "Add and invite 2"): Google sends the invitations on that tap, never before and never without it.
+const calGuests=[];let calWhere,calInvite;
 function calGuestsShow(){const c=calCals.find(c=>c.id===(calEdit?.m?calEdit.m.account_id:$('#cal-f-cal').value)),can=!!c?.invite;
- if(!can)calGuests.length=0;$('#cal-f-invite-wrap').hidden=!can;
- $('#cal-f-guests').innerHTML=calGuests.map(g=>`<span class="cal-guest" role="listitem" title="${esc(g.email)}"><span>${esc(g.name||g.email)}</span><button type="button" data-guest="${esc(g.email)}" aria-label="Don’t invite ${esc(g.name||g.email)}">×</button></span>`).join('');
+ if(!can)calGuests.length=0;$('#cal-f-invite-wrap').hidden=!can;calInvite.draw();
  const n=calGuests.length,m=calEdit?.m,fine=$('#cal-f-fine');
- $('#cal-f-save').textContent=n?(m?'Save and invite ':'Add and invite ')+n:m?'Save':'Add';
+ $('#cal-f-save').textContent=n?t(m?'Save and invite {}':'Add and invite {}',inviteWho(calGuests.map(g=>g.name))):m?'Save':'Add';
  fine.textContent=n?t('Invites go to {}.',calGuests.map(g=>g.email).join(', ')):m?'Only this event changes. Nobody gets an update.':'Nobody is invited.';fine.classList.toggle('cal-inviting',!!n)}
-function calGuestAdd(g){const email=String(g.email||'').trim().toLowerCase();if(!calEmail(email))return false;
- if(!calGuests.some(x=>x.email===email))calGuests.push({email,name:g.name||''});$('#cal-f-invite').value='';calGuestsShow();return true}
-// Suggestions under a field, as you type (a moment after the last key): arrows and Enter pick one, Escape closes them
-function calSuggest(input,list,ask,render,pick,foot=()=>''){let timer=0,seq=0,items=[],at=-1;
- const show=()=>{setHTML(list,html`${items.map((it,i)=>html`<li><button type="button" role="option" tabindex="-1" id="${list.id}-${i}" aria-selected="${i===at}" data-i="${i}">${render(it)}</button></li>`)}${foot(items)}`);
-  list.hidden=!items.length;input.setAttribute('aria-expanded',String(!!items.length));if(at>=0)input.setAttribute('aria-activedescendant',list.id+'-'+at);else input.removeAttribute('aria-activedescendant')};
- const close=()=>{clearTimeout(timer);seq++;items=[];at=-1;show()};
- input.addEventListener('input',()=>{clearTimeout(timer);const q=input.value.trim(),n=++seq;if(q.length<2){items=[];at=-1;show();return}
-  timer=setTimeout(async()=>{let found=[];try{found=await ask(q)}catch{}if(n===seq){items=found;at=-1;show()}},300)});
- input.addEventListener('keydown',e=>{if(e.key==='Escape'&&items.length){e.preventDefault();close();return}if(!items.length)return;
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();at=e.key==='ArrowDown'?Math.min(at+1,items.length-1):Math.max(at-1,-1);show()}
-  else if(e.key==='Enter'&&at>=0){e.preventDefault();e.stopImmediatePropagation();pick(items[at]);close()}});
- input.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==input)close()},200));
- list.addEventListener('pointerdown',e=>e.preventDefault());
- list.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;pick(items[Number(b.dataset.i)]);close();input.focus()});
- return {close}}
 // Where: places the owner used before and organizations in their Graph first, then addresses from OpenStreetMap
 // (Photon). The Machine looks those up itself with only the typed text; the page never talks to the map service.
-const calWhere=calSuggest($('#cal-f-where'),$('#cal-f-where-sug'),
+// Made as the form first opens: both fields come from calendar-invite.js, which may come in after this
+function calFields(){if(calWhere)return;
+ calWhere=calSuggest($('#cal-f-where'),$('#cal-f-where-sug'),
  async q=>(await request('api/places?q='+encodeURIComponent(q))).places||[],
  p=>html`<span>${p.label}</span>${p.detail?html`<small>${p.detail}</small>`:''}`,p=>{$('#cal-f-where').value=p.value},
  items=>items.some(p=>p.source==='map')?html`<li class="cal-sug-osm" role="presentation">Addresses © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" tabindex="-1">OpenStreetMap</a></li>`:'');
-const calInvite=calSuggest($('#cal-f-invite'),$('#cal-f-invite-sug'),
- async q=>{const typed=q.toLowerCase(),r=((await request('api/invitees?q='+encodeURIComponent(q))).people||[]).filter(p=>!calGuests.some(g=>g.email===p.email));
-  return calEmail(typed)&&!r.some(p=>p.email===typed)&&!calGuests.some(g=>g.email===typed)?[{email:typed,name:''},...r]:r},
- p=>p.name?html`<span>${p.name}</span><small>${p.email}</small>`:html`<span>${p.email}</span>`,calGuestAdd);
-$('#cal-f-invite').addEventListener('keydown',e=>{const v=e.target.value.trim();
- if((e.key==='Enter'||e.key===','||e.key===';')&&v){e.preventDefault();if(calGuestAdd({email:v}))calInvite.close();else $('#cal-f-error').textContent='That isn’t an email address.'}
- else if(e.key==='Backspace'&&!e.target.value&&calGuests.length){calGuests.pop();calGuestsShow()}});
-$('#cal-f-invite').addEventListener('paste',e=>{const words=(e.clipboardData?.getData('text')||'').split(/[\s,;<>]+/).filter(calEmail);if(words.length>1){e.preventDefault();for(const w of words)calGuestAdd({email:w})}});
-$('#cal-f-guests').addEventListener('click',e=>{const b=e.target.closest('[data-guest]');if(!b)return;const i=calGuests.findIndex(g=>g.email===b.dataset.guest);if(i>=0)calGuests.splice(i,1);calGuestsShow();$('#cal-f-invite').focus()});
+ calInvite=inviteField($('#cal-f-invite-wrap'),'cal-f-invite',calGuests,calGuestsShow,x=>{$('#cal-f-error').textContent=x})}
 $('#cal-f-cal').addEventListener('change',calGuestsShow);
 function calFormValues(){const all=$('#cal-f-allday').checked,day=$('#cal-f-date').value;
  return {title:$('#cal-f-title').value.trim(),location:$('#cal-f-where').value.trim(),notes:$('#cal-f-notes').value.trim(),all_day:all,

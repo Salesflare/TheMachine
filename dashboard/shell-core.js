@@ -186,7 +186,7 @@ const date=v=>v?fmtDHM(v,{month:'short',day:'numeric',year:'numeric'}):t('Not ye
 const lazyLoads={},lazyDone={},lazyWait={};let lazyAllRun=null,lazySoonRun=false;
 // The message renderer needs its media helpers, reactions need their picker, and Pages needs the Graph's times and
 // sources. Load each pair in parallel.
-const lazyPeer={palette:'palacts',pages:'graph',msgview:'msgmedia',rx:'reactpick',mailtext:'quote',inboxclean:'routinetodos',ibactions:'ibviews',talk:'talkstep',compose:'mailhtml',settings:'support',help:'support',graph:'facts',learning:'facts',newtodo:'repeatpick'};
+const lazyPeer={calendar:'invite',caledit:'invite',palette:'palacts',pages:'graph',msgview:'msgmedia',rx:'reactpick',mailtext:'quote',inboxclean:'routinetodos',ibactions:'ibviews',talk:'talkstep',compose:'mailhtml',settings:'support',help:'support',graph:'facts',learning:'facts',newtodo:'repeatpick'};
 function lazyPart(group){const peer=lazyPeer[group],script=lazyScript(group);return peer&&!lazyIn(peer)?Promise.all([script,lazyPart(peer)]):script}
 function lazyScript(group){const file=self.LAZY_FILES?.[group];if(!file||lazyDone[group])return Promise.resolve();
  // a load that fails while the Machine restarts (seconds: unreachable or a 502-504) is tried again for a while before it says Offline

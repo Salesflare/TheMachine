@@ -19,6 +19,7 @@ TEXT_MAX = 3500         # the wire's
 MESSAGE = re.compile(r'[A-Z0-9]{1,40}:\d{1,20}\.\d{1,10}')
 
 NEW, RUNNING, WATCHING = 'new', 'running', 'watching'  # watching: its to-do runs, and its progress is passed on
+NEEDS = 'needs'  # answered, and its question waits for a source to be connected (machine/app/ask_connect.py)
 DONE, REFUSED, EXPIRED, GONE = 'done', 'refused', 'expired', 'gone'
 
 
@@ -116,7 +117,11 @@ def tied(db, entry, suggestion_id):
 
 
 def watch(db, ident):
-    db.execute("UPDATE bot_jobs SET state='watching' WHERE id=? AND state='running'", (ident,))
+    db.execute("UPDATE bot_jobs SET state='watching' WHERE id=? AND state IN ('running','needs')", (ident,))
+
+
+def needs(db, ident):
+    db.execute("UPDATE bot_jobs SET state='needs' WHERE id=? AND state IN ('running','needs')", (ident,))
 
 
 def current(db, entry):
@@ -156,7 +161,7 @@ def reply(db, entry, kind, text, final=False, stop=False, state=DONE, asks=False
     shown once it went out (App.bot_send); never sent to the cloud. react: a reaction on their message (chat_reactions.for_slack).
     light: a channel may show a joke of the cloud's while they wait."""
     row = db.execute('SELECT seq,state,suggestion_id FROM bot_jobs WHERE id=?', (entry['id'],)).fetchone()
-    if not row or row['state'] not in (NEW, RUNNING, WATCHING):
+    if not row or row['state'] not in (NEW, RUNNING, WATCHING, NEEDS):
         return False
     seq, text = row['seq'] + 1, str(text or '').strip()
     text = text if len(text) <= TEXT_MAX else text[:TEXT_MAX - 1].rstrip() + '…'
@@ -210,7 +215,7 @@ def ended(db, ident, state):
 # ---------------------------------------------------------------- what goes
 def expire(db):
     """Jobs past their time end without a word: the cloud took them back."""
-    for row in db.execute("SELECT id FROM bot_jobs WHERE state IN ('new','running','watching') AND expires_at<=?", (stamp(),)).fetchall():
+    for row in db.execute("SELECT id FROM bot_jobs WHERE state IN ('new','running','watching','needs') AND expires_at<=?", (stamp(),)).fetchall():
         ended(db, row['id'], EXPIRED)
     db.execute("DELETE FROM bot_outbox WHERE job_id IN (SELECT id FROM bot_jobs WHERE expires_at<=?)", (stamp(),))
 

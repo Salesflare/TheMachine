@@ -7,26 +7,32 @@ there, and in Telegram and Slack, a change has only what it says now."""
 import collections
 import datetime as dt
 import difflib
+import itertools
 import json
 import re
 
 import i18n
 import timeutil
-from machine import ai_access, locale_prefs, names, owner_tools
+from machine import ai_access, locale_prefs, names, owner_tools, said_dates
 from machine.store import event_versions, message_view
 from machine.text import clamp
 
 POINTS = (3, 24)
 QUOTE = 200
+AHEAD = 2             # months: one named without its year may be this far after its message, as in a budget for the whole year
 LAST = (3, 6, 12)     # of a chart's months, the periods to choose from
 DATES = {'year': r'(?:19|20)\d\d', 'month': r'\d{4}-\d\d', 'day': r'\d{4}-\d\d-\d\d'}
 BESIDE = 90          # characters shown on each side of what is marked or changed
 COMPARED = 400_000   # pairs of words (or lines) of one comparison, which takes the square of them
 CHANGES = 50
+PAIRED, ALIKE = 900, .5  # pairs of lines looked at where some took others' place, and the share of the same words that makes two of them one line
+NOTHING = 'nothing found with these words: try others, or ask'  # for the model
+LOOKED = 5           # messages looked at for the text that changed
+WHOLE = 1200         # characters of the messages an answer rests on that come along with it
 WORD = re.compile(r'\s+|[^\W_]+|[\W_]', re.UNICODE)
 SIGN = re.compile(r'^\s*[-−–]|[-−–]\s*(?=\d)|^\(')
-WHAT_CHANGED = {'name': 'what_changed', 'description': 'What changed in a document, note or message, or between two (the older first).',
-                'inputSchema': {'type': 'object', 'properties': {'ids': {'type': 'array', 'items': {'type': 'integer'}}}, 'required': ['ids']}}
+WHAT_CHANGED = {'name': 'what_changed', 'description': 'What changed in a text, or between two (the older first): by ids, or about: words in it.',
+                'inputSchema': {'type': 'object', 'properties': {'ids': {'type': 'array', 'items': {'type': 'integer'}}, 'about': {'type': 'string'}}}}
 
 
 # ---------------------------------------------------------------- a chart
@@ -73,6 +79,40 @@ def mixed_up(app, rows):
         if own in said and not says(own) and any(says(i) for i in said if i != own):
             return f'{r["cells"][1]} is not in message {own}, which "{r["cells"][0]}" rests on: give each its own amount and message'
     return None
+
+
+def by_month(app, rows):
+    """Rows called by the names of months, in any language, called YYYY-MM: the last one is the month nearest to its message, and each before it the one
+    before. As they are when that can't be told: something else among them, a message from another time, or one that speaks of other years."""
+    said = [said_dates.month_alone(r['cells'][0]) for r in rows]
+    if None in said:
+        return rows
+    with app.store.connect() as db:
+        on = {i: db.execute('SELECT occurred_at,title,body FROM events WHERE id=? AND deleted=0', (i,)).fetchone() for i in {r['ref'].get('event') for r in rows} if i}
+    at = [dt.datetime.fromisoformat(on[i]['occurred_at'].replace('Z', '+00:00')).astimezone(timeutil.local_tz()) if on.get(i := r['ref'].get('event')) else None for r in rows]
+    if None in at:
+        return rows
+    sent = [x.year * 12 + x.month - 1 for x in at]
+    fits = [x[::order] for order in (1, -1) if (x := _months(said[::order], sent[::order]))]  # the newest may have been named first
+    if not fits:
+        return rows
+    months = min(fits, key=lambda x: abs(x[-1] - x[0]))
+    told = {int(y) for x in on.values() if x for y in re.findall(r'\b20\d\d\b', f"{x['title']} {x['body']}")}
+    if None in [year for year, _ in said] and told - {m // 12 for m in months}:
+        return rows
+    return [{**r, 'cells': [f'{m // 12}-{m % 12 + 1:02}', *r['cells'][1:]]} for r, m in zip(rows, months)]
+
+
+def _months(said, sent):
+    """These months, oldest first, each counted from year 0, or None when they don't go up, or are of another time than their messages."""
+    out = []
+    for (year, month), when in zip(said[::-1], sent[::-1]):
+        limit = out[-1] - 1 if out else when + AHEAD
+        at = year * 12 + month - 1 if year else limit - (limit - (month - 1)) % 12
+        if at > limit and out or not year and not -AHEAD <= when - at < 24:
+            return None
+        out.append(at)
+    return out[::-1]
 
 
 def dated(rows):
@@ -248,7 +288,8 @@ def pair(app, ids):
 
 
 def lines_of(text):
-    return [line for raw in (text or '').splitlines() if (line := ' '.join(raw.split()))]
+    """Its lines, and of a line its sentences: each change then has a row of its own."""
+    return [line for raw in (text or '').splitlines() for part in re.split(r'(?<=[.!?])\s+(?=[^\W\d_a-zà-ÿ])|(?<=[。！？])', raw) if (line := ' '.join(part.split()))]
 
 
 def matched(a, b):
@@ -256,6 +297,44 @@ def matched(a, b):
     if sum(n * b.count(x) for x, n in collections.Counter(a).items()) > COMPARED:
         return None
     return difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+
+
+def paired(a, b):
+    """[(what was there, what is there now)] of lines that took each other's place: those that are alike together, in their order, and the rest
+    beside what stands at its place, or alone ('' on the other side)."""
+    if len(a) * len(b) > PAIRED:
+        return [('\n'.join(a), '\n'.join(b))]
+    alike = [[_share(x, y) for y in b] for x in a]
+    best = [[(0, None)] * (len(b) + 1) for _ in range(len(a) + 1)]  # the most that the lines from here on have in common, and the step to it
+    for i in range(len(a) - 1, -1, -1):
+        for k in range(len(b) - 1, -1, -1):
+            best[i][k] = max((best[i + 1][k][0], 1), (best[i][k + 1][0], 2), (best[i + 1][k + 1][0] + alike[i][k], 3) if alike[i][k] >= ALIKE else (-1, 0))
+    out, i, k, left, new = [], 0, 0, [], []
+
+    def rest():
+        out.extend(itertools.zip_longest(left, new, fillvalue=''))
+        left.clear()
+        new.clear()
+    while i < len(a) and k < len(b):
+        step = best[i][k][1]
+        if step == 3:
+            rest()
+            out.append((a[i], b[k]))
+        elif step == 1:
+            left.append(a[i])
+        else:
+            new.append(b[k])
+        i, k = i + (step != 2), k + (step != 1)
+    left.extend(a[i:])
+    new.extend(b[k:])
+    rest()
+    return out
+
+
+def _share(x, y):
+    """How much of two texts is the same words, 0 to 1."""
+    both = difflib.SequenceMatcher(None, *(re.findall(r'[\u3040-\u30ff\u4e00-\u9fff]|\w+', t.casefold()) for t in (x, y)), autojunk=False)
+    return both.ratio() if len(x) + len(y) < 2 * WHOLE else both.quick_ratio()  # of whole documents the words alone, without their order
 
 
 def words(was, now):
@@ -308,22 +387,62 @@ def compared(app, of):
     for tag, i, j, k, m in steps:
         if tag == 'equal':
             continue
-        pairs = zip(a[i:j], b[k:m]) if j - i == m - k else [('\n'.join(a[i:j]), '\n'.join(b[k:m]))]
-        out += [short(words(x, y)) for x, y in pairs if x != y]
+        out += [short(words(x, y)) for x, y in paired(a[i:j], b[k:m])]
     return out
 
 
 def what_changed(app, args):
     """The tool: how many changes there are, and the lines as they are now. What was there before is for the owner's eyes only."""
     ids = args.get('ids') if isinstance(args.get('ids'), list) else []
+    if not ids and str(args.get('about') or '').strip():
+        ids = looked_up(app, str(args['about']).strip()[:200])
+        if isinstance(ids, dict):
+            return ids
     of = pair(app, ids)
     if isinstance(of, str):
         return {'error': of}
     found = compared(app, of)
     if found is None:
         return {'error': 'These texts are too long to compare, or one is gone.'}
-    return {'changes': len(found), 'now': [ai_access.untrusted(clamp(now_text(x) or '(only taken out)', 400), 'messages') for x in found[:20]],
+    there = readable(app, ids)
+    return {'ids': ids, 'of': [ai_access.untrusted(there[int(i)]['title'] or '', 'messages') for i in ids if int(i) in there], 'changes': len(found), 'now': [ai_access.untrusted(clamp(now_text(x) or '(only taken out)', 400), 'messages') for x in found[:20]],
             'note': 'What it said before shows to them in the part. You don\'t have it, so never say what it was.' if of[0][0] == of[1][0] else None}
+
+
+def looked_up(app, about):
+    """[the ids of what changed] for these words, where that is clear: the best match has an earlier reading, or there is one other that says much the
+    same. Else {what was found}, to choose from."""
+    found = owner_tools.call(app, 'chat', 'search_messages', {'query': about, 'limit': LOOKED}, {'search_messages'})
+    ids = [m['id'] for m in found.get('messages') or () if type(m.get('id')) is int]
+    there = readable(app, ids)
+    ids = [i for i in ids if i in there]
+    if not ids:
+        return {'error': found.get('error') or NOTHING}
+    first, other = ids[0], [i for i in ids[1:] if _share(there[i]['body'], there[ids[0]]['body']) >= ALIKE]
+    if earlier(app, first) and not other:
+        return [first]
+    if len(other) == 1 and not earlier(app, first) and not earlier(app, other[0]):
+        return sorted([first, other[0]], key=lambda i: (there[i]['occurred_at'], i))
+    return {'found': [{'id': i, 'title': ai_access.untrusted(there[i]['title'] or '', 'messages'), 'at': there[i]['occurred_at'], 'earlier': earlier(app, i)} for i in ids],
+            'note': 'Call again with ids: one that has an earlier reading, or two to compare. None that fits: there is nothing to compare it with.'}
+
+
+def earlier(app, event):
+    """Whether what it said before is still there to compare with."""
+    return not isinstance(pair(app, [event]), str)
+
+
+def with_words(app, found):
+    """What Ask gave, and with it what the turn would open next: what the messages it rests on (or the closest) say, where that is short, and whether there is an
+    earlier reading of them."""
+    key = 'sources' if found.get('sources') else 'closest'
+    ids = [s['id'] for s in found.get(key) or () if s.get('read') == 'read_thread']
+    if not ids:
+        return found
+    there, room = readable(app, ids), WHOLE // len(ids)
+    more = {i: {**({'words': ai_access.untrusted(r['body'].strip(), 'messages')} if 0 < len(r['body'].strip()) <= room else {}), **({'earlier': True} if earlier(app, i) else {})} for i, r in there.items()}
+    out = {**found, key: [{**s, **more.get(s['id'], {})} if s.get('read') == 'read_thread' else s for s in found[key]]}
+    return {**out, 'note': 'earlier: what it said before is there too, what_changed compares them.'} if any(s.get('earlier') for s in out[key]) else out
 
 
 def now_text(marks):

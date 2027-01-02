@@ -1,12 +1,13 @@
 """What the robot can do, how far and how long: one plain list, brand/robot-looks.json, that every robot of his follows. The page
-has it in its own script (dashboard/robot-eyes.js); the desktop app's and the watch's copies come here too when they have one."""
+has it in its own script (dashboard/robot-eyes.js); the watch's copy is compared here too, the desktop app's when it has one."""
 import json
 import re
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from machine import browser, feature_flags, turn_steps
-from machine.app import workers
+from machine.app import wear, workers
 from machine.config import BRAND_ASSETS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +27,17 @@ class RobotLooks(unittest.TestCase):
         pictures = {p[0] for name in poses for p in (LOOKS['poses'][name]['picture'], LOOKS['poses'][name].get('way')) if p}
         for picture in {'robot-eyes', 'mood-ways', *pictures}:
             self.assertEqual((ui / f'img/{picture}.webp').read_bytes(), (ROOT / f'brand/{picture}.webp').read_bytes(), picture)
+
+    def test_the_watch_has_the_same_list_and_pictures(self):
+        res = ROOT / 'mobile/android/wear/src/main/res'
+        self.assertEqual((res / 'raw/robot_looks.json').read_bytes(), (ROOT / 'brand/robot-looks.json').read_bytes())
+        code = (ROOT / 'mobile/android/wear/src/main/java/computer/themachine/app/wear/Robot.kt').read_text(encoding='utf-8')
+        sheets = dict(re.findall(r'"([a-z-]+)" to R\.drawable\.(\w+)', code))
+        for name, drawable in sheets.items():
+            self.assertEqual((res / f'drawable-nodpi/{drawable}.webp').read_bytes(), (ROOT / f'brand/{name}.webp').read_bytes(), name)
+        # A hand up is for a message he starts himself: the watch has no place for that yet
+        drawn = {picture for pose, x in LOOKS['poses'].items() if pose != 'hand' for picture, *_ in filter(None, (x['picture'], x.get('way')))}
+        self.assertEqual(drawn | {'robot-eyes'}, set(sheets))
 
     def test_every_picture_of_a_pose_is_served(self):
         for name, pose in LOOKS['poses'].items():
@@ -50,6 +62,11 @@ class RobotLooks(unittest.TestCase):
         looks = {look for _, look in (*turn_steps.TOOLS.values(), *turn_steps.TALK.values())} | set(browser.AT_WORK.values())
         self.assertLessEqual(looks, set(LOOKS['poses']))
         self.assertIn('search', looks)
+
+    def test_an_older_watch_reads_where_a_new_one_searches(self):
+        for look, told in (('search', {'look': 'read', 'sees': 'search'}), ('type', {'look': 'type'})):
+            machine = mock.Mock(preparation_progress=lambda _: {'steps': [{'title': 'Searching memory', 'look': look}]})
+            self.assertEqual({k: v for k, v in wear.WearApp._wear_doing(machine, 'x').items() if k != 'step'}, told)
 
     def test_he_compares_only_with_several_things_in_front_of_him(self):
         for found, look in (([{'todos': [1, 2]}], 'compare'), ([{'todos': [1]}, {'events': [1]}], 'compare'), ([{'todos': [1]}], 'think'), ([{}], 'think')):

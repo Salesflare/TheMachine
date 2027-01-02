@@ -236,7 +236,7 @@ abstract class WatchMainAndTalkTest(private val size: String) {
         var doing by mutableStateOf("")
         rule.mainClock.autoAdvance = false
         show("talk-mood-calm", clock = false) { Talk(now, *lines, talking = talking, doing = doing) }
-        fun then(name: String) { rule.mainClock.advanceTimeBy(1_000L); shot(name) }
+        fun then(name: String) { repeat(20) { rule.mainClock.advanceTimeBy(100L); Thread.sleep(25) }; shot(name) } // his pictures come in on a thread of their own
         now = on.copy(heard = true)
         then("talk-mood-listens")
         talking = true

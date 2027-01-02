@@ -235,6 +235,11 @@ def pick(db, config, moment, current, *, via, tiles, conversation=None, accounts
                  if may_offer(db, o, via, conversation, current)), None)
 
 
+def forget_shown(db, key, via):
+    """It helped: the same one is welcome there again one day."""
+    db.execute('DELETE FROM offers_shown WHERE key=? AND via=?', (key, via))
+
+
 def shown(db, o, via, conversation, current):
     """This offer went to the AI `via`, in this conversation."""
     ensure(db)

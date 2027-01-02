@@ -209,3 +209,19 @@ blind. After it the look's prompt stayed as it was; the review's got one sentenc
 - **Nothing is asked when there is no open offer:** the prompts are then the same, letter for letter, so the sets above keep their results. The two sets that read a chat
   again after an offer were run again: `two-plans` 27 of 27 open, 0 of 11 gone ones still open; 13 of 13 and 0 of 17.
 - With an offer the review's prompt is about 2,000 characters longer. All of it: $0.63.
+
+## A choice nobody settled (2027-01-01)
+
+`undecided/cases.json` (22 chats) and `undecided-2/cases.json` (12, written after the wording was done): a choice between places or times, settled or not, half of each,
+in English and Dutch, with reactions as the chat apps store them. Right: only the settled place and time in the step, what is open said, and the reason a message, never a
+reaction's text. `undecided.py` goes through the product's own code to the to-do.
+
+| | `undecided` before | after | `undecided-2` before | after |
+|---|---|---|---|---|
+| The batched review (GPT-6.2 Sol) | 17 of 22 | 22 of 22 | 6 of 12 | 12 of 12 |
+| Included AI's one look (GPT-6.1 Terra) | 13 of 22 | 14 of 22 | 8 of 12 | 8 of 12 |
+
+- **The cause:** a reaction counted as a message of the one who reacted, so a thumbs down became the question and was quoted. Now it hangs on the message it is on.
+- **Included AI's look never gives a place**, which counts as wrong here. Its prompt stayed as it was; no reaction is quoted any more. One time was wrong: "same as last
+  Sunday at 11, again?" took 11:00. The last small change in the code came after its run.
+- The first four groups of the older `held-out` set again: 8 of 8 right, 0 wrong. All of it: $0.39.

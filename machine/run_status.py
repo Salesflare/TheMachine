@@ -126,7 +126,7 @@ class Service:
                     proc.stdin.write(json.dumps({'id': rid, 'request': request}) + '\n')
                     proc.stdin.flush()
             except (OSError, ValueError):
-                raise (self.gone(proc) if proc.poll() is not None else Down(proc)) from None
+                raise self.gone(proc) from None  # its end of the pipe closes a moment before poll() says it exited
             if not slot[0].wait(left()):
                 return None, proc
             return slot[1], proc

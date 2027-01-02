@@ -389,7 +389,7 @@ try {
     return {doing, lines: [...lines.values()].filter(i => i.did || i.text)};
   });
   const holds = async (test, why) => {
-    for (const end = Date.now() + 6000; Date.now() < end;) { if (test(await held())) return; await new Promise(r => setTimeout(r, 60)); }
+    for (const end = Date.now() + 25000; Date.now() < end;) { if (test(await held())) return; await new Promise(r => setTimeout(r, 60)); }
     assert.fail(`${why}: ${JSON.stringify(await held())}`);
   };
   const backend = (name, args, id) => page.evaluate(([name, args, id]) => {

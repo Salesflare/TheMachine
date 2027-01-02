@@ -82,15 +82,48 @@ class OwnerAsk(unittest.TestCase):
             found = owner_tools.ask(self.app, 'slack', 'What about the parking spots?', lambda t: slow(None, t))
         self.assertEqual(found['answer'], 'I found nothing about the parking spots.')
 
+    def test_the_head_start_answers_where_a_list_had_nothing(self):
+        """A bill is in no purchase, and Ask has it already: the next turn gets it, and it isn't looked up again."""
+        replies, prompts = iter([{'calls': [{'tool': 'list_purchases', 'args': {'query': 'hosting'}}]}, {'answer': 'October, at 570.'}]), []
+        turn = lambda text: (prompts.append(text), json.dumps(next(replies)))[1]  # noqa: E731
+        for result, there in (({'purchases': []}, True), ({'purchases': [{'id': 'p1'}]}, False)):
+            replies = iter([{'calls': [{'tool': 'list_purchases', 'args': {'query': 'hosting'}}]}, {'answer': 'October, at 570.'}])
+            prompts.clear()
+            with mock.patch.object(self.app, 'ai_tool', return_value=(result,)), mock.patch.object(owner_tools, 'listed', return_value=[
+                    owner_tools.ASK, {'name': 'list_purchases', 'description': '', 'inputSchema': {'properties': {}}, 'annotations': {'readOnlyHint': True}}]), \
+                    mock.patch.object(ai_access, 'check_args', side_effect=lambda _n, args, **_k: (args, None)), \
+                    mock.patch.object(self.app, 'ask_tool', return_value={'answer': '570 in October.', 'sources': [{'type': 'message', 'id': 1}]}) as asked:
+                owner_tools.ask(self.app, 'slack', 'In which month was hosting the most expensive?', turn)
+            self.assertEqual(('570 in October.' in prompts[1], asked.call_count), (there, 1))
+
+    def test_what_is_about_it_comes_along_when_nothing_answers(self):
+        self.by_name, self.reply = 'Ruben Smit', 'I found nothing about what changed. [0]\nABOUT 1'
+        found = self.app.ask_tool('What changed in the mail of Ruben Smit?', via=True)
+        self.assertEqual((found['sources'], len(found['closest']), found['closest'][0]['read']), ([], 1, 'read_thread'))
+        self.assertIn('closest', found['missing'])
+        self.assertNotIn('closest', self.app.ask_tool('What changed in the mail of Ruben Smit?'), 'not for another AI')
+        self.reply = 'I found nothing about what changed. [0]\nABOUT 0'
+        self.assertNotIn('closest', self.app.ask_tool('What changed in the mail of Ruben Smit?', via=True))
+
     def test_rows_of_an_answer_that_was_found_are_waited_for(self):
         """That short wait is for a look that found nothing: the rows made of what Ask did find come, however long the turn took."""
         parts, replies = mock.Mock(words=(), listed=('', ''), asked=''), iter([{'calls': [{'tool': 'ask', 'args': {'question': 'What did it cost each month?', 'rows': True}}]}, {'answer': 'It went up.', 'part': {'kind': 'chart'}}])
         parts.check.return_value = {'kind': 'chart', 'rows': []}, None
+        parts.looked.side_effect = lambda found, rows: (found, rows)
         self.app.ask_tool = lambda *_a, **_k: {'answer': '310 in June, 328 in July.', 'sources': [{'type': 'message', 'id': 1}]}
         turn = lambda _text: (time.sleep(.3), json.dumps(next(replies)))[1]  # noqa: E731
         with mock.patch.object(owner_tools, 'NOTHING_SECONDS', .1), mock.patch.object(owner_tools, 'prompt', return_value=''), mock.patch.object(owner_tools, 'within', side_effect=lambda do, _s: None):
             found = owner_tools.ask(self.app, 'slack', 'What did it cost each month?', turn, parts=parts)
         self.assertEqual((found['answer'], found.get('part')), ('It went up.', {'kind': 'chart', 'rows': []}))
+
+    def test_an_answer_that_leaves_a_part_open_goes_on_only_where_there_is_more(self):
+        """Ask says what it is now and that it finds no change: the turn goes on when an earlier reading is there, else that is the answer."""
+        for more, want in ((True, 'It starts an hour later.'), (False, 'It starts at 11.')):
+            parts, replies = mock.Mock(words=(), listed=('', ''), asked=''), iter([{'calls': [{'tool': 'ask', 'args': {'question': 'Did the agenda change?'}}]}, {'answer': 'It starts an hour later.'}])
+            parts.looked.side_effect = lambda found, rows, more=more: (found, more)
+            self.app.ask_tool = lambda *_a, **_k: {'answer': 'It starts at 11.', 'partly': True, 'sources': [{'type': 'message', 'id': 1}]}
+            with mock.patch.object(owner_tools, 'prompt', return_value=''):
+                self.assertEqual(owner_tools.ask(self.app, 'slack', 'Did the agenda change?', lambda _text: json.dumps(next(replies)), parts=parts)['answer'], want)
 
     def test_each_step_is_told_to_who_waits_and_the_line_says_where_the_time_went(self):
         self.by_name, seen = 'Ruben Smit', []

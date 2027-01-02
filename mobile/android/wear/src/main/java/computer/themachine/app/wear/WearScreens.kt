@@ -36,6 +36,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -413,7 +416,8 @@ private fun MainHeader(state: WatchTodosState, onAdd: () -> Unit, onTalk: () -> 
     Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         RoundIcon(R.drawable.ic_add, stringResource(R.string.add_todo), button, onAdd, container = WearColors.Primary, tint = WearColors.OnPrimary)
         Box(Modifier.size((w * 0.29f).dp, (w * 0.215f).dp)) {
-            Image(painterResource(R.drawable.robot_calm), contentDescription = stringResource(R.string.app_name), modifier = Modifier.align(Alignment.Center).size((w * 0.265f).dp, (w * 0.215f).dp))
+            val name = stringResource(R.string.app_name)
+            Robot(RobotActor.CALM, Modifier.align(Alignment.Center).size((w * 0.226f).dp, (w * 0.215f).dp).semantics { contentDescription = name; role = Role.Image }, moves = !LocalDim.current, small = true, onTap = {})
             if (state.signedIn && !state.updating && state.count > 0) {
                 val count = if (state.count > 99) "99+" else "${state.count}"
                 Box(Modifier.align(Alignment.TopEnd).height(21.dp).widthIn(min = 21.dp).clip(CircleShape).background(WearColors.RecordRed).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
