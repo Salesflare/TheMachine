@@ -23,7 +23,7 @@ class PaidChart(test_answer_parts.Parts):
                         *(charged('work', d, 'Streamo', 'Family', '15.00') for d in (65, 35, 5))])
 
     def model(self, config, prompt):
-        if 'asking you on Chat' in prompt:
+        if not prompt.startswith('Someone asks what they paid for'):
             return super().model(config, prompt)
         self.picks += 1
         return json.dumps({'yes': [int(n) for n, line in re.findall(r'(?m)^(\d+)\. (.*)$', prompt) if 'servers' in line or 'machine' in line], 'maybe': []})
@@ -42,7 +42,7 @@ class PaidChart(test_answer_parts.Parts):
 
     def test_by_month_from_the_answer_before(self):
         self.ask()
-        self.say('Thanks', {'is': 'question', 'answer': 'Sure.'})
+        self.say('Is that a lot?', {'is': 'question', 'answer': 'Not for two companies.'})
         months = self.given(r'pay:\d{4}-\d\d')
         self.prompts.clear()
         rows = self.chart(*months)
@@ -51,7 +51,7 @@ class PaidChart(test_answer_parts.Parts):
 
     def test_by_company_from_the_same_answer(self):
         self.ask()
-        self.say('Thanks', {'is': 'question', 'answer': 'Sure.'})
+        self.say('Is that a lot?', {'is': 'question', 'answer': 'Not for two companies.'})
         companies = self.given(r'pay:supplier:[\w-]+')
         self.prompts.clear()
         rows = self.chart(*companies)
