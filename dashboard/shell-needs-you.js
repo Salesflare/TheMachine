@@ -8,7 +8,10 @@ const SETUP_LINE='Reading your mail, first to-dos in a few minutes';
 // model: "Connecting ChatGPT…" in place of "Pick your AI", which comes back only when that sign-in fails or runs out.
 const aiConnecting=()=>{const live=state.review_live;return state.manage_url&&state.reviews_on===false&&live?.first_look?.why==='model'&&live.ai_connecting?.name||null};
 const setupLine=()=>{const ai=aiConnecting();return ai?t('Connecting {}…',ai):t(SETUP_LINE)};
-const setupStep=()=>{const why=state.manage_url&&state.reviews_on===false&&state.review_live?.first_look?.why,mail=(state.connectors||[]).some(c=>['gmail','outlook','imap'].includes(c.service));
+// A copy of the status (shownCached: the page's first drawing) can be from before the mail was connected: a missing mail in
+// it says nothing until the current status is in, a moment later. Offline the copy is all there is.
+const mailUnknown=()=>shownCached&&!netDown&&!(state.connectors||[]).some(c=>SETUP_MAIL.includes(c.service));
+const setupStep=()=>{if(mailUnknown())return null;const why=state.manage_url&&state.reviews_on===false&&state.review_live?.first_look?.why,mail=(state.connectors||[]).some(c=>['gmail','outlook','imap'].includes(c.service));
  if(why==='model'&&(aiConnecting()||state.review_live.first_look.starting))return null;
  if(why&&aiFailed(state.review_live.first_look))return state.review_live.first_look.limit==='limit'&&!state.review_live.first_look.free_tier||state.review_live.first_look.unreached?null:{url:state.manage_url+'#model',sheet:'pick',action:'Pick your AI',text:aiFailedText(state.review_live.first_look)};
  return why==='model'?{url:state.manage_url+'#model',sheet:'pick',action:'Pick your AI',text:'Pick your AI to get your first to-dos.'}:(why==='sources'||startsByItself())&&!mail?{url:'#connections=mail',action:'Connect mail',text:'Connect your mail to get your first to-dos.'}:null};
@@ -27,7 +30,7 @@ const connStep=(c,action)=>state.manage_url&&c.hosted_signin?{hosted:c,action}:c
 function renderNeedsYou(){const manage=state.manage_url,items=(state.needs_you||[]).map(i=>{
  // "… is not fully set up yet" on a hosted Machine: Finish it opens that connection's step, not all of + Add
  const c=manage&&(state.connectors||[]).find(c=>'setup-'+c.id===i.id);return c?{...i,url:null,...connStep(c,i.action)}:i});
-if(state.reviews_on===false&&(!startsByItself()||setupStep()))items.unshift({home:'health',card:setupStepOn(),text:setupStep()?.text||((state.suggestions||[]).length?'Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.':'Checks are off, so no to-dos arrive yet.'),...turnOn()});
+if(state.reviews_on===false&&!mailUnknown()&&(!startsByItself()||setupStep()))items.unshift({home:'health',card:setupStepOn(),text:setupStep()?.text||((state.suggestions||[]).length?'Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.':'Checks are off, so no to-dos arrive yet.'),...turnOn()});
 for(const c of state.connectors||[])if(c.signed_out)items.push({home:'health',conn:c.id,text:t('Signed out of {} ({}).',service(c.service),c.display_name||c.id),url:c.sign_in_url||null,action:c.sign_in_url?'Sign in again':'Show',tab:c.sign_in_url?null:'health',blank:true});
 // The Machine app's phone reads as "Your phone"; with several, by the one it is about (phone_app.settle_open)
 else if(c.error==='android_offline')items.push({home:'health',conn:c.id,text:c.silent_phone||!c.phones?t('{} is not connected. Open {} on it.',c.silent_phone||c.display_name,c.app||'OpenClaw'):t('Your phone is not connected. Open {} on it.',c.app||'OpenClaw'),action:'Show',tab:'health'});

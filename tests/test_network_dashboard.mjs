@@ -14,7 +14,8 @@ const soon=new Date(Date.now()+3*864e5).toISOString();
 const base={on:true,kinds:{},ask_meetings:false,kind_rules:{},no_details:[],scoped:[],scopes:{},
  fleets:[{id:FR,kind:'friends',label:'Friends',name:'Friends',asks:[],people:[{member_id:'fp_me',name:'Sam Doe',me:true}],members:[]}],
  friends:{id:FR,username:'sam',in:[],out:[],blocked:[]},waiting:[],asked:[],log:[],notices:[],splits:[]};
-const ask={...base,network:{find:null,discoverable:null,asked:false,last:null,people:[]}};
+const ask={...base,network:{find:null,discoverable:null,asked:false,ask:true,last:null,people:[]}};
+const early={...base,network:{...ask.network,ask:false}};  // the first day, or a level that turns it on by itself
 const found={...base,meet:{allow:'freebusy',minutes:30,buffer:10,prefer:'any',brand:true},network:{find:true,discoverable:true,asked:true,last:'2026-10-20T10:00:00Z',people:[
  {email:'nia@nia.example',username:'nia',name:'Nia North',hint:'personal',role:null,relation:null,status:'new',found_at:'x',reasons:[{kind:'meeting',at:soon,title:'Picnic'}]},
  {email:'sam@acme.example',username:'samb',name:'Sam Beam',hint:'colleague',role:null,relation:null,status:'new',found_at:'x',reasons:[{kind:'card',card:'s1',title:'Send the quote'}]},
@@ -34,11 +35,12 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
  for(const [scheme,width] of [['dark',390],['light',1000]]){
-  shown=ask;
+  shown=early;
   const page=await (await browser.newContext({viewport:{width,height:900},colorScheme:scheme})).newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.goto('http://127.0.0.1:'+server.address().port);
-  await page.locator('#net-ask').waitFor();
+  await page.waitForFunction(()=>typeof fleetData!=='undefined'&&fleetData?.network);assert.equal(await page.locator('#net-ask').count(),0);
+  shown=ask;await page.reload();await page.locator('#net-ask').waitFor();
   assert.match(await page.locator('#net-ask').innerText(),/Which of your contacts have a Machine\?/);assert.match(await page.locator("#net-ask").innerText(),/Check my contacts/);
   calls.length=0;await page.locator('#net-ask [data-net-do="find_on"]').click();
   assert.deepEqual(await firstCall(),{action:'fleet_network',args:{do:'find_on',email:'',relation:''}});
