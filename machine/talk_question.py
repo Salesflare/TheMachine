@@ -143,6 +143,7 @@ SENTENCES = (
     '“{0}”, {1}',
     'Add both now',
     'Add all {0} now',
+    'It’s on your screen',
 )
 
 
@@ -439,6 +440,11 @@ def asked(lang, phrase, lead=None):
 def fact(key, phrase, who=False):
     """What somebody has to know before their yes counts. key: whose it is and what; who: a person, known by name only."""
     return {'key': key, 'text': phrase.text, 'said': phrase.said, 'who': who}
+
+
+def for_screen(fact_):
+    """One that is never said aloud, so only the step on their screen tells it."""
+    return {**fact_, 'said': '(?!)', 'screen': True}
 
 
 # What turns a time or a day into another one when it stands right before or after it: "quarter past 3 to 4", "from 3 to 4 30", "Tuesday January 12"

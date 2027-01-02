@@ -803,32 +803,59 @@ PAUSE = 1200   # ms: the owner isn't done before they were quiet this long, as f
 BEFORE = 20_000   # ms: what the voice said this long before its question still tells what it is about
 
 
+SPEAKING = 1000   # ms: the word or two the voice was still saying when they began their yes
+
+
+def until(spans, began):
+    """These spans with what the voice had said by then: of a piece it was in the middle of, the words that had begun."""
+    out = []
+    for r in spans:
+        if r['role'] == 'assistant' and r['to'] > began + SPEAKING:
+            part = (began + SPEAKING - r['from']) / max(1, r['to'] - r['from'])
+            words, at = [], 0
+            for w in re.findall(r'\S+\s*', r['text']) if ' ' in r['text'] else r['text']:
+                if at >= part * len(r['text']):
+                    break
+                words.append(w)
+                at += len(w)
+            if not words:
+                continue
+            r = {**r, 'text': ''.join(words).strip()}
+        out.append(r)
+    return out
+
+
 def reply(spans, clock, ours):
     """What was said since the app had its question asked, on GPT-Live, where both can speak at once and either can break the other off.
     spans: {'role','text','from','to'} on the session's own clock; ours(voice): whether these words are (the start of) that question.
     Returns {'voice': what the voice asked, 'answer': the owner's words to it, 'more': they went on after the voice said something else,
-    'after': what they said later, 'call': the end of the call with it}. Words from before the question never answer it."""
+    'after': what they said later, 'call': the end of the call with it, 'began': when their yes did: the last piece that is one by itself, else the first. What the
+    voice said after that isn't in the call, and was never what they said yes to}. Words from before the question never answer it."""
     rows = sorted((r for r in spans if r['from'] >= clock - BEFORE), key=lambda r: r['from'])
-    voice, answer, after, early, moved, more, last, end = [], [], [], [], False, False, 0, len(rows)
+    voice, answer, after, early, pieces, moved, more, last, end = [], [], [], [], [], False, False, 0, len(rows)
     for n, r in enumerate(rows):
         if r['from'] < clock or r['role'] == 'user' and not voice:
             continue
         if r['role'] == 'user':
+            piece = (min(r['from'], r.get('heard', r['from'])), r['text'])
             if moved and r['from'] - last > PAUSE:
-                after.append(r['text'])
+                after.append(piece)
                 continue
             answer.append(r['text'])
+            pieces.append(piece)
             more, last, end = more or moved, r['to'], n + 1
         elif not answer or ours(' '.join([*voice, r['text']])):   # the question went on over their words
             if answer and murmur(' '.join(answer)):   # "mm-hm" halfway is no answer yet
-                early, answer = answer, []
+                early, answer, pieces = answer, [], []
             voice.append(r['text'])
         elif not murmur(r['text']):
             moved = True
     answer = ' '.join(answer or early)
     if after and clear_answer(answer) != 'yes':   # they asked something first: all of it is the answer
-        end = len(rows)
-    return {'voice': ' '.join(voice), 'answer': answer, 'more': more, 'after': after, 'call': [(r['role'], r['text']) for r in rows[:end]][-10:]}
+        end, pieces = len(rows), after[-1:]
+    began = next((at for at, text in reversed(pieces) if clear_answer(text) == 'yes'), pieces[0][0] if pieces else None)
+    call = rows[:end] if began is None else until(rows[:end], began)
+    return {'voice': ' '.join(voice), 'answer': answer, 'more': more, 'after': [text for _, text in after], 'call': [(r['role'], r['text']) for r in call][-10:], 'began': began}
 
 
 # The voice's playback speed (session.update audio.output.speed, 0.25 to 1.5, 1.0 by default): a little quicker than
@@ -1604,10 +1631,11 @@ class Talk:
             raise OwnerError('Talk live couldn’t connect. Try again.')
         return {k: got[k] for k in ('sdp', 'seconds', 'last') if got.get(k)}
 
-    def line(self, db, talk_id, role, text, at, start=None, end=None, turn=None, sound=False):
+    def line(self, db, talk_id, role, text, at, start=None, end=None, turn=None, sound=False, heard=None):
         """What one side said, kept as the to-do's chat (in the main conversation: the to-do in focus; before one is
         open, kept for the record only). start and end: when, on GPT-Live's clock (live_answer). turn: when the turn it is a
-        piece of began (lines). sound: a sound mark like [cough] was taken out of it, so it is never a yes (answer)."""
+        piece of began (lines). sound: a sound mark like [cough] was taken out of it, so it is never a yes (answer).
+        heard: how far the voice was heard on that clock when they began over it: its words are written down ahead of its sound."""
         found = self.get(talk_id)
         text = ' '.join(str(text or '').split())[:LINE_CHARS]
         if role not in ROLES or not text:
@@ -1617,7 +1645,7 @@ class Talk:
         if sound and role == 'user':
             found.setdefault('sounds', []).append((at, text))
         if 'spans' in found and role != 'typed' and all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in (start, end)):
-            found['spans'].append({'role': role, 'text': text, 'from': start, 'to': end})
+            found['spans'].append({'role': role, 'text': text, 'from': start, 'to': end, **({'heard': heard} if role == 'user' and type(heard) is int and heard >= 0 else {})})
         return {'ok': True}
 
     def ask(self, talk_id, items, asked, name, at, suggestion_id=None, own=None, drafts=None, args=None):
@@ -1783,10 +1811,10 @@ class Talk:
         else:   # a voice without a clock of its own: its lines, in order, since the question was given
             rows = db.execute("SELECT role,text FROM talk_lines WHERE talk_id=? AND at>=? AND role IN ('assistant','user') ORDER BY at,id", (talk_id, c['at'])).fetchall()
             c['clock'], spans = 0, [{'role': r['role'], 'text': r['text'], 'from': n * 5000, 'to': n * 5000 + 500} for n, r in enumerate(rows)]
-        self.hear(found, spans)
         got = reply(spans, c['clock'], lambda voice: self.ours(c, voice, found.get('languages')))
         if not got['answer']:
             return 'no_answer' if got['voice'] else 'not_asked', None
+        self.hear(found, spans if got['began'] is None else until(spans, got['began']))
         for item in c['items']:
             now = current(item)
             if not now or digest(now) != item['digest']:
@@ -1829,7 +1857,7 @@ class Talk:
         other = {x for d in c.get('drafts') or () for x in TO_WHOM.findall(got['voice'])} - {w for x in goes_to(c.get('drafts') or ()) for w in re.findall(r'[^\W\d_]+', x)}   # "to Dan" of a reply to Dana
         if not sure:
             left = self.untold(db, found, c)
-            ask = {'action': own.get('what') or c['question'], 'details': tuple(f['text'] for f in left), 'said': tuple(got['call'])}
+            ask = {'action': own.get('what') or c['question'], 'details': tuple(f['text'] for f in left if not f.get('screen')), 'said': tuple(got['call'])}
             if ask not in [x for x, _ in meant]:
                 return 'meaning', ask
             came = next(x for asked, x in meant if asked == ask)
@@ -1847,7 +1875,7 @@ class Talk:
             # a name is known by its letters, never by the model: Tim isn't Kim. But for one that is said in another script
             voice = ' '.join(text for role, text in got['call'] if role == 'assistant')
             named = {f['key'] for f in talk_question.heard(words, own)} if own else ()   # what they say themselves with their yes, they know
-            found.setdefault('told', {}).update({f['key']: f['text'] for n, f in enumerate(left, 1) if f['key'] in named or n in came['told'] and (not f['who'] or f['text'].isascii() and not re.search('[a-z]', voice, re.I))})
+            found.setdefault('told', {}).update({f['key']: f['text'] for n, f in enumerate((f for f in left if not f.get('screen')), 1) if f['key'] in named or n in came['told'] and (not f['who'] or f['text'].isascii() and not re.search('[a-z]', voice, re.I))})
         left = self.untold(db, found, c)
         if not sure and any('when' in f['key'] for f in own.get('facts', ())):   # asked about this very event, with its day, hours and guests said: they know which, whatever it was called
             left = [] if all('what' in f['key'] for f in left) else left
@@ -1865,8 +1893,8 @@ class Talk:
     def untold(db, found, c):
         """The facts of the open question they can't know yet: not said aloud, and the step wasn't on their screen in this talk."""
         told = found.get('told') or {}
-        seen = {i['sid'] for i in c['items'] if seen_since(db, i['sid'], i['revision'], i['digest'], found.get('since') or 0)}
-        return [f for f in (*(c.get('own') or {}).get('facts', ()), *(c.get('who') or ())) if told.get(f['key']) != f['text'] and f['key'][0] not in seen]
+        unseen = {i['sid'] for i in c['items'] if not seen_since(db, i['sid'], i['revision'], i['digest'], found.get('since') or 0)}   # of several steps, each of them
+        return [f for f in (*(c.get('own') or {}).get('facts', ()), *(c.get('who') or ())) if told.get(f['key']) != f['text'] and f['key'][0] in unseen]
 
     @staticmethod
     def ours(c, voice, langs, all_=False):

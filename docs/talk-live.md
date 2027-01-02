@@ -663,17 +663,22 @@ for a ready one why a yes can't do it.
 
 - **One short question** (`machine/talk_question.py`). The app writes it in the language they speak (`talk_language`), what matters first: "Shall I add
   “Museum outing”, today, from 11 to 1, and invite Kim and Anna?" Its fixed words come from i18n (`SENTENCES`); names and titles stay as they are. The calendar is named only
-  when they have several and it isn't the usual one (`talk_calendar`), a place or note only when it changed, and an address only for someone without a known name. The screen shows all of it.
+  when they have several and it isn't the usual one (`talk_calendar`), a place only when it changed, and an address only for someone without a known name. The screen shows all of it.
+  A note that goes out with an invitation is read out, up to 200 characters (`NOTE_CHARS`); without guests it is only "with a note".
 - **What a yes needs.** The question carries its facts: what, which day, which hours, and every guest. Each has to have been said aloud in this talk, in the question or before it, or
   the step has to have been on their screen during this talk (`draft_seen`, `untold`). Any way of saying the same day or time fits ("3 to 3:30 pm", "half vier", "15:00").
   Code finds them in the transcript; the small model may say that a time or title was said in other words, never that a guest was: a name is known by its letters.
   The voice's question is never compared word for word.
+- **What was heard when the yes began** counts, with a second for the word or two still being said (`until`, `SPEAKING`): what the voice said after it is asked. Its words are written down
+  ahead of its sound, so for a yes over the question the page says how far they had heard (`gptHeard`, a line's `heard`).
+- **What is only on the screen.** A longer note to guests, and more than six events at once, can't all be said: such a fact (`for_screen`) counts once the step was on their screen in this talk,
+  for several events each of them. The question then starts with "It's on your screen", and the to-do opens there (`look`). On the watch it is for the app.
 - **What is left is asked at once** (`ask_rest`), and only that: "Shall I add it and invite Kim too?" After a change only the change is asked: "From 11 to 2. Shall I add it and invite
   them both?" (`Talk.told` keeps what was said for as long as the talk lasts.) The second time a yes to the same steps doesn't count, the voice says in one sentence which button to press, and the to-do opens there.
   For the rest of that talk these steps aren't asked about by voice again.
 - **Several at once.** `all` puts a to-do's steps under one question that names each; new events with the same guests
   say those once. More than six events are summed up: how many, the first and
-  the last with their dates, and everyone invited, unless they have notes, places, other guests or calendars: those are for the screen. Messages have a question of their own,
+  the last with their dates, and everyone invited, and each has to have been on their screen; unless they have notes, places, other guests or calendars: those are for the screen. Messages have a question of their own,
   after it. New events that were said already, unchanged and in the same talk, get a short one the next time: "Shall I add all 3 now?" "Just that one" is a new choice (`NARROWED`), with a question of its own.
 - **In every language Talk speaks, on GPT-Live and Codex.** On Realtime, events and issues wait on the screen.
 - **What the question doesn't say** is for the screen: an event with a place and a time zone of its own (`calendar_writes.away`; any other is said in the owner's time), or a change of free or busy,

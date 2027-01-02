@@ -188,6 +188,9 @@ try{
   await page.waitForFunction(()=>!talk.open.user&&!talk.open.assistant&&Date.now()-(talk.overAt||0)>2500);const kept=()=>actions.findLast(a=>a.action==='talk_line').args;
   await page.evaluate(()=>{talk.askClock=talk.clock;talk.askText=talk.askSound=0});await speak('assistant',QUESTION,clock+400);const ends=clock;
   await speak('user','Yes.',clock+500);await until(()=>kept().role==='user'&&kept().text==='Yes.'&&kept().to>ends);assert.ok(kept().from<ends);
+  // Its words are there seconds ahead of its sound: a yes over the question says how much of it they had heard
+  const far=await page.evaluate(()=>{const now=Date.now();Object.assign(talk,{askClock:1000,askFrom:1400,askOn:now-4000,askText:9000,askSound:2000,overAt:now});const over=gptHeard(talk).heard;talk.askOn=null;return [over,gptHeard(talk).heard]});
+  assert.ok(far[0]>=4300&&far[0]<4700,far);assert.equal(far[1],undefined);
   // From here the test moves the clock and the readings itself: [ms later, level of the microphone, level of the voice]
   const read=(...steps)=>page.evaluate(async steps=>{const v=talk;__mic('');window.__at||=Date.now();for(const [ms,mic,out] of steps){while(v.hearing)await new Promise(ok=>setTimeout(ok,5));window.__at+=ms;window.__levels=[mic,out];await gptHear(v)}},steps);
   const quiet=n=>Array.from({length:n},()=>[60,0,0]),asks=()=>page.evaluate(()=>{talk.askClock=talk.clock;talk.askText=talk.askSound=0;talk.overAt=talk.blind=0});
@@ -353,6 +356,8 @@ try{
   await speak('user','Now the other.',clock+500);await work('ask_to_send');await done();await until(async()=>(await told2()).at(-1)===ASK[0]&&await page.evaluate(()=>!!talk.reading));
   await speak('assistant','Shall I do that one?',clock+400);await page.waitForFunction(()=>!talk.reading);answers=[SCREEN];await speak('user','Yes.',clock+400);await work('send_answer');await done();
   await until(async()=>(await told2()).at(-1)===SCREEN.tell,12000);assert.ok(await page.evaluate(id=>location.hash==='#chat='+id&&!talk.asked&&!talk.reading,A));
+  // A question with something only the screen tells brings its to-do in view, and stays open for the yes
+  assert.deepEqual(await page.evaluate(id=>{const show=talkToView;let shown;talkToView=(v,x)=>{shown=x};try{talkAsked(talk,{question:'Shall I add these 8?',look:id});return [shown===id,!!talk.asked]}finally{talkToView=show;talk.asked=null}},A),[true,true]);
   step=false;await page.evaluate(()=>talkEnd());
   // A question about a to-do opens it with the answer. While the lookup runs the page adds no words of its own, however long it takes
   await open();await begun();clock=1000;

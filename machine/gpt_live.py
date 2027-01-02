@@ -281,7 +281,7 @@ def handed(asked):
         return {'readout': readout(asked), 'note': READ_NOTE}
     if not asked.get('question'):
         return asked
-    keep = {k: asked[k] for k in ('question', 'revision', 'seen', 'skipped', 'does') if k in asked}
+    keep = {k: asked[k] for k in ('question', 'revision', 'seen', 'skipped', 'does', 'look') if k in asked}
     return {**keep, 'readout': readout(asked), 'note': HANDED_NOTE}
 
 

@@ -348,7 +348,7 @@ async function talkTyped(v,said,most=300){const text=String(said||'').replace(/\
 const talkNoDash=text=>String(text||'').replace(/\s*\u2014\s*|\s+\u2013\s+/g,', ').replace(/,\s*([.,!?])/g,'$1').replace(/^,\s*/,'');
 function talkLine(v,role,text,item,span,mark){text=talkNoDash(String(text||'').trim());  // spoken style: no dashes, either side
  const key=role+':'+(item||text),own=span?'':crypto.randomUUID();if(!text||v.said.has(key))return;v.said.add(key);
- v.posting=Promise.all([v.posting,micPost('talk_line',{id:v.id,role,text,...(span?{from:span.from,to:span.to,turn:span.turn.from,at:self.mcNow?.(span.turn.at)}:{key:own}),...(mark?{sound:true}:{})}).catch(()=>{})]);  // kept before the Machine judges an answer
+ v.posting=Promise.all([v.posting,micPost('talk_line',{id:v.id,role,text,...(span?{from:span.from,to:span.to,...(span.heard!=null?{heard:span.heard}:{}),turn:span.turn.from,at:self.mcNow?.(span.turn.at)}:{key:own}),...(mark?{sound:true}:{})}).catch(()=>{})]);  // kept before the Machine judges an answer
  if(!span)talkToWatch(v,role,text);
  (v.recent||=[]).push((role==='assistant'?'Talk: ':'Owner: ')+text.slice(0,300));v.recent=v.recent.slice(-8);
  if(v.main&&!span){talkLog.push({role:role==='assistant'?role:'user',text,ident:`talk-${v.id}-${own}`,at:Date.now()});talkViewPaint()}
@@ -412,7 +412,7 @@ async function talkAskSend(v,args={}){if(v.gpt&&v.reading)return {note:'It is be
  v.askArgs=args;const b=args.ids||args.all||args.draft||args.sent||v.wear?null:talkShown(v);b?.closest('.chat-draft')?.scrollIntoView({block:'nearest'});
  try{return talkAsked(v,await micPost('talk_ask_send',{id:v.id,...(args.ids?{ids:args.ids}:{}),...(b?{revision:b.dataset.smart}:{}),...(Number.isInteger(args.draft)?{draft:args.draft}:{}),...Object.fromEntries(['read','all','sent','other'].filter(k=>args[k]===true).map(k=>[k,true])),...(Array.isArray(args.to)?{to:args.to.map(String)}:{})}))}
  catch(err){return {error:err.message}}}
-const talkAsked=(v,r)=>{if(r?.question){v.asked=r.revision||'all';v.does=!!r.does;v.askClock=null;v.askedAt=Date.now();talkEager(v,true)}return r};
+const talkAsked=(v,r)=>{if(r?.question){v.asked=r.revision||'all';v.does=!!r.does;v.askClock=null;v.askedAt=Date.now();talkEager(v,true);if(r.look)talkToView(v,r.look)}return r};
 // While a yes or no is expected, the turn ends sooner after a short answer (semantic_vad's high eagerness): a lone "yes"
 // isn't left waiting for more, so the owner doesn't say it twice. Otherwise Talk waits patiently (low).
 function talkEager(v,on){if(!v.turn||v.dc?.readyState!=='open'||!!v.eager===on)return;v.eager=on;
@@ -420,7 +420,9 @@ function talkEager(v,on){if(!v.turn||v.dc?.readyState!=='open'||!!v.eager===on)r
 // The owner answered: what was said is kept first, then the Machine judges it (its own record, not the voice's word).
 // The answer can still be on its way from OpenAI, so it asks again for a few seconds.
 // A step its question couldn't be asked about: opened where its button is
-function talkToScreen(v,id){v.asked=null;if(v.wear||document.hidden)return;if(v.main&&state?.main_chat)talkGoView();else if(chatOpen()?.id===id)chatToEnd();else location.hash='#chat='+id}
+// Its step is brought in view: one the app says is on their screen (look), or one that is approved there
+function talkToScreen(v,id){v.asked=null;talkToView(v,id)}
+function talkToView(v,id){if(v.wear||document.hidden)return;if(v.main&&state?.main_chat)talkGoView();else if(chatOpen()?.id===id)chatToEnd();else location.hash='#chat='+id}
 async function talkAnswer(v){let r={status:'not_asked'};v.stopNext=false;
  for(let i=0,tries=!v.asked?1:!v.gpt?14:v.askClock==null?1:4;i<tries&&talk===v;i++){  // the owner's words can still be on their way from OpenAI (up to ~10 s)
   await v.posting;if(v.over)break;  // the call was cut off: what was said there approves nothing anymore

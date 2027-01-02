@@ -284,7 +284,7 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
                                  sound=talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None, cut=gpt_live.cut_log(args.get('cut'), args.get('why')))
         if name == 'talk_line':
             with self.store.connect() as db:
-                kept = self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'), args.get('sound') is True)
+                kept = self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'), args.get('sound') is True, args.get('heard'))
                 main_chat_voice.heard(db, self.talk.get(args.get('id')), args.get('id'), args.get('role'), ' '.join(str(args.get('text') or '').split())[:talk_live.LINE_CHARS], args.get('turn'), args.get('key'), args.get('at'))
             return kept
         if name == 'talk_ask_send':
@@ -603,15 +603,18 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
         if read:
             self.talk.reading(args.get('id'), sid, revision, d, draft, at)
         message = action['kind'] in talk_live.SEND_KINDS
-        question = None if message else self.talk_step_question(self.talk_language(args.get('id')), sid, [action], self.talk.told(args.get('id')))
+        question = None if message else self.talk_step_question(self.talk_language(args.get('id')), sid, [action], self.talk.told(args.get('id')), self.talk_looked(found, sid, [action]))
         if self.talk.for_screen(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d}]):
             return talk_live.FOR_SCREEN
+        look = self.talk_look(found, sid, question, [action])
+        if look.get('error'):
+            return look
         asked = self.talk.ask(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d, 'read': read, 'who': draft.get('to'), **({'to': to} if to else {})}],
                               self.talk_question([action], [name]) if message else question['text'], name if message else '', at, sid, own=question,
                               drafts=[draft] if message else None, args={'revision': revision, **({'to': to} if to else {})})
         does = {} if message and action['kind'] != 'doc_write' else {'does': True}
         if not read:
-            return {'question': asked, 'revision': revision, **does, **({} if told else {'seen': True, 'draft': {k: v for k, v in draft.items() if k not in ('text', 'parts')}}),
+            return {'question': asked, 'revision': revision, **does, **look, **({} if told else {'seen': True, 'draft': {k: v for k, v in draft.items() if k not in ('text', 'parts')}}),
                     'say': ('' if told else talk_live.SAY['seen']) + talk_live.SAY['ask'] + asked}
         return {'question': asked, 'revision': revision, **does, 'draft': draft, 'say': talk_live.SAY['read'] + talk_live.SAY['ask'] + asked}
 
@@ -646,9 +649,12 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
             return {'error': 'None of these can be done by voice.', 'skipped': blocked, 'on_screen': True}
         if self.talk.for_screen(talk_id, items):
             return talk_live.FOR_SCREEN
-        question = self.talk_step_question(self.talk_language(talk_id), sid, kept, self.talk.told(talk_id)) if told else None
+        question = self.talk_step_question(self.talk_language(talk_id), sid, kept, self.talk.told(talk_id), self.talk_looked(self.talk.get(talk_id), sid, kept)) if told else None
+        look = self.talk_look(self.talk.get(talk_id), sid, question, kept)
+        if look.get('error'):
+            return look
         asked = self.talk.ask(talk_id, items, question['text'] if question else self.talk_question(kept, names), '', at, sid, own=question, drafts=None if question else drafts, args={'all': True} if len(kept) > 1 else {'revision': kept[0]['revision']})
-        return {'question': asked, **({'does': True} if told else {}), **({'drafts': drafts} if drafts else {}), **({'skipped': blocked} if blocked else {}),
+        return {'question': asked, **look, **({'does': True} if told else {}), **({'drafts': drafts} if drafts else {}), **({'skipped': blocked} if blocked else {}),
                 'say': (talk_live.SAY['read_some'] if any(d.get('text') for d in drafts) else '') + talk_live.SAY['ask'] + asked}
 
     def talk_ask_send_all(self, args):

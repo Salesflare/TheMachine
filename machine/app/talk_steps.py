@@ -37,7 +37,7 @@ ASKED_AGAIN_SECONDS = 3  # mostly a reading takes one to two: after this one mor
 ASKED_SECONDS = 8  # the owner's answer waits this long at most for what it meant
 WENT, GOING = ('sent', 'done'), ('queued', 'sending', 'local_preparation', 'uncertain', 'finish_uncertain')
 TOLD = {'title', 'start', 'end', 'all_day', 'location', 'notes', 'guests', 'removed'}   # what an event's question says; a change of anything else is for the screen
-NOTE_CHARS = 200   # an event's note is part of its question up to here
+NOTE_CHARS = 200   # an event's note is part of its question up to here; a longer one has to be seen on the screen
 GUESTS = 5   # people invited or taken off by voice in one step; more are checked on the screen
 NAMED = 6   # guests and events said by name; more are counted
 
@@ -194,8 +194,6 @@ class TalkSteps:
             note = str(action.get('notes') or '')
             if not calendar_writes.moments(action):
                 return 'its date can’t be checked by ear'
-            if len(note) > NOTE_CHARS:
-                return 'its note is too long to read out'
             if calendar_writes.away(action):
                 return 'it is somewhere with a time zone of its own, so its times are checked on the screen'
             if action.get('busy') or 'busy' in (action.get('changed') or ()) or set(action.get('changed') or ()) - TOLD:
@@ -314,9 +312,9 @@ class TalkSteps:
         name = action.get('calendar_name') or ''
         return name if name and len(mine) > 1 and usual and action.get('account_id') != usual['id'] else ''
 
-    def talk_step_phrase(self, lang, action, told, together=False):
+    def talk_step_phrase(self, lang, action, told, together=False, looked=()):
         """(what one step does, in a few words, the facts a yes needs, what is only said once it changes). told: what was said aloud in this talk
-        already, which isn't said again. together: one of several new events, whose guests are said once."""
+        already, which isn't said again. together: one of several new events, whose guests are said once. looked: the steps that were on their screen in this talk, whose notes aren't read out."""
         say, sid = functools.partial(ask.sentence, lang), action.get('_sid', '')
         if action['kind'] == 'calendar':
             op, title, was = action['op'], action['title'], str((action.get('was') or {}).get('title') or action['title'])
@@ -333,10 +331,16 @@ class TalkSteps:
                 before = told.get(key(field))
                 shown.append({'key': key(field), 'text': text})
                 if field in (action.get('changed') or ()) or before is not None and before != text:
-                    facts.append(ask.fact(key(field, 'changed'), say(full, text) if text else say(none)))
-                    extra.append((say(full, text) if text else say(none), facts[-1]))
-                elif field == 'notes' and text and op == 'create' and before is None:
-                    extra.append((say('with a note'), None))
+                    words = say(full, text) if text else say(none)
+                elif field == 'notes' and text and op == 'create' and action.get('guests'):   # it goes out with the invitation
+                    words = say(full, text)
+                else:
+                    if field == 'notes' and text and op == 'create' and before is None:
+                        extra.append((say('with a note'), None))
+                    continue
+                long = field == 'notes' and len(text) > NOTE_CHARS
+                facts.append(ask.for_screen(ask.fact(key(field, 'changed'), words)) if long else ask.fact(key(field, 'changed'), words))
+                extra.append((say('with a note') if long or field == 'notes' and text and action.get('revision') in looked else words, facts[-1]))
             if together:
                 return ask.together(lang, [say('“{0}”, {1}', title, when), *(x for x, _ in extra)]), facts, shown
             shown.append({'key': key('guests'), 'text': ' '.join(x for x, _ in people['guests'])})
@@ -370,13 +374,29 @@ class TalkSteps:
         facts = [fact('what', action['title']), fact('team', action['team'])]
         return (say('Create the issue “{0}” in {1}, for {2}', action['title'], action['team'], who), [*facts, fact('assignee', who)], []) if who else (say('Create the issue “{0}” in {1}', action['title'], action['team']), facts, [])
 
-    def talk_step_question(self, lang, sid, steps, told=None):
+    def talk_looked(self, found, sid, steps):
+        """The revisions of these steps that were on their screen, in full, in this talk."""
+        with self.store.connect() as db:
+            return [a['revision'] for a in steps if talk_live.seen_since(db, sid, a['revision'], talk_live.digest(a), found.get('since') or 0)]
+
+    def talk_look(self, found, sid, question, steps):
+        """For a question with something only the screen tells that they haven't seen in this talk: its step is brought in view (look), or why it can't be asked here."""
+        if not any(f.get('screen') for f in (question or {}).get('facts', ())) or len(self.talk_looked(found, sid, steps)) == len(steps):
+            return {}
+        if found.get('surface') == 'wear':
+            return {'error': 'This is more than can be said aloud, so it is approved on the screen, in the app.', 'on_screen': True}
+        return {'look': sid}
+
+    def talk_step_question(self, lang, sid, steps, told=None, looked=()):
         """One short question for these steps, and the facts a yes to it needs (talk_question). Many events at once are summed up: how many, the
-        first, the last, and everyone invited. told: what was said aloud in this talk."""
+        first, the last, and everyone invited; each of them has to have been on their screen. told: what was said aloud in this talk. looked: see talk_step_phrase."""
         told, steps = told or {}, [{**a, '_sid': sid} for a in steps]
         what = '; '.join(self.talk_phrase(a) for a in steps[:NAMED])
 
         def asked(phrase, facts, shown=(), lead=None):
+            if any(f.get('screen') for f in facts) and not {a['revision'] for a in steps} <= set(looked):
+                there = ask.sentence(lang, 'It’s on your screen')
+                lead = ask.together(lang, [there, lead]) if lead else there
             made = ask.asked(lang, phrase, lead)
             return {**made, 'facts': facts, 'shown': list(shown), 'what': what, 'verbs': [re.sub(r'\{\d\}', ' ', ask.sentence(lang, x, *['{0}'] * x.count('{')).text)
                                                                                      for x in (('Add it and invite {0}', 'Add it and invite them both') if steps[0]['kind'] == 'calendar' and steps[0]['op'] == 'create' else ('Change it now',) if steps[0].get('op') == 'update' else ())]}
@@ -385,20 +405,24 @@ class TalkSteps:
         who = guests(steps)
         named = [ask.fact((sid, 'guests', x), ask.own(lang, n), True) for x, n in who]
         if len(steps) == 1:
-            phrase, facts, shown = self.talk_step_phrase(lang, steps[0], told)
+            phrase, facts, shown = self.talk_step_phrase(lang, steps[0], told, looked=looked)
             phrase, lead = phrase if isinstance(phrase, tuple) and not isinstance(phrase, ask.Phrase) else (phrase, None)
             return asked(phrase, facts, shown, lead)
         alike = all((a.get('guests') or []) == (steps[0].get('guests') or []) for a in steps)
         if events and alike and len(steps) <= NAMED:
-            rows = [self.talk_step_phrase(lang, a, told, together=True) for a in steps]
+            rows = [self.talk_step_phrase(lang, a if who else {**a, 'guests': []}, told, together=True, looked=looked) for a in steps]
             facts = [*(f for _, x, _ in rows for f in x), *named]
-            if all(told.get(f['key']) == f['text'] for f in facts):
-                return asked(ask.sentence(lang, 'Add both now') if len(steps) == 2 else ask.sentence(lang, 'Add all {0} now', len(steps)), facts)
+            left = [p for p, x, _ in rows if any(told.get(f['key']) != f['text'] for f in x)]
+            if len(left) < len(rows):   # asked about before: only what they didn't hear yet
+                unsaid = [n for f, (_, n) in zip(named, who) if told.get(f['key']) != f['text']]
+                now = ask.sentence(lang, 'Add both now') if len(steps) == 2 else ask.sentence(lang, 'Add all {0} now', len(steps))
+                return asked(ask.together(lang, [now, ask.sentence(lang, 'and invite {0}', self.talk_step_people(lang, unsaid))]) if unsaid else now, facts, [x for _, _, more in rows for x in more],
+                             ask.steps(lang, left) if len(left) > 1 else left[0] if left else None)
             listed = ask.steps(lang, [p for p, _, _ in rows])
             return asked(ask.sentence(lang, 'Add these {0} and invite {1} to each: {2}', len(steps), self.talk_step_people(lang, [n for _, n in who]), listed) if who else
                          ask.sentence(lang, 'Add these {0}: {1}', len(steps), listed), facts, [x for _, _, more in rows for x in more])
         if len(steps) <= NAMED:
-            rows = [self.talk_step_phrase(lang, {**a, '_sid': (sid, n)}, {}) for n, a in enumerate(steps)]
+            rows = [self.talk_step_phrase(lang, {**a, '_sid': (sid, n)}, {}, looked=looked) for n, a in enumerate(steps)]
             return asked(ask.sentence(lang, 'Do these {0} together: {1}', len(steps), ask.steps(lang, [p for p, _, _ in rows])), [{**f, 'key': (sid, *f['key'])} for _, x, _ in rows for f in x])
         rows = sorted(steps, key=lambda a: calendar_writes.moments(a)[0].isoformat())
         ends = [x for a in (rows[0], rows[-1]) for x in (ask.own(lang, a['title']), self.talk_step_moment(lang, a))]
@@ -406,7 +430,7 @@ class TalkSteps:
                                     'update': 'Change these {0} events on the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}',
                                     'delete': 'Delete these {0} events from the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}'}[rows[0]['op']],
                              len(rows), rows[0].get('calendar_name') or '', *ends)
-        facts = [ask.fact((sid, 'many'), ask.own(lang, str(len(rows)))), *(ask.fact((sid, 'end', n), x) for n, x in enumerate(ends)), *named]
+        facts = [ask.fact((sid, 'many'), ask.own(lang, str(len(rows)))), *(ask.fact((sid, 'end', n), x) for n, x in enumerate(ends)), *named, ask.for_screen(ask.fact((sid, 'all'), whole))]   # the days in between are only on the screen
         return asked(ask.together(lang, [whole, ask.sentence(lang, 'and invite {0}', self.talk_step_people(lang, [n for _, n in who]))]) if who else whole, facts)
 
     @staticmethod

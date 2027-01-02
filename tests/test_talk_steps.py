@@ -353,10 +353,72 @@ class Yes(Steps):
         talk_id, asked = self.asked({**EVENT, 'guests': [], 'notes': 'Bring the keys.', 'location': 'Elm Street 12'})
         self.assertIn('with a note', asked['question'])
         self.assertNotIn('Work', asked['question'])   # their usual one
-        for change, why in (({'notes': 'Long. ' * 60}, 'too long to read out'), ({'notes': 'See https://example.com/x'}, 'a link in it')):
+        for change, why in (({'notes': 'See https://example.com/x'}, 'a link in it'),):
             self.act('talk_end', {'id': talk_id})
             talk_id, asked = self.asked({**EVENT, **change})
             self.assertIn(why, asked['error'])
+
+    def test_a_note_to_guests_is_heard_or_seen_before_it_goes_out(self):
+        self.means = means()
+        talk_id, asked = self.asked({**EVENT, 'notes': 'Bring the keys.'})
+        self.assertIn('with the note: “Bring the keys.”', asked['question'])
+        cut = self.answer(talk_id, asked['question'].replace(', with the note: “Bring the keys.”', ''), 'Yes.')
+        self.assertIn('question', cut, cut)
+        self.assertEqual((cut['status'], cut['question']), ('ask_rest', 'With the note: “Bring the keys.”. Shall I add it and invite sam@example.com?'))
+        self.asked_at = self.clock + 1
+        self.assertEqual(self.answer(talk_id, cut['question'])['status'], 'queued')
+        self.clear(talk_id)
+        long = {**EVENT, 'notes': 'Long. ' * 60}
+        talk_id, asked = self.asked(long)
+        self.assertEqual(asked['look'], SID)
+        self.assertTrue(asked['question'].startswith('It’s on your screen. Shall I add'), asked['question'])
+        self.assertNotIn('Long.', asked['question'])
+        self.assertEqual(self.answer(talk_id, asked['question'])['status'], 'ask_rest')
+        self.assertEqual(self.jobs(), [])
+        self.clear(talk_id)
+        for read in ('keys', 'long'):   # seen in this talk: nothing of it is read out
+            step = long if read == 'long' else {**EVENT, 'notes': 'Bring the keys.'}
+            self.put(step)
+            talk_id = self.talk()
+            self.app.record_draft_seen(SID, step)
+            asked = self.act('talk_ask_send', {'id': talk_id})
+            self.assertIn('with a note', asked['question'])
+            self.assertEqual(self.answer(talk_id, 'Shall I add it?')['status'], 'queued')
+            self.clear(talk_id)
+        talk_id, asked = self.asked({**long, 'guests': []})   # it goes to nobody
+        self.assertNotIn('look', asked)
+        self.assertEqual(self.answer(talk_id, asked['question'])['status'], 'queued')
+
+    def over(self, talk_id, question, began, **heard):
+        """The voice asks its whole question, ten seconds long, and they say yes this far into it."""
+        at = self.clock = self.clock + 1000
+        self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': question, 'from': at, 'to': at + 10000})
+        self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes.', 'from': at + began, 'to': at + began + 400, **{k: at + x for k, x in heard.items()}})
+        self.clock = at + 12000
+        return self.send(talk_id)
+
+    def test_a_yes_over_the_question_is_for_what_was_heard_by_then(self):
+        two = {**EVENT, 'guests': ['kim@example.com', 'anna@example.com']}
+        self.means = means(told='1 yes, 2 yes, 3 yes, 4 yes, 5 yes')   # a name is never the model's to say
+        whole = None
+        for began in range(1500, 10001, 500):
+            with self.subTest(began=began):
+                talk_id, asked = self.asked(two)
+                question = whole = asked['question']
+                place = lambda x: question.index(x) * 10000 / len(question)  # noqa: E731
+                left = [x for x in two['guests'] if place(x) >= began + 1000]
+                got = self.over(talk_id, question, began)
+                self.assertEqual(got['status'], 'ask_rest' if left else 'queued')
+                if left:
+                    self.assertEqual([x for x in two['guests'] if x in got['question']], left, got['question'])
+                    self.assertLess(len(got['question']), len(whole))
+                    self.assertEqual(self.jobs(), [])
+                    self.asked_at = self.clock + 1
+                    self.assertEqual(self.answer(talk_id, got['question'])['status'], 'queued')
+                self.clear(talk_id)
+        # its words are written down ahead of its sound: the page says how far they had heard
+        talk_id, asked = self.asked(two)
+        self.assertEqual(self.over(talk_id, asked['question'], 9999, heard=3000)['status'], 'ask_rest')
 
     def test_what_a_change_takes_away_is_said(self):
         was = {'title': 'Viewing', 'when': '', 'start': EVENT['start'], 'end': EVENT['end'], 'all_day': False}
@@ -388,6 +450,7 @@ class Yes(Steps):
                     self.act('talk_end', {'id': talk_id})
 
     def test_nine_invitations_with_one_yes(self):
+        self.means = means()
         nine = [{**EVENT, 'title': 'Viewing %d Elm Street' % n, 'start': '2027-01-%02dT15:00:00+01:00' % (n + 4),
                  'when': 'Jan %d, 2027, 15:00 to 15:30' % (n + 4), 'revision': 'c%d' % n} for n in range(1, 10)]
         self.put(*nine)
@@ -396,6 +459,15 @@ class Yes(Steps):
         self.assertIn('more than one', self.act('talk_ask_send', {'id': talk_id})['error'])
         asked = self.act('talk_ask_send', {'id': talk_id, 'all': True})
         self.assertLess(len(asked['question']), 300)
+        self.assertEqual((asked['look'], asked['question'][:24]), (SID, 'It’s on your screen. Sha'))
+        for step in nine[:-1]:
+            self.app.record_draft_seen(SID, step)
+        again = self.answer(talk_id, asked['question'], 'Yes, all of them.')   # the last was never on their screen, and its day wasn't said
+        self.assertEqual((again['status'], self.jobs()), ('ask_rest', []), again)
+        self.app.record_draft_seen(SID, nine[-1])
+        asked = self.act('talk_ask_send', {'id': talk_id, 'all': True})
+        self.assertNotIn('look', asked)
+        self.assertNotIn('screen', asked['question'])
         sent = self.answer(talk_id, asked['question'], 'Yes, all of them.')
         self.assertEqual((sent['status'], len(sent['sent']), len(self.jobs())), ('queued', 9, 9))
         self.assertIn('Undo', sent['say'].replace('undo', 'Undo'))

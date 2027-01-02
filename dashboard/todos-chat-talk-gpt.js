@@ -68,10 +68,10 @@ function gptWords(v,role,e){const text=String(e.delta||''),from=e.start_ms|0,to=
  const odd=role==='assistant'&&v.unsaid;if(odd){if(from<odd.to||from-(mine?.to||0)<700||from-odd.to>GPT_ANSWER)v.unsaid=null;else if(!v.reading&&!v.asked&&!(v.noteAt>odd.at))gptUnsaid(v)}
  if(role==='assistant'&&v.next&&/^\s*\p{Lu}/u.test(text)){const l=open[role];v.next=false;  // it goes on after a tool with a new sentence: the one before ends
   if(l){if(from-l.to>150&&/[\p{L}\p{N}]\s*$/u.test(l.text))l.text+='.'}else if(from-(v.turns?.assistant?.to||0)<GPT_TURN)v.stop=true}
- const l=open[role]||={text:'',began:from,from:role==='user'&&gptOver(v)?Math.min(from,(v.saidTo||from)-1):from,below};l.text+=text;l.to=Math.max(l.to||0,to);l.at=Date.now();if(role==='user')l.stop||=talkStop(v,l.text,false);
+ const l=open[role]||={text:'',began:from,from:role==='user'&&gptOver(v)?Math.min(from,(v.saidTo||from)-1):from,below,...(role==='user'?gptHeard(v):{})};l.text+=text;l.to=Math.max(l.to||0,to);l.at=Date.now();if(role==='user')l.stop||=talkStop(v,l.text,false);
  if(v.wear?.say){if(role==='assistant')talkDoing(v,'');if(role==='assistant'&&(l.hid||v.reading?.text))l.hid=true;else l.seen=(l.seen||'')+text}
  gptShow(v,role,l);
- if(role==='assistant'){v.saidTo=to;v.readOut+=text;if(text.trim()&&v.askClock!=null&&from>=v.askClock)v.askText+=to-from;return}
+ if(role==='assistant'){v.saidTo=to;v.readOut+=text;if(text.trim()&&v.askClock!=null&&from>=v.askClock){v.askFrom??=from;v.askText+=to-from}return}
  // The watch plays on from what it has: it is told to stop there, as the Realtime voice's own event does
  v.userTo=to;if(talkWords(gptSaid(role,l.text)).some(w=>!GPT_HMS.has(w))){if(l.began-v.askTo>GPT_LINE)talkStep(v,'');v.spoke=(v.spoke||0)+1;v.reading=null;if(gptAgo(v)<GPT_LAG&&!l.cut){l.cut=true;v.wear?.ev?.('output_audio_buffer.cleared')}}}  // talked over: the rest of a draft isn't read
 // When to speak, stop and wait is the model's: it hears the owner while it talks. The page never touches its sound. It only
@@ -91,10 +91,12 @@ const gptUnheard=v=>v.askClock!=null&&!!v.soundAt&&(!v.askText||v.askSound<v.ask
 // the voice's last sound, they began over it, however softly. The session's own clock can't tell: it runs on the voice's
 // text, which is seconds ahead of its sound.
 const GPT_LAG=1050,gptOver=v=>{const now=Date.now();return now-(v.overAt||0)<2500||gptAgo(v)<GPT_LAG||gptUnheard(v)||gptAgo(v)<2500&&(now-(v.blind||0)<2500||now-v.readAt>300)};
+// How far into the question the owner had heard when they began to speak over it, on the session's clock: a yes is for that much of it
+const gptHeard=v=>gptOver(v)&&v.askOn&&v.askFrom!=null?{heard:Math.max(v.askFrom,Math.round(v.askFrom+Date.now()-v.askOn-GPT_LAG-(v.wear?Math.min(Math.abs(v.wear.lag?.())||1800,6000):0)))}:{};
 async function gptHear(v){if(talk!==v){clearInterval(v.ear);return}if(v.hearing)return;v.hearing=true;let mic=0,out=0;
  try{for(const s of (await v.pc.getStats()).values()){if(s.type==='media-source')mic=s.audioLevel||0;else if(s.type==='inbound-rtp')out=s.audioLevel||0}}catch{}
  v.hearing=false;if(talk!==v)return;const now=Date.now(),gap=now-(v.readAt||now),before=v.sounds;v.readAt=now;v.sounds=out>.01;if(gap>300)v.blind=now;if(before&&!v.sounds&&now-(v.overAt||0)<2000)self.moodCut?.();
- if(v.sounds){if(before&&v.askText)v.askSound+=gap;v.soundAt=now}
+ if(v.sounds){if(v.askText)v.askOn||=now;if(before&&v.askText)v.askSound+=gap;v.soundAt=now}
  if(mic>GPT_MIC&&!v.muted){v.micOn=(v.micOn||0)+1;  // two readings, or one loud one: a short yes lasts a tenth of a second
   if(v.micOn>1||mic>GPT_MIC*2){if(now-(v.micAt||0)>500&&(gptAgo(v)<150||gptUnheard(v)))v.overAt=now;v.micAt=now}}
  else v.micOn=0}
@@ -151,7 +153,7 @@ function gptOut(v,i,output,quiet){if(v.codex){codexOut(v,output);return}let {rea
 // A draft and its question, one part after the other: the next goes once the last words of the one before are said. The
 // question is last; from then on (v.askClock) the owner's words can answer it. Talked over, or when the voice stops before
 // the end of a text (most letter pairs of its last words, as a transcript can spell a number its own way), nothing is asked.
-async function gptRead(v,parts){gptRest(v);const text=parts.length>1||!v.asked;if(text)v.wear?.say?.({did:v.does?'read_step':'read'});const mine=v.reading={text},on=()=>talk===v&&v.reading===mine&&v.dc?.readyState==='open',flat=s=>talkWords(s).join(''),ask=()=>{v.askClock=v.clock||0;v.askText=v.askSound=0;v.askedAt=Date.now()};v.askClock=null;
+async function gptRead(v,parts){gptRest(v);const text=parts.length>1||!v.asked;if(text)v.wear?.say?.({did:v.does?'read_step':'read'});const mine=v.reading={text},on=()=>talk===v&&v.reading===mine&&v.dc?.readyState==='open',flat=s=>talkWords(s).join(''),ask=()=>{v.askClock=v.clock||0;v.askText=v.askSound=0;v.askFrom=v.askOn=null;v.askedAt=Date.now()};v.askClock=null;
  for(const [n,content] of parts.entries()){
   if(n===parts.length-1){while(on()&&Date.now()-(v.soundAt||0)<400)await new Promise(ok=>setTimeout(ok,60));if(!on())return;gptLine(v,'assistant');gptRest(v);mine.text=!v.asked;ask()}  // the text before it has been heard
   const end=flat(content.match(/<say>(.*)<\/say>/s)?.[1]).slice(-14),at=Date.now();v.readOut='';gptSend(v,{type:'session.instructions.append',delegation_id:null,content},n===parts.length-1?'question':'text');
