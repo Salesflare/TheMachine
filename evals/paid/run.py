@@ -2,7 +2,7 @@
 down, each through Chat's own turn. Code checks the amount against the payments themselves, and which companies were added up. README.md has the results.
 
     python3 evals/paid/run.py --fixed                                   # no model: the looks the right answers need, against the sums of admin.json
-    OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/paid/run.py --model gpt-6.1-terra --small gpt-6-luna --dollars 1 --out FILE"""
+    OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/paid/run.py --model gpt-6.1-terra --dollars 1 --out FILE"""
 import argparse
 import concurrent.futures
 import datetime as dt
@@ -119,11 +119,11 @@ class Machine:
         app.stop = threading.Event()
         app.config.update(database=str(Path(folder) / 'en.sqlite'), dashboard_host='machine.example', dashboard_path='/', admin=True)
 
-    def one(self, folder):
+    def one(self, folder, flags=()):
         for f in self.made.iterdir():
             shutil.copy(f, folder)
         (Path(folder) / 'en.ready').touch()
-        app = self.base.machine(WORLD, folder, 'en', ('admin', 'main_chat', 'chat_stretches'))
+        app = self.base.machine(WORLD, folder, 'en', ('admin', 'main_chat', 'chat_stretches', *flags))
         self.ready(app, folder)
         return app
 
@@ -164,7 +164,7 @@ def fixed(machine, q):
 def asked(machine, q, args):
     from machine.store import main_chat as lines
     with tempfile.TemporaryDirectory() as folder:
-        app, seen = machine.one(folder), []
+        app, seen = machine.one(folder, ('answer_parts',) if q['rows_on'] else ()), []
         looks, tools = watched(app)
 
         def model(_config, prompt):
@@ -183,8 +183,10 @@ def asked(machine, q, args):
         took = time.monotonic() - at
         view = app.action('main_chat_view', {}, True)['lines']
         last = max(i for i, r in enumerate(view) if r['who'] == 'owner')
-        answer = ' '.join(r['text'] for r in view[last + 1:] if r['who'] == 'machine')
-    return {**q, 'answer': answer, 'tools': tools, 'looks': [{k: v for k, v in x.items() if k not in ('payments', 'rows')} for x in looks], 'seconds': round(took, 1),
+        said = [r for r in view[last + 1:] if r['who'] == 'machine']
+        answer = ' '.join(r['text'] for r in said)
+        parts = [{'kind': r['part']['kind'], 'rows': [[x.get('name'), *x.get('cells', ()), x.get('exact')] for x in r['part'].get('rows', ())]} for r in said if r.get('part')]
+    return {**q, 'answer': answer, 'parts': parts, 'tools': tools, 'looks': [{k: v for k, v in x.items() if k not in ('payments', 'rows')} for x in looks], 'seconds': round(took, 1),
             'tokens': [sum(s[1] for s in seen), sum(s[2] for s in seen)], 'turns': len(seen), **graded(q, answer, looks)}
 
 
@@ -206,7 +208,10 @@ def main():
     os.environ['TZ'] = 'Europe/Brussels'
     time.tzset()
     import run as base
-    questions = [q for q in json.loads((HERE / 'questions.json').read_text(encoding='utf-8')) if not args.only or q['id'] in args.only]
+    questions = json.loads((HERE / 'questions.json').read_text(encoding='utf-8'))
+    for n, q in enumerate(sorted(questions, key=lambda q: ('meant' in q, q['how'], q['lang'], q['id']))):
+        q['rows_on'] = n % 2 == 0  # half of them with answer_parts, which is off by default: even over typed, spoken, misheard and languages
+    questions = [q for q in questions if not args.only or q['id'] in args.only]
     with tempfile.TemporaryDirectory() as folder:
         machine = Machine(base, folder)
         if args.fixed:
@@ -226,13 +231,16 @@ def main():
                 row = {**q, 'answer': '', 'error': f'{type(error).__name__}: {error}', 'seconds': 0, 'amount': False, 'source': False, 'tools': []}
             with lock:
                 rows.append(row)
-                print(f"{'ok' if row['amount'] else 'WRONG':<6}{row['seconds']:>5} s {q['id']} {q['lang']} {q['how']} source={row['source']} {[t[0] for t in row['tools']]}: {q['ask']!r} -> {row['answer'][:200]!r} {row.get('error', '')}", flush=True)
+                print(f"{'ok' if row['amount'] else 'WRONG':<6}{row['seconds']:>5} s {q['id']} {q['lang']} {q['how']} rows={'on' if row['rows_on'] else 'off'} source={row['source']} {[t[0] for t in row['tools']]}: {q['ask']!r} -> {row['answer'][:200]!r} {row.get('error', '')}", flush=True)
                 if args.out:
                     Path(args.out).write_text(json.dumps(sorted(rows, key=lambda r: r['id']), ensure_ascii=False, indent=1, default=str), encoding='utf-8')
         with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
             list(pool.map(go, questions))
-        seconds = sorted(r['seconds'] for r in rows)
-        print(f"{sum(r['amount'] for r in rows)} of {len(rows)} right, source right {sum(r['source'] is True for r in rows)}, half under {seconds[len(seconds) // 2]} s, ${base.SPENT[0]:.2f}")
+        for on in (True, False):
+            half = [r for r in rows if r['rows_on'] == on]
+            seconds = sorted(r['seconds'] for r in half) or [0]
+            print(f"answer_parts {'on' if on else 'off'}: {sum(r['amount'] for r in half)} of {len(half)} right, source right {sum(r['source'] is True for r in half)}, median {seconds[len(seconds) // 2]} s, slowest {seconds[-1]} s")
+        print(f'${base.SPENT[0]:.3f}')
 
 
 if __name__ == '__main__':
