@@ -163,6 +163,9 @@ def as_said(it):
         return it['text']
     month = f"{dt.date.fromisoformat(it['at'][:10]):%B %Y}"
     said = re.sub(rf'^In {month},? |,? in {month}\b', '', it['text'].rstrip('. '))  # said once
+    when = re.search(r'\b(?:in|until) (?:[A-Z][a-z]+ )?((?:19|20)\d\d)\b', said)
+    if when and int(when[1]) <= int(it['at'][:4]):
+        return it['text']  # past, with its own time ("You had knee surgery in 2022."): that can't change
     said = re.sub(r'^You(?=r?\b)', 'you', said)
     return f"In {month} {said}{history_notes.UNKNOWN}"
 

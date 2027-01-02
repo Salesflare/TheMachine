@@ -284,14 +284,14 @@ class LearnOlder(unittest.TestCase):
         self.assertEqual(self.do('status')['older']['not_kept'], {'not_worth': 1})
 
     def test_what_can_not_change_is_said_plainly(self):
-        items = [self.said(900, 'We got married on the 14th of June and it rained', 'You got married on the 14th of June.', 'can change', then='You had got married on the 14th of June.'),
+        items = [self.said(900, 'We got married on the 14th of June and it rained', 'You got married on the 14th of June.', 'lasting'),
                  self.said(901, 'We moved to the old mill in 2012 with the cats', 'You moved to the old mill in 2012.', 'can change', then='You moved to the old mill in 2012.'),
                  self.said(902, 'I live in Ghent near the big old harbor', 'You live in Ghent near the big old harbor.', 'can change', then='You lived in Ghent near the big old harbor.'),
                  self.said(903, 'I worked for the Hart bakery when I was young', 'You worked for the Hart bakery when you were young.', 'over'),
                  self.said(904, 'I tore my Achilles tendon in 2014 while skiing', 'You tore your Achilles tendon in 2014 while skiing.', 'over')]
         self.ran('wa')
         self.app = self.new_app(self.model(items))
-        self.checked({'married': {'time': 'always'}, 'mill': {'time': 'open'}, 'harbor': {'time': 'open'}, 'Hart': {'time': 'always'}, 'Achilles': {'time': 'open'}})
+        self.checked({'married': {'time': 'open'}, 'mill': {'time': 'open'}, 'harbor': {'time': 'always'}, 'Hart': {'time': 'always'}, 'Achilles': {'time': 'open'}})
         self.do('start', messages=50)
         self.passes()
         month = lambda days: f'{NOW - dt.timedelta(days=days):%B %Y}'

@@ -212,6 +212,11 @@ class Kept(Case):
         for text in ('You earned 4200 a month in March 2026.', 'In March 2026, you earned 4200 a month.', 'You earned 4200 a month.'):
             self.assertEqual(private_matters.as_said({'text': text, 'at': '2026-03-09T10:00:00'}), 'In March 2026 you earned 4200 a month; that may have changed since.')
 
+    def test_what_has_its_own_time_in_the_past_can_not_have_changed(self):
+        for text, plain in (('You tore your Achilles tendon in 2020.', True), ('You had a loan for the car until May 2024.', True), ('You paid 1450 a month for your mortgage until 2041.', False),
+                            ('You owed 2000 euros to the bank.', False)):
+            self.assertEqual(private_matters.as_said({'text': text, 'at': '2026-03-09T10:00:00'}) == text, plain, text)
+
     def test_an_older_pass_says_plainly_what_was_over_and_the_daily_one_asks_as_before(self):
         self.wa(300, 'Sorry to hear it, I had shingles for four weeks in August 2024 myself')
         self.wa(299, 'I take ramipril for my heart since the summer')
@@ -232,7 +237,7 @@ class Kept(Case):
         month = f'{base.NOW - __import__("datetime").timedelta(days=299):%B %Y}'
         self.assertEqual(read(True), ['You had shingles for four weeks in August 2024.', f'In {month} you were taking ramipril for your heart; that may have changed since.'])
         self.assertTrue(private_matters.OLDER in self.sent[0] and private_matters.CHECK_OLDER in self.sent[1])
-        self.assertTrue(all(text.endswith('that may have changed since.') for text in read(False)))
+        self.assertEqual([text.endswith('that may have changed since.') for text in read(False)], [False, True])  # the shingles have their own time
         self.assertFalse(private_matters.OLDER in self.sent[0] or private_matters.CHECK_OLDER in self.sent[1])
 
     def test_a_hundred_times_the_same_is_one_the_newest(self):

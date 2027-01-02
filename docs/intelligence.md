@@ -2649,7 +2649,8 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   family are always Personal, and so is what was said on a Personal connection unless it is about work. Each note says too whether it lasts. What can
   change (where they live, work, a relationship, a diet, a habit, plans) and was said over 180 days ago is kept as how it was
   ("In June 2019 you lived in ...; that may have changed since."), also when the model didn't say how long it lasts, and not
-  at all without such a wording; a passing state is not kept. What no later day makes untrue, or hardly ever changes, is said plainly: a birthday or wedding day, where someone is from, who is family, something that happened once (one look by EXTRACT, one by CHECK, or its own year and the past tense, each is enough), a house or flat of the family. An age goes with its month ("You have two sons, 4 and 7 in April 2026."). What was over already when they wrote it (a past illness, a former job) is plainly
+  at all without such a wording; a passing state is not kept. What no later day makes untrue, or hardly ever changes, is said plainly: a birthday or wedding day,
+  where someone is from, who is family, something that happened once, a house or flat of the family (EXTRACT's "lasting", or the past tense with a year of its own). An age goes with its month ("You have two sons, 4 and 7 in April 2026."). What was over already when they wrote it (a past illness, a former job) is plainly
   past, with its own year ("You worked at ... from 2009 to 2014.") or else when it was said. These passes, and those over AI chats, ask more in
   the same turns (`WORTH`, `CHECK_OLDER`, `REVIEW_OLDER`; no extra turn): whether it is worth knowing a year
   later (not an invitation, one person's errand, the lines of a bill, a sales line, what a program couldn't do that day, an introduction; of a remark made in passing

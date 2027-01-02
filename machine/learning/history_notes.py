@@ -229,9 +229,7 @@ CHECK_OLDER = ('\n- "worth" here is whether someone who helps the owner is glad 
                'one person that the note makes a standing way of theirs, the lines of one bill, what a program could or couldn\'t do then, a repair or outing that is done, '
                'a line that sells their product, the owner saying who they are to someone new.'
                '\n- "time": "over" when what the note says had ended before the message was written (an illness they had, a former job), "open" for what '
-               'was so then and may have changed since (where they live, their work, a habit, a view, a price), "always" for what no later day makes untrue or that hardly ever '
-               'changes (a date, a birth, where someone is from, who is family, something that happened once, a house or flat their family has) and only when '
-               'that goes for all of the note: one with an age in it is "open". A note in the past tense on what was so when the message was written is right.')
+               'was so then and may have changed since, "always" for what stays true. A note in the past tense on what was so when the message was written is right.')
 REVIEW_OLDER = ('\nThese notes are from messages of many years, in which one matter comes back in other words: where they live, a pet, who does their books. Give one key more, "same": lists of '
                 'notes, also those on Learning, that tell one and the same matter of the same person or thing, where one tells all that is worth knowing and the others add '
                 'only a date or a detail of that day. First in each list the one to keep: the newest that says it in full. Two matters of one person (their work, where they live) are '
@@ -1629,11 +1627,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             elif found and found.get('worth') is False:
                 drop('not_worth', 1, it)
                 it['gone'] = True
-            elif found and older is not None and not it['lasts']:
-                if found.get('time') in ('over', 'open'):
-                    it['over'] = found['time'] == 'over'
-                elif found.get('time') == 'always' and not it['past']:
-                    it['lasts'] = True  # nothing that can have changed: said plainly
+            elif found and older is not None and not it['lasts'] and found.get('time') in ('over', 'open'):  # not "always": a small model says that of a habit
+                it['over'] = found['time'] == 'over'
         items = [it for it in items if not it.get('gone')]
     kept = []
     for it in items:  # words we have a note from already, for the same people: that note was said again, never a second one
