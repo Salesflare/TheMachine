@@ -82,7 +82,7 @@ internal object RobotWidgetLogic {
 
     /** He stands in the middle of [width] by [height], with at least [margin] free on every side of all there is to see: him, what
      *  is beside him, his outline and the number. As large in every pose, but smaller where the plant he waters needs the width.
-     *  As an icon among icons he is little larger than they are, and his own middle is as high as theirs: names stand below them.
+     *  As an icon among icons he is little larger than they are, and with his number as high as theirs: names stand below them.
      *  [dp]: pixels in one. */
     fun place(seen: Box, count: Int, kind: Kind, width: Float, height: Float, margin: Float, dp: Float): Place {
         fun all(badge: Float): Box {
@@ -100,7 +100,7 @@ internal object RobotWidgetLogic {
         while (true) {
             val all = all(circle / scale)
             val x = width / 2 - (all.left + all.right) / 2 * scale
-            val y = if (oneHigh(height / dp)) height * ICON_MIDDLE - MIDDLE * scale else height / 2 - (all.top + all.bottom) / 2 * scale
+            val y = if (oneHigh(height / dp)) height * SMALL_MIDDLE - MIDDLE * scale else height / 2 - (all.top + all.bottom) / 2 * scale
             if (all.width * scale <= width - 2 * margin && y + all.top * scale >= margin && y + all.bottom * scale <= height - margin || scale < .05f * dp)
                 return Place(scale, x, y, circle / scale)
             scale *= .99f
@@ -110,7 +110,12 @@ internal object RobotWidgetLogic {
     /** A row of the home screen, where app icons stand beside the widget. */
     fun oneHigh(height: Float): Boolean = height < 130
 
+    /** How high the icons' middles are in such a row. */
     const val ICON_MIDDLE = .42f
+
+    /** And his own in a small one: a little lower, chosen by eye on a phone: with the number on his corner he then sits level in the
+     *  row. The same without a number, so he never jumps. */
+    const val SMALL_MIDDLE = .46f
     private const val MIDDLE = 76f // his own, whatever is on his head
 
     /** The room of every pose without the plant, their outline in it. */

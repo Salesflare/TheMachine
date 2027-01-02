@@ -122,7 +122,7 @@ class RobotWidgetLogicTest {
                 val top = at.y + all.top * at.scale; val bottom = h - (at.y + all.bottom * at.scale)
                 assertTrue("$w x $h $kind", minOf(left, right, top, bottom) >= 5.99f)
                 assertEquals(left, right, 0.01f)
-                if (kind == RobotWidgetLogic.Kind.SMALL && h < 130) assertEquals("as high as the icons", .42f * h, at.y + 76 * at.scale, 0.01f)
+                if (kind == RobotWidgetLogic.Kind.SMALL && h < 130) assertEquals("as high as the icons, and the same without a number", .46f * h, at.y + 76 * at.scale, 0.01f)
                 else assertEquals(top, bottom, 0.01f)
                 at
             }
