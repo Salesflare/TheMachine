@@ -32,7 +32,7 @@ about saying sorry (right with a sorry 6 of 6, Luna and Terra). That was changed
 `--voice` asks the same 50 chats as on a call: `codex` as Chat answers there, `live` as GPT-Live's voice would say it, written by a model that gets the voice's instructions. `cases-talk.json` has 23 more: nine light
 ones in five languages, serious and half serious ones, somebody else listening, a hurry, a goodbye, a second joke, a read-out and a question for a yes. These are written words: no pause, pace or laugh is measured here.
 
-2027-01-02, Luna for `codex`, GPT-6.1 Terra for `live` and as the judge, without and with the wording, one run of each:
+2027-01-02, Luna for `codex`, GPT-6.1 Terra for `live` and as the judge, without and with the second wording (the one in use is the fourth, below), one run of each:
 
 | | codex (50) | live (50) | talk cases (23, as live) |
 | --- | --- | --- | --- |
@@ -44,7 +44,9 @@ ones in five languages, serious and half serious ones, somebody else listening, 
 The judge liked the plain answer better in every light one; only a person can say whether a remark is funny. Its "right" in small talk mostly counts a joke against the answer, and it never sees what the voice was given.
 
 - The first wording said "most turns have none", and small talk on `live` went from 9 playful answers to 1. It now says first when to make a remark.
-- The first line for Codex also made answers shorter: a hospital appointment was told in 2 of 7 answers, without the line in 6 of 7. With "first the whole answer" it was 6 of 13, without the line 9 of 13 in all. So that small
-  model leaves it out often by itself, and whether the line adds to that is not settled.
+- The first line for Codex also seemed to make answers shorter: a hospital appointment was told in 2 of 7 answers, without the line in 6 of 7. Asked 20 times each with the third wording, it was 9 of 20 with the line and
+  9 of 20 without. So that small model leaves the appointment out more often than not by itself: a fault of its own, still open.
 - Small things went missing on both sides (the type of a toner, that no draft is ready).
-- Told of a hospital and a garden gnome in one breath, the voice with the wording gave the day's times without a kind word first, twice of two; without it there was one.
+- Told of a hospital and a garden gnome in one breath, the voice has to start with a kind word. 20 times each: without the wording 20 on Luna and 20 on Terra; with the third, which keeps remarks to light matters, 20 and 12;
+  with the fourth, which says to put that kind word first, 20 and 20, every time first. Without the wording Luna joked about the gnome in 5 of 20, with it never.
+- The fourth wording had 6 of 9 light ones with a remark. It has not been through the 50 chats again.

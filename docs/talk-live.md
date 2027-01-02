@@ -206,7 +206,7 @@ means it asks again. A page too slow to read the levels often enough doesn't gue
 of the voice's last sound counts as over it (`gptOver`).
 
 **How it says things** (`talk_delivery`, off by default). The character (`SPOKEN`) says what the voice is like, and `character.DELIVERY` how it delivers: the fact
-flat, about half a second of silence, then at most one short dry remark; quicker with good news, slower with bad, and plain once something serious came up. There is none in a goodbye, a question for a yes or
+flat, about half a second of silence, then at most one short dry remark; quicker with good news; slower with bad, with a kind word first. Remarks are only for when all of it is light. There is none in a goodbye, a question for a yes or
 a text read word for word. `character.LAUGH` allows a short laugh or "oh no" while the owner tells something. It is wording only: nothing waits, and the model decides. It asks for half a second because the
 page takes 0.9 seconds without words (`GPT_REST`) as the end of what the voice says, and may then hand it a waiting note. Through Codex the words are Chat's, so `talk_codex.REMARK` has it put the remark
 in a last sentence of its own. The watch has the same voice. The Realtime voice, Ask and typed chats don't get any of it. A call that goes on keeps the wording it began with. `evals/character` measures it.
