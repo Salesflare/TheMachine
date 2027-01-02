@@ -93,7 +93,7 @@ from machine.routines import defaults as routine_defaults
 from machine.runs import result_files
 from machine.routines import changes as routine_changes
 from machine.routines import asked as routine_asks
-from machine.routines import offers as routine_offers
+from machine.routines import lookups_again, offers as routine_offers
 from machine.fleet import shared_connectors
 from machine.skills import core as skills
 from machine.sources.reading import CALENDAR_SERVICES, short_outage
@@ -1426,7 +1426,7 @@ class ViewsStore(ConversationStore):
             # Follow-ups going out spaced, per board: "Sending 3 of 8…", then "Sent 8" (follow_ups.progress)
             'follow_up_progress': follow_ups.progress(db, now()),
             'recurring_offer': recurring.offer_view(db),  # "Make this a recurring to-do?", once (machine/todos/recurring.py)
-            'routine_offer': routine_offers.view(db, self.config)}  # "Turn on Newsletter cleanup?", once (machine/routines/offers.py)
+            'routine_offer': routine_offers.view(db, self.config) or lookups_again.offer(db)}  # "Turn on Newsletter cleanup?", once (machine/routines/offers.py)
 
     def open_cards(self):
         """({open to-do: a fingerprint of its row}, the last decision's row): which ones changed or were decided on since a

@@ -892,6 +892,22 @@ taken from before it starts and settled after: $2 of Included AI, $1.50 on a key
 To take back what the look back made: set `look_further` to `false`, then `assistant look-back clear`, which only counts, and with `--yes` does it.
 Its to-dos nobody touched close with Undo for a day, what waited goes, and a next look begins anew. What the owner did or said no to stays.
 
+### Looked up again and again
+
+`machine/routines/lookups_again.py`, off for everyone (`lookups_again`), reads shared browser history for one thing: the same search in other
+words, or the same page, on three or more days over at least three weeks.
+
+- Plain code finds the repeats once a day. Habits (more than about three days in two weeks), front pages, a burst within a few days and what
+  stopped weeks ago never count.
+- Only the few searches of one repeat go to the small model. It says whether it is sensitive, about a person, public, and a fact that changes now
+  and then. Only prices, rates, rules, releases, timetables, availability and dates are offered, and only after two yeses. Nothing about health,
+  money trouble, relationships, religion, politics or job hunting.
+- The offer is one line above the to-dos: how often, since when, and "Shall I check it every Monday and only tell you when it changed?" A yes
+  makes an ordinary routine. Nothing is looked up before it. A no, or what the model turned down, is kept as hashed words and never comes back.
+- One offer at a time, a week apart. It isn't shown to connected AIs, and it goes when its searches are deleted.
+
+The made-up searches are in [evals/proactive/searches](../evals/proactive/searches/cases.py).
+
 ### Goals
 
 `machine/routines/goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. On by default.

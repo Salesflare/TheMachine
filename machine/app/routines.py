@@ -53,7 +53,7 @@ from machine import error_feed
 from models import background_model, key_configured, openclaw_model, small_model
 from machine.todos import recurring
 from machine.routines import changes as routine_changes
-from machine.routines import inbox_cleanup, spam_auto
+from machine.routines import inbox_cleanup, lookups_again, spam_auto
 from machine.routines import routine_imports
 from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
@@ -488,6 +488,8 @@ class RoutinesApp:
                                              or i18n.t('(no subject)')}
         for routine in out['routines'] + out['suggested'] + out['trying']:
             key = self.routine_view_words(routine)
+            if lookups_again.is_ours(routine['origin']) and routine['why']:
+                routine['seen'] = lookups_again.said(routine['name'], routine['why'])['seen']
             if key == 'digest':  # what it picks for, on its card to see and edit (machine/app/reading_digest.py)
                 routine['interests'] = self.template('digest').digest_interests()
             if key == 'inbox':  # its switches, on its card (machine/app/inbox_cleanup.py)
