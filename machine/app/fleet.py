@@ -815,6 +815,11 @@ class FleetApp:
         view = self.fleet.view()
         if any(f.get('kind') == family.KIND for f in view.get('fleets') or ()):  # "I'm in" says where a plan goes; no grant check inline
             view['plan_calendar'] = (self.family_plan_calendar(wait=False) or {}).get('name')
+        if (view.get('network') or {}).get('ask'):  # not on the first day: a day after the first messages came in, the first look done
+            day = (timeutil.clock() - dt.timedelta(days=1)).astimezone(dt.timezone.utc).isoformat()
+            with self.store.connect() as db:
+                view['network']['ask'] = self.first_look_over(db) and bool(
+                    db.execute("SELECT 1 FROM sync_activity WHERE status='success' AND at<=? LIMIT 1", (day,)).fetchone())
         try:
             view['shared'] = self.fleet.shared_view()  # shared connectors: what this Machine shares or holds, and OKs to give
         except (ValueError, OSError, KeyError, TypeError, fleet.Off) as error:

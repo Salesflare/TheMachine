@@ -111,7 +111,7 @@ function setupShape(el){if(!state?.suggestions||shownCached||setupOpen||pushOK&&
 // Then Try next's row under it (try-next.js), a part of its own asked for on a day with a suggestion: it waits while
 // this card is open, so it is drawn after the card
 function setupRender(){setupDraw();if(state?.try_next||lazyIn('trynext'))lazyRun('trynext',()=>self.tryRender());if(state?.chatgpt_own?.move||state?.chatgpt_own?.done||lazyIn('chatgptask'))lazyRun('chatgptask',()=>chatgptAsk())}
-function setupDraw(){const s=state?.setup_card,el=setupBox(),may=setupFirstMay();
+function setupDraw(){if(mailUnknown())return;const s=state?.setup_card,el=setupBox(),may=setupFirstMay();
  // the outline's place until the first answer, and this browser's notifications are known (a row of their own)
  if(el.classList.contains('sk-setup')){if(!state?.suggestions||pushOK&&!devicePush.checked&&performance.now()<8000)return;el.classList.remove('sk-setup');el.style.removeProperty('height')}
  // the first step waits for its part (render waits for it at the first drawing, so nothing moves)
