@@ -243,6 +243,11 @@ class PassedOn(unittest.TestCase):
 
 
 class Gone(Base):
+    def test_a_line_as_plain_text_counts_too(self):
+        said = replay.learned(json.dumps({'clear': True, 'when': [{'says': 'Someone asks [41].', 'from': [41]}], 'what': ['They offer two days. [41, 42]', {'says': 'They ask which. [42]'}, 'Made up. [99]', 'Rests on nothing.'],
+                                          'words': 'Short', 'not': [], 'offer': {'title': 'Prepare these?', 'usually': 'Short.'}}), [{'events': [41, 42]}])
+        self.assertEqual((said['what'], said['words']), ([{'says': 'They offer two days.', 'from': [41, 42]}, {'says': 'They ask which.', 'from': [42]}], []))
+
     def test_a_message_that_goes_takes_what_was_learned_from_it(self):
         made, _ = self.run_it()
         found = self.read()

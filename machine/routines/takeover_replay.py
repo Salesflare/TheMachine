@@ -381,7 +381,8 @@ Below are moments from their own messages: what began each, and what they did, o
 that someone who has never seen these could prepare it for them.
 
 - Only what the examples show. Where they differ, the newest way counts; when you can't tell why they differ, say so as an exception.
-- "when": what starts it, and after how long they act (count the days). These are only a few of many: which product, place or
+- "when": what starts it, and after how long they act (count the days): never empty, also when it is only time that passed, like "About a week after they
+  asked and nobody answered". These are only a few of many: which product, place or
   person it was about is no limit, unless one they left alone shows that it is. "what": what they do, to whom, in which order, with facts they give
   each time (a number, an address) word for word. "words": language, tone, length, greeting and sign-off,
   and the form of address where the language has more than one (tu or vous, du or Sie, je or u), read from their verbs too. "not": when they leave it alone, and why
@@ -402,7 +403,7 @@ Routines they have:
 
 {examples}
 
-Answer with JSON only: {{"clear": true, "when": [{{"says": "...", "from": [12, 15]}}], "what": [], "words": [], "not": [],
+Answer with JSON only: {{"clear": true, "when": [{{"says": "...", "from": [12, 15]}}], "what": [{{"says": "...", "from": [13]}}], "words": [{{"says": "...", "from": [13]}}], "not": [{{"says": "...", "from": [14]}}],
 "offer": {{"title": "...", "usually": "...", "when": "...", "if": ""}}, "already": 0}}'''
 PARTS = ('when', 'what', 'words', 'not')
 
@@ -437,8 +438,10 @@ def learned(reply, learn):
     def plain(says):  # a message's number goes, also a made-up one at the end; "after [5] to [7] days" stays
         return NUMBERS.sub(lambda m: '' if set(map(int, re.findall(r'\d+', m[0]))) <= there or len(m.string) - m.end() < 2 else m[0].replace('[', '').replace(']', ''), ' '.join(says.split()))
     for part in PARTS:
-        out[part] = [{'says': plain(line['says'])[:300], 'from': ids} for line in found.get(part) or [] if isinstance(line, dict) and isinstance(line.get('says'), str)
-                     and (ids := sorted({i for i in line.get('from') or [] if type(i) is int and i in there}))][:5]
+        # a small model writes some as plain text, or with its messages only at the end of the line
+        lines = [line if isinstance(line, dict) else {'says': line} for line in found.get(part) or []]
+        out[part] = [{'says': plain(line['says'])[:300], 'from': ids} for line in lines if isinstance(line.get('says'), str)
+                     and (ids := sorted({i for i in line.get('from') or [int(i) for said in NUMBERS.findall(line['says']) for i in re.findall(r'\d+', said)] if type(i) is int and i in there}))][:5]
     return {**out, 'offer': {**offer, 'when': offer['when'][:200], 'if': offer['if'][:200]}} if out['when'] and out['what'] else None
 
 
