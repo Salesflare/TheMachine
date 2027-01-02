@@ -49,7 +49,7 @@
 .rw-plot b{position:absolute;left:50%;padding-bottom:4px;transform:translateX(-50%);font-weight:500;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:0}
 .rw-chart .end b{left:auto;right:14%;transform:none}.rw-chart .end:last-child b{right:-8px}
 .rw-year{display:block;height:1.3em;margin-inline:-20px;color:var(--chat-quiet);line-height:1.3;text-align:center}
-.rw-chart .start b{left:14%;transform:none}.rw-plot b span+span,.rw-chart button:is(:hover,:focus-visible,.at) b span:has(+span){display:none}.rw-chart button:is(:hover,:focus-visible,.at) b span+span{display:inline}
+.rw-chart .start b{left:14%;transform:none}.rw-exact,.rw-chart button:is(:hover,:focus-visible,.at) .rw-whole{display:none}.rw-chart button:is(:hover,:focus-visible,.at) .rw-exact{display:inline}
 .rw-chart .says b,.rw-chart button:is(:hover,:focus-visible,.at) b{opacity:1}.rw-chart:has(button:is(:hover,:focus-visible,.at)) div:not(:has(button:is(:hover,:focus-visible,.at))) b{opacity:0}
 .rw-chart button:is(:hover,:focus-visible,.at) i{background:var(--c-accent)}
 .rw-chart .rw-when{display:block;margin-inline:calc((1 - var(--rw-step))*50%);padding-top:6px;text-align:center;color:var(--chat-quiet);overflow:hidden;text-overflow:ellipsis}.rw-chart .rw-when.off{visibility:hidden}

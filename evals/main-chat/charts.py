@@ -17,6 +17,9 @@ from pathlib import Path
 
 import parts
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import timeutil  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 MONTHS = [f'{2025 + m // 12}-{m % 12 + 1:02}' for m in range(24)]  # to December 2026
 USUAL = {'2026-07': '212.00', '2026-08': '212.00', '2026-09': '3804.39', '2026-10': '240.50'}
@@ -127,7 +130,6 @@ def main():
     time.tzset()
     sys.modules.pop('run')  # ask-questions' own run.py
     import run as base
-    import timeutil
     timeutil.set_timezone('UTC')
     from machine import owner_tools
     world = copy.deepcopy(json.loads((HERE.parent / 'ask-questions' / 'cases-6.json').read_text(encoding='utf-8')))
