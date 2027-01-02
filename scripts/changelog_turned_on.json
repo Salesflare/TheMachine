@@ -1,6 +1,22 @@
 {
  "turned_on": [
   {
+   "date": "2027-01-02",
+   "flag": "chat_reactions",
+   "who": "everyone",
+   "line": "React to what The Machine writes in Chat with an emoji, and it reacts to yours, also in Telegram and in your private chat in Slack",
+   "refs": [],
+   "help": "main-chat"
+  },
+  {
+   "date": "2027-01-02",
+   "flag": "chat_sticker_pick",
+   "who": "everyone",
+   "line": "Send one of the robot’s own stickers from the + in Chat",
+   "refs": [],
+   "help": "main-chat"
+  },
+  {
    "date": "2027-01-01",
    "flag": "robot_moods",
    "who": "everyone",
