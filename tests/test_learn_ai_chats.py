@@ -24,8 +24,6 @@ SID = '11111111-2222-3333-4444-{:012}'
 class LearnAiChats(unittest.TestCase):
     event, model, facts, setUp, new_app = (base.Channels.event, base.Channels.model, base.Channels.facts, older.LearnOlder.setUp, older.LearnOlder.new_app)
 
-    protect = False
-
     def chat(self, n, days, *turns, account='coding-chatgpt', kind='chatgpt.chat', part='', **meta):
         at = base.NOW - dt.timedelta(days=days)
         rows = [[int(at.timestamp() * 1000) + (0 if role == 'more' else 60000 * i), at.isoformat(), 'owner' if role == 'more' else role, text] for i, (role, text) in enumerate(turns)]

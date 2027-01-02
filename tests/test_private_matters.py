@@ -294,6 +294,10 @@ class Kept(Case):
         self.assertEqual((row['kind'], row['fact_kind'], row['said_on']), ('private', 'health', '2026-05-01'))
 
 
+class KeptSealed(Kept):
+    protect = True
+
+
 class FromChats(Case):
     """The same with what they typed to ChatGPT, by its own pass: Undo, a chat that is deleted, also while it is read."""
     chat, do, setUp, learn, item, private = chats.LearnAiChats.chat, chats.LearnAiChats.do, Kept.setUp, Kept.learn, Kept.item, Kept.private

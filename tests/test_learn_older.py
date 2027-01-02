@@ -30,7 +30,6 @@ class Refused(Exception):
 
 class LearnOlder(unittest.TestCase):
     event, model, facts = base.Channels.event, base.Channels.model, base.Channels.facts  # its helpers, not its tests
-    protect = False
 
     def setUp(self):
         base.Channels.setUp(self)
@@ -313,7 +312,7 @@ class LearnOlder(unittest.TestCase):
         self.checked({'computer': {'use': 'nothing', 'worth': False}, 'Friday': {'use': 'plan visits on another day', 'worth': True}})
         found = history_notes.run(self.store, ACCOUNTS, ['wa'], {ME}, 'December 10, 2026', self.app.history_notes_model)
         self.assertEqual(([f['text'] for f in self.facts()], found['dropped']), (['You never plan any visits on Friday afternoons.'], {'not_worth': 1}))
-        self.assertEqual([a['why'] for a in found['set_aside']], [])  # counted, never kept with its words
+        self.assertEqual([a['why'] for a in found['set_aside']], ['not_worth'])
         self.assertTrue(any('"use"' in prompt for prompt in seen))
 
     HOMES = ((900, 'We live at Birch Lane 14, ring at the green door', 'You live at Birch Lane 14, with the green door.', 'You lived at Birch Lane 14, with the green door.'),
