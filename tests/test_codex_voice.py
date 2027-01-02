@@ -20,6 +20,7 @@ from test_gpt_live import OFFER, QUESTION, SID
 from machine import gpt_live, talk_live, turn_steps
 from machine.app import talk_codex
 from machine.owner_error import OwnerError
+from machine.prompts import character
 from machine.store import main_chat
 from machine.voice import codex_voice
 
@@ -361,6 +362,19 @@ class InACall(Stand, test_main_chat_voice.InChat):
         self.line('user', 'And when?', 1000, 1900, 0)
         self.turn({'is': 'none', 'answer': 'Thursday.'})
         self.assertIn('Their message:\nAnd when?', self.prompts[1])
+
+    def test_a_dry_remark_is_a_sentence_of_its_own_with_the_flag_only(self):
+        self.begin()
+        told = []
+        for n, on in enumerate((False, True)):
+            self.app.config['talk_delivery'] = on
+            self.line('user', 'What does Dana want?', n * 1000, n * 1000 + 900, 0)
+            self.turn({'is': 'none', 'answer': 'She asks for a day.'})
+            self.assertEqual(talk_codex.REMARK in self.prompts[-1], on)
+            with patch.object(self.app, 'talk_codex_held', side_effect=OwnerError('enough')) as held, self.assertRaises(OwnerError):
+                self.act('talk_start', {'main': True, 'replace': True})
+            told.append(held.call_args.args[0]['instructions'])
+        self.assertEqual([character.DELIVERY in t for t in told], [False, True])
 
     def test_the_page_hears_that_something_was_done_only_when_it_was(self):
         self.begin()

@@ -37,6 +37,7 @@ BACKEND = 'gpt-6.1-terra'   # the quickest of three with the right tools every t
 TIMEOUT = 15
 MAX_SDP = 262144
 HOSTED = 'talk_live_hosted'   # config.json, written by the hosting agent
+DELIVERY = 'talk_delivery'     # flag: how the voice says things, a stop before a dry remark (character.DELIVERY)
 AGAIN = 600         # seconds until a way that started no session is tried again: the next one goes meanwhile
 _spent = {}         # {the control plane's address: until when its month counts as used up, time.monotonic()}
 _failed = {}        # the same for an own key: {hash of it: until when}
@@ -97,11 +98,11 @@ def names(languages, last='or'):
     return said[0] if len(said) == 1 else ', '.join(said[:-1]) + f' {last} ' + said[-1]
 
 
-def instructions(title, language, now, zone, languages, heard=''):
+def instructions(title, language, now, zone, languages, heard='', delivery=False):
     """What the voice is told: how it talks and when it asks the backend. title None: the main conversation.
     language: what it begins in; one clear sentence changes it, a few words never (left to choose, it once went on in another one by itself).
     heard: the end of the chat the call goes on from, quoted (main_chat_voice.just_said): "undo that" or "the what?" as their first words is no question to them.
-    languages: what they speak, the chat's own first."""
+    languages: what they speak, the chat's own first. delivery: the flag DELIVERY."""
     main = title is None
     speak = ('Begin in %s: that is the language of this call. They can switch at any moment, to any language you speak: one clear sentence in another language is enough, or asking for '
              'it. Then go on in that one, until the next clear switch. So each time you speak, go by their last whole sentence: back in the first language is a switch too, and a goodbye counts as well '
@@ -112,7 +113,7 @@ def instructions(title, language, now, zone, languages, heard=''):
     return '\n'.join([
         'You are The Machine, the owner’s personal assistant, on the phone with them. ' +
         ('You go through their to-dos together.' if main else 'You talk about one of their to-dos: "%s".' % title),
-        character.SPOKEN,
+        character.SPOKEN + (' ' + character.DELIVERY if delivery else ''),
         'It is %s where they are (%s).' % (now, zone),
         speak,
         *(['You are in the middle of a chat with them, which goes on aloud now (its end is below). So never welcome them or ask what they want to work on or how you can help: wait until they speak. To '
@@ -122,7 +123,7 @@ def instructions(title, language, now, zone, languages, heard=''):
         'headings, links, IDs or email addresses. Say dates and times the way people do. Don’t offer options they didn’t ask for, '
         'don’t repeat what you already said, and don’t talk about yourself, your tools or a backend.',
         '',
-        'Backchannel policy: Use few backchannels, brief and varied. None while they answer a "Shall I…?" question, or one about sending or saving.',
+        'Backchannel policy: Use few backchannels, brief and varied. None while they answer a "Shall I…?" question, or one about sending or saving.' + (' ' + character.LAUGH if delivery else ''),
         '',
         'Interruption policy:',
         # OpenAI's own wording (live-prompting.md, Interruptions and Patience); the last line of it is ours, measured (docs/talk-live.md)
@@ -224,7 +225,7 @@ def backend(title, language, now, zone, before=''):
 def session(config, language, voice, title, now, zone, languages, tools, before='', heard=''):
     """The session as it is created. Nothing of it is kept at the provider (`store` off)."""
     found = settings(config)
-    return {'model': found.get('model') or MODEL, 'instructions': instructions(title, language, now, zone, languages, heard), 'store': False,
+    return {'model': found.get('model') or MODEL, 'instructions': instructions(title, language, now, zone, languages, heard, feature_flags.on(config, DELIVERY)), 'store': False,
             'audio': {'output': {'voice': voice}},
             'delegation': {'type': 'responses', 'responses': {
                 'model': found.get('backend') or BACKEND, 'instructions': backend(title, language, now, zone, before), 'tools': tools, 'tool_choice': 'auto',
