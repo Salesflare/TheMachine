@@ -3,7 +3,7 @@ small model, by meaning, in any language. What was said aloud of the action, and
 evals/spoken-yes holds the calls this prompt is held to."""
 import re
 
-LINES = {'asked': ('this', 'other', 'nothing'), 'owner': ('yes', 'order', 'change', 'no', 'else', 'unfinished')}
+LINES = {'asked': ('this', 'other', 'nothing'), 'owner': ('yes', 'order', 'change', 'no', 'else')}
 
 
 def yes_prompt(action, details, said, today=''):
@@ -21,7 +21,7 @@ def yes_prompt(action, details, said, today=''):
             'owner: one word for what the owner’s last words mean, all of them together. yes = do this action now as it is, in whatever words: "okay, send it", "sure, go ahead and invite them", "you can add it", "that’s right, do it". '
             'order = such a yes that names the action itself, when the assistant had asked something else: "no, just send it", "add it already". '
             'change = they want it, but differently from the action: another time, person, place or text, only a part of it, something more with it, or not now but later. Saying what the action already has, or something beside it ("she knows already"), is no change. '
-            'no = they don’t want it, or want to wait or check something first, also after an "okay". else = an answer to something else, a question, doubt, talk to someone in the room, or words that don’t say. unfinished = the sentence stops before it says what they want\n'
+            'no = they don’t want it, or want to wait or check something first, also after an "okay". else = an answer to something else, a question, doubt, talk to someone in the room, or words that don’t say. A short or clumsy yes is a yes, also when the assistant was cut off by it\n'
             'differs: what the assistant said in its last question that is not as in the action (another day, hour, name or kind of action), in a few words; else none. Left out, shorter, half said, or the same day, time, name or action in other words or another language is none: 13:00 is also "one", and a title can be translated\n'
             'told: the numbers of the details the assistant has said aloud in this call, in any words and language and with the same meaning; a detail it said only half of is not told; else none')
 

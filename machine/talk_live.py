@@ -1832,8 +1832,6 @@ class Talk:
             if ask not in [x for x, _ in meant]:
                 return 'meaning', ask
             came = next(x for asked, x in meant if asked == ask)
-            if came and came['owner'] == 'unfinished':
-                return 'no_answer', None
             if came and came['owner'] != 'order' and (came['owner'] != 'yes' or came['asked'] == 'other'):   # "no, just send it" says itself what it is for
                 found.pop('confirm', None)
                 return {'no': 'no', 'change': 'change'}.get(came['owner'], 'ask_again') if 'picks' not in c else 'no' if came['owner'] == 'no' else 'ask_again', c

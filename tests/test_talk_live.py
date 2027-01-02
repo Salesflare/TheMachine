@@ -794,7 +794,7 @@ class Api(unittest.TestCase):
     def test_the_small_model_settles_what_the_words_leave_open(self):
         fine = means()
         for says, status in ((fine, 'queued'), (means('order', 'other'), 'queued'), (means(asked='other'), 'ask_again'), (means('change'), 'change'), (means('no'), 'no'), (means('else'), 'ask_again'),
-                             (means('unfinished'), 'no_answer'), (means(differs='to Danna'), 'ask_rest'), (means('order', 'other', 'tomorrow'), 'ask_rest'), (fine.replace('told: none', ''), 'ask_rest'),
+                             (means(differs='to Danna'), 'ask_rest'), (means('order', 'other', 'tomorrow'), 'ask_rest'), (fine.replace('told: none', ''), 'ask_rest'),
                              (fine.replace('yes', 'yes, later'), 'ask_rest'), (fine + '\nowner: no', 'no'), ('yes', 'ask_rest'), ('', 'ask_rest'), (RuntimeError, 'ask_rest'), (None, 'ask_rest')):
             with self.subTest(says=says):
                 asked = []
@@ -819,6 +819,7 @@ class Api(unittest.TestCase):
     def test_a_draft_seen_earlier_still_needs_its_person_named_in_this_talk(self):
         self.ready_draft()
         self.app.record_draft_seen(SID, self.app.talk_draft(SID, 'r1'))
+        self.app.spoken_yes = lambda prompt: means()
         for spoken, status in (('Send this reply to', 'ask_rest'), ('Send this reply to Dana by', 'queued')):
             with self.subTest(spoken=spoken):
                 talk_id = self.act('talk_start', {'suggestion_id': SID})['id']

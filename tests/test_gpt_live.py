@@ -208,6 +208,7 @@ class Live(unittest.TestCase):
         self.talk = self.act('talk_start', {'suggestion_id': SID, 'languages': ['en-US']})['id']
         asked = self.act('talk_ask_send', {'id': self.talk})
         self.assertEqual(len(asked['readout']), 1)
+        self.app.spoken_yes = lambda prompt: base.means()
         self.say('assistant', asked['question'].partition(', and invite')[0], 1000, 2000)
         self.say('user', 'Yes.', 1900, 2300)   # over the question
         rest = self.act('talk_send', {'id': self.talk, 'clock': 900})

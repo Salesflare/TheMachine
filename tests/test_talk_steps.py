@@ -221,7 +221,7 @@ class Yes(Steps):
                                       (known + 'Want me to read it again?', means(asked='other'), 'ask_again'), (known + 'Want me to read it again?', means('order', 'other'), 'queued'),
                                       (known + 'Shall I add it tomorrow?', means('order', 'other', 'tomorrow'), 'ask_rest'), (known + 'Shall I add it at four?', means('change'), 'change'),
                                       (known + 'Shall I go ahead?', means('else'), 'ask_again'), (known + 'Shall I go ahead?', means('no'), 'no'),
-                                      (known + 'Shall I go ahead?', means('unfinished'), 'no_answer'), (known + 'Shall I go ahead?', '', 'ask_rest')):
+                                      (known + 'Shall I go ahead?', '', 'ask_rest')):
             with self.subTest(said=said, reading=reading):
                 talk_id, _ = self.asked()
                 self.means = reading
@@ -521,7 +521,7 @@ class Yes(Steps):
     def test_in_a_language_without_real_rounds_a_time_said_otherwise_is_read_by_meaning(self):
         for change, owner, reading, status in ((('von 15 Uhr bis 15 Uhr 30', 'von drei bis halb vier nachmittags'), 'Ja.', means(told='1, 2, 3, 4'), 'queued'),
                                                (('von 15 Uhr bis 15 Uhr 30', 'von vier bis halb fünf'), 'Ja.', means(differs='vier Uhr'), 'ask_rest'),
-                                               (None, 'Ja, aber.', means('unfinished'), 'no_answer'), (None, 'Ja, bitte.', '', 'queued')):
+                                               (None, 'Ja, aber.', means('change'), 'change'), (None, 'Ja, bitte.', '', 'queued')):
             with self.subTest(owner=owner, change=change):
                 self.put(EVENT)
                 talk_id = self.talk()

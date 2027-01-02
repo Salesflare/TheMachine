@@ -78,7 +78,7 @@ def main():
     p.add_argument('--rounds', type=int, default=1)
     p.add_argument('--pretend', action='store_true')
     p.add_argument('--cases', default=str(HERE / 'cases.json'))
-    p.add_argument('--most', type=float, default=.2, help='stops at this many dollars, at 1 dollar per million tokens in and 6 out')
+    p.add_argument('--most', type=float, default=.2, help='stops at this many dollars, at twice the list price of the small model (0.1 in and 0.5 out per million tokens)')
     a = p.parse_args()
     if not a.pretend:
         import fence
@@ -91,7 +91,7 @@ def main():
         spec.loader.exec_module(run)
 
     def model(prompt):
-        if used['input_tokens'] / 1e6 + used['output_tokens'] * 6 / 1e6 > a.most:
+        if used['input_tokens'] * .2 / 1e6 + used['output_tokens'] / 1e6 > a.most:
             print('STOPPED at the limit', flush=True)
             os._exit(3)
         at = time.monotonic()
