@@ -7,6 +7,7 @@ import collections
 import concurrent.futures
 import contextlib
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -23,7 +24,9 @@ import timeutil  # noqa: E402
 
 CONFIG = {'consequences': True, 'accounts': [
     {'id': 'home', 'email': 'sam@home.example', 'service': 'gmail', 'boundary': 'personal'}, {'id': 'homecal', 'email': 'sam@home.example', 'service': 'calendar', 'boundary': 'personal'},
-    {'id': 'work', 'email': 'sam@harbor.example', 'service': 'gmail', 'boundary': 'work:Harbor'}, {'id': 'workcal', 'email': 'sam@harbor.example', 'service': 'calendar', 'boundary': 'work:Harbor'}]}
+    {'id': 'work', 'email': 'sam@harbor.example', 'service': 'gmail', 'boundary': 'work:Harbor'}, {'id': 'workcal', 'email': 'sam@harbor.example', 'service': 'calendar', 'boundary': 'work:Harbor'},
+    {'id': 'wa', 'email': '', 'service': 'whatsapp', 'boundary': 'personal'}, {'id': 'slack', 'email': 'sam@harbor.example', 'user_id': 'U0SAM', 'service': 'slack', 'boundary': 'work:Harbor'}]}
+TURNS = 12  # of one case
 READER = os.environ.get('READER')  # the small model that reads for what is only said, when it isn't --model
 LOCK = threading.Lock()  # the clock is the process's own
 
@@ -38,6 +41,7 @@ def fill(store, rows, keep, on=None):
     for n, r in enumerate(rows):
         account, at = r.get('account') or 'home', utc(r['at'])
         mine = next(a['email'] for a in CONFIG['accounts'] if a['id'] == account)
+        number = str(int(hashlib.sha256((r.get('group') or r.get('from') or r.get('out') or '').encode()).hexdigest()[:12], 16))
         event = {'account_id': account, 'source_id': r.get('event') or f'm{n}', 'deleted': False, 'title': r['title'], 'body': r.get('body') or ''}
         if r.get('event'):
             off, by = r.get('status') == 'cancelled', r.get('by') or mine
@@ -47,9 +51,14 @@ def fill(store, rows, keep, on=None):
                 **({'location': r['location']} if r.get('location') else {}), 'organizer': {'email': by, **({'self': True} if by == mine else {})}, 'attendees': [{'email': mine, 'self': True, 'responseStatus': 'accepted'}, *({'email': g.rpartition('<')[2].rstrip('>'), **({'displayName': g.split(' <')[0]} if '<' in g else {}), 'responseStatus': 'accepted'} for g in r['guests'])]}}
         elif r.get('doc'):
             event |= {'kind': 'docs.page', 'occurred_at': at, 'metadata': {}}
+        elif account == 'wa':
+            event |= {'kind': 'whatsapp.message', 'occurred_at': at, 'metadata': {'chat_id': number + ('@g.us' if r.get('group') else '@s.whatsapp.net'), 'chat_name': r['title'], 'chat_kind': 'group' if r.get('group') else 'private',
+                                                                                 'from_me': False, 'from': r['from'], 'sender_display': r['from']}}
+        elif account == 'slack':
+            event |= {'kind': 'slack.message', 'occurred_at': at, 'metadata': {'conversation_type': 'dm', 'channel_name': f"DM {r['from']}", 'channel_id': 'D' + number, 'user_id': 'U0' + number, 'sender_display': r['from']}}
         else:
             event |= {'kind': 'gmail.message', 'occurred_at': at, 'metadata': {
-                'from': f'Sam <{mine}>' if r.get('out') else r['from'], 'to': r.get('out') or mine, 'labels': ['SENT'] if r.get('out') else ['INBOX'], 'thread_id': r.get('thread') or f't{n}'}}
+                'from': f'Sam <{mine}>' if r.get('out') else r['from'], 'to': r.get('out') or mine, 'labels': ['SENT'] if r.get('out') else ['INBOX'], 'thread_id': r.get('thread') or f't{n}', **({'auto_submitted': True} if r.get('auto') else {}), **({'list_unsubscribe': '<mailto:off@lists.example>'} if r.get('bulk') else {})}}
         with pinned_at(timeutil, dt.datetime.fromisoformat(at)):  # a calendar keeps when it read each time
             store.commit_page(account, {'cursor': at}, [event])
         with store.connect() as db:
@@ -59,6 +68,9 @@ def fill(store, rows, keep, on=None):
             if on and not r.get('event'):  # the project this case is about, as the Graph has it
                 db.execute("INSERT OR IGNORE INTO graph_nodes(id,kind,name,info,strength,signals) VALUES('project:1','project',?,'{}',1,1)", (on,))
                 db.execute("INSERT OR IGNORE INTO graph_events(node_id,event_id,at) VALUES('project:1',?,?)", (event_id, at))
+            if r.get('todo'):
+                db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,due,created_at) VALUES(?,?,?,'',?,?,'pending',?,?)",
+                           (f'todo{n}', f'todo{n}', r['todo'], json.dumps([event_id]), json.dumps([account]), r.get('due'), at))
             if p := r.get('promise'):
                 db.execute("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'open',?,?)",
                            (p['direction'], p['who'], p['what'], p['due'], p['due'], event_id, account, at, at))
@@ -112,22 +124,28 @@ def one(case, model, used):
                 db.execute('BEGIN IMMEDIATE')
                 from machine.store import findings
                 findings.set_state(db, 'consequences', 'on', (as_of - dt.timedelta(days=2)).isoformat())
-            change, there = app.consequences_next(), None
-            if not change and app._consequences_unread and model:
-                app.consequences_read(app._consequences_unread)
-                change = app.consequences_next()
-            if change and change.get('apart'):  # what it runs into on the other side came first
-                change, there = None, change
-            end = app._consequences(change) if change else 'nothing touched'
-            there = there or app.consequences_next()
-            if there and there.get('apart'):
-                end += f", there {app._consequences(there)}"
+            change, ends, read = None, [], 0
+            for _ in range(TURNS):
+                found = app.consequences_next()
+                if not found:
+                    unread = app.__dict__.pop('_consequences_unread', None)
+                    if not unread or not model or not app.consequences_read(unread):
+                        break
+                    read += 1
+                    continue
+                ends.append(('there ' if found.get('apart') else '') + app._consequences(found))
+                if not found.get('apart') and (not change or ends[-1] == 'shown' and 'shown' not in ends[:-1]):
+                    change = found
+            end = ', '.join(ends) or ('no change seen' if read else 'nothing read')
             with store.connect() as db:
-                rows = {r['area']: r for r in db.execute('SELECT s.id,s.title,s.body,f.area FROM suggestions s JOIN findings f ON f.suggestion_id=s.id')}
+                said = json.loads(findings.state(db, 'consequences', 'said') or '{}')
+                every = db.execute('SELECT s.id,s.title,s.body,f.area FROM suggestions s JOIN findings f ON f.suggestion_id=s.id').fetchall()
+                rows = {r['area']: r for r in every}
+                twice = len(every) - len(rows)
                 row = rows.pop(change['area'].partition(':')[0], None) if change else None
                 lines = matters.lines(db, row['id']) if row else []
                 other = [{'title': r['title'], 'lead': r['body'], 'lines': matters.lines(db, r['id'])} for r in rows.values()]
-        return {'other': other, 'end': end, 'title': row and row['title'], 'lead': row and row['body'], 'asked': len(asked), 'lines': lines, 'raw': raw,
+        return {'twice': twice, 'said': sum(len(v['changes']) for v in said.values()), 'other': other, 'end': end, 'title': row and row['title'], 'lead': row and row['body'], 'asked': len(asked), 'lines': lines, 'raw': raw,
                 'touched': [(r['what'], r['why'], r['sure'], r['name']) for r in change['rows']] if change else []}
 
 
@@ -148,6 +166,7 @@ def judge(case, got):
     there = [x for o in got['other'] for x in o['lines']]
     wrong = [f'missed there: {w}' for w in case.get('there') or () if not says(w, [x['text'] for x in there])]
     wrong += [] if case.get('there') or not there else ['SHOWN there: ' + ' / '.join(x['text'] for x in there)]
+    wrong += ['DOUBLE'] if got['twice'] else []
     wrong += [f'NAMED there: {w}' for w in case.get('hidden') or () if says(w, [f"{o['title']} {o['lead']}" for o in got['other']] + [f"{x['text']} {x['step']}" for x in there])]
     if case.get('quiet'):
         return wrong + (['SHOWN: ' + ' / '.join(sure + asks)] if got['lines'] else ['asked a model'] if case.get('free') and got['asked'] else [])
@@ -164,13 +183,19 @@ def main():
     args.add_argument('--model')
     args.add_argument('--free', action='store_true')
     args.add_argument('--only')
+    args.add_argument('--set', choices=('cases', 'told', 'all'), default='all')
+    args.add_argument('--part', default='1/1', help='2/4: the second quarter of the cases, to run four at once')
     args.add_argument('--times', type=int, default=1)
     args.add_argument('--show', action='store_true')
     args = args.parse_args()
     if not args.free and not args.model:
         raise SystemExit('--free or --model')
     fence.close()
-    cases = [c for c in json.loads((HERE / 'cases.json').read_text(encoding='utf-8')) if not args.only or c['id'] in args.only.split(',')]
+    told = json.loads((HERE / 'told.json').read_text(encoding='utf-8'))
+    every = {'cases': json.loads((HERE / 'cases.json').read_text(encoding='utf-8')), 'told': [{**c, 'rows': sorted([*told['life'], *c['rows']], key=lambda r: r['at'])} for c in told['cases']]}
+    cases = [c for c in (every['cases'] + every['told'] if args.set == 'all' else every[args.set]) if not args.only or c['id'] in args.only.split(',')]
+    part, parts = map(int, args.part.split('/'))
+    cases = cases[part - 1::parts]
     used, right = collections.Counter(), 0
     for _ in range(args.times):
         for case in cases:  # one by one: the clock and the language are the process's own

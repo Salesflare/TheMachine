@@ -202,7 +202,7 @@ let careSeen='';const careHint=s=>{const h=state.care_hint;if(!h||h.id!==s.id||!
  if(careSeen!==h.id)requestAnimationFrame(()=>{if(careSeen!==h.id&&$('.care-hint')?.getClientRects().length){careSeen=h.id;connectPost('try_answer',{id:'care:'+h.id,answer:'seen'}).catch(()=>{careSeen=''})}});
  return html`<p class="note gap-line care-hint">${t(h.why==='back'?'This keeps coming back.':'This has several steps.')} <button type="button" class="link" data-take-care="${s.id}" title="${t(CARE_SAYS)}">${t('Take care of this')}</button><span aria-hidden="true"> · </span><button type="button" class="link care-no" data-care-no="${s.id}">${t('Not now')}</button></p>`};
 const helpsLine=s=>closed(s)?'':s.care_goal?html`<p class="note gap-line care-of"><button type="button" class="link" data-goal-show="${s.care_goal.id}">${t('Part of: {}',s.care_goal.text)}</button></p>`:s.helps?html`<p class="note gap-line">${t('Helps: {}',s.helps)}</p>`:'';
-const clashLine=s=>s.clash&&!closed(s)?[s.clash,...s.clash.more||[]].map((c,i,l)=>i<3?html`<p class="note gap-line">${i<2?t('Clashes with {} ({})',c.title,ownHM(c.start)+'–'+ownHM(c.end)):t('+{} more',l.length-2)}</p>`:''):'';
+const clashLine=s=>s.clash&&!closed(s)?[s.clash,...s.clash.more||[]].map((c,i,l)=>i<3?html`<p class="note gap-line">${i<2?t('Clashes with {} ({})',c.title,c.when||ownHM(c.start)+'–'+ownHM(c.end)):t('+{} more',l.length-2)}</p>`:''):'';
 // Its message is from a domain that only looks like one the owner deals with (machine/people/lookalike.py): it says so plainly.
 // Domains stay whole on a phone: their hyphens don't break (U+2011).
 const lookalikeLine=s=>{const p=(s.people||[]).find(x=>x.lookalike?.from);if(!p)return '';const l=p.lookalike,d=x=>String(x).replace(/-/g,'‑');

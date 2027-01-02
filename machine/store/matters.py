@@ -8,7 +8,8 @@ import sqlite3
 import time
 
 import i18n
-from machine import talk_live, todo_states
+from machine import locale_prefs, talk_live, todo_states
+from machine.knowledge import trip_notes
 from machine.owner_error import OwnerError
 from machine.prompts.result_check import data as prompt_data
 from machine.store import findings, outcomes, proposals
@@ -67,6 +68,12 @@ def annotate(db, cards):
         if booked:
             title = ', '.join(x for x in (booked.get('number') or booked.get('by'), booked.get('to')) if x)
             live[sid]['clash'] = {'title': title, 'start': now['start'], 'end': now['end'] or now['start'], 'side': ''}
+        elif sid in live and not row:  # somebody's message moved something to that day: what it is called, and the day
+            said = db.execute('SELECT title,metadata FROM events WHERE id=? AND deleted=0', (kept['other'],)).fetchone()
+            day, sender = trip_notes._at(now['start']), said and json.loads(said['metadata'] or '{}')
+            if said and day:
+                title = said['title'] or str(sender.get('chat_name') or '')
+                live[sid]['clash'] = {'title': title[:80], 'start': now['start'], 'end': now['start'], 'when': locale_prefs.day_text(day, weekday=False), 'side': ''}
 
 
 def brief(db, suggestion_id):

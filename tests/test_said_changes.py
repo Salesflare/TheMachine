@@ -21,6 +21,8 @@ class Said(base.Setup):
         self.app.finding_model = self.small
 
     def small(self, config, text):
+        if 'no longer work as they stand' in text:
+            return json.dumps({'holds': True, 'known': 0, 'rows': []})
         self.read.append(text)
         return json.dumps({'changes': [{'message': self.news, **c} for c in self.found]})
 
@@ -51,7 +53,7 @@ class Said(base.Setup):
             return change
 
     def rows(self, change):
-        return [(r['what'], r['why'], r['sure'], r['who']) for r in change['rows']]
+        return [(r['what'], r['why'], r['sure'], r['who']) for r in change['rows'] if not r.get('loose')]  # the small model's own are in test_counts_on.py
 
     def test_who_was_promised_told_or_waits_and_what_announces_it(self):
         self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
@@ -72,25 +74,23 @@ class Said(base.Setup):
                                                       'ben@bold.example still counts on Feb 26. Tell them about the change?'])
         self.assertNotIn('leak', json.dumps(lines))  # what the team says stays there
 
-    def test_it_reads_only_where_somebody_was_promised_something(self):
-        self.slips()
-        self.assertEqual((self.turned(), self.read), (None, []))
+    def test_it_reads_every_message_once_and_no_mailing(self):
         self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
         self.on(self.mail(AT, 'CSV export news', 'The CSV export moves.', 'work', list_unsubscribe='<x>'), AT)
-        self.on(self.mail(AT, 'Secret of home', 'The CSV export moves.', 'home'), AT)
+        self.slips()
         self.assertTrue(self.turned())
         self.assertEqual(len(self.read), 1)
-        self.assertNotIn('Secret', self.read[0])
         self.assertNotIn('CSV export news', self.read[0])
         self.turned()
         self.assertEqual(len(self.read), 1)  # each message once
 
-    def test_at_most_twenty_a_day(self):
+    @mock.patch.object(said_changes, 'READ_A_DAY', 25)
+    def test_at_most_so_many_a_day(self):
         self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
         self.found = []
         for n in range(said_changes.READ_A_DAY + 5):
             self.slips(f'Nothing new, number {n}.')
-        for _ in range(3):
+        for _ in range(5):
             self.turned()
         self.assertEqual(sum(len(re.findall(r'\nM\d', t)) for t in self.read), said_changes.READ_A_DAY)
 
@@ -99,7 +99,10 @@ class Said(base.Setup):
         parse = lambda **c: said_changes.parse({'changes': [{'message': 7, **SLIPS, 'quote': 'The CSV export moves to March 9.', **c}]}, m)[7]['changes']  # noqa: E731
         got = parse()
         self.assertEqual((m[0]['text'][slice(*got[0]['topic'])], got[0]['day'], got[0]['promise']), ('CSV export', '2027-03-09', 1))
-        self.assertEqual([parse(quote='It slips.'), parse(topic='PDF export'), parse(was='PDF export'), parse(now='April 2'), parse(kind='mood'), parse(message=8)], [[]] * 6)
+        self.assertEqual([parse(quote='It slips.'), parse(topic='PDF export'), parse(now='April 2'), parse(kind='mood'), parse(message=8)], [[]] * 5)
+        self.assertEqual(['was' in parse(was=w)[0] for w in ('PDF export', 'CSV')], [False, True])  # an old value it doesn't give is left out
+        self.assertEqual([len(parse(message=x)) for x in ('M7', '7', 'M8', 'M#')], [1, 1, 0, 0])
+        self.assertEqual([m[0]['text'][slice(*parse(topic=x)[0]['topic'])] for x in ('CSV export news moves', 'the CSV export slips')], ['CSV export', 'The CSV export'])
         self.assertEqual([c['day'] for c in parse(day='2027-04-02')], [''])
         self.assertEqual([c['promise'] for c in parse(promise=99)], [0])
         self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
@@ -116,7 +119,7 @@ class Said(base.Setup):
             db.execute("UPDATE events SET kind='docs.page' WHERE id=?", (page,))
         self.on(self.mail('2027-02-03T09:00:00+00:00', 'Work', 'I build the CSV export.', 'work', **{'from': 'Kim <kim@harbor.example>'}), '2027-02-03T09:00:00+00:00')
         self.slips()
-        self.assertEqual([(r['what'], r['why'], r['id'] == page) for r in self.turned()['rows']], [('told', 'promised', False), ('doc', 'old_value', True)])
+        self.assertEqual([(r['what'], r['why'], r['id'] == page) for r in self.turned()['rows'] if not r.get('loose')], [('told', 'promised', False), ('doc', 'old_value', True)])
 
     def test_without_a_small_model_nothing_is_read(self):
         self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))

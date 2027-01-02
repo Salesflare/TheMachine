@@ -184,10 +184,12 @@ def _topic(change):
     name, new, old, goes = change['topic'][:1].upper() + change['topic'][1:], _value(change, 'now'), _value(change, 'was'), i18n.t('This goes with it:')
     if change['kind'] == 'said_price' and new:
         title = i18n.t('{} now costs {}', name, new)
-    elif change['now'] and change['now']['start']:
+    elif change['now'] and change['now']['start'] and change['kind'] != 'said_off':
         title = i18n.t('{} is now on {}', name, new)
     elif new:
         title = i18n.t('{} is now {}', name, new)
+    elif change['kind'] == 'said_off':
+        title = i18n.t('Something changed: {}', name)
     else:
         title = i18n.t('{} ends', name) if change['kind'] == 'said_service' else i18n.t('{} is off', name)
     dated = change['was']['start']
@@ -373,11 +375,11 @@ def known(change, lines=()):
     if not change.get('apart'):  # in code's own words, never the model's
         refs = {x['ref'] for x in lines}
         before, after = (change['was']['start'] or change['old'], change['now'] and (change['now']['start'] or change['new'])) if change.get('topic') else (_span(change['was']), change['now'] and _span(change['now']))
-        was = f"{f' Before: {before}.' if before else ''} Now: {after or 'off'}."
+        was = f"{f' It was: {before}.' if before else ''} It became: {after or 'off'}." if change['kind'] != 'said_off' else f" Not as it was{f', for {after}' if after else ''}."
         was += f" From {change['booking']['from']}."[:40] if (change.get('booking') or {}).get('from') else ''
         was += f" The owner booked this after it was planned, to be there: {' / '.join(planned)}." if (planned := [f"{named(r)}, {r['at'][:10]}" for r in change['rows'] if r.get('for') and r.get('ref') in refs]) else ''
         was += ' That leaves too little time to change over.' if any(r['why'] == 'missed_connection' and (r.get('ref') or f"{r['what']}:{r['id']}") in refs for r in change['rows']) else ''
-        touched = [f"{named(r)}{', ' + r['at'][:10] if r['what'] in ('booking', 'event') and r.get('at') else ''}{f' ({who})' if (who := str(r.get('who') or '').split(' <')[0][:40]) and who not in named(r) else ''}" for r in change['rows'] if (r.get('ref') or f"{r['what']}:{r['id']}") in refs and not r.get('for')]
+        touched = [f"{named(r)}{', ' + (r['at'][:16].replace('T', ' ') if len(r['at']) == 19 else r['at'][:10]) if r['what'] in ('booking', 'event') and r.get('at') else ''}{f' ({who})' if (who := str(r.get('who') or '').split(' <')[0][:40]) and who not in named(r) else ''}" for r in change['rows'] if (r.get('ref') or f"{r['what']}:{r['id']}") in refs and not r.get('for')]
         if to := [str(r.get('who')).split(' <')[0][:40] for r in change['rows'] if r['why'] == 'promised' and f"{r['what']}:{r['id']}" in refs]:
             was += f" The owner promised it to {', '.join(to)}."[:90]
         whole = str(change.get('who') or '').split(' <')[0][:60] if 'title' in change else ''  # the title has the first name only
@@ -392,7 +394,9 @@ def known(change, lines=()):
         return f"{heading(change)[0]}.{was} {so} {' / '.join(touched)}"[:300] if touched or planned else None
     if not change['rows']:
         return None
-    at = _at(change['rows'][0])
+    at = str(_at(change['rows'][0]))[:16].replace('T', ' ')
+    if change.get('said') and (who := str(change['rows'][0].get('who') or '').split(' <')[0][:60]):
+        at = f'{at}, with {who}'
     if not any(r['sure'] for r in change['rows']):  # the to-do asks it, so this may not say the answer
         return f"Since these messages something else of the owner's came close to the time of this plan ({at}). Only the owner knows if they can still be there, and the others don't know it yet."
     return f"Since these messages the owner can no longer be there at the time of this plan ({at}), and the others don't know it yet. What the owner said before about coming then no longer holds."
@@ -446,6 +450,10 @@ def after_all(change, said=''):
 TOPIC = '''
 This is no trip and no appointment. Who was promised it, whose decision or plan waits for it, and what is ready to go out with the old value?
 - Somebody who only mentioned it, asked nothing and waits for nothing: aside. So is a colleague who surely knows, and anything about another thing with a like name.
+- Why "counts" or "that_day": nothing is sure yet, so read its words. A line only when it is really about the same thing, place, person or hours and goes wrong as it stands; else aside.
+- What others arranged for the owner counts too: who comes to the old place, on the old day, or needs what is gone has to hear it, or the owner has to look for another way.
+- Something that stopped, is sold out or broke: the owner may have one already or know another way. Unless a message rules that out, a question that says so ("Hugo gets a PX-40 on May 6 and it is no longer made. Do you still have one for him?").
+- When the owner can't be at both, or has to find somebody, the question is how they want to solve it ("There is no school while you are at Oak Lane. Who can take care of your child?").
 - Somebody whose own words make something depend on it ("we go live once it is there", "we decide in February"): a line, sure only when their words say so.
 - A row with "the owner wrote this to them" is the owner's own promise or words: then it is the owner who has to deliver, earlier or later, and they who wait. Don't turn that around.
 - One line for each person, with all that touches them.
@@ -465,8 +473,12 @@ def prompt(change, lines=(), today=''):
     clock = lambda v: v if len(v) <= 16 else f'{trip_notes._at(v).astimezone(timeutil.local_tz()):%Y-%m-%dT%H:%M}'  # noqa: E731
     span = lambda s: f"{clock(s['start'])}{' to ' + clock(s['end']) if s.get('end') else ''}" if s else 'canceled'  # noqa: E731
     was, now = (change['was']['start'] or change['old'] or 'not said', change['now'] and (change['now']['start'] or change['new']) or 'off') if change.get('topic') else (span(change['was']), span(change['now']))
+    if change['kind'] == 'said_off':
+        was, now = 'as others count on it', f"not as it was{f', about {now}' if change['now'] else ''}: the message says how"
     rows = '\n'.join(f"R{n} | {r['what']} | {r['why']} | {'sure' if r['sure'] else 'maybe'} | {r.get('at') or ''} | {prompt_data(r['name'], 100)} | {prompt_data(r['who'], 120)}"
                      + (f" | event {r['id']}" if r.get('id') else '') + (' | the owner wrote this to them' if r.get('mine') else '') + (f"\n  means: {prompt_data(' '.join(by_code(change, r)), 300)}" if r['sure'] else '') + (f"\n  {prompt_data(r['words'], MAIL)}" if r['words'] else '') + wrote(r) for n, r in enumerate(change['rows'], 1))
+    since = ''.join(f'\n{prompt_data(x, TOLD)}' for x in change.get('newer') or ())
+    since = f'\nWhat came in after it. When one of these takes it back or settles it, all rows that are right again go aside:{since}' if since else ''
     had = '\n'.join(f"{x['id']} | {x['state']}{' | question' if x['ask'] else ''} | {prompt_data(x['text'], SAYS)}" for x in lines)
     again = f'''
 This is not the first change of this matter. The to-do has these lines (id | state | words):
@@ -478,7 +490,7 @@ Say each open line again with its id in "line", in words that fit the new times,
 The change: {what}
 It was: {was}
 It is now: {now}
-The message that says so (event {change['event_id']}): {prompt_data(change['words'], MAIL)}{wrote(change)}
+The message that says so (event {change['event_id']}): {prompt_data(change['words'], MAIL)}{wrote(change)}{since}
 
 What plain code found that it touches (row | kind | why | sure or maybe | when | what | who):
 {rows}
@@ -541,7 +553,7 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
     if answer:
         for key, most in (('title', TITLE), ('lead', LEAD)):
             said = _clean(answer.get(key), most)
-            if said and not made_up(said) and (key == 'lead' or _names(said, change.get('booking') or {'name': change.get('title') or change.get('topic')})):
+            if said and not made_up(said) and not (key == 'lead' and change.get('topic') and not _value(change, 'was')) and (key == 'lead' or _names(said, change.get('booking') or {'name': change.get('title') or change.get('topic')})):
                 title, lead = (said, lead) if key == 'title' else (title, said if said.endswith(':') else f"{said} {i18n.t('This goes with it:')}")
         covered |= {n for n in answer['aside'] if 0 < n <= len(rows)}
         for x in answer['lines']:
@@ -549,6 +561,8 @@ def lines(change, answer, event_of=lambda event_id: None, had=()):
             words = '' if not x['event'] else change['words'] if x['event'] == change['event_id'] else event_of(x['event']) or ''
             quoted = bool(words and quoted_in(x['quote'], words))
             old = went.get(x['line'])
+            if change.get('topic') and not row and not old and x['event'] == change['event_id']:
+                continue  # what its own message asks of the owner is for the review
             if not row and not quoted and not old:
                 continue
             says = _clean(x['says'], SAYS)

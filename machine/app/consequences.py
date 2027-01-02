@@ -21,7 +21,7 @@ import models
 import timeutil
 from machine import kinds, steps_apart
 from machine.owner_error import OwnerError
-from machine.routines import consequence_look, finding_gate, opportunities, said_changes
+from machine.routines import consequence_look, counts_on, finding_gate, opportunities, said_changes
 from machine.routines.consequences import FLAG, utc
 from machine.store import events as event_store, findings, matters
 
@@ -164,6 +164,14 @@ class ConsequencesApp:
         new = mark(change)
         if waits and not sid:
             return self._shown(change, was['finding'])
+        if counts_on.asks(change):
+            named = self._counting(change)
+            if named is None:  # asked again with the next turn, TRIES times; then only what code is sure of
+                if (was.get('tries') or 0) + 1 < TRIES:
+                    self._see(change, tries=(was.get('tries') or 0) + 1)
+                    return 'no answer'
+                named = [r for r in change['rows'] if not r.get('loose')]
+            change = {**change, 'rows': named if sid else self._new_here(change, named)}
         # Moved back before anything went out: nothing to look into, the to-do closes
         got = self._look(change, had, was) if change['rows'] or known else (*consequence_look.heading(change), [])
         if isinstance(got, str):
@@ -191,7 +199,7 @@ class ConsequencesApp:
         first = ((change['now'] or change['was'])['start'] or '')[:10] or None
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            made = findings.add(db, FLAG, change['kind'], said_changes.side(change['area']), text, list(dict.fromkeys([*self._evidence(db, change, lines), says[0]])), 3, True, matter=change['key'], due=first)
+            made = findings.add(db, FLAG, change['kind'], said_changes.side(change['area']), text, list(dict.fromkeys([*self._evidence(db, change, lines, f'{title} {lead}'), says[0]])), 3, True, matter=change['key'], due=first)
             if made:
                 findings.keep_parts(db, made, self._parts(change, lines))
         if not made:
@@ -199,6 +207,22 @@ class ConsequencesApp:
             return 'rests'
         self._see(change, **{**kept, 'finding': made, 'was': was.get('was') or change['was'], 'left': 'gate'})
         return self._shown(change, made)
+
+    def _new_here(self, change, rows):
+        """Without what a to-do about another change of the same message has: "Paul is ill" and "the text comes later" are one to who waits for it."""
+        with self.store.connect() as db:
+            there = {r[0] for r in db.execute('SELECT p.event_id FROM finding_events e JOIN findings f ON f.id=e.finding_id JOIN finding_parts p ON p.finding_id=f.id WHERE e.event_id=? AND f.maker=?', (change['event_id'], FLAG))} - {None}
+        return [r for r in rows if r.get('id') not in there]
+
+    def _counting(self, change):
+        """The rows that count on what somebody said changed, by the small model (counts_on.py), or None without an answer. It only gives their numbers."""
+        small = None if change.get('apart') else models.small_model(self.config)
+        if not change.get('apart') and not small and not getattr(self, 'finding_model', None):
+            return [r for r in change['rows'] if not r.get('loose')]
+        said, _, why = finding_gate._turn(self, counts_on.prompt(change, timeutil.clock(timeutil.local_tz()).strftime('%A, %Y-%m-%d')), small[0] if small else None)
+        named = None if why else counts_on.kept(opportunities.answers(said), change)
+        LOG.info('consequences asked=%d counting=%s', len(change['rows']), 'none' if named is None else len(named))
+        return named
 
     def _look(self, change, had, was):
         """(title, lead, lines), or why not now. On the other side code says it all: a model might tell what it runs into."""
@@ -220,10 +244,13 @@ class ConsequencesApp:
                 return None
             return f"{row['title'] or ''}\n{row['body'] or ''}"
 
-    def _evidence(self, db, change, lines):
+    def _evidence(self, db, change, lines, heading=''):
+        """The messages a to-do rests on. heading: a day in it that only a message without a line gives needs that one too."""
         said = {x['event_id'] for x in lines if x['event_id']}
         whose = {consequence_look._address(r['who']) for r in change['rows'] if r.get('id') in said} - {''}  # a line for somebody rests on all they wrote about it
         ids = [change['event_id'], *(x['event_id'] for x in lines if x['event_id']), *(r['id'] for r in change['rows'] if r.get('id') and consequence_look._address(r['who']) in whose)]
+        days = opportunities.dates_in(heading) - opportunities.dates_in(' '.join([change['words'], *(r['words'] for r in change['rows'] if r.get('id') in ids)]))
+        ids += [r['id'] for r in change['rows'] if r.get('id') and days & opportunities.dates_in(r['words'])][:1]
         here = {r[0] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND (side IS NULL OR side=?) AND id IN (SELECT value FROM json_each(?))', (said_changes.side(change['area']), json.dumps(ids)))}
         return [i for i in dict.fromkeys(ids) if i in here]
 

@@ -35,7 +35,7 @@ import next_actions
 from machine import todo_states
 from machine.knowledge import trip_notes
 from machine.meetings import calendar_busy
-from machine.routines import said_changes
+from machine.routines import opportunities, said_changes
 from machine.sources.calendar import all_day_span, calendar_owned, event_guests
 from machine.store import event_versions, events
 
@@ -376,7 +376,7 @@ def _over(c, zone):
 def _twin(c, kept):
     """Whether one that is kept is this same change told another way."""
     if c['kind'].startswith('said_'):
-        return any(other['key'] == c['key'] and other['now'] == c['now'] for other in kept)
+        return any(other['key'] == c['key'] and other['now'] == c['now'] or _same_news(c, other) for other in kept)
     if not c['kind'].startswith('event_'):
         return False
     for other in kept:
@@ -390,6 +390,16 @@ def _twin(c, kept):
                 or ride.get('number') and ride['number'].replace(' ', '').casefold() in c['title'].replace(' ', '').casefold()):
             return True
     return False
+
+
+def _same_news(c, other):
+    """Whether a message only says what a booking, the calendar or somebody else already did: the same new day or the same value, about the same."""
+    words = lambda x: opportunities._words(' '.join(str(v) for v in (x.get('topic') or x.get('title') or '', x.get('quote') or '', *(x.get('booking') or {}).values())))  # noqa: E731
+    there = lambda x: (x['now'] or {}).get('start', '')[:10]  # noqa: E731
+    if there(c) != there(other) or not there(c) and c.get('new', '').casefold() != other.get('new', '').casefold():
+        return False
+    shared = {w for w in words(c) & words(other) if len(w) > 3 and w not in opportunities.MONTHS and not w.isdigit()}
+    return len(shared) >= (2 if other.get('topic') else 1)
 
 
 def changes(db, since, config, zone, told=()):
@@ -422,23 +432,29 @@ def look(db, config=None, since=None, zone=None, told=None):
     nothing any more, as it may have moved back."""
     if config is None:
         return {}
-    from machine.routines import affected, consequence_look
+    from machine.routines import affected, consequence_look, counts_on
     zone, out = zoneinfo.ZoneInfo(zone), []
     found, _ = changes(db, utc(since), config, zone, told)
     it = affected.Affected(db, config, zone)
     for c in {c['key']: c for c in found}.values():  # what moved more than once is as it is now
-        rows = it.rows({**c, 'was': told.get(c['key']) or c['was']}) if c['kind'] in SPEAK else ()
+        rows, said, newer = it.rows({**c, 'was': told.get(c['key']) or c['was']}) if c['kind'] in SPEAK else (), '', ()
+        loose = c['kind'].startswith('said_') and not consequence_look.only_asks(c) and (said := said_changes.said(db, config, c))
+        if loose:  # whoever said it, and whoever was told: the small model says which of these count on it
+            here = {(r['what'], r.get('ref') or r['id']) for r in rows}
+            rows = [*rows, *(r for r in counts_on.candidates(it, c, said, c['area']) if (r['what'], r.get('ref') or r['id']) not in here)]
+            newer = counts_on.newer(it, c, events.message_check(db, config, said_changes.side(c['area'])))
+            c = {**c, 'newer': newer}
         given = (rows or c['key'] in told) and consequence_look.told(db, config, c, rows)
         if given and (given['rows'] or c['key'] in told):
             out.append(given)
         # What must change on the other side, Work or Personal, is a matter of its own there, which never names this one
-        for area in it.others(c['area']) if c.get('booking') else ():
+        for area in it.others(c['area']) if c.get('booking') or loose else ():
             key = matter('apart', area, c['key'])
-            over = it.crossing({**c, 'was': told.get(key) or c['was']}, area)
+            over = counts_on.candidates(it, c, said, area, apart=True) if loose else it.crossing({**c, 'was': told.get(key) or c['was']}, area)
             if not over and key not in told or not consequence_look.told(db, config, c, ()):
                 continue
             there = {**{k: c[k] for k in ('kind', 'at', 'was', 'now')}, 'key': key, 'area': area, 'event_id': over[0]['id'] if over else None, 'apart': True, 'booking': {'type': ''},
-                     'other': c['event_id'], 'of': c['key'], 'guests': []}
+                     'other': c['event_id'], 'of': c['key'], 'guests': [], **({'said': said, 'newer': newer} if loose else {})}
             given = consequence_look.told(db, config, there, over) if over else None
             if given and given['rows'] or key in told:
                 out.append(given or {**there, 'event_id': None, 'words': '', 'rows': []})  # it runs into nothing any more
@@ -478,7 +494,7 @@ def report(db, config, now, zone, days=30):
 SAID = {'booking_moved': 'Bookings that moved', 'booking_canceled': 'Bookings canceled', 'event_moved': 'Events that moved', 'event_canceled': 'Events canceled',
         'event_declined': 'Events declined', 'plan_moved': 'Plans from a chat with another time', 'promise_moved': 'Promises with another date', 'plan_dropped': 'To-dos whose plan was dropped',
         'said_date': 'Dates somebody said moved', 'said_deadline': 'Deadlines that moved', 'said_decision': 'Decisions taken back', 'said_supplier': 'Other suppliers', 'said_address': 'New addresses',
-        'said_payment': 'Other ways to pay', 'said_service': 'Services that end', 'said_price': 'Prices that changed'}
+        'said_payment': 'Other ways to pay', 'said_off': 'Things and people not available after all', 'said_service': 'Services that end', 'said_price': 'Prices that changed'}
 TOUCHED = {'booking': 'bookings', 'event': 'calendar events', 'told': 'conversations that name the old date', 'doc': 'documents', 'promise': 'open promises', 'todo': 'open to-dos'}
 WHY = {'small': 'under 30 minutes', 'over': 'over already', 'ours': 'done from here', 'twin': 'told twice'}
 

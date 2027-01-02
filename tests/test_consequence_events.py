@@ -153,7 +153,7 @@ class Appointments(base.Setup):
         self.gate = {'ok': False, 'reason': 'waits'}
         self.assertEqual(self.turn(AFTER), 'gate waits')
         with self.store.connect() as db:
-            self.assertIn('Before: 2027-03-03 10:00 to 11:00. Now: 2027-03-04 14:00 to 15:00.', json.loads(db.execute('SELECT text FROM findings').fetchone()[0])['known'])
+            self.assertIn('It was: 2027-03-03 10:00 to 11:00. It became: 2027-03-04 14:00 to 15:00.', json.loads(db.execute('SELECT text FROM findings').fetchone()[0])['known'])
 
     def test_it_moves_again(self):
         self.at('call', 4, 14, title='Pricing call', attendees=[SAM, MILA])

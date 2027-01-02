@@ -886,9 +886,15 @@ it touches. So does something with a name that changed: a release, a deadline, a
   canceled (the mails about it), a calendar event that moved, was canceled or declined ([Earlier readings](#earlier-readings)),
   a promise with another date ([Changes kept](#changes-kept)), and a to-do closed because its plan was overturned.
 - **Only said** (`machine/routines/said_changes.py`): a release has no value of its own that can be compared with the one before; somebody
-  writes that it slips. The small model reads for that, at most 20 messages a day, and only messages on a project or with a person that an
-  open promise is about. A worry, a question or a proposal is no change. What it finds has to be in the message word for word, and only
+  writes that it slips, and often that is not one of the people who count on it: a caretaker, an assistant, a shop's automatic mail. So the
+  small model reads each new message once, ten in a question and at most 300 a day. Left out are mailings, automatic mail without a day in it,
+  a booking's own mail (that has a value to compare) and what you wrote yourself, unless an open promise is about it. A worry, a question or a proposal is no change. What it finds has to be in the message word for word, and only
   the places of those words are kept, never the words. `KINDS` there has each kind in one table. A contract with another price or that ended comes from Admin.
+- **Who counts on it** (`machine/routines/counts_on.py`): plain code takes what shares a day or a telling word with the change, at most 20:
+  messages to you and from you, calendar entries, open promises both ways and open to-dos. The small model says which of those really go
+  wrong as they stand, and whether the news still holds after the messages since. It answers with numbers only. Nothing named means no
+  look by the strong model and no to-do. On the other side, Work or Personal, only what has a time on that day is asked about, by the
+  strong model, and that to-do is a question in code's own words that never says what it runs into.
 - **What a name touches**: open promises of the owner about it, messages that name the old date or value, somebody whose own words wait for it
   ("we decide once it is there", a question unless they say so), documents that still have the old date, and calendar entries that announce it.
   Who has the new date already is left out. Each gets their own message. It gives the new date and not the reason the team gave among themselves, and names no other customer.
@@ -899,7 +905,7 @@ it touches. So does something with a name that changed: a release, a deadline, a
   name the old date where nobody said the new one yet, and open promises and to-dos on the same message, or on the same
   project or people around that date. At most 40 rows. Touching nothing, the change ends there.
 - **One side**: a change is in the area its message or calendar is in, Work or Personal, and only that area is read for its to-do.
-  When a ride now runs into a plan on the other side, that plan gets a to-do there. It names the plan and what to do ("Dinner with Nora no
+  When a ride, or something that moved to that day, now runs into a plan on the other side, that plan gets a to-do there. It names the plan and what to do ("Dinner with Nora no
   longer fits", "Ask Nora for another evening."). Neither that to-do, its look nor anything that goes out says what it runs into. Only the
   owner's own dashboard does, on the "Clashes with" line.
 - **The look** (`machine/routines/consequence_look.py`, `machine/app/consequences.py`): one run that only reads says per thing what

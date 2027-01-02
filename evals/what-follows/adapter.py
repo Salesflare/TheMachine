@@ -2,8 +2,8 @@
 read as the app does, then each change goes from the code to the lines of a to-do.
 
 What is only said in a message (machine/routines/said_changes.py) is read as the app does: by the small model READER (gpt-6-luna), at most
-READ_A_DAY messages a day, and only where an open promise is about the same project or person. In the app the review keeps those promises and
-projects. It doesn't run here, so `_review` asks for these two alone, by the review's own rule, and keeps them through the app's own calls. As
+READ_A_DAY messages a day, every one that isn't a mailing; the same model says what counts on a change (counts_on.py). In the app the review
+keeps the promises and projects that go with it. It doesn't run here, so `_review` asks for these two alone, by the review's own rule, and keeps them through the app's own calls. As
 the review it reads new messages and no history; PROMISES=all reads the history too, as on a Machine that was there when those came in.
 
 Not as in the app: the look has no tools, and no preparation runs, so who a line would write to is the other one in the message it rests on."""
@@ -12,7 +12,7 @@ import os
 
 import timeutil
 
-LOOKS = 12  # of one moment
+LOOKS = 60  # of one moment: in the app a turn every ten minutes, each a batch to read or a change to look into
 READER = os.environ.get('READER') or 'gpt-6-luna'
 HISTORY = os.environ.get('PROMISES') == 'all'
 AT_ONCE = 30  # messages of one review
