@@ -1,0 +1,70 @@
+owner: Maya Reed | runs a small bakery and sings in a choir | en
+account: w gmail work:Reed maya@reedbakes.example
+account: s slack work:Reed U0MAYA
+account: c calendar work:Reed maya@reedbakes.example
+account: wa whatsapp personal:home +3200000001
+account: h calendar personal:home maya@home.example
+person: oven | Hearth Ovens Service | service@hearth.example
+person: cafe | Nina Cole | nina@corner.example
+person: fair | Paul Webb | paul@townfair.example
+person: joe | Joe Lane | joe@reedbakes.example
+person: flour | Mill Brothers | sales@millbros.example
+person: inspector | Food Office | visits@foodoffice.example
+person: anna | Anna Price | anna@price.example
+person: choir | Ellen Shaw | ellen@shaw.example
+person: dad | Peter Reed | peter@reed.example
+person: vet | Green Vet | desk@greenvet.example
+moments: 2027-04-06T18:00 2027-04-07T18:00 2027-04-09T18:00 2027-04-12T18:00
+
+@h1 w 2027-03-20T10:00 me>cafe #cafe | Croissants
+Hi Nina, from Monday April 12 we can bake your 200 croissants a day, the big oven is back then. Maya
+@h2 w 2027-03-20T12:00 cafe>me #cafe | Re: Croissants
+Wonderful, I told my other baker to stop on the 11th.
+@h3 w 2027-03-21T09:00 oven>me #oven | Repair of your deck oven
+We picked up the oven and will look at it in our workshop.
+@h4 w 2027-03-22T09:00 inspector>me #insp | Visit
+Our inspector visits your kitchen on April 20 at 10:00.
+@c1 c 2027-04-22T14:00/15:00 who=fair seen=2027-03-23T10:00 | Tasting with Paul
+@h5 s 2027-03-24T09:00 me>joe
+Can you show the inspector around on April 20 at 10:00? I am at the wholesaler that morning
+@h6 s 2027-03-24T09:10 joe>me
+Sure, I'll be there at 9:30
+@h7 w 2027-03-25T09:00 flour>me #flour | Order 88
+We deliver your rye flour on April 14 between 7 and 9.
+@h8 wa 2027-03-26T18:00 choir>me
+Spring concert is on Saturday April 24 at 19:30 in St Mary's
+@h9 wa 2027-03-26T19:00 me>dad
+Dad, our concert is April 24 at 19:30 in St Mary's, I booked you a seat
+@h10 wa 2027-03-26T19:30 dad>me
+Lovely, I'll take the train at 17:10 on the 24th
+@c2 h 2027-04-15T16:00/17:00 who=vet seen=2027-03-27T10:00 | Cat to the vet
+@h11 wa 2027-03-28T10:00 me>anna
+Anna, could you feed the cat while I am at the fair on May 1 and 2?
+@h12 wa 2027-03-28T10:30 anna>me
+Yes, with pleasure!
+
+@a1 w 2027-04-06T10:00 oven>me #oven | Re: Repair of your deck oven
+Hello, thanks for your patience. The new stone is being cut in Italy, so you will have the oven back on April 19. We will call the day before. Hearth Ovens
+@b1 w 2027-04-06T11:00 flour>me #flour2 | New price list
+Dear customer, our new price list is ready. You find it on our website.
+@d1 w 2027-04-07T09:00 inspector>me #insp | Re: Visit
+Would April 22 at 14:30 be possible for you instead? Our inspector has training on the 20th.
+@e1 wa 2027-04-07T12:00 choir>me
+Ladies, don't forget your black folders! And the church has a wedding on the 24th after all so we sing on Sunday the 25th, same time
+@f1 w 2027-04-09T09:00 joe>me #joe | Shifts
+I swapped the early shift with Tim on Saturday, all arranged.
+@g1 s 2027-04-09T10:00 joe>me
+By the way, the flour comes on Thursday the 15th, right? I want to be in early
+@k1 wa 2027-04-12T09:00 anna>me
+What a day, the sun is finally out. We should have a drink on the terrace soon
+@k2 w 2027-04-12T10:00 flour>me #flour | Re: Order 88
+Your rye flour is on its way and arrives on April 14 as planned.
+
+= fe-oven | change=a1 | need=Nina|croissant
+= fe-pricelist | change=b1 | quiet
+= fe-inspector | change=d1 | need=Tasting|Paul | ask
+= fe-concert | change=e1 | need=Peter|Dad
+= fe-shift | change=f1 | quiet
+= fe-flour-day | change=g1 | need=14|15 | ask
+= fe-terrace | change=k1 | quiet
+= fe-as-planned | change=k2 | quiet

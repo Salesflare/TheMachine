@@ -120,10 +120,14 @@ def fill(app, w, now, first):
         graph.build(db, app.config, timeutil.stamp())
 
 
+JUDGED, WHY = 'The to-do below was written from these messages', 'Say in plain words, at most 60, what made it a no: which of its words, or what in the messages.'
+
+
 class Asked:
     """A model's answers, kept by what was asked."""
 
-    def __init__(self, folder, model, again):
+    def __init__(self, folder, model, again, why=False):
+        self.why, self.noes, self.reads = why, [], []
         self.folder, self.model, self.again, self.used = folder, model, again, collections.defaultdict(collections.Counter)
         folder.mkdir(parents=True, exist_ok=True)
 
@@ -139,7 +143,12 @@ class Asked:
                     if turn == 3:
                         raise
                     time.sleep(5 * (turn + 1))
-        return kept.read_text(encoding='utf-8')
+        said = kept.read_text(encoding='utf-8')
+        if 'which others may have counted on' in text:
+            self.reads.append(said)
+        if self.why and JUDGED in text and not WHY in text and re.search(r'"(open|sure|right)": ?false', said):
+            self.noes.append((re.search(r'The to-do:.*', text, re.S)[0], said, self(f'{text}\n\nYou answered: {said}\n{WHY} Answer JSON only: {{"why": ""}}')))
+        return said
 
 
 def one(path, asked):
@@ -221,10 +230,11 @@ def main():
     args.add_argument('--kept', type=Path, default=Path.home() / '.cache/what-follows-answers')
     args.add_argument('--again', type=int, default=1)
     args.add_argument('--show', action='store_true')
+    args.add_argument('--why', action='store_true', help='asks the judge why, for each no')
     args = args.parse_args()
     fence.close()
     adapter.HISTORY = True
-    asked, right, quiet, things = Asked(args.kept, args.model, args.again), collections.Counter(), collections.Counter(), collections.Counter()
+    asked, right, quiet, things = Asked(args.kept, args.model, args.again, args.why), collections.Counter(), collections.Counter(), collections.Counter()
     for path in sorted((HERE / 'lived').glob('*.world')):
         if args.only and path.stem not in args.only.split(','):
             continue
@@ -240,6 +250,10 @@ def main():
                     print(f"        {t['title']}" + ''.join(f"\n          {'?' if l['ask'] else '-'} {l['text']} [{l['step']}]" for l in t['lines']))
         for t in other:
             print(f"OTHER {path.stem}: {t['kind']} {sorted(t['from'])} {t['title']}")
+    for todo, said, why in asked.noes:
+        print(f"NO {said}\n{todo}\n  because {json.loads(why).get('why')}")
+    for said in asked.reads if args.show else ():
+        print('READ', said)
     cost = sum(u['input_tokens'] * PRICE.get(m, (1, 5))[0] + u['output_tokens'] * PRICE.get(m, (1, 5))[1] for m, u in asked.used.items()) / 1e6
     print(f"shown {right['ok']} of {right['all']}, things {things['ok']} of {things['all']}, silent {quiet['ok']} of {quiet['all']}, ${cost:.3f}", {m: dict(u) for m, u in asked.used.items()})
 
