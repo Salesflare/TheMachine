@@ -233,7 +233,8 @@ def ids_in(results):
 
 def grouped(results):
     """{id: the row} of the amounts that were added up (add_up_payments), which a row may rest on."""
-    return {str(r['id']): {**r, 'converted': result.get('converted') is True and result.get('currency')} for _, result in results if isinstance(result, dict) for key in ('rows', 'companies') if isinstance(result.get(key), list)
+    flat = [x for _, r in results if isinstance(r, dict) for x in (r.get('year_before'), r) if isinstance(x, dict)]  # the year before: when nothing was paid yet in the time asked
+    return {str(r['id']): {**r, 'converted': result.get('converted') is True and result.get('currency')} for result in flat for key in ('rows', 'companies') if isinstance(result.get(key), list)
             for r in result[key] if isinstance(r, dict) and str(r.get('id')).startswith('pay:')}
 
 
