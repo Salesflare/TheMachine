@@ -1567,6 +1567,17 @@ def cmd_activity(config, args):
 
 
 
+def cmd_look_back(config, args):
+    """Takes back what the look back made: counts first, and with --yes for real (machine/store/findings.py clear)."""
+    found = call(config, 'look_back_clear', {'do': args.yes})['look_back']
+    if args.json:
+        return out_json(found)
+    print(('Removed: ' if found['done'] else 'Would remove: ') + f"{found['todos']} to-dos nobody touched, {found['found']} findings that waited, {found['left_out']} it had left out.")
+    print(f"Stays: {found['kept_todos']} to-dos that were touched or are closed, {found['kept_noes']} you said no to.")
+    if not found['done']:
+        print('Nothing was changed. For real: switch look_further off, then assistant look-back clear --yes')
+
+
 def cmd_drains(config, args):
     """What you do again and again, the most frequent first (machine/routines/drains.py). Reads the database itself, like the
     experience commands, and changes nothing."""
@@ -1579,6 +1590,20 @@ def cmd_drains(config, args):
     finally:
         db.close()
     out_json(found) if args.json else print('\n'.join(drains.lines(found)))
+
+
+def cmd_changes(config, args):
+    """How often something changed that touches something else, per kind and counts only (machine/routines/consequences.py). Reads the
+    database itself and changes nothing; also while the flag is off and the service is down."""
+    from machine import apart, message_seal
+    from machine.routines import consequences
+    path = str(Path(config['database']).expanduser())
+    try:
+        with contextlib.closing(apart.reading(path, message_seal.load_key(path), message_seal.state(path)[0])) as db:
+            found = consequences.report(db, config, timeutil.clock(), TZ, max(1, min(args.days, 120)))
+    except (sqlite3.Error, message_seal.SealError) as error:
+        raise CliError(f'Cannot read {path}: {error}') from None
+    out_json(found) if args.json else print('\n'.join(consequences.lines(found)))
 
 
 def _experience_db(config, as_of):
@@ -1758,6 +1783,11 @@ def parser():
     add('activity', 'Counts per day of the last 7 days: what you did with your to-dos and what The Machine closed itself; numbers only, read-only', cmd_activity)
     c = add('drains', 'What you do again and again, the most frequent first, while time_drains is on; read-only', cmd_drains)
     c.add_argument('--limit', type=int, default=10, help='how many (10)')
+    c = add('look-back', 'Take back what the look back over older messages made and you never touched; counts only without --yes', cmd_look_back)
+    c.add_argument('what', choices=['clear'])
+    c.add_argument('--yes', action='store_true', help='remove them; the to-dos have Undo for a day')
+    c = add('changes', 'What changed lately (a booking, an event, a promise) and how often that touched something else; counts only, read-only', cmd_changes)
+    c.add_argument('--days', type=int, default=30, help='how far back (30, at most 120)')
     c = add('experience', 'What is kept of the experience behind a to-do (seen, proposed, shown, decided, executed, outcome, learned) and what is not; read-only',
             cmd_experience)
     c.add_argument('id', help='to-do id or a unique start of it')

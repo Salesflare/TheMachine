@@ -62,7 +62,7 @@ from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
 from machine.sources import browser_history, groups, slack_emoji
-from machine.store import event_counts, message_delivery, open_drafts, own_cards
+from machine.store import event_counts, findings, message_delivery, open_drafts, own_cards
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -114,7 +114,7 @@ import timeutil
 # CARD_KEEP_S (what it works out from the clock: Older, Still needed?; then only that is worked out again: own_cards.py). CARD_TABLES: all it reads (a test checks
 # that). Kept as deep copies: the status changes what it is handed, never the kept copy.
 CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'decision_annotations', 'decision_asks', 'decisions', 'digest_items', 'draft_edits', 'email_bounces',
-               'events', 'experiment_steps', 'experiments', 'facebook_birthdays', 'facts', 'feedback_prompts', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
+               'events', 'experiment_steps', 'experiments', 'facebook_birthdays', 'facts', 'feedback_prompts', 'finding_parts', 'findings', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
                'identity_names', 'mail_cleanup_items', 'main_chat', 'person_facts', 'preparation_calls', 'preparation_runs', 'preparations', 'projects',
                'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'result_files', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
                'slack_members', 'subs_items', 'suggestions', 'task_pages', 'thread_snoozes', 'todo_moves', 'whatsapp_photos')
@@ -1100,6 +1100,7 @@ class ViewsStore(ConversationStore):
             for sid, photos in whatsapp_images.of_cards(db, {'database': str(self.path)}, cards).items():
                 next(c for c in cards if c['id'] == sid)['photos'] = photos  # a WhatsApp photo it came from (machine/sources/whatsapp_images.py)
             routine_asks.annotate(db, cards)  # a routine asked for on it: "Repeats weekly", with a link to it (machine/routines/asked.py)
+            todo_kinds.annotate(db, cards)  # what ran into a plan of theirs on the other side, for the owner only
             calendar_clashes.annotate(db, cards)  # the other side of a calendar clash, for the owner only (machine/meetings/calendar_clashes.py)
             outcomes.result_summaries(cards)  # closed because its result came: it says the result, not the wait (outcomes.py)
             if timely is None:
@@ -1158,11 +1159,12 @@ class ViewsStore(ConversationStore):
         stamp = now()
         gaps = gap_note.Lines(db, [a.get('service', 'gmail') for a in getattr(self, 'accounts', None) or []],
                               lambda e: own_message(e, self.owner_user_ids), stamp)
+        found = findings.made(db, [c['id'] for c in cards])
         for suggestion in cards:
             if suggestion['status'] in gap_note.OPEN_STATUSES and suggestion.get('people'):
                 try:  # one short line on what isn't known about them, only where it helps (gap_note.card_gap)
                     gap = gaps.of(suggestion['people'])
-                    if gap:
+                    if gap and (suggestion['id'] not in found or gap.get('unsynced')):  # a found one says itself how long it was quiet
                         suggestion['gap'] = gap
                 except (sqlite3.Error, ValueError, TypeError, KeyError):
                     pass

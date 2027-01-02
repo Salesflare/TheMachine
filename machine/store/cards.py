@@ -851,7 +851,7 @@ class CardsStore:
 
     def step_news(self, db, suggestion_id, next_action, event_ids):
         """What a to-do's step says about itself changed, not what a press on it does (machine/app/plan_later.py)."""
-        db.execute('UPDATE suggestions SET next_action=?,event_ids=? WHERE id=?', (next_actions.canonical(next_action), json.dumps(event_ids), suggestion_id))
+        db.execute('UPDATE suggestions SET next_action=?,event_ids=? WHERE id=?', (next_actions.canonical(next_action) if next_action else None, json.dumps(event_ids), suggestion_id))
         db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
         proposals.note(db, suggestion_id, 'feature')
 

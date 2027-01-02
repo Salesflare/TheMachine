@@ -75,14 +75,14 @@ SECRET = re.compile(r'(?i)\b(?:[A-Z0-9]+[_-])*(?:token|api[_-]?key|secret|passwo
                     r'|-----BEGIN [A-Z ]*PRIVATE KEY-----(?s:.*?)(?:-----END [A-Z ]*PRIVATE KEY-----|$)')
 REMOVED = '[removed: looked like a key]'
 RECORDS = ('entities', 'relationships', 'facts', 'rules', 'fact_history', 'writing_style', 'signatures', 'skills', 'summaries', 'promises',
-           'todos', 'team_briefs', 'sources', *experience_records.FILES, 'runs', 'prompt_parts')  # records/<name>.jsonl
+           'todos', 'team_briefs', 'sources', *experience_records.FILES, 'runs', 'prompt_parts', 'findings', 'work_kinds')  # records/<name>.jsonl
 STAMPED = ('facts', 'promises')  # tables whose rows name their run (run_stamp.STAMPED_TABLES) that the export reads by StoreReader.stamps
 # Where every id points (manifest.json `ids`), and which fields of each file hold one (`references`), so a reader that
 # knows nothing of The Machine can follow any link. tests/test_knowledge_export.py resolves every reference by these.
 ID_FILES = {'fact-': ['facts', 'fact_history'], 'rule-': ['rules', 'fact_history'], 'style-': ['writing_style'], 'skill-': ['skills'],
             'promise-': ['promises'], 'todo-': ['todos', 'closed_todos'], 'brief-': ['team_briefs'], 'summary-': ['summaries'], 'm-': ['sources'],
             'proposal-': ['proposals'], 'decision-': ['decisions'], 'edit-': ['draft_edits'], 'action-': ['actions'], 'outcome-': ['outcomes'],
-            'change-': ['changes'], 'owner': ['owner/profile.md']}
+            'change-': ['changes'], 'finding-': ['findings'], 'work-': ['work_kinds'], 'owner': ['owner/profile.md']}
 OTHER_IDS = {'entities': 'an id with a colon: email:<address>, org:<domain>, project:<n> or another identity',
              'runs': "a run's own id, as runs.jsonl has it", 'prompt_parts': 'a hash of 16 hex characters'}
 ANY = ['entities', 'facts', 'rules', 'fact_history', 'writing_style', 'skills', 'promises', 'todos', 'closed_todos', 'owner/profile.md']
@@ -106,6 +106,8 @@ REFERENCES = {
                  'proof': ['proposals', 'decisions', 'draft_edits', 'actions', 'promises'], 'sources': ['sources']},
     'changes': {'record': ANY, 'other': ANY, 'run': ['runs'], 'source': ['sources'], 'old_source': ['sources']},
     'runs': {'prompts[].hash': ['prompt_parts']},
+    'findings': {'todo': ['todos', 'closed_todos'], 'sources': ['sources'], 'parts[].source': ['sources']},
+    'work_kinds': {'todos': ['todos', 'closed_todos'], 'sources': ['sources']},
 }
 KIND_FOLDERS = {'person': 'people', 'org': 'organizations', 'project': 'projects'}
 KIND_NAMES = {'person': 'Person', 'org': 'Organization', 'project': 'Project'}
@@ -350,6 +352,26 @@ class StoreReader:
                 "FROM suggestions s LEFT JOIN decisions d ON d.id=s.closed_decision_id WHERE s.status IN (SELECT value FROM json_each(?)) "
                 'ORDER BY s.created_at,s.id', (json.dumps(CLOSED_TODOS),))]
 
+    def findings(self):
+        """What was found for a to-do and shown, or waits to be (machine/store/findings.py): its words, messages and parts. What was only found, or
+        refused, is not here: nobody checked it, or its words are gone."""
+        with self.store.connect() as db:
+            rows = [dict(r) for r in db.execute("SELECT id,maker,area,state,reason,due,text,found_at,shown_at,suggestion_id FROM findings "
+                                                "WHERE text IS NOT NULL AND state IN ('waiting','shown','resting') ORDER BY found_at,id")]
+            for r in rows:
+                r['events'] = [x[0] for x in db.execute('SELECT event_id FROM finding_events WHERE finding_id=? ORDER BY event_id', (r['id'],))]
+                r['parts'] = [dict(x) for x in db.execute('SELECT text,sure,event_id,state FROM finding_parts WHERE finding_id=? ORDER BY n', (r['id'],))]
+        return rows
+
+    def work_kinds(self):
+        """The kinds of work that come back (machine/routines/takeover.py), with the messages and to-dos each was seen in."""
+        with self.store.connect() as db:
+            rows = [dict(r) for r in db.execute('SELECT id,area,label,procedure,state,first_at,last_at FROM work_kinds WHERE label IS NOT NULL ORDER BY first_at,id')]
+            for r in rows:
+                seen = db.execute('SELECT t.event_id,t.suggestion_id FROM work_kind_items i JOIN time_drain_times t ON t.ref=i.ref WHERE i.kind_id=? ORDER BY t.at,t.ref', (r['id'],)).fetchall()
+                r.update(events=[x['event_id'] for x in seen if x['event_id']], todos=[x['suggestion_id'] for x in seen if x['suggestion_id']])
+        return rows
+
     def experience(self, todo_ids):
         """What was proposed, decided, changed, done and came of it for these to-dos, and every kept change
         (experience_records.read)."""
@@ -524,6 +546,7 @@ def collect(reader, options=Options(), now=None):
     closed = reader.closed_todos()
     raw = reader.experience([t['id'] for t in todos + closed])
     summaries = reader.summaries([v['id'] for v in views if v['kind'] == 'person'])
+    findings, work_kinds = reader.findings(), reader.work_kinds()
     refs = set(experience_records.event_ids(raw))
     for f in facts + past:
         refs.update(f['events'])
@@ -531,6 +554,10 @@ def collect(reader, options=Options(), now=None):
         refs.add(p['event_id'])
     for t in todos + closed:
         refs.update(_ids(t['event_ids']))
+    for f in findings:
+        refs.update([*f['events'], *(p['event_id'] for p in f['parts'] if p['event_id'])])
+    for w in work_kinds:
+        refs.update(w['events'])
     relation_events = reader.relation_events()
     refs.update(e for e, _ in relation_events.values() if e)
     for lines in summaries.values():
@@ -654,6 +681,24 @@ def collect(reader, options=Options(), now=None):
     for p in promise_rows:  # its to-do by the id todos.jsonl has, or none when that to-do is not in the export
         p['todo'] = todo_ids.get(p['todo'])
 
+    # what was found for a to-do, and the work that comes back
+    finding_rows, work_rows = [], []
+    for f in findings:
+        if private([*f['events'], *(p['event_id'] for p in f['parts'])]) or f['suggestion_id'] and f['suggestion_id'] not in todo_ids:
+            leave('private_findings')
+            continue
+        words = json.loads(f['text'])
+        finding_rows.append({'id': 'finding-' + f['id'], 'kind': f['maker'], 'title': clip(words.get('title'), 300), 'text': clip(' '.join(x for x in (words.get('why'), words.get('step')) if x), 2000),
+                             'status': 'not_needed' if f['state'] == 'resting' else f['state'], 'area': f['area'], 'due': f['due'], 'found_at': f['found_at'], 'shown_at': f['shown_at'],
+                             'parts': [{'text': _plain(p['text']), 'sure': p['sure'], 'status': p['state'], 'source': ref(p['event_id'])} for p in f['parts']],
+                             'todo': todo_ids.get(f['suggestion_id']), 'said_by': 'the-machine', 'sources': refs_of(f['events'])})
+    for w in work_kinds:
+        if private(w['events']) or any(t not in todo_ids for t in w['todos']):
+            leave('private_work_kinds')
+            continue
+        work_rows.append({'id': 'work-' + w['id'], 'name': clip(w['label'], 300), 'how': _how(w['procedure']), 'status': w['state'], 'area': w['area'],
+                          'first_at': w['first_at'], 'last_at': w['last_at'], 'todos': sorted({todo_ids[t] for t in w['todos']}), 'said_by': 'the-machine', 'sources': refs_of(w['events'])})
+
     briefs, careful = reader.briefs()
     brief_rows = []
     for fleet_id, b in briefs.items():
@@ -689,9 +734,10 @@ def collect(reader, options=Options(), now=None):
     experience = experience_records.rows(raw, todo_ids, ref, held, leave, options, bool(careful), records, went)
 
     # sources: every message something above came from
-    used = {r for row in fact_rows + rule_rows + history_rows + rels + summary_rows + promise_rows + todo_rows + closed_rows + entities
+    used = {r for row in fact_rows + rule_rows + history_rows + rels + summary_rows + promise_rows + todo_rows + closed_rows + entities + finding_rows + work_rows
             + experience['draft_edits'] + experience['outcomes'] for r in row.get('sources') or []}
     used.update(e['source'] for p in experience['proposals'] for e in p.get('evidence') or [])
+    used.update(p['source'] for f in finding_rows for p in f['parts'] if p['source'])
     used.update(c[k] for c in experience['changes'] for k in ('source', 'old_source') if c.get(k))
     source_rows = {}
     shown = {event_id for event_id in events if ref(event_id) in used}
@@ -746,8 +792,28 @@ def collect(reader, options=Options(), now=None):
         'notes': [{'path': p, 'text': t} for p, t in reader.notes()],
         'sources': sorted(source_rows.values(), key=lambda r: (r.get('at') or '', r['id'])),  # a marker has no date
         'closed_todos': closed_rows, **experience, 'runs': run_rows, 'prompt_parts': prompt_rows,
+        'findings': finding_rows, 'work_kinds': work_rows,
         'left_out': left,
     }
+
+
+def _plain(text):
+    """What is kept as JSON (a part, a procedure) as it is, other words as text; None without."""
+    try:
+        return json.loads(text) if text else None
+    except ValueError:
+        return clip(text, 4000)
+
+
+def _how(procedure):
+    """What was learned of how the owner does a kind of work, in words: {'learned': {part: [line]}, 'asked', 'result'}, or None. The messages it was
+    tried on and the drafts of those tries stay out."""
+    kept = _plain(procedure)
+    if not isinstance(kept, dict):
+        return None
+    learned = {part: says for part, lines in (kept.get('learned') or {}).items() if (says := [x['says'] for x in lines or () if isinstance(x, dict) and x.get('says')])}
+    out = {'learned': learned, 'asked': kept.get('asked'), 'result': {k: v for k, v in (kept.get('result') or {}).items() if k in ('of', 'same')}}
+    return {k: v for k, v in out.items() if v} or None
 
 
 def _run_of(row):
@@ -1078,6 +1144,7 @@ LEFT_NAMES = {'private_projects': 'Only-you projects', 'private_facts': 'private
               'careful_team_briefs': 'Careful team briefs', 'private_closed_todos': 'private closed to-dos', 'private_proposals': 'private proposals',
               'private_draft_edits': 'private draft edits', 'private_outcomes': 'private outcomes', 'private_changes': 'private changes',
               'changes_elsewhere': 'changes to records not in this export',
+              'private_findings': 'private findings', 'private_work_kinds': 'private kinds of work',
               'careful_decision_words': "teammates' words in a Careful Fleet"}
 
 
@@ -1118,7 +1185,8 @@ plain files, so any AI or person can read it without The Machine.
 - `records/*.jsonl`: all of it as records, one JSON object per line: `entities`, `relationships`, `facts`, `rules`,
   `fact_history`, `writing_style`, `signatures`, `skills`, `summaries`, `promises`, `todos`, `team_briefs`, `sources`,
   the experience: `closed_todos`, `proposals`, `decisions`, `draft_edits`, `actions`, `outcomes`, `changes`, and
-  how AI work was done: `runs`, `prompt_parts`.
+  how AI work was done: `runs`, `prompt_parts`. Also `findings`, what The Machine found in older messages or after a change,
+  shown or waiting to be, and `work_kinds`, work of the owner's that comes back and how they do it.
 - `tables/*.csv`: `contacts`, `organizations`, `todos`, `promises`, for a spreadsheet.
 - `manifest.json`: schema version, options, counts, every file, and how ids connect: `ids` says which file an id
   prefix points into, `references` which fields of each file hold ids, and which files those point into.

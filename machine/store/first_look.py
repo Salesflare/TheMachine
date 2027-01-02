@@ -317,6 +317,17 @@ def keep_detail(db, name, detail):
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, now(), json.dumps(detail)))
 
 
+FIRST_FINDING = 'first_finding'  # the first to-do out of older messages (machine/routines/look_further.py)
+
+
+def note_first_finding(db):
+    """When the first to-do out of older messages came, and how many minutes that was after the first page of the first source (detail; none for
+    somebody whose sources were there before that was timed)."""
+    first = db.execute("SELECT min(at) FROM milestones WHERE name LIKE 'first_page:%'").fetchone()[0]
+    minutes = '' if not first else str(round((dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(first)).total_seconds() / 60))
+    db.execute('INSERT OR IGNORE INTO milestones(name,at,detail) VALUES(?,?,?)', (FIRST_FINDING, now(), minutes))
+
+
 def setup_closed(db, step, closed=True, at=None):
     """The setup to-do's row (or card) closed with its ×, or back (closed=False; step 'all': every one), on every device
     (milestones 'setup:<step>'; machine/app/setup_card.py checks the step)."""
@@ -467,7 +478,11 @@ class FirstLookStore:
                 return None
             # A ready to-do (its draft prepared) before one still to decide or preparing; within each, the longest wait
             best, own = None, None
+            # What they or the other promised long ago (machine/routines/look_further.py): nobody waits for the owner's reply there
+            others = {r[0] for r in db.execute("SELECT suggestion_id FROM findings WHERE shown_at IS NOT NULL AND suggestion_id IS NOT NULL AND vein<>'asked'")}
             for card in db.execute('SELECT id,status,event_ids FROM suggestions WHERE ' + activity.SHOWN, (now(),)).fetchall():
+                if card['id'] in others:
+                    continue
                 own = self.review_own_addresses(db) if own is None else own  # once, not per to-do
                 found = self.greeting_wait(db, card, own)
                 m = found and found[1]['metadata']

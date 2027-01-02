@@ -54,10 +54,8 @@ from machine.store.review import intercom_handled
 from machine.skills import core as skills
 from machine.todos import task_sync
 from timeutil import local_tz, now
-from machine import todo_areas
-from machine import todo_kinds, todo_states
-from machine.store import inbox_state, reply_waits, send_later, steering, todo_moves
-from machine.store import proposals
+from machine import todo_areas, todo_kinds, todo_states
+from machine.store import inbox_state, matters, proposals, reply_waits, send_later, steering, todo_moves
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
 from machine.timing import StoreConnection
@@ -82,7 +80,7 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
     a done when (outcomes.py) isn't done by the send: it waits for that result under Waiting on others."""
     action_outcomes.settled(db, suggestion_id, job_id)  # what went out, against what was approved, whatever the card does next
     row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-    if not row or row['status'] != 'prepared':
+    if matters.sent(db, suggestion_id, job_id) or not row or row['status'] != 'prepared':  # sent: another thing the change touches still needs something
         return False
     # Without the snooze table, a sent job has no snooze to wait on.
     has_snoozes = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='thread_snoozes'").fetchone()
@@ -95,7 +93,7 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
         (suggestion_id,))
         if next_actions.snooze_send_status(r['snooze_status'], r['account_id'], store.accounts) not in ('confirming', 'send_unconfirmed')}
     steps = next_actions.visible_actions(row['next_action'])
-    waiting = [a for a in steps if a['kind'] in next_actions.APPROVE_KINDS + next_actions.FINISH_KINDS and a['revision'] not in finished]
+    waiting = [a for a in matters.open_steps(db, suggestion_id, steps) if a['kind'] in next_actions.APPROVE_KINDS + next_actions.FINISH_KINDS and a['revision'] not in finished]
     if waiting:
         return False
     body = NOTHING_SENT.sub('', row['body'] or '').strip() or row['body']
@@ -1942,6 +1940,7 @@ class DecisionsStore:
             row = db.execute('SELECT status,body,next_action,title,title_source,title_suggested,due,due_at,outcome FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if row and (outcome or {}).get('state') == 'waiting' and 'until' not in outcome and not outcome.get('no_reminder'):
                 outcome = {**outcome, 'until': wait_until(row['due'], (self.config or {}).get('digest_at', '08:30'), due_at=row['due_at'])}
+            next_action,body=matters.prepared(db,suggestion_id,next_action,body,row,job,(finish_state or ('completed' if (outcome or {}).get('state')=='done' else ''))=='completed')
             action_json=encoded(next_action) if next_action else None
             if job_id and job and job['job_id']==job_id and job['status']=='done' and row and row['status']=='prepared' and row['body']==body and row['next_action']==action_json:
                 return {'status':'prepared','replayed':True}
@@ -2181,6 +2180,7 @@ class DecisionsStore:
             ready=row and (row['status']=='prepared' or later and row['status']=='snoozed' and row['snoozed_until']==later and send_later.waiting(db,suggestion_id))
             if not ready or not action or action['kind'] not in (*SEND,'merge','prepare','finish','calendar','doc_write','linear','drive'):
                 raise OwnerError('This result changed or is no longer ready. Use its current buttons.', field='todo_changed')
+            matters.refuse(db, suggestion_id, action, source, later)
             action = {k: v for k, v in action.items() if k != 'response_options'}  # private draft advice never goes in a send
             if (action['kind']=='drive' or action['kind']=='calendar' and (action.get('guests') or action.get('removed'))) and (source in ('assistant','auto','auto_follow_up') or str(source).startswith('ai:')):
                 raise OwnerError('A change in Google Drive waits for the owner’s own press.' if action['kind']=='drive' else 'Inviting people waits for the owner’s own press.')

@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 88
+SCHEMA_VERSION = 89
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -110,10 +110,12 @@ MIGRATIONS = {
     86: 'archive_prefs and mail_archives: whether the mail of a finished to-do is archived too, and each such move, ids and codes only (machine/store/archive_on_done.py), new tables, empty',
     87: 'inbox_cleanup and inbox_cleanup_senders: Inbox Cleanup’s switches, what it took over and what archiving learned (machine/routines/inbox_cleanup.py), new tables, empty; mail_cleanup_items gets batch, was and moved, empty',
     88: 'main_chat: Chat, the one conversation with the owner, sealed, kept until they delete it (machine/store/main_chat.py), a new table, empty',
+    89: 'findings, finding_events, finding_state, finding_parts, work_kinds and work_kind_items: what the proactive work found, checked and was told no to, before it is a to-do '
+        '(machine/store/findings.py, machine/routines/consequences.py, machine/routines/takeover.py), new tables, empty',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '5b22f98e1db68af85014dbbc271a4b5e099903868d40ef49298ab25f3096d3be'
+TABLES_DIGEST = '14dc903fbedc3c4df6b84512cb9ef7857c0f8a38beb5c841f27c9f497dba3c98'
 
 
 def tables_digest(names):

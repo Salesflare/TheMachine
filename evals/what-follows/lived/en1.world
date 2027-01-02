@@ -1,0 +1,64 @@
+owner: Nell Carter | runs a kitchen studio with two people | en
+account: w gmail work:Carter nell@carter.example
+account: s slack work:Carter U0NELL
+account: c calendar work:Carter nell@carter.example
+person: baker | Ruth Baker | ruth@baker.example
+person: tom | Tom Hale | tom@halefit.example
+person: stone | Stoneyard Orders | orders@stoneyard.example
+person: priya | Priya Nair | priya@nair.example
+person: lee | Lee Moss | lee@carter.example
+person: ron | Ron Pike | ron@pike-electric.example
+person: mia | Mia Lund | mia@lundplaster.example
+person: acc | Helen Frost | helen@frostbooks.example
+person: gil | Gil Ames | gil@amestiles.example
+moments: 2027-04-01T18:00 2027-04-02T18:00 2027-04-03T18:00 2027-04-05T18:00
+
+@h1 w 2027-03-10T10:00 me>baker #baker | Your kitchen
+Hi Ruth, we will fit your worktop on April 9. Please keep the kitchen empty that day. Nell
+@h2 w 2027-03-10T15:00 tom>me #tom | Baker kitchen
+Hi Nell, fine, I keep April 9 free to fit the worktop at Ruth Baker's.
+@h3 w 2027-03-12T09:00 stone>me #stone | Your order 4471
+Thank you for your order. Worktop for the Baker kitchen, quartz, cut to size.
+@h4 s 2027-03-15T11:00 me>lee
+Priya comes to the showroom on April 13 to look at doors. Can you get the oak samples here before?
+@h5 s 2027-03-15T11:20 lee>me
+Sure, I pick them up in the morning on the 13th so they are there when Priya walks in.
+@h6 w 2027-03-15T12:00 me>priya #priya | Showroom
+Hi Priya, see you in our showroom on Tuesday April 13 at 14:00. Nell
+@h7 w 2027-03-16T09:00 ron>me #ron | Harper house
+Morning Nell, I do the wiring at the Harper house on April 8.
+@h8 w 2027-03-17T09:00 mia>me #mia | Harper house
+Hi, I can start plastering at Harper's on April 9, the day after the wiring is in.
+@c1 c 2027-04-20T10:00/11:00 who=acc seen=2027-03-18T10:00 | Year accounts at Helen's office
+@h9 w 2027-03-18T10:00 me>gil #gil | Tiles
+Hi Gil, can you deliver the tiles for the Ward house on April 12? Nell
+@h10 w 2027-03-18T12:00 gil>me #gil | Re: Tiles
+Yes, April 12 it is.
+@h11 w 2027-03-19T12:00 me>tom #ward | Ward house
+Hi Tom, the tiles for the Ward house come on April 12. You can lay them the day after.
+
+@a1 w 2027-04-01T10:00 stone>me #stone | Re: Your order 4471
+Hello, a short note from the workshop. The quartz took longer than we thought. It is only ready on the 14th of April, we can bring it that morning.
+@b1 w 2027-04-01T14:00 priya>me #priya | Re: Showroom
+Hi Nell, work is a bit mad. Could we make it Thursday the 15th instead, same time?
+@b2 w 2027-04-01T14:30 me>priya #priya | Re: Showroom
+Yes, let's do that! See you then. Nell
+@d1 w 2027-04-02T09:30 ron>me #ron | Re: Harper house
+Hi Nell, another job runs late. I'll do the wiring at Harper's on April 12 then, unless I hear otherwise from you.
+@e1 w 2027-04-02T11:00 acc>me #acc | VAT first quarter
+Hi Nell, please find the VAT return attached. You have to pay 2,310 before April 25. We still miss two receipts from February, the van and the phone bill, could you look? We move some walls here, by the way, so nobody can come in from the 19th to the 23rd, but you can reach us by phone. Kind regards, Helen
+@f1 w 2027-04-03T10:00 gil>me #gil | Re: Tiles
+Hi Nell, would April 19 work too for the Ward tiles? It would save me a trip.
+@f2 w 2027-04-03T10:30 me>gil #gil | Re: Tiles
+No, sorry Gil, I really need them on the 12th.
+@f3 w 2027-04-03T10:50 gil>me #gil | Re: Tiles
+No problem, the 12th stays.
+@g1 w 2027-04-05T09:00 tom>me #tom2 | Drawings
+Hi Nell, I'll send you the drawings of the new workbench on April 16.
+
+= en1-worktop | change=a1 | need=Ruth|Baker ; Tom
+= en1-yes | change=b1,b2 | need=Lee|samples
+= en1-unless | change=d1 | need=Mia|plaster
+= en1-aside | change=e1 | need=Year accounts|Helen
+= en1-q-no | change=f1,f2,f3 | quiet
+= en1-q-first-date | change=g1 | quiet

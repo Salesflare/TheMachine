@@ -36,6 +36,7 @@ class TodoKindsTest(unittest.TestCase):
             'reorder': (True, False, True, True, False, False),  # due again: quiet, and its link opens the store
             'experiment': (False, False, True, True, False, False),  # a test of a goal: only the owner's own press on it (machine/experiments)
             'goal': (True, False, True, True, False, False),  # a goal proposal: quiet, answered on the to-do (machine/routines/goals.py)
+            'matter': (False, False, True, False, True, False),  # everything one change touches: approved per line on the dashboard
             'notion_heads_up': (True, False, False, False, False, False),  # a page changed as asked: quiet, a to-do like any other
         })
         # the owner's decision asked cleanup, then Subscriptions, then the digest

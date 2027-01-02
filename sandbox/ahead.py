@@ -7,6 +7,7 @@
     detail_sources  where the details on Mila's page come from
     admin           the Admin page: what is on its way, what can go back, and everything bought
     morning_story   this morning's digest as a story, from the line above the to-dos
+    look_further    three to-dos from older messages nobody came back to: a promise, a refund, a question
 
 `all` has only those that are on for everyone (on_for_everyone), so the site's demo, recorded from `all`, shows a feature
 from the release that turns its flag on. All of it goes through the app's own code; no model runs."""
@@ -21,7 +22,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(1, str(ROOT))
 from machine import feature_flags  # noqa: E402 - reads no config, so it may come before the sandbox's HOME
 
-FLAGS = ('trip_line', 'school_days', 'chat_plans', 'spam_auto', 'detail_sources', 'admin', 'morning_story')
+FLAGS = ('trip_line', 'school_days', 'chat_plans', 'spam_auto', 'detail_sources', 'admin', 'morning_story', 'look_further')
 DAY = 24 * 60
 
 
@@ -264,4 +265,106 @@ def load_story(store, config, base):
         notify.digest_done(db, day, 'sent', ['push'], digest)
 
 
-LOADERS = {'school_days': load_school, 'chat_plans': load_plan, 'spam_auto': load_spam, 'detail_sources': load_details, 'admin': load_admin, 'morning_story': load_story}
+
+def older(base):
+    """What the look back finds (machine/routines/look_further.py): per matter its messages (days ago, from, text; the last one is quoted), what a
+    model would say of it, and the draft. The first LOOK_BACK of them make a to-do."""
+    day = lambda n: f'{(base - dt.timedelta(days=n)):%B} {(base - dt.timedelta(days=n)).day}'  # noqa: E731
+    me, home = 'Alex Morgan <alex@lumenlabs.example>', 'Alex Morgan <alex.morgan@mail.example>'
+    return (
+        {'key': 'packages', 'account': 'work-gmail', 'reason': 'promised', 'who': 'Nerys Calloway <nerys@fenwickceramics.example>', 'subject': 'Which package fits us?',
+         'said': ((26, None, 'Hi Alex,\n\nWe are 14 people in two studios. Which of your packages fits us, and what would it cost a year? We would like to start next quarter.\n\nNerys'),
+                  (25, me, 'Hi Nerys,\n\nGood question. I will send you a comparison of the two packages this week.\n\nAlex')),
+         'quote': 'I will send you a comparison of the two packages this week.',
+         'title': 'Send Nerys the comparison of the two packages', 'value': 3,
+         'why': f'Nerys at Fenwick Ceramics asked on {day(26)} which package fits 14 people. You wrote the next day that the comparison would come that week. Nothing went out since.',
+         'step': 'A late reply with the comparison is ready.', 'line': f'Nerys still waits for the comparison you promised on {day(25)}.',
+         'draft': 'Hi Nerys,\n\nSorry for the late reply. Here is the comparison for 14 people, on annual billing:\n\n- Starter: €19 a seat a month, so €3,192 a year. One shared inbox.\n- Team: €29 a seat a month, so €4,872 a year. A shared inbox for each studio, and onboarding for everyone.\n\nWith two studios, Team fits better. If you still want to start next quarter, I can set it up in the first week.\n\nBest,\nAlex'},
+        {'key': 'refund', 'account': 'home-gmail', 'reason': 'promised', 'who': 'Parcelwise Support <help@parcelwise.example>', 'subject': 'Your return PW-20418',
+         'said': ((52, home, 'Hi,\n\nI sent the lamp back last week. When do I get the €180 back?\n\nAlex'),
+                  (51, None, 'Hi Alex,\n\nWe received your return. Your refund of €180 will be on your account within 10 days.\n\nParcelwise Support')),
+         'quote': 'Your refund of €180 will be on your account within 10 days.',
+         'title': 'Ask Parcelwise for your €180 refund', 'value': 3,
+         'why': f'They confirmed it on {day(51)} and said 10 days. No message says it was paid, and they have not written since.',
+         'step': 'A reply in the same conversation is ready.', 'line': f'The €180 Parcelwise confirmed on {day(51)} is still open.',
+         'draft': f'Hi,\n\nOn {day(51)} you confirmed a refund of €180 for return PW-20418, within 10 days. I have not seen it on my account yet.\n\nCould you check when it was paid, or pay it this week?\n\nThank you,\nAlex'},
+        {'key': 'roof', 'account': 'home-gmail', 'reason': 'asked', 'who': 'Piet Hallam <piet@hallamroofing.example>', 'subject': 'Roof inspection before winter',
+         'said': ((40, home, 'Hi Piet,\n\nCan you look at our roof before winter? Two tiles are loose above the back door.\n\nAlex'),
+                  (38, None, 'Hi Alex,\n\nSure, the inspection is €95. I am in your area on Tuesdays and Thursdays. Which morning suits you?\n\nPiet')),
+         'quote': 'Which morning suits you?',
+         'title': 'Give Piet a morning for the roof inspection', 'value': 2,
+         'why': f'You asked Piet to look at the loose tiles. On {day(38)} he asked €95 for it and which Tuesday or Thursday morning suits you. He has had no answer.',
+         'step': 'A late reply with two mornings that are free in your calendar is ready.', 'line': 'Piet still waits for a morning to inspect the roof.',
+         'draft': 'Hi Piet,\n\nSorry for the late answer. Would next Tuesday or Thursday at 9:00 still work for you? And what does the €95 cover, only the inspection or also fixing the tiles?\n\nIt is still the two loose tiles above the back door.\n\nThanks,\nAlex'},
+        {'key': 'speaker', 'account': 'work-gmail', 'reason': 'promised', 'who': 'Livia Brandt <livia@oakmeresummit.example>', 'subject': 'Your talk at the Oakmere Summit',
+         'said': ((45, me, 'Hi Livia,\n\nHappy to speak. Could you send the speaker agreement, so I can book my train?\n\nAlex'),
+                  (44, None, 'Hi Alex,\n\nWonderful! I will send you the agreement with the travel budget by the end of next week.\n\nLivia')),
+         'quote': 'I will send you the agreement with the travel budget by the end of next week.',
+         'title': 'Ask Livia for the speaker agreement', 'value': 2,
+         'why': f'Livia wrote on {day(44)} that it would come by the end of the next week, with the travel budget. It did not arrive, and you wanted it before booking your train.',
+         'step': 'A short reply is ready.', 'line': 'The speaker agreement Livia promised never came.',
+         'draft': 'Hi Livia,\n\nI am looking forward to the summit. Could you send me the speaker agreement and the travel budget? Then I can book my train.\n\nBest,\nAlex'},
+        {'key': 'workshop', 'account': 'work-linkedin', 'reason': 'intended', 'who': 'Ruben Aldana', 'subject': 'Ruben Aldana',
+         'said': ((80, None, 'We would love that workshop for our support team. We move offices first though, all done by the end of next month.'),
+                  (79, me, 'Good luck with the move! I will come back to you about the workshop once you are settled.')),
+         'quote': 'I will come back to you about the workshop once you are settled.',
+         'title': 'Get back to Ruben about the workshop', 'value': 2,
+         'why': f'Ruben wanted it for the support team once their move was done. You wrote on {day(79)} that you would come back to it then, and have not talked since.',
+         'step': 'A short message on LinkedIn, where you last talked, is ready.', 'line': 'Ruben wanted the workshop after their move, which should be done by now.',
+         'draft': 'Hi Ruben, how is the new office? You wanted the support workshop once the move was done. Shall we pick a date?'})
+
+
+LOOK_BACK = 3  # findings.OPEN_MOST
+
+
+def load_look_back(store, config, base):
+    """Older conversations, found, checked and shown by the app's own code: older() has what a model would say."""
+    from load import insert_events
+    from machine.main import App
+    from machine.routines import finding_gate, look_further
+    from machine import todo_states
+    from machine.store import decisions, findings, todo_moves
+    matters, first = {}, {}
+    with store.connect() as db:
+        for m in older(base)[:LOOK_BACK]:
+            address = re.search(r'<([^<>]+)>', m['who'])
+            rows = []
+            for n, (days, sender, body) in enumerate(m['said']):
+                key, minutes = f"older:{m['key']}:{n}", days * DAY - 60 * n
+                if address:
+                    own = re.search(r'<([^<>]+)>', sender)[1] if sender else None
+                    to = address[1] if own else 'alex@lumenlabs.example' if m['account'].startswith('work') else 'alex.morgan@mail.example'
+                    rows.append(mail(key, minutes, m['account'], ('Re: ' if n else '') + m['subject'], sender or m['who'], body, to=to, labels=['SENT' if own else 'INBOX'], thread_id='t-older-' + m['key']))
+                else:
+                    rows.append({'key': key, 'account_id': m['account'], 'kind': 'linkedin.message', 'minutes_ago': minutes, 'title': m['subject'], 'body': body,
+                                 'metadata': {'chat_name': m['who'], 'from': 'Alex Morgan' if sender else m['who'], 'from_me': bool(sender), 'conversation_id': 'li-older-' + m['key'],
+                                              'source_url': 'https://linkedin.example/messaging/' + m['key']}})
+            matters[m['key']] = insert_events(db, rows, base)
+        for m in older(base)[:LOOK_BACK]:
+            rows = [(db.execute('SELECT * FROM events WHERE id=?', (i,)).fetchone(), {}) for i in matters[m['key']].values()]
+            quoted = next(e['id'] for e, _ in rows if m['quote'] in e['body'])
+            first[m['key']] = look_further.keep(db, 'work' if m['account'].startswith('work') else 'personal', rows,
+                                                {'reason': m['reason'], 'due': None, 'event_id': quoted, 'quote': m['quote'], 'value': m['value']})
+    app = object.__new__(App)
+    app.store, app.config, app.fleet, app.background_pause = store, config, None, lambda **_: None
+    app.finding_reader = lambda _config, _prompt: '{}'  # the small model points nothing out that ended one of them
+    for m in older(base)[:LOOK_BACK]:
+        app.finding_model = lambda _config, _prompt, m=m: json.dumps({'open': True, 'sure': True, 'right': True, **{k: m[k] for k in ('value', 'title', 'why', 'step', 'line')}})
+        said = finding_gate.passes(app, first[m['key']])
+        made = said['ok'] and findings.show(app, first[m['key']], 'look_further:' + m['key'])
+        if not made:
+            raise SystemExit(f"sandbox: the older matter {m['key']} made no to-do: {said['reason']}")
+        name, address = m['who'].split(' <')[0], re.search(r'<([^<>]+)>', m['who'])
+        action = {'body': m['draft'], 'account_id': m['account'], 'to_name': name, 'label': 'Send to ' + name.split()[0], 'revision': 'older-' + m['key']}
+        if address:
+            action.update(kind='email', to=[address[1]], cc=[], bcc=[], subject='Re: ' + m['subject'], in_reply_to=f"<older.{m['key']}.{len(m['said']) - 1}@mail.example>",
+                          **{'from': 'alex@lumenlabs.example' if m['account'].startswith('work') else 'alex.morgan@mail.example'})
+        else:
+            action.update(kind='linkedin', conversation_id='li-older-' + m['key'])
+        with store.connect() as db:
+            todo_moves.transition(db, made, todo_states.PREPARED, 'prepared')  # as its run leaves it
+            db.execute('UPDATE suggestions SET body=?,next_action=? WHERE id=?', (m['why'], json.dumps(action), made))
+            decisions.preparation_saved(db, made, base.isoformat())
+
+
+LOADERS = {'school_days': load_school, 'chat_plans': load_plan, 'spam_auto': load_spam, 'detail_sources': load_details, 'admin': load_admin, 'morning_story': load_story, 'look_further': load_look_back}

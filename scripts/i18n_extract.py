@@ -477,6 +477,7 @@ SERVER_TEXT = {
     'machine/routines/templates.py': ['TEMPLATES'],  # the Routines page's Templates: each one's name and what it does
     'machine/app/secondhand.py': ['WALL_TEXT'],  # a Second-hand finds to-do: why a site stopped its search
     'machine/sending/doc_writes.py': ['FORMATS'],  # a doc edit's formatting change: what it does (todos-docwrite.js)
+    'machine/routines/consequence_look.py': ['OWN', 'PICKS'],  # a booking without a name, and what the owner can choose once a ride is off
     'machine/gpt_live.py': ['CONSENT', 'WHY', 'ENDED', 'ON_KEY'],  # Talk on a hosted Machine: before the first one, and why none starts
     'machine/app/talk_codex.py': ['PLAN'],  # what talking uses, in Settings
     'machine/voice/codex_voice.py': ['USED_UP', 'REFUSED', 'BROKEN', 'SIGNED_OUT', 'UNFINISHED', 'NO_CODES'],  # why talking through Codex can't start or go on

@@ -201,7 +201,7 @@ let careSeen='';const careHint=s=>{const h=state.care_hint;if(!h||h.id!==s.id||!
  if(careSeen!==h.id)requestAnimationFrame(()=>{if(careSeen!==h.id&&$('.care-hint')?.getClientRects().length){careSeen=h.id;connectPost('try_answer',{id:'care:'+h.id,answer:'seen'}).catch(()=>{careSeen=''})}});
  return html`<p class="note gap-line care-hint">${t(h.why==='back'?'This keeps coming back.':'This has several steps.')} <button type="button" class="link" data-take-care="${s.id}" title="${t(CARE_SAYS)}">${t('Take care of this')}</button><span aria-hidden="true"> · </span><button type="button" class="link care-no" data-care-no="${s.id}">${t('Not now')}</button></p>`};
 const helpsLine=s=>closed(s)?'':s.care_goal?html`<p class="note gap-line care-of"><button type="button" class="link" data-goal-show="${s.care_goal.id}">${t('Part of: {}',s.care_goal.text)}</button></p>`:s.helps?html`<p class="note gap-line">${t('Helps: {}',s.helps)}</p>`:'';
-const clashLine=s=>s.clash&&!closed(s)?[s.clash,...s.clash.more||[]].map((c,i,l)=>i<3?html`<p class="note gap-line">${i<2?t('Clashes with {} ({})',c.title,ownHM(c.start)+'–'+ownHM(c.end)):t('+{} more',l.length-2)}</p>`:''):'';
+const clashLine=s=>s.clash&&!closed(s)?[s.clash,...s.clash.more||[]].map((c,i,l)=>i<3?html`<p class="note gap-line">${i<2?t('Clashes with {} ({})',c.title,c.when||ownHM(c.start)+'–'+ownHM(c.end)):t('+{} more',l.length-2)}</p>`:''):'';
 // Its message is from a domain that only looks like one the owner deals with (machine/people/lookalike.py): it says so plainly.
 // Domains stay whole on a phone: their hyphens don't break (U+2011).
 const lookalikeLine=s=>{const p=(s.people||[]).find(x=>x.lookalike?.from);if(!p)return '';const l=p.lookalike,d=x=>String(x).replace(/-/g,'‑');
@@ -266,7 +266,7 @@ const calRows=a=>[['What',a.title],['When',a.when],...(a.op==='update'&&a.was&&(
 const calChangeText=a=>[a.title,a.when,a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?t('Was: {}',a.was.title+', '+a.was.when):'',a.location?t('Where: {}',a.location):'',...calInvites(a).map(([k,v])=>t(k)+': '+v.split('\n').join(', ')),calMails(a),a.notes?t('Notes: {}',a.notes):''].filter(Boolean).join('\n');
 // Several calendar changes on one to-do are one list with one button (todos-cal-steps.js, LAZY 'calsteps'), which waits while some are
 // still on their way and then names what is left.
-const calSteps=s=>taskActions(s).filter(a=>a.kind==='calendar'),calMany=s=>calSteps(s).length>1,calLeft=s=>calSteps(s).filter(a=>a.revision&&!sendBusy(a.state)),
+const calSteps=s=>s.matter?[]:taskActions(s).filter(a=>a.kind==='calendar'),calMany=s=>calSteps(s).length>1,calLeft=s=>calSteps(s).filter(a=>a.revision&&!sendBusy(a.state)),
  calGoing=s=>calMany(s)&&(calSteps(s).some(a=>['queued','sending'].includes(a.state?.status))||!calStepsIn()),calStepsIn=()=>lazyIn('calsteps')||slotIn('calsteps');
 // The text a draft sends, or a final step posts (its message; else what goes out). Edit changes exactly this.
 const LIN_BUSY={linear:'Changing it in Linear…',drive:'Changing it in Drive…'};
@@ -477,7 +477,7 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal||s.exp
  const waits=ask||/^(queued|starting|running|working)$/.test(s.preparation_status)||s.cleanup&&!cleanupSettled(s)||s.facebook_birthdays||smart.some(a=>{const x=a.state||s.action_status;return a.kind==='shop'||sendBusy(x)&&!/^(sent|undone)$/.test(x.status)});
  const lone=/^(pending|prepared)$/.test(s.status)&&!waits&&!untilReply(s)&&!smartButtons.length&&!choices.some(([c])=>c!=='complete'&&base(c));
  // To read: nothing leads, Done is as quiet as Snooze
- const isPrimary=c=>c==='complete'&&toRead(s)?false:(base(c)&&!(c==='complete'&&shStopped(s)))||(c==='complete'&&lone);
+ const isPrimary=c=>c==='complete'&&(toRead(s)||s.matter)?false:(base(c)&&!(c==='complete'&&shStopped(s)))||(c==='complete'&&lone);
  const btn=([c,t],pre='',k=ID)=>c==='accept'&&s.status==='pending'&&s.skill_proposal?.update?html`<button${pre} class="${k(isPrimary(c)?'primary':'ghost','button')}" data-skill-update="${s.id}">${t}</button>`:c==='change'&&agentAsk(s)?html`<button${pre} class="${k('ghost','button')}" data-agent-ask="${s.id}">Ask for changes</button>`:c==='handoff'?html`<button${pre} class="${k('ghost','button')}" data-fleet-handoff="${s.id}">${t}</button>`:c==='takeback'?html`<button${pre} class="${k('ghost','button')}" data-handoff-take-back="${s.id}">${t}</button>`:c==='checkin'?html`<button${pre} class="${k(isPrimary(c)?'primary':'ghost','button')}" data-handoff-checkin="${s.id}" title="Draft a short nudge for you to send">${t}</button>`:c.startsWith('agent:')?html`<button${pre} class="${k('ghost','button')}" data-agent-hand="${c.slice(6)}" data-card="${s.id}">${t}</button>`:html`<button${pre} class="${k(isPrimary(c)?'primary':c==='reject'?'quiet':'ghost','button')}" data-id="${s.id}" data-choice="${c}"${c==='change'?html` title="${s.status==='pending'?'Tell me how to do it instead':s.status==='prepared'&&smart.some(a=>DRAFT_KINDS.includes(a.kind))?'Tell me what to change in the draft, and I redo it':'Tell me what to change, and I redo it'}"`:c==='accept'&&DO_LABELS.includes(t)?html` title="${window.t(DO_TIP)}"`:''}>${t}</button>`;
  const all=[...choices,...(canHandoff(s)&&s.status!=='snoozed'&&!smart.some(a=>a.kind==='handoff')?[['handoff',s.fleet_handoff?.back?'Hand off to someone else':'Hand off']]:canReassign(s)?[['takeback','Take it back'],['handoff','Hand off to someone else']]:[]),...(canAgent(s)?agentTools().map(t=>['agent:'+t.id,window.t('Hand to {}',t.name)]):[]),...(agentAsk(s)&&!choices.some(([c])=>c==='change')?[['change','']]:[])];
  const head=all.filter(([c])=>isPrimary(c)),order=(toRead(s)?['complete','snooze','reject']:mine&&s.status==='pending'?['accept','snooze','reject','change','handoff']:ask?['handoff','complete','retry','snooze','reject']:answered?['snooze','change','complete','reject','handoff']:SECONDARY[untilReply(s)?'snoozed':s.status])||['complete','snooze','change','reject','handoff'];
@@ -692,12 +692,12 @@ function heldBy(s,m){const who=m.from||'';
 const ownConversation=(s,url)=>{const key=u=>{try{const x=new URL(u);return x.origin+x.pathname.replace(/\/$/,'')+x.hash}catch{return null}};
  const k=key(url);return k!=null&&(s.original_urls||[]).some(u=>key(u)===k)};
 function suggestionCard(s,section){if(s.went)return wentRow(s);writtenHere(s);
-const reply=s.conversation_reply,checking=reply?.todo_state==='checking',smart=checking?[]:taskActions(s),tpSent=taskPageSent(s,smart);
+const reply=s.conversation_reply,checking=reply?.todo_state==='checking',smart=checking||s.matter?[]:taskActions(s),tpSent=taskPageSent(s,smart);
 // A result that only answered, explained or planned leaves the task itself to do: Do it leads again. So does a draft for a web page.
 const answered=s.status==='prepared'&&(outState(s)==='answered'||pageDraft(s,smart));
 const buy=smart[0]?.kind==='shop'&&!closed(s);
 // A kind's own box, drawn by its lazy part as <box>Box (cleanupBox and fbBirthdaysBox under 'routinetodos'; goalBox: a goal proposal)
-const box=buy?'buy':s.cleanup?.kind==='inbox'?'inboxclean':s.cleanup||s.facebook_birthdays?'routinetodos':s.digest?'digest':s.subs?'subs':s.secondhand?'secondhand':s.reorder?'reorder':s.goal||s.experiment?'goal':'';
+const box=buy?'buy':s.matter?'matter':s.cleanup?.kind==='inbox'?'inboxclean':s.cleanup||s.facebook_birthdays?'routinetodos':s.digest?'digest':s.subs?'subs':s.secondhand?'secondhand':s.reorder?'reorder':s.goal||s.experiment?'goal':'';
 const handled=!closed(s)&&s.handled_hint?(()=>{try{return JSON.parse(s.handled_hint)}catch{return {}}})():{},hint=handled.reason||'';
 const ask=!checking&&askQuestion(s,smart,hint);
 // Try again already ran without anything new and stopped asking again: retrying alone won't help, so it isn't offered.
@@ -754,7 +754,7 @@ const statusLine=(()=>{const line=(text,cls='',mood)=>html`<p class="note status
 const drafts=(s.status==='prepared'||s.send_later)&&!tpSent?smart.filter(a=>DRAFT_KINDS.includes(a.kind)&&draftText(a)):[];
 // One faint line, like the site: the source itself opens the original; Read result and Copy draft (when there is a draft or file) sit at its end.
     const calOnly=smart.length&&smart.every(a=>a.kind==='calendar')&&!s.result_files?.length;
-    const links=html`${(s.status==='prepared'&&!calOnly&&!waitsAfterOwner(s))||s.result_files?.length?html`<button type="button" class="link" data-id="${s.id}" data-result="read">Read result</button>${(messageDrafts(s).length||s.result_files?.length)&&!copyLead(s,smart)&&!s.proposed_skill?html`<button type="button" class="link" data-id="${s.id}" data-result="copy">Copy draft</button>`:''}`
+    const links=html`${(s.status==='prepared'&&!s.matter&&!calOnly&&!waitsAfterOwner(s))||s.result_files?.length?html`<button type="button" class="link" data-id="${s.id}" data-result="read">Read result</button>${(messageDrafts(s).length||s.result_files?.length)&&!copyLead(s,smart)&&!s.proposed_skill?html`<button type="button" class="link" data-id="${s.id}" data-result="copy">Copy draft</button>`:''}`
      // a to-do from meeting notes (a recording's, a meeting app's): Read notes opens them whole, as its source line does
      :notesTodo(s)?html`<button type="button" class="link" data-id="${s.id}" data-original="read">Read notes</button>`:''}`,results=String(links)?html`<span class="foot-links">${links}</span>`:'';
     const readLabel=isEmail(s)?'Read email':'Read message',src=s.source_line?sourceHtml(s.source_line):'';
@@ -769,7 +769,7 @@ const drafts=(s.status==='prepared'||s.send_later)&&!tpSent?smart.filter(a=>DRAF
     // a closed one's body is one line until Details opens
     const detailsOpen=expandedDetails.has(s.id),toggle=String(panel)||closed(s)&&section!=='Chat'&&String(s.body||'').length>40;
     // the one Show more of a short ready to-do leads the row
-    const shared=section!=='Chat'&&cardDrafted(s),sharedOpen=expandedBodies.has(s.id);
+    const shared=section!=='Chat'&&!s.matter&&cardDrafted(s),sharedOpen=expandedBodies.has(s.id);
     const back=s.snoozed_until&&!s.handoff_wait&&!s.send_later,foot=shared||toggle||back||results||section!=='Chat'?html`<div class="card-foot"><span class="foot-row">${shared?html`<button type="button" class="more" data-more="${s.id}" aria-expanded="${sharedOpen}">${sharedOpen?'Show less':'Show more'}</button>`:''}${toggle?html`<button type="button" class="link details-toggle" data-details="${s.id}" aria-expanded="${detailsOpen}" aria-controls="details-${s.id}">Details</button>`:''}${back?html`<span class="back-on" title="${date(s.snoozed_until)}">${backLabel(s.snoozed_until)}</span>`:''}${results}</span>${section==='Chat'?'':chatLink(s)}</div>${toggle?html`<div class="card-details" id="details-${s.id}"${detailsOpen?'':html` hidden`}>${panel}</div>`:''}`:'';
 // A step without a draft box above it (one with nothing to read first) carries its service's logo on its button instead.
 // A page the task's own run worked on opens in the Machine's browser (its viewer, with that tab in front), never in yours.

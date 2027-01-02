@@ -12,7 +12,7 @@ States (combine with commas, e.g. fleet,friends):
     family       busy, in a Family Fleet
     expired      busy, with the work Google sign-in expired (Gmail and Calendar)
     all          busy + fleet + friends + family, and the features behind a flag that are on for everyone
-    trip_line, school_days, chat_plans, spam_auto, detail_sources, admin, morning_story
+    trip_line, school_days, chat_plans, spam_auto, detail_sources, admin, morning_story, look_further
                  busy, with that feature behind its flag turned on (sandbox/ahead.py)
 
 A demo Machine (the app directories' review account) is a real, freshly installed Machine with the busy day loaded
@@ -46,11 +46,12 @@ ROOT = HERE.parent
 if str(HERE) not in sys.path:
     sys.path.append(str(HERE))
 import ahead  # noqa: E402
+import changes  # noqa: E402
 import guard  # noqa: E402
 
 DEMO_MEETING_DAYS = 365
 
-STATES = ('fresh', 'reviews-off', 'busy', 'fleet', 'friends', 'family', 'expired', 'notes', 'goals', 'experiments', 'pages', *ahead.FLAGS, 'all')
+STATES = ('fresh', 'reviews-off', 'busy', 'fleet', 'friends', 'family', 'expired', 'notes', 'goals', 'experiments', 'pages', 'changes', 'changes-many', *ahead.FLAGS, 'all')
 HOST = 'machine.sandbox.example'  # the dashboard's host name; run.py's proxy sends it
 EXPIRED = 'google_signin_expired_run_gog_auth_add'
 
@@ -237,6 +238,8 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
             load_goals(store, base)
         if 'experiments' in states:
             load_experiments(store, config, base)
+        if states & {'changes', 'changes-many'}:  # never part of `all`: behind its flag
+            changes.load(store, config, base, 'changes-many' in states)
         if 'pages' in states:  # never part of `all` either: behind its flag
             load_pages(store, config, base)
         if not fresh:

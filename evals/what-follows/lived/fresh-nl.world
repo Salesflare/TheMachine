@@ -1,0 +1,63 @@
+owner: Ruben Smits | aannemer, traint een jeugdploeg | nl
+account: w gmail work:Smits ruben@smitsbouw.example
+account: wa whatsapp personal:home +3200000002
+account: c calendar work:Smits ruben@smitsbouw.example
+person: kraan | Kraanverhuur Oost | planning@kraanoost.example
+person: els | Els Martens | els@martens.example
+person: tom | Tom Claes | tom@claesdaken.example
+person: gemeente | Dienst Wegen | wegen@stad.example
+person: jan | Jan Peeters | jan@peeters.example
+person: koen | Koen Wouters | koen@club.example
+person: lies | Lies Janssens | lies@janssens.example
+person: raam | Ramen De Vos | info@ramendevos.example
+person: nora | Nora Aerts | nora@smitsbouw.example
+moments: 2027-04-12T18:00 2027-04-13T18:00 2027-04-15T18:00 2027-04-16T18:00
+
+@h1 w 2027-03-22T09:00 tom>me #tom | Dak Martens
+Ruben, ik kom op 21 april de dakpannen leggen bij Martens. De kraan staat er dan toch al? Tom
+@h2 w 2027-03-22T10:00 me>tom #tom | Re: Dak Martens
+Ja, die staat er vanaf de 20e.
+@h3 w 2027-03-22T11:00 kraan>me #kraan | Reservatie
+Wij hebben uw aanvraag voor de kraan in de Lindestraat goed ontvangen.
+@h4 w 2027-03-23T09:00 me>els #els | Uw dak
+Dag Els, op 21 april is uw dak open. Zorgt u dat de auto dan niet op de oprit staat? Ruben
+@h5 w 2027-03-24T09:00 raam>me #raam | Ramen Peeters
+Wij plaatsen de ramen bij Peeters op 27 april.
+@h6 w 2027-03-24T10:00 me>jan #jan | Uw ramen
+Dag Jan, de ramen komen op 27 april. Kunt u die dag thuis zijn?
+@h7 w 2027-03-24T12:00 jan>me #jan | Re: Uw ramen
+Ja, ik neem die dag vrij.
+@h8 wa 2027-03-25T19:00 koen>me
+Match tegen Lier is zaterdag 24 april om 10u thuis
+@h9 wa 2027-03-25T19:30 me>lies
+Lies, kan jij op 24 april de kantine doen? We spelen om 10u thuis
+@h10 wa 2027-03-25T20:00 lies>me
+Ja hoor, ik sta er om 9u
+@c1 c 2027-04-28T13:00/14:30 who=els seen=2027-03-26T10:00 | Eindcontrole met Els Martens
+
+@a1 w 2027-04-12T09:00 kraan>me #kraan | Re: Reservatie
+Beste Ruben, de keuring loopt wat uit. U hebt de kraan vanaf 23 april. De chauffeur belt u nog over de plaats. Kraanverhuur Oost
+@b1 wa 2027-04-12T12:00 koen>me
+Lier vraagt of we zondag 25 april kunnen spelen, zelfde uur
+@b2 wa 2027-04-12T12:20 me>koen
+ok voor mij
+@d1 w 2027-04-13T10:00 raam>me #raam | Re: Ramen Peeters
+Het glas is er nog niet. Als we niets van u horen, komen we op 4 mei.
+@e1 w 2027-04-13T11:00 nora>me #nora | Verslag
+Ruben, het verslag van de werf staat klaar. Ik ben er volgende week maandag niet, maar alles is klaar voor de boekhouder.
+@f1 w 2027-04-15T09:00 gemeente>me #weg | Werken Lindestraat
+Geachte, uw vergunning is in orde. Vanaf 3 mei vernieuwen wij het voetpad aan de overkant.
+@g1 wa 2027-04-15T12:00 lies>me
+Zal ik een taart meebrengen voor de jongens?
+@k1 w 2027-04-16T09:00 els>me #els | Re: Uw dak
+Dag Ruben, zou de eindcontrole op 29 april kunnen? Ik hoor het wel.
+@k2 w 2027-04-16T09:30 me>els #els | Re: Uw dak
+Nee, dan zit ik vol. We houden het op de 28e.
+
+= fn-kraan | change=a1 | need=Tom ; Els|oprit|Martens
+= fn-match | change=b1,b2 | need=Lies|kantine
+= fn-ramen | change=d1 | need=Jan|Peeters
+= fn-verslag | change=e1 | quiet
+= fn-voetpad | change=f1 | quiet
+= fn-taart | change=g1 | quiet
+= fn-nee | change=k1,k2 | quiet

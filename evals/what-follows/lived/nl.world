@@ -1,0 +1,57 @@
+owner: Joris Maas | organiseert bijeenkomsten voor bedrijven | nl
+account: w gmail work:Maas joris@maas.example
+account: s slack work:Maas U0JORIS
+account: c calendar work:Maas joris@maas.example
+person: druk | Drukkerij Veld | info@drukveld.example
+person: wouter | Wouter Smit | wouter@smitgroep.example
+person: sanne | Sanne Bos | sanne@bosadvies.example
+person: pim | Pim Kok | pim@kokgeluid.example
+person: loods | Karin de Loods | karin@deloods.example
+person: mark | Mark Visser | mark@visser.example
+person: cater | Keuken Zuid | bestel@keukenzuid.example
+person: eva | Eva Prins | eva@maas.example
+person: henk | Henk Jansen | henk@gebouwnoord.example
+person: bram | Bram Dekker | bram@dekkerbus.example
+moments: 2027-04-29T18:00 2027-04-30T18:00 2027-05-02T18:00 2027-05-03T18:00
+
+@h1 w 2027-04-06T10:00 me>wouter #wouter | Programmaboekjes
+Dag Wouter, de programmaboekjes liggen op 6 mei bij jullie op kantoor. Groet, Joris
+@h2 w 2027-04-06T11:00 druk>me #druk | Uw opdracht programmaboekjes
+Dag Joris, we hebben de bestanden van de programmaboekjes goed ontvangen.
+@h3 w 2027-04-07T09:00 pim>me #pim | Geluid
+Hoi Joris, ik sta op 11 mei om 9 uur klaar met het geluid voor de lezing van Sanne.
+@h4 w 2027-04-07T10:00 me>sanne #sanne | Je lezing
+Dag Sanne, je lezing staat op dinsdag 11 mei om 10:00. Groet, Joris
+@c1 c 2027-05-07T10:00/11:30 who=mark seen=2027-04-08T10:00 | Rondleiding in De Loods met Mark
+@h5 w 2027-04-09T10:00 cater>me #cater | Bevestiging
+Wij leveren de lunch voor 60 personen op donderdag 20 mei om 11:30. Keuken Zuid
+@h6 w 2027-04-09T11:00 me>henk #henk | Deur
+Dag Henk, op donderdag 20 mei komt de catering om 11:30. Doe jij de achterdeur open?
+@h7 w 2027-04-09T12:00 henk>me #henk | Re: Deur
+Komt goed, ik sta er donderdag 20 mei.
+@h8 w 2027-04-12T10:00 bram>me #bram | Bus
+Dag Joris, de bus staat op 18 mei om 8 uur voor de deur.
+
+@a1 w 2027-04-29T10:00 druk>me #druk | Re: Uw opdracht programmaboekjes
+Dag Joris, de proef is goed, dank voor het snelle kijken. Ze zijn pas op 10 mei klaar, door de feestdagen staan de persen hier twee dagen stil. De factuur volgt.
+@b1 w 2027-04-29T13:00 sanne>me #sanne | Re: Je lezing
+Hoi Joris, zou het ook woensdag 12 mei kunnen, zelfde tijd? Ik krijg de trein anders niet rond.
+@b2 w 2027-04-29T13:20 me>sanne #sanne | Re: Je lezing
+Prima, dan doen we dat!
+@d1 w 2027-04-30T09:00 loods>me #loods | Offerte
+Dag Joris, hierbij de offerte voor het najaar, met de koffie apart zoals je vroeg. Ik hoor graag of het zo past. De vrijdag na Hemelvaart, 7 mei, houden wij de deuren trouwens dicht. Tot gauw, Karin
+@e1 s 2027-04-30T14:00 eva>me
+Catering komt woensdag 19 mei hoor, ik heb ze net nog gesproken over de borden
+@f1 w 2027-05-02T09:00 bram>me #bram | Re: Bus
+Dag Joris, misschien moet de bus een half uur later, dat weet ik volgende week pas.
+@g1 s 2027-05-03T09:00 eva>me
+Zullen we de teamlunch naar 25 mei schuiven?
+@g2 s 2027-05-03T09:10 me>eva
+Ja goed!
+
+= nl-boekjes | change=a1 | need=Wouter
+= nl-prima | change=b1,b2 | need=Pim|geluid
+= nl-dicht | change=d1 | need=Rondleiding|Mark
+= nl-twee-dagen | change=e1 | need=Henk|19|20 | ask
+= nl-q-misschien | change=f1 | quiet
+= nl-q-lunch | change=g1,g2 | quiet

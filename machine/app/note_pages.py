@@ -135,10 +135,11 @@ class NotesApp:
             on = self.trip_line_on()
             added = self.__dict__.pop('trip_bookings_added', False) or getattr(self, 'trip_notes_built', None) != on  # the first round, and the flag turned
             with self.store.connect() as db:
-                looked = trip_notes.look(db)  # up to 5,000 mails: no press or sync waits behind this for the write lock
+                news = {'news': trip_notes.follows(db, now()[:10])} if self.config.get('consequences') is True else {}  # only for its to-do
+                looked = trip_notes.look(db, **news)  # up to 5,000 mails: no press or sync waits behind this for the write lock
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
-                kept = trip_notes.collect(db, looked) or added
+                kept = trip_notes.collect(db, looked, **news) or added
                 touched = []
                 if kept:
                     found, keep = trip_notes.drafts(db, accounts, canceled_too=on)

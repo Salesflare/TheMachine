@@ -29,6 +29,7 @@ SHOP = 'shop_search'
 PAGE_SAVE = 'page_save'  # what a page's run hands over (tools/pages.py)
 CONNECTOR = ('code_read', 'code_find', 'code_write', 'code_edit', 'add_texts', 'check', 'connector_result')  # writing a connector, in a copy of the app (tools/connector_files.py)
 PAGE_MAKER = ('query', 'find', 'write_down', 'hand_in')  # making a whole page (tools/page_maker.py)
+FINDING_RESULT = 'finding_result'  # what a look for a finding hands over (tools/finding_result.py)
 PAGE_READS = ('events', 'related', 'read_around', 'filter_messages')
 ROUTINES = 'routines'  # list, add and change the owner's routines (machine/app/routine_chat.py): a to-do's run only
 FIRST_READS = frozenset(('status', 'events', 'preparation_history', 'correction_sources', SHOP))
@@ -64,8 +65,11 @@ RULES = {
     'pagemaker': Rule(frozenset(PAGE_MAKER), 'This run only makes one page of the owner’s: query, find, write_down, then hand_in.', actions=()),
     # Only here too: the files of one new connector in a copy of the app, and the service's documentation on the web. Nothing of the owner's
     'connector': Rule(frozenset((*CONNECTOR, *WEB)), 'This run only writes a connector: code_read, code_find, code_write, code_edit, add_texts, check, web_search, web_fetch, then connector_result.', actions=()),
+    # Only here too: a routine's reading without its browser, commands, files and notes memory: those know no Work or Personal, and this run stays in one
+    'finding': Rule(frozenset((SIGNALS, FINDING_RESULT)), 'This run only looks: assistant_signals events, related, read_around or filter_messages, then finding_result.',
+                    actions=PAGE_READS, addresses='refuse'),
 }
-NARROWER = ('skills', 'page', 'pagemaker', 'connector')
+NARROWER = ('skills', 'page', 'pagemaker', 'connector', 'finding')
 REPEATS = "This run already has the Machine's own rules; that skill repeats them. Carry on without it."
 EDITS = ('Preparations do not edit the running assistant or Gateway. For The Machine, fix a git clone under its fix folder and offer a merge '
          '(PREPARATION.md); otherwise describe the fix in the result.')
