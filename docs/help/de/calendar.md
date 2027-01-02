@@ -5,7 +5,7 @@ summary: Die kommende Woche an einem Ort: Termine, fällige Aufgaben, zurückges
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 3597554ca9f70784
+translated: e84b8d21f2bf83d6
 ---
 ## Was angezeigt wird
 
@@ -129,11 +129,15 @@ Unter „Wo“ werden während der Eingabe Orte vorgeschlagen: zuerst Orte, die 
 
 Mit einer selbst betriebenen Machine kannst du auch deine eigene Photon-Adresssuche auswählen oder sie ausschalten: `place_search` in `config.json`.
 
-Über **Einladen** kannst du Personen aus deinem Graph oder beliebige E-Mail-Adressen hinzufügen. Das geht nur in deinem eigenen Kalender. Über dem Button stehen die eingeladenen Personen. Auf dem Button siehst du, wie viele es sind: **Hinzufügen und 2 einladen**. Google sendet die Einladungen erst, wenn du darauf tippst. Ohne Gäste wird niemand eingeladen und niemand erhält eine Aktualisierung.
+**Einladen** fügt Personen aus deinem Graph oder beliebige E-Mail-Adressen hinzu. Die Einladung gilt nur für deinen eigenen Kalender. Über der Schaltfläche siehst du, wer eingeladen wird. Auf der Schaltfläche steht, wer oder wie viele eingeladen werden, zum Beispiel **Hinzufügen und Kim einladen** oder **Hinzufügen und 2 einladen**. Google verschickt die Einladungen erst, wenn du darauf tippst. Ohne Gäste wird niemand eingeladen und niemand erhält eine Aktualisierung.
 
 Eine Aufgabe kann ebenfalls eine Änderung vorschlagen, zum Beispiel das Hinzufügen einer Abholung. Es wird genau angezeigt, was sich ändert. Erst mit **Hinzufügen**, **Speichern** oder **Löschen** wird die Änderung übernommen. In deinem eigenen Google-Kalender kannst du außerdem über eine Aufgabe [Personen einladen](google-calendar.md#invite-people-from-a-to-do).
 
 **Bearbeiten** ändert zuerst den Titel, den Tag, die Uhrzeit, den Ort oder die Notizen. Bei einem neuen Termin wählst du außerdem den Kalender aus. Übernommen wird, was beim Tippen auf dem Bildschirm steht. Ohne Endzeit dauert ein Termin eine Stunde. Schließt du ihn, ohne ihn hinzuzufügen, steht in der Aufgabe **Bearbeitet, nicht hinzugefügt**. Öffne sie erneut, dann sind deine Änderungen noch da.
+
+Mit **Einladen** im selben Formular fügst du Personen hinzu, wie auf der Kalenderseite: bei einem neuen Termin und bei einem Termin, den du organisierst und der noch keine Gäste hat. Tippe auf ×, um jemanden zu entfernen. Ein Kalender, der keine Einladungen verschicken kann, weist darauf hin und lässt die Personen weg.
+
+Bei einem privaten Termin werden bis zu zwei Personen vorgeschlagen, die du oft mitnimmst, zum Beispiel **Kim einladen**: dein Partner oder deine Partnerin, wenn du deiner Machine gesagt hast, wer das ist, und die Person, die du im letzten Jahr am häufigsten eingeladen hast. Es wird nichts verschickt, bevor du auf **Hinzufügen und Kim einladen** tippst.
 
 Noch keine Termine? Wenn du keinen Kalender verbunden hast, öffnet **Kalender verbinden** die Verbindungen. Verbinde [Google Kalender](google-calendar.md), [Outlook Calendar](microsoft.md) oder [einen anderen Kalender](other-calendars.md).
 
@@ -153,7 +157,7 @@ Das wird noch getestet und ist ausgeschaltet. Auf einer Machine, die du selbst b
 
 Das wird noch getestet und ist ausgeschaltet. Auf einer Machine, die du selbst betreibst, schaltet `chat_plans` in `config.json` die Funktion ein.
 
-Wenn du dich mit jemandem in einem Chat auf etwas an einem bestimmten Tag verabredest, zum Beispiel „Samstag um 14 Uhr bei uns“ und „Ja!“, kann deine Machine eine Aufgabe erstellen und sie für deinen Google-Kalender vorschlagen. Neben der Nachricht, aus der sie stammt, steht der Tag ausgeschrieben, zum Beispiel „Dienstag, 12. Januar“. Über **Zum Kalender hinzufügen** fügst du sie hinzu. Bis du darauf tippst, wird nichts hinzugefügt. Niemand wird eingeladen und es wird keine Benachrichtigung gesendet.
+Wenn du dich mit jemandem in einem Chat auf etwas an einem bestimmten Tag einigst, zum Beispiel „Samstag um 14 Uhr bei uns“ und „Ja!“, kann deine Machine eine Aufgabe erstellen, die den Termin für deinen Google-Kalender vorschlägt. Neben der Nachricht, aus der sie stammt, steht der Tag ausgeschrieben, zum Beispiel „Dienstag, 12. Januar“. **Zum Kalender hinzufügen** fügt den Termin hinzu. Erst wenn du darauf tippst, wird etwas hinzugefügt. Eingeladen wird niemand, außer du fügst die Person unter **Einladen** hinzu.
 
 Dafür muss eine Person im Chat fragen und die andere zusagen. Eine der beiden Personen musst du sein. Ein Vielleicht, ein Scherz oder eine Verabredung zwischen anderen in einer Gruppe führt zu nichts. Zwei Verabredungen in einem Chat ergeben zwei Aufgaben. Jede Verabredung wird nur einmal angezeigt und gar nicht, wenn sie bereits in einem Kalender steht. Wird die Verabredung abgesagt, verschoben oder von dir selbst hinzugefügt, wird ihre Aufgabe geschlossen. Einen Termin, den du bereits hinzugefügt hast, lässt du im Kalender stehen und änderst ihn dort.
 
@@ -163,7 +167,7 @@ Wenn du den Termin selbst bearbeitet hast, bleibt deine Version bestehen. Über 
 
 Manche Formulierungen können zwei Tage bedeuten: „in 8 Tagen“ meint auf Deutsch, Französisch und Niederländisch eine Woche ab heute. Dann fragt die Aufgabe, auf welchen Tag ihr euch geeinigt habt. Wähle einen Tag aus, um **Zum Kalender hinzufügen** zu sehen.
 
-Wenn niemand angegeben hat, wie lange es dauert, wird eine Stunde angesetzt. Ohne Uhrzeit gilt der Termin für den ganzen Tag.
+Wenn niemand gesagt hat, wie lange es dauert, wird eine Stunde angesetzt. Ohne Uhrzeit gilt der Termin für den ganzen Tag. Eine offene Wahl, bei der sich niemand festgelegt hat, etwa „Park oder Schwimmbad?“, wird nicht ausgefüllt. Während GPT-6.2 Sol deine Nachrichten liest, zeigt die Aufgabe die Frage als noch offen an. Ein Emoji auf eine Nachricht kann Zustimmung bedeuten, entscheidet aber nie zwischen zwei Möglichkeiten.
 
 Die Funktion läuft, während GPT-6.2 Sol deine Nachrichten liest, oder mit [Enthaltene KI](model.md), also mit den [Modellen](model.md), die in unseren Tests gut genug abgeschnitten haben. Bei Enthaltene KI wird ein Chat, in dem es möglicherweise um eine Verabredung geht, ein weiteres Mal gelesen. Das zählt zu deinem Monatskontingent und endet, sobald 80 % davon verbraucht sind.
 

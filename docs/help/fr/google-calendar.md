@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 1d93cbc487508308
+translated: 6fa8137b21e893e8
 ---
 ## Ce qu’elle lit
 
@@ -22,14 +22,16 @@ Si la connexion autorise les modifications d’agenda, vous pouvez ajouter, modi
 
 Sur votre propre ordinateur, une tâche peut aussi proposer une modification sur un autre agenda de ce compte Google, qui ne figure pas dans **Connexions**. Elle indique le nom de l’agenda et du compte, et ne modifie rien tant que vous n’appuyez pas. Si vous demandez vous-même la modification, votre Machine peut aussi l’effectuer directement.
 
-Avec une connexion qui autorise les modifications, vous pouvez aussi inviter des personnes depuis le formulaire d’[Agenda](calendar.md). Le bouton indique combien de personnes seront invitées, et Google leur envoie l’invitation quand vous appuyez dessus.
+Avec une connexion qui autorise les modifications d’agenda, vous pouvez aussi inviter des personnes depuis le formulaire d’[Agenda](calendar.md). Le bouton indique qui recevra une invitation, ou combien de personnes, et Google envoie les invitations quand vous appuyez dessus.
 
 ### Inviter des personnes depuis une tâche
 
-Cette fonction nécessite une connexion qui autorise les modifications. Demandez-la dans une tâche, par exemple : « ajoute ça jeudi à 15 h et invite Sam ». La tâche affiche chaque invité avec son nom et son adresse, et le bouton indique combien seront invités : **Ajouter et inviter 2 personnes**. Google leur envoie l’invitation par e-mail uniquement après votre approbation. Si les invités, l’heure ou le titre de l’événement ont changé entre-temps, aucune invitation n’est envoyée : la tâche vous l’indique et vous devez la demander à nouveau.
+Il faut une connexion qui autorise les modifications d’agenda. Demandez-le dans une tâche, par exemple : « ajoute ça jeudi à 3 h et invite Sam ». La tâche affiche chaque invité avec son nom et son adresse, et le bouton indique qui sera invité ou combien de personnes : **Ajouter et inviter Sam**, ou **Ajouter et inviter 2**.
+
+Google leur envoie l’invitation une fois que vous avez approuvé, pas avant. Si les invités, l’heure ou le titre de l’événement ont changé entre-temps, aucune invitation n’est envoyée : la tâche vous l’indique et vous devez la demander à nouveau.
 
 - Elle peut aussi ajouter des invités à un événement que vous organisez, ou en retirer. Si un événement a déjà des invités, une tâche ne fait aucun autre changement.
-- **Modifier** permet de retirer un invité avant l’envoi des invitations. Pour en inviter un autre, utilisez **Demander des modifications**.
+- **Modifier** peut [ajouter des invités ou en retirer](calendar.md) avant l’envoi des invitations. Vous pouvez aussi le demander dans le chat de la tâche, par exemple : « invite aussi Kim ».
 - Nommez les invités comme vous le feriez à l’oral : « invite Sam », « invite aussi ma fille ». L’adresse vient de votre [Graph](graph.md), vous n’avez donc pas besoin de l’épeler. S’il y a plusieurs adresses, elle choisit celle utilisée pour l’inviter auparavant, sinon celle que vous utilisez le plus souvent ensemble.
 - Si plusieurs personnes correspondent à un nom, elle choisit un membre de votre famille ou la personne dont vous êtes clairement le plus proche. Si elle hésite encore, elle vous demande une seule fois de qui vous parlez. En attendant, l’événement est prêt avec les autres invités.
 - Plusieurs événements à la fois, jusqu’à 12, sont regroupés dans une liste avec un seul bouton, par exemple **Ajouter 9 événements et inviter 2**. La liste indique chaque date. Si une modification échoue, la ligne correspondante en indique la raison et le bouton ne propose de réessayer que pour cet événement.

@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 1d93cbc487508308
+translated: 6fa8137b21e893e8
 ---
 ## Qué lee
 
@@ -22,14 +22,16 @@ Si el inicio de sesión permite hacer cambios en calendarios, puedes añadir, ca
 
 En tu propio ordenador, una tarea también puede ofrecerte cambiar un evento de otro calendario de esa cuenta de Google, que no esté en **Conexiones**. Indica el calendario y la cuenta, y no cambia nada hasta que toques el botón. Si pides el cambio directamente, tu Machine también puede hacerlo.
 
-Con un inicio de sesión que permita hacer cambios, también puedes invitar a personas desde el formulario de [Calendario](calendar.md). El botón indica a cuántas personas se invitará y, al tocarlo, Google envía las invitaciones.
+Con un inicio de sesión que permita hacer cambios, también puedes invitar a personas desde el formulario de [Calendario](calendar.md). El botón indica quién recibe una invitación o cuántas personas la reciben, y Google envía las invitaciones al tocarlo.
 
 ### Invitar a personas desde una tarea
 
-Necesitas un inicio de sesión que permita hacer cambios. Pídelo en una tarea, por ejemplo: «Ponlo el jueves a las 3 e invita a Sam». La tarea muestra a cada invitado con su nombre y dirección, y el botón indica cuántas personas se invitará: **Añadir e invitar a 2**. Google les envía la invitación por correo cuando la apruebas, no antes. Si desde entonces han cambiado los invitados, la hora o el título del evento, no se envía nada: la tarea te lo indica y tienes que volver a pedirlo.
+Esto requiere un inicio de sesión que permita hacer cambios. Pídelo en una tarea, por ejemplo: «Ponlo el jueves a las 3 e invita a Sam». La tarea muestra a cada invitado con su nombre y dirección, y el botón indica quién o cuántas personas: **Añadir e invitar a Sam** o **Añadir e invitar a 2**.
+
+Google les envía la invitación cuando lo apruebas, no antes. Si desde entonces han cambiado los invitados, la hora o el título del evento, no se envía nada: la tarea te lo indica y tienes que volver a pedirlo.
 
 - También puede añadir invitados a un evento que organices o quitarlos. Si el evento ya tiene invitados, no cambia nada más desde una tarea.
-- **Editar** puede quitar a un invitado antes de que se envíe nada. Para invitar a otra persona, usa **Pedir cambios**.
+- **Editar** permite [añadir invitados o quitarlos](calendar.md) antes de que se envíe nada. También puedes decirlo en el chat de la tarea, por ejemplo: «Invita también a Kim».
 - Di los nombres de los invitados como lo harías al hablar: «invita a Sam», «invita también a mi hija». Busca la dirección en tu [Graph](graph.md), así que no tienes que deletrearla. Si hay varias direcciones, usa aquella a la que ya invitaste a esa persona o, si no, la que más usáis entre los dos.
 - Si hay varias personas con ese nombre, elige a alguien de tu familia o a quien tengas más confianza. Si aún no lo tiene claro, te pregunta una vez a quién te refieres y, mientras tanto, deja listo el evento con los demás.
 - Si hay varios eventos, hasta 12, aparecen en una sola lista con un único botón, por ejemplo, **Añadir 9 eventos e invitar a 2**. La lista muestra todas las fechas. Si no se puede hacer algo con un evento, la línea correspondiente indica el motivo y el botón permite volver a intentarlo solo con ese evento.

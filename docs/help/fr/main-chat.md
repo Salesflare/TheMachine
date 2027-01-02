@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Un chat continu avec The Machine pour tout demander ou lui confier du travail, sur toutes vos tâches.
 covers: main-chat
-code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 4b880bbf31d1cebb
+translated: 3e468115720572e8
 ---
 ## Ouvrir le chat
 
@@ -38,6 +38,19 @@ Cette fonctionnalité est en test auprès de certaines personnes. Demandez « Qu
 Demandez « Comment ont évolué nos frais d’hébergement cette année ? » pour obtenir un graphique. Modifiez la période au-dessus du graphique ou dites « les six derniers mois ». Demandez « Où Sam a-t-il dit ça ? » pour afficher le message avec les mots surlignés, ou « Qu’est-ce qui a changé dans le bail ? » pour voir ce qui a été supprimé et ce qui est nouveau.
 
 Les créneaux disponibles sont calculés à partir de votre agenda, dans votre fuseau horaire. The Machine ne sait pas quand l’autre personne est disponible. Dans Telegram et Slack, les lignes s’affichent sous forme de texte et vous pouvez les modifier avec des mots.
+
+## Connecter les sources nécessaires à une réponse
+
+Cette fonctionnalité est en test auprès de certaines personnes. Demandez « Quand est-ce que je vois Pieter la prochaine fois ? » sans avoir connecté d’agenda. La réponse tient en une phrase et comporte un bouton, par exemple **Connecter Google Calendar**. Une fois la connexion établie, votre question reçoit directement une réponse. Pas besoin de la poser à nouveau.
+
+- Le principe est le même si vous êtes déconnecté d’une source (**Se reconnecter**) ou si elle est désactivée (**Activer**).
+- Pour une app que The Machine ne connaît pas encore, une Machine hébergée peut vous proposer de créer la connexion.
+- La première lecture peut prendre quelques minutes. The Machine vous le signale et répond avec les informations dont elle dispose.
+- Appuyez sur **Pas maintenant** pour ne plus voir cette proposition pendant un mois. Un petit lien reste affiché sous la réponse.
+- Une tâche ou une routine qui nécessite une source affiche le même bouton, puis reprend automatiquement.
+- Dans Telegram et Slack, un lien vers l’app s’affiche. La réponse apparaît là où vous avez posé votre question.
+
+La connexion permet uniquement à The Machine de lire cette source ou de l’utiliser. Tout ce qui est envoyé reste en attente de votre accord.
 
 ## Réagir avec un emoji
 
