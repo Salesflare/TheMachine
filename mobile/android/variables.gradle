@@ -24,7 +24,7 @@ ext {
     wearRemoteVersion = '1.1.0'
     wearWatchFacePushVersion = '1.0.0'
     // The wear app and the watch face it carries share one version, so each app update can update the face too.
-    wearVersionCode = 100053
+    wearVersionCode = 100054
     horologistVersion = '0.7.15'
     coroutinesVersion = '1.10.2'
     guavaVersion = '33.7.2-android' // CVE-2026-102554 before; the phone app gets it through another library
