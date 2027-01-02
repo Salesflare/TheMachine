@@ -9,7 +9,7 @@ from typing import NamedTuple
 from machine import mail_senders
 from machine.routines import drains, patterns, takeover, work_only
 
-THREAD = ("SELECT metadata FROM events WHERE json_extract(metadata,'$.thread_id')=? AND account_id=? AND kind=? AND deleted=0 ORDER BY occurred_at DESC LIMIT 100")
+THREAD = ("SELECT metadata FROM events WHERE json_extract(metadata,'$.thread_id')=? AND +account_id=? AND +kind=? AND deleted=0 ORDER BY +occurred_at DESC LIMIT 100")
 SAID = "SELECT feedback FROM decisions WHERE suggestion_id=? AND choice='other' AND source IN ('dashboard','telegram')"
 BEFORE = 60  # of the times the owner did it, the newest
 SOURCE, SENT = ('reply-to', 'from', 'to', 'cc'), ('to', 'cc')

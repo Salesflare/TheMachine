@@ -232,7 +232,7 @@ def asked(app, args, ident, via, before=None):
         return {'error': 'Two computers are in use. Ask which one they mean, then call again with which.', 'which': got['which']}
     key = secrets.token_hex(8)
     with app.store.connect() as db:  # its line first, so that one taken at once has it to say so
-        lines.add(db, ident, 'event', ready(kind), via=via, data={'there': {'key': key, 'on': kind}})
+        lines.add(db, ident, 'event', ready(kind), via=via, data={'elsewhere': {'key': key, 'on': kind}})
     there(app).put(key=key, devices=got['devices'], what=args['what'], ref=ref)
     return {'ready': ready(kind)}
 
@@ -267,7 +267,7 @@ def in_talk(app, args, ident):
 # ---------------------------------------------------------------- its line in Chat
 def in_view(app, line):
     """What its line says now, for the page."""
-    data = line['data'].get('there')
+    data = line['data'].get('elsewhere')
     if not data or line['data'].get('undone'):
         return {}
     if data.get('shown'):
@@ -276,7 +276,7 @@ def in_view(app, line):
 
 
 def undo(app, line):
-    if there(app).drop(line['data']['there']['key']):
+    if there(app).drop(line['data']['elsewhere']['key']):
         with app.store.connect() as db:
             lines.change(db, line['id'], data={'undone': True})
 
@@ -351,7 +351,7 @@ class ShowThereApp:
         if not found:
             return {}
         with self.store.connect() as db:
-            line = lines.newest(db, 'event', None, lambda r: (r['data'].get('there') or {}).get('key') == key)
+            line = lines.newest(db, 'event', None, lambda r: (r['data'].get('elsewhere') or {}).get('key') == key)
             if line:
-                lines.change(db, line['id'], data={'there': {**line['data']['there'], 'shown': True}})
+                lines.change(db, line['id'], data={'elsewhere': {**line['data']['elsewhere'], 'shown': True}})
         return {'what': found['what'], 'ref': found['ref']}

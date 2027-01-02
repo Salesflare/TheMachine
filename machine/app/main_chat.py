@@ -92,7 +92,7 @@ class MainChatApp:
         if ask_connect.on(self.config):
             with self.store.connect() as db:
                 connects = ask_connect.in_view(db, rows)
-        there = {r['id']: show_there.in_view(self, r) for r in rows if r['data'].get('there')}
+        there = {r['id']: show_there.in_view(self, r) for r in rows if r['data'].get('elsewhere')}
         out = {'lines': [{'id': r['id'], 'ident': r['ident'], 'at': r['at'], 'who': r['who'], 'via': r['via'], 'text': r['text'],
                           **({'todo': r['suggestion_id']} if r['suggestion_id'] else {}), **({'cards': r['data']['cards']} if r['data'].get('cards') else {}),
                           **({'files': r['data']['files']} if r['data'].get('files') else {}),
@@ -141,7 +141,7 @@ class MainChatApp:
         if line and line['data'].get('rows') and not line['data'].get('undone'):
             answer_parts.undo(self, line['data']['rows']['of'], line['data']['rows']['seq'])
             return {'ok': True}
-        if line and line['data'].get('there'):
+        if line and line['data'].get('elsewhere'):
             show_there.undo(self, line)
             return {'ok': True}
         if not line or not line['data'].get('write') and not line['data'].get('back') and not line['data'].get('rows'):
