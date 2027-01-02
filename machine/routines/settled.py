@@ -8,15 +8,15 @@ import datetime as dt
 import json
 import re
 
-from machine import message_seal
+from machine import kinds, message_seal
 from machine.mail_senders import addresses
 from machine.prompts.result_check import data as prompt_data
 from machine.routines import beside, file_words, opportunities
 from machine.store import findings
-from machine.store.newer_messages import NEWER_KINDS
 from machine.todos.refunds import PHONE_KIND
 
-KINDS = (*NEWER_KINDS, 'intercom.conversation', PHONE_KIND, 'calendar.event', 'meeting.notes', 'google_meet.notes', 'zoom.summary')
+NOTES = tuple(k for k in kinds.of(family=kinds.MEETING, flag='markdown') if not k.endswith('.transcript'))  # what was written of a meeting, whoever wrote it
+KINDS = (*beside.KINDS, PHONE_KIND, 'calendar.event', *NOTES)
 MOST, KEPT = 36, 6       # what the small model reads of one matter, and what it may point out
 TERMS, COMMON = 24, 400  # a name or a word in more messages than that finds too much
 AHEAD_DAYS = 120         # of the calendar
