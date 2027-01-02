@@ -887,14 +887,19 @@ it touches. So does something with a name that changed: a release, a deadline, a
   a promise with another date ([Changes kept](#changes-kept)), and a to-do closed because its plan was overturned.
 - **Only said** (`machine/routines/said_changes.py`): a release has no value of its own that can be compared with the one before; somebody
   writes that it slips, and often that is not one of the people who count on it: a caretaker, an assistant, a shop's automatic mail. So the
-  small model reads each new message once, ten in a question and at most 300 a day. Left out are mailings, automatic mail without a day in it,
+  small model reads each new message once, ten in a question, the most important conversations first: those with an open promise, then people
+  you are in touch with, then anybody else, automatic mail last. A day's reading stops at its share of the month's budget: half of what is
+  left of it, over the days the month still has. So much mail at the start of a month never uses up the rest. What waited three days stays
+  unread, and `assistant changes` counts it. Left out are mailings, automatic mail without a day in it,
   a booking's own mail (that has a value to compare) and what you wrote yourself, unless an open promise is about it. A worry, a question or a proposal is no change. What it finds has to be in the message word for word, and only
   the places of those words are kept, never the words. `KINDS` there has each kind in one table. A contract with another price or that ended comes from Admin.
 - **Who counts on it** (`machine/routines/counts_on.py`): plain code takes what shares a day or a telling word with the change, at most 20:
   messages to you and from you, calendar entries, open promises both ways and open to-dos. The small model says which of those really go
   wrong as they stand, and whether the news still holds after the messages since. It answers with numbers only. Nothing named means no
   look by the strong model and no to-do. On the other side, Work or Personal, only what has a time on that day is asked about, by the
-  strong model, and that to-do is a question in code's own words that never says what it runs into.
+  strong model, and that to-do is a question in code's own words that never says what it runs into. Only your own dashboard shows that, next to it.
+  A Work Fleet, a teammate you hand it to, a connected AI and a message get no name, time or hint of it, not even that there is a reason,
+  and such a to-do stays out of the shared Graph and team learnings.
 - **What a name touches**: open promises of the owner about it, messages that name the old date or value, somebody whose own words wait for it
   ("we decide once it is there", a question unless they say so), documents that still have the old date, and calendar entries that announce it.
   Who has the new date already is left out. Each gets their own message. It gives the new date and not the reason the team gave among themselves, and names no other customer.

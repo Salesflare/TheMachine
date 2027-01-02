@@ -2,24 +2,32 @@
 
 A booking or an appointment has a value of its own that can be compared with the one before. A release, a supplier or an address has not: somebody
 says it, often not one of the people who count on it: a caretaker, an assistant, a shop's automatic mail. So the small model reads every new message
-that isn't a mailing once, BATCH in a question, at most READ_A_DAY a day. An automatic one only when it names a day. What it finds must be said in the
-message's own words: kept is where those stand, never the words.
+that isn't a mailing once, BATCH in a question, as far as the day's share of the month's purse goes (day_room), the most important conversations first
+(IMPORTANT). An automatic one only when it names a day. What it finds must be said in the message's own words: kept is where those stand, never the words.
 
 A change here has a `topic` (what it is about, in words), `old` and `new` (the values, in words; '' where nobody said them). What it touches is
 found by the topic and the old value (affected.Affected.by_topic), and by what shares its day or its words (counts_on.py). KINDS has every kind, in one table."""
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 import hashlib
 import json
 import re
 
 from machine import mail_senders
+from machine.graph import core as graph
 from machine.prompts.result_check import data as prompt_data
 from machine.routines import opportunities
 from machine.store import events as event_store, said_days
 
-READ_A_DAY, BATCH = 300, 10
+BATCH = 10
+DAYS = 3            # a message waits this long for its turn, then it stays unread (counted)
+SHARE = 0.5         # of what the purse could spend a day until the month ends: the rest is for what is looked into, and for the two others on that purse
+PLAN_TOKENS = 250_000  # a day where words cost nothing extra, on a plan or a model at home: what the share buys elsewhere
+# Which conversations go first: with an open promise, somebody they are in touch with, anybody else, an automatic message
+IMPORTANT = PROMISED, CLOSE, ANYBODY, AUTOMATIC = range(4)
+TOUCH = 0.3         # the Graph's strength from which somebody isn't quiet
 CHARS = 1200        # of a message in the prompt
 WITHIN = 120        # days a promise may be old
 SHORT = 60          # characters of a topic or a value
@@ -66,37 +74,80 @@ GROUND = """SELECT DISTINCT g.node_id,p.id,p.direction,p.who,p.what,p.due,p.acco
   JOIN graph_nodes n ON n.id=g.node_id AND n.kind IN ('project','person') WHERE p.status IN ('open','carded') AND p.created_at>=?"""
 NEW = """SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND occurred_at>=:since AND deleted=0
   AND +kind IN (SELECT value FROM json_each(:kinds)) AND (side IS NULL OR side=:side) ORDER BY occurred_at,id"""
+NODES = """SELECT g.node_id,CASE n.kind WHEN 'person' THEN n.strength END strength FROM graph_events g LEFT JOIN graph_nodes n ON n.id=g.node_id
+  WHERE g.event_id=? AND g.probable=0"""
 BOOKED = 'SELECT rows FROM trip_bookings WHERE event_id=?'
 
 
-def unread(db, config, since, read, areas, message_kinds):
-    """The messages to read now, of one area: {'area', 'messages': [{'id', 'text', 'promises'}]}, or None. read: the ids that were read.
-    promises: the open ones on the same person or project, as the Graph has it."""
+def day_room(left, today):
+    """Dollars reading may take on this day: its part of SHARE of what the month's purse still has. Ten times the mail on the 1st leaves the 20th its own."""
+    return left * SHARE / (calendar.monthrange(today.year, today.month)[1] - today.day + 1)
+
+
+def over(day):
+    """Whether the day's reading is done. day: {'room', 'spent', 'tokens'}, room None where words cost nothing."""
+    return day['tokens'] >= PLAN_TOKENS if day['room'] is None else day['spent'] >= day['room']
+
+
+def _rank(db, event_id, nodes):
+    """(how important a message is by who and what the Graph has on it, which of `nodes` it is on)."""
+    on = {r['node_id']: r['strength'] or 0 for r in db.execute(NODES, (event_id,))}
+    there = on.keys() & nodes.keys()
+    return PROMISED if there else CLOSE if max(on.values(), default=0) >= TOUCH else ANYBODY, there
+
+
+def _new(db, config, since, read, areas, message_kinds):
+    """{area: the messages nobody read yet that could say something changed}, each with how important its conversation is. read: the ids that were."""
     ground = {}
     for r in db.execute(GROUND, ((since - dt.timedelta(days=WITHIN)).isoformat(),)).fetchall():
         ground.setdefault(areas.get(r['account_id']), {}).setdefault(r['node_id'], []).append(dict(r))
+    found = {}
     for area in sorted(set(areas.values())):
         nodes = ground.get(area) or {}
         held = event_store.message_check(db, config, side(area))
         accounts = [a for a, of in areas.items() if of == area]
         promises = {p['event_id']: p for of in nodes.values() for p in of}
-        out = []
+        out, first = [], {}
         for e in db.execute(NEW, {'since': since.isoformat(), 'kinds': json.dumps(message_kinds), 'accounts': json.dumps(accounts), 'side': side(area)}):
             m = json.loads(e['metadata'] or '{}')
-            if e['id'] in read or e['id'] in promises or m.get('list_unsubscribe') or m.get('list_id') or set(m.get('labels') or ()) & {'SPAM', 'TRASH', 'DRAFT'}:
+            talk = e['account_id'], graph.thread_key(e['kind'], m)[0] or e['id']
+            if e['id'] in read or e['id'] in promises:  # what was read of a conversation still says how important the rest is
+                first[talk] = min(first.get(talk, AUTOMATIC), PROMISED if e['id'] in promises else _rank(db, e['id'], nodes)[0])
                 continue
-            if mail_senders.automated(m) and not days_named(text_of(e)[:CHARS], e['occurred_at']) or held(e) or any(json.loads(r['rows'] or '[]') for r in db.execute(BOOKED, (e['id'],))):
+            if m.get('list_unsubscribe') or m.get('list_id') or set(m.get('labels') or ()) & {'SPAM', 'TRASH', 'DRAFT'}:
+                continue
+            automatic = mail_senders.automated(m)
+            if automatic and not days_named(text_of(e)[:CHARS], e['occurred_at']) or held(e) or any(json.loads(r['rows'] or '[]') for r in db.execute(BOOKED, (e['id'],))):
                 continue  # a booking's own mail is compared with the one before (consequences.booking_changes)
-            on = {r[0] for r in db.execute('SELECT node_id FROM graph_events WHERE event_id=? AND probable=0', (e['id'],))}
-            if not on & set(nodes) and (m.get('from_me') or mail_senders.owner_sent(m)):
+            rank, on = _rank(db, e['id'], nodes)
+            if rank != PROMISED and (m.get('from_me') or mail_senders.owner_sent(m)):
                 continue  # the owner knows what they wrote themselves; it counts where somebody was promised something
-            out.append({'id': e['id'], 'text': text_of(e)[:CHARS], 'day': e['occurred_at'][:10],
-                        'promises': list({p['id']: {k: p[k] for k in ('id', 'direction', 'who', 'what', 'due')} for n in on & set(nodes) for p in nodes[n]}.values())[:6]})
-            if len(out) == BATCH:
-                break
+            rank = AUTOMATIC if automatic and rank != PROMISED else rank
+            first[talk] = min(rank, first.get(talk, rank))
+            out.append({'id': e['id'], 'at': e['occurred_at'], 'talk': talk, 'text': text_of(e)[:CHARS], 'day': e['occurred_at'][:10],
+                        'promises': list({p['id']: {k: p[k] for k in ('id', 'direction', 'who', 'what', 'due')} for n in on for p in nodes[n]}.values())[:6]})
         if out:
-            return {'area': area, 'messages': out}
-    return None
+            found[area] = [{**x, 'rank': first[x.pop('talk')]} for x in out]
+    return found
+
+
+def unread(db, config, since, read, areas, message_kinds):
+    """The messages to read now, of one area: {'area', 'messages': [{'id', 'text', 'promises'}]}, or None: the most important conversations first
+    (IMPORTANT), of those the newest day. read: the ids that were read. promises: the open ones on the same person or project, as the Graph has it."""
+    turn = lambda m: (m['rank'], -dt.date.fromisoformat(m['day']).toordinal(), m['at'], m['id'])  # noqa: E731
+    found = {area: sorted(messages, key=turn) for area, messages in _new(db, config, since, read, areas, message_kinds).items()}
+    if not found:
+        return None
+    area = min(found, key=lambda a: (turn(found[a][0])[:2], a))
+    return {'area': area, 'messages': sorted(found[area][:BATCH], key=lambda m: (m['at'], m['id']))}
+
+
+def counted(db, config, on, since, now, read, areas, message_kinds):
+    """{'read', 'left', 'waiting'}: messages read since then, never read as the days' share was used up, and still to read. on: since when it reads.
+    read: {id: what parse kept, with 'at'}."""
+    late = (now - dt.timedelta(days=DAYS)).isoformat()
+    new = [m['at'] < late for of in _new(db, config, max(on, since), {int(i) for i in read}, areas, message_kinds).values() for m in of]
+    return {'read': sum(v['at'] >= since.isoformat() for v in read.values()), 'left': sum(new), 'waiting': len(new) - sum(new)}
 
 
 def prompt(messages):

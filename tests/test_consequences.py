@@ -381,7 +381,7 @@ class Counts(Base):
         self.event('2027-01-10T09:00:00+00:00', 'secret dinner', '2027-03-20T20:00:00+01:00', '2027-03-20T21:00:00+01:00')
         self.event('2027-02-22T09:00:00+00:00', 'secret dinner', '2027-03-21T20:00:00+01:00', '2027-03-21T21:00:00+01:00')
         found = self.report()
-        self.assertEqual(found, {'days': 30, 'kinds': {'booking_moved': {'changed': 1, 'touching': 1, 'sure': 1}, 'event_moved': {'changed': 1}}, 'touched': {'booking': 1}, 'said': 1,
+        self.assertEqual(found, {'messages': None, 'days': 30, 'kinds': {'booking_moved': {'changed': 1, 'touching': 1, 'sure': 1}, 'event_moved': {'changed': 1}}, 'touched': {'booking': 1}, 'said': 1,
                                  'held': 0, 'weeks': {'2027-02-15': 1}, 'most': 1})
         text = '\n'.join(consequences.lines(found))
         for word in ('secret', 'Alba', 'Lisbon', 'TP', 'QX7'):

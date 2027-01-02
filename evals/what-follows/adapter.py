@@ -1,13 +1,19 @@
 """What follows from a change, for the runner of evals/proactive (--part c --with adapter, this folder on PYTHONPATH): its booking mails are
 read as the app does, then each change goes from the code to the lines of a to-do.
 
-What is only said in a message (machine/routines/said_changes.py) is read as the app does: by the small model READER (gpt-6-luna), at most
-READ_A_DAY messages a day, every one that isn't a mailing; the same model says what counts on a change (counts_on.py). In the app the review
+What is only said in a message (machine/routines/said_changes.py) is read as the app does: by the small model READER (gpt-6-luna), until the day's
+share of the purse is used, every one that isn't a mailing; the same model says what counts on a change (counts_on.py). In the app the review
 keeps the promises and projects that go with it. It doesn't run here, so `_review` asks for these two alone, by the review's own rule, and keeps them through the app's own calls. As
 the review it reads new messages and no history; PROMISES=all reads the history too, as on a Machine that was there when those came in.
 
+In the app a message waits DAYS (3) days for its turn, and a real Machine reads daily. Where the moments are further apart than that, READ_ON=1 lets
+each moment look back to the one before, with the to-dos a day (2) of all the days in between; the 4 that may be open stay 4. So nothing is missed only
+because nobody looked. The app itself stays as it is, and what was over before the moment came stays unseen.
+
 Not as in the app: the look has no tools, and no preparation runs, so who a line would write to is the other one in the message it rests on."""
+import datetime as dt
 import json
+import math
 import os
 
 import timeutil
@@ -15,6 +21,7 @@ import timeutil
 LOOKS = 60  # of one moment: in the app a turn every ten minutes, each a batch to read or a change to look into
 READER = os.environ.get('READER') or 'gpt-6-luna'
 HISTORY = os.environ.get('PROMISES') == 'all'
+READ_ON = os.environ.get('READ_ON') == '1'
 AT_ONCE = 30  # messages of one review
 
 
@@ -23,11 +30,16 @@ def play(app, part, now, ask):
         return
     import run
     from machine import steps_apart
+    from machine.app import consequences as step
     from machine.knowledge import trip_notes
     from machine.routines import consequences
     from machine.store import findings, matters
     # Its to-dos have lines findings.show doesn't take, so they are told to the runner here and its own ear is left out
-    kept = findings.add, findings.show
+    kept, days, a_day = (findings.add, findings.show), step.DAYS, findings.CHANGES_A_DAY
+    before, app.__dict__['_eval_played'] = app.__dict__.get('_eval_played'), now
+    if READ_ON and before:
+        apart = math.ceil((now - before) / dt.timedelta(days=1))
+        step.DAYS, findings.CHANGES_A_DAY = max(days, apart), a_day * max(1, apart)
     findings.add, findings.show = (getattr(getattr(f, '__self__', None), name, f) for f, name in zip(kept, ('add', 'show')))
     app.config.update(consequences=True, trip_line=True)
     app.background_pause = lambda **more: None
@@ -59,6 +71,7 @@ def play(app, part, now, ask):
                 _told(app, run, matters, change)
     finally:
         findings.add, findings.show = kept
+        step.DAYS, findings.CHANGES_A_DAY = days, a_day
 
 
 def _bookings(app, trip_notes):

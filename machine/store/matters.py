@@ -82,7 +82,7 @@ def brief(db, suggestion_id):
     if not here:
         return ''
     told = '\n'.join(f"- part {x['id']}: {prompt_data(x['text'], 140)}" + (f" Prepare: {prompt_data(x['step'], 220)}" if x['step'] else '') for x in here)
-    quiet = '\nSomething else takes that time now, and what stays out of this on purpose: no message, event or body may say what it is or guess at it. Only that the time no longer works.' if any(x['apart'] for x in here) else ''
+    quiet = '\nA message or body here only says that this time no longer works and asks for another. Give no reason, and none of the kind that hints at one: not that something came up, not that it is private or for work.' if any(x['apart'] for x in here) else ''
     return f'''
 One change touches several things, and this to-do has a line for each. Prepare one next action for every line here, with "part" set to the id of its line (up to 8 in all, instead of at most 3):
 {told}

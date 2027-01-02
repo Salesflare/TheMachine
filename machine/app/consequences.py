@@ -20,13 +20,14 @@ import uuid
 import models
 import timeutil
 from machine import kinds, steps_apart
+from machine.learning import private_apart
 from machine.owner_error import OwnerError
 from machine.routines import consequence_look, counts_on, finding_gate, opportunities, said_changes
 from machine.routines.consequences import FLAG, utc
 from machine.store import events as event_store, findings, matters
 
 LOG = logging.getLogger('personal-assistant')
-DAYS = 3             # a change is looked for this long after it was said: its mail may be read later than it came in
+DAYS = said_changes.DAYS  # a change is looked for this long after it was said: its mail may be read later than it came in
 KEEP_DAYS = 120
 LOOKS_A_DAY, LOOKS = 3, 12  # of one matter
 TRIES = 2            # of a look that gave no answer, then plain code says it
@@ -96,21 +97,28 @@ class ConsequencesApp:
         return None
 
     def consequences_read(self, unread):
-        """The small model reads what may say that something changed (said_changes.py), at most READ_A_DAY messages a day. Kept is only where in a
-        message that stands. Gives how many were read."""
-        small = models.small_model(self.config)
-        today = timeutil.clock().date().isoformat()
+        """The small model reads what may say that something changed (said_changes.py), until the day's share of the purse is used (said_changes.day_room).
+        Kept is only where in a message that stands. Gives how many were read."""
+        small, messages = models.small_model(self.config), unread['messages']
+        if not small and not getattr(self, 'finding_model', None):
+            return 0
+        text, model, today = said_changes.prompt(messages), small[0] if small else None, timeutil.clock().date()
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             day = json.loads(findings.state(db, FLAG, 'reading') or '{}')
-            had = day.get('n', 0) if day.get('day') == today else 0
-            messages = unread['messages'][:said_changes.READ_A_DAY - had] if small or getattr(self, 'finding_model', None) else []
-            if not messages:
+            if day.get('day') != today.isoformat():
+                left = findings.left(db, self.config)
+                day = {'day': today.isoformat(), 'room': None if left == float('inf') else said_changes.day_room(left, today), 'spent': 0, 'tokens': 0}
+            if said_changes.over(day):
                 return 0
-            findings.set_state(db, FLAG, 'reading', json.dumps({'day': today, 'n': had + len(messages)}))  # counted before it is asked: what fails is no reason to ask all day
-        said, _, why = finding_gate._turn(self, said_changes.prompt(messages), small[0] if small else None)
+            most = len(text) // 4, finding_gate.TOKENS_OUT
+            self._read_cost(db, day, most, model)  # before it is asked: what fails is no reason to ask all day
+        said, used, why = finding_gate._turn(self, text, model)
         if why:
             return 0
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            self._read_cost(db, day, (used[0] - most[0], used[1] - most[1]), model)
         answer = opportunities.answers(said)
         if 'changes' not in answer:
             return 0
@@ -124,6 +132,10 @@ class ConsequencesApp:
             findings.set_state(db, FLAG, 'said', json.dumps({k: v for k, v in kept.items() if v['at'] >= until}))
         LOG.info('consequences read=%d changes=%d', len(read), sum(len(v['changes']) for v in read.values()))
         return len(read)
+
+    def _read_cost(self, db, day, tokens, model):
+        day.update(spent=round(day['spent'] + findings._dollars(self.config, *tokens, model), 6), tokens=day['tokens'] + sum(tokens))
+        findings.set_state(db, FLAG, 'reading', json.dumps(day))
 
     def _seen(self, db):
         return json.loads(findings.state(db, FLAG, 'seen') or '{}')
@@ -196,7 +208,8 @@ class ConsequencesApp:
         known = f'{left} more lines have no room here. {known}' if left and known else known
         text = {'clash': any(x['sure'] and x['ref'] in clash for x in lines), 'title': title, 'why': lead, 'step': '; '.join(x['step'] for x in lines if x['step'])[:400], 'line': title, 'reason': 'changed', 'known': known, 'mine': {'title': title, 'why': lead}, 'judged': judged,
                 'quotes': [{'event_id': says[0], 'quote': quote}]}
-        first = ((change['now'] or change['was'])['start'] or '')[:10] or None
+        # On the other side its own day: when the flight leaves would say something too
+        first = (consequence_look._at(change['rows'][0]) if change.get('apart') and change['rows'] else (change['now'] or change['was'])['start'] or '')[:10] or None
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             made = findings.add(db, FLAG, change['kind'], said_changes.side(change['area']), text, list(dict.fromkeys([*self._evidence(db, change, lines, f'{title} {lead}'), says[0]])), 3, True, matter=change['key'], due=first)
@@ -286,6 +299,8 @@ class ConsequencesApp:
             return 'room'
         self._see(change, left=None)
         with self.store.connect() as db:
+            if change.get('apart'):  # kept off the shared Graph, team learnings and every example, as one with a private matter
+                private_apart.given(db, f'todo:{sid}')
             started = matters.busy(db, sid)
         if ahead and not started:  # it joined a to-do that was there: its lines are prepared on that one
             self._prepare(sid)

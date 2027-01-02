@@ -35,3 +35,5 @@ those were fixed (`off2-`) 6; the miss had its meeting on another clock than its
 `adapter.py` lets the exam's runner (`evals/proactive/run.py`) play whole Machines through this. Its Machines have no review, so the adapter asks for the
 promises and projects of new messages by the review's own rule, as those are part of what a change is held against. `PROMISES=all` does the
 history too, and the exam runs with it: a real Machine has been reading for months when something changes, so its older promises are there.
+`READ_ON=1` is for moments more than 3 days apart: each then reads everything since the one before, with
+the to-dos a day of the days in between, as a Machine that reads daily would have.

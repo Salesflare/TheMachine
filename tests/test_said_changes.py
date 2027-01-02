@@ -1,5 +1,6 @@
 """A change that is only said in a message (machine/routines/said_changes.py), from the small model's answer to the lines of a to-do. The model is a
 stand-in, everything is made up, nothing is sent."""
+import datetime as dt
 import json
 import re
 import unittest
@@ -84,15 +85,76 @@ class Said(base.Setup):
         self.turned()
         self.assertEqual(len(self.read), 1)  # each message once
 
-    @mock.patch.object(said_changes, 'READ_A_DAY', 25)
-    def test_at_most_so_many_a_day(self):
-        self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
+    def letters(self, n, sender='Priya <priya@harbor.example>', on=True, **more):
+        """n messages with nothing new in them; on: the same project as the promise."""
+        for i in range(n):
+            event = self.mail(AT, f'Note {i}', f'Nothing new, number {i}.', 'work', **{'from': sender, 'to': 'sam@harbor.example', **more})
+            self.news = self.on(event, AT) if on else event
+
+    def days(self):
+        """The messages that are read on one day, turn after turn."""
         self.found = []
-        for n in range(said_changes.READ_A_DAY + 5):
-            self.slips(f'Nothing new, number {n}.')
-        for _ in range(5):
+        for _ in range(8):
             self.turned()
-        self.assertEqual(sum(len(re.findall(r'\nM\d', t)) for t in self.read), said_changes.READ_A_DAY)
+        return [int(n) for t in self.read for n in re.findall(r'\nM(\d+) ', t)]
+
+    def test_a_day_stops_at_its_share_of_the_purse_and_what_is_left_is_counted(self):
+        self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
+        self.turned('2027-02-19T09:00:00+00:00')
+        self.letters(60)
+        with mock.patch.object(findings, '_purse', lambda config: 2.0), mock.patch.object(findings, '_dollars', lambda config, tokens_in, tokens_out, model: (tokens_in + tokens_out) / 1e5):
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                findings.set_state(db, 'all', 'purse:2027-02', 1.55)
+            first = len(self.days())
+            self.assertIn(first, (20, 30))
+            with self.store.connect() as db:
+                day = json.loads(findings.state(db, 'consequences', 'reading'))
+                self.assertAlmostEqual(day['room'], 0.025)  # half of 45 cents, over the 9 days this month still has
+                self.assertGreater(findings.left(db, {}), 0.4)
+                counts = lambda now: consequences.report(db, base.CONFIG, dt.datetime.fromisoformat(now), dt.timezone.utc)['messages']  # noqa: E731
+                self.assertEqual(counts('2027-02-20T12:00:00+00:00'), {'read': first, 'left': 0, 'waiting': 60 - first})
+                self.assertEqual(counts('2027-02-25T12:00:00+00:00'), {'read': first, 'left': 60 - first, 'waiting': 0})
+                self.assertIn(f"Messages read for it: {first}. Never read, as the days' share of the budget was used up: {60 - first}. Still to read: 0",
+                              consequences.lines(consequences.report(db, base.CONFIG, dt.datetime.fromisoformat('2027-02-25T12:00:00+00:00'), dt.timezone.utc)))
+            self.turned('2027-02-21T09:10:00+00:00')
+            self.assertGreater(sum(len(re.findall(r'\nM\d', t)) for t in self.read), first)  # the next day has its own
+
+    def test_ten_times_the_mail_leaves_the_end_of_the_month_its_own(self):
+        left = 2.0
+        for day in range(1, 32):
+            room = said_changes.day_room(left, dt.date(2027, 3, day))
+            left -= room
+            self.assertGreater(room, 0.03)
+        self.assertGreater(left, 0.2)
+
+    @mock.patch.object(said_changes, 'PLAN_TOKENS', 3000)
+    def test_where_words_cost_nothing_a_day_stops_too(self):
+        self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
+        self.letters(60)
+        with mock.patch.object(findings, '_purse', lambda config: None):
+            self.assertLess(0, len(got := self.days()))
+            self.assertLess(len(got), 60)
+
+    def test_the_most_important_conversations_first(self):
+        self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
+        self.letters(1, 'Shop <noreply@shop.example>', on=False, auto_submitted=True)
+        with self.store.connect() as db:  # an automatic one that names a day, the last in line
+            db.execute("UPDATE events SET body='It comes on February 24.' WHERE id=?", (self.news,))
+        order = [self.news]
+        self.letters(1, 'Somebody <some@body.example>', on=False)
+        order.append(self.news)
+        self.letters(1, 'Kim <kim@delta.example>', on=False)
+        order.append(self.news)
+        with self.store.connect() as db:
+            db.execute("INSERT INTO graph_nodes(id,kind,name,info,strength,signals) VALUES('person:kim','person','Kim','{}',2,1)")
+            db.execute("INSERT INTO graph_events(node_id,event_id,at) VALUES('person:kim',?,?)", (self.news, AT))
+        self.letters(1, thread_id='ours')
+        promised = self.news
+        self.letters(1, 'Somebody <some@body.example>', on=False, thread_id='ours')  # the same conversation goes with it
+        order += [self.news, promised]
+        with mock.patch.object(said_changes, 'BATCH', 1):
+            self.assertEqual(self.days(), [promised, self.news, *order[2::-1]])
 
     def test_only_what_the_message_says_and_no_word_of_it_is_kept(self):
         m = [{'id': 7, 'text': 'Export\nThe CSV export\nmoves to March 9.', 'promises': [{'id': 1}]}]

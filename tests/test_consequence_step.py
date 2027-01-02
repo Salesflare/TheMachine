@@ -207,7 +207,7 @@ class Step(Setup):
         with self.store.connect() as db:
             findings.part_state(db, line['id'], 'waiting')  # as Change it does: now it is prepared
             brief = matters.brief(db, row['id'])
-            self.assertIn('may say what it is', brief)
+            self.assertIn('Give no reason', brief)
             findings.part_state(db, line['id'], 'open')
             card = {'id': row['id'], 'status': 'pending'}
             matters.annotate(db, [card])

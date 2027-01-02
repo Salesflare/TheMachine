@@ -467,7 +467,8 @@ def look(db, config=None, since=None, zone=None, told=None):
 
 def report(db, config, now, zone, days=30):
     """Counts only, of the last days: {'days', 'kinds': {kind: {'changed', 'touching', 'sure', LEFT...}}, 'touched': {what: n}, 'said': how many
-    matters the owner would have heard of, 'held': how many the limit of TWO_A_DAY kept back, 'weeks': {its Monday: said}, 'most': on one day}."""
+    matters the owner would have heard of, 'held': how many the limit of TWO_A_DAY kept back, 'weeks': {its Monday: said}, 'most': on one day,
+    'messages': {'read', 'left', 'waiting'} (said_changes.counted), None while it is off}."""
     from machine.routines import affected
     found, left = changes(db, now.astimezone(dt.timezone.utc) - dt.timedelta(days=days), config, zone)
     kinds = {kind: collections.Counter() for kind in KINDS}
@@ -487,7 +488,11 @@ def report(db, config, now, zone, days=30):
             continue
         by_day[day] += 1
         weeks[(day - dt.timedelta(days=day.weekday())).isoformat()] += 1
-    return {'days': days, 'kinds': {k: dict(+c) for k, c in kinds.items() if c}, 'touched': dict(touched.most_common()), 'said': sum(by_day.values()), 'held': held,
+    from machine import kinds as sources
+    from machine.store import findings
+    on, since = findings.state(db, FLAG, 'on'), now.astimezone(dt.timezone.utc) - dt.timedelta(days=days)
+    messages = said_changes.counted(db, config, utc(on), since, now.astimezone(dt.timezone.utc), heard(db), it.areas, [*sources.of(family=sources.MAIL), *sources.of(family=sources.CHAT)]) if on else None
+    return {'messages': messages, 'days': days, 'kinds': {k: dict(+c) for k, c in kinds.items() if c}, 'touched': dict(touched.most_common()), 'said': sum(by_day.values()), 'held': held,
             'weeks': dict(sorted(weeks.items())), 'most': max(by_day.values(), default=0)}
 
 
@@ -500,12 +505,14 @@ WHY = {'small': 'under 30 minutes', 'over': 'over already', 'ours': 'done from h
 
 
 def lines(found):
+    m = found['messages']
+    read = [f"Messages read for it: {m['read']}. Never read, as the days' share of the budget was used up: {m['left']}. Still to read: {m['waiting']}"] if m else []
     if not found['kinds']:
-        return [f"No changes found in the last {found['days']} days."]
+        return [f"No changes found in the last {found['days']} days.", *read]
     out = [f"The last {found['days']} days, counts only. Nothing of this is shown or sent anywhere.", '']
     for kind, c in found['kinds'].items():
         aside = ', '.join(f'{c[w]} {WHY[w]}' for w in LEFT if c.get(w))
         out.append(f"{SAID[kind]}: {c['changed']}" + (f' (left out: {aside})' if aside else '') + f". Touching something else: {c.get('touching', 0)}, {c.get('sure', 0)} of them for sure")
     out += ['', 'What they touched: ' + (', '.join(f'{n} {TOUCHED[w]}' for w, n in found['touched'].items()) or 'nothing'),
             f"It would have looked into {found['said']}, at most {found['most']} on one day" + (f", and left {found['held']} because of the limit of {TWO_A_DAY} a day" if found['held'] else '')]
-    return out + [f'  week of {week}: {n}' for week, n in found['weeks'].items()]
+    return [*out, *(f'  week of {week}: {n}' for week, n in found['weeks'].items()), *read]
