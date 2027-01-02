@@ -8,7 +8,8 @@ import itertools
 import json
 import re
 
-from machine.routines import opportunities, what_changed
+from machine import message_seal
+from machine.routines import opportunities
 from machine.store import findings
 from machine.store.newer_messages import NEWER_KINDS
 
@@ -18,6 +19,7 @@ PEOPLE, WORDS = 3, 3     # conversations of each of the two
 TERMS, HITS, COMMON = 12, 60, 150  # a word in more messages than that tells nothing
 RARE = 12                # and one in so few tells twice as much
 ENOUGH = 3               # to stand beside it: a rare word and another, or the same day
+ENDS = ('s', 'e', 'n', 'es', 'en', 'd', 'ed', 'er')  # of the same word in another form
 FIELDS = 'id,account_id,kind,occurred_at,title,body,metadata,side'
 NUMBER = re.compile(r'\b\d[\d.,-]{2,}\d\b|[€$£]\s?\d+|\b\d{2,}\s?(?:€|euros?|EUR|USD)\b')
 NAMED = re.compile(r'(?<![.!?:\n]\s)(?<!^)\b[^\W\d_a-z][^\W\d_]{3,}', re.M)  # a name inside a sentence
@@ -46,13 +48,20 @@ def _told(text):
     return words | marked, marked
 
 
+def _phrase(db, word):
+    """The search for one word in its usual forms ("electrician", "electricians"): a sealed index has whole words only, so a prefix finds nothing there."""
+    bare = [word] if word.isdigit() else [word, *(word[:-len(e)] for e in ENDS if word.endswith(e) and len(word) - len(e) > 4)]
+    forms = dict.fromkeys(b + e for b in bare for e in ('', *ENDS)) if not word.isdigit() and len(word) > 4 else bare
+    return '(' + message_seal.match(db, list(forms), ' OR ') + ')'
+
+
 def _query(db, words, marked):
     """({a word that tells it from others: in how many messages it is}, a search for any two of the rarest together, or a long rare one alone).
     A word nobody else wrote, or everybody, tells nothing."""
-    seen = {w: db.execute(SEEN, (what_changed.phrase(db, w), COMMON + 1)).fetchone()[0] for w in sorted(words, key=lambda w: (w not in marked, -len(w), w))[:40]}
+    seen = {w: db.execute(SEEN, (_phrase(db, w), COMMON + 1)).fetchone()[0] for w in sorted(words, key=lambda w: (w not in marked, -len(w), w))[:40]}
     telling = sorted((w for w, n in seen.items() if 1 < n <= COMMON), key=lambda w: (seen[w], w))
-    alone = [what_changed.phrase(db, w) for w in telling[:TERMS] if seen[w] <= RARE and len(w) > 7]
-    return {w: seen[w] for w in telling}, ' OR '.join([*alone, *('(' + ' AND '.join(what_changed.phrase(db, w) for w in pair) + ')' for pair in itertools.combinations(telling[:TERMS], 2))])
+    alone = [_phrase(db, w) for w in telling[:TERMS] if seen[w] <= RARE and len(w) > 7]
+    return {w: seen[w] for w in telling}, ' OR '.join([*alone, *('(' + ' AND '.join(_phrase(db, w) for w in pair) + ')' for pair in itertools.combinations(telling[:TERMS], 2))])
 
 
 def _shared(words, here):

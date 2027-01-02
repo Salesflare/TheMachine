@@ -9,7 +9,7 @@ from unittest import mock
 import machine.main as machine_main
 import test_findings_history as history_base
 import test_handled_first as handled
-from machine.routines import finding_gate, look_further
+from machine.routines import beside, finding_gate, look_further
 from machine.store import findings, history, look_back
 
 OWNER = {'addresses': ['owner@example.com'], 'slack': ['UOWNER1']}
@@ -308,6 +308,15 @@ class Whole(Base):
         for due, event, day in (('2026-10-20', e('before October 30'), '2026-10-20'), (None, e('before October 30'), '2026-10-30'), (None, e('We met on September 5, answer by November 2'), '2026-11-02'),
                                 (None, e('before January 8'), '2027-01-08'), (None, e('before October 1'), None), (None, e('soon'), None), (None, e('on February 30'), None)):
             self.assertEqual(look_further.day_of({'due': due}, event, TODAY), day, event['body'])
+
+    def test_a_word_beside_it_is_found_in_its_other_forms_on_a_sealed_machine(self):
+        self.mail('ask', '2026-08-11', 't', body='Which electrician should come for the Tarnowski hall?')
+        self.mail('there', '2026-08-20', 'u', who='office@sparks.example', body='Our electricians saw the Tarnowski halls today.')
+        there = self.event('there')
+        self.mail('far', '2026-08-21', 'v', who='news@paper.example', title='The news', body='The election in the city hall is on Sunday.')
+        with self.store.connect() as db:
+            ask = dict(db.execute("SELECT * FROM events WHERE source_id='ask'").fetchone())
+            self.assertEqual([e['id'] for e, _ in beside.find(db, 'work', ['work'], [ask], finding_gate.all_of)], [there])
 
     def test_a_week_later_it_looks_at_what_came_since_and_at_nothing_twice(self):
         self.mail('hi', '2026-08-01', 't', sent=True)
