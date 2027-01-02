@@ -5,7 +5,7 @@ summary: Suas mensagens do LinkedIn, lidas no navegador da sua Machine, conectad
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 766064361250b4c1
+translated: 0bc5fd26d15bee23
 ---
 ## O que ela lê
 
@@ -51,7 +51,7 @@ A Boas-vindas do LinkedIn abaixo segue seu próprio cronograma depois que você 
 
 O LinkedIn não oferece uma maneira oficial de fazer isso. É muito improvável que a leitura e o envio ocasional de uma mensagem aprovada por você causem problemas. O envio em massa ou automatizado pode levar ao bloqueio da conta.
 
-As reações aparecem na mensagem correspondente. Passe o cursor sobre uma mensagem ou toque nela e segure para reagir usando sua conta do LinkedIn conectada. Escolha o mesmo emoji de novo para removê-lo.
+As reações aparecem na mensagem correspondente. Passe o cursor sobre uma mensagem ou mantenha-a pressionada para reagir usando sua conta do LinkedIn conectada. Toque em **Remover reação** para desfazer.
 
 ## Boas-vindas do LinkedIn
 

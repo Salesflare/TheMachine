@@ -5,7 +5,7 @@ summary: Leggi i messaggi di LinkedIn nel browser della tua Machine, con il tuo 
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 766064361250b4c1
+translated: 0bc5fd26d15bee23
 ---
 ## Cosa legge
 
@@ -51,7 +51,7 @@ Il benvenuto LinkedIn qui sotto segue una pianificazione specifica dopo che ne h
 
 LinkedIn non offre un modo ufficiale per farlo. La lettura e l’invio occasionale di un messaggio approvato difficilmente causano problemi. L’invio massivo o automatico può comportare il blocco dell’account.
 
-Le reazioni compaiono sul messaggio a cui si riferiscono. Passa il puntatore su un messaggio o tienilo premuto per reagire dal tuo account LinkedIn collegato. Scegli di nuovo la stessa emoji per rimuoverla.
+Le reazioni compaiono sul messaggio a cui si riferiscono. Passa il puntatore su un messaggio oppure tienilo premuto per reagire dal tuo account LinkedIn collegato. Premi **Rimuovi reazione** per annullarla.
 
 ## Benvenuto LinkedIn
 

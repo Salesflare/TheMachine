@@ -1,4 +1,330 @@
 {
+ "2027-01-01": {
+  "improved": [
+   {
+    "text": "Live talk starts in the language of your chat, switches when you do, and knows what you discussed just before",
+    "refs": [
+     "o4026"
+    ]
+   },
+   {
+    "text": "While you talk, the little Machine shows what it is doing: listening, thinking, reading, working or done",
+    "refs": [
+     "o4026"
+    ]
+   },
+   {
+    "text": "What you ask for while talking goes to the to-do it is about, and a new one is made when it is about none",
+    "refs": [
+     "o4026"
+    ]
+   },
+   {
+    "text": "Do it starts sooner: one short check instead of three before the work begins",
+    "refs": [
+     "o4026"
+    ]
+   },
+   {
+    "text": "While your Machine thinks about an everyday question, it says so with a wink",
+    "refs": [
+     "o4026"
+    ]
+   },
+   {
+    "text": "A person's page and Edit show the same phone numbers and emails, each with where it came from",
+    "refs": [
+     "o4026"
+    ],
+    "app": "graph"
+   },
+   {
+    "text": "Signing in to Search Console comes back to your Machine by itself",
+    "refs": [
+     "o4026"
+    ]
+   },
+   {
+    "text": "A calmer live talk, with only the robot, what it is doing, and mute and close next to the message box",
+    "refs": [
+     "o4024"
+    ]
+   },
+   {
+    "text": "Ask what you discussed last night, or in Tuesday's recordings, and it sums up every recorded conversation and meeting of that time",
+    "refs": [
+     "o4024"
+    ]
+   },
+   {
+    "text": "On a hosted Machine, invite someone to your Family and start a Family Fleet without leaving the app",
+    "refs": [
+     "o4024"
+    ]
+   },
+   {
+    "text": "What your Machine learns from your older messages and AI chats is what's worth knowing later: no passing remarks, things that are over say so, and the same thing is kept once",
+    "refs": [
+     "o4024"
+    ]
+   },
+   {
+    "text": "A fact you edited says \"Edited by you\" with the day, next to where it came from",
+    "refs": [
+     "o4024"
+    ]
+   },
+   {
+    "text": "Settings always shows how to change your AI, and when to sign in again",
+    "refs": [
+     "o4021"
+    ],
+    "help": "model"
+   },
+   {
+    "text": "Choose your AI in one window, without leaving the app",
+    "refs": [
+     "o4017"
+    ],
+    "help": "model"
+   },
+   {
+    "text": "While a send can still be undone, saying “please don’t send it” always cancels it",
+    "refs": [
+     "o4017"
+    ],
+    "help": "talk-live"
+   }
+  ],
+  "added": [
+   {
+    "text": "Hold a message in Chat to copy it or delete it, with the time below it",
+    "refs": [
+     "o4026"
+    ]
+   },
+   {
+    "text": "Talking on your watch shows the end of your Chat, so you see where you left off",
+    "refs": [
+     "o4026"
+    ]
+   },
+   {
+    "text": "On your phone, + next to the message box has the camera, your photos and your files, in Chat, a to-do's chat and New to-do",
+    "refs": [
+     "o4024"
+    ]
+   },
+   {
+    "text": "A recording outside a meeting shows in your Calendar as a quiet line, with its notes, transcript and Delete",
+    "refs": [
+     "o4024"
+    ],
+    "app": "calendar"
+   },
+   {
+    "text": "Your Slack workspace's own emojis show as pictures in Chat, the Inbox and your messages",
+    "refs": [
+     "o4024"
+    ]
+   },
+   {
+    "text": "Talk to your Machine out loud in the Claude app, on your own Claude plan",
+    "refs": [
+     "o4024"
+    ]
+   },
+   {
+    "text": "On your own computer, Chat's voice runs on your paid ChatGPT plan, with nothing to pay per minute",
+    "refs": [
+     "o4022"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "A notification opens what it is about: the finished page, the routine or the Fleet update",
+    "refs": [
+     "o4026"
+    ]
+   },
+   {
+    "text": "Chat tells apart what you sent and what you got",
+    "refs": [
+     "o4026"
+    ]
+   },
+   {
+    "text": "Sign-in pages always have a way on",
+    "refs": [
+     "o4026"
+    ]
+   },
+   {
+    "text": "End a talk while it is still looking something up, and the answer comes in Chat",
+    "refs": [
+     "o4024"
+    ]
+   },
+   {
+    "text": "Send a sticker or just an emoji in Telegram, and Chat answers it",
+    "refs": [
+     "o4024"
+    ]
+   },
+   {
+    "text": "Talking on your ChatGPT plan says it needs a paid plan, instead of that it doesn't work right now",
+    "refs": [
+     "o4022"
+    ]
+   },
+   {
+    "text": "A browser tab that closes at the wrong moment no longer stops a to-do",
+    "refs": [
+     "o4022"
+    ]
+   },
+   {
+    "text": "An answer in the private Slack chat reaches the question it belongs to, also outside its thread",
+    "refs": [
+     "o4021"
+    ]
+   },
+   {
+    "text": "A parcel’s pick-up code is never cut off on a narrow phone",
+    "refs": [
+     "o4021"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "f44bee0322116175bab3cd4be0e317216ad09690",
+  "release": "release-20270101-2033"
+ },
+ "2026-12-31": {
+  "added": [
+   {
+    "text": "Admin, everything you bought and pay for on one page, worked out from your email",
+    "refs": [
+     "o4015"
+    ],
+    "help": "admin"
+   },
+   {
+    "text": "ChatGPT, Claude and other connected AIs can look up your purchases, subscriptions and bills",
+    "refs": [
+     "o4015"
+    ],
+    "help": "ai-connections"
+   },
+   {
+    "text": "Chat, one ongoing conversation with The Machine about everything, typed or out loud",
+    "refs": [
+     "o4013"
+    ],
+    "help": "main-chat"
+   },
+   {
+    "text": "Take a screenshot from the desktop app's menu and it stands in a new to-do",
+    "refs": [
+     "o4006"
+    ],
+    "help": "desktop-app"
+   }
+  ],
+  "improved": [
+   {
+    "text": "The Calendar shows what’s in it more than a month ahead",
+    "refs": [
+     "o4015"
+    ],
+    "app": "calendar"
+   },
+   {
+    "text": "Add The Machine to Slack, turn on checks and ask for a source without leaving the app",
+    "refs": [
+     "o4015"
+    ]
+   },
+   {
+    "text": "Admin finds the amount on bills that name more than one",
+    "refs": [
+     "o4013"
+    ]
+   },
+   {
+    "text": "The Machine answers with a bit more character, and the morning message is two short lines",
+    "refs": [
+     "o4011"
+    ]
+   },
+   {
+    "text": "Ask a question in Search, Telegram or Slack, and the answer also uses your open to-dos, like the new times for an appointment that has to move",
+    "refs": [
+     "o4009"
+    ]
+   },
+   {
+    "text": "Talk understands the languages you write in, also when your phone is only in English",
+    "refs": [
+     "o4009"
+    ]
+   },
+   {
+    "text": "The first look shows how far it got and one short line, nothing more",
+    "refs": [
+     "o4009"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "The first to-do list after an update is there in seconds",
+    "refs": [
+     "o4011"
+    ]
+   },
+   {
+    "text": "Many more PDFs are read, such as tickets, invoices and pages printed from Chrome",
+    "refs": [
+     "o4009"
+    ]
+   },
+   {
+    "text": "Your to-dos are there within seconds after an update",
+    "refs": [
+     "o4009"
+    ]
+   },
+   {
+    "text": "The menu in a to-do's chat closes when you tap beside it",
+    "refs": [
+     "o4009"
+    ]
+   },
+   {
+    "text": "New to-do says what it sees in a picture without a to-do in it",
+    "refs": [
+     "o4009"
+    ]
+   },
+   {
+    "text": "A draft stays when your to-do is prepared again, and a sent email shows once, with its files",
+    "refs": [
+     "o4006"
+    ]
+   },
+   {
+    "text": "The back arrow of a to-do's chat brings you back to your to-dos, where you were",
+    "refs": [
+     "o4006"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "a516c4a092a3b239d7125663eb546d3413404113",
+  "release": "release-20261231-2234"
+ },
  "2026-12-30": {
   "improved": [
    {

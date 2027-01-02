@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: c8d0f6429fdfa7ae
+translated: ad5e6e4d283846f0
 ---
 ## 받은편지함에 표시되는 내용
 
@@ -107,7 +107,7 @@ WhatsApp 메시지에서는 회색 체크 하나가 전송됨, 회색 체크 두
 
 메시지에 마우스를 올리거나 휴대폰에서 길게 누르거나, Tab 키로 **메시지에 반응하기**에 포커스를 맞춘 다음 Enter 키를 눌러요. 이모지를 선택하거나 **더 많은 반응**을 열어요. 키보드에서 선택 창을 닫으려면 Escape 키를 눌러요.
 
-앱에서 허용하는 경우 내가 추가한 반응을 다시 선택해 취소할 수 있어요. Gmail은 반응을 이메일로 보내므로 전달된 후에는 취소할 수 없어요. 선택 창이 표시되지 않으면 해당 메시지 또는 연결에서는 여기서 반응을 보낼 수 없어요.
+내 반응을 취소하려면 같은 반응 선택 창을 열고 **반응 삭제**를 눌러요. 지원되는 경우에만 가능해요. Gmail은 반응을 이메일로 보내므로 전송된 후에는 취소할 수 없어요. 반응 선택 창이 표시되지 않으면 해당 메시지나 연결에서는 여기서 반응을 보낼 수 없어요.
 
 반응은 반응을 단 메시지 모서리에 작은 이모지로 표시돼요. 이전 WhatsApp 반응도 마찬가지예요. 해당 메시지가 아직 표시되지 않았다면 이전 메시지를 불러온 뒤 반응이 표시돼요.
 

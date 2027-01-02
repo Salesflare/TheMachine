@@ -5,7 +5,7 @@ summary: Welches KI-Modell für dich antwortet, wie intensiv es nachdenkt und wi
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: b46207be5546003d
+translated: c357b2e294980c62
 ---
 Unter **Einstellungen**, **Modell** siehst du, welche KI-Modelle deine Aufgaben erledigen und wie du angemeldet bist, zum Beispiel bei ChatGPT. In der Zeile jedes Modells steht, wofür es verwendet wird: **Lesen und Aufgaben**, **Entwürfe** oder **Lesen, Aufgaben und Entwürfe**, wenn ein Modell alles übernimmt. Wenn dein ChatGPT- oder Claude-Tarif das ausgewählte Modell nicht umfasst, übernimmt das nächstkleinere Modell deines Tarifs die Arbeit. In der Zeile steht dann, welches Modell das ist.
 
@@ -137,7 +137,7 @@ Auf einer gehosteten Machine kannst du mit **Wähle deine KI** einen neuen Schl�
 
 Bei anderen Limits fragt eine gehostete Machine, die Included AI anbietet, nach Erreichen des Limits einmal nach: „Dein ChatGPT-Limit ist erreicht. Möchtest du mit Included AI weitermachen, bis es zurückgesetzt wird?“ Mit **Enthaltene KI verwenden** kann deine Arbeit sofort weitergehen. Unter **KI** steht außerdem: „Deine Anmeldung funktioniert. Das Limit wird um 16:30 zurückgesetzt.“ Bei einem Limit musst du dich nicht erneut anmelden.
 
-Nachdem du dich wieder bei ChatGPT oder Claude angemeldet hast, testet **KI** die Verbindung mit einer kurzen Frage. Es wird angezeigt, ob „Es funktioniert“ oder was nicht stimmt. Nach einer ChatGPT-Anmeldung startet deine Machine zuerst neu. Das dauert ungefähr eine Minute.
+Nachdem du dich wieder bei ChatGPT oder Claude angemeldet hast, testet **KI** die Anmeldung mit einer kurzen Frage. Wenn das klappt, schließt sich das Fenster automatisch und eine kurze Meldung zeigt, welche KI jetzt die Arbeit erledigt. Wenn nicht, bleibt das Fenster geöffnet und zeigt den Grund. Nach der Anmeldung bei ChatGPT startet deine Machine zuerst neu. Das dauert etwa eine Minute.
 
 Dein eigenes Modell bleibt dein Hauptmodell. Included AI übernimmt nur, solange das Limit gilt. Im Dashboard steht dann zum Beispiel: „Included AI wird verwendet, bis dein ChatGPT-Limit um 18:30 zurückgesetzt wird.“ Nach dem Zurücksetzen übernimmt dein eigenes Modell wieder automatisch. Sobald das monatliche Included-Kontingent aufgebraucht ist, wartet deine Arbeit wie zuvor.
 

@@ -5,7 +5,7 @@ summary: Lies die Slack-Unterhaltungen mit, an denen du beteiligt bist, und send
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: edcc831b29d29c8a
+translated: b2fc9a3056cbf6bb
 ---
 ## Was gelesen wird
 
@@ -39,7 +39,9 @@ Eigene Emojis deines Workspaces, etwa `:party-blob:`, werden im Chat, im Postein
 
 ## The Machine in Slack
 
-Wo The Machine für dein Team verfügbar ist, erwähne sie in Slack oder schreib ihr. Dann antwortet deine Machine. Unter **Verbindungen**, **Chat** und **The Machine in Slack** siehst du, in welchen Workspaces sie verfügbar ist. Der Inhaber oder ein Admin einer Work Fleet kann dort auf **Zu Slack hinzufügen** und anschließend auf **Zulassen** auf der Slack-Seite klicken. Wenn angezeigt wird, dass sie noch keine Dateien lesen kann, klicke auf **Dateizugriff erlauben**. Während der Testphase ist sie für einige Teams verfügbar.
+Wo es für dein Team verfügbar ist, erwähne The Machine in Slack oder schreib ihr. Deine Machine antwortet. Unter **Verbindungen** > **Chat** > **The Machine in Slack** siehst du die Workspaces, in denen sie verfügbar ist. Der Inhaber oder ein Admin einer Work Fleet kann dort auf **Zu Slack hinzufügen** und anschließend auf **Zulassen** auf der Slack-Seite drücken. Während der Testphase ist die Funktion für einige Teams verfügbar.
+
+Wenn in der Zeile steht, dass The Machine noch keine Dateien lesen kann, drück auf **Dateizugriff erlauben**. Wenn dort steht, dass sie noch keine Reaktionen sehen kann, drück auf **Reaktionen erlauben**. Alles andere funktioniert auch ohne diese Berechtigungen.
 
 Frag sie, was du The Machine mit Claude oder ChatGPT fragen würdest: welche Aufgaben du hast, was heute ansteht, was jemand geschrieben hat oder ob sie eine Aufgabe zurückstellen, umbenennen oder abschließen soll. Sie verwendet auf deiner Machine dieselben Tools wie diese. Aufgaben, bei denen etwas geschrieben oder gesendet wird, werden als Aufgabe angelegt. Ohne deine Zustimmung wird nichts gesendet. Auf ein Hallo, Danke oder **help** antwortet sie sofort.
 

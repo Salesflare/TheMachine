@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 8305496c6c675b37
+translated: d0bb5eb73c094dc1
 ---
 ## Gespräch starten
 
@@ -35,6 +35,8 @@ Beim Aufräumen von Spam oder Newslettern nennt The Machine jede E-Mail in wenig
 Einen Schritt, den sie nicht per Sprache ausführen kann, etwa „Behalten“ oder „Abbrechen“ bei Abos, eine Anmeldung oder einen Entwurf zum Kopieren, bezeichnet sie als Schritt am Bildschirm und macht weiter. Aufgaben als erledigt zu markieren oder zurückzustellen funktioniert weiterhin.
 
 Frag nach einer Person, Organisation, einem Projekt, Meeting oder Versprechen. The Machine schlägt es nach und zeigt es dir. Sie kann vorlesen, was direkt vor oder nach einer Nachricht kam, oder Nachrichten danach auflisten, wer sie wann gesendet hat. Sie kann Aufgaben auch verwerfen, umbenennen oder wieder öffnen, einschließlich solcher unter **Erledigt / verworfen**. Bei allem anderen gibt sie die Frage an den Chat einer neuen Aufgabe weiter und sagt dir die Antwort.
+
+Wenn es um eine deiner Aufgaben geht, wird diese Aufgabe geöffnet. Du kannst jederzeit mit einem vollständigen Satz die Sprache wechseln.
 
 Sie erinnert sich an frühere Gespräche mit dir. Frag „Was hatte ich zum Offsite entschieden?“, und sie sagt es dir und wann du es gesagt hast. Das geht nur über **Sprechen** im Chat.
 
@@ -80,7 +82,7 @@ Sag „ausführen“, um The Machine mit der Aufgabe zu starten, wie über **Aus
 
 ## Stimme auswählen
 
-Wähle unter **Einstellungen** und **Allgemein** bei **Spracheingabe** eine **Stimme** aus und tippe auf „Wiedergabe“, um sie anzuhören. **Cedar** ist die Standardstimme. Die Stimme Cove von ChatGPT ist nicht verfügbar.
+Unter **Einstellungen** > **Allgemein** > **Spracheingabe** kannst du eine **Stimme** auswählen. Tippe auf Wiedergabe, um sie anzuhören. **Cedar** ist die Standardstimme. ChatGPT-eigene Stimmen wie Cove gibt es nur, wenn du [mit deinem ChatGPT-Abo sprichst](talk-live.md#talk-on-your-chatgpt-plan).
 
 ## Ein Eintrag im Chat
 
@@ -109,7 +111,7 @@ Auf deinem eigenen Computer kann die Stimme in [Chat](main-chat.md#talk-with-it)
 1. Tippe auf die Welle. Beim ersten Mal tippe auf **Herunterladen** (etwa 100 MB).
 2. Tippe auf **Sprachchat starten** oder auf **ChatGPT öffnen**, falls du dort noch nicht bei Codex angemeldet bist.
 
-Sie spricht mit **Cedar** oder Marin und braucht für eine Antwort ein paar Sekunden länger als mit einem OpenAI-Schlüssel. Wenn dein Abo keine Sprachminuten mehr übrig hat, sagt sie dir Bescheid. Tippen funktioniert weiterhin.
+ChatGPT spricht mit der Stimme, die du dort ausgewählt hast, zum Beispiel Cove. Um sie zu ändern, öffne ChatGPT und gehe in den Einstellungen zu **Stimme**. Beim nächsten Gespräch wird die neue Stimme verwendet. Eine Antwort dauert ein paar Sekunden länger als mit einem OpenAI-Schlüssel. Wenn dein Abo keine Gesprächszeit mehr übrig hat, sagt ChatGPT Bescheid. Tippen funktioniert weiterhin.
 
 ## In der Claude-App sprechen
 

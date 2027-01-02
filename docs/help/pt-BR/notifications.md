@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 12cdf27617cb2ed0
+translated: f07255d7a30493de
 ---
 Quer receber menos notificações ou de outro jeito? Em **Configurações**, **Notificações**, escolha por onde cada tipo chega até você:
 
@@ -57,6 +57,18 @@ Se as notificações de um celular pararem sozinhas, **Configurações**, **Noti
 - Uma nova tarefa de trabalho em um dia de folga espera até o horário do resumo no próximo dia útil. A tarefa mostra quando você vai recebê-la, como em Notificação seg., 2 nov. · 08:30.
 
 Atualizações de progresso e edições nunca geram notificações. Se aparecer um resultado mais recente em uma tarefa que você ainda não viu, ele será atualizado sem uma nova notificação. Vários avisos de uma vez geram uma única notificação. O ícone do app mostra quantas tarefas precisam da sua atenção.
+
+## A assistente levanta a mão
+
+Estamos testando esse recurso, que ainda não está disponível para todo mundo. Quando um trabalho que você pediu fica pronto ou depende de uma resposta sua, a assistente no computador levanta a mão em vez de enviar uma notificação, sem fazer barulho. Ao lado, aparece o que ela encontrou ou a pergunta. Ela faz o mesmo com algo que você não pediu quando não pode esperar.
+
+Um trabalho que você pediu e que pode esperar também pode fazer a assistente levantar a mão, mas só durante seu horário de trabalho. O trabalho que não deu em nada fica como uma linha discreta na sua lista. O que você abriu desse jeito não aparece de novo no próximo resumo da manhã, a menos que vença naquele dia.
+
+**Ver** abre o [Chat](main-chat.md) com a resposta e a próxima etapa. **Depois** adia por duas horas. Se você não fizer nada, a mão abaixa e a tarefa continua na sua lista.
+
+Isso só acontece no computador que você está usando, durante seu horário de trabalho, e nunca enquanto você está em uma conversa por voz ou usando o painel. Com a tela bloqueada ou em tela cheia, durante uma apresentação ou com o app fechado, vale o comportamento normal. O mesmo acontece com uma tarefa cujo texto não pode aparecer nas notificações.
+
+No máximo três por dia. Depois disso, as notificações são enviadas normalmente. Se você ignorar três seguidas, a assistente para de levantar a mão por uma semana.
 
 ## Botões nas notificações
 

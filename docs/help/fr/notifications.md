@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 12cdf27617cb2ed0
+translated: f07255d7a30493de
 ---
 Vous voulez moins de notifications, ou en recevoir d’autres ? Dans **Paramètres**, puis **Notifications**, choisissez où recevoir chaque type de notification :
 
@@ -57,6 +57,18 @@ Si les notifications d’un téléphone s’arrêtent d’elles-mêmes, **Param�
 - Une nouvelle tâche Travail reçue un jour de repos attend l’heure du récap de votre prochain jour travaillé. La tâche indique quand elle vous sera envoyée, par exemple : Notification lun. 2 nov. · 08:30.
 
 Les avancées et les modifications ne déclenchent jamais de notification. Si un nouveau résultat arrive pour une tâche que vous n’avez pas encore vue, il est ajouté sans nouvelle notification. Une série de notifications déclenche une seule alerte. L’icône de l’application indique le nombre de tâches qui nécessitent votre attention.
+
+## Le robot lève la main
+
+Cette fonctionnalité est en test et n’est pas encore disponible pour tout le monde. Quand une tâche que vous avez demandée est prête ou bloquée par une question, le robot sur ordinateur lève la main à la place d’une notification, sans son. À côté s’affichent le résultat ou la question. Il fait de même pour les tâches que vous n’avez pas demandées lorsqu’elles ne peuvent pas attendre.
+
+Une tâche que vous avez demandée et qui peut attendre peut aussi faire lever la main au robot, mais uniquement pendant vos heures de travail. Une tâche qui n’a abouti à rien reste discrètement dans votre liste. Une tâche que vous avez ouverte de cette façon ne réapparaît pas dans le récap du matin suivant, sauf si elle arrive à échéance ce jour-là.
+
+**Afficher** ouvre le [Chat](main-chat.md), où vous trouverez la réponse et la prochaine étape. **Plus tard** met la tâche en attente pendant deux heures. Si vous ne faites rien, le robot baisse la main et la tâche reste dans votre liste.
+
+Cela se produit uniquement sur l’ordinateur que vous utilisez, pendant vos heures de travail, et jamais pendant une conversation vocale ou lorsque vous utilisez le tableau de bord. Si l’écran est verrouillé ou occupé par une autre fenêtre, si vous faites une présentation ou si l’application est fermée, le fonctionnement habituel s’applique. C’est aussi le cas pour une tâche dont le texte ne peut pas s’afficher dans les notifications.
+
+Trois fois par jour au maximum. Ensuite, les notifications habituelles prennent le relais. Si vous ignorez trois alertes d’affilée, le robot cesse de lever la main pendant une semaine.
 
 ## Boutons des notifications
 

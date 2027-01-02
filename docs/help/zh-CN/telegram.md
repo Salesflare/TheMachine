@@ -5,7 +5,7 @@ summary: 在Telegram中接收待办，使用与控制面板相同的按钮，也
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 5f343c5c201423bc
+translated: b7fc3bfd9feb5e96
 ---
 ## 功能介绍
 
@@ -65,7 +65,7 @@ The Machine的机器人会通过我们的服务器转发你的消息。消息会
 
 - 工作会立即变成待办并开始处理，例如：“告诉Sam周五没问题。”结果会发回Telegram。未经你确认，不会发送任何内容。
 - 照片和文件：可以在提问时一并发送，也可以转发消息并说明要如何处理。
-- 贴纸：发送爱心贴纸或爱心表情，就会收到来自机器人专属贴纸包的贴纸。如果机器人没有对应贴纸，或你在等待答复时发送贴纸，它就会作为消息发到聊天中。你输入的👍可以作为肯定答复，但贴纸不行。
+- 贴纸：发送爱心贴纸或爱心表情，就会收到一张来自机器人自带贴纸包的贴纸。也可以直接索要，例如：“给我发一张派对贴纸。”如果机器人找不到匹配的贴纸，或者你在等待答复时发送贴纸，它就会发到聊天中。你输入的👍可以表示同意，但贴纸不能。
 - 表情回应：此功能目前正向部分用户开放测试。回应答复后，应用中也会显示这条回应。对于问题，你的回应就是答复。在应用中添加的回应不会显示在Telegram中。请参阅[用表情回应](main-chat.md#react-with-an-emoji)。
 - 如果你的Machine正在重启，或Telegram暂时无法使用，等它们恢复后就会收到答复。如果答复在传送途中被截断，你的Machine会告诉你答复可能没有送达。
 - 要继续，直接输入即可。这与应用中的[聊天](main-chat.md)是同一段对话，会一直保留，直到你删除它。发送/new即可重新开始。

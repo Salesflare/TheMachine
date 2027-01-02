@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 8b95462482d2cfd3
+translated: 9fb51eeff573057b
 ---
 ## Was eine andere KI tun kann
 
@@ -66,9 +66,9 @@ Wenn für eine Aufgabe eine Antwort fehlt, frag deine KI, was noch benötigt wir
 
 Sag zum Beispiel: „Füge diesen Link und meine Notizen zur Planungsaufgabe hinzu.“ Mit **Lesen und bearbeiten** kann die KI bis zu fünf private Notizen zu einer offenen Aufgabe speichern. Jede Notiz darf bis zu 1.500 Zeichen umfassen, einschließlich Links. Deine Notiz erscheint im Chat der Aufgabe unter dem Namen der KI. The Machine liest sie beim nächsten Vorbereiten der Aufgabe. Die Notiz öffnet keine Links, startet keine Arbeit und ändert keinen Entwurf. Mit **Rückgängig** unter **Aktivität** kannst du sie zurücknehmen.
 
-Bitte die KI, einen Screenshot oder eine Datei mit der Notiz zu speichern. Wenn die KI sie nicht weitergeben kann, folge ihrem Link und wähle im Chat der Aufgabe **Weitere Aktionen** → **Private Datei hinzufügen**. Wähle ein Bild mit bis zu 5 MB oder eine PDF-, Text- oder Office-Datei mit bis zu 10 MB aus. Jeder Upload verbraucht eine Notiz.
+Bitte die KI, einen Screenshot oder eine Datei zusammen mit der Notiz zu speichern. Wenn sie die Datei nicht weitergeben kann, öffne ihren Link und füge sie im Chat der Aufgabe über **+** neben dem Eingabefeld hinzu (am Computer über die Büroklammer): siehe [Dateien hinzufügen](card-chat.md#add-files). Für eine Datei, die die KI speichert, wird eine Notiz verwendet.
 
-Tippe auf das Bild, um eine Vorschau zu sehen, oder auf den Dateinamen, um die Datei herunterzuladen. Mit **Datei entfernen** bleibt der Notiztext erhalten. The Machine kann die Datei lesen, wenn sie für diese Aufgabe nützlich ist. Private Dateien werden nicht in ausgehenden E-Mails verwendet.
+Tippe auf das Bild, um es in der Vorschau anzusehen, oder auf den Dateinamen, um die Datei herunterzuladen. Mit **Datei entfernen** bleibt der Text der Notiz erhalten. The Machine kann die Datei lesen, wenn sie bei dieser Aufgabe hilft. Auf diese Weise gespeicherte Dateien werden nicht in ausgehende E-Mails aufgenommen.
 
 Eine KI-Verbindung kann die Notizen lesen, die sie selbst gespeichert hat, solange sie die Aufgabe noch sehen kann. Um Notizen anderer Verbindungen zu lesen, braucht sie Zugriff auf Work und Personal sowie aktivierte **Nachrichten**. Andernfalls sieht sie nur, wie viele andere Notizen es gibt, und einen Link zur Aufgabe.
 

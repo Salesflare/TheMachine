@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 8573ffeab3a0353c
+translated: 1d93cbc487508308
 ---
 ## Cosa legge
 
@@ -30,7 +30,8 @@ Serve un accesso che consenta di modificare il calendario. Richiedilo in un’at
 
 - Può anche aggiungere invitati a un evento che organizzi o rimuoverli. Se un evento ha già degli invitati, da un’attività non cambia nient’altro.
 - Prima che parta un invito, puoi usare **Modifica** per rimuovere una persona. Per invitare qualcun altro, usa **Chiedi modifiche**.
-- Gli invitati possono essere persone menzionate nei messaggi dell’attività o persone di cui indichi il nome o l’indirizzo. Se una persona ha due indirizzi o due persone hanno lo stesso nome, ti chiede quale scegliere.
+- Indica gli invitati come ne parli: «invita Sam», «invita anche mia figlia». L’indirizzo viene preso dal tuo [Graph](graph.md), quindi non devi specificarlo. Se ci sono più indirizzi, usa quello a cui li hai invitati l’ultima volta; altrimenti, quello che usate più spesso tra voi.
+- Se ci sono più persone con lo stesso nome, sceglie un familiare o la persona a cui sei chiaramente più legato. Se non è ancora sicura, ti chiede una volta chi intendi e intanto prepara l’evento con gli altri.
 - Più eventi, fino a 12, vengono raccolti in un unico elenco con un solo pulsante, per esempio **Aggiungi 9 eventi e invita 2**. L’elenco mostra tutte le date. Se non è possibile aggiungere un evento, la relativa riga spiega il motivo e il pulsante ti permette di riprovare solo con quello.
 - Se l’evento è già nel tuo calendario con alcuni degli invitati, ti propone di aggiungere gli altri, così nessuno riceve due inviti.
 - In [Parla](talk-live.md), la domanda indica gli invitati e tu rispondi di sì. Se gli invitati sono più di cinque, resta in attesa sullo schermo.

@@ -5,7 +5,7 @@ summary: Quel modèle d’IA vous répond, son niveau de réflexion et la part d
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: b46207be5546003d
+translated: c357b2e294980c62
 ---
 **Paramètres**, **Modèle** indique quels modèles d’IA s’occupent de vos tâches et comment vous êtes connecté, par exemple avec ChatGPT. Chaque ligne précise à quoi sert le modèle : **Lecture et tâches**, **Brouillons** ou **Lecture, tâches et brouillons** si un seul modèle s’occupe de tout. Si votre forfait ChatGPT ou Claude ne comprend pas le modèle choisi, le modèle inférieur disponible avec votre forfait s’en charge. La ligne indique lequel.
 
@@ -137,7 +137,7 @@ Sur une Machine hébergée, **Choisir votre IA** vous permet de coller une nouve
 
 Pour les autres limites, une Machine hébergée qui propose l’IA incluse vous demande quoi faire une fois la limite atteinte : « Votre limite ChatGPT est atteinte. Continuer avec l’IA incluse jusqu’à sa réinitialisation ? » **Utiliser l’IA incluse** permet de reprendre le travail immédiatement. Dans **IA**, vous pouvez également lire « Votre connexion fonctionne. La limite sera réinitialisée à 16:30. » Vous n’avez pas besoin de vous reconnecter en cas de limite.
 
-Une fois reconnecté à ChatGPT ou Claude, **IA** effectue un court test. Le message indique « Tout fonctionne » ou précise le problème. Après une connexion à ChatGPT, votre Machine redémarre d’abord, ce qui prend environ une minute.
+Après vous être reconnecté à ChatGPT ou Claude, **IA** teste la connexion avec une courte question. Si tout fonctionne, la fenêtre se ferme automatiquement et une courte phrase indique quelle IA s’occupe désormais du travail. Sinon, la fenêtre reste ouverte et indique le problème. Après une connexion à ChatGPT, votre Machine redémarre d’abord, ce qui prend environ une minute.
 
 Votre propre modèle reste votre modèle principal : l’IA incluse ne le remplace que pendant la durée de la limite, et le tableau de bord indique « Utilisation de l’IA incluse jusqu’à la réinitialisation de votre limite ChatGPT à 18:30. » Après la réinitialisation, votre propre modèle reprend automatiquement. Une fois l’utilisation mensuelle de l’IA incluse épuisée, la limite s’applique à nouveau comme avant.
 

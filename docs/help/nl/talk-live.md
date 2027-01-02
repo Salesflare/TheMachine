@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 8305496c6c675b37
+translated: d0bb5eb73c094dc1
 ---
 ## Een gesprek beginnen
 
@@ -35,6 +35,8 @@ Bij het opruimen van spam of nieuwsbrieven noemt hij elke e-mail in een paar woo
 Een stap die hij niet met je stem kan uitvoeren, zoals Behouden of Annuleren bij abonnementen, een login of een concept dat je moet kopiëren, noemt hij een stap waarvoor je het scherm nodig hebt. Daarna gaat hij verder. Als gedaan markeren en snoozen kan wel.
 
 Vraag naar een persoon, organisatie, project, meeting of belofte en hij zoekt die op en laat zien wat hij vindt. Hij kan lezen wat er vlak voor of na een bericht kwam, of berichten opnoemen met de afzender en het tijdstip. Hij kan ook to-do's afwijzen, hernoemen of opnieuw openen, ook to-do's onder **Gedaan / afgewezen**. Voor al het andere stuurt hij je vraag naar de chat van een nieuwe to-do en vertelt hij je het antwoord.
+
+Gaat het antwoord over een van je to-do's, dan wordt die to-do geopend. Je kunt op elk moment van taal wisselen met een volledige zin.
 
 Hij onthoudt eerdere gesprekken met je. Vraag bijvoorbeeld "wat had ik ook alweer besloten over de offsite?" en hij vertelt het je, inclusief wanneer je dat zei. Alleen Praten in Chat kan dit.
 
@@ -80,7 +82,7 @@ Zeg "doe het" om The Machine aan de to-do te laten beginnen, net als met **Doe h
 
 ## Een stem kiezen
 
-Kies onder **Instellingen**, **Algemeen** en **Spraakinvoer** een **Stem**. Tik op afspelen om de stem te horen. **Cedar** is de standaardstem. De Cove-stem van ChatGPT is niet beschikbaar.
+Kies bij **Instellingen** > **Algemeen** > **Spraakinvoer** een **Stem** en tik op afspelen om die te horen. **Cedar** is de standaardstem. De eigen stemmen van ChatGPT, zoals Cove, zijn alleen beschikbaar als je [Praten met je ChatGPT-abonnement](talk-live.md#talk-on-your-chatgpt-plan).
 
 ## Een verslag in de chat
 
@@ -109,7 +111,7 @@ Op je eigen computer kun je Praten in [Chat](main-chat.md#talk-with-it) gebruike
 1. Tik op de golf. Druk de eerste keer op **Downloaden** (ongeveer 100 MB).
 2. Druk op **Begin met praten**, of op **ChatGPT openen** als je daar nog niet bent ingelogd bij Codex.
 
-De stem is **Cedar** of Marin. Met deze optie duurt het een paar seconden langer voordat je antwoord krijgt dan met een OpenAI-sleutel. Als je abonnement geen minuten meer heeft om te praten, vertelt Praten dat. Typen blijft werken.
+Hij spreekt met de stem die je in ChatGPT hebt gekozen, zoals Cove. Wil je die wijzigen, open dan ChatGPT en ga in de instellingen naar **Stem**. De volgende keer dat je praat, gebruikt hij die stem. Een antwoord duurt een paar seconden langer dan met een OpenAI-sleutel. Als je met je abonnement niet meer kunt praten, zegt hij dat. Typen blijft werken.
 
 ## Praten in de Claude-app
 

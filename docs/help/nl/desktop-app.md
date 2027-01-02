@@ -5,7 +5,7 @@ summary: The Machine op Windows, Mac en Linux: je dashboard in een eigen venster
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: 8aa4c47e8c5fc8dc
+translated: f4bcddceb220a592
 ---
 De desktopapp opent je dashboard in een eigen venster. In een hoek van je scherm staat een kleine robot. Klik erop om een to-do toe te voegen, iets te vragen over je berichten of te zien wat er voor je is. Het is een prototype.
 
@@ -67,9 +67,13 @@ De robot verdwijnt zolang het venster van de app op de voorgrond staat en versch
 
 In het vak van de robot staat wanneer je Machine opnieuw opstart of drie pogingen achter elkaar niet reageert. De melding verdwijnt zodra hij weer reageert.
 
+Als werk waar je om hebt gevraagd klaarstaat, kan de robot zijn hand opsteken in plaats van een melding te tonen. Dit wordt getest: zie [Meldingen](notifications.md#the-robot-raises-its-hand).
+
 ## Een screenshot maken voor een to-do
 
 Kies **Screenshot naar The Machine** in het menu van de app: via het pictogram bij de klok in Windows of in de menubalk op een Mac. Op elk systeem staat deze optie ook in het menu van de robot. Klik daarvoor met de rechtermuisknop op de robot. Kies een gebied of venster. **Nieuwe to-do** opent met de afbeelding erin. Druk op Escape en er wordt geen screenshot gemaakt. Er wordt niets toegevoegd totdat je dat zelf doet.
+
+Of druk in een willekeurig programma op Ctrl+Shift+9 (Command-Shift-9 op een Mac). In Instellingen kun je deze toetsen uitschakelen. Op Linux met Wayland staan ze standaard uit. Schakel ze in via Instellingen. Je desktopomgeving vraagt dan eerst om toestemming. Als een ander programma dezelfde toetsen gebruikt, blijven ze aan dat programma toegewezen.
 
 Op een Mac vraagt macOS één keer of The Machine het scherm mag opnemen. Als je dat hebt geweigerd, geef je toestemming via Systeeminstellingen, Privacy en beveiliging, Scherm- en systeemgeluidsopname. Met de app uit de Mac App Store kies je een venster of scherm en vraagt macOS niets. Windows vraagt niets. Op Linux vraagt je desktopomgeving mogelijk eerst toestemming. Sommige desktopomgevingen kunnen geen screenshot maken. In dat geval staat de optie niet in het menu.
 

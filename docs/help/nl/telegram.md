@@ -5,7 +5,7 @@ summary: Ontvang je to-do's op Telegram, met dezelfde knoppen als op het dashboa
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 5f343c5c201423bc
+translated: b7fc3bfd9feb5e96
 ---
 ## Wat het doet
 
@@ -65,7 +65,7 @@ Typ of spreek in de bot van The Machine of je eigen bot wat je wilt weten, bijvo
 
 - Werk wordt meteen een to-do: "Schrijf Sam dat vrijdag goed is." Het resultaat krijg je terug in Telegram. Er wordt niets verstuurd zonder jouw akkoord.
 - Foto's en bestanden: stuur er een mee met je vraag, of stuur een bericht door en zeg wat je ermee wilt doen.
-- Stickers: stuur een hartje als sticker of gewoon als emoji en je krijgt een sticker terug uit zijn eigen robotstickerset. Als er geen passende sticker is, of als je er een stuurt terwijl hij op een antwoord wacht, komt die in de chat terecht. Een 👍 die je typt, kan daar als ja gelden; een sticker nooit.
+- Stickers: stuur een hart als sticker of gewoon als emoji en je krijgt een sticker uit zijn eigen robotpakket terug. Of vraag er een: “Stuur me een feeststicker.” Als hij geen passende sticker vindt, of als je er een stuurt terwijl hij op een antwoord wacht, komt die in de chat terecht. Een 👍 die je typt, kan daar als je ja gelden; een sticker nooit.
 - Reacties, tijdens de test beschikbaar voor een deel van de gebruikers: reageer op een antwoord en je ziet die reactie ook in de app. Reageer je op een vraag, dan geldt je reactie als antwoord. Wat je in de app toevoegt, is niet zichtbaar in Telegram. Zie [Reageren met een emoji](main-chat.md#react-with-an-emoji).
 - Als je Machine opnieuw opstart of Telegram offline is, krijg je het antwoord zodra alles weer werkt. Is een antwoord onderweg afgebroken, dan laat je Machine weten dat het je mogelijk niet heeft bereikt.
 - Typ gewoon iets om verder te gaan. Het is hetzelfde gesprek als in [Chat](main-chat.md) in de app en blijft daar staan totdat je het verwijdert. Stuur /new om opnieuw te beginnen.

@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 077f55a8fc4e364a
+translated: 8ba59dca74f71ed5
 ---
 De Wear OS-app wordt meegeleverd met [The Machine voor Android](mobile-app.md) op Google Play (Wear OS 4 en hoger). De app gebruikt de bestaande login op je gekoppelde Android-telefoon. Je hoeft je horloge niet apart te koppelen of in te loggen.
 
@@ -88,6 +88,8 @@ Als iets aandacht nodig heeft, neemt hij steeds één houding aan en beweegt hij
 Als je Machine aan **Doe het** werkt, is hij af en toe aan het werk: hij typt, denkt na of leest de krant. Het aantal blijft staan. Hij stopt zodra het werk klaar is, of na 10 minuten als het langer duurt.
 
 Je kiest zelf wat de twee ringen aan de zijkanten tonen. Standaard tonen ze het weer (of je stappen als er geen weergegevens zijn) en je hartslag. Houd de wijzerplaat ingedrukt en tik op **Aanpassen** om de ringen te wijzigen. Tik op een ring om de bijbehorende app te openen. De hartslagring opent de hartslagapp van je horloge.
+
+Vlak nadat je horloge is opgestart, toont de rechterring je hartslag, of -- totdat je horloge je keuze heeft geladen. Als je daar **Leeg** hebt gekozen, verschijnt je hartslag na het opnieuw opstarten van je horloge weer.
 
 Op een scherm dat altijd aan staat, wordt de wijzerplaat grijs en donker: zonder gloed, kleur of beweging. De kleine Machine behoudt zijn houding en stemming: kalm met zijn aantal, juichend of slapend. De tijd, batterij, ringen en het aantal to-do's blijven bijgewerkt.
 

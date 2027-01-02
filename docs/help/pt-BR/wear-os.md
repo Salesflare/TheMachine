@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 077f55a8fc4e364a
+translated: 8ba59dca74f71ed5
 ---
 O app complementar para Wear OS vem com [The Machine para Android](mobile-app.md) no Google Play (Wear OS 4 ou superior). Ele funciona com a sessão já iniciada no seu celular Android pareado, sem precisar parear ou fazer login separadamente no relógio.
 
@@ -88,6 +88,8 @@ Enquanto houver algo que precise de você, ela assume uma pose de cada vez e se 
 Enquanto sua Machine trabalha em uma tarefa **Fazer**, ela aparece trabalhando de vez em quando: digitando, pensando ou lendo o jornal. A quantidade de itens continua aparecendo. Ela para quando o trabalho termina ou depois de 10 minutos, se a execução durar mais.
 
 Você escolhe o que aparece nos dois anéis laterais. No início, eles mostram o clima (ou os passos, se não houver informações sobre o clima) e a frequência cardíaca. Mantenha o dedo no mostrador e toque em **Personalizar** para mudar os anéis. Toque em um anel para abrir o app correspondente. O anel de frequência cardíaca abre o app de frequência cardíaca do relógio.
+
+Logo depois que o relógio inicia, o anel da direita mostra sua frequência cardíaca ou “--” até haver uma medição, enquanto carrega o que você escolheu. Se você escolheu **Vazio** ali, a frequência cardíaca volta a aparecer quando o relógio reinicia.
 
 Na tela sempre ativa, o mostrador fica cinza e escuro: sem brilho, cor ou movimento. A pequena Machine mantém a pose e o humor em que estava: tranquila, com a quantidade de itens, comemorando ou dormindo. A hora, a bateria, os anéis e a quantidade de tarefas continuam atualizados.
 

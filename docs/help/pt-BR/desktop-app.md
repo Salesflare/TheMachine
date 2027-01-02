@@ -5,7 +5,7 @@ summary: The Machine no Windows, Mac e Linux: seu painel em uma janela própria 
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: 8aa4c47e8c5fc8dc
+translated: f4bcddceb220a592
 ---
 O app para computador abre seu painel em uma janela própria. Um robô pequeno fica no canto da tela: clique nele para adicionar uma tarefa, perguntar sobre suas mensagens ou ver o que é para você. É um protótipo.
 
@@ -67,9 +67,13 @@ O robô desaparece enquanto a janela do app está em primeiro plano e volta quan
 
 A caixa do robô avisa quando sua Machine está reiniciando ou não responde após três tentativas seguidas. A mensagem desaparece assim que ela responde.
 
+Quando algo que você pediu fica pronto, o robô pode levantar a mão em vez de enviar uma notificação. Estamos testando esse recurso: veja [Notificações](notifications.md#the-robot-raises-its-hand).
+
 ## Faça uma captura de tela para criar uma tarefa
 
 No menu do app, escolha **Captura de tela para The Machine**. No Windows, o menu fica no ícone perto do relógio; no Mac, na barra de menus. A opção também fica no menu do robô em todos os sistemas (clique com o botão direito no robô). Selecione uma área ou janela. **Nova tarefa** abre com a imagem. Pressione Esc para cancelar a captura. A tarefa só é adicionada quando você a adiciona.
+
+Ou pressione Ctrl+Shift+9 (Command-Shift-9 no Mac) em qualquer programa. Em **Configurações**, você pode desativar essas teclas. No Linux com Wayland, elas vêm desativadas: ative-as em **Configurações**, e seu ambiente de desktop vai pedir permissão. Se outro programa usar as mesmas teclas, elas continuam funcionando nele.
 
 No Mac, o macOS pergunta uma vez se The Machine pode gravar a tela. Se você não permitiu, ative a permissão em Ajustes do Sistema, Privacidade e Segurança, Gravação de Tela e Áudio do Sistema. No app da Mac App Store, você escolhe uma janela ou tela, e o macOS não pergunta nada. No Windows, não aparece nenhuma pergunta. No Linux, seu ambiente de desktop pode perguntar antes, e alguns ambientes não permitem fazer capturas de tela. Nesse caso, a opção não aparece no menu.
 

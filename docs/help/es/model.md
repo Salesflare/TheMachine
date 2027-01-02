@@ -5,7 +5,7 @@ summary: Qué modelo de IA responde por ti, cuánto razonamiento aplica y qué p
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: b46207be5546003d
+translated: c357b2e294980c62
 ---
 **Ajustes**, **Modelo** muestra qué modelos de IA hacen tu trabajo y cómo has iniciado sesión, por ejemplo, con ChatGPT. La línea de cada modelo indica para qué se usa: **Lectura y tareas**, **Borradores** o **Lectura, tareas y borradores** si un mismo modelo se encarga de todo. Si tu plan de ChatGPT o Claude no incluye el modelo elegido, el siguiente modelo más pequeño de tu plan hace el trabajo y la línea indica cuál es.
 
@@ -137,7 +137,7 @@ En una Machine alojada, **Elige tu IA** te permite pegar una clave nueva y **Usa
 
 Con otros límites, una Machine alojada que ofrece IA incluida pregunta una vez alcanzado el límite: «Has alcanzado el límite de ChatGPT. ¿Quieres continuar con la IA incluida hasta que se reinicie?». **Usar la IA incluida** permite que el trabajo continúe enseguida. En **IA** también verás «Tu sesión funciona. El límite se reinicia a las 16:30». No hace falta que vuelvas a iniciar sesión por un límite.
 
-Después de volver a iniciar sesión en ChatGPT o Claude, **IA** lo comprueba con una pregunta breve. Indica «Funciona» o explica qué falla. Después de iniciar sesión en ChatGPT, tu Machine tiene que volver a ponerse en marcha, lo que tarda aproximadamente un minuto.
+Después de volver a iniciar sesión en ChatGPT o Claude, **IA** lo prueba con una pregunta breve. Si funciona, la ventana se cierra automáticamente y una breve indicación dice qué IA se encarga ahora del trabajo. Si no funciona, la ventana permanece abierta y explica el motivo. Después de iniciar sesión en ChatGPT, tu Machine se reinicia primero, lo que tarda aproximadamente un minuto.
 
 Tu modelo sigue siendo el principal. La IA incluida solo lo sustituye mientras dure el límite, y el panel indica «Usando la IA incluida hasta que se reinicie tu límite de ChatGPT a las 18:30». Cuando se reinicie el límite, tu modelo vuelve a tomar el relevo automáticamente. Cuando se agote el uso mensual de la IA incluida, el límite vuelve a aplicarse como antes.
 

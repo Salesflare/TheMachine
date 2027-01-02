@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 077f55a8fc4e364a
+translated: 8ba59dca74f71ed5
 ---
 Wear OS配套应用随[The Machine安卓版](mobile-app.md)一起在Google Play提供（Wear OS 4及更高版本）。它通过已配对的Android手机使用现有登录状态，无需在手表上单独配对或登录。
 
@@ -88,6 +88,8 @@ Wear OS 6上的手表应用自带一个表盘。安装应用后，它会出现�
 你的Machine处理**执行**任务时，会偶尔呈现正在工作的状态：打字、思考或读报。待办数量会保持显示。任务完成后，或运行时间超过10分钟时，工作状态就会结束。
 
 两侧的圆环可以自定义：默认显示天气（没有天气信息时显示步数）和心率。长按表盘并点击**自定义**即可更改。点击圆环即可打开对应应用；心率圆环会打开手表上的心率应用。
+
+手表刚启动时，右侧圆环会显示心率；如果暂时还没有心率数据，则会显示“--”，同时手表会加载你选择的内容。如果在这里选择了**空白**，手表重启后会重新显示心率。
 
 在息屏常亮界面中，表盘会变成灰暗的样式：没有光效、颜色或动作。小小的Machine会保持当前的姿势和状态：平静并显示数量、欢呼或睡着。时间、电量、圆环和待办数量仍会更新。
 

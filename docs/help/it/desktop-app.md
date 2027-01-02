@@ -5,7 +5,7 @@ summary: The Machine su Windows, Mac e Linux: la tua dashboard in una finestra t
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: 8aa4c47e8c5fc8dc
+translated: f4bcddceb220a592
 ---
 L’app desktop apre la tua dashboard in una finestra tutta sua. Un piccolo robot sta in un angolo dello schermo: fai clic per aggiungere un’attività, chiedere informazioni sui messaggi o vedere cosa c’è per te. È un prototipo.
 
@@ -67,9 +67,13 @@ Il robot scompare quando la finestra dell’app è in primo piano e ricompare qu
 
 Nel riquadro del robot compare un messaggio se la tua Machine si sta riavviando o non risponde per tre tentativi consecutivi. Il messaggio scompare appena la Machine risponde.
 
+Quando l’attività che hai richiesto è pronta, il robot può alzare la mano invece di mostrarti una notifica. È una funzione in fase di test: vedi [Notifiche](notifications.md#the-robot-raises-its-hand).
+
 ## Screenshot per creare un’attività
 
 Scegli **Screenshot in The Machine** dal menu dell’app: fai clic sull’icona accanto all’orologio su Windows o nella barra dei menu su Mac. Su tutti i sistemi, trovi l’opzione anche nel menu del robot (fai clic destro sul robot). Seleziona un’area o una finestra: si apre **Nuova attività** con l’immagine. Premi Esc per annullare: non viene acquisito nulla. L’attività non viene aggiunta finché non la aggiungi tu.
+
+Oppure premi Ctrl+Shift+9 (Command-Shift-9 su Mac) in qualsiasi programma. Puoi disattivare questi tasti in **Impostazioni**. Su Linux con Wayland sono disattivati per impostazione predefinita: attivali in **Impostazioni** e il desktop ti chiederà prima il permesso. Se un altro programma usa gli stessi tasti, continuerà ad averli assegnati.
 
 Su Mac, macOS ti chiede una volta se The Machine può registrare lo schermo. Se hai negato il permesso, attivalo in Impostazioni di Sistema, Privacy e sicurezza, Registrazione schermo e audio di sistema. Con l’app del Mac App Store puoi selezionare una finestra o uno schermo e macOS non ti chiede il permesso. Windows non lo chiede. Su Linux, il desktop potrebbe chiederti il permesso; alcuni desktop non supportano l’acquisizione e quindi l’opzione non compare nel menu.
 

@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Un’unica chat sempre aperta con The Machine, per chiedere qualsiasi cosa o delegare attività, in tutte le tue attività.
 covers: main-chat
-code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 06af53843e1973e8
+translated: 4b880bbf31d1cebb
 ---
 ## Aprila
 
@@ -22,13 +22,26 @@ Scrivi oppure premi il microfono e parla. Puoi aggiungere foto e file: vedi [Agg
 
 Mentre prepara una risposta, vedi cosa sta facendo, per esempio «Controllo le attività» o «Leggo 14 messaggi», e da quanto tempo è al lavoro.
 
-Invia solo un’emoji, come ❤️, 😂 o 🎉, e il robot ti risponde con un adesivo. Se aspetta una risposta o una bozza è pronta, la tua emoji vale come risposta, come se l’avessi scritta a parole.
+Invia solo un’emoji, come ❤️, 😂 o 🎉, e il bot ti risponde con un adesivo. Se aspetta una risposta o una bozza è pronta, la tua emoji vale come risposta, proprio come se l’avessi scritta. Puoi anche chiedere: «Mandami un adesivo», «un altro» o «uno da festa».
 
 Ricorda quello che hai detto prima, così puoi continuare senza ripeterti. Se ci sono due attività possibili, ti chiede a quale ti riferisci.
 
+## Modifica una risposta
+
+La funzione è in prova per alcune persone. Chiedi «Quando posso incontrare Sam la prossima settimana?», «Cosa dovrei fare per prima cosa oggi?» o «Confronta quei tre preventivi» e ricevi una risposta con un breve elenco di righe.
+
+- Di’ o scrivi cosa vuoi cambiare: «rimuovi la seconda», «solo la mattina», «metti l’ultima al primo posto», «rimettila». Oppure premi **Modifica** sopra le righe e usa la freccia e **×**.
+- Il numero di ogni riga resta lo stesso, anche quando le altre vengono rimosse.
+- Premi **Seleziona** o di’ «scegli la prima». The Machine avvia un’attività per quella scelta. Non prenota, invia o ordina nulla finché non glielo chiedi lì. Per una riunione, ti dice se l’altra persona riceverà un invito via email oppure ti chiede se vuoi scriverle.
+- **Annulla** annulla l’ultima modifica e una scelta, purché non sia ancora stata fatta alcuna modifica alla relativa attività.
+
+Chiedi «Come sono andati i costi di hosting quest’anno?» per vedere un grafico, poi cambia il periodo sopra il grafico o chiedendo «gli ultimi sei mesi». Chiedi «Dove l’ha detto Sam?» per vedere il messaggio con le parole evidenziate, oppure «Cosa è cambiato nel contratto di locazione?» per vedere cosa è stato rimosso e cosa è stato aggiunto.
+
+Gli orari disponibili vengono dal tuo calendario e usano il tuo fuso orario. The Machine non vede quando l’altra persona è libera. Su Telegram e Slack ricevi le righe come testo e puoi modificarle a parole.
+
 ## Reagisci con un’emoji
 
-Durante la fase di test, la funzione è disponibile solo per alcune persone. Fai clic su un messaggio di The Machine o toccalo sul telefono, poi scegli un’emoji. Sceglila di nuovo per rimuoverla. Se quel messaggio ti faceva una domanda, la tua reazione vale come risposta una sola volta: cambiarla in seguito non annulla nulla. La reazione non invia mai nulla.
+La funzione è in prova per alcune persone. Fai clic su un messaggio di The Machine o toccalo sul telefono, poi scegli un’emoji. Per ritirarla, tocca l’emoji sotto il messaggio e premi **Rimuovi reazione**. Se il messaggio ti faceva una domanda, la tua reazione vale come risposta una sola volta: modificarla in seguito non annulla nulla. Non invia mai nulla.
 
 Anche The Machine reagisce ai tuoi messaggi, a volte invece di rispondere a parole, per esempio con un cuore quando la ringrazi. Non lo fa durante la conversazione vocale.
 

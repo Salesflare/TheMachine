@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 8305496c6c675b37
+translated: d0bb5eb73c094dc1
 ---
 ## Avvia una conversazione
 
@@ -35,6 +35,8 @@ Quando riordina spam o newsletter, nomina ogni email in poche parole e ti chiede
 Se un passaggio non può essere completato a voce, per esempio scegliere Tieni o Annulla per un abbonamento, accedere o copiare una bozza, ti dice che devi farlo sullo schermo e passa oltre. Puoi comunque segnare l’attività come completata o posticiparla.
 
 Chiedile di una persona, un’organizzazione, un progetto, una riunione o una promessa: cercherà le informazioni e te le mostrerà. Può leggere i messaggi ricevuti subito prima e dopo un messaggio, oppure elencare i messaggi in base a chi li ha inviati e quando. Può anche scartare, rinominare o riaprire attività, comprese quelle in **Fatte / scartate**. Per tutto il resto, inoltra la domanda alla chat di una nuova attività e ti dice la risposta.
+
+Se la risposta riguarda una delle tue attività, si apre quell’attività. Puoi cambiare lingua in qualsiasi momento con una frase completa.
 
 Ricorda le conversazioni precedenti. Chiedi «che cosa avevo deciso per la trasferta?» e ti dirà cosa hai deciso e quando. Solo **Parla** in **Chat** lo fa.
 
@@ -80,7 +82,7 @@ Di’ «fallo» per avviare The Machine sull’attività, come con **Fallo**. Di
 
 ## Scegli una voce
 
-In **Impostazioni**, **Generale**, sotto **Input vocale**, scegli una **Voce** e tocca il pulsante di riproduzione per ascoltarla. **Cedar** è la voce predefinita. La voce Cove di ChatGPT non è disponibile.
+In **Impostazioni**, **Generale**, sotto **Input vocale**, scegli una **Voce** e tocca Riproduci per ascoltarla. **Cedar** è la voce predefinita. Le voci di ChatGPT, come Cove, sono disponibili solo con [Parla con il tuo piano ChatGPT](talk-live.md#talk-on-your-chatgpt-plan).
 
 ## Una trascrizione nella chat
 
@@ -109,7 +111,7 @@ Sul tuo computer, la voce in [Chat](main-chat.md#talk-with-it) può usare il tuo
 1. Tocca l’onda. La prima volta, premi **Scarica** (circa 100 MB).
 2. Premi **Inizia a parlare** oppure **Apri ChatGPT** se non hai ancora effettuato l’accesso a Codex.
 
-Parla con la voce **Cedar** o Marin e impiega qualche secondo in più a rispondere rispetto all’uso di una chiave OpenAI. Quando il piano non include più minuti per parlare, te lo dice. Puoi continuare a scrivere.
+Usa la voce che hai scelto in ChatGPT, per esempio Cove. Per cambiarla, apri ChatGPT e vai nelle impostazioni, alla voce Voce. La prossima conversazione userà la nuova voce. Le risposte richiedono qualche secondo in più rispetto a quelle con una chiave OpenAI. Quando il piano non ha più minuti disponibili per parlare, te lo dice. Puoi continuare a scrivere.
 
 ## Parla nell’app Claude
 

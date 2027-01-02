@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Un chat continu avec The Machine pour tout demander ou lui confier du travail, sur toutes vos tâches.
 covers: main-chat
-code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 06af53843e1973e8
+translated: 4b880bbf31d1cebb
 ---
 ## Ouvrir le chat
 
@@ -22,13 +22,26 @@ Choisissez **Chat** dans le menu. Le chat s’ouvre là où vous en étiez, sur 
 
 Pendant qu’elle prépare une réponse, vous voyez ce qu’elle fait, par exemple « Vérification de vos tâches » ou « Lecture de 14 messages », ainsi que depuis combien de temps elle s’y emploie.
 
-Envoyez uniquement un emoji, comme ❤️, 😂 ou 🎉, et le robot vous renvoie un autocollant. Quand elle attend une réponse ou qu’un brouillon est prêt, votre emoji compte comme une réponse, comme si vous l’aviez écrite.
+Envoyez uniquement un emoji, comme ❤️, 😂 ou 🎉, et The Machine vous renvoie un autocollant. Si elle attend une réponse ou qu’un brouillon est prêt, votre emoji compte comme une réponse, comme si vous l’aviez écrite. Vous pouvez aussi demander : « Envoie-moi un autocollant », « Un autre » ou « Un sur le thème de la fête ».
 
 The Machine se souvient de ce que vous avez dit avant, vous pouvez donc poursuivre la conversation. Si deux tâches correspondent, elle vous demande laquelle vous voulez dire.
 
+## Modifier une réponse
+
+Cette fonctionnalité est en test auprès de certaines personnes. Demandez « Quand puis-je voir Sam la semaine prochaine ? », « Qu’est-ce que je devrais faire en premier aujourd’hui ? » ou « Compare ces trois devis », et la réponse s’affiche sous forme d’une courte liste de lignes.
+
+- Dites ou écrivez ce que vous voulez changer : « retire la deuxième », « seulement le matin », « mets la dernière en premier », « remets-la ». Vous pouvez aussi appuyer sur **Modifier** au-dessus des lignes et utiliser la flèche et **×**.
+- Chaque ligne garde son numéro, même si d’autres disparaissent.
+- Appuyez sur **Choisir**, ou dites « choisis la première ». The Machine crée une tâche correspondante. Rien n’est réservé, envoyé ni commandé tant que vous ne le confirmez pas dans cette tâche. Pour une réunion, elle vous indique si l’autre personne recevra une invitation par e-mail, ou vous demande si elle doit lui écrire.
+- **Annuler** annule la dernière modification, ainsi qu’un choix tant qu’aucune action n’a été effectuée pour la tâche correspondante.
+
+Demandez « Comment ont évolué nos frais d’hébergement cette année ? » pour obtenir un graphique. Modifiez la période au-dessus du graphique ou dites « les six derniers mois ». Demandez « Où Sam a-t-il dit ça ? » pour afficher le message avec les mots surlignés, ou « Qu’est-ce qui a changé dans le bail ? » pour voir ce qui a été supprimé et ce qui est nouveau.
+
+Les créneaux disponibles sont calculés à partir de votre agenda, dans votre fuseau horaire. The Machine ne sait pas quand l’autre personne est disponible. Dans Telegram et Slack, les lignes s’affichent sous forme de texte et vous pouvez les modifier avec des mots.
+
 ## Réagir avec un emoji
 
-Cette fonctionnalité est en test auprès de certaines personnes. Cliquez sur un message de The Machine ou touchez-le sur votre téléphone, puis choisissez un emoji. Choisissez-le à nouveau pour retirer votre réaction. Si le message vous posait une question, votre réaction compte une seule fois comme réponse. La modifier plus tard n’annule rien. Elle n’envoie jamais rien.
+Cette fonctionnalité est en test auprès de certaines personnes. Cliquez sur un message de The Machine, ou touchez-le sur votre téléphone, puis choisissez un emoji. Pour retirer votre réaction, touchez l’emoji sous le message, puis appuyez sur **Supprimer la réaction**. Si ce message vous posait une question, votre réaction compte une fois comme réponse. La modifier ensuite n’annule rien. Elle n’envoie jamais de message.
 
 The Machine réagit aussi à vos messages, parfois au lieu de répondre par écrit, par exemple avec un cœur quand vous la remerciez. Pas pendant une conversation vocale.
 

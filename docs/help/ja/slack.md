@@ -5,7 +5,7 @@ summary: 参加しているSlackの会話を読み取り、受信トレイから
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: edcc831b29d29c8a
+translated: b2fc9a3056cbf6bb
 ---
 ## 読み取る内容
 
@@ -39,7 +39,9 @@ Slackのリアクションはメッセージに表示されます。Slackでロ�
 
 ## SlackのThe Machine
 
-チームで利用できる場合は、SlackでThe Machineにメンションするか、ダイレクトメッセージを送ると、自分のMachineが返信します。**接続**、**チャット**、**SlackのThe Machine**の順に開くと、自分のMachineが参加しているワークスペースが表示されます。Work Fleetのオーナーまたは管理者は、そこで**Slackに追加**を押し、Slackのページで**許可**を押します。ファイルをまだ読み取れないというメッセージが表示されたら、**ファイルを許可**を押してください。一部のチームで試験的に利用できます。
+チームで利用できる場合は、SlackでThe Machineにメンションするかメッセージを送ると、自分のMachineが返信します。**接続**、**チャット**、**SlackのThe Machine**には、参加しているワークスペースが表示されます。Work Fleetのオーナーまたは管理者は、ここで**Slackに追加**を押し、Slackのページで**許可**を押せます。試験運用中のため、一部のチームで利用できます。
+
+一覧にファイルをまだ読み取れないと表示されている場合は、**ファイルを許可**を押してください。リアクションをまだ確認できないと表示されている場合は、**リアクションを許可**を押してください。それ以外の機能は、許可しなくても使えます。
 
 The Machineを接続した状態でClaudeやChatGPTに尋ねるように、ToDoリストや今日の予定、誰かが書いた内容について質問したり、ToDoをスヌーズ、名前変更、完了したりできます。自分のMachineで、ClaudeやChatGPTと同じツールを使います。何かを書いたり送信したりする作業はToDoになり、承認なしに送信されることはありません。あいさつやお礼、**help**にはすぐに返信します。
 

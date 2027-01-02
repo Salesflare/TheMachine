@@ -5,7 +5,7 @@ summary: Lees de Slack-gesprekken waaraan je deelneemt en verstuur vanuit Postva
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: edcc831b29d29c8a
+translated: b2fc9a3056cbf6bb
 ---
 ## Wat The Machine leest
 
@@ -39,7 +39,9 @@ De eigen emoji’s van je workspace, zoals `:party-blob:`, worden als afbeelding
 
 ## The Machine in Slack
 
-Als The Machine beschikbaar is voor je team, noem hem dan in Slack of stuur hem een bericht. Je eigen Machine antwoordt. Onder **Koppelingen** > **Chat** > **The Machine in Slack** zie je in welke workspaces The Machine beschikbaar is. De eigenaar of beheerder van een Werk-Fleet kan daar op **Toevoegen aan Slack** drukken en daarna op **Toestaan** op de Slack-pagina. Als je de melding krijgt dat The Machine nog geen bestanden kan lezen, druk je op **Bestanden toestaan**. De functie wordt getest en is beschikbaar voor sommige teams.
+Waar dit beschikbaar is voor je team, noem je The Machine in Slack of stuur je hem een bericht. Je eigen Machine antwoordt. Onder **Koppelingen** > **Chat** > **The Machine in Slack** zie je in welke workspaces hij zit. De eigenaar of een beheerder van een Werk-Fleet kan daar op **Toevoegen aan Slack** drukken en daarna op **Toestaan** op de Slack-pagina. Deze functie wordt getest en is beschikbaar voor sommige teams.
+
+Als er bij de workspace staat dat The Machine nog geen bestanden kan lezen, druk je op **Bestanden toestaan**. Staat er dat hij nog geen reacties kan zien, druk je op **Reacties toestaan**. Al het andere werkt ook zonder deze toestemmingen.
 
 Vraag The Machine wat je ook aan Claude of ChatGPT zou vragen als The Machine is gekoppeld: wat er op je to-do-lijst staat, wat er vandaag gepland staat, wat iemand heeft geschreven, of om een to-do te snoozen, een andere naam te geven of af te ronden. The Machine gebruikt op je Machine dezelfde tools als zij. Werk waarbij iets wordt geschreven of verstuurd, wordt een to-do. Er wordt niets verstuurd zonder jouw toestemming. Op een begroeting, bedankje of **help** antwoordt The Machine meteen.
 
