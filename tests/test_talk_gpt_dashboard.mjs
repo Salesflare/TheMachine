@@ -27,7 +27,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   const out={
    talk_status:()=>({ready:true,limit:600,warn:540}),
    talk_start:()=>a.old?{id:'0ld0ld0ld0ld0ld0',via:'signin',tools:[],instructions:'Old',limit:1800,warn:1740,main:true,notes:{}}
-    :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{next:' Then the next one: it is open already.',done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',failed:'Ask again in a minute.',again:'Ask again.',back:'Back: {title}',back_screen:'On the screen: {title}',back_todo:'In the to-do: {title}',back_unknown:'Not known: {title}',signs:['Still looking{got}.','A little longer{got}.','One more place{got}.'],got:' and has "{title}"'}},
+    :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{next:' Then the next one: it is open already.',done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',failed:'Ask again in a minute.',again:'Ask again.',back:'Back: {title}',back_screen:'On the screen: {title}',back_todo:'In the to-do: {title}',back_unknown:'Not known: {title}'}},
    talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true,...(gone?{why:USED_UP}:{}),...(again?(again=fallback=false,{again:true}):{})}:{sdp:'v=0\r\nanswer\r\n',...(few?{seconds:few,last:true}:{})},
    talk_focus:()=>{focus=a.suggestion_id;return {ok:true}},
    talk_line:()=>({ok:true}),talk_end:()=>({ok:true,...(a.closed&&ended?{why:ended}:{})}),talk_alive:()=>({moved,...(forgot?{gone:true}:{})}),
@@ -358,22 +358,13 @@ try{
   await speak('assistant','Shall I do that one?',clock+400);await until(async()=>(await told2()).length===m+1,12000);await speak('assistant','Is that okay?',clock+400);
   await until(async()=>(await told2()).at(-1)===SCREEN.tell,12000);assert.ok(await page.evaluate(id=>location.hash==='#chat='+id&&!talk.asked&&!talk.reading,A));
   step=false;await page.evaluate(()=>talkEnd());
-  // A lookup that takes long: one short line of the voice's own after a good two seconds without a sound, once for a question, never the same twice in a row
-  await open();await begun();clock=1000;const signs=async()=>(await sent('session.instructions.append')).map(x=>x.content),hush=ms=>page.evaluate(ms=>{window.__skew+=ms},ms);
-  // The page's own clock goes on, and then it has looked twice (gptTick): the first look can still end a line, and only the one after it speaks up
+  // A question about a to-do opens it with the answer. While the lookup runs the page adds no words of its own, however long it takes
+  await open();await begun();clock=1000;
+  // The page's own clock goes on, and then it has looked twice (gptTick)
   const passes=ms=>page.evaluate(ms=>new Promise(ok=>{const real=gptTick;let n=0;gptTick=v=>{real(v);if(++n===2){gptTick=real;ok()}};window.__skew+=ms}),ms);
-  const look=async()=>say({type:'session.delegation.created',delegation:{id:'long'}},{type:'response.event',event:{type:'response.created',response:{id:'long'}}});
-  await speak('user','Is the invoice of the roof still open?');await rest();await look();await passes(0);assert.deepEqual(await signs(),[],'not at once');
-  await passes(2600);assert.deepEqual(await signs(),['Still looking.']);
-  await speak('assistant','Still on it.',clock+300);await passes(6000);assert.equal((await signs()).length,1,'once for a question');
-  // With what it found by then: the to-do that the question is about, which opens with the answer
-  looked.look_up={found:[{about:'offsite',todos:[{id:B,title:NEXT_B.title}]}],open:B};await done();await speak('user','What about the offsite, and when is the lunch?',clock+400);await rest();await look();
-  const gave=await work('look_up',{about:['offsite','lunch']});assert.equal(focus,B);assert.equal(gave.opened.id,B);assert.ok(!('open' in gave));
-  await hush(3000);await until(async()=>(await signs()).length===2);assert.equal((await signs())[1],`A little longer and has "${NEXT_B.title}".`);
-  // Its answer is being written already, or they speak: nothing
-  await done();await speak('user','And who pays for the venue then?',clock+400);await rest();await look();await say({type:'response.event',event:{type:'response.output_text.delta',delta:'Noor'}});await passes(5000);assert.equal((await signs()).length,2);
-  // Without work behind it a silence is the model's own
-  await done();await speak('user','Let me think about that one.',clock+400);await rest();await passes(9000);assert.equal((await signs()).length,2);
+  looked.look_up={found:[{about:'offsite',todos:[{id:B,title:NEXT_B.title}]}],open:B};await speak('user','What about the offsite, and when is the lunch?');await rest();
+  await say({type:'session.delegation.created',delegation:{id:'long'}},{type:'response.event',event:{type:'response.created',response:{id:'long'}}});await passes(9000);assert.equal((await sent()).length,0);
+  const gave=await work('look_up',{about:['offsite','lunch']});assert.equal(focus,B);assert.equal(gave.opened.id,B);assert.ok(!('open' in gave));await done();
   // Under a question that waits for their yes, nothing else opens
   await page.evaluate(()=>{talk.asked='r1';talk.askedAt=Date.now()});looked.open_record={id:'event:4',kind:'message',open:A};assert.ok(!('opened' in await work('open_record',{id:'event:4'})));assert.equal(focus,B);await done();
   await page.evaluate(()=>{talk.asked=null});assert.equal((await work('open_record',{id:'event:4'})).opened.id,A);assert.equal(focus,A);await done();delete looked.look_up;delete looked.open_record;

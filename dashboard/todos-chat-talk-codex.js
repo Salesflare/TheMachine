@@ -7,7 +7,7 @@ function codexEvent(v,e){const type=CODEX_EVENTS[e.type];if(e.type==='input_tran
  if(type)gptEvent(v,{type,delta:e.item?.text,start_ms:e.start_ms,end_ms:e.end_ms});else if(e.type==='session.started'||e.type==='session.closed'||e.type==='error')gptEvent(v,e);
  if(e.type==='delegation.created')codexTurn(v);else if(e.type==='output_transcript.added')codexClaims(v)}
 // In order, as each is asked for: a draft's parts, then its question
-function codexSend(v,m,what){if(m.content&&what!=='sign')v.gaveAt=Date.now();if(m.content)v.saying=(v.saying||Promise.resolve()).then(()=>micPost('talk_say',{id:v.id,text:m.content})).then(r=>{if(r.gone)gptClosed(v)}).catch(()=>{})}
+function codexSend(v,m){if(m.content)v.gaveAt=Date.now();if(m.content)v.saying=(v.saying||Promise.resolve()).then(()=>micPost('talk_say',{id:v.id,text:m.content})).then(r=>{if(r.gone)gptClosed(v)}).catch(()=>{})}
 // It couldn't start: why, and typing goes on. Never another voice by itself
 function codexFail(v){if(v.words)talkLost(v);else talkFail(v,t(v.why||'Talking through Codex doesn’t work right now. Typing keeps working.'))}
 function codexTurn(v,typed){v.turnsLeft=(v.turnsLeft||0)+1;v.running=(v.running||Promise.resolve()).then(()=>talk===v&&!v.ending?codexAnswer(v,typed):0).catch(()=>gptSay(v,v.notes.failed,'failed')).then(()=>{if(!--v.turnsLeft)v.work=0;if(talk===v)talkDoing(v,'')})}

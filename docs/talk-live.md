@@ -257,10 +257,9 @@ From the page it takes longer: 2.3 s from the first word until the voice is sile
 service stops making new words, but what it had made already, about a second of speech, still sounds. The page's own part, the browser's
 buffer, is about 0.14 s (two peers in one browser, no service).
 
-**While a lookup runs**, and only with `talk_still_looking` on (off by default, taken from `config.json` without a restart, at the next talk), a silence of 2.3 seconds is broken once for each question (`gptSign`, 2.7 when a tool gave its answer just before): the page asks the
-voice for a few words of its own, that it is still looking, with the title of the to-do that was found by then. Three
-ways to say it (`gpt_live.SIGNS`) take turns, so the same one never comes twice in a row. Not once the answer is being written, while
-somebody speaks, or around a question for a yes. Any other silence stays the model's. Measured before it, on 2027-01-01: up to 8.7 seconds without a sound. Not yet heard with it, and so off: the service can break off what it is saying when it gets such a line.
+**While a lookup runs**, a silence is the model's own, and the screen shows what is being done. A line of the voice's own after 2.3 seconds
+("still looking") was tried in real talks on 2027-01-02, with lookups made slow, and taken out: once it and the person spoke at the same time, for
+1.1 seconds, and once it came when the answer was there and held it up. A lookup at its normal speed left no gap over 1.6 seconds (one question).
 
 Until 2026-12-23 the page did this itself: it turned the voice down on speech and muted it on words, silenced sound that came
 without words, and gave the model a line to say after 2 seconds of silence. That hid the model's own turn taking, and it is gone.
