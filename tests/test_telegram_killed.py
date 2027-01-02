@@ -38,7 +38,7 @@ class Case:
         settings.write_text(json.dumps({'channels': {'telegram': {'botToken': rig.THEIRS}}}))
         self.config = {'telegram_owner': rig.OWNER, 'accounts': [{'id': 'work', 'email': 'pat@larkspur.example', 'client': 'existing', 'service': 'gmail', 'transport': 'gog', 'boundary': 'work:larkspur'}],
                        'dashboard_host': 'machine.example', 'database': str(self.root / 'events.sqlite'), 'openclaw_config': str(settings), 'delivery_enabled': True,
-                       'prompt_receipts': str(self.root / 'receipts'), 'openclaw_state': str(self.root / 'native.sqlite')}
+                       'chat_reactions': False, 'prompt_receipts': str(self.root / 'receipts'), 'openclaw_state': str(self.root / 'native.sqlite')}
         if kind == 'own':
             self.connect_own()
         else:

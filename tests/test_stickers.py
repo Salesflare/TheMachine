@@ -81,7 +81,7 @@ class InTelegram(test_telegram_chat.Chat):
 
     def setUp(self):
         super().setUp()
-        self.app.config['main_chat'] = self.CHAT
+        self.app.config.update(main_chat=self.CHAT, chat_reactions=False)
         self.enterContext(mock.patch.dict(bot._had, clear=True))
         first_and_at_once(self)
 
@@ -387,6 +387,7 @@ class ThroughOurCloud(shared.Shared):
 class InChat(test_main_chat.MainChat):
     def setUp(self):
         super().setUp()
+        self.app.config['chat_reactions'] = False
         first_and_at_once(self)
 
     def test_only_an_emoji_gets_a_sticker(self):
@@ -420,7 +421,8 @@ class InChat(test_main_chat.MainChat):
         return self.view()['lines']
 
     def test_one_picked_behind_the_plus(self):
-        with self.assertRaises(ValueError):  # off
+        self.app.config[stickers.PICK] = False
+        with self.assertRaises(ValueError):
             self.pick('sad')
         self.app.config[stickers.PICK] = True
         for bad in ('nope', ['sad'], 7):
@@ -517,8 +519,8 @@ class InChat(test_main_chat.MainChat):
         self.assertEqual((lines[-1]['who'], lines[-1]['react'][0]), ('owner', '❤️'))
         self.assertEqual(self.prompts, [])
 
-    def test_the_picker_is_off_by_default(self):
-        self.assertFalse(feature_flags.on({}, stickers.PICK))
+    def test_the_picker_is_on_by_default(self):
+        self.assertTrue(feature_flags.on({}, stickers.PICK))
         self.assertIn(stickers.PICK, workers.LIVE_ENGINE)
 
     def test_not_with_the_voice_on(self):
