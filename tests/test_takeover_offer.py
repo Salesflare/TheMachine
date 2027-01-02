@@ -9,7 +9,7 @@ from unittest import mock
 import test_takeover as kinds
 import timeutil
 import machine.main as machine_main
-from machine import todo_kinds
+from machine import locale_prefs, todo_kinds
 from machine.owner_error import OwnerError
 from machine.routines import asked, core as routines, takeover, takeover_offer as offer
 from machine.store import findings
@@ -103,6 +103,12 @@ class Base(kinds.Base):
         row = self.one("SELECT id FROM suggestions WHERE dedupe_key=?", 'routine-draft:' + run)
         return row and row['id']
 
+    def made(self, todo, body='Hi Kim, this week it was 38 hours. Sam', steps=True, **outcome):
+        """What its Do it left on the to-do."""
+        step = {'kind': 'email', 'account_id': 'w', 'to': ['kim@acme.example'], 'subject': 'Hours', 'body': body}
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',next_action=?,outcome=? WHERE id=?", (json.dumps(step) if steps else None, json.dumps({'state': 'needs_you', 'needs': 'Check it and send it', **outcome}), todo))
+
     def line(self, todo):
         with self.store.connect() as db:
             return todo_kinds.views(db, todo, []).get('takeover')
@@ -127,8 +133,44 @@ class OnItsDay(Base):
         todo = self.drafts(made['run'])
         card = self.one('SELECT title,status,early FROM suggestions WHERE id=?', todo)
         self.assertEqual((card['title'], card['early']), ('Send Kim the hours', 1))  # its Do it gets the real message ready
+        self.assertIsNone(self.line(todo))  # not before it is ready
+        self.made(todo)
         self.assertEqual(self.line(todo), {'ask': 'You do this every week. Shall I get it ready each time?'})
         self.assertEqual(self.one("SELECT maker,state FROM findings WHERE suggestion_id=?", todo), {'maker': 'takeover', 'state': 'shown'})
+
+    def test_nothing_is_asked_under_a_piece_that_is_not_complete(self):
+        self.at()
+        todo = self.drafts(self.turn()['run'])
+        for left in (dict(steps=False, needs='Which day?'), dict(steps=False), dict(body='Hi Kim, it was [hours]. Sam'), dict(needs='How many hours?'), dict(needs_first=True)):
+            self.made(todo, **left)
+            self.assertIsNone(self.line(todo), left)
+        for left in (dict(), dict(needs='Shall I add the travel?', needs_first=False), dict(body='See [the sheet](https://acme.example/s). Sam'), dict(steps=False, state='done', needs='')):
+            self.made(todo, **left)
+            self.assertTrue(self.line(todo), left)
+
+    def prompt(self, run):
+        return self.app.routine_prompt(dict(next(r for r in self.running() if r['id'] == run)))
+
+    def test_its_first_run_looks_at_everything_since_the_last_time(self):
+        self.got(5, 'Hours', 'later', **{'from': 'Kim <kim@acme.example>'})
+        self.got(4, 'Lunch', 'other')
+        self.got(9, 'Before', 'older', **{'from': 'Kim <kim@acme.example>'})
+        self.at()
+        said = self.prompt(self.turn()['run'])
+        self.assertIn('The owner did this last on Monday 2026-12-14 11:00: what is new means everything since then.', said)
+        self.assertNotIn('last 24 hours', said)
+        since = said.split('What was said with them since the last time')[1].split('Before you draft')[0]
+        self.assertEqual(since.count('"from"'), 1)  # Kim's after it, nobody else's
+        self.assertIn('2026-12-16', since)
+        self.assertIn('when this work has ended, when somebody else does it now', said)
+
+    def test_the_draft_is_in_the_messages_language_and_the_rest_in_the_owners(self):
+        locale_prefs.configure({'language': 'nl'})
+        self.addCleanup(locale_prefs.configure, {})
+        self.at()
+        said = self.prompt(self.turn()['run'])
+        self.assertIn('Write it in Dutch', said)
+        self.assertIn('a draft or message to someone else is in the language of that thread', said)
 
     def test_its_routine_is_on_no_page_before_the_yes(self):
         self.at()
@@ -208,6 +250,7 @@ class OnItsDay(Base):
         again = self.turn()
         self.assertTrue(again)
         second = self.drafts(again['run'], title='Send Kim this week’s hours')
+        self.made(second)
         self.assertTrue(self.line(second))
         self.store.decide(second, 'complete', '', 'd2', 'dashboard')
         with self.store.connect() as db:
@@ -247,6 +290,7 @@ class WhenItComes(Base):
         made = self.turn()
         self.assertEqual(json.loads(self.one('SELECT events FROM routine_runs WHERE id=?', made['run'])['events']), [event])
         todo = self.drafts(made['run'])
+        self.made(todo)
         self.assertEqual(self.line(todo), {'ask': 'You do this each time Kim asks for the hours. Shall I get it ready each time?'})
         self.assertIn(event, json.loads(self.one('SELECT event_ids FROM suggestions WHERE id=?', todo)['event_ids']))
         row = self.one('SELECT state,"trigger" FROM routines WHERE id=?', self.answer(todo, True)['routine'])
@@ -257,6 +301,7 @@ class WhenItComes(Base):
         event = self.comes()
         todo = self.store.suggest('review:1', 'Answer Kim about the hours', 'She asks.', [event])['id']
         self.assertEqual(self.turn(), {'todo': todo})
+        self.made(todo)
         self.assertTrue(self.line(todo))
         self.assertEqual(self.one('SELECT early FROM suggestions WHERE id=?', todo)['early'], 1)
         self.assertEqual(self.one('SELECT count(*) n FROM routine_runs')['n'], 0)

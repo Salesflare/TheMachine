@@ -958,13 +958,21 @@ class RoutinesApp:
             return ''
 
     def routine_since(self, run, now):
-        """What's new is since the last run that ended well, or the last 24 hours on the first run (its own words may say otherwise)."""
+        """What's new is since the last run that ended well, or the last 24 hours on the first run (its own words may say otherwise). Work that
+        comes back (takeover_offer.py): since the owner did it last."""
         try:
             since = dt.datetime.fromisoformat(run['since']).astimezone(self.routines_tz()) if run.get('since') else None
         except (TypeError, ValueError):
             since = None
         if since:
             return f'The last run started {since.strftime("%A %Y-%m-%d %H:%M")}: what is new means since then, unless the owner\'s words say otherwise.'
+        with self.store.connect() as db:
+            row = db.execute('SELECT why FROM routines WHERE id=?', (run.get('routine_id'),)).fetchone()
+            kind = takeover_offer.of_routine(row['why']) if row else None
+            last = takeover_offer.last_done(db, kind) if kind else None
+        if last:
+            at = dt.datetime.fromisoformat(last).astimezone(self.routines_tz())
+            return f'The owner did this last on {at.strftime("%A %Y-%m-%d %H:%M")}: what is new means everything since then.'
         return (f'This is its first run: what is new means the last 24 hours, since {(now - dt.timedelta(days=1)).strftime("%A %Y-%m-%d %H:%M")}, '
                 'unless the owner\'s words say otherwise.')
 

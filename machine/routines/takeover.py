@@ -23,6 +23,7 @@ import json
 import secrets
 import sqlite3
 
+import timeutil
 from machine import mail_senders, model_reply, people_names
 from machine.routines import drains, patterns
 from machine.store import findings, row_sides, sent_echo
@@ -46,7 +47,7 @@ MONTHS, MONTHS_DAYS = 4, 130  # or so many months in a row
 MONTH_DAYS = 24        # those are so many days apart or more, on average: every two or three weeks is no month
 STILL_DAYS = 14        # and still going on: the last one no longer ago than twice its usual gap, or this
 OTHERS = 3             # answering or writing again: for so many people, or in so many conversations with one
-CLOCK = 0.8      # this share at the same minute of the day: a program's doing, not theirs
+SAME = 0.8       # this share at the same minute of the day and word for word the same: a program's doing. The minute alone is nothing: people schedule mail, or write at a fixed hour
 MANY_TO_ONE = ('forward', 'sent', 'todo')  # work that can be for one person again and again; writing again to one person or answering one is a talk
 ANSWERS = ('reply', 'forward')
 SCHEMA = (
@@ -120,6 +121,8 @@ def look(db, what='', *given):
         return together(db, given[0], dt.datetime.fromisoformat(given[1]))
     if what == 'set_aside':
         return set_aside(db, given[0], dt.datetime.fromisoformat(given[1]))
+    if what == 'why':
+        return why(db, dt.datetime.fromisoformat(given[0]), timeutil.local_tz())
     return waiting(db, *given) if what == 'waiting' else {}
 
 
@@ -185,7 +188,7 @@ def _message(db, r, sides, ours):
     if not event:
         return None
     meta, title, mail = drains._json(event['metadata'], {}), str(event['title'] or ''), event['kind'] == drains.MAIL
-    if by_machine(event['kind'], event['source_id'], meta, ours) or mail and mail_senders.automated(meta):
+    if by_machine(event['kind'], event['source_id'], meta, ours) or mail and (mail_senders.automated(meta) or meta.get('list_unsubscribe')):  # a mailing tool's
         return None
     to = ', '.join(mail_senders.recipients(meta.get('to'))) if mail else mail_senders.chat_named(meta)
     if side == 'personal' and not (mail and (r['kind'] == 'forward' or _a_desk(to))):
@@ -553,11 +556,11 @@ def counted(db, now, tz):
     for r in db.execute(GROUPED, {'since': start, 'none': NONE}).fetchall():
         who, about = _of(db, r)
         at = drains._utc(r['at']).astimezone(tz)
-        groups[r['kind_id']].setdefault((about, at.date()), (at, who, about, r['kind']))
+        groups[r['kind_id']].setdefault((about, at.date()), ((at, who, about, r['kind']), r['event_id']))
     lately, out = now - dt.timedelta(days=drains.SHOWN_DAYS), []
     for row in db.execute('SELECT id,area,label,state FROM work_kinds').fetchall():
-        whole = list(groups.get(row['id'], {}).values())
-        found, silent = way(whole, now.astimezone(tz))
+        whole = [x for x, _ in groups.get(row['id'], {}).values()]
+        found, silent = way(whole, now.astimezone(tz), lambda: by_program(db, [(at, event) for (at, *_), event in groups[row['id']].values()]))
         times = whole if found and found['how'] == 'rhythm' and found['rule']['unit'] == 'month' else [x for x in whole if x[0] >= lately]
         if not times:
             continue
@@ -568,8 +571,22 @@ def counted(db, now, tz):
     return sorted(out, key=lambda f: (bool(f['way']), f['times'], f['last'], f['id']), reverse=True)
 
 
-def way(times, now):
+def why(db, now, tz):
+    """For the log, numbers only: {'kinds', 'rhythm', 'comes', and how many stay silent for which reason}."""
+    found = counted(db, now, tz)
+    return {'kinds': len(found), **collections.Counter(k['way']['how'] if k['way'] else k['silent'] for k in found)}
+
+
+def tally(found, items):
+    """For the log, numbers only, what an answer said of these items: into kinds there are, into new ones (and how many names), to none, and not answered."""
+    kinds = [found.get(i['ref']) for i in items]
+    new = [k[1].casefold() for k in kinds if isinstance(k, tuple)]
+    return {'asked': len(items), 'known': sum(1 for k in kinds if isinstance(k, str) and k != NONE), 'new': len(new), 'names': len(set(new)), 'none': kinds.count(NONE), 'unread': kinds.count(None)}
+
+
+def way(times, now, program=lambda: False):
     """(how it comes back, None) or (None, why it isn't brought up: 'few', 'ended', 'program', 'talk'). times: counted's. now: on the owner's clock.
+    program: whether a program did it (by_program), asked only of what comes back.
     {'how': 'rhythm', 'rule', 'next': the next day it is due, 'at'}, or {'how': 'comes'}: again and again, whenever something starts it."""
     days = [at for at, *_ in times]
     beat = rhythm(days, now)
@@ -577,7 +594,7 @@ def way(times, now):
         return None, 'few'
     if not beat and not still_on(days, now):
         return None, 'ended'
-    if collections.Counter(at.hour * 60 + at.minute for at in days).most_common(1)[0][1] >= CLOCK * len(days):
+    if program():
         return None, 'program'
     # Whoever it is for comes back each time; one mail conversation that goes on is a talk
     alone = sum(1 for *_, what in times if what in MANY_TO_ONE) * 2 >= len(times)
@@ -585,6 +602,19 @@ def way(times, now):
         return None, 'talk'
     answers = sum(1 for *_, what in times if what in ANSWERS) * 2 > len(times)  # it waits for what it answers, also when that came each week so far
     return beat if beat and not answers else {'how': 'comes'}, None
+
+
+def by_program(db, times):
+    """Whether nearly all of these [(at, event id)] are word for word the same message at the same minute of the day."""
+    minute, same = collections.Counter(at.hour * 60 + at.minute for at, _ in times).most_common(1)[0]
+    if same < SAME * len(times):
+        return False
+    texts = collections.Counter()
+    for at, event in times:
+        said = db.execute(MESSAGE, (event,)).fetchone() if event is not None and at.hour * 60 + at.minute == minute else None
+        if said and str(said['body'] or '').strip():
+            texts[' '.join(f"{said['title'] or ''} {said['body']}".split())] += 1
+    return bool(texts) and texts.most_common(1)[0][1] >= SAME * len(times)
 
 
 def often(times):

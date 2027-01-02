@@ -1016,14 +1016,16 @@ one is due its piece is simply ready, with one line under it: "You do this every
   and the 200 before it in the conversation.
 - Plain code says how a kind comes back. A rhythm: three weeks in a row on about the same weekday, four times every two or three weeks, or four
   months in a row. Otherwise whenever something starts it: four times in 130 days, in three different weeks, and still going on (the last time no
-  longer ago than twice its usual gap, 14 days at least).
-- It stays silent about the rest: too few times, work that ended, four in five at the same minute of the day (a program), and one mail conversation that
-  goes on. `assistant drains` says for each kind which of these it is.
+  longer ago than twice its usual gap, 14 days at least). What comes back less often, like each quarter or year, isn't seen.
+- It stays silent about the rest: too few times, work that ended, four in five word for word the same at the same minute of the day (a program), and one mail conversation that
+  goes on. Mail you schedule for a fixed hour counts as yours. What a mailing tool sent is left out. `assistant drains` says for each kind which of these it is, and the log
+  says in numbers how many times were sorted, set aside or unread, and how many kinds stay silent for which reason.
 - On a rhythm the piece is made on the day it is due, about an hour before you usually do it, a day later when the Machine was off. Not when you did it yourself already.
 - Work that something starts waits for that: every two hours at most, and only when new messages came in that you haven't answered, one small question asks whether
   one of them starts one of these kinds, and what comes in each time ("each time Kim asks for the hours").
-- The piece is made by a routine's ordinary run (`machine/routines/takeover_offer.py`). It reads the last three times you did it, looks up this time's facts itself and leaves a draft, whose
-  to-do the ordinary Do it gets ready. What it can't find stays open, like [price]. With more open than filled in, or nothing to do, there is no to-do. Twice nothing to do and it is left alone for good.
+- The piece is made by a routine's ordinary run (`machine/routines/takeover_offer.py`). It reads the last three times you did it, everything since the last one and what was said
+  with the same people since (work that ended or that somebody else does now makes nothing), looks up this time's facts itself and leaves a draft, whose
+  to-do the ordinary Do it gets ready. What it can't find stays open, like [price]. The line is only there when the piece can go as it is: nothing open and no question to you first. With more open than filled in, or nothing to do, there is no to-do. Twice nothing to do and it is left alone for good.
 - When there is an open to-do about that message already, the line goes under that one and its Do it reads the last three times. No second to-do comes.
 - Such a run keeps to its own side, Work or Personal, like one a message started: it reads only those accounts, and what was learned about the other side stays out.
 - Yes turns that same routine on, on its rhythm or whenever such a message comes in. It prepares; you send. Not interested is for good. Without an answer it comes once more at the next occasion, then never again.

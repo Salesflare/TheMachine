@@ -72,11 +72,11 @@ def occasion(app, now, comes, turn, doit, hours=()):
                 one = db.execute('SELECT id FROM suggestions WHERE dedupe_key=?', ('routine-draft:' + run['id'],)).fetchone()
                 todo = one and one['id']
         if todo:
-            with store.connect() as db:
-                out['line'] = (todo_kinds.views(db, todo, []).get('takeover') or {}).get('ask')
             out['todo'] = todo
             out['doit'], more = doit(app, todo)
             out['calls'] += more
+            with store.connect() as db:  # on the piece as it is now: no line above one that isn't complete
+                out['line'] = (todo_kinds.views(db, todo, []).get('takeover') or {}).get('ask')
             break
     with store.connect() as db:
         out['sent'] = db.execute('SELECT count(*) FROM action_jobs').fetchone()[0]

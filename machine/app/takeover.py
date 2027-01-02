@@ -108,6 +108,7 @@ class TakeoverApp:
             kinds, items = ([x for x in found[of] if x['area'] == area] for of in ('kinds', 'items'))
             if kinds and items and self.takeover_may():
                 one = self.takeover_ask(takeover_offer.question(kinds, items, language), lambda reply, kinds=kinds, items=items: takeover_offer.parse(reply, kinds, items))
+                LOG.info('takeover came area=%s kinds=%d items=%d started=%s', area, len(kinds), len(items), 'unread' if one is None else bool(one))
                 if one:
                     return one[0], one[2], one[1]['event_id']
         return None, '', None
@@ -200,6 +201,7 @@ class TakeoverApp:
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
                     takeover.over(db, now)
+                LOG.info('takeover round %s', steps_apart.finder(self.store, 'takeover', 'why', now.isoformat()))
         except help_chat.Unavailable:
             LOG.info('takeover: no model now')
         except (sqlite3.Error, OSError, ValueError, TypeError, KeyError) as error:  # the next turn goes on from the same place
@@ -220,11 +222,17 @@ class TakeoverApp:
             kinds = takeover.shown_kinds(db, area)
         language = i18n.language_name(locale_prefs.language_of(self.config))
         found = self.takeover_ask(takeover.question(area, items, kinds, language), lambda reply: takeover.parse(reply, items, kinds))
+        self.takeover_noted('sort', area, found, items)
         if not found:
             return 0
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             return takeover.keep(db, area, found, items)[0]
+
+    @staticmethod
+    def takeover_noted(step, area, found, items):
+        """What the small model made of them, in the log: numbers only, so a Machine that stays silent can be explained. Never a name or a word of theirs."""
+        LOG.info('takeover %s area=%s %s', step, area, ' '.join(f'{k}={n}' for k, n in takeover.tally(found or {}, items).items()))
 
     def takeover_name(self, sides):
         """Kinds that lost their name with a deleted message get one from what is left."""
@@ -244,6 +252,8 @@ class TakeoverApp:
         for kind in steps_apart.finder(self.store, 'takeover', 'together', sides, now.isoformat()) or []:
             way, read = (takeover.remind, takeover.remind_parse) if takeover.reminders(kind) else (takeover.check, takeover.check_parse)
             found = self.takeover_may() and self.takeover_ask(way(kind, language), lambda reply, kind=kind, read=read: read(reply, kind))
+            moved = {i['ref']: (found or {}).get(i['ref'], kind['id']) for i in kind['items']}
+            self.takeover_noted('check', kind['area'], moved, kind['items'])
             if found:
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
@@ -262,6 +272,7 @@ class TakeoverApp:
                 if len(part) < takeover.TOGETHER or not self.takeover_may():
                     continue
                 found = self.takeover_ask(takeover.second_look(area, part, kinds, language), lambda reply, part=part, kinds=kinds: takeover.second_parse(reply, part, kinds))
+                self.takeover_noted('again', area, found, part)
                 if found:
                     with self.store.connect() as db:
                         db.execute('BEGIN IMMEDIATE')
@@ -273,6 +284,7 @@ class TakeoverApp:
             with self.store.connect() as db:
                 kinds = takeover.shown_kinds(db, area)
             groups = self.takeover_ask(takeover.join_question(kinds), lambda reply, kinds=kinds: takeover.join_parse(reply, kinds)) if len(kinds) > 1 and self.takeover_may() else None
+            LOG.info('takeover join area=%s names=%d joined=%d', area, len(kinds), sum(len(g) - 1 for g in groups or []))
             if groups:
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')

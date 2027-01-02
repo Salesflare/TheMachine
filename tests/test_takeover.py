@@ -160,10 +160,48 @@ class Kinds(Base):
         self.assertEqual(self.way(3, 8, 20), (None, 'few'))
         self.assertEqual(self.way(3, 4, 5, 5), (None, 'few'))  # one busy week
         self.assertEqual(self.way(40, 48, 60, 69), (None, 'ended'))
-        self.assertEqual(self.way(3, 8, 20, 29, at=lambda n: (9, 0)), (None, 'program'))
+        self.assertEqual(self.way(3, 8, 20, 29, at=lambda n: (9, 0)), ({'how': 'comes'}, None))  # always at nine sharp: a person who schedules it
         self.assertEqual(self.way(3, 8, 20, 29, kind='reply', who='a', about='thread_id:1'), (None, 'talk'))  # one mail conversation that goes on
         self.assertEqual(self.way(3, 8, 20, 29, kind='reply', who='a', about='chat_id:1'), ({'how': 'comes'}, None))  # asked again and again in a chat
         self.assertEqual(self.way(3, 8, 20, 29, kind='forward', who='a')[1], None)  # each invoice to one accountant
+
+    def mails(self, *texts, hour=18, minutes=(0, 0, 0, 0), **meta):
+        """One mail a week, sent at these minutes; what becomes of them as one kind."""
+        ids = [self.sent(7 + 7 * n, 'The plan', thread=f'p{n}', hour=hour, **meta) for n in range(len(texts))]
+        with self.store.connect() as db:
+            for i, text, minute in zip(ids, texts, minutes):
+                db.execute("UPDATE events SET body=?,occurred_at=replace(occurred_at,':00:00',?) WHERE id=?", (text, f':{minute:02}:00', i))
+        self.step(config=CONFIG)
+        with self.store.connect() as db:
+            takeover.keep(db, 'work', {f'e:{i}': ('new', 'The plan') for i in ids})
+        return [(k['way'] and k['way']['how'], k['silent']) for k in self.counted()]
+
+    def test_scheduled_mail_is_a_persons(self):
+        self.assertEqual(self.mails(*(f'Hi Ann, {n} boxes on Thursday. Sam' for n in range(4))), [('rhythm', None)])
+
+    def test_the_same_words_at_the_same_minute_are_a_programs(self):
+        self.assertEqual(self.mails(*['The backup is done.'] * 4), [(None, 'program')])
+
+    def test_the_same_words_at_other_minutes_are_a_persons(self):
+        self.assertEqual(self.mails(*['The sheet is attached. Sam'] * 4, minutes=(3, 11, 26, 40)), [('rhythm', None)])
+
+    def test_what_a_mailing_tool_sent_is_left_out(self):
+        self.sent(3, 'News', list_unsubscribe=True)
+        self.step(config=CONFIG)
+        self.assertEqual((self.waiting()['items'], len(self.waiting()['out'])), ([], 1))
+
+    def test_the_log_says_why_it_stays_silent_in_numbers_only(self):
+        for n in range(3):
+            self.sent(40 + 9 * n, 'Quote for the kitchen', to=f'P{n} <p{n}@f{n}.example>', hour=9 + n)
+        self.sent(50, 'Dinner')
+        self.step(config=CONFIG)
+        with self.assertLogs('personal-assistant', 'INFO') as log:
+            self.group()
+        said = '\n'.join(log.output)
+        self.assertIn('takeover sort area=work asked=4 known=0 new=3 names=1 none=1 unread=0', said)
+        self.assertIn("takeover round {'kinds': 1, 'few': 1}", said)
+        for word in ('kitchen', 'Dinner', 'Following', 'example'):
+            self.assertNotIn(word, said)
 
     def test_a_fixed_weekly_rhythm_needs_three_times(self):
         found, _ = self.way(4, 11, 18)  # three Thursdays

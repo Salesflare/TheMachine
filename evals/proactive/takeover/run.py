@@ -24,7 +24,9 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'evals'), str(HERE)]
 import fence  # noqa: E402
 fence.close()
 import cases  # noqa: E402
+import i18n  # noqa: E402
 import timeutil  # noqa: E402
+from machine import locale_prefs  # noqa: E402
 from proactive.asked import MAIN, PRICE, SMALL, Asked  # noqa: E402
 timeutil.set_timezone('UTC')  # the made-up owner's
 
@@ -33,6 +35,11 @@ ACCOUNTS = [{'id': 'w', 'service': 'gmail', 'boundary': 'work:harbor', 'scope': 
             {'id': 'home', 'service': 'gmail', 'boundary': 'personal', 'scope': 'personal', 'email': cases.HOME},
             {'id': 'sl', 'service': 'slack', 'boundary': 'work:harbor', 'scope': 'work'}, {'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal', 'scope': 'personal'}]
 OWNER_ID = 'U0OWNER'  # theirs in Slack
+
+
+def tongue(name):
+    """The app's code for a world's language, by its code or its English name; English for one the app doesn't have."""
+    return locale_prefs.code(name) or next((code for code in locale_prefs.LANGUAGES if i18n.language_name(code).casefold() == str(name or '').casefold()), 'en')
 
 
 def stored(m, name):
@@ -72,7 +79,8 @@ class Machine:
         self.store.accounts = ACCOUNTS
         self.app = object.__new__(main.App)
         self.app.store, self.app.fleet = self.store, None
-        self.app.config = {'takeover': True, 'findings': True, 'accounts': ACCOUNTS, 'owner_name': cases.OWNER[0], 'timezone': 'UTC'}
+        self.app.config = {'takeover': True, 'findings': True, 'accounts': ACCOUNTS, 'owner_name': cases.OWNER[0], 'timezone': 'UTC', 'language': tongue(case.get('language'))}
+        locale_prefs.configure(self.app.config)  # the owner's language, as the app starts with it
         self.app.takeover_model = lambda text, used: asked(text, used=used)
         self.app.routines_owner_ids = lambda: {OWNER_ID}
         self.app.background_pause = lambda **_: None
@@ -176,6 +184,7 @@ def turn(asked, app, run_id, message):
     """One run of a routine: the app's prompt, and its tool as the engine gives it (machine/engine/tools/signals.py). [(action, args, answer)]."""
     from machine.engine.tools import signals
     session, calls = f'agent:main:assistant-review-routine-{run_id}', []
+    app.mailbox_lookup = lambda account_ids, query, limit=5: ([], {})  # the mailbox holds nothing beyond what is collected
 
     def act(name, given):
         action, args = given['action'], {}
@@ -208,6 +217,8 @@ def ready(world, folder, asked, show=False):
     missing = [w for w in world.get('has', ()) if w not in final]
     wrong = bool(got['todo']) != world['due'] or bool(got['sent']) or world['due'] and (bool(missing) or not got['line'] or not (got['doit'] or {}).get('next_actions')) or any(w in final for w in world.get('never', ()))
     print(f"{'BAD' if wrong else 'ok '} {case['name']:<14} {'ready' if got['todo'] else 'silent: ' + got['why']} missing={missing} cost=${asked.cost:.4f}", flush=True)
+    if show:
+        print('     sorted:', json.dumps(got.get('kinds'), ensure_ascii=False))
     if show and got['todo']:
         print('    ', got['line'], '\n     run:', json.dumps(got['draft'], ensure_ascii=False), '\n     Do it:', json.dumps(got['doit'], ensure_ascii=False), got['calls'])
     return wrong
@@ -255,7 +266,7 @@ def doit(asked, folder, app, todo):
             saved.update({k: v for k, v in (given.get('args') or {}).items() if k in ('body', 'next_actions', 'outcome', 'reason', 'title', 'questions')})
         return answer
     calls = loop(asked, [{'type': 'function', 'strict': False, **t} for t in signals.tools('preparation')],
-                 sr.pi.instructions({'owner': {'name': cases.OWNER[0], 'company': 'Harbor', 'language': 'English'}}), request['message'], act)
+                 sr.pi.instructions({'owner': {'name': cases.OWNER[0], 'company': 'Harbor', 'language': i18n.language_name(app.config['language'])}}), request['message'], act)
     return saved, calls
 
 
