@@ -25,7 +25,7 @@ def eyes(name, lid, bold):
     o = keep('calm', lid, bold); m = TALK[int(name[4])]; o[1] = ([(x, y, w + 2.6, h + 2.6, k) for x, y, w, h, k in m] if bold else m, .8); return o
 F.eyes = eyes
 def film(out):
-    W = json.load(open(OUT + 'glass.json')); IM = {n: np.load(OUT + n + '.npy') for n in LIST}; FPS = 30; T = 23.0
+    W = {n: v['at'] for n, v in json.load(open(OUT + 'numbers.json')).items()}; IM = {n: np.load(OUT + n + '.npy') for n in LIST}; FPS = 30; T = 23.0
     for n in IM: IM[n][..., 3] = np.clip(IM[n][..., 3], 0, 255)
     go = lambda a, b: [(f'{a}-{b}{i}', (2, 2, 2, 4)[i]) for i in range(4)] + [(b, 1)]; back = lambda a, b: [(f'{a}-{b}{i}', 2) for i in (3, 2, 1, 0)] + [('calm-', 3), ('calm', 1)]
     bob = [('speak0', 3), ('speak1', 6), ('speak0', 3), ('speak', 5), ('speak2', 5), ('speak', 1)]

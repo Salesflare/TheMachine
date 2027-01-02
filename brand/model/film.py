@@ -22,7 +22,7 @@ for n in ('yes', 'done'):
     for i in range(3): LIST[f'{n}s{i}'] = settle(n, i)
 DOTS = ((-25, -15), (25, -15), (0, 18))
 def glass(p):
-    q = lambda f: P.raw(dict(p, face=f), dict(B, rays=0), S, 2, 0, 3)[..., :3]; q2 = q; q = lambda f: np.nan_to_num(q2(f)); e = q('none'); to = []
+    q = lambda f: P.raw(dict(p, face=f), dict(B, rays=0), S, 1, 0, 4)[..., :3]; q2 = q; q = lambda f: np.nan_to_num(q2(f)); e = q('none'); to = []
     for i, (x, y) in enumerate(DOTS):
         P.FACES['dot'] = [(x, y, 6, 6, 0)]; d = np.abs(q('dot') - e).sum(-1); d[d < 120] = 0; yy, xx = np.mgrid[:d.shape[0], :d.shape[1]]; to.append((float((xx * d).sum() / d.sum()), float((yy * d).sum() / d.sum())))
     return cv2.getAffineTransform(np.float32(DOTS), np.float32(to)).tolist()
