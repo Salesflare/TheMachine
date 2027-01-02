@@ -864,7 +864,10 @@ that rested on it, and the words of a shown one. What was learned about a kind o
 
 Between a finding and a to-do stands one check (`machine/routines/finding_gate.py`). Code goes first: a reason that is quoted
 word for word (somebody promised, asked, the owner meant to, or something changed; never silence alone), nothing that is over,
-one area. Then the model reads it with everything the same people and the owner said since, on any channel, and writes the to-do.
+one area. A matter often ends in another account than it began: the bank's app has the money, the calendar the day. So for what the look back found, code
+first looks wide in the area's own connections (`machine/routines/settled.py`: the same people, names, rare words, and the amount, also a little less after
+costs), and the small model points out which of those messages are about it. They only inform the check. What ended a work matter in a personal account isn't seen.
+Then the model reads it with everything the same people and the owner said since, on any channel, and writes the to-do.
 A second time it gets the exact words that would be shown and decides on those. Unsure is a no, and words changed after that are
 judged again. What is on a to-do already gets the new messages there, never a second to-do. Work and Personal never mix: a
 finding only meets to-dos of its own area, and a new one is made in it.

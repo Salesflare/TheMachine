@@ -24,10 +24,16 @@ MOST = {'notice': 400, 'refund': 8, 'charged': 4, 'project': 8}  # of a stretch
 LINES = 12                            # running subscriptions side by side
 SHOWN = 6
 POINTS = {'notice': 3, 'refund': 8, 'charged': 9, 'twice': 9, 'project': 5}  # beside the 0 to 9 of a conversation (look_further._judge)
+MONTH = 35
+# A month or a year that is paid for, or a word for what runs on
+_MONTHS = '|'.join(sorted((re.escape(m) for m in opportunities.MONTHS if len(m) > 2), key=len, reverse=True))
+RUNS_ON = re.compile(rf'(?i)\b(?:{_MONTHS})\.?\s+(?:de\s+)?20\d\d\b|\b(?:subscri\w+|membership|plans?|premium|renew\w*|monthly|yearly|abonn\w+|lidmaatschap|maandelijks\w*|jaarlijks\w*|mitglied\w+|monatlich\w*|jährlich\w*|mensuel\w*|annuel\w*|'
+                     r'suscripci\w+|mensual\w*|assinatura|mensalidade|abbonament\w+|mensile|(?:per|a|/|par|pro|al|por) ?(?:month|year|maand|jaar|monat|jahr|mois|an|mes|año|mês|ano|mese|anno))\b')
 WHOLE = 150                           # days: only the last stretch is that long
 TOLD = {  # what the small model hears of each, beside the messages
     'unknown': 'the owner never wrote to this sender: only something personal that was really meant for the owner. Never an offer, a pitch, an invitation or a request that many got, nor money or a prize out of nowhere',
-    'notice': 'an automatic message: "promised" when money or a thing still has to come to the owner, "asked" when the owner has to do something before a day or loses it. Never a receipt, a bill that is paid by itself, or news',
+    'notice': 'an automatic message: "promised" when money or a thing still has to come to the owner, "asked" when the owner has to do something before a day or loses it. Never a receipt, a bill that is paid by itself, or news. One exception, "changed": it charges, or soon will, for a plan, a seat or a membership '
+              'that is paid for nothing, as a message beside it shows: it was canceled or was to be stopped, nobody uses it any more, somebody with a seat in it has left, or it does the same as another one that is paid too. Name that message in "with"',
     'refund': 'money back: "promised" when a message says it is still to come',
     'charged': 'a subscription the owner canceled earlier: "changed" when a message charges it all the same',
     'twice': 'running subscriptions, each by its last message: "changed" when two of them look like the same kind of service, such as two places to store files or two password managers, with "with" naming the other message',
@@ -43,6 +49,8 @@ def look(db, side, begin, end, accounts, owner, today):
     if {'projects', 'project_stall_items', 'project_success'} <= there:
         out += projects(db, begin, end)
     out += notices(db, side, begin, end, accounts)
+    if (dt.datetime.fromisoformat(end) - dt.datetime.fromisoformat(begin)).days <= MONTH and end[:10] >= _before(today, 10)[:10]:
+        out += receipts(db, side, accounts, _before(today, MONTH + 10), end)
     mine = {r['id']: r['account_id'] for r in db.execute(
         'SELECT id,account_id FROM events WHERE deleted=0 AND (side IS NULL OR side=?) AND account_id IN (SELECT value FROM json_each(?)) AND id IN (SELECT value FROM json_each(?))',
         (side, json.dumps(list(accounts)), json.dumps(sorted({i for _, _, ids in out for i in ids}))))}
@@ -75,6 +83,23 @@ def notices(db, side, begin, end, accounts):
             if len(out) >= MOST['notice']:
                 break
     return out
+
+
+def receipts(db, side, accounts, begin, end):
+    """What was charged again this month by what runs on, each by its latest mail, side by side: for where Admin doesn't keep the subscriptions."""
+    from machine.routines import look_further
+    from machine.routines.finding_gate import all_of
+    last = {}
+    for r in db.execute("SELECT id,kind,title,body,metadata FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind='gmail.message' AND deleted=0 AND (side IS NULL OR side=?) "
+                        'AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at DESC,id DESC', (json.dumps(list(accounts)), side, begin, end)):
+        meta = json.loads(r['metadata'] or '{}')
+        sender = next((a for _, a in addresses(meta.get('from'))), '')
+        if sender in last or owner_sent(meta) or not (automated(meta) or bulk(sender)) or set(meta.get('labels') or ()) & {'SPAM', 'TRASH', 'DRAFT'}:
+            continue
+        text = all_of(r)[:3000]
+        if look_further.AMOUNT.search(text) and RUNS_ON.search(text):
+            last[sender] = r['id']
+    return [('twice', f'{side}:mail', sorted(last.values())[-LINES:])] if len(last) > 1 else []
 
 
 def _before(today, days):

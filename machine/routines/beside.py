@@ -15,6 +15,8 @@ from machine.store.newer_messages import NEWER_KINDS
 
 KINDS = (*NEWER_KINDS, 'intercom.conversation')
 DAYS = 60                # before the conversation's first message; after it, everything
+WHOLE = ('gmail.message', 'intercom.conversation')  # one message says it all
+LINES = 3                # of a chat
 PEOPLE, WORDS = 3, 3     # conversations of each of the two
 TERMS, HITS, COMMON = 12, 60, 150  # a word in more messages than that tells nothing
 RARE = 12                # and one in so few tells twice as much
@@ -27,6 +29,8 @@ WITH_THEM = (f'SELECT {FIELDS} FROM (SELECT event_id,at FROM graph_events WHERE 
              'SELECT event_id,at FROM graph_history_events WHERE direct=1 AND node_id IN (SELECT value FROM json_each(:people)) AND at>:since ORDER BY 2 DESC LIMIT 120) g '
              'CROSS JOIN events e ON e.id=g.event_id WHERE +e.deleted=0 AND +e.account_id IN (SELECT value FROM json_each(:accounts)) AND (e.side IS NULL OR e.side=:area) AND +e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY g.at DESC')
 SAME_NAME = ("SELECT o.id FROM graph_nodes n JOIN graph_nodes o ON o.name=n.name COLLATE NOCASE WHERE n.id IN (SELECT value FROM json_each(?)) AND instr(n.name,' ') AND o.kind='person' LIMIT 12")
+FULL_NAME = re.compile(r'(?=\b([^\W\d_a-z][^\W\d_]+(?:[ -][^\W\d_]+)?[ ][^\W\d_a-z][^\W\d_]+)\b)')
+BY_NAME = "SELECT id FROM graph_nodes WHERE kind='person' AND name COLLATE NOCASE IN (SELECT value FROM json_each(?)) ORDER BY strength DESC,id LIMIT 4"
 SEEN = 'SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)'
 ABOUT = (f'SELECT {FIELDS} FROM (SELECT rowid AS r,rank FROM event_search WHERE event_search MATCH :match ORDER BY rank LIMIT 300) s CROSS JOIN events e ON e.id=s.r '
          'WHERE e.deleted=0 AND e.occurred_at>:since AND e.account_id IN (SELECT value FROM json_each(:accounts)) AND (e.side IS NULL OR e.side=:area) AND e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY s.rank LIMIT :most')
@@ -55,6 +59,12 @@ def _phrase(db, word):
     return '(' + message_seal.match(db, list(forms), ' OR ') + ')'
 
 
+def _named(db, text):
+    """The people it names in full: somebody with a seat in it, or whose message it passes on."""
+    full = {m[1] for m in FULL_NAME.finditer(text)}
+    return [r[0] for r in db.execute(BY_NAME, (json.dumps(sorted(full)[:20]),))] if full else []
+
+
 def _query(db, words, marked):
     """({a word that tells it from others: in how many messages it is}, a search for any two of the rarest together, or a long rare one alone).
     A word nobody else wrote, or everybody, tells nothing."""
@@ -70,7 +80,7 @@ def _shared(words, here):
 
 
 def find(db, area, accounts, events, text_of):
-    """[(message, metadata)], oldest first: of each other conversation the one that says most about it. events: one conversation's messages, as rows with
+    """[(message, metadata)], oldest first: of each other conversation the one that says most about it, of a chat with the lines around it. events: one conversation's messages, as rows with
     `metadata`. accounts: the ids of the area's own connections, so a message whose side isn't written yet never crosses over, and nobody else's is
     read. text_of(event): all a message says."""
     metas = [json.loads(e['metadata'] or '{}') for e in events]
@@ -79,7 +89,7 @@ def find(db, area, accounts, events, text_of):
     given = {'since': since, 'area': area, 'accounts': json.dumps(sorted(accounts)), 'kinds': json.dumps(KINDS)}
     text = '\n'.join(text_of(e) for e in events[-3:])
     (words, query), days = _query(db, *_told(text)), opportunities.dates_in(text)
-    out = {}
+    out, said = {}, {}
 
     def take(rows, most, enough):
         there = {}
@@ -90,14 +100,21 @@ def find(db, area, accounts, events, text_of):
                 continue
             there_too = _shared(words, _told(text_of(e))[0])
             score = sum(2 if words[w] <= RARE else 1 for w in there_too) + bool(days & opportunities.dates_in(text_of(e)))
+            said.setdefault(at, {})[e['id']] = (dict(e), m)
             if score >= enough and (at not in there or score > there[at][0]):
                 there[at] = (score, dict(e), m)
         for at in sorted(there, key=lambda k: (-there[k][0], -there[k][1]['id']))[:most]:
             out[at] = there[at][1:]
-    people = findings.people_of(db, list(ids), 3)
+    people = findings.people_of(db, list(ids), 3) + _named(db, text)
     if people:
         people = sorted({*people, *(r[0] for r in db.execute(SAME_NAME, (json.dumps(people),)))})  # the same full name on another channel
         take(db.execute(WITH_THEM, {**given, 'people': json.dumps(people)}).fetchall(), PEOPLE, 0)
     if query:
         take(db.execute(ABOUT, {**given, 'match': query, 'most': HITS}).fetchall(), WORDS, ENOUGH)
+    for at, (e, _) in list(out.items()):
+        if e['kind'] not in WHOLE:  # one line of a chat says little: with what was said around it
+            near = sorted((abs((dt.datetime.fromisoformat(o['occurred_at']) - dt.datetime.fromisoformat(e['occurred_at'])).total_seconds()), i) for i, (o, _) in said[at].items())
+            for apart, i in near[1:LINES]:
+                if apart < 86400:
+                    out[at, i] = said[at][i]
     return sorted(out.values(), key=lambda x: (x[0]['occurred_at'], x[0]['id']))

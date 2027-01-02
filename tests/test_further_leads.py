@@ -30,6 +30,16 @@ class Leads(base.Base):
         with self.store.connect() as db:
             return look_further.look(db, '', side, begin, end, None, OWNER, base.TODAY.isoformat(), list(accounts))['picked']
 
+    def test_what_runs_on_stands_side_by_side_from_the_mail_alone(self):
+        for name, body, day in (('a', 'Hivetask Team: €49.00 for September 2026 was charged.', '2026-09-20'), ('b', 'Votre abonnement Planneur : 39,00 € par mois.', '2026-09-25'), ('b-old', 'Votre abonnement Planneur : 39,00 € par mois.', '2026-08-25'),
+                                ('shop', 'Your order of €80.00 was shipped.', '2026-09-26'), ('none', 'Your plan has a new look.', '2026-09-26')):
+            self.older(name, day + 'T08:00:00+00:00', name, title='Receipt', body=body, who=f"billing@{'planneur' if name[0] == 'b' else name}.example")
+            with self.store.connect() as db:
+                db.execute("UPDATE events SET metadata=json_set(metadata,'$.precedence','bulk') WHERE source_id=?", (name,))
+        twice = [ids for _, _, _, ids, which in self.leads(begin='2026-09-19T09:00:00+00:00') if which == 'twice']
+        self.assertEqual(twice, [sorted([self.id('a'), self.id('b')])])
+        self.assertEqual([x for x in self.leads() if x[4] == 'twice'], [])  # once, in the newest stretch
+
     def buy(self, name, *said, **row):
         """A purchase as Admin keeps it: said is (message, kind of paper, day)."""
         for n, (mail, _, day) in enumerate(said):

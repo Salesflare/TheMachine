@@ -16,14 +16,15 @@ YES = {'open': True, 'value': 3, 'sure': True, 'title': 'Send Sam the contract',
 RIGHT = {'open': True, 'value': 3, 'sure': True, 'right': True}  # the second judge, of the words that would be shown
 
 
-class Gate(history.Base):
+class Judged(history.Base):
+    """A finding and two stand-in judges."""
     def setUp(self):
         super().setUp()
         self.app = object.__new__(machine_main.App)
         self.app.store = self.store
         self.app.config = {'accounts': [handled.GMAIL, handled.SLACK]}
         self.asked, self.says = [], [YES, RIGHT]
-        self.app.finding_model = self.model
+        self.app.finding_model, self.app.finding_reader = self.model, lambda config, text: '{}'  # the small one points nothing out (tests/test_settled.py)
         self.app.background_pause = lambda **more: self.pause
         self.pause = None
         for patched in (mock.patch.object(findings, 'reserve', lambda *a: 0.0 if self.left else None), mock.patch.object(findings, 'spend', lambda *a, **k: 0.0)):
@@ -48,6 +49,8 @@ class Gate(history.Base):
             row = db.execute('SELECT state,reason,text,looks FROM findings WHERE id=?', (fid,)).fetchone()
         return row and (row['state'], row['reason'], bool(row['text']), row['looks'])
 
+
+class Gate(Judged):
     def test_the_second_judge_decides_on_the_very_words_that_are_shown(self):
         fid = self.finding()
         self.says = [YES, {**RIGHT, 'value': 2, 'title': 'Other words'}]

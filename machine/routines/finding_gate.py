@@ -24,7 +24,7 @@ import i18n
 import timeutil
 from machine import message_seal
 from machine.prompts.result_check import data as prompt_data
-from machine.routines import beside, opportunities
+from machine.routines import beside, opportunities, settled
 from machine.sources.slack import slack_named
 from machine.store import findings
 from machine.store.newer_messages import NEWER_KINDS, activity_who
@@ -35,10 +35,14 @@ from machine.todos.refunds import PHONE_KIND  # a bank app's word that the money
 LOG = logging.getLogger('personal-assistant')
 REASONS = ('promised', 'asked', 'intended', 'changed')  # the only four there are
 LEADS = {('charged', 'changed'): 'a subscription the owner canceled took money after that', ('twice', 'changed'): 'the owner seems to pay for two subscriptions that do the same; '
-         'it is open only when the messages show that both run now and are for the same use, and then worth at least 2, as it is paid again and again'}  # said instead of the reason
+         'it is open only when the messages show that both run now and are for the same use, and then worth at least 2, as it is paid again and again',
+         ('notice', 'changed'): 'the owner seems to pay for something for nothing: it was canceled, nobody uses it, a seat of somebody who left, or the same as another one that is paid too; it is open when the messages '
+         'show that, and then worth at least 2, as it is paid again and again. Receipts alone are not unimportant here'}  # said instead of the reason
 AFTER_DAYS = 45          # how long right after the matter is
 AFTER, LATELY = 8, 6     # messages since, of each of the two
 EVIDENCE, EVIDENCE_CHARS, SINCE_CHARS = 8, 1800, 360
+POINTED_CHARS = 700
+POINTED = {'ends': '\n  (elsewhere; a first look says this may have ended the matter: check that it is the same one)', 'part': '\n  (elsewhere; a first look says this may be the other half of the matter, or change it)'}
 TIMEOUT = 180
 TITLE, WHY, STEP = 85, 320, 220
 PART = re.compile(r'^(\d{10}) ·', re.M)
@@ -46,7 +50,7 @@ NUMBERS = 6              # messages since with the same amount or number
 WORDS = ('title', 'why', 'step', 'line')  # of a to-do, as they are shown
 TOKENS_OUT = 700         # of one answer, thinking included: what has to be left in the purse before a call
 
-AMOUNT = re.compile(r'[€$£]\s?(\d[\d.,]*)|\b(\d[\d.,]*)\s?(?:€|euros?\b|eur\b|usd\b|dollars?\b|gbp\b|pounds?\b|chf\b)', re.I)
+AMOUNT = re.compile(r'(?:[€$£]|\b(?:EUR|USD|GBP|CHF|SEK|NOK|DKK|PLN|BRL)\b)\s?(\d(?:[\d.,]|[  ](?=\d{3}\b))*)|\b(\d{1,3}(?:[  ]\d{3})+(?:[.,]\d{1,2})?|\d[\d.,]*)\s?(?:€|euros?\b|eur\b|usd\b|dollars?\b|gbp\b|pounds?\b|chf\b)', re.I)
 CODE = re.compile(r'\b(?:[A-Z]{1,6}[-/]?)?\d[\d-]{2,}\d\b')  # an order, an invoice, a claim
 NAMED = re.compile(rf'\b(?:for|of|about)\s+the\s+(?:{opportunities._MONTH})\s+(?=[^\W\d_])', re.I)  # "a refund for the November fee": what it is, not when to do it
 EITHER = re.compile(rf"\b(\d{{1,2}})(?:\.|st|nd|rd|th|er|e)?\s*(?:,|ou|or|of|oder|o|and|und|en|et|y|e)\s+(?:(?:the|le|el|am|den|op|dia)\s+)?\d{{1,2}}(?:\.|st|nd|rd|th|er|e)?\s+(?:of\s+|de\s+)?({opportunities._MONTH})\b", re.I)
@@ -55,7 +59,7 @@ SAME_NUMBER = ('SELECT e.id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM 
                'AND e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY e.occurred_at LIMIT :most')
 
 
-def _amounts(text):
+def amounts(text):
     """The amounts a text names as plain digits, without their cents: {'1240', '38'}."""
     return {d for m in AMOUNT.finditer(text) if (d := re.sub(r'\D', '', re.sub(r'[.,]\d{1,2}$', '', (m[1] or m[2]).rstrip('.,'))))}
 
@@ -64,12 +68,12 @@ def _same_number(db, area, events, quotes, now, owner_ids):
     """Messages since that name the number of the matter, or its amount with the name of who it is with: whoever sent them."""
     text = '\n'.join([q['quote'] for q in quotes] + [all_of(e) for e in events])
     codes = {' '.join(re.findall(r'\w+', c)) for c in CODE.findall(text) if not re.fullmatch(r'(?:19|20)\d\d(?:-.*)?', c)}
-    amounts = _amounts('\n'.join(all_of(e) for e in events[-2:]))
+    named = amounts('\n'.join(all_of(e) for e in events[-2:]))
     names = {w.casefold() for e in events for key in ('from', 'to') for name, _ in addresses(json.loads(e['metadata'] or '{}').get(key) if e['kind'] == 'gmail.message' else '')
              for w in re.findall(r'[^\W\d_]{3,}', name or '')}
     phrases = lambda words: message_seal.match(db, words, ' OR ')  # noqa: E731 - the search has its words hashed on a sealed Machine
     asks = [phrases([c]) for c in sorted(codes)[:6]]
-    for a in sorted(amounts)[:4]:
+    for a in sorted(named)[:4]:
         written = phrases([a, *((a[:-3] + ' ' + a[-3:],) if len(a) > 3 else ())])
         if names:
             asks.append(f'(({written}) AND ({phrases(sorted(names)[:8])}))')
@@ -78,7 +82,7 @@ def _same_number(db, area, events, quotes, now, owner_ids):
     rows = db.execute(SAME_NUMBER, {'match': ' OR '.join(asks), 'after': max(e['occurred_at'] for e in events), 'now': now.isoformat(), 'area': area,
                                     'kinds': json.dumps([*NEWER_KINDS, PHONE_KIND]), 'most': NUMBERS}).fetchall()
     return [{'id': r['id'], 'at': r['occurred_at'], 'channel': r['kind'].split('.')[0], 'who': activity_who(r, json.loads(r['metadata'] or '{}'), owner_ids), 'where': 'elsewhere'}
-            for r in rows if amounts & _amounts(all_of(r)) or codes & {' '.join(re.findall(r'\w+', c)) for c in CODE.findall(all_of(r))}]
+            for r in rows if named & amounts(all_of(r)) or codes & {' '.join(re.findall(r'\w+', c)) for c in CODE.findall(all_of(r))}]
 
 
 def _same_address(db, area, events, now, owner_ids):
@@ -125,8 +129,9 @@ def _of(event, area, accounts):
     return event['side'] == area or event['side'] is None and (accounts is None or event['account_id'] in accounts.get(area, ()))
 
 
-def gather(db, since_of, finding_id, people=(), owner_ids=(), accounts=None):
-    """(what the judge reads, or why not as a code). Reads only. since_of: App.finding_since. accounts: {area: the ids of its own connections}."""
+def gather(db, since_of, finding_id, people=(), owner_ids=(), accounts=None, pointed=()):
+    """(what the judge reads, or why not as a code). Reads only. since_of: App.finding_since. accounts: {area: the ids of its own connections}.
+    pointed: {the id of a message elsewhere that settled.py pointed out: 'ends' or 'part'}."""
     row = db.execute("SELECT * FROM findings WHERE id=? AND state IN ('found','waiting')", (finding_id,)).fetchone()
     if not row or not row['text']:
         return None, 'gone'
@@ -159,6 +164,10 @@ def gather(db, since_of, finding_id, people=(), owner_ids=(), accounts=None):
                 since.setdefault(e['id'], {'id': e['id'], 'at': e['occurred_at'], 'channel': e['kind'].split('.')[0], 'who': activity_who(e, m, owner_ids), 'where': 'elsewhere'})
             else:
                 around.append(e)
+    for e in _events(db, list(pointed)):
+        m = json.loads(e['metadata'] or '{}')
+        since[e['id']] = {'id': e['id'], 'at': e['occurred_at'], 'channel': e['kind'].split('.')[0], 'who': 'the calendar' if e['kind'] == 'calendar.event' else activity_who(e, m, owner_ids), 'where': pointed[e['id']]}
+    around = [e for e in around if e['id'] not in since]
     texts = {e['id']: e for e in slack_named(db, _events(db, list(since)))}
     refused = db.execute('SELECT noes,no_at FROM findings WHERE id=? AND noes>0', (finding_id,)).fetchone()
     todos = [db.execute('SELECT title,status FROM suggestions WHERE id=?', (k['id'],)).fetchone()
@@ -172,8 +181,8 @@ def gather(db, since_of, finding_id, people=(), owner_ids=(), accounts=None):
 WRITE = f'''Then the to-do, with only facts and days that are in the messages. Never a day you worked out: for "within 14 days" or "by Friday" say just that.
 - "title": the one best next step, verb first, at most {TITLE} characters.
 - "why": what was said, by whom and on which day, and what did not happen since, at most {WHY} characters. A price, a day or a condition they named and the owner never answered is in it ("they asked €120"), never as agreed.
-- "step": what would be prepared (a reply, a message where they last talked, a comparison), at most {STEP} characters. When an answer is very late it is written as a late one. It never accepts a price, a day or a promise for the owner.
-- "also": the numbers of messages below, of any other conversation, that are about this same matter: the other half of it, or what changed it. "why" then says both, and where each was said. [] when there are none.
+- "step": what would be prepared (a reply, a message where they last talked, a comparison), at most {STEP} characters. When the day they named is over, or they have waited a month or more, it is written as a late one; otherwise never say it is late. It never accepts a price, a day or a promise for the owner.
+- "also": the numbers of all messages after "The messages" that are about this same matter: the other half of it, a reminder, the newest word on it, or what changed it. Leave none of those out, and take none of another matter with the same people: that gets a to-do of its own. "why" then says both, and where each was said. [] when there are none.
 - "line": one sentence of at most {findings.LINE_CHARS} characters that says the finding by itself.
 Say "you" for the owner. No em dashes. '''
 READY = '''
@@ -189,7 +198,7 @@ def prompt(found, owner_ids=(), words=None, wrong=None):
             who = json.loads(e['metadata'] or '{}').get('sender_display') or who
         return f"E{e['id']} | {e['occurred_at'][:10]} | {e['kind'].split('.')[0]} | from {prompt_data(who, 80)}\n  {prompt_data(clipped(all_of(e).strip(), chars), chars)}"
     evidence = [told(e, EVIDENCE_CHARS, activity_who(e, json.loads(e['metadata'] or '{}'), owner_ids)) for e in found['events'][-EVIDENCE:]]
-    since = [told(x, SINCE_CHARS, x['who']) + ('' if x['where'] == 'same conversation' else '\n  (in another conversation)') for x in found['since']]
+    since = [told(x, POINTED_CHARS if x['where'] in POINTED else SINCE_CHARS, x['who']) + POINTED.get(x['where'], '' if x['where'] == 'same conversation' else '\n  (in another conversation)') for x in found['since']]
     around = ''.join(told(e, SINCE_CHARS, activity_who(e, json.loads(e['metadata'] or '{}'), owner_ids)) + '\n' for e in found.get('around', ()))
     around = f'Before that, in other conversations with the same people or maybe about the same:\n{around}\n' if around else ''
     because = {'promised': 'somebody said they would do something', 'asked': 'somebody asked something and was not answered',
@@ -208,6 +217,7 @@ In the owner's older messages this was found: {because}. Nobody has looked at it
 Be strict. A to-do that is already solved, or that nobody cares about any more, costs the owner's trust; leaving one out costs little.
 - "open": false when anything since answers it, does it, cancels it or overtakes it, also in another conversation or in other words; when the next step is really the other person's and waiting costs the owner nothing; or when its time is over: the event passed, the offer ended. A promise or an answer that is late is not over while the thing itself can still be wanted.
 - "open": false with "because": "double" when a to-do below is about this same matter, open or done, also when this is another conversation about it.
+- It can be ended in another app and by somebody else: the bank shows the money, the calendar a day for it, a colleague or the family says it is done. Then it is solved, also when the amount is a little less after costs or in another currency. The same amount from or to somebody else, a part of the money, or the same person about something else ends nothing.
 - What the owner asked and got no answer to is open when something hangs on it: a decision, a day, money, a plan with others.
 - From somebody the owner never wrote to, only something personal that was really meant for the owner counts. An offer, a pitch, an invitation or a request that many got is "unimportant", and so are money or a prize out of nowhere.
 - Silence alone is no reason. Neither is politeness ("let's catch up some time"), a sales mail, a newsletter or a talk that ended well.
@@ -277,6 +287,16 @@ def passes(app, finding, second=True, people=(), words=None):
         found, why = gather(db, app.finding_since, finding, people, store.owner_user_ids or (), accounts)
     if not found:
         return _kept(store, finding, _no(why)) if why != 'gone' else _no(why)
+    pointed = {}
+    if found['row']['maker'] == 'look_further':  # once more and wide, just before it is judged: what ended it may stand in another account
+        pointed, why = _elsewhere(app, found, accounts)
+        if why:
+            return _no(why)
+        if pointed:
+            with store.connect() as db:
+                found, why = gather(db, app.finding_since, finding, people, store.owner_user_ids or (), accounts, pointed)
+            if not found:
+                return _no('moved')
     if words:
         words, why, _ = _wording(words, found)
         if why:
@@ -308,11 +328,31 @@ def passes(app, finding, second=True, people=(), words=None):
         values.append(value)
         ready = ready and opportunities.answers(said).get('ready') is True
     with store.connect() as db:
-        again, _ = gather(db, app.finding_since, finding, people, store.owner_user_ids or (), accounts)
+        again, _ = gather(db, app.finding_since, finding, people, store.owner_user_ids or (), accounts, pointed)
     if not again or [e['id'] for e in (*again['events'], *again['since'])] != [e['id'] for e in (*found['events'], *found['since'])]:
         return _no('moved')
     out = {'ok': True, 'value': min(values), 'sure': True, 'step': words['step'], 'line': words['line'], 'reason': None}
     return _kept(store, finding, out, tokens, {**words, 'ready': ready}, also)
+
+
+def _elsewhere(app, found, accounts):
+    """({message id: 'ends' or 'part'}, why not): what settled.py finds and the small model points out. None of it is no reason to stop, no money is."""
+    store, row = app.store, found['row']
+    owner_ids = store.owner_user_ids or ()
+    with store.connect() as db:
+        own = {str(a).lower() for a in store.review_own_addresses(db)}
+        others = settled.find(db, row['area'], accounts.get(row['area'], ()), found['events'], own, found['now'], all_of)
+        names = {e['id']: e for e in slack_named(db, [e for e, _ in others])}
+    if not others:
+        return {}, None
+
+    def who(e, m):
+        said = activity_who(e, m, owner_ids)
+        return 'the owner' if said == 'the owner' else str(json.loads(names.get(e['id'], e)['metadata'] or '{}').get('sender_display') or m.get('from') or m.get('sender_name') or m.get('contact_name') or said)
+    model, thinking, _ = app.look_further_model()
+    text = settled.ask(found['events'], others, found['now'], all_of, who)
+    said, _, why = turn(app, text, model, thinking, reading=True)
+    return (None, why) if why else (settled.answers(said, others) or {}, None)
 
 
 def turn(app, text, model, thinking=None, reading=False):
