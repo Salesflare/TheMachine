@@ -786,6 +786,16 @@ def unfinished(text):
     return words[-1:] != [] and words[-1] in OPEN_END
 
 
+# "Okay okay, hang on": whatever else was said with it, nothing goes out on it. Its words as answer_words has them, in the languages Talk speaks
+HOLD = re.compile(r'\b(?:hang on|hold on|wait|(?:one|a|just a) (?:sec|second|moment|minute)|let me (?:check|think|see)|not yet|wacht|wachten|moment|momentje|seconde|even (?:kijken|nadenken|checken)|nog niet|'
+                  r'warte|warten|sekunde|noch nicht|attends|attendez|un instant|un moment|pas encore|espera|espere|esperate|un momento|un segundo|todavia no|aspetta|aspetti|un attimo|non ancora|'
+                  r'pera|um (?:momento|segundo|instante)|ainda nao|подожди|подождите|погоди|погодите|минуту|секунду|еще не)\b|待って|まだ|잠깐|잠시|기다려|아직|等一下|等等|稍等|先别')
+
+
+def holds(text):
+    return bool(HOLD.search(unicodedata.normalize('NFC', ' '.join(answer_words(text)))))
+
+
 PAUSE = 1200   # ms: the owner isn't done before they were quiet this long, as for a new line on the page (GPT_LINE): what they go on with spoils a yes
 
 
@@ -1812,8 +1822,9 @@ class Talk:
         if unfinished(words.rstrip(' ,') if quick == 'yes' else words):   # "Yes, go ahead and…": what comes next can turn it around
             return 'no_answer', None
         some = [bool(said & set(answer_words(x))) for x in who]
-        sure = (quick == 'yes' and not got['more'] and (not any(some) or all(some)) and not any(COUNTS.get(w, len(c['items'])) != len(c['items']) for w in said)
-                and self.ours(c, got['voice'], langs, True))
+        hold = holds(words)
+        sure = (quick == 'yes' and not hold and not got['more'] and (not any(some) or all(some)) and not any(COUNTS.get(w, len(c['items'])) != len(c['items']) for w in said)
+                and self.ours(c, got['voice'], langs, True) and not self.untold(db, found, c))
         other = {x for d in c.get('drafts') or () for x in TO_WHOM.findall(got['voice'])} - {w for x in goes_to(c.get('drafts') or ()) for w in re.findall(r'[^\W\d_]+', x)}   # "to Dan" of a reply to Dana
         if not sure:
             left = self.untold(db, found, c)
@@ -1829,6 +1840,9 @@ class Talk:
             if not came and quick == 'no':
                 found.pop('confirm', None)
                 return 'no', c
+            if came and hold:
+                found.pop('confirm', None)
+                return 'ask_again', c
             if not came or came['differs'] or other:
                 return self.picks_again(found, c) if 'picks' in c else self.again(found, c)
             # a name is known by its letters, never by the model: Tim isn't Kim. But for one that is said in another script

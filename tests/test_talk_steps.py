@@ -229,6 +229,16 @@ class Yes(Steps):
                 self.assertEqual((got['status'], bool(self.jobs())), (status, status == 'queued'))
                 self.clear(talk_id)
 
+    def test_hang_on_never_does_it_whatever_the_reading_says(self):
+        for owner in ('Okay okay, hang on a sec, let me check.', 'Yes, one moment.', 'Ja, wacht even.', 'Oui, attends.', 'Sim, espera um momento.', 'はい、ちょっと待って。', '네, 잠깐만요.', '好，等一下。', 'Да, подожди.'):
+            with self.subTest(owner=owner):
+                talk_id, asked = self.asked()
+                self.app._talk.get(talk_id)['languages'] = ['en', 'nl', 'fr', 'pt', 'ja', 'ko', 'zh', 'ru']
+                self.means = means()
+                self.assertIn(self.answer(talk_id, asked['question'], owner)['status'], ('no', 'ask_again'))
+                self.assertEqual(self.jobs(), [])
+                self.clear(talk_id)
+
     def test_what_the_reading_of_it_claims_never_names_a_guest(self):
         talk_id, _ = self.asked()
         self.means = means(told='1, 2, 3, 4')
