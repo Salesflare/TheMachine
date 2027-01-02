@@ -977,7 +977,7 @@ def make_handler(app):
                 elif node.startswith('note:'):  # a trip's or an event's page, from its band in Calendar (machine/app/note_pages.py)
                     self.output(200, app.note_page(node))
                 elif node and app.about_you_node(node):  # the owner's own record, also by one of their addresses
-                    self.output(200, {**app.about_you(), 'can_share': app.contact_shareable()})  # Share my contact
+                    self.output(200, {**app.about_you(), 'birthday': app.own_birthday(), 'can_share': app.contact_shareable()})  # Share my contact
                 elif node and params.get('part', [''])[0] == 'head':  # the record's head first; its timeline comes with the whole page
                     view_is(record_word(node) + '_head')
                     found = app.graph_action({'node_id': node, 'limit': 10, 'events': 1})

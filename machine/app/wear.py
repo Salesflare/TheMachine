@@ -46,6 +46,7 @@ import wave
 from concurrent.futures import Future
 
 from machine.agents import jobs as agent_jobs
+from machine.people import person_birthday
 from machine.runs import preparation_state
 import i18n
 import next_actions
@@ -335,12 +336,15 @@ class WearApp(WearTodo):
         with self.store.connect() as db:
             working = _working(db, current)
             meetings = next_meetings(db, dt.datetime.fromisoformat(current))
+            hat = person_birthday.hat_today(db)
         answer = {'count': len(ordered) + asks, 'todos': items, 'preparing': sum(r['id'] in working for r in ordered), 'meetings': meetings,
                   'updated_at': current}
         if feature_flags.on(self.config, 'robot_at_work'):
             for item in items:
                 if item['id'] in working:
                     item.update(self._wear_doing(item['id']))
+        if hat:
+            answer['hat'] = True  # his party hat, all day: only this yes, never why or a date
         if self._wear_listening():
             answer['listen'] = True  # the watch offers Listen all day only then
         self._wear_told = (time.monotonic(), working)

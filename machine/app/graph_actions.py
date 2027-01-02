@@ -645,6 +645,11 @@ class GraphActionsApp:
         with self.store.connect() as db:
             return graph.about_you(db, self.config, self.own_addresses_view().get('yours'))
 
+    def own_birthday(self):
+        """The owner's birthday for About you; apart from about_you, which Share my contact reads: it is never shared."""
+        with self.store.connect() as db:
+            return person_birthday.own(db)
+
     def contact_shareable(self):
         """Whether a contact can go to anyone: a teammate, friend or Family member the Network carries contacts to."""
         try:

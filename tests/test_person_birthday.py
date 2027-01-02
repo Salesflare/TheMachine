@@ -13,6 +13,7 @@ from test_birthdays import ago
 from machine.people import crm_fields  # noqa: E402
 from machine.sources import enrichment  # noqa: E402
 from machine.people import person_birthday as pb  # noqa: E402
+from machine import message_seal  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
 import timeutil  # noqa: E402
 from pinned import pinned  # noqa: E402
@@ -51,6 +52,52 @@ class OnePlace(unittest.TestCase):
         self.today = timeutil.clock(local_tz()).date()
         self.person(SAM, 'Sam Rivera', 3.4, events=[self.mail('sam@mail.example', True, 3)],
                     phones=[{'value': '+15550100', 'by': 'you'}])
+
+    def hat(self, day):
+        with self.store.connect() as db:
+            return pb.hat_today(db, dt.date.fromisoformat(day))
+
+    def mine(self, **args):
+        return self.app.action('graph_birthday', {'node_id': 'me', **args}, owner_dashboard=True)['birthday']
+
+    def test_the_owners_own_birthday_is_on_about_you_and_he_wears_the_hat_that_day(self):
+        self.assertIsNone(self.app.own_birthday())
+        self.assertFalse(self.hat('2026-11-10'))  # not known: no hat, and nothing asks
+        self.assertEqual(self.mine(month=3, day=1, year=1990)['value'], '1990-03-01')
+        self.assertEqual((self.app.own_birthday()['month'], self.app.own_birthday()['source']), (3, 'owner'))
+        self.assertEqual([self.hat(d) for d in ('2027-02-28', '2027-03-01', '2027-03-02')], [False, True, False])
+        self.assertNotIn('birthday', self.app.about_you())  # what Share my contact reads
+        self.mine(month=2, day=29)
+        self.assertEqual([self.hat(d) for d in ('2027-02-28', '2027-03-01', '2028-02-28', '2028-02-29')], [True, False, False, True])
+        with self.store.connect() as db:
+            self.assertFalse(tb.birthdays.known(db))  # nobody to wish
+            self.assertEqual(tb.birthdays.today(db, dt.date(2027, 2, 28), local_tz()), [])
+        self.assertIsNone(self.mine(remove=True))
+        self.assertFalse(self.hat('2027-02-28'))
+
+    def test_the_hat_goes_by_the_owners_own_day(self):
+        self.mine(month=12, day=9)
+        with pinned('2026-12-08T23:53:00+00:00'), self.store.connect() as db:
+            for zone, hat in (('Europe/Amsterdam', True), ('America/Los_Angeles', False)):
+                with patch.object(timeutil, 'LOCAL_TZ', timeutil.zone(zone)):
+                    self.assertIs(pb.hat_today(db), hat)
+
+    def test_googles_own_event_for_it_counts_until_the_owner_says_otherwise(self):
+        day = self.today.isoformat()
+        tb.Birthdays.birthday_event(self, "Sam Rivera's birthday", event_type='birthday', birthday={'type': 'birthday'})
+        self.assertFalse(self.hat(day))  # someone else's
+        tb.Birthdays.birthday_event(self, 'Happy birthday!', event_type='birthday', birthday={'type': 'self'})
+        self.assertTrue(self.hat(day))
+        self.assertFalse(self.hat((self.today + dt.timedelta(days=1)).isoformat()))
+        self.mine(remove=True)
+        self.assertFalse(self.hat(day))
+
+    def test_a_sealed_machine_knows_it_too(self):
+        with self.store.connect() as db:
+            message_seal.attach(db, message_seal.Sealer(b'7' * 32))
+            pb.set_birthday(db, 'me', {'month': 3, 'day': 1}, ago(0))
+            self.assertTrue(pb.hat_today(db, dt.date(2027, 3, 1)))
+            self.assertFalse(pb.hat_today(db, dt.date(2027, 3, 2)))
 
     def test_a_name_given_as_an_id_is_searched(self):
         self.assertEqual([x['id'] for x in self.app.graph_read({'node_id': 'Sam Rivera'})['found']], [SAM])

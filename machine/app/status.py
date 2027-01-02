@@ -22,6 +22,7 @@ from machine.app.setup_card import phone_app_nudge, setup_card
 from machine.browser import browser_link
 from machine.cards import snooze_choices, snooze_due
 from machine.store.history import CONNECTOR_HISTORY
+from machine.people import person_birthday
 from machine.store import reply_waits
 from machine.chat import chat_draft
 from machine.config import LOG, WORKSPACE
@@ -865,6 +866,12 @@ class StatusApp:
                 result['setup_hints'] = [h for h in result['setup_hints'] if h.get('id') != 'source-' + nudge['id'].rpartition('-')[2]]
         except sqlite3.Error as error:
             LOG.warning('setup card error=%s', type(error).__name__); result['setup_card'] = None
+        try:
+            with self.store.connect() as db:
+                if person_birthday.hat_today(db):
+                    result['hat'] = True  # the robot's party hat, all day: a yes, never the date (wear_todos says the same)
+        except sqlite3.Error as error:
+            LOG.warning('hat error=%s', type(error).__name__)
         if self.config.get('living_pages') is True:
             result['living_pages'] = True
         if self.admin_shows():
