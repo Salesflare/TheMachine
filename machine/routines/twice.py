@@ -14,6 +14,7 @@ import json
 from machine import feature_flags, kinds, services
 from machine.routines import drains, takeover
 
+OFTEN = 6  # as often as this is worth saying
 NAMES, DEAL = ('trello', 'shortcut', 'salesforce'), 'salesforce.opportunity'
 SYSTEMS = {kind: name for name in NAMES for kind in kinds.of(service=name, view='card') if name != 'salesforce' or kind == DEAL}
 APART = dt.timedelta(days=1)        # the same change, when the second comes within this
@@ -25,7 +26,7 @@ CHANGED = ('SELECT kind,occurred_at,title,metadata FROM events '
 
 def report(db, config, now, tz):
     """{'systems': how many of these are connected, 'pairs': [{'systems', 'times', 'weeks', 'at_once', 'enough'}]}, or None while the flag is off.
-    enough: as often as work has to come back before it is offered. Only reads."""
+    enough: OFTEN times, in as many weeks as work that comes back. Only reads."""
     if not feature_flags.on(config, takeover.FLAG):
         return None
     accounts = [a for a in config.get('accounts') or [] if a.get('provider') in NAMES]
@@ -50,7 +51,7 @@ def report(db, config, now, tz):
         by_hand = [at for at, gap in times if gap > AT_ONCE]
         weeks = len({at.astimezone(tz).isocalendar()[:2] for at in by_hand})
         out['pairs'].append({'systems': list(pair), 'times': len(by_hand), 'weeks': weeks, 'at_once': len(times) - len(by_hand),
-                             'enough': len(by_hand) >= takeover.OFTEN and weeks >= takeover.WEEKS})
+                             'enough': len(by_hand) >= OFTEN and weeks >= takeover.WEEKS})
     return out
 
 

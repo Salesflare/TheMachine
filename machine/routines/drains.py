@@ -36,7 +36,7 @@ from machine.todos import recurring
 
 FLAG = 'time_drains'
 TAKEOVER = 'takeover'  # machine/routines/takeover.py sorts what is counted here, so its flag counts too
-KEEP_WEEKS = 52   # a year: what comes back each month shows itself, and is tested, over that long
+KEEP_WEEKS = 52   # a year: what comes back each month shows itself over that long
 SHOWN_DAYS = 56
 BATCH = 4000   # message ids passed at a time
 SECONDS = 4    # of reading in one step

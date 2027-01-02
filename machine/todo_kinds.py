@@ -92,11 +92,12 @@ KINDS = (
     # one button that starts exactly that. No agent works on it: what it says comes from a model.
     TodoKind('experiment', 'machine.experiments.ledger', test='is_experiment', view='todo_view', metas=False, table='experiments', close_only=True,
              hands_off=True, keyed=True, refused=lambda: i18n.t('Start it or set it aside on the to-do.')),
-    # Work to take over (machine/routines/takeover_offer.py): the examples, and the one yes that makes a routine of it.
-    TodoKind('takeover', 'machine.routines.takeover_offer', test='is_offer', view='todo_view', metas=False, table='work_kinds', quiet=True, close_only=True,
+    # Work that comes back, prepared (machine/routines/takeover_offer.py): an ordinary to-do with one line under its piece, to have it ready each time.
+    TodoKind('takeover', 'machine.routines.takeover_offer', view='line', metas=False, table='work_kind_items', read_as='read',
+             reads="SELECT t.value AS suggestion_id,'kind' AS item,i.kind_id FROM json_each(?) t CROSS JOIN work_kind_items i ON i.ref>='d:'||t.value||':' AND i.ref<'d:'||t.value||';'"),
+    # It paused itself, as it wasn't used: go on, change it or stop (machine/routines/takeover_follow.py).
+    TodoKind('takeover_ask', 'machine.routines.takeover_offer', test='is_ask', view='ask_view', metas=False, table='work_kinds', quiet=True, close_only=True,
              hands_off=True, keyed=True, refused=lambda: i18n.t('Answer it on the to-do.')),
-    # The one thing that ends recurring work (machine/routines/takeover_fix.py): an ordinary to-do, quiet, with no message behind it.
-    TodoKind('takeover_fix', 'machine.routines.takeover_fix', test='is_fix', view='todo_view', metas=False, table='work_kinds', quiet=True, keyed=True),
     # A Notion heads-up (machine/todos/notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
     TodoKind('notion_heads_up', 'machine.todos.notion_heads_up', test='is_heads_up', table='events', quiet=True),
 )

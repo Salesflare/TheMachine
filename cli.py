@@ -1571,12 +1571,6 @@ def cmd_drains(config, args):
     """What you do again and again, the most frequent first (machine/routines/drains.py). Reads the database itself, like the
     experience commands, and changes nothing."""
     from machine.routines import drains, takeover, takeover_follow, twice
-    if args.what == 'try':
-        if not args.kind:
-            raise CliError('Which kind? assistant drains lists them, each with its code.')
-        while (found := call(config, 'takeover_try', {'kind': args.kind})).get('looking'):
-            time.sleep(3)
-        return out_json(found) if args.json else print('\n'.join(found['lines']))
     _, db, _ = _experience_db(config, None)
     try:
         found = drains.report(db, timeutil.clock(), TZ, args.limit)
@@ -1767,8 +1761,6 @@ def parser():
     add('activity', 'Counts per day of the last 7 days: what you did with your to-dos and what The Machine closed itself; numbers only, read-only', cmd_activity)
     c = add('drains', 'What you do again and again, the most frequent first, while time_drains is on; read-only', cmd_drains)
     c.add_argument('--limit', type=int, default=10, help='how many (10)')
-    c.add_argument('what', nargs='?', choices=('try',), help='try: learn one kind of work and test it on what you did before; sends nothing')
-    c.add_argument('kind', nargs='?', help='the code drains shows after a kind')
     c = add('experience', 'What is kept of the experience behind a to-do (seen, proposed, shown, decided, executed, outcome, learned) and what is not; read-only',
             cmd_experience)
     c.add_argument('id', help='to-do id or a unique start of it')

@@ -513,7 +513,7 @@ class KnowledgeExport(unittest.TestCase):
         whole = knowledge.collect(self.reader, knowledge.Options(private=True))
         self.assertEqual((len(whole['findings']), len(whole['work_kinds'])), (3, 2))
 
-    def test_work_learned_from_a_private_message_stays_out_when_its_time_is_gone(self):
+    def test_work_named_after_a_private_message_stays_out_when_its_time_is_gone(self):
         with self.store.connect() as db:
             private, = db.execute("SELECT t.event_id FROM time_drain_times t WHERE t.ref='quiet'").fetchone()
             db.execute("DELETE FROM work_kind_items WHERE kind_id IN ('quote','quiet')")
@@ -526,18 +526,6 @@ class KnowledgeExport(unittest.TestCase):
             with self.store.connect() as db:
                 db.execute("DELETE FROM work_kind_items WHERE kind_id='quiet'")
                 db.execute("INSERT INTO work_kind_items(ref,kind_id) VALUES('quote','quote'),('quiet','quiet')")
-
-    def test_a_skill_learned_from_a_private_message_stays_out(self):
-        with self.store.connect() as db:
-            private, = db.execute("SELECT event_id FROM time_drain_times WHERE ref='quiet'").fetchone()
-            db.execute("UPDATE skills SET input_event_ids=? WHERE slug='onboarding-call'", (json.dumps([private]),))
-        try:
-            found = knowledge.collect(self.reader, knowledge.Options())
-            self.assertEqual((found['skills'], found['left_out']['private_skills']), ([], 1))
-            self.assertEqual(len(knowledge.collect(self.reader, knowledge.Options(private=True))['skills']), 1)
-        finally:
-            with self.store.connect() as db:
-                db.execute("UPDATE skills SET input_event_ids=NULL WHERE slug='onboarding-call'")
 
     def test_every_id_field_is_in_the_manifest(self):
         """Apart from the references the code lists: every exported field whose name says it holds an id, or whose value

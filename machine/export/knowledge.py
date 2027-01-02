@@ -364,8 +364,8 @@ class StoreReader:
         return rows
 
     def work_kinds(self):
-        """The kinds of work that come back (machine/routines/takeover.py), with the messages and to-dos each was seen in, and those its name and what was learned came
-        from, which stay when the times grow old."""
+        """The kinds of work that come back (machine/routines/takeover.py), with the messages and to-dos each was seen in, and those its name and words came from,
+        which stay when the times grow old."""
         with self.store.connect() as db:
             rows = [dict(r) for r in db.execute('SELECT id,area,label,procedure,state,first_at,last_at FROM work_kinds WHERE label IS NOT NULL ORDER BY first_at,id')]
             for r in rows:
@@ -716,12 +716,7 @@ def collect(reader, options=Options(), now=None):
                        'text': signatures.text(v.get('html')), 'html': v.get('html')}
                       for k, v in sorted(sig.items()) if isinstance(v, dict) and signatures.text(v.get('html'))]
     voices = reader.voices()
-    skill_list = []
-    for s in reader.skills():
-        if private(json.loads(s.get('input_event_ids') or '[]')):  # what it was learned from
-            leave('private_skills')
-            continue
-        skill_list.append({**s, 'slug': skill_slug(s)})
+    skill_list = [{**s, 'slug': skill_slug(s)} for s in reader.skills()]
     # what took a past fact's place, by its merged_into: an id in this export, else none (forgotten, private, gone)
     targets = {'fact:' + r['id'].split('-', 1)[1]: r['id'] for r in fact_rows + rule_rows + history_rows}
     targets.update({'skill:' + s['id']: 'skill-' + s['slug'] for s in skill_list})
@@ -1152,7 +1147,7 @@ LEFT_NAMES = {'private_projects': 'Only-you projects', 'private_facts': 'private
               'careful_team_briefs': 'Careful team briefs', 'private_closed_todos': 'private closed to-dos', 'private_proposals': 'private proposals',
               'private_draft_edits': 'private draft edits', 'private_outcomes': 'private outcomes', 'private_changes': 'private changes',
               'changes_elsewhere': 'changes to records not in this export',
-              'private_findings': 'private findings', 'private_work_kinds': 'private kinds of work', 'private_skills': 'private skills',
+              'private_findings': 'private findings', 'private_work_kinds': 'private kinds of work',
               'careful_decision_words': "teammates' words in a Careful Fleet"}
 
 

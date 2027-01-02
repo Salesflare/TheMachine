@@ -1,11 +1,12 @@
-"""Recurring work to take over, the App's part (machine/routines/takeover.py): when the small model sorts the counted times into kinds of work,
-within the shared purse (machine/store/findings.py) and the usage budget; which kind is tested and offered (takeover_offer.py), and what the
-owner answers on that to-do.
+"""Work that keeps coming back, the App's part (machine/routines/takeover.py): when the small model sorts the counted times into kinds of work,
+within the shared purse (machine/store/findings.py) and the usage budget; when one is prepared at its next occasion (takeover_offer.py), and what
+the owner answers under that to-do.
 A mixin of App (machine/main.py, APP_MIXINS)."""
 import datetime as dt
 import json
 import sqlite3
 import threading
+import uuid
 
 import i18n
 import model_service
@@ -14,25 +15,24 @@ from machine import feature_flags, hosted_load, locale_prefs, model_reply, steps
 from machine.admin import cost
 from machine.config import LOG
 from machine.owner_error import OwnerError
-from machine.routines import finding_gate, takeover, takeover_fix, takeover_follow, takeover_offer, takeover_replay, takeover_sources
-from machine.store import findings, machine_cards, row_sides
+from machine.routines import takeover, takeover_follow, takeover_offer
+from machine.store import findings, row_sides
 from models import background_model
 
-OFFER_EVERY = 3600  # seconds between two looks for a kind to offer
+OFFER_EVERY = 1200  # seconds between two looks for one that is due
 CALLS = 10          # questions in one turn, one after the other
 TURN_SECONDS = 180
 TOKENS_OUT = 4000    # of one answer, thinking included: what is held for it in the purse before a call
 
 
 class TakeoverApp:
-    ACTIONS = {'takeover_try': 'takeover_try', 'takeover_examples': 'takeover_answer', 'takeover_start': 'takeover_answer', 'takeover_change': 'takeover_answer', 'takeover_follow': 'takeover_go_on'}
+    ACTIONS = {'takeover_answer': 'takeover_answer', 'takeover_follow': 'takeover_go_on'}
 
     def takeover_step(self):
         """Its turn, about every ten minutes while `takeover` is on (machine/routines/finding_steps.py): the next times to sort, once a week when
         the first ones are done, in a thread of its own. True when it began."""
         thread, now = getattr(self, '_takeover_thread', None), timeutil.clock()
         self.takeover_look_after(now)
-        self.takeover_skills()
         if thread and thread.is_alive() or hosted_load.night(self.config, now.isoformat()):
             return False
         with self.store.connect() as db:
@@ -47,7 +47,14 @@ class TakeoverApp:
         return True
 
     def takeover_look_after(self, now):
-        """Once a day, in plain code: work taken over that isn't used pauses and asks, and work that ended may be offered again (takeover_follow.py)."""
+        """In plain code: what became of the piece that was being made, and once a day whether what is prepared each time is used: if not, it pauses and
+        asks (takeover_follow.py)."""
+        with self.store.connect() as db:
+            waits = db.execute('SELECT 1 FROM routines WHERE state=? UNION ALL SELECT 1 FROM work_kinds WHERE state=? LIMIT 1', (takeover_offer.FIRST, takeover_offer.FIRST)).fetchone()
+        if waits:
+            with self.routines_lock(), self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                takeover_offer.settle(db)
         day = now.astimezone(timeutil.local_tz()).date().isoformat()
         with self.store.connect() as db:
             if findings.state(db, 'takeover', 'followed') == day:
@@ -58,25 +65,6 @@ class TakeoverApp:
             paused = takeover_follow.step(db, self.store.suggest, self.config.get('accounts') or [], self.routines_now(), now)
         if paused:
             LOG.info('takeover paused=%d', paused)
-
-    def takeover_skills(self):
-        """The skills of work that was taken over, as that work is now (takeover_offer.skills). One the owner changed is theirs and stays; one they deleted isn't made again."""
-        with self.store.connect() as db:
-            want, made = takeover_offer.skills(db)
-        for kind in {*want, *made}:
-            new, (skill, at) = want.get(kind), made.get(kind) or ('', '')
-            if new and new['version'] == at:
-                continue
-            try:
-                if new:
-                    skill = self.skills.learn(new['name'], new['description'], new['body'], replaces=skill or None, task=new['task'], evidence=json.dumps(new['events'])) or skill
-                elif skill:
-                    self.skills.forget_learned(skill)
-            except OwnerError as error:  # no room or no valid text: not every ten minutes again
-                LOG.info('takeover skill error=%s', type(error).__name__)
-            with self.store.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
-                findings.set_state(db, 'takeover', 'skill:' + kind, f"{skill or '-'} {new['version']}" if new else None)
 
     def takeover_go_on(self, name, args, owner_dashboard=False):
         """What the owner does on the to-do that asks: stop, go on, or go on with a change in their own words."""
@@ -92,115 +80,87 @@ class TakeoverApp:
         return done
 
     def takeover_due(self, db, now):
-        """Whether to look for a kind to offer: once an hour, while there is room for an offer and this week's tests aren't used up."""
+        """Whether to look for one that is due: now and then, while there is room for an offer and none is being made or waits for an answer."""
         at = findings.state(db, 'takeover', 'offer')
-        return (not at or (now - dt.datetime.fromisoformat(at)).total_seconds() > OFFER_EVERY) and findings.room(db, 'takeover', now.isoformat()) > 0 and takeover_offer.may_test(db, now)
+        return (not at or (now - dt.datetime.fromisoformat(at)).total_seconds() >= OFFER_EVERY) and findings.room(db, 'takeover', now.isoformat()) > 0 and not takeover_offer.busy(db)
 
     def takeover_next(self):
-        """Tests the work that comes back most, and offers it when the test went well. Its to-do's id, or None."""
+        """Starts the one piece of work whose time it is, on its rhythm or because something came in that starts it: {'run'} or {'todo'}, or None."""
         now = timeutil.clock()
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             findings.set_state(db, 'takeover', 'offer', now.isoformat())
-        kind = steps_apart.finder(self.store, 'takeover', 'next', now.isoformat())
-        if not kind:
+            at, _, last = (findings.state(db, 'takeover', 'news') or '').partition(' ')
+        asked = not at or (now - dt.datetime.fromisoformat(at)).total_seconds() >= takeover_offer.NEWS_HOURS * 3600
+        sides = [{'id': a['id'], 'scope': side} for a in self.config.get('accounts') or [] if (side := row_sides.account_side(self.config['accounts'], a['id']))]
+        own = sorted({str(a['email']).lower() for a in self.config.get('accounts') or [] if a.get('email')})
+        found = steps_apart.finder(self.store, 'takeover', 'due', now.isoformat(), sides, own, sorted(self.routines_owner_ids()), int(last or 0) if asked else None)
+        if not found:
             return None
-        with self.store.connect() as db:
-            fixed = bool(takeover_fix.offered(db, kind['id']))
-            kept = json.loads(kind['procedure'] or 'null') or {}
-            good, fix = takeover_offer.holds(db, kind['id'], kept.get('test')), None if fixed else kept.get('fix')
-            if not good:
-                db.execute('BEGIN IMMEDIATE')
-                takeover_offer.tested(db, now)
-        if not good:
-            made = self.takeover_test(kind)
-            good = bool(made and (made.get('result') or {}).get('good'))
-            fix = None if fixed else (made or {}).get('fix')
-        return self.takeover_offer(kind, fix) if good or fix else None
-
-    def takeover_offer(self, kind, fix=None):
-        """The to-do for a kind that passed its test, or for the one thing that ends it, through the one way in there is (findings.add, the gate,
-        findings.show)."""
-        with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            row = db.execute('SELECT procedure,state FROM work_kinds WHERE id=?', (kind['id'],)).fetchone()
-            if not row or not row['procedure'] or row['state'] == takeover_offer.OFFERED:
-                return None
-            kept, key, stamp = json.loads(row['procedure']), (takeover_fix.TODO_KEY if fix else takeover_offer.TODO_KEY) + kind['id'], timeutil.stamp()
-            account = db.execute('SELECT account_id FROM events WHERE id=?', (kind['events'][0],)).fetchone()['account_id']
-            machine_cards.machine_signal(db, account, takeover_fix.SIGNAL if fix else takeover_follow.SIGNAL, key, stamp, '', '', {})
-            signal = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account, key)).fetchone()[0]
-            words = takeover_fix.words(kind, fix) if fix else takeover_offer.words(kind, kept, takeover_offer.board(db, kind['id']))
-            found = findings.add(db, 'takeover', 'fix' if fix else kept['how'], kind['area'], {**words, 'kind': kind['id'], 'test': (fix or kept)['test'], 'signal': signal},
-                                 kind['events'], 3, True, matter=kind['id'] + (':fix' if fix else ''))
-        if not found or not finding_gate.passes(self, found)['ok']:
-            return None
-        todo = findings.show(self, found, key)
-        if todo:
+        kind, when, event = found['due'], '', None
+        if not kind and asked:
+            kind, when, event = self.takeover_came(found)
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
-                if not fix:  # what ends it is an ordinary to-do: Do it prepares the change
-                    machine_cards.make_own(db, todo)
-                takeover.put(db, kind['id'], state=takeover_offer.FIX if fix else takeover_offer.OFFERED, finding=found)
+                findings.set_state(db, 'takeover', 'news', f"{now.isoformat()} {found['last']}")
+        return self.takeover_begin(kind, when, event) if kind else None
+
+    def takeover_came(self, found):
+        """(the kind, when it comes back, the message) of what came in that starts one of them: one small question per area."""
+        language = i18n.language_name(locale_prefs.language_of(self.config))
+        for area in takeover.AREAS:
+            kinds, items = ([x for x in found[of] if x['area'] == area] for of in ('kinds', 'items'))
+            if kinds and items and self.takeover_may():
+                one = self.takeover_ask(takeover_offer.question(kinds, items, language), lambda reply, kinds=kinds, items=items: takeover_offer.parse(reply, kinds, items))
+                if one:
+                    return one[0], one[2], one[1]['event_id']
+        return None, '', None
+
+    def takeover_begin(self, kind, when='', event=None):
+        with self.routines_lock(), self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            made = takeover_offer.begin(db, kind, kind['way'], self.config.get('accounts') or [], self.routines_now(), self.routines_stamp(), when, event)
+        if made and made.get('todo'):
+            self.takeover_ahead(made['todo'])
+        elif made:
+            self.routines_wake().set()
+        LOG.info('takeover begun=%s', next(iter(made)) if made else None)
+        return made
+
+    def takeover_ahead(self, todo):
+        """A to-do there was already gets its piece ready too, when nobody worked on it yet."""
+        if self.config.get('prepare_ahead', True) is False:
+            return
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if db.execute("SELECT 1 FROM suggestions s WHERE id=? AND status='pending' AND NOT EXISTS(SELECT 1 FROM decisions d WHERE d.suggestion_id=s.id)", (todo,)).fetchone():
+                self.store.start_ahead(db, todo, 'ahead:' + uuid.uuid4().hex)
+
+    def takeover_joins(self, routine, run_id):
+        """The open to-do about the messages that started this run, when there is one: what it made goes under that, and no second to-do comes."""
+        kind = takeover_offer.of_routine(routine['why'])
+        with self.store.connect() as db:
+            run = db.execute('SELECT events FROM routine_runs WHERE id=?', (run_id,)).fetchone()
+            todo = kind and run and run['events'] and takeover_offer.there(db, 'work' if routine['work'] else 'personal', json.loads(run['events']))
+            if not todo:
+                return None
+            db.execute('BEGIN IMMEDIATE')
+            if routine['state'] == takeover_offer.FIRST:
+                takeover_offer.offered(db, kind, todo)
+            else:
+                takeover.did(db, kind, todo)
+        self.takeover_ahead(todo)
         return todo
 
     def takeover_answer(self, name, args, owner_dashboard=False):
-        """What the owner does on its to-do, on the dashboard only: Review examples, a change in their own words (the same examples are made again), and the yes."""
+        """The owner's yes or no under a piece, on the dashboard only. The to-do itself stays as it is: it is theirs to send."""
         if not owner_dashboard:
             raise OwnerError('Only the owner answers this, on the dashboard')
-        todo = str(args.get('id') or '')
-        with self.store.connect() as db:
-            kind = takeover_offer._kind(db, takeover_offer.of_todo(db, todo))
-            if not kind or not kind['kept']:
-                raise OwnerError(i18n.t('The messages this came from were deleted.'))
-            if name == 'takeover_examples':
-                return {'examples': takeover_offer.examples(db, kind['id'], self.takeover_own(), self.routines_owner_ids())}
-        if name == 'takeover_change':
-            return self.takeover_change(kind, todo, args.get('text'))
+        if not isinstance(args.get('yes'), bool):
+            raise OwnerError('yes: true or false')
         with self.routines_lock(), self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            kind = takeover_offer._kind(db, kind['id'])
-            if kind['state'] not in (takeover_offer.OFFERED, takeover_offer.ON) or not kind['kept'] or takeover_offer.trying(kind['kept']).get('trying'):
-                raise OwnerError(i18n.t('This changed meanwhile. Look at it again.'))
-            if args.get('version') != takeover_offer.version(kind['kept']):
-                raise OwnerError(i18n.t('This changed meanwhile. Look at it again.'))
-            made = takeover_offer.start(db, kind, kind['kept'], todo, self.config.get('accounts') or [], self.routines_now(), self.routines_stamp())
-        self.store.decide(todo, 'complete', '', f"takeover-{kind['id']}-{kind['kept']['test']}", 'dashboard')
-        return made
-
-    def takeover_own(self):
-        return sorted({str(a['email']).lower() for a in self.config.get('accounts') or [] if a.get('email')})
-
-    def takeover_change(self, kind, todo, text):
-        text = ' '.join(str(text or '').split())
-        if not 3 <= len(text) <= takeover_offer.ASKED_MAX:
-            raise OwnerError(i18n.t('Say in a sentence or two what I should do differently.'))
-        with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            kind = takeover_offer._kind(db, kind['id'])
-            if kind['state'] != takeover_offer.OFFERED or takeover_offer.trying(kind['kept']).get('trying'):
-                raise OwnerError(i18n.t('This changed meanwhile. Look at it again.'))
-            takeover_offer.keep(db, kind['id'], {**kind['kept'], 'trying': {'text': text, 'at': timeutil.stamp()}})
-        threading.Thread(target=self.takeover_change_run, args=(kind, todo, text), name='takeover-change', daemon=True).start()
-        return {'trying': text}
-
-    def takeover_change_run(self, kind, todo, text):
-        """The same examples made again with what the owner asked, and the to-do's words after it. What came out is said as it is; they decide."""
-        kept, made = kind['kept'], None
-        asked = ' '.join(x for x in (kept.get('asked'), text) if x)[-takeover_offer.ASKED_MAX * 2:]
-        try:
-            made = self.takeover_test(kind, asked, kept['learned'])
-        except Exception as error:  # noqa: BLE001 - the to-do says that it didn't work
-            LOG.warning('takeover change error=%s', type(error).__name__)
-        with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            now = takeover_offer._kind(db, kind['id'])
-            if not now or not now['kept']:
-                return
-            if not (made and 'result' in made):
-                takeover_offer.keep(db, kind['id'], {**kept, 'trying': {'text': text, 'at': timeutil.stamp(), 'failed': True}})
-                return
-            takeover_offer.reword(db, kind, todo, now['kept'])
+            return takeover_offer.answer(db, str(args.get('id') or ''), args['yes'], self.routines_now(), self.routines_stamp())
 
     def takeover_group(self):
         """Up to CALLS questions: the newest times without a kind, sorted. How many were."""
@@ -321,33 +281,6 @@ class TakeoverApp:
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
                     takeover.join(db, groups)
-
-    def takeover_try(self, name, args, owner_dashboard=False):
-        """`assistant drains try <kind>`: one kind learned and tested on what happened before, in a thread of its own: {'looking'} while it runs,
-        then {'lines'}, once. It makes no to-do and sends nothing."""
-        if not feature_flags.on(self.config, takeover.FLAG):
-            raise OwnerError('takeover is off on this Machine.')
-        with self.store.connect() as db:
-            kind = takeover.named(db, str(args.get('kind') or ''))
-        if not kind:
-            raise OwnerError('No such kind of work. assistant drains lists them, each with its code.')
-        tries = self.__dict__.setdefault('takeover_tries', {})
-        if kind['id'] not in tries:
-            if None in tries.values():
-                raise OwnerError('Another kind is being tested. Try again in a few minutes.')
-            tries[kind['id']] = None
-            threading.Thread(target=self.takeover_try_run, args=(kind,), name='takeover-try', daemon=True).start()
-        return {'looking': True} if tries[kind['id']] is None else {'lines': tries.pop(kind['id'])}
-
-    def takeover_try_run(self, kind):
-        said = ['It could not be tested now. Try again later.']
-        try:
-            made = self.takeover_test(kind)
-            said = takeover_replay.lines(kind['label'], made) if made else said
-        except Exception as error:  # noqa: BLE001 - whoever waits gets an answer
-            LOG.warning('takeover try error=%s', type(error).__name__)
-        finally:
-            self.takeover_tries[kind['id']] = said
 
     def takeover_test(self, kind, asked='', learned=None):
         """Learns one kind and tests it on its newest moments (takeover_replay.run), and keeps what came of it. None when no model answered.

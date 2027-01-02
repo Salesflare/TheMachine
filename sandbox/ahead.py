@@ -7,7 +7,7 @@
     detail_sources  where the details on Mila's page come from
     admin           the Admin page: what is on its way, what can go back, and everything bought
     morning_story   this morning's digest as a story, from the line above the to-dos
-    takeover        work that keeps coming back, offered on to-dos with their examples; one that ends it, and one that wasn't used
+    takeover        work that keeps coming back: this month's piece with the line under it, and one that wasn't used and paused itself
 
 `all` has only those that are on for everyone (on_for_everyone), so the site's demo, recorded from `all`, shows a feature
 from the release that turns its flag on. All of it goes through the app's own code; no model runs."""
@@ -265,144 +265,49 @@ def load_story(store, config, base):
         notify.digest_done(db, day, 'sent', ['push'], digest)
 
 
-PEOPLE = ('Ben Cole', 'Lena Roth', 'Yara Nunes', 'Wim Peters', 'Zeno Marsh', 'Rosa Klein', 'Karl Lind', 'Mia Holt', 'Tom Reyes', 'Ida Falk', 'Noah Berg', 'Eva Stone', 'Omar Said', 'Liv Dahl', 'Finn Moss', 'Ada Price', 'Hugo Lane', 'June Park')
-THINGS = ('the onboarding', 'the yearly plan', 'the extra seats', 'the data import', 'the pilot', 'the training days')
-
-
-def takeover_told():
-    """(the kind, its messages [(days ago, hour, mine, who, address, subject, text, thread)], which of those are the work, what was learned, what is written again)."""
-    def quotes():
-        out, acted = [], []
-        for n, name in enumerate(PEOPLE):
-            first, address, thing, began = name.split()[0], f"{name.split()[0].lower()}@{name.split()[1].lower()}.example", THINGS[n % 6], 8 + n * 3
-            out.append((began, 10, True, name, address, f'Proposal for {thing}', f'Hi {first},\n\nHere is our proposal for {thing}. It holds until the end of next month.\n\nAlex', f'q{n}'))
-            if n in (1, 4, 9, 14):
-                out.append((began - 1, 15, False, name, address, f'Re: Proposal for {thing}', 'Thanks Alex. We decide on this after our board meeting next month, I will come back to you then.', f'q{n}'))
-            else:
-                acted.append(len(out))
-                out.append((began - 7, 9, True, name, address, f'Re: Proposal for {thing}', f'Hi {first}, did you get a chance to look at the proposal for {thing}? Happy to go through it on a call. Alex' if n % 2 else
-                            f'Hi {first}, any thoughts on the proposal for {thing}? If something is missing, tell me. Alex', f'q{n}'))
-        return out, acted
-
-    def invoices():
-        out, acted = [], []
-        for n in range(20):
-            firm = ('Copper Print', 'Nova Hosting', 'Hill Cleaning', 'Oak Office')[n % 4]
-            address, subject = f"billing@{firm.lower().replace(' ', '')}.example", f'Invoice {2040 - n} from {firm}'
-            out.append((2 + n * 3, 9, False, firm, address, subject, f'Dear customer,\n\nPlease find invoice {2040 - n} attached. Payment within 30 days.\n\n{firm}', f'i{n}'))
-            acted.append(len(out))
-            out.append((2 + n * 3, 16, True, 'Claire Dumont', 'claire@ledger.example', f'Fwd: {subject}', f"Hi Claire, one more for the books. Alex\n\n---------- Forwarded message ---------\nFrom: {firm} <{address}>\nSubject: {subject}\n\nPlease find invoice {2040 - n} attached.", f'f{n}'))
-        return out, acted
-
-    def report():
-        out, acted = [], []
-        for n in range(7):
-            out.append((6 + n * 30, 14, False, 'Priya Nair', 'priya@lumenlabs.example', 'Numbers for the month', f'Hi Alex, the numbers: {48 - n * 3} new customers, {6 + n % 3} left. Priya', f'n{n}'))
-            acted.append(len(out))
-            out.append((5 + n * 30, 10, True, 'Paul Meyer', 'paul@northgate.example', 'Monthly update', f'Hi Paul,\n\nLast month we welcomed {48 - n * 3} new customers and {6 + n % 3} left.\n\nAlex', f'r{n}'))
-        return out, acted
-
-    def numbers():
-        out, acted = [], []
-        for n, name in enumerate(PEOPLE[:12]):
-            first, address = name.split()[0], f"{name.split()[0].lower()}@{name.split()[1].lower()}.example"
-            out.append((3 + n * 4, 9, False, name, address, f'Invoice {310 + n}', f'Hi Alex, what is your VAT number? It is not on invoice {310 + n}. {first}', f'v{n}'))
-            acted.append(len(out))
-            out.append((3 + n * 4, 11, True, name, address, f'Re: Invoice {310 + n}', f'Hi {first}, our VAT number is BE 0123.456.789. Alex', f'v{n}'))
-        return out, acted
-    learned = lambda when, what, not_, title, usually, starts='': {'when': when, 'what': what, 'words': 'Short and friendly, with the first name, signed Alex.', 'not': not_, 'offer': {'title': title, 'usually': usually, 'when': starts, 'if': ''}}  # noqa: E731
-    return (('Following up on proposals', 'chase', *quotes(), learned('About a week after the proposal, when nobody answered.', 'Ask if they had a chance to look at it, and offer to go through it.', 'They named a moment to come back.',
-             'Prepare your follow-ups on proposals?', 'After about a week, short and friendly.')),
-            ('Sending invoices to your accountant', 'forward', *invoices(), learned('The same day an invoice comes in.', 'Forward it to Claire Dumont with one line above it.', '',
-             'Get invoices ready for Claire?', 'The same day, with one line above it.', 'a supplier sends an invoice')),
-            ('Writing the monthly update', 'sent', *report(), learned('The day after the numbers come in.', 'Write Paul how many customers came and left.', '',
-             'Prepare your monthly update for Paul?', 'The day after the numbers come in.')),
-            ('Giving your VAT number', 'reply', *numbers(), {**learned('When a customer asks for the VAT number.', 'Say that the VAT number is BE 0123.456.789.', '', 'Answer who asks for your VAT number?', 'The same day, in one line.', 'a customer asks for your VAT number'),
-             'ends': {'title': 'Put your VAT number on your invoices', 'step': 'I write the line for your invoice template, for you to add.'}}))
-
-
 def load_takeover(store, config, base):
-    """Kinds of work from made-up mail, tested and offered by the app's own code (machine/app/takeover.py); what a model would say is written here."""
+    """A monthly update to one person, prepared by the app's own code (machine/app/takeover.py) with what its run would have written here; and the weekly
+    hours, said yes to earlier and then not used."""
     from load import insert_events
-    import machine.main as main
     import timeutil
-    from machine.routines import drains, takeover, takeover_follow, takeover_offer
-    from machine.store import findings
+    from machine.routines import core as routines, drains, takeover, takeover_follow, takeover_offer
     now = base.astimezone(timeutil.local_tz())
-    app = object.__new__(main.App)
-    app.store, app.config, app.fleet = store, config, None
-    app.background_pause = lambda job=None: None
-    room, findings.room = findings.room, lambda *a, **k: 9  # one a week for real: here all of them, to look at
-    try:
-        for label, kind, messages, acted, says in takeover_told():
-            rows = []
-            for n, (days, hour, mine, who, address, subject, text, thread) in enumerate(messages):
-                at = (now - dt.timedelta(days=days)).replace(hour=hour, minute=(n * 7) % 60, second=0)
-                row = mail(f'takeover:{label[:4].lower()}:{n}', int((base - at).total_seconds() // 60), 'work-gmail', subject, f'{who} <{address}>', text, thread_id=f'take-{thread}')
-                if mine:
-                    row['metadata'].update({'from': 'Alex Morgan <alex@lumenlabs.example>', 'to': f'{who} <{address}>', 'labels': ['SENT']})
-                rows.append(row)
-            with store.connect() as db:
-                ids = insert_events(db, rows, base)
-                at = [(ids[rows[n]['key']], kind) for n in acted]
-                openers = [ids[rows[n]['key']] for n, m in enumerate(messages) if kind == 'chase' and m[2] and n not in acted]
-                row = {r['id']: (r['account_id'], r['occurred_at']) for r in db.execute('SELECT id,account_id,occurred_at FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([*(i for i, _ in at), *openers]),))}
-                drains.keep(db, {'judged': {f'e:{i}': ('sandbox', k, *row[i], i, None) for i, k in [*at, *((i, 'sent') for i in openers)]},
-                                 'mark': {'event_id': 0, 'move_id': 0, 'use_id': 0}, 'done': False}, None, base)
-                takeover.keep(db, 'work', {f'e:{i}': ('new', label) for i, _ in at})
-                if openers:
-                    takeover.keep(db, 'work', {f'e:{i}': ('new', label + ', first time') for i in openers})
-                db.commit()
+    local, stamp = now.replace(tzinfo=None), timeutil.stamp()
 
-            def says_model(prompt, used=None, says=says):
-                if 'Learn how one person' in prompt:
-                    first = int(re.search(r'\n(?:=> )?\[(\d+)\]', prompt.split('--- Moment')[1]).group(1))
-                    return json.dumps({'clear': True, 'already': 0, 'offer': says['offer'], **{p: [{'says': says[p], 'from': [first]}] if says[p] else [] for p in ('when', 'what', 'words', 'not')}})
-                if 'You prepare one kind of work' in prompt:
-                    return json.dumps(takeover_again(prompt.split('and this is all there is:')[1], prompt))
-                if '"fix"' in prompt:
-                    return json.dumps({'fix': bool(says.get('ends')), **(says.get('ends') or {})})
-                if 'Say for each:' in prompt:
-                    return json.dumps({'messages': [{'n': n, 'is': 'answered' if n > 1 else 'more'} for n in range(1, 20)]})
-                if 'look at first sight like' in prompt:
-                    return '{"alike": []}'
-                return json.dumps({'pairs': [{'n': n + 1, 'difference': '', 'would': 'send', 'serious': False} for n in range(prompt.count('The person wrote:'))]})
-            app.takeover_main = app.takeover_model = says_model
-            with store.connect() as db:
-                found = next((dict(k) for k in takeover.counted(db, now, now.tzinfo) if k['label'] == label), None)
-                row = db.execute('SELECT procedure FROM work_kinds WHERE id=?', (found['id'],)).fetchone()
-            made = app.takeover_test({**found, 'procedure': row['procedure']})
-            if not (made.get('result') or {}).get('good'):
-                raise SystemExit(f"sandbox: no offer for {label}: {made.get('why') or [(e['verdict']['what'], e['replay']) for e in made['examples']][:2]}")
-            todo = app.takeover_offer({**found, 'events': [i for i, _ in at][:40]}, made.get('fix'))
-            if kind == 'forward':  # said yes to, and then not used
-                with store.connect() as db:
-                    local, of = now.replace(tzinfo=None), takeover_offer._kind(db, found['id'])
-                    takeover_offer.start(db, of, of['kept'], todo, config['accounts'], local, timeutil.stamp())
-                    takeover_follow.pause(db, takeover_offer._kind(db, found['id']), ('noes', 3, 5), store.suggest, 'work-gmail', local, now)
-                    db.commit()
-                store.decide(todo, 'complete', '', 'sandbox-' + todo, 'dashboard')
-    finally:
-        findings.room = room
+    def work(db, label, days, who, address, subject, text):
+        rows = []
+        for n, back in enumerate(days):
+            at = (now - dt.timedelta(days=back)).replace(hour=10, minute=(n * 7) % 60, second=0)
+            row = mail(f'takeover:{label[:4].lower()}:{n}', int((base - at).total_seconds() // 60), 'work-gmail', subject, f'{who} <{address}>', text.format(48 - n * 3, 6 + n % 3))
+            row['metadata'].update({'from': 'Alex Morgan <alex@lumenlabs.example>', 'to': f'{who} <{address}>', 'labels': ['SENT']})
+            rows.append(row)
+        ids = list(insert_events(db, rows, base).values())
+        for i in ids:
+            db.execute("INSERT INTO time_drain_times(ref,key,kind,account_id,at,event_id) SELECT 'e:'||id,'sandbox','sent',account_id,occurred_at,id FROM events WHERE id=?", (i,))
+        takeover.keep(db, 'work', {f'e:{i}': ('new', label) for i in ids})
+        return next(dict(k) for k in takeover.counted(db, now, now.tzinfo) if k['label'] == label)
 
-
-def takeover_again(talk, prompt):
-    """What would have been written at one moment, from what the question holds."""
-    today = re.search(r'It is \w+ (\d{4}-\d\d-\d\d)', prompt).group(1)
-    if 'invoice' in talk.lower() and 'VAT number' not in talk:
-        return {'do': True, 'on': today, 'to': 'Claire Dumont <claire@ledger.example>', 'subject': '', 'text': 'Hi Claire, one more for the books. Alex', 'files': [], 'passes_on': True, 'why': 'An invoice came in.'}
-    if 'new customers' in talk:
-        came, left = re.findall(r'the numbers: (\d+) new customers, (\d+) left', talk)[-1]
-        return {'do': True, 'on': today, 'to': 'Paul Meyer <paul@northgate.example>', 'subject': 'Monthly update', 'text': f'Hi Paul,\n\nLast month we welcomed {came} new customers and {left} left.\n\nAlex', 'files': [], 'why': 'The numbers came in.'}
-    if 'VAT number' in talk:
-        to = re.search(r'from (\w[\w ]{1,40}<[^<>]{3,60}>)', talk).group(1)
-        return {'do': True, 'on': today, 'to': to, 'subject': '', 'text': 'Our VAT number is BE 0123.456.789. Alex', 'files': [], 'why': 'They asked for it.'}
-    first, thing = re.search(r'Hi (\w+),\n', talk).group(1), re.search(r'Proposal for ([\w ]+)', talk).group(1).strip()
-    if 'board meeting' in talk and first != 'Lena':
-        return {'do': False, 'why': 'They come back after their board meeting.'}
-    to = re.search(r'\bto (\w[\w ]{1,40}<[^<>]{3,60}>)', talk).group(1)
-    day = (dt.date.fromisoformat(today) + dt.timedelta(days=7)).isoformat()
-    return {'do': True, 'on': day, 'to': to, 'subject': f'Re: Proposal for {thing}', 'text': f'Hi {first}, did you have a chance to look at the proposal for {thing}? Happy to go through it together. Alex', 'files': [], 'why': 'A week went by without an answer.'}
+    def prepared(kind, title, text):
+        """Its run's draft as the to-do it becomes."""
+        with store.connect() as db:
+            run = takeover_offer.begin(db, kind, kind['way'], config['accounts'], local, stamp)['run']
+            routines.report(db, run, text='Ready.', stamp=stamp)
+            routine = takeover_offer.routine(db, kind['id'])['id']
+        event = store.reviewed_event('work-gmail', f'routine-draft:{run}', 'routine.draft', title, text, {'routine': routine, 'act': 'send'})
+        todo = store.suggest(f'routine-draft:{run}', title, text, [event], when='now', work=True)['id']
+        with store.connect() as db:
+            takeover_offer.settle(db)
+        return todo
+    with store.connect() as db:
+        drains.ensure(db)
+        hours = work(db, 'Sending the weekly hours', (7, 14, 21, 28), 'Priya Nair', 'priya@lumenlabs.example', 'Hours this week', 'Hi Priya, {} hours this week. Alex')
+        update = work(db, 'Writing the monthly update', (30, 60, 91, 121), 'Paul Meyer', 'paul@northgate.example', 'Monthly update', 'Hi Paul,\n\nLast month we welcomed {} new customers and {} left.\n\nAlex')
+    todo = prepared(hours, 'Send Priya the hours of this week', 'Hi Priya, 38 hours this week. Alex')
+    with store.connect() as db:
+        takeover_offer.answer(db, todo, True, local, stamp)
+        takeover_follow.pause(db, takeover_offer._kind(db, hours['id']), ('noes', 3, 5), store.suggest, 'work-gmail', local, now)
+    prepared(update, 'Send Paul the monthly update', 'Hi Paul,\n\nLast month we welcomed 51 new customers and 6 left.\n\nAlex')
+    store.decide(todo, 'complete', '', 'sandbox-' + todo, 'dashboard')
 
 
 LOADERS = {'school_days': load_school, 'chat_plans': load_plan, 'spam_auto': load_spam, 'detail_sources': load_details, 'admin': load_admin, 'morning_story': load_story, 'takeover': load_takeover}

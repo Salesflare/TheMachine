@@ -610,10 +610,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
 
     def routine_change_lines(self, job):
         """A run on the owner's note on a routine's to-do: the routine's words and when to offer a lasting change of them
-        (machine/routines/changes.py). Empty for any other run."""
+        (machine/routines/changes.py). For a piece of work that comes back: how the owner did it the last times (takeover_offer.py). Empty for any other run."""
         try:
             with self.store.connect() as db:
-                return routine_changes.prompt_lines(db, job)
+                return '\n\n'.join(x for x in (routine_changes.prompt_lines(db, job), takeover_offer.piece_lines(db, job.get('suggestion_id') or '')) if x)
         except Exception as error:
             LOG.error('routine change line error=%s', type(error).__name__)
             return ''

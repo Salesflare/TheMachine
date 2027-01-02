@@ -149,8 +149,7 @@ KINDS = {
     'machine.parked_fix': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},
     'machine.moved': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},
     # a goal proposal's to-do (machine.app.goals.goals_todos): its own signal, so no chat or thread of the owner's reads onto it
-    'takeover.offer': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},  # likewise (machine/routines/takeover_offer.py)
-    'takeover.fix': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},  # and the one thing that ends it (takeover_fix.py)
+    'takeover.offer': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},  # likewise (machine/routines/takeover_follow.py)
     'goal.proposal': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},
 }
 

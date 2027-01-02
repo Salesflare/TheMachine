@@ -9,8 +9,9 @@ from unittest import mock
 
 import test_time_drains as base
 import timeutil
+from machine import apart
 from machine.app import takeover as takeover_app
-from machine.routines import drains, takeover, takeover_offer
+from machine.routines import drains, takeover
 from machine.store import findings
 
 ACCOUNTS = [{'id': 'w', 'email': base.ME, 'scope': 'work'}, {'id': 'home', 'email': 'sam@home.example', 'scope': 'personal'},
@@ -60,6 +61,9 @@ class Base(base.Base):
         super().setUp()
         timeutil.pin(base.NOW)
         self.addCleanup(timeutil.pin, None)
+        here = mock.patch.object(apart, 'readable', lambda store: None)  # the reading stays in this process
+        here.start()
+        self.addCleanup(here.stop)
 
     def chased(self, n, days_ago, what='Your quote', **meta):
         """A mail to a person of their own, and the one a week later that nobody answered in between."""
@@ -143,19 +147,46 @@ class Kinds(Base):
         self.step(config=CONFIG)
         self.group()
         found = self.counted()
-        self.assertEqual([(k['label'], k['times'] >= 8, k['people'], k['enough']) for k in found], [('Following up on a quote', True, 8, True)])
+        self.assertEqual([(k['label'], k['times'] >= 8, k['people'], k['way']) for k in found], [('Following up on a quote', True, 8, {'how': 'comes'})])
         self.assertEqual(self.waiting(), {'items': [], 'out': []})
 
-    def test_one_person_one_week_or_a_clock_is_not_enough(self):
-        at = lambda days, minute=0: base.NOW.replace(hour=9, minute=minute) - dt.timedelta(days=days)  # noqa: E731
-        found = {'every': 'week', 'people': 8, 'things': 8}
-        times = [(at(n * 5, n * 7), f'p{n}', f't{n}', 'chase') for n in range(8)]
-        self.assertTrue(takeover._enough(found, times))
-        self.assertFalse(takeover._enough({**found, 'every': None}, times))
-        self.assertTrue(takeover._enough({**found, 'people': 1}, times))  # one customer, a conversation of its own each time
-        self.assertFalse(takeover._enough({**found, 'people': 1, 'things': 1}, times))  # one talk that goes on
-        self.assertTrue(takeover._enough({**found, 'people': 1, 'things': 1}, [(*t[:3], 'forward') for t in times]))  # each invoice to one accountant
-        self.assertFalse(takeover._enough(found, [(at(n * 5), f'p{n}', f't{n}', 'chase') for n in range(8)]))  # always at 9:00 sharp
+    def way(self, *days, kind='sent', who=None, about=None, at=lambda n: (10, n * 7)):
+        """The way work comes back that was done so many days ago, and why not."""
+        times = [(base.NOW.replace(hour=at(n)[0], minute=at(n)[1] % 60) - dt.timedelta(days=d), who or f'p{n}', about or f'thread_id:{n}', kind) for n, d in enumerate(days)]
+        return takeover.way(times, base.NOW)
+
+    def test_each_limit_says_why_it_stays_silent(self):  # the 21st is a Monday
+        self.assertEqual(self.way(3, 8, 20, 29), ({'how': 'comes'}, None))  # four times in three weeks
+        self.assertEqual(self.way(3, 8, 20), (None, 'few'))
+        self.assertEqual(self.way(3, 4, 5, 5), (None, 'few'))  # one busy week
+        self.assertEqual(self.way(40, 48, 60, 69), (None, 'ended'))
+        self.assertEqual(self.way(3, 8, 20, 29, at=lambda n: (9, 0)), (None, 'program'))
+        self.assertEqual(self.way(3, 8, 20, 29, kind='reply', who='a', about='thread_id:1'), (None, 'talk'))  # one mail conversation that goes on
+        self.assertEqual(self.way(3, 8, 20, 29, kind='reply', who='a', about='chat_id:1'), ({'how': 'comes'}, None))  # asked again and again in a chat
+        self.assertEqual(self.way(3, 8, 20, 29, kind='forward', who='a')[1], None)  # each invoice to one accountant
+
+    def test_a_fixed_weekly_rhythm_needs_three_times(self):
+        found, _ = self.way(4, 11, 18)  # three Thursdays
+        self.assertEqual(found, {'how': 'rhythm', 'rule': {'unit': 'week', 'n': 1}, 'next': '2026-12-24', 'at': '09:07'})
+        self.assertEqual(self.way(4, 12, 18)[0]['next'], '2026-12-24')  # once on a Wednesday
+        self.assertEqual(self.way(4, 11)[1], 'few')
+        self.assertEqual(self.way(4, 11, 15, 18)[0], {'how': 'comes'})  # something in between: no fixed rhythm
+        self.assertEqual(self.way(4, 18, 32)[1], 'few')  # every two weeks: four times
+        self.assertEqual(self.way(4, 18, 32, 46)[0]['rule'], {'unit': 'week', 'n': 2})
+        self.assertEqual(self.way(25, 32, 39)[1], 'few')  # it ended
+        self.assertEqual(self.way(8, 15, 22)[0]['next'], '2026-12-20')  # left out yesterday: still time to make it up
+        self.assertEqual(self.way(0, 7, 14)[0]['next'], '2026-12-28')  # done by hand today
+
+    def test_answers_wait_for_what_they_answer_also_when_it_came_each_week(self):
+        self.assertEqual(self.way(4, 11, 18, kind='reply'), ({'how': 'comes'}, None))
+        self.assertEqual(self.way(4, 11, 18, kind='forward', who='a')[0], {'how': 'comes'})
+        self.assertEqual(self.way(4, 11, 18, kind='reply', about='thread_id:1'), (None, 'talk'))
+
+    def test_each_month_four_times(self):
+        self.assertEqual(self.way(20, 50, 81)[1], 'few')
+        found = self.way(20, 50, 81, 111)[0]  # the 1st of December, 1 November, 1 October and 1 September
+        self.assertEqual((found['rule'], found['next']), ({'unit': 'month', 'n': 1}, '2027-01-01'))
+        self.assertEqual(self.way(21, 51, 82, 112)[0]['next'], '2026-12-31')  # its last day, each time
 
     def test_a_machine_that_counted_before_looks_a_year_back_once(self):
         long_ago = self.sent(300, 'Hours')
@@ -182,22 +213,18 @@ class Kinds(Base):
         self.assertTrue(on(14, 15, 16, 17))
         self.assertFalse(on(15, 16, 17, 18))
         for n in range(6):
-            self.sent(4 + 20 * n, 'Your quote', to=f'P{n} <p{n}@f{n}.example>', hour=9 + n)
+            self.sent(4 + 21 * n, 'Your quote', to=f'P{n} <p{n}@f{n}.example>', hour=9 + n)
         self.step(config=CONFIG)
         self.group()
         found, = self.counted()
-        self.assertEqual((found['enough'], found['every'], found['over'], found['times']), (True, 'weeks', 6, 3))  # drains goes on showing 56 days
-        with self.store.connect() as db:
-            kind = takeover_offer.candidate(db, base.NOW.isoformat())
-        self.assertEqual((kind['times'], len(kind['events'])), (6, 6))
-        self.assertEqual(takeover_offer.count_line(kind), 'You did this 6 times in 4 months.')
+        self.assertEqual((found['way'], found['over'], found['times']), ({**found['way'], 'how': 'rhythm', 'rule': {'unit': 'week', 'n': 3}}, 6, 3))  # drains goes on showing 56 days
 
     def test_a_busy_spell_that_ended_does_not(self):
         for n in range(7):
             self.chased(n, 60 + 4 * n)
         self.step(config=CONFIG)
         self.group()
-        self.assertEqual([k for k in self.counted() if k['enough']], [])
+        self.assertEqual([k for k in self.counted() if k['way']], [])
 
     def test_a_to_do_ticked_off_after_its_mail_is_no_second_time(self):
         asked = self.got(3, 'Invoice 7', 'i')
@@ -210,7 +237,7 @@ class Kinds(Base):
             takeover.keep(db, 'work', {f'e:{mail}': ('new', 'Invoices'), f't:{todo}': ('new', 'Invoices')})
         self.assertEqual([k['times'] for k in self.counted()], [1])
 
-    def test_two_names_for_one_work_are_joined_but_never_one_already_learned(self):
+    def test_two_names_for_one_work_are_joined_but_never_one_already_prepared(self):
         refs = [f'e:{self.sent(n, f"Thing {n}")}' for n in range(1, 4)]
         self.step(config=CONFIG)
         with self.store.connect() as db:
@@ -396,7 +423,7 @@ class Shown(Base):
         self.group()
         with self.store.connect() as db:
             said = takeover.lines(takeover.report(db, base.NOW, base.TZ))
-        self.assertRegex(said[1], r'^\* +\d+ times in \d weeks, 8 people, last 2026-12-18  Following up on a quote  \[\w{6}\]$')
+        self.assertRegex(said[1], r'^\* +\d+ times in \d weeks, 8 people, last 2026-12-18  Following up on a quote: when something starts it$')
         self.assertEqual(takeover.lines({'kinds': [], 'waiting': 0, 'none': 0}), [])
 
 

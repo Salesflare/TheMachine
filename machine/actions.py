@@ -459,12 +459,10 @@ EXPERIMENT_ACTIONS = {
     'experiment_change',
 }
 OWNER_ACTIONS |= EXPERIMENT_ACTIONS
-# Work offered to take over (machine/app/takeover.py): its examples, a change in the owner's words and the yes, from their dashboard only.
+# Work that comes back (machine/app/takeover.py): the yes or no under a prepared piece, and going on or stopping, from their dashboard only.
 TAKEOVER_ACTIONS = {
-    'takeover_change',
-    'takeover_examples',
+    'takeover_answer',
     'takeover_follow',
-    'takeover_start',
 }
 OWNER_ACTIONS |= TAKEOVER_ACTIONS
 # Learnings for The Machine team (machine/learning/team_learnings.py): sharing, Not now, Never ask and the Settings switch are the owner's

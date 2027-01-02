@@ -1,15 +1,14 @@
 """Recurring work The Machine could take over (flag `takeover`, off): the single times machine/routines/drains.py counted, grouped by what
-kind of work they are.
+kind of work they are, and how each comes back (way). What is prepared at its next occasion is machine/routines/takeover_offer.py.
 
-- work_kinds: one kind of work in one area. `label` (what it is) and `procedure` (how the owner does it, as learned) are sealed; `state` a
+- work_kinds: one kind of work in one area. `label` (what it is) and `procedure` (what was prepared for it, takeover_offer.py) are sealed; `state` a
   code; kept a year after the last time.
 - work_kind_items: which counted time (time_drain_times.ref) is of which kind (NONE: looked at, and not work that comes back). It goes with
-  that time. Also what a kind's words came from, which stays when a time grows old: the messages it was learned and tested on
-  ('l:<event id>:<kind id>', learned), and the messages ('n:') and to-dos ('s:') it got its name from (keep).
+  that time. Also where a kind's words came from, which stays when a time grows old: the message that started it once ('l:<event id>:<kind id>', rests)
+  and the messages ('n:') and to-dos ('s:') it got its name from (keep); and the to-dos prepared for it ('d:<suggestion id>:<kind id>', did).
 
-When the message or to-do behind a time is deleted, what was learned from it goes too, whether it was still counted or not: the kind's procedure is emptied, to be
-learned again from what is left, and its name when that came from it, to be named again (unnamed). A kind with no time left goes whole. A
-time that only grew old takes nothing along.
+When the message or to-do behind a time is deleted, what came from it goes too, whether it was still counted or not: the kind's procedure is emptied, and its
+name when that came from it, to be named again (unnamed). A kind with no time left goes whole. A time that only grew old takes nothing along.
 
 Grouping (App.takeover_step, machine/app/takeover.py): a small model gets ASKED times at once next to the kinds there are, and says which one
 each is, or names a new one. So a follow-up on a quote to 23 people is one kind. The newest first, each time once: at most FIRST the first
@@ -22,6 +21,7 @@ import collections
 import datetime as dt
 import json
 import secrets
+import sqlite3
 
 from machine import mail_senders, model_reply, people_names
 from machine.routines import drains, patterns
@@ -39,13 +39,16 @@ CHECKED, CHECKS = 5, 20   # from so many times a kind is read as one; at most so
 KINDS_SHOWN = 150  # of an area, in one question: the most frequent
 LABEL, WORDS, BEFORE = 80, 260, 200  # characters: a kind's name, what the owner wrote, and what they answered
 AT_ONCE, AT_ONCE_MINUTES = 5, 60  # one subject to this many within the hour is a mailing
-OFTEN, WEEKS = 6, 3    # worth asking about: how often in MONTHS_DAYS, and in how many weeks
+OFTEN, WEEKS = 4, 3    # comes back: how often in MONTHS_DAYS, and in how many weeks. A start for silence: what is fixed each week needs fewer (WEEKLY_TIMES)
+WEEKLY_TIMES, OFF_DAYS = 3, 1  # so many weeks in a row, each that many days off its weekday at most, are a rhythm already
+BACK = 6               # of the last so many times one may be off
 MONTHS, MONTHS_DAYS = 4, 130  # or so many months in a row
 MONTH_DAYS = 24        # those are so many days apart or more, on average: every two or three weeks is no month
 STILL_DAYS = 14        # and still going on: the last one no longer ago than twice its usual gap, or this
 OTHERS = 3             # answering or writing again: for so many people, or in so many conversations with one
 CLOCK = 0.8      # this share at the same minute of the day: a program's doing, not theirs
 MANY_TO_ONE = ('forward', 'sent', 'todo')  # work that can be for one person again and again; writing again to one person or answering one is a talk
+ANSWERS = ('reply', 'forward')
 SCHEMA = (
     'CREATE TABLE IF NOT EXISTS work_kinds(id TEXT PRIMARY KEY,area TEXT NOT NULL,label TEXT,procedure TEXT,state TEXT NOT NULL,'
     'first_at TEXT NOT NULL,last_at TEXT NOT NULL,looked_at TEXT,finding_id TEXT)',
@@ -55,12 +58,12 @@ SCHEMA = (
     'WHEN NOT EXISTS(SELECT 1 FROM events WHERE id=old.event_id AND deleted=0) AND NOT EXISTS(SELECT 1 FROM suggestions WHERE id=old.suggestion_id) BEGIN '
     'UPDATE work_kinds SET procedure=NULL WHERE id=(SELECT kind_id FROM work_kind_items WHERE ref=old.ref); '
     'DELETE FROM work_kinds WHERE id=(SELECT kind_id FROM work_kind_items WHERE ref=old.ref) '
-    "AND NOT EXISTS(SELECT 1 FROM work_kind_items i WHERE i.kind_id=work_kinds.id AND i.ref<>old.ref AND substr(i.ref,1,2) NOT IN ('l:','n:','s:')); "
+    "AND NOT EXISTS(SELECT 1 FROM work_kind_items i WHERE i.kind_id=work_kinds.id AND i.ref<>old.ref AND substr(i.ref,1,2) IN ('e:','t:')); "
     'DELETE FROM work_kind_items WHERE ref=old.ref; END',
     'CREATE TRIGGER IF NOT EXISTS work_kind_time_gone AFTER DELETE ON time_drain_times '
     'WHEN EXISTS(SELECT 1 FROM events WHERE id=old.event_id AND deleted=0) OR EXISTS(SELECT 1 FROM suggestions WHERE id=old.suggestion_id) BEGIN '
     'DELETE FROM work_kind_items WHERE ref=old.ref; END',
-    # What a kind was learned and tested on: rows 'l:<event id>:<kind id>' (learned). A message of those that goes takes it along
+    # What started it once: rows 'l:<event id>:<kind id>' (rests). A message of those that goes takes the words of it along
     'CREATE TRIGGER IF NOT EXISTS work_kind_lesson_deleted AFTER UPDATE OF deleted ON events WHEN new.deleted=1 BEGIN '
     "UPDATE work_kinds SET procedure=NULL WHERE id IN (SELECT kind_id FROM work_kind_items WHERE ref>='l:'||new.id||':' AND ref<'l:'||new.id||';'); "
     "DELETE FROM work_kind_items WHERE ref>='l:'||new.id||':' AND ref<'l:'||new.id||';'; END",
@@ -77,6 +80,8 @@ SCHEMA = (
     'CREATE TRIGGER IF NOT EXISTS work_kind_name_todo_gone AFTER DELETE ON suggestions BEGIN '
     "UPDATE work_kinds SET label=NULL,procedure=NULL WHERE id IN (SELECT kind_id FROM work_kind_items WHERE ref>='s:'||old.id||':' AND ref<'s:'||old.id||';'); "
     "DELETE FROM work_kind_items WHERE ref>='s:'||old.id||':' AND ref<'s:'||old.id||';'; END",
+    'CREATE TRIGGER IF NOT EXISTS work_kind_todo_gone AFTER DELETE ON suggestions BEGIN '
+    "DELETE FROM work_kind_items WHERE ref>='d:'||old.id||':' AND ref<'d:'||old.id||';'; END",
     'CREATE TRIGGER IF NOT EXISTS work_kind_gone AFTER DELETE ON work_kinds BEGIN DELETE FROM work_kind_items WHERE kind_id=old.id; END')
 # The newest times without a kind
 WAITING = ('SELECT t.ref,t.kind,t.account_id,t.at,t.event_id,t.suggestion_id FROM time_drain_times t WHERE t.at>=:since '
@@ -98,15 +103,9 @@ def ensure(db):
 
 def look(db, what='', *given):
     """What is worked out by plain code in a process that only reads (machine/steps_apart.py finder)."""
-    if what == 'moments':
-        from machine.routines import takeover_replay  # noqa: PLC0415 - it reads this module
-        return takeover_replay.read(db, *given)
-    if what == 'sources':
-        from machine.routines import takeover_sources  # noqa: PLC0415 - likewise
-        return takeover_sources.look(db, *given)
-    if what == 'next':
-        from machine.routines import takeover_offer  # noqa: PLC0415 - likewise
-        return takeover_offer.candidate(db, *given) or {}
+    if what == 'due':
+        from machine.routines import takeover_offer  # noqa: PLC0415 - it reads this module
+        return takeover_offer.look(db, *given)
     if what == 'together':
         return together(db, given[0], dt.datetime.fromisoformat(given[1]))
     if what == 'set_aside':
@@ -449,24 +448,28 @@ def join(db, groups):
     return gone
 
 
-def named(db, start):
-    """The one kind whose id begins so, as {'id', 'area', 'label', 'state', 'procedure'}; None for none or several."""
-    rows = db.execute('SELECT id,area,label,state,procedure FROM work_kinds WHERE substr(id,1,length(?))=? LIMIT 2', (start, start)).fetchall() if start else []
-    return dict(rows[0]) if len(rows) == 1 else None
+def rests(db, kind_id, events):
+    """What is kept on it came from these messages: when one goes, that goes."""
+    db.execute("INSERT OR IGNORE INTO work_kind_items(ref,kind_id) SELECT 'l:'||e.id||':'||k.id,k.id FROM events e,work_kinds k WHERE k.id=? AND e.deleted=0 "
+               'AND e.id IN (SELECT value FROM json_each(?))', (kind_id, json.dumps(list(events))))
 
 
-def learned(db, kind_id, kept, events, state, now):
-    """Keeps what a test found on its kind (kept: takeover_replay.kept, None when it couldn't be tested), with the messages it rests on."""
-    db.execute("DELETE FROM work_kind_items WHERE kind_id=? AND substr(ref,1,2)='l:'", (kind_id,))
-    db.execute('UPDATE work_kinds SET procedure=?,state=?,looked_at=? WHERE id=?', (kept and json.dumps(kept, ensure_ascii=False), state, now, kind_id))
-    there = db.execute("INSERT INTO work_kind_items(ref,kind_id) SELECT 'l:'||e.id||':'||k.id,k.id FROM events e,work_kinds k WHERE k.id=? AND e.deleted=0 "
-                       'AND e.id IN (SELECT value FROM json_each(?))', (kind_id, json.dumps(events if kept else []))).rowcount
-    if kept and there < len(events):
-        db.execute('UPDATE work_kinds SET procedure=NULL WHERE id=?', (kind_id,))  # a message went while the model was reading
+def did(db, kind_id, suggestion_id):
+    """This to-do is a piece of it."""
+    db.execute("INSERT OR IGNORE INTO work_kind_items(ref,kind_id) SELECT 'd:'||s.id||':'||k.id,k.id FROM suggestions s,work_kinds k WHERE s.id=? AND k.id=?", (suggestion_id, kind_id))
+
+
+def of_todo(db, suggestion_id):
+    """The id of the kind this to-do is a piece of, or None."""
+    try:
+        row = db.execute("SELECT kind_id FROM work_kind_items WHERE ref>='d:'||?||':' AND ref<'d:'||?||';' LIMIT 1", (suggestion_id, suggestion_id)).fetchone()
+    except sqlite3.OperationalError:  # a database from before these tables
+        return None
+    return row[0] if row else None
 
 
 def put(db, kind_id, **values):
-    """Its state, what was learned (procedure, a dict) or its finding, as its to-do goes (takeover_offer.py, machine/app/takeover.py)."""
+    """Its state, what was prepared (procedure, a dict) or its finding, as it goes (takeover_offer.py)."""
     if 'procedure' in values:
         db.execute('UPDATE work_kinds SET procedure=? WHERE id=?', (json.dumps(values['procedure'], ensure_ascii=False), kind_id))
     if 'state' in values:
@@ -533,9 +536,8 @@ def _of(db, r):
 
 def counted(db, now, tz):
     """Every kind with a time in the last drains.SHOWN_DAYS, or that comes back each month, the most frequent first: [{'id', 'area', 'label', 'state',
-    'times', 'weeks', 'people', 'things', 'first', 'last', 'did': {what: times}, 'every': 'week', 'weeks' (often enough in MONTHS_DAYS, not in
-    SHOWN_DAYS), 'month' or None, 'enough', 'over': times in MONTHS_DAYS}]. One matter on one day counts once: a to-do ticked off after the mail that did it is no
-    second time. enough: worth asking about. Only reads."""
+    'times', 'weeks', 'people', 'things', 'first', 'last', 'did': {what: times}, 'way' (way's) or None, 'silent': why not, 'over': times in MONTHS_DAYS}].
+    One matter on one day counts once: a to-do ticked off after the mail that did it is no second time. Only reads."""
     start = (now - dt.timedelta(days=MONTHS_DAYS)).astimezone(dt.timezone.utc).isoformat(timespec='seconds')
     groups = collections.defaultdict(dict)
     for r in db.execute(GROUPED, {'since': start, 'none': NONE}).fetchall():
@@ -544,23 +546,87 @@ def counted(db, now, tz):
         groups[r['kind_id']].setdefault((about, at.date()), (at, who, about, r['kind']))
     lately, out = now - dt.timedelta(days=drains.SHOWN_DAYS), []
     for row in db.execute('SELECT id,area,label,state FROM work_kinds').fetchall():
-        times = list(groups.get(row['id'], {}).values())
-        recent = [x for x in times if x[0] >= lately]
-        whole, going = times, still_on([at for at, *_ in times], now)
-        every = 'week' if going and often(recent) else 'month' if monthly([at for at, *_ in times], now) else 'weeks' if going and often(times) else None
-        times = times if every == 'month' else recent
+        whole = list(groups.get(row['id'], {}).values())
+        found, silent = way(whole, now.astimezone(tz))
+        times = whole if found and found['how'] == 'rhythm' and found['rule']['unit'] == 'month' else [x for x in whole if x[0] >= lately]
         if not times:
             continue
-        found = {'id': row['id'], 'area': row['area'], 'label': row['label'] or '', 'state': row['state'], 'times': len(times), 'weeks': len({at.isocalendar()[:2] for at, *_ in times}),
-                 'people': len({who for _, who, _, _ in times if who}), 'things': len({about for _, _, about, _ in times}),
-                 'first': min(at for at, *_ in times).date().isoformat(), 'last': max(at for at, *_ in times).date().isoformat(),
-                 'did': dict(collections.Counter(what for *_, what in times).most_common()), 'every': every, 'over': len(whole)}
-        out.append({**found, 'enough': _enough({'every': every, 'people': len({who for _, who, _, _ in whole if who}), 'things': len({about for _, _, about, _ in whole})}, whole) if every == 'weeks' else _enough(found, times)})
-    return sorted(out, key=lambda f: (f['enough'], f['times'], f['last'], f['id']), reverse=True)
+        out.append({'id': row['id'], 'area': row['area'], 'label': row['label'] or '', 'state': row['state'], 'times': len(times), 'weeks': len({at.isocalendar()[:2] for at, *_ in times}),
+                    'people': len({who for _, who, _, _ in times if who}), 'things': len({about for _, _, about, _ in times}),
+                    'first': min(at for at, *_ in times).date().isoformat(), 'last': max(at for at, *_ in times).date().isoformat(),
+                    'did': dict(collections.Counter(what for *_, what in times).most_common()), 'way': found, 'silent': silent, 'over': len(whole)})
+    return sorted(out, key=lambda f: (bool(f['way']), f['times'], f['last'], f['id']), reverse=True)
+
+
+def way(times, now):
+    """(how it comes back, None) or (None, why it isn't brought up: 'few', 'ended', 'program', 'talk'). times: counted's. now: on the owner's clock.
+    {'how': 'rhythm', 'rule', 'next': the next day it is due, 'at'}, or {'how': 'comes'}: again and again, whenever something starts it."""
+    days = [at for at, *_ in times]
+    beat = rhythm(days, now)
+    if not beat and not often(days):
+        return None, 'few'
+    if not beat and not still_on(days, now):
+        return None, 'ended'
+    if collections.Counter(at.hour * 60 + at.minute for at in days).most_common(1)[0][1] >= CLOCK * len(days):
+        return None, 'program'
+    # Whoever it is for comes back each time; one mail conversation that goes on is a talk
+    alone = sum(1 for *_, what in times if what in MANY_TO_ONE) * 2 >= len(times)
+    if not alone and len({(about, at.date()) if about and not about.startswith('thread_id:') else about for at, _, about, _ in times}) < OTHERS:
+        return None, 'talk'
+    answers = sum(1 for *_, what in times if what in ANSWERS) * 2 > len(times)  # it waits for what it answers, also when that came each week so far
+    return beat if beat and not answers else {'how': 'comes'}, None
 
 
 def often(times):
-    return len(times) >= OFTEN and len({at.isocalendar()[:2] for at, *_ in times}) >= WEEKS
+    return len(times) >= OFTEN and len({at.isocalendar()[:2] for at in times}) >= WEEKS
+
+
+def rhythm(times, now):
+    """{'how': 'rhythm', 'rule': {'unit', 'n'}, 'next', 'at'} when it comes back each week, every two or three weeks or each month up to now, or None."""
+    began = []  # the first of each time: a month's invoices in three mails on two days are one
+    for at in sorted(times):
+        if not began or (at.date() - began[-1][0].date()).days > OFF_DAYS:
+            began.append([at])
+        else:
+            began[-1].append(at)
+    firsts, today = [b[0] for b in began], now.date()
+    for n, least in ((1, WEEKLY_TIMES), (2, OFTEN), (3, OFTEN)):
+        last = firsts[-least:]
+        gaps = [(b.date() - a.date()).days for a, b in zip(last, last[1:])]
+        day = collections.Counter(at.weekday() for at in last).most_common(1)[0][0] if last else 0
+        usual = [at.date() + dt.timedelta(days=(day - at.weekday() + 3) % 7 - 3) for at in last]  # the usual weekday nearest to each
+        if len(last) < least or any(abs(g - 7 * n) > OFF_DAYS + 1 for g in gaps) or any((b - a).days != 7 * n or abs((a - at.date()).days) > OFF_DAYS for a, b, at in zip(usual, usual[1:], last)):
+            continue
+        # the ones before that came so too, apart from one: three in a row can be chance in work that comes a few times a week
+        back = firsts[-BACK:]
+        if sum(1 for a, b in zip(back, back[1:]) if abs((b.date() - a.date()).days - 7 * n) > OFF_DAYS + 1) > 1 or (today - usual[-1]).days > 14 * n + OFF_DAYS:
+            continue
+        return _beat({'unit': 'week', 'n': n}, _next(usual[-1], lambda d: d + dt.timedelta(weeks=n), today), last)
+    if monthly(times, now):
+        last = _months(times)[-MONTHS:]
+        ends = all((at.date() + dt.timedelta(days=4)).month != at.month for at in last)  # the last days of the month
+        day = 31 if ends else sorted(at.day for at in last)[len(last) // 2]
+        return _beat({'unit': 'month', 'n': 1}, _next(_day_of(last[-1].date(), day), lambda d: _day_of((d.replace(day=1) + dt.timedelta(days=32)), day), today), last)
+    return None
+
+
+def _day_of(date, day):
+    """That day of the date's month, or its last one."""
+    end = (date.replace(day=1) + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
+    return date.replace(day=min(day, end.day))
+
+
+def _next(last, step, today):
+    """The next day it is due: after the last time, yesterday's still counts."""
+    day = step(last)
+    while day < today - dt.timedelta(days=1):
+        day = step(day)
+    return day
+
+
+def _beat(rule, next_, last):
+    minutes = max(6 * 60, sorted(at.hour * 60 + at.minute for at in last)[len(last) // 2] - 60)
+    return {'how': 'rhythm', 'rule': rule, 'next': next_.isoformat(), 'at': f'{minutes // 60:02}:{minutes % 60:02}'}
 
 
 def still_on(times, now):
@@ -570,24 +636,20 @@ def still_on(times, now):
     return bool(days) and (now.astimezone(times[0].tzinfo).date() - days[-1]).days <= max(STILL_DAYS, 2 * gaps[len(gaps) // 2] if gaps else 0)
 
 
-def monthly(times, now):
-    """MONTHS months in a row, up to now: times within two weeks are one month's (a month's invoices in three mails)."""
+def _months(times):
+    """The first time of each month's: those within two weeks are one month's."""
     began = []
     for at in sorted(times):
         if not began or at - began[-1] > dt.timedelta(days=14):
             began.append(at)
-    began = began[-MONTHS:]
+    return began
+
+
+def monthly(times, now):
+    """MONTHS months in a row, up to now."""
+    began = _months(times)[-MONTHS:]
     gaps = [(b - a).total_seconds() / 86400 for a, b in zip(began, began[1:])]
     return len(began) == MONTHS and all(15 <= g <= 42 for g in gaps) and sum(gaps) >= MONTH_DAYS * len(gaps) and now - began[-1] <= dt.timedelta(days=42)
-
-
-def _enough(found, times):
-    """One person is enough when it comes back each time (a report, an accountant's invoices), not when it is one talk that goes on."""
-    alone = sum(1 for *_, what in times if what in MANY_TO_ONE) * 2 >= len(times)
-    if not found['every'] or not alone and max(found['people'], found['things']) < OTHERS:
-        return False
-    minutes = collections.Counter(at.hour * 60 + at.minute for at, *_ in times)
-    return minutes.most_common(1)[0][1] < CLOCK * len(times)
 
 
 def report(db, now, tz, limit=10):
@@ -596,10 +658,16 @@ def report(db, now, tz, limit=10):
     return {'kinds': counted(db, now, tz)[:limit], 'waiting': left, 'none': db.execute('SELECT count(*) FROM work_kind_items WHERE kind_id=?', (NONE,)).fetchone()[0]}
 
 
+SILENT = {'few': 'too few yet', 'ended': 'it ended', 'program': 'a program does it', 'talk': 'one conversation'}
+
+
 def lines(found):
     if not found['kinds']:
         return []
-    out = [f"Kinds of work, the last {drains.SHOWN_DAYS} days. * = worth asking about" + (f". {found['waiting']} times not sorted yet" if found['waiting'] else '')]
-    out += [f"{'*' if k['enough'] else ' '} {k['times']:>3} times " + (f"in {MONTHS} months" if k['every'] == 'month' else f"in {k['weeks']} week{'s' if k['weeks'] != 1 else ''}") + f", {k['people']} {'people' if k['people'] != 1 else 'person'}, "
-            f"last {k['last']}  {k['label']}{' (personal)' if k['area'] == 'personal' else ''}  [{k['id'][:6]}]" for k in found['kinds']]
+    out = [f"Kinds of work, the last {drains.SHOWN_DAYS} days. * = prepared at its next occasion" + (f". {found['waiting']} times not sorted yet" if found['waiting'] else '')]
+    for k in found['kinds']:
+        w = k['way']
+        comes = SILENT[k['silent']] if not w else 'when something starts it' if w['how'] == 'comes' else f"each {w['rule']['unit']}, next {w['next']}" if w['rule']['n'] == 1 else f"every {w['rule']['n']} weeks, next {w['next']}"
+        out.append(f"{'*' if w else ' '} {k['times']:>3} times in {k['weeks']} week{'s' if k['weeks'] != 1 else ''}, {k['people']} {'people' if k['people'] != 1 else 'person'}, "
+                   f"last {k['last']}  {k['label']}{' (personal)' if k['area'] == 'personal' else ''}: {comes}")
     return [*out, '']

@@ -376,6 +376,18 @@ def _take(db, dollars):
         db.execute("DELETE FROM finding_state WHERE maker='all' AND name LIKE 'purse:%' AND name<>?", (name,))
 
 
+def made(db, maker, vein, area, event_ids, suggestion_id, matter):
+    """A to-do that came from a run of its own (machine/routines/takeover_offer.py), not through `show`: it counts as shown, in the same caps. Its finding's id."""
+    key, stamp = hashlib.sha256(json.dumps(matter).encode()).hexdigest()[:32], _now()
+    old = db.execute('SELECT id FROM findings WHERE matter=? AND maker=?', (key, maker)).fetchone()
+    fid = old['id'] if old else uuid.uuid4().hex[:16]
+    if not old:
+        db.execute("INSERT INTO findings(vein,area,state,value,sure,tie,newest_at,id,maker,matter,found_at) VALUES(?,?,'shown',3,1,0,?,?,?,?,?)", (vein, area, stamp, fid, maker, key, stamp))
+    db.execute("UPDATE findings SET state='shown',reason=NULL,shown_at=?,suggestion_id=?,looked_at=? WHERE id=?", (stamp, suggestion_id, stamp, fid))
+    db.executemany('INSERT OR IGNORE INTO finding_events(finding_id,event_id) VALUES(?,?)', [(fid, i) for i in event_ids])
+    return fid
+
+
 def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
     """Makes the to-do of a finding that passed the gate, or adds its messages to the open one on the same matter: its id, or None when there is
     no room or it isn't true any more. The only way from a finding to a to-do, which is in the finding's own area; one of the other area on the
@@ -390,8 +402,7 @@ def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
             return None
         ids = [r[0] for r in db.execute('SELECT x.event_id FROM finding_events x JOIN events e ON e.id=x.event_id WHERE x.finding_id=? ORDER BY e.occurred_at DESC,e.id DESC', (finding_id,))]
         text = json.loads(row['text'])
-        own = text.get('signal')  # work to take over: a message of the to-do's own, as no talk it came from is the matter
-        is_open = [] if own else [k for k in known(db, None, ids) if k['what'] == 'todo' and k['status'] in todo_states.OPEN]
+        is_open = [k for k in known(db, None, ids) if k['what'] == 'todo' and k['status'] in todo_states.OPEN]
         there = next((k for k in is_open if k['area'] in (None, row['area'])), None)
         if is_open and not there and row['maker'] != 'consequences':  # the owner has it on a to-do of the other area. A change has a date: it gets its own
             looked(db, finding_id, False, reason='has_todo')
@@ -411,7 +422,7 @@ def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
                     db.execute("UPDATE findings SET state='dropped',reason='has_todo',text=NULL,looked_at=? WHERE id=?", (_now(), finding_id))
             else:
                 body = '\n'.join(x for x in (text.get('why'), text.get('step')) if x)
-                made = store.suggest(key, text['title'], body, [own] if own else ids, due=row['due'], ahead=ahead and not own, quiet=quiet, **_placed(app, db, row['area'], ids), _db=db)
+                made = store.suggest(key, text['title'], body, ids, due=row['due'], ahead=ahead, quiet=quiet, **_placed(app, db, row['area'], ids), _db=db)
                 sid = made['id']
                 db.execute("UPDATE findings SET state='shown',shown_at=?,suggestion_id=?,reason=NULL WHERE id=?", (_now(), sid, finding_id))
             db.execute('RELEASE shown')

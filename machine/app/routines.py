@@ -58,6 +58,7 @@ from machine.routines import routine_imports
 from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
 from machine.routines import patterns as routine_patterns
+from machine.routines import takeover_offer
 from machine.routines import defaults, examples as routine_examples, github_checks
 from machine.routines import templates as routine_templates
 from machine.routines import triggers as routine_triggers
@@ -542,7 +543,7 @@ class RoutinesApp:
                 # an edited Newsletter or Spam cleanup's picks: read before this run's report moves "since"
                 cleanup = self.template('spam').routine_cleanup_picked(db, mine, args.get('cleanup')) if mine and mine['trial'] is None and not key \
                     and not routines.is_test(mine) and args.get('cleanup') else None
-                draft = self.routine_drafts(given, args.get('title'), self.routine_run_accounts(mine) if mine else [], bool(mine and routine_asks.by_chat(mine)))
+                draft = self.routine_drafts(given, args.get('title'), self.routine_run_accounts(mine) if mine else [], bool(mine and routine_asks.ready(mine)))
                 checked = mine and routines.steps_of({'steps': mine['run_steps']}).get('check')
                 (routines.hold if checked else routines.report)(
                     db, m.group(1), text=args.get('text'), nothing=args.get('nothing') is True, why=args.get('why'),
@@ -627,11 +628,11 @@ class RoutinesApp:
             mine = db.execute(RUN_ROW, (run_id,)).fetchone()
         try:
             kept = json.loads(mine['drafted'])
-            draft = self.routine_drafts(drafted(kept), kept.get('title'), self.routine_run_accounts(mine), bool(routine_asks.by_chat(mine)))
+            draft = self.routine_drafts(drafted(kept), kept.get('title'), self.routine_run_accounts(mine), bool(routine_asks.ready(mine)))
         except (TypeError, ValueError) as error:
             LOG.info('routine draft not kept error=%s', type(error).__name__)
             draft = None
-        if draft:
+        if draft and not (takeover_offer.of_routine(mine['why']) and takeover_offer.thin(draft)):
             self.routine_draft_todo(mine, run_id, draft)
         with self.store.connect() as db:
             routines.keep_draft(db, run_id, None)
@@ -642,6 +643,9 @@ class RoutinesApp:
         area of the account the draft goes out from (draft account, the run's judgment): a company's post is in that
         company's Work with its accounts, so its run never stops to ask for a move. Without one, the routine's side; a
         trigger's run never leaves the area of the messages that started it."""
+        comes_back = takeover_offer.of_routine(routine['why'])
+        if comes_back and (joined := self.takeover_joins(routine, run_id)):
+            return joined
         accounts = self.routine_run_accounts(routine)
         account = next((a for a in accounts if a.get('id') == draft.get('account')), None)
         if not account:
@@ -655,7 +659,7 @@ class RoutinesApp:
         event_id = self.store.reviewed_event(account['id'], key, 'routine.draft', draft['title'], draft.get('whole') or draft['text'],
                                              {'sender_display': routine['name'], 'routine': routine['id'], **({'act': draft['act']} if draft.get('act') else {})})
         try:
-            return self.store.suggest(key, draft['title'], draft['text'], [event_id], when='now', company=company, ahead=bool(draft.get('ahead')),
+            return self.store.suggest(key, draft['title'], draft['text'], [event_id, *(json.loads(routine['events'] or '[]') if comes_back else ())], when='now', company=company, ahead=bool(draft.get('ahead')),
                                       work=area != todo_areas.PERSONAL if area else bool(routine['work']))['id']
         except ValueError as error:
             LOG.info('routine draft not saved error=%s', type(error).__name__)
@@ -836,7 +840,7 @@ class RoutinesApp:
         """For a routine asked for in a chat: several drafts at once, and what it carries over from its to-do. '' for any other."""
         with self.store.connect() as db:
             row = db.execute('SELECT * FROM routines WHERE id=?', (run['routine_id'],)).fetchone()
-            if not row or not routine_asks.by_chat(row):
+            if not row or not routine_asks.ready(row):
                 return ''
             origin = routine_asks.origin_lines(db, row['id'])
         return '\n'.join(x for x in [
@@ -1364,7 +1368,9 @@ class RoutinesApp:
     def routine_run_accounts(self, run):
         """The accounts a run works in: all of the owner's, a trigger's run only those in the area of the messages that
         started it (its drafts go out from one of them)."""
-        mine, ids = self.config.get('accounts', []), routines.run_events(run)
+        mine, ids, side = self.config.get('accounts', []), routines.run_events(run), self.routine_one_side(run)
+        if side:  # work that comes back is of one side (machine/routines/takeover_offer.py)
+            mine = [a for a in mine if graph.account_side(a) == side]
         if not ids:
             return mine
         with self.store.connect() as db:
@@ -1372,10 +1378,15 @@ class RoutinesApp:
         areas = {todo_areas.area_of_account(a) for a in mine if a.get('id') in found}
         return [a for a in mine if todo_areas.area_of_account(a) in areas]
 
+    def routine_one_side(self, run):
+        """The side a routine for work that comes back keeps to, whatever starts it, or None."""
+        with self.store.connect() as db:
+            return routines.one_side(db, run['routine_id'] if 'routine_id' in run.keys() else run['id'])
+
     def routine_run_area(self, run):
-        """The area (work or personal) of a run a message started, for what it learned (only that area's facts and
-        rules); None for any other run, which gets what holds everywhere."""
-        if not routines.run_events(run):
+        """The area (work or personal) of a run a message started, or one for work that comes back, for what it learned (only that
+        area's facts and rules); None for any other run, which gets what holds everywhere."""
+        if not routines.run_events(run) and not self.routine_one_side(run):
             return None
         sides = {graph.account_side(a) for a in self.routine_run_accounts(run)}
         return sides.pop() if len(sides) == 1 else 'none'
@@ -1392,8 +1403,8 @@ class RoutinesApp:
         if not m:
             return None
         with self.store.connect() as db:
-            run = db.execute('SELECT events FROM routine_runs WHERE id=?', (m.group(1),)).fetchone()
-        if not run or not routines.run_events(run):
+            run = db.execute('SELECT events,routine_id FROM routine_runs WHERE id=?', (m.group(1),)).fetchone()
+        if not run or not routines.run_events(run) and not self.routine_one_side(run):
             return None
         return {a['id'] for a in self.routine_run_accounts(run)}
 

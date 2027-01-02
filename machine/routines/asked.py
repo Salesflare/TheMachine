@@ -54,6 +54,11 @@ def by_chat(row):
     return row['origin'] == 'chat' or bool(row['todo'])
 
 
+def ready(row):
+    """Whether its drafts come ready to send: one asked for in a chat, or work that comes back (takeover_offer.py)."""
+    return by_chat(row) or (json.loads(row['why'] or 'null') or {}).get('kind') == 'takeover'
+
+
 def job_calls(db, tools, adds, job_id=None):
     """[(what it answered, the to-do)] of every call of our runs (or of one run) that made an OpenClaw job, oldest first. tools, adds:
     engine/tools/openclaw_jobs. The words are sealed, so they are read here and never searched in SQL."""
@@ -157,7 +162,9 @@ def origin_lines(db, routine_id):
     written to there and in what earlier runs drafted. '' for any other routine."""
     row = db.execute('SELECT todo,why FROM routines WHERE id=?', (str(routine_id),)).fetchone()
     if row and (json.loads(row['why'] or 'null') or {}).get('kind') == 'takeover':
-        return before_lines(db, routine_id)
+        from machine.routines import takeover_offer  # noqa: PLC0415 - it reads this module
+        side = 'Stay with the accounts listed here; graph and status are closed to this run.'
+        return '\n'.join(x for x in (side, takeover_offer.run_lines(db, takeover_offer.of_routine(row['why'])), before_lines(db, routine_id)) if x)
     todo = row and row['todo'] and db.execute('SELECT id,title,body FROM suggestions WHERE id=?', (row['todo'],)).fetchone()
     if not todo:
         return ''
@@ -175,7 +182,7 @@ def origin_lines(db, routine_id):
 
 
 def before_lines(db, routine_id):
-    """The same for work taken over (takeover_offer.py): it writes to the same people again and again, so only what it drafted for the same matter
+    """The same for work that comes back (takeover_offer.py): it writes to the same people again and again, so only what it drafted for the same matter
     counts: still waiting for the owner, or not wanted."""
     lines = []
     for sid in todos_of(db, routine_id)[:BEFORE]:

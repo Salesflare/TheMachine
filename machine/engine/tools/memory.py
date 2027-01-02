@@ -9,7 +9,7 @@ from pathlib import Path
 
 from machine.engine.route import theirs as settings
 from machine.learning import private_matters
-from machine.routines.core import run_events
+from machine.routines.core import one_side as keeps_to, run_events
 from machine.search import embeddings, recall_index
 
 RESULTS, MOST = 6, 20  # results when none is asked for, as OpenClaw; and at most
@@ -83,8 +83,8 @@ def one_side(run, db):
     (RoutinesApp.routine_read_scope), and an earlier conversation doesn't say which side it was."""
     if getattr(getattr(run, 'kind', None), 'name', '') != 'routine':
         return False
-    row = db.execute('SELECT events FROM routine_runs WHERE id=?', (run.session,)).fetchone()
-    return row is None or bool(run_events({'events': row[0]}))
+    row = db.execute('SELECT events,routine_id FROM routine_runs WHERE id=?', (run.session,)).fetchone()
+    return row is None or bool(run_events({'events': row[0]}) or keeps_to(db, row[1]))
 
 
 def found(run, workspace, params, own=False):

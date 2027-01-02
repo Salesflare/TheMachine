@@ -173,7 +173,7 @@ def _compile(trigger, accounts):
 
 
 def made(when, cond, accounts, area):
-    """A trigger from words that are apart already, for one area ('work' or 'personal') only: what an accepted takeover runs on (takeover_offer.py)."""
+    """A trigger from words that are apart already, for one area ('work' or 'personal') only: what work that comes back runs on (takeover_offer.py)."""
     when, cond = (' '.join(str(x or '').split()).rstrip(' .,')[:WHEN_MAX] for x in (when, cond))
     trigger = {'words': i18n.t('Whenever {}', when)[:WHEN_MAX], 'when': when, 'if': cond or None}
     mine = [a['id'] for a in todo_areas.areas(accounts or ()) if (a['id'] == todo_areas.PERSONAL) == (area == 'personal')]
@@ -425,8 +425,8 @@ def prompt(trigger, rows):
 
 def _with_it(row):
     """The files of a message, by name and kind: "here it is" says nothing without them."""
-    from machine.routines import takeover_parts, takeover_replay
-    files = takeover_parts.came_with(*takeover_replay.came_files(_meta(row), row['kind']))
+    from machine.routines import came_files
+    files = came_files.told(_meta(row))
     return f'files with it: {files}\n' if files else ''
 
 

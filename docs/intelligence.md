@@ -875,10 +875,10 @@ Connect the dots, What changed? and Discoveries share those four. They arrive wi
 change has its own count: two a day, and none while four wait. The model's turns come out of one purse a month, where each is
 taken from before it starts and settled after: $2 of Included AI, $1.50 on a key paid per use; on a plan they wait as other background work does.
 
-### Work to take over
+### Work that keeps coming back
 
-`machine/routines/takeover.py` sorts what you do again and again into kinds of work, off for now (`takeover`), and
-offers to prepare the ones it can do as you do. `assistant drains` lists the kinds. Its eval:
+`machine/routines/takeover.py` sorts what you do again and again into kinds of work, off for now (`takeover`), and the next time
+one is due its piece is simply ready, with one line under it: "You do this every month. Shall I get it ready each time?" `assistant drains` lists the kinds. Its eval:
 [evals/proactive/takeover](../evals/proactive/takeover/README.md).
 
 - `time_drains` counts per exact person or subject, so the same follow-up to 23 people is 23 things. Here a small model
@@ -892,52 +892,26 @@ offers to prepare the ones it can do as you do. `assistant drains` lists the kin
   it that followed a skill. In Personal only mail passed on, mail to organizations and to-dos count.
 - A question holds Work or Personal, never both. It shows who a message went to, its subject, its first 260 characters
   and the 200 before it in the conversation.
-- A kind is worth asking about from 6 times in 130 days, in 3 different weeks, or 4 months in a row. It has to go on still: the last time no
-  longer ago than twice its usual gap, 14 days at least. `assistant drains` shows the times of the last 56 days. One person is enough when
-  it comes back each time, like a weekly report. Answering or writing again needs 3 people or 3 conversations: one talk that
-  goes on is no recurring work. Not when four in five were at the same minute of the day: that is a program.
-- `assistant drains try <kind>` tests one (`machine/routines/takeover_replay.py`). The newest times, and newest ones left alone, are
-  kept out of the learning. For each of those the model gets the conversation up to the message that began it and nothing later:
-  no facts, notes or pages, which were written since, and no tools. A message that read otherwise then leaves its moment out.
-- What never changes is counted by plain code (`machine/routines/takeover_parts.py`), as of each moment: a price or a fixed line that is the same every time, a price that changed once and was used
-  twice since, and a sum that held every time. Code makes the sum. After a new price only the times since are tested. A part that is only there sometimes, like who was ill, is left out without a gap
-  when nothing that came in tells it. What they write when there was nothing to tell is written as they do. The name they greet with follows how they greeted before.
-- Each message is shown with its files, by name and kind, also one without words ("here it is" with a spreadsheet). A file that came in just before is often what goes on.
-- Plain code compares whether both acted, the day, the person and numbers that come from nowhere. A model only judges the words: would they send it after a glance, after one small change, or rather write it
-  themselves. A small change counts as good, and the offer says how many needed one. At least three in four good and no serious mistake, or it is not good enough. Work that comes back by the month is tested on
-  its latest three, and all three have to be right. Work you did only six to eight times is tested on the newest three, all three
-  right too; with fewer it says nothing. Work you never left alone is tested on what it writes only, and the to-do asks when it shouldn't.
-- Most work starts somewhere else than in its own conversation: a colleague's chat message, a mail from a system or a supplier, a file, and then you write to somebody else
-  (`machine/routines/takeover_sources.py`). Plain code looks at what came in during the three days before each time, in every conversation of the same side (Work or Personal), for shared names, words,
-  numbers and files, and for a chat or sender that is there most times. The small model says which of those it came from. Six in ten of the older times need one, or nothing is tested.
-- Such a test goes as the routine will. Every message since the last learned time goes through the trigger a yes would make. What you wrote is only used afterwards, to compare: a message nobody
-  answered is a time you left it alone, and a time no message started is a miss. A draft gets what was there at that moment: that conversation, its files' text, what the usual chats and senders said and what a search finds.
-- Work that goes with a meeting, like a mail the day before a visit, looks at the calendar each work day. A meeting made or moved later than that moment is left out.
-- A Work routine can't start from a Personal message, nor the other way round. Work that does is never tested or offered, and no model reads those messages.
-- A fact that changes each time and is in no message (a price, this week's hours, a file) is named as missing. The draft leaves a gap for it, like
-  [price], unless a run finds it in what The Machine has; the offer says what you still fill in. In the test such a gap is no difference and a
-  made-up value, or one from an earlier time, is the worst fault. The service doesn't take a gap as a ready message, so Do it has to fill it in or ask you.
-- A report that goes to several people on the same rhythm is one kind of work, also with a week skipped now and then. New mails on no rhythm, or to somebody
-  else each time, are only offered when a message elsewhere started most of them.
-- For Work, a yes also keeps a skill of how you do it, so a Do it and a chat do it that way too. Stopping or undoing it, or deleting a message it
-  was learned from, takes the skill away again. One you changed yourself stays.
-- What was learned is kept sealed on its kind, with the messages it rests on. When one of those goes, so does what was learned.
-- What passed becomes a to-do (`machine/routines/takeover_offer.py`): how often you did it, how you usually do, and how the test
-  came out, in at most five lines on a phone. What couldn't be tested is said with the examples. At most two tests and one offer a week. A passed test, at most 14 days old and for these very instructions, stands
-  in for a reason at the one check before something is shown (`machine/routines/finding_gate.py`); the rest of that check stays.
-- Review examples shows what came in, what you wrote and what it would have written, side by side. Say what it should do
-  differently and the same examples are made again. What you start is the version you saw.
-- Start preparing these for me makes one routine: when something comes in, each work day, or in the rhythm of a report. Follow-ups
-  on deals of one board turn on that board's own follow-ups instead. It writes drafts and never sends. When you did it yourself already, it does nothing. Undo ends it. A run knows what its earlier ones drafted and you still have to look at or didn't want, and leaves those.
-- Once a day plain code looks at what you started (`machine/routines/takeover_follow.py`). Three of the last five not needed, or
+- Plain code says how a kind comes back. A rhythm: three weeks in a row on about the same weekday, four times every two or three weeks, or four
+  months in a row. Otherwise whenever something starts it: four times in 130 days, in three different weeks, and still going on (the last time no
+  longer ago than twice its usual gap, 14 days at least).
+- It stays silent about the rest: too few times, work that ended, four in five at the same minute of the day (a program), and one mail conversation that
+  goes on. `assistant drains` says for each kind which of these it is.
+- On a rhythm the piece is made on the day it is due, about an hour before you usually do it, a day later when the Machine was off. Not when you did it yourself already.
+- Work that something starts waits for that: every two hours at most, and only when new messages came in that you haven't answered, one small question asks whether
+  one of them starts one of these kinds, and what comes in each time ("each time Kim asks for the hours").
+- The piece is made by a routine's ordinary run (`machine/routines/takeover_offer.py`). It reads the last three times you did it, looks up this time's facts itself and leaves a draft, whose
+  to-do the ordinary Do it gets ready. What it can't find stays open, like [price]. With more open than filled in, or nothing to do, there is no to-do. Twice nothing to do and it is left alone for good.
+- When there is an open to-do about that message already, the line goes under that one and its Do it reads the last three times. No second to-do comes.
+- Such a run keeps to its own side, Work or Personal, like one a message started: it reads only those accounts, and what was learned about the other side stays out.
+- Yes turns that same routine on, on its rhythm or whenever such a message comes in. It prepares; you send. Not interested is for good. Without an answer it comes once more at the next occasion, then never again.
+- One new one a week, inside the four a week that all findings share, and none while one waits for your answer.
+- Once a day plain code looks at what you said yes to (`machine/routines/takeover_follow.py`). Three of the last five not needed, or
   nothing used for 60 days: it pauses and asks once to change it, go on or stop. It never stops anything by itself beyond that.
-- When people keep asking you the same thing, it first looks for one change that ends the questions, such as your tax number on the
-  quote (`machine/routines/takeover_fix.py`). Two separate looks have to agree that it answers three in four of them beforehand. That is an ordinary
-  to-do: Do it prepares the change. Not needed, or the work still comes back eight weeks later: it may be offered to be prepared instead.
+- What is kept on a kind is sealed. When a message its name or words came from is deleted, those go, and so does a piece that was still being made.
 - `assistant drains` says what became of it: sent as prepared, sent after changes, not needed, and how often you still did it by hand,
   before and since.
 - The same change made in two systems is only counted (`machine/routines/twice.py`), for `assistant drains`: numbers, nothing kept, nothing offered.
-- Not interested is for good. A kind whose test went badly rests for 90 days. What a routine of yours does already is not offered.
 - It waits for the same pauses as other background work and stops when the month's purse is empty.
 
 ### Goals
