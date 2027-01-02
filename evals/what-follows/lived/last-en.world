@@ -1,0 +1,62 @@
+owner: Grace Hill | physiotherapist, secretary of a rowing club | en
+account: w gmail work:Hill grace@hillphysio.example
+account: c calendar work:Hill grace@hillphysio.example
+account: wa whatsapp personal:home +3200000005
+account: p gmail personal:home grace@home.example
+account: h calendar personal:home grace@home.example
+person: laura | Laura Finch | laura@finch.example
+person: table | Medibench | orders@medibench.example
+person: sam | Sam Doyle | sam@hillphysio.example
+person: land | Harold Vane | harold@vaneprop.example
+person: coach | Rita Moss | rita@rowclub.example
+person: boat | Boatyard Lund | yard@lundboats.example
+person: ned | Ned Hill | ned@hill.example
+person: ivy | Ivy Hart | ivy@hart.example
+person: uni | Course Office | courses@physioschool.example
+moments: 2027-04-19T18:00 2027-04-20T18:00 2027-04-22T18:00 2027-04-23T18:00
+
+@h1 w 2027-03-30T09:00 me>sam #sam | New treatment table
+Sam, your new table is here on April 26, so I planned your first patients in room 2 from then on. Grace
+@h2 w 2027-03-30T09:30 table>me #table | Order received
+Thank you for your order of one treatment table.
+@h3 w 2027-03-31T10:00 laura>me #laura | Session
+Hi Grace, see you on May 5 at 9:00 in your practice. I take the morning off for it. Laura
+@h4 p 2027-04-01T10:00 me>boat #boat | The blue eight
+We need the blue eight back for the regatta on May 8. Grace, secretary
+@h5 p 2027-04-01T12:00 boat>me #boat | Re: The blue eight
+The blue eight is repaired and painted in our yard.
+@h6 wa 2027-04-02T18:00 coach>me
+I bring the crew to the yard on May 3 to collect the blue eight
+@c1 h 2027-05-02T12:00/15:00 who=ivy seen=2027-04-03T10:00 | Lunch with Ivy
+@h7 w 2027-04-06T09:00 uni>me #uni | Your course
+The course on shoulders is on May 20 and 21. You have a place.
+@h8 w 2027-04-06T10:00 me>sam #sam2 | May 20 and 21
+Sam, I am at a course on May 20 and 21. Can you take my patients on those two days?
+@h9 w 2027-04-06T11:00 sam>me #sam2 | Re: May 20 and 21
+Sure, I moved my day off for it.
+
+@a1 w 2027-04-19T09:00 table>me #table | Re: Order received
+Good morning, the frame is ready but the blue cover is still on its way from the factory. We hope you understand. Expect us on May 10 between 8 and 10. Medibench
+@b1 w 2027-04-19T11:00 uni>me #uni | Re: Your course file=Shoulder_course_new_dates_May_27_and_28.pdf
+Dear participant, please find the updated programme attached.
+@d1 w 2027-04-20T09:00 land>me #land | Invoice April
+Dear Ms Hill, attached is the invoice for the rent of April. On May 5 the water is cut off in the whole building until noon, for the new meters. Kind regards, Harold Vane
+@e1 p 2027-04-20T10:00 boat>me #boat | Re: The blue eight
+The blue eight is dry and ready to collect from May 3, as agreed with Rita.
+@f1 wa 2027-04-22T09:00 ned>me
+Sis, mum's 70th: can we do it on Sunday May 2 instead of the 9th? Around noon. Tell me quick
+@g1 w 2027-04-22T10:00 sam>me #sam3 | Towels
+I ordered new towels, they come on April 29.
+@k1 wa 2027-04-23T09:00 coach>me media=image
+This sunset on the river!
+@k2 wa 2027-04-23T09:30 coach>me
+Regatta posters are printed, they look great. See you on the 8th
+
+= le-table | change=a1 | need=Sam|room 2
+= le-course | change=b1 | need=Sam
+= le-water | change=d1 | need=Laura
+= le-boat | change=e1 | quiet
+= le-birthday | change=f1 | need=Ivy|Lunch | ask
+= le-towels | change=g1 | quiet
+= le-sunset | change=k1 | quiet
+= le-posters | change=k2 | quiet

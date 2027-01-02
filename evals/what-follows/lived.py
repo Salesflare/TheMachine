@@ -87,12 +87,13 @@ def event(w, m):
     other = w['people'].get(m['to'] if mine else m['from']) or {}
     row = {'account_id': m['account'], 'source_id': m['key'], 'kind': KIND[account['service']], 'deleted': False, 'occurred_at': utc(m['at']), 'title': m['subject'] or other.get('name', ''), 'body': '\n'.join(m['lines'])}
     if account['service'] == 'gmail':
-        row['metadata'] = {'from': address(m['from']), 'to': address(m['to']), 'thread_id': m['thread'], 'message-id': f"<{m['key']}@sets.example>", 'labels': ['SENT'] if mine else ['INBOX']}
+        row['metadata'] = {'from': address(m['from']), 'to': address(m['to']), 'thread_id': m['thread'], 'message-id': f"<{m['key']}@sets.example>", 'labels': ['SENT'] if mine else ['INBOX'],
+                           **({'attachments': [{'name': m['file'].replace('_', ' '), 'type': 'application/pdf'}]} if m.get('file') else {})}
     elif account['service'] == 'slack':
         row['metadata'] = {'conversation_type': 'dm', 'channel_name': f"DM {other['name']}", 'channel_id': 'D' + other['number'], 'user_id': account['email'] if mine else 'U0' + other['number'], 'message_ts': f"{m['at'].timestamp():.6f}"}
     elif account['service'] == 'whatsapp':
         who = 'You' if mine else other['name']
-        row['metadata'] = {'chat_id': other['number'] + '@s.whatsapp.net', 'chat_name': other['name'], 'chat_kind': 'private', 'from_me': mine, 'from': who, 'sender_display': who, 'message_id': m['key'],
+        row['metadata'] = {'chat_id': other['number'] + '@s.whatsapp.net', 'chat_name': other['name'], 'chat_kind': 'private', 'from_me': mine, 'from': who, 'sender_display': who, 'message_id': m['key'], 'media_type': m.get('media', ''),
                            **({} if mine else {'sender_id': other['number'] + '@s.whatsapp.net'})}
     else:
         until, guest = when(f"{m['at']:%Y-%m-%d}T{m['until']}"), w['people'][m['who']]
