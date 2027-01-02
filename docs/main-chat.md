@@ -103,6 +103,20 @@ With `chat_reactions` on (off by default; `machine/app/chat_reactions.py`), the 
 
 `evals/main-chat/reactions.py` checks when it reacts, on twenty made-up messages; with `--stickers` when it sends a sticker, on twelve.
 
+## Capture
+
+With `capture` on (off by default), the box of a line in Chat also has **Capture**: that line, the one before it and the rows or chart under it as a picture, square or tall, light or dark as the app is. The robot says it, or stands on the rows, in
+a pose that a tap changes. It opens in the milestone's dialog (`msOpen` in `dashboard/todos-milestone-share.js`) with Share, Copy and Download, and "Check it before you share" under it every time.
+
+- **What starts hidden** (`machine/app/capture_words.py`). Everything that isn't known to be an ordinary word: names, numbers, amounts also in words, addresses, links. Ordinary are the words of the app's own texts in that language. So a name nobody knows starts
+  hidden, and now and then an unusual word does too. In a language without such texts, like Arabic, everything does. In an answer a word in small letters shows unless it is a name here: The Machine writes names with a capital, and the Graph knows the others. A name hidden in one line is hidden in all.
+  What somebody else wrote (quoted, a pasted message, messages in an answer) is hidden whole, and showing it asks once; the names and numbers in it then still are.
+- **Hidden is not drawn** (`dashboard/main-chat-capture.js`). In its place comes a solid bar that is equally long for every name, so its length and its number of words tell nothing. Words that stay around it can: that is what the preview is for. While an amount in a chart is hidden its bars go in
+  five steps. The file has only pixels: no text, date or place.
+- **What can't be in one** (`machine/app/chat_capture.py`). A line of a to-do with a draft, and one that one of the owner's [private matters](intelligence.md#private-matters) went into or that says what one says. When that is the line before, it is left out. A line that was removed meanwhile, here or on another device, isn't shared any more.
+- **How much fits.** Words get smaller and then end with …, of rows the first few show with "And more". × takes a line, a sentence or a row out, and the next one comes up.
+- It is made on the device. The Machine only reads the lines and answers: nothing of it is kept, logged or uploaded, and no model is asked.
+
 ## Answers they can change
 
 With `answer_parts` on (off by default; `machine/app/answer_parts.py`), an answer can carry one part: rows they can remove, keep, put in order or pick from, by voice, in words or by tapping.

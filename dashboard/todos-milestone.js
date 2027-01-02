@@ -76,12 +76,12 @@ const msApp=()=>typeof window.__machineFiles==='function',msAppSheet=()=>typeof 
 const msDesk=()=>!msApp()&&matchMedia('(pointer:fine)').matches;
 const msWebShare=file=>{try{return!!navigator.canShare?.({files:[file]})}catch{return false}};
 // The file to a share sheet: true once one opened (closing it counts), false where there is none or it failed
-async function msSheet(file,n){if(msWebShare(file)){try{await navigator.share({files:[file],text:msPost(n)});return true}catch(e){return e.name==='AbortError'}}
+async function msSheet(file,text){if(msWebShare(file)){try{await navigator.share({files:[file],...(text?{text}:{})});return true}catch(e){return e.name==='AbortError'}}
  if(msAppSheet()){try{return!!await window.__machineShareFile(file,file.name)}catch{return false}}
  return false}
 async function msShare(btn){const n=+state?.done_milestone?.count,dark=msDark();if(!n)return;btn.disabled=true;
  try{const sheet=async()=>{const blob=(msReady?.n===n&&msReady.dark===dark&&await msReady.blob)||await msBlob(await msImage(n,false,dark));
-   return msSheet(new File([blob],msName(n,false),{type:'image/png'}),n)};
+   return msSheet(new File([blob],msName(n,false),{type:'image/png'}),msPost(n))};
   if(msDesk()||!await sheet()){await lazyPart('msshare');await msDialog(n)}}
  catch(e){errCaught(e);toast(e.message,true)}finally{btn.disabled=false}}
 // × : seen on the Machine, for every device
