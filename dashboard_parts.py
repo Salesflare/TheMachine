@@ -274,7 +274,7 @@ LAZY_WITH = {
     # drawn or opened only by that part
     'moods': ('talk', 'talkstep'), 'talk': ('talkstep',), 'talkstep': ('moods', 'talk'), 'atwork': ('talk',),  # only while a call is on
     'parts': ('mainchat',),  # asked for only by Chat (mcPart)
-    'there': ('mainchat', 'pages'),  # an answer in Chat opens through lazyRun; pagesShown only from the menu that part drew
+    'there': ('pages',),  # pagesShown only from the menu that part drew
     'mainchat': ('sendcancel', 'talk'),  # chatSendLine once chatSendOn says so; Talk's names while the voice is on, or once its part is in
     'calconv': ('calendar', 'replychat'),  # its lines only as the Calendar draws them; its Delete once the viewer has its menu
     'admin': ('adminadd',), 'adminadd': ('admin',),  # puAdd only once Add a purchase is open

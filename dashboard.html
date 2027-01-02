@@ -12,8 +12,8 @@ vvVars();
 var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'1'}}).catch(()=>null);
 /*@include dashboard/shell-older.js*/
 // Theme:
-(()=>{const root=document.documentElement,sys=matchMedia('(prefers-color-scheme: light)');
-const saved=()=>{const c=document.cookie.match(/(?:^|;\s*)theme=(light|dark)(?:;|$)/);if(c)return c[1];const l=localStorage.getItem('theme');return l==='light'||l==='dark'?l:'auto'};
+(()=>{const D=document,root=D.documentElement,sys=matchMedia('(prefers-color-scheme: light)');
+const saved=()=>{const c=D.cookie.match(/(?:^|;\s*)theme=(light|dark)(?:;|$)/);if(c)return c[1];const l=localStorage.getItem('theme');return l==='light'||l==='dark'?l:'auto'};
 const omarchy=()=>{try{const p=['1','auto'].includes(localStorage.getItem('omarchy-theme'))&&JSON.parse(localStorage.getItem('omarchy-palette'));return p&&p.colors?p:null}catch{return null}};
 let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted)s.removeProperty(n);painted=[];delete root.dataset.omarchy;if(!o)return;
  const c=o.colors,fg=c.foreground,bg=c.background,mix=(a,p,b='transparent')=>`color-mix(in srgb,${a} ${p}%,${b})`,
@@ -26,13 +26,13 @@ let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted
   '--charcoal':bg,'--screen':sunken,'--bg':bg,'--surface':surface,'--surface-2':raised,'--sunken':sunken,'--border':mix(fg,14),'--border-strong':mix(fg,26),
   '--text':fg,'--muted':mix(fg,85,bg),'--faint':mix(fg,65,bg)};
  for(const k in v)s.setProperty(k,v[k]);painted=Object.keys(v);root.dataset.omarchy=o.name||'omarchy'};
-const pick=()=>{const m=saved(),o=omarchy(),t=o?o.mode:m==='auto'?(sys.matches?'light':'dark'):m;root.dataset.theme=t;root.dataset.themeMode=o?'omarchy':m;window.paintOmarchy(o);document.querySelector('meta[name=theme-color]')?.setAttribute('content',o?o.colors.background:t==='light'?'#f8f7f3':'#1b1c1f');
-let n='apple-mobile-web-app-status-bar-style',sb=document.querySelector(`meta[name=${n}]`);if(!sb){document.head.append(sb=document.createElement('meta'));sb.name=n}sb.content=t==='light'?'default':'black-translucent'};
+const pick=()=>{const m=saved(),o=omarchy(),t=o?o.mode:m==='auto'?(sys.matches?'light':'dark'):m;root.dataset.theme=t;root.dataset.themeMode=o?'omarchy':m;window.paintOmarchy(o);D.querySelector('meta[name=theme-color]')?.setAttribute('content',o?o.colors.background:t==='light'?'#f8f7f3':'#1b1c1f');
+let n='apple-mobile-web-app-status-bar-style',sb=D.querySelector(`meta[name=${n}]`);if(!sb){D.head.append(sb=D.createElement('meta'));sb.name=n}sb.content=t==='light'?'default':'black-translucent'};
 window.chooseTheme=t=>{try{localStorage.setItem('theme',t)}catch{}const h=location.hostname,l=h.split('.'),p=l.slice(1).join('.'),ip=/^[\d.]+$/.test(h)||h.includes(':'),
 sec=location.protocol==='https:'?'; Secure':'',b=`theme=${t}; Path=/; Max-Age=31536000; SameSite=Lax${sec}`,gone='theme=; Path=/; Max-Age=0; SameSite=Lax'+sec;
-document.cookie=gone;if(!ip)for(let i=0;i<l.length-1;i++)document.cookie=gone+'; Domain='+l.slice(i).join('.');
-if(p.includes('.')&&!ip)document.cookie=b+'; Domain='+p;if(!document.cookie.includes('theme='+t))document.cookie=b;pick()};
-try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}catch{}window.applyTheme=pick;pick();sys.addEventListener('change',pick);document.addEventListener('visibilitychange',()=>{if(!document.hidden){pick();window.showTheme?.()}})})();</script>
+D.cookie=gone;if(!ip)for(let i=0;i<l.length-1;i++)D.cookie=gone+'; Domain='+l.slice(i).join('.');
+if(p.includes('.')&&!ip)D.cookie=b+'; Domain='+p;if(!D.cookie.includes('theme='+t))D.cookie=b;pick()};
+try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}catch{}window.applyTheme=pick;pick();sys.addEventListener('change',pick);D.addEventListener('visibilitychange',()=>{if(!D.hidden){pick();window.showTheme?.()}})})();</script>
 <!--@include dashboard/shell-head.html-->
 <style>
 /*@include dashboard/base-tokens.css*/

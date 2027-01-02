@@ -5,13 +5,11 @@ const TH_USED=12e4,thPhone=onPhone(),thKind=thPhone?'phone':'computer';
 // This browser's own id for this Machine, the same in every tab: of two tabs one opens it
 const thDevice=(()=>{const make=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');try{return localStorage.getItem('tm-device')||(localStorage.setItem('tm-device',make()),localStorage.getItem('tm-device'))}catch{return make()}})();
 // thAt: when it was opened or came back to the front. thLink: when a link or a notification last brought them somewhere, which comes first
-let thAt=pageAt,thLink=linkAtLoad||linkSinceLoad?Date.now():0,thAway=false,thKey='',thOthers=[],thTimer=0;
+let thAt=0,thLink=0,thAway=false,thKey='',thOthers=[],thTimer=0;
 const thPost=a=>sharePost('show_there',{...a,device:thDevice});
 const thHere=()=>!self.COMPACT&&!document.hidden&&document.hasFocus()&&Date.now()-Math.max(lastTouch,thAt)<TH_USED;
-addEventListener('hashchange',()=>{thLink=Date.now()});
 // Opened: a moment first, as the app hands a tapped notification's place over just after it comes to the front
 function thBack(){if(document.hidden||!document.hasFocus())return;thAt=Date.now();thAway=false;thKey='';thSoon(1500)}
-document.addEventListener('visibilitychange',thBack);addEventListener('focus',thBack);
 const thSoon=(ms=thPhone?15e3:4e3)=>{clearTimeout(thTimer);thTimer=setTimeout(thLook,ms)};
 async function thLook(){if(!thHere()){thAway=true;return thSoon(1e3)}
  if(placeBusy())return thSoon(800);
@@ -33,4 +31,6 @@ async function thOpen(key){const r=await thPost({do:'take',key});if(!r.what)retu
 self.thMenu=()=>thOthers.map(k=>html`<button type="button" role="menuitem" data-there="${k}">${k==='phone'?t('Show on my phone'):t('Show on my computer')}</button>`);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-there]');if(!b)return;b.closest('details')?.removeAttribute('open');
  try{const r=await thPost({do:'page',on:b.dataset.there,id:pagesShown.id});thToast(r.said,t('Undo'),async()=>{await thPost({do:'undo',key:r.key});toast(t('Undone'))},8e3)}catch(x){errCaught(x);toast(x.message,true)}});
-thSoon(Math.max(100,1500-(Date.now()-thAt)));
+// With each status that says it is on (refresh): the first one starts it
+function thStart(){if(thAt)return;thAt=pageAt;if(linkAtLoad||linkSinceLoad)thLink=Date.now();addEventListener('hashchange',()=>{thLink=Date.now()});
+ document.addEventListener('visibilitychange',thBack);addEventListener('focus',thBack);thSoon(Math.max(100,1500-(Date.now()-thAt)))}
