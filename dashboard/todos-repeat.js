@@ -41,13 +41,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-rp-o
  const got=await goneNow(s=>goneFrom(s,'recurring_offer'),()=>repeatPost('recurring_offer',{key:o.key,choice:b.dataset.rpOffer,scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null}));
  if(got?.made){toast(repeatText(o.rule,o.anchor)+'.');await refresh()}});
 // "Turn on Newsletter cleanup?" (machine/routines/offers.py): once, in the same place, when a lot of newsletters came in this week
-// (or a lot of mail went to spam by hand, or older mail finished coming in for What changed?) and that template is off. Its count, what the template does, Turn it on or No
+// (or a lot of mail went to spam by hand, or older mail finished coming in for What changed?) and that template is off. One with `ask`: a search that came back (machine/routines/lookups_again.py), its words made by the server. Its count, what the template does, Turn it on or No
 // thanks. Only one offer at a time: a recurring one goes first.
 const RT_OFFER={newsletters:['Turn on Newsletter cleanup?',['{} newsletter this week.','{} newsletters this week.']],
  spam:['Turn on Spam cleanup?',['{} mail moved to spam by hand this week.','{} mails moved to spam by hand this week.']],
  revisit:['Turn on What changed?',['{} older message is in.','{} older messages are in.']]};
-const routineOfferLine=()=>{const o=state.routine_offer,w=o&&RT_OFFER[o.key];if(!w||state.recurring_offer||chatOpen())return '';
- return html`<div class="repeat-offer routine-offer" role="group" aria-label="${o.name}"><p><span><b>${t(o.inbox?'Turn on Inbox Cleanup?':w[0])}</b> ${t(w[1],(+o.n).toLocaleString(DL))} <span class="muted">${o.what}</span></span></p><div class="actions"><button type="button" data-ro-offer="yes">${t('Turn it on')}</button><button type="button" class="quiet" data-ro-offer="no">${t('No thanks')}</button></div></div>`};
+const routineOfferLine=()=>{const o=state.routine_offer,w=o&&(o.ask?[]:RT_OFFER[o.key]);if(!w||state.recurring_offer||chatOpen())return '';
+ return html`<div class="repeat-offer routine-offer" role="group" aria-label="${o.name}"><p><span>${o.ask?html`<b>${o.ask}</b> ${o.seen}`:html`<b>${t(o.inbox?'Turn on Inbox Cleanup?':w[0])}</b> ${t(w[1],(+o.n).toLocaleString(DL))} <span class="muted">${o.what}</span>`}</span></p><div class="actions"><button type="button" data-ro-offer="yes">${t('Turn it on')}</button><button type="button" class="quiet" data-ro-offer="no">${t('No thanks')}</button></div></div>`};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ro-offer]');const o=state.routine_offer;if(!b||!o)return;e.preventDefault();
- const got=await goneNow(s=>goneFrom(s,'routine_offer'),()=>repeatPost('routine_offer',{key:o.key,choice:b.dataset.roOffer}));
+ const got=await goneNow(s=>goneFrom(s,'routine_offer'),()=>repeatPost('routine_offer',{key:o.key,id:o.id,choice:b.dataset.roOffer}));
  if(got?.added){toast(t('Routine added'));if(typeof routinesAt!=='undefined')routinesAt=0}});

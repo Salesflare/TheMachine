@@ -414,7 +414,7 @@ OTHER_WRITERS = {
     'board_fit_undo': {'machine/graph/board_reviews.py'},
     'board_fits': {'machine/graph/board_reviews.py'},
     'board_offers': {'assistant.py'},
-    'browser_devices': {'evals/own-records/run.py', 'evals/proactive/look-further/unused.py'},  # the eval's made-up browser, whose owner said yes to preparing with it
+    'browser_devices': {'evals/own-records/run.py', 'evals/proactive/look-further/unused.py', 'evals/proactive/searches/run.py'},  # the eval's made-up browser, whose owner said yes to preparing with it
     'boards': {'machine/shared_graph/core.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: a board for its projects
     'calendar_writes': {'machine/app/meeting_writes.py'},
     'chats': {'telegram_mirror.py'},
@@ -1459,7 +1459,7 @@ MODEL_RUN_SITES = {
     'machine/app/draft_first.py': 1, 'machine/app/draft_language.py': 1, 'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/morning_story.py': 1, 'machine/app/message_reply.py': 1,
     'machine/app/promise_checks.py': 3, 'machine/app/promise_look.py': 1, 'machine/app/result_checks.py': 1, 'machine/app/same_ask.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2, 'machine/app/settled.py': 1, 'machine/app/plan_look.py': 1,
     'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/words_only.py': 1, 'machine/app/lasting.py': 1, 'machine/app/workers.py': 1, 'machine/app/school_days.py': 1,
-    'machine/app/shop_todos.py': 1, 'machine/app/talk_steps.py': 1, 'model_fallback.py': 1,
+    'machine/app/shop_todos.py': 1, 'machine/app/small_ask.py': 1, 'machine/app/talk_steps.py': 1, 'model_fallback.py': 1,
 }
 # The only places that may still start `openclaw infer model run` themselves, and why
 MODEL_RUN_CLI = {

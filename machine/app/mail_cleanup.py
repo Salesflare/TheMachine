@@ -52,7 +52,7 @@ import i18n
 from machine.routines import mail_cleanup, spam_auto
 from machine.sources import ms_graph
 import next_actions
-from machine.routines import offers as routine_offers
+from machine.routines import lookups_again, offers as routine_offers
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine import todo_areas
@@ -164,6 +164,8 @@ class CleanupTemplate(routine_templates.Template):
         if not owner_dashboard:
             raise ValueError('Routines are made by the owner, on the dashboard')
         key, yes = str(args.get('key') or ''), args.get('choice') == 'yes'
+        if key == lookups_again.KEY:
+            return self.app.lookups_answer(args.get('id'), yes)
         with self.store.connect() as db:
             if not routine_offers.is_open(db, key):
                 raise OwnerError('That suggestion is gone')

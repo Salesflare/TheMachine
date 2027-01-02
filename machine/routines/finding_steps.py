@@ -1,5 +1,5 @@
-"""The background step that gives each of the three finders its turn (App.style_step, about every ten minutes): what follows from a change
-first, as it has a date, then the look back, then recurring work. Each is off until its flag is on, and one that fails never stops the next."""
+"""The background step that gives each of the finders its turn (App.style_step, about every ten minutes): what follows from a change
+first, as it has a date, then the look back, then recurring work, then what is looked up again and again. Each is off until its flag is on, and one that fails never stops the next."""
 from __future__ import annotations
 
 import logging
@@ -7,7 +7,8 @@ import logging
 from machine import feature_flags
 
 LOG = logging.getLogger('personal-assistant')
-TURNS = (('consequences', 'consequences_step'), ('look_further', 'look_further_step'), ('takeover', 'takeover_step'))  # (its flag, App's method)
+TURNS = (('consequences', 'consequences_step'), ('look_further', 'look_further_step'), ('takeover', 'takeover_step'),
+         ('lookups_again', 'lookups_step'))  # (its flag, App's method)
 
 
 def soon(app):
