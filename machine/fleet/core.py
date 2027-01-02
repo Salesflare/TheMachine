@@ -3304,9 +3304,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                              frozenset((kept[1] if kept and kept[1] is not None else SIGNIN_SOURCES) - {source}))
 
     def connect_start(self, source, another=False, nonce=None, team=None, **more):
-        """Ask for a signed one-time link from the control plane. The owner opens it; the dashboard polls signin_state. more: machine/bot/adding.py's.
-        team: the Slack workspace to open Slack's page on. Beside what is signed: an older control plane leaves it out, and
-        which workspace came back is checked here anyway (machine/app/emoji_ask.py refused)."""
+        """Ask for a signed one-time link from the control plane. The owner opens it; the dashboard polls signin_state. more: machine/bot/adding.py's. team: see emoji_ask.py refused."""
         if source not in SIGNIN_SOURCES:
             raise OwnerError('That source signs in another way')
         private = getattr(self.relay, 'private', None)

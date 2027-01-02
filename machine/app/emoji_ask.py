@@ -91,7 +91,8 @@ def dropped(app):
 
 
 def refused(app, key):
-    """Why a delivered Slack sign-in isn't taken: Allow was pressed for another workspace (or person). None: take it."""
+    """Why a delivered Slack sign-in isn't taken: Allow was pressed for another workspace (or person). None: take it.
+    The team connect_start sends is not in what it signs, so an older control plane just leaves it out: this check decides."""
     with app.store.connect() as db:
         kept = _kept(app, db)
         pressed = _pressed(kept)
