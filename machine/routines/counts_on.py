@@ -95,12 +95,14 @@ def candidates(it, change, text, area, apart=False):
         said, key = said_changes.text_of(r), it.conversation(r, m)
         if key == there or m.get('list_unsubscribe') or m.get('list_id'):
             continue
-        hour = next((x for d in days if ('md', d.month, d.day) in said_changes.days_named(said, r['occurred_at']) and (x := it.says_time(said, d, *_all_day(d)))), None) if apart else None
+        named = it.__dict__.setdefault('days_named', {})  # one look: a message is read for its days once, for every change and both sides
+        named = named[r['id']] if r['id'] in named else named.setdefault(r['id'], said_changes.days_named(said, r['occurred_at']))
+        hour = next((x for d in days if ('md', d.month, d.day) in named and (x := it.says_time(said, d, *_all_day(d)))), None) if apart else None
         if apart and (not hour or mail_senders.automated(m)):
             continue
-        if r['id'] in coming and not any(window[0] <= d <= window[1] for d in _dates(said, r['occurred_at'])):
+        if r['id'] in coming and not any(window[0] <= d <= window[1] for d in _dates(named, r['occurred_at'])):
             continue
-        score = points[r['id']] - (ENOUGH - 1 if r['id'] in coming else 0) + bool(md & said_changes.days_named(said, r['occurred_at'])) + (r['id'] in promised)
+        score = points[r['id']] - (ENOUGH - 1 if r['id'] in coming else 0) + bool(md & named) + (r['id'] in promised)
         if key not in best or (score, r['occurred_at']) > best[key][:2]:
             best[key] = score, r['occurred_at'], {'what': 'doc' if r['kind'] in DOCS else 'told', 'why': 'counts', 'sure': False, 'loose': True, 'id': r['id'], 'at': r['occurred_at'], **({'when': hour} if hour else {}),
                                                  **({'whom': promised[r['id']]['who']} if r['id'] in promised else {})}
@@ -114,10 +116,10 @@ def against(db, change):
     return [{'what': 'told', 'why': 'counts', 'sure': False, 'conflict': True, 'id': r['id'], 'at': r['occurred_at']}] if r else []
 
 
-def _dates(text, at):
-    """The days a message names, as dates near when it was sent."""
+def _dates(named, at):
+    """The days a message names (said_changes.days_named), as dates near when it was sent."""
     sent = dt.datetime.fromisoformat(str(at)[:10])
-    return {d for _, month, day in said_changes.days_named(text, at) if (d := opportunities._nearest(month, day, sent))}
+    return {d for _, month, day in named if (d := opportunities._nearest(month, day, sent))}
 
 
 def _all_day(day):
