@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: d0bb5eb73c094dc1
+translated: c879fb8c2c9be8b5
 ---
 ## Gespräch starten
 
@@ -69,8 +69,9 @@ Wenn du einen Entwurf senden möchtest, sag es. The Machine liest ihn vor (an we
 - Dasselbe gilt für andere Schritte einer Aufgabe: Ereignisse hinzufügen, Personen einladen oder ein Linear-Problem ändern. The Machine sagt, was geschehen wird. Ein Ja kann für mehrere Schritte gelten.
 - Auf die Frage „Was habe ich gesendet?“ liest The Machine die gesendete Nachricht vor.
 - Für Folgendes brauchst du den Bildschirm: den letzten Schritt auf einer Website (ein Formular absenden, eine Buchung vornehmen, bezahlen oder Bedingungen akzeptieren), eine Anmeldung oder die Übergabe an ein Teammitglied. The Machine sagt dir Bescheid, und die Schaltfläche ist auf der Karte. Frag nach dem Grund, und sie erklärt es dir.
+- Wenn du Personen mit einer längeren Notiz einlädst oder mehr als sechs Veranstaltungen auf einmal hinzufügst, musst du zuerst alles auf dem Bildschirm prüfen. Danach reicht ein Ja.
 - Ereignisse und Probleme lassen sich mit der neuesten Stimme per Sprache erstellen. Ein Ereignis an einem Ort mit eigener Zeitzone wartet auf dem Bildschirm. Alle anderen Zeiten werden in deiner Zeitzone genannt.
-- Bei einem Ereignis oder Problem stellt The Machine eine vollständige Frage: was, wann, wo, welche Notiz und wer. Formuliert sie die Frage anders, fragt sie einmal noch nach. Dann sagt sie „Bitte gib das hier am Bildschirm frei“ und öffnet es dort.
+- Bei einem Termin oder Issue stellt The Machine eine kurze Frage: Was, wann und wer? Sag in deinen eigenen Worten Ja, sobald klar ist, worum es geht. Fehlt noch eine Angabe, zum Beispiel eine zweite eingeladene Person, fragt sie nur danach. „Ja, aber bis eins“ ändert den Termin zuerst. Kommt ein Ja zweimal nicht an, sagt sie dir, welche Schaltfläche du antippen sollst, und öffnet sie.
 - Sag „sende alle fertigen“, und The Machine nennt alle Empfänger in einer Frage. Ein Ja sendet alles.
 - Nach einem Ja zeigt Sprechen **Rückgängig** mit einem Countdown an. Tippe darauf oder sag „rückgängig“, „warte“ oder „bitte nicht senden“. Im Zweifel wird der Vorgang abgebrochen. Sobald sicher ist, dass er abgebrochen wurde, sagt Sprechen „Abgebrochen“. Andernfalls sagt es dir, dass es zu spät war.
 - Wenn der Anruf endet, bevor Sprechen weiß, ob etwas gesendet wurde, sagt The Machine dir Bescheid. Die Aufgabe zeigt den Status an.

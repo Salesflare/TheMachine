@@ -5,7 +5,7 @@ summary: 它会自动了解你的写作方式和偏好。看看可以设置哪�
 keywords: personalize, customize, tailor, adapt, preferences, style, tone, voice, sound like me, write like me, my way, learn, train, teach
 code: machine/learning/loop.py, machine/authorship.py, dashboard.html
 order: 5
-translated: 4983f599eb232dbc
+translated: 38f7f93377c64c59
 ---
 大部分事情都会自动完成。你的Machine会从你的操作中学习，因此几乎不需要设置，也不用从头搭建。
 
@@ -13,7 +13,7 @@ translated: 4983f599eb232dbc
 
 - **你的写作风格**：它会按渠道学习你自己发送的消息，让邮件像你写的邮件，聊天也像你平时的聊天。草稿也会遵循你的风格。
 - 你的偏好：它会从你完成、标记为不需要或稍后处理的待办，以及你这样做的原因中学习。
-- 事实和习惯：它会从你在待办的聊天中，或向自己的Telegram机器人说的话中学习，比如“我周五从不接电话”。
+- 事实和习惯：它会从你在待办的聊天中说的话，以及你在[Telegram](telegram.md)里对机器人说的话中学习，比如“我周五从不接电话”。
 
 它每天大约会根据这些内容做几次小调整。在**心得**>**更改**中可以查看每项调整，并点击**撤销**。请参阅[写作](writing.md#it-keeps-learning)。
 

@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: d0bb5eb73c094dc1
+translated: c879fb8c2c9be8b5
 ---
 ## Começar uma conversa
 
@@ -69,8 +69,9 @@ Para enviar um rascunho, diga isso. A The Machine lê o conteúdo em voz alta, i
 - O mesmo vale para outras etapas de uma tarefa: adicionar eventos, convidar pessoas e alterar uma issue do Linear. A Conversa informa o que vai acontecer, e um único sim pode confirmar várias ações.
 - Pergunte “o que eu enviei?” para ouvir a mensagem enviada.
 - Estas ações precisam ser feitas na tela: a última etapa em um site, como enviar um formulário, fazer uma reserva, pagar ou aceitar os termos; entrar em uma conta; ou encaminhar algo para um colega de equipe. A Conversa avisa, e o botão aparece no cartão da tarefa. Pergunte o motivo para saber mais.
+- Convidar pessoas com uma nota mais longa ou adicionar mais de seis eventos de uma vez exige conferir tudo na tela antes. Depois, basta um sim.
 - Eventos e issues podem ser confirmados por voz com a voz mais recente. Um evento em um local com fuso horário próprio fica esperando na tela. Os demais são informados no seu horário.
-- Para um evento ou uma issue, ela faz uma pergunta completa: o quê, quando, onde, a observação e quem. Se fizer a pergunta com outras palavras, pergunta mais uma vez. Depois, diz “Aprove este item na tela” e abre o item lá.
+- Para um evento ou uma issue, ela faz uma pergunta curta: o quê, quando e quem. Diga sim assim que souber do que se trata, com suas próprias palavras. Se algo ainda não tiver sido mencionado, como uma segunda pessoa convidada, ela pergunta só sobre isso. “Sim, mas até uma” altera isso primeiro. Se ela não entender um sim duas vezes, informa qual botão tocar e abre essa tela.
 - Diga “envie todos os que estão prontos” e ela menciona todos em uma única pergunta. Um sim envia todos.
 - Depois de um sim, a Conversa mostra **Desfazer** com uma contagem regressiva. Toque nele ou diga “desfaça”, “espere” ou “não envie, por favor”. Se houver dúvida, ela cancela o envio. Quando tiver certeza, ela diz “Cancelado” ou avisa que já era tarde demais.
 - Se a ligação terminar antes que a Conversa saiba se algo foi enviado, ela avisa. A tarefa mostra o que aconteceu.

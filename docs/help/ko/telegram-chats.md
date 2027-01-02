@@ -4,7 +4,7 @@ area: connections
 summary: 내 Telegram 계정의 기기처럼 Telegram 채팅과 소규모 그룹을 읽어요. 답장은 승인한 뒤에만 보내요.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: c816861f7d1c3928
+translated: 37d8f64ca811f689
 ---
 ## 읽는 내용
 
@@ -16,7 +16,7 @@ Telegram Desktop처럼 내 Telegram 계정에 로그인한 기기로 비공개 �
 
 읽음 상태나 온라인 상태에는 영향을 주지 않아요. 메시지를 읽음으로 표시하지 않고, 휴대폰에서도 새 메시지는 새 메시지로 표시돼요.
 
-내 봇이 할 일을 보내는 [Telegram](telegram.md)과는 별개예요.
+할 일을 봇이 보내 주는 [Telegram](telegram.md)과는 별개예요.
 
 ## 보낼 수 있는 내용
 

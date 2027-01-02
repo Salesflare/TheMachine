@@ -4,7 +4,7 @@ area: graph
 summary: Todas las personas con las que estás en contacto: su página, resumen y cronología, y cómo añadir, editar, fusionar o eliminar a alguien.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 2e73fb79d8a2d995
+translated: 96d1c53abc52aba5
 ---
 Todas las personas con las que estás en contacto, empezando por las más cercanas, a partir de tus mensajes y reuniones. Los boletines, recibos y otros envíos no añaden a nadie hasta que respondes. Aparecen en Remitentes ocultos, debajo de la lista: **Mostrar como persona** añade a alguien a la lista. Los campos, las etiquetas y la importación funcionan igual en las tres listas, y cada una tiene sus propios filtros: consulta [Graph](graph.md).
 
@@ -186,7 +186,7 @@ Aunque Personas no vincule esas direcciones, [al reenviar un correo puede aparec
 
 ## Ha dejado una organización
 
-Estamos probando esta función, así que puede que aún no la veas. Cuando la respuesta automática de alguien indica que ya no trabaja allí, aparece debajo de su nombre en su página: **Ha dejado Oak Ltd, último día: 12 de diciembre**. Pulsa el aviso para ver de dónde procede y leer la respuesta, o para indicar que **No es correcto**. Si la respuesta indica a quién escribir en su lugar, aparece un enlace a esa persona junto al aviso.
+Cuando la respuesta automática de alguien indica que ya no trabaja allí, su página lo muestra debajo del nombre: **Dejó Oak Ltd, último día: 12 dic**. Pulsa el aviso para ver de dónde procede y leer la respuesta, o marcarlo como **No es correcto**. Si la respuesta indica a quién escribir en su lugar, esa persona aparece como enlace al lado.
 
 Si vas a enviar un correo a esa dirección, aparece el mismo aviso en la tarea, encima del correo en la pantalla de envío y en una respuesta si la persona dejó la organización después de enviar ese mensaje. Aun así, puedes enviarlo. Cuando la persona te escriba desde una dirección nueva, los borradores nuevos se enviarán a esa dirección. Las conversaciones que ya tengas conservarán la dirección anterior.
 

@@ -4,7 +4,7 @@ area: graph
 summary: Toutes les personnes avec qui vous êtes en contact : leur page, leur résumé et leur chronologie, ainsi que les façons d’ajouter, de modifier, de fusionner ou de supprimer une personne.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 2e73fb79d8a2d995
+translated: 96d1c53abc52aba5
 ---
 Toutes les personnes avec qui vous êtes en contact, en commençant par les plus proches, à partir de vos messages et réunions. Les newsletters, reçus et autres envois ne créent aucune fiche tant que vous n’avez pas répondu. Ils se trouvent sous Expéditeurs masqués, sous la liste : **Afficher comme une personne** ajoute l’expéditeur. Les champs, tags et options d’import sont identiques dans les trois listes, mais chacune a ses propres filtres : voir [Le Graph](graph.md).
 
@@ -185,7 +185,7 @@ Si vous avez écrit à la même personne depuis la même boîte aux lettres à d
 
 ## A quitté une organisation
 
-Cette fonctionnalité est en cours de test. Vous ne la verrez peut-être pas encore. Lorsqu’une réponse automatique indique qu’une personne ne travaille plus dans une organisation, sa page l’indique sous son nom : **A quitté Oak Ltd, dernier jour le 12 Dec**. Appuyez sur cette mention pour voir sa source et lire la réponse, ou pour indiquer **Incorrect**. Si la réponse précise qui contacter à la place, cette personne apparaît sous forme de lien à côté.
+Lorsqu’une réponse automatique indique qu’une personne ne travaille plus dans l’organisation, sa page le signale sous son nom : **A quitté Oak Ltd, dernier jour : 12 déc.** Touchez cette mention pour voir sa source et lire la réponse, ou pour signaler **Incorrect**. Si la réponse indique à qui écrire à la place, le nom de cette personne apparaît sous forme de lien à côté.
 
 Un e-mail que vous vous apprêtez à envoyer à cette adresse affiche la même mention : sur la tâche, au-dessus de l’e-mail dans le panneau d’envoi et dans une réponse si la personne a quitté l’organisation depuis la réception du message. Vous pouvez tout de même l’envoyer. Un nouveau brouillon sera adressé à sa nouvelle adresse dès qu’elle vous aura écrit depuis celle-ci. Une conversation déjà ouverte conserve son adresse.
 

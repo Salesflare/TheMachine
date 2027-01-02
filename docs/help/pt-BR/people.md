@@ -4,7 +4,7 @@ area: graph
 summary: Todas as pessoas com quem você tem contato: páginas, resumos e linha do tempo, além de como adicionar, editar, mesclar ou excluir alguém.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 2e73fb79d8a2d995
+translated: 96d1c53abc52aba5
 ---
 Todas as pessoas com quem você tem contato, começando pelas mais próximas, com base nas suas mensagens e reuniões. Newsletters, recibos e outros e-mails enviados em massa não adicionam ninguém até você responder. Eles ficam em Remetentes ocultos, abaixo da lista: **Mostrar como pessoa** adiciona alguém à lista. Os campos, as tags e a importação funcionam da mesma forma nas três listas, e cada lista tem seus próprios filtros: veja [O Graph](graph.md).
 
@@ -185,7 +185,7 @@ Se você escreveu para a mesma pessoa em dois endereços da mesma caixa de e-mai
 
 ## Saiu de uma organização
 
-Esse recurso está em fase de testes, então talvez você ainda não o veja. Quando a resposta automática de alguém informa que a pessoa não trabalha mais na organização, a página mostra isso abaixo do nome: **Saiu da Oak Ltd, último dia em 12 de dez.** Pressione a mensagem para ver a fonte e ler a resposta, ou para indicar **Não está certo**. Se a resposta indicar outra pessoa para você contatar, o nome dela aparece como link ao lado.
+Quando a resposta automática de alguém informa que essa pessoa não trabalha mais lá, a página mostra isso abaixo do nome: **Saiu da Oak Ltd, último dia: 12 de dez.** Toque nesse aviso para ver de onde veio e ler a resposta, ou para indicar **Não está certo**. Se a resposta indicar com quem falar no lugar, o nome dessa pessoa aparece como um link ao lado.
 
 Um e-mail que você está prestes a enviar para esse endereço mostra a mesma mensagem: na tarefa, acima do e-mail na tela de envio e em uma resposta, se a pessoa saiu da organização depois que recebeu a mensagem. Você ainda pode enviar o e-mail. Um novo rascunho será enviado para o endereço mais recente da pessoa depois que ela escrever por ele. Uma conversa que você já tem mantém o endereço original.
 

@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 2643a776bdb3c086
+translated: 833b6191a6ca804a
 ---
 ## Praat in plaats van te typen
 
@@ -22,7 +22,7 @@ Kies dit bij **Instellingen**, **Algemeen**, onder **Spraakinvoer**. Daar staat 
 
 - **Automatisch** (de standaard): OpenAI zet je spraak om naar tekst als je Machine OpenAI gebruikt (een OpenAI-sleutel of een ChatGPT-abonnement met audio). Anders doet je Machine dit zelf en verlaat de opname je Machine niet.
 - **Met Microsoft Azure**: op een gehoste Machine zonder OpenAI, of met je eigen Azure-sleutel voor live spraakchat, kan **Automatisch** je één keer vragen of wat je zegt naar Microsoft Azure mag worden gestuurd om naar tekst om te zetten. We bewaren het geluid niet. Spraakberichten naar je eigen Telegram-bot en WhatsApp-spraakberichten gaan dan ook via Microsoft Azure, tot 300 minuten per maand. Daarna zet je Machine ze zelf om tot de 1e. Met je eigen sleutel geldt die limiet niet. Kies **Op deze Machine houden** en er wordt niets naar Microsoft Azure gestuurd. [De hele dag luisteren](wear-os.md#listen-all-day) doet dit nooit.
-- **Op deze Machine**: altijd op je Machine, ook als OpenAI is ingesteld. Dit geldt ook voor spraakberichten naar [je eigen Telegram-bot](telegram.md).
+- **Op deze Machine**: altijd op je Machine, ook als OpenAI is ingesteld. Spraakberichten naar [de bot in Telegram](telegram.md) ook.
 - **Met OpenAI**: altijd via OpenAI.
 
 Zonder OpenClaw wordt eerst een spraak-naar-tekstmodel gebruikt dat je hebt opgegeven voor je eigen AI-adres, zodra het een korte testopname heeft uitgeschreven. Een ChatGPT-abonnement alleen is daarvoor niet genoeg, dus doet je Machine het zelf.

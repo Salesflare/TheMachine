@@ -5,7 +5,7 @@ summary: Um chat contínuo com The Machine para perguntar qualquer coisa ou dele
 covers: main-chat
 code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 3e468115720572e8
+translated: e45df4197fc0f9f5
 ---
 ## Abrir
 
@@ -35,7 +35,7 @@ Esse recurso está em teste e disponível para algumas pessoas. Pergunte “Quan
 - Toque em **Escolher** ou diga “fique com a primeira”. The Machine cria uma tarefa para ela. Nada é reservado, enviado ou pedido até você confirmar na tarefa. Para uma reunião, ela informa se a outra pessoa vai receber um convite por e-mail ou pergunta se você quer escrever para ela.
 - **Desfazer** reverte a última alteração e também uma escolha, desde que nada tenha acontecido com a tarefa.
 
-Pergunte “Como foram nossos custos de hospedagem neste ano?” para ver um gráfico. Mude o período acima dele ou diga “os últimos seis meses”. Pergunte “Onde o Sam disse isso?” para ver a mensagem com as palavras destacadas, ou “O que mudou no contrato de aluguel?” para ver o que foi removido e o que é novo.
+Pergunte “Como foram nossos custos de hospedagem este ano?” para ver um gráfico. Altere o período acima dele ou dizendo “os últimos seis meses”. Toque em uma barra para ver o valor exato. “Coloque em um gráfico”, “faça uma tabela” e “em euros” dão continuidade ao que você acabou de dizer. Pergunte “Onde Sam disse isso?” para ver a mensagem com as palavras destacadas, ou “O que mudou no contrato de aluguel?” para ver o que foi removido e o que é novo.
 
 Os horários livres vêm da sua própria agenda, no seu fuso horário. The Machine não sabe quando a outra pessoa está livre. No Telegram e no Slack, as opções aparecem como texto e você pode alterá-las escrevendo.
 

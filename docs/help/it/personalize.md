@@ -5,7 +5,7 @@ summary: Impara da sola come scrivi e cosa vuoi. Scopri cosa puoi impostare e co
 keywords: personalize, customize, tailor, adapt, preferences, style, tone, voice, sound like me, write like me, my way, learn, train, teach
 code: machine/learning/loop.py, machine/authorship.py, dashboard.html
 order: 5
-translated: 4983f599eb232dbc
+translated: 38f7f93377c64c59
 ---
 La maggior parte avviene da sé. La tua Machine impara da quello che fai, quindi c’è poco da impostare e niente da costruire.
 
@@ -13,7 +13,7 @@ La maggior parte avviene da sé. La tua Machine impara da quello che fai, quindi
 
 - **Come scrivi**: dai messaggi che invii tu, per ogni canale. Così un’email assomiglia alle tue email e una chat alle tue chat. Le bozze seguono il tuo stile.
 - Cosa vuoi: dalle attività che completi, scarti o posticipi, e dai motivi.
-- Fatti e abitudini: da quello che dici nella chat di un’attività o al tuo bot Telegram, come «Non rispondo mai alle chiamate di venerdì».
+- Fatti e abitudini: da quello che dici nella chat di un’attività o al bot su [Telegram](telegram.md), come «Il venerdì non faccio mai chiamate».
 
 Circa due volte al giorno apporta alcune piccole modifiche sulla base di queste informazioni. In **Apprendimento**, **Modifiche** mostra ogni modifica con **Annulla**. Scopri di più in [Scrittura](writing.md#it-keeps-learning).
 

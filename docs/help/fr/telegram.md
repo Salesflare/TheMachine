@@ -4,8 +4,8 @@ area: connections
 summary: Recevez vos tâches dans Telegram avec les mêmes boutons que dans le tableau de bord, et posez toutes vos questions à The Machine. C’est facultatif.
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
-site: Add my bot, Add more any time, Disconnect Telegram
-translated: b7fc3bfd9feb5e96
+site: Use a bot of your own, Add my bot, Add more any time, Disconnect Telegram
+translated: 9f76a3bde95a2b41
 ---
 ## Fonctionnement
 
@@ -19,22 +19,30 @@ Uniquement les messages qui vous sont adressés. Tout message destiné à quelqu
 
 ## Connecter le bot
 
-Deux possibilités : le bot de The Machine ou votre propre bot. Le bot de The Machine est déployé progressivement. Si Telegram affiche le bouton **Connecter** dans **Paramètres**, sous **Notifications**, vous pouvez l’utiliser :
+Vous n’avez rien à créer ni à copier : The Machine a un bot pour tout le monde.
 
-1. Appuyez sur **Connecter**. Telegram s’ouvre sur le bot de The Machine.
+1. Dans **Paramètres**, sous **Notifications**, appuyez sur **Connecter** à côté de Telegram. Telegram s’ouvre sur le bot de The Machine.
 2. Appuyez sur **Démarrer** dans Telegram dans les 10 minutes.
 3. Vérifiez le nom dans **Paramètres**. Si ce n’est pas le vôtre, appuyez sur **Annuler**.
+
+Sur une Machine hébergée, votre page de configuration propose aussi **Connecter**. Sur votre ordinateur, commencez par [associer votre Machine à un compte](friends.md#a-machine-on-your-own-computer). Le bouton **Connecter** n’apparaît pas ? Votre Machine a peut-être besoin d’une mise à jour. Votre propre bot fonctionne dans les deux cas.
 
 Un compte Telegram ne peut être associé qu’à une Machine. Si vous le connectez à une autre Machine, le bot cesse d’envoyer des messages à la première.
 
 Le bot de The Machine transmet vos messages via nos serveurs. Ils sont chiffrés à destination de votre propre Machine, puis supprimés dès qu’elle les reçoit, au plus tard après 24 heures. Les messages que votre Machine vous envoie sont transmis sans être conservés. Si votre Machine est éteinte, le bot vous indique que votre message est en attente. Avec votre propre bot, les messages sont envoyés directement de votre Machine à Telegram. Telegram peut lire les messages envoyés à n’importe quel bot et ceux qu’il vous renvoie.
+
+## Passer de votre propre bot au bot de The Machine
+
+Le bot que vous avez créé continue de fonctionner. Rien ne change tant que vous ne le décidez pas. Pour passer au bot de The Machine, appuyez sur **Utiliser le bot de The Machine** à côté de Telegram, dans **Paramètres**, sous **Notifications**, puis sur **Démarrer**. Si Telegram affiche un bouton **Connecter**, appuyez dessus.
+
+Les nouvelles tâches arrivent alors depuis le bot de The Machine. Les messages les plus récents de votre ancien bot contiennent un lien vers le tableau de bord à la place de leurs boutons. Pendant les 10 premières minutes, appuyez sur **Annuler** pour revenir à votre ancien bot. Ensuite, **Déconnecter** désactive le bot de The Machine. Vous pourrez alors ajouter à nouveau le vôtre avec son jeton.
 
 ## Utiliser votre propre bot à la place
 
 Sur une Machine hébergée :
 
 1. Dans Telegram, envoyez un message à @BotFather et saisissez /newbot. Copiez le jeton qu’il vous donne.
-2. Sur votre page de configuration, sous **Ajouter d’autres éléments à tout moment**, ouvrez Telegram, collez le jeton et appuyez sur **Ajouter mon bot**.
+2. Sur votre page de configuration, sous **Ajouter à tout moment**, ouvrez Telegram et appuyez sur **Utiliser votre propre bot**. Collez le jeton, puis appuyez sur **Ajouter mon bot**.
 
 Vous pouvez l’ajouter quand vous le souhaitez.
 
@@ -77,8 +85,8 @@ Exemples de questions : [Demander à The Machine dans Slack et Telegram](ask-in-
 ## Supprimer le bot
 
 - Bot de The Machine : appuyez sur **Déconnecter** à côté de Telegram dans **Paramètres**, sous **Notifications**, ou envoyez /disconnect au bot.
-- Sur une Machine hébergée : appuyez sur **Déconnecter Telegram** sur votre page de configuration. Votre bot et son jeton sont supprimés de votre Machine.
-- Sur votre ordinateur : `assistant telegram off`. Ajoutez `--remove-bot` pour que le bot soit également oublié.
+- Votre propre bot, sur une Machine hébergée : appuyez sur **Déconnecter Telegram** sur votre page de configuration. Votre bot et son jeton sont supprimés de votre Machine.
+- Votre propre bot, sur votre ordinateur : `assistant telegram off`. Ajoutez `--remove-bot` pour que le bot soit aussi oublié.
 
 ## Supprimer votre propre bot dans Telegram
 

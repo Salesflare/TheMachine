@@ -4,7 +4,7 @@ area: graph
 summary: Alle, mit denen du Kontakt hast: ihre Seite, Zusammenfassung und ihr Verlauf sowie das Hinzufügen, Bearbeiten, Zusammenführen und Löschen von Personen.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 2e73fb79d8a2d995
+translated: 96d1c53abc52aba5
 ---
 Alle, mit denen du Kontakt hast, nach Nähe sortiert, aus deinen Nachrichten und Besprechungen. Newsletter, Belege und andere Mailings fügen niemanden hinzu, bis du antwortest. Sie stehen unter „Ausgeblendete Absender“ unter der Liste: Über **Als Person anzeigen** kannst du jemanden hinzufügen. Felder, Tags und Import funktionieren in allen drei Listen gleich. Jede Liste hat eigene Filter: siehe [Der Graph](graph.md).
 
@@ -186,7 +186,7 @@ Auch wenn Personen diese Adressen nicht verknüpft, [kann eine erneute E-Mail ze
 
 ## Organisation verlassen
 
-Diese Funktion wird gerade getestet. Vielleicht ist sie bei dir noch nicht verfügbar. Wenn die automatische Antwort einer Person besagt, dass sie nicht mehr dort arbeitet, steht es auf ihrer Seite unter dem Namen: **Oak Ltd verlassen, letzter Arbeitstag 12. Dez.** Klicke darauf, um die Quelle zu sehen und die Antwort zu lesen oder **Nicht richtig** auszuwählen. Nennt die Antwort eine Person, an die du dich stattdessen wenden sollst, ist ihr Name daneben verlinkt.
+Wenn die automatische Antwort einer Person besagt, dass sie nicht mehr dort arbeitet, steht es auf ihrer Seite unter ihrem Namen: **Nicht mehr bei Oak Ltd., letzter Arbeitstag 12. Dez.** Tippe darauf, um zu sehen, woher die Angabe stammt und die Antwort zu lesen oder **Nicht richtig** auszuwählen. Nennt die Antwort eine Person, an die du dich stattdessen wenden sollst, ist diese Person daneben verlinkt.
 
 Wenn du gerade eine E-Mail an diese Adresse senden möchtest, erscheint derselbe Hinweis: bei der Aufgabe, im Versandfenster über der E-Mail und in einer Antwort, wenn die Person seit dieser Nachricht dort aufgehört hat. Du kannst die E-Mail trotzdem senden. Ein neuer Entwurf geht an die neuere Adresse, sobald die Person von dort geschrieben hat. In einer bestehenden Unterhaltung bleibt die bisherige Adresse erhalten.
 

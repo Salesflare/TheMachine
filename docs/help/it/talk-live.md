@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: d0bb5eb73c094dc1
+translated: c879fb8c2c9be8b5
 ---
 ## Avvia una conversazione
 
@@ -69,8 +69,9 @@ Per inviare una bozza, chiediglielo. The Machine la legge ad alta voce, specific
 - Lo stesso vale per gli altri passaggi di un’attività: aggiungere eventi, invitare persone o modificare un ticket Linear. Parla ti dice cosa succederà e un solo sì può confermare più azioni.
 - «Che cosa ho inviato?» fa rileggere il messaggio inviato.
 - Alcune operazioni richiedono lo schermo: l’ultimo passaggio su un sito, come inviare un modulo, prenotare, pagare o accettare le condizioni, accedere o passare il lavoro a un collega. Parla te lo dice e il pulsante si trova sulla scheda dell’attività. Chiedi perché e te lo spiegherà.
+- Per invitare persone con una nota più lunga o aggiungere più di sei eventi alla volta, prima devi controllare lo schermo. Poi basta un sì.
 - Gli eventi e i ticket possono essere gestiti a voce con la voce più recente. Se un evento si svolge in un luogo con un fuso orario diverso, resta in attesa sullo schermo. Per gli altri eventi, gli orari vengono indicati nel tuo fuso.
-- Per un evento o un ticket, pone un’unica domanda completa: cosa, quando, dove, la nota e chi. Se te lo chiede in altri termini, fa un altro tentativo. Poi dice «Approva questo sullo schermo» e lo apre lì.
+- Per un evento o un ticket, fa una sola domanda breve: cosa, quando e chi. Di’ sì appena hai capito di cosa si tratta, con parole tue. Se manca ancora un’informazione, per esempio un secondo ospite, ti chiede solo quella. «Sì, ma fino all’una» lo modifica prima. Se non riesce a recepire il sì per due volte, ti dice quale pulsante premere e apre la schermata giusta.
 - Di’ «invia tutte quelle pronte» e nominerà tutti i destinatari in un’unica domanda. Un sì le invia tutte.
 - Dopo un sì, Parla mostra **Annulla** con un conto alla rovescia. Toccalo oppure di’ «annulla», «aspetta» o «non inviarlo». In caso di dubbio, annulla. Quando è certo che l’invio è stato annullato, dice «Annullato»; se è troppo tardi, te lo dice.
 - Se la chiamata termina prima che Parla sappia se un’azione è stata inviata, te lo dice. Lo stato è visibile nell’attività.

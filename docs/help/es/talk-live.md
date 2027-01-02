@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: d0bb5eb73c094dc1
+translated: c879fb8c2c9be8b5
 ---
 ## Inicia una conversación
 
@@ -69,8 +69,9 @@ Para enviar un borrador, díselo. The Machine lo lee en voz alta (a quién va di
 - Lo mismo se aplica a otros pasos de una tarea: añadir eventos, invitar a personas o cambiar una incidencia de Linear. The Machine te dice qué va a pasar y un solo sí puede confirmar varias acciones.
 - «¿Qué he enviado?» hace que lea el mensaje enviado.
 - Estos pasos requieren la pantalla: el último paso en un sitio (enviar un formulario, reservar, pagar o aceptar condiciones), iniciar sesión o pasarle algo a un compañero de equipo. The Machine te lo indica y el botón aparece en la tarjeta. Pregunta por qué y te lo explicará.
+- Invitar a personas con una nota más larga o añadir más de seis eventos a la vez requiere que mires primero la pantalla. Después basta con decir que sí.
 - Los eventos y las incidencias se gestionan por voz con la voz más reciente. Si un evento está en otro lugar y tiene su propia zona horaria, queda en pantalla. Los demás se indican según tu hora.
-- Para un evento o una incidencia, hace una sola pregunta completa: qué, cuándo, dónde, la nota y quién. Si te lo pregunta con otras palabras, te lo pregunta una vez más. Después dice «Aprueba este elemento en la pantalla» y lo abre allí.
+- Para un evento o una incidencia, hace una pregunta breve: qué, cuándo y quién. Di que sí en cuanto sepas de qué se trata, con tus propias palabras. Si aún falta algún dato, como una segunda persona invitada, solo te pregunta por eso. «Sí, pero hasta la una» lo cambia primero. Si no detecta tu sí dos veces, te indica qué botón tocar y lo abre ahí.
 - Di «envía todos los que están listos» y te dirá quiénes son en una sola pregunta. Si dices que sí, los envía todos.
 - Después de que digas que sí, Hablar muestra **Deshacer** con una cuenta atrás. Tócalo o di «deshazlo», «espera» o «no lo envíes, por favor». Si hay dudas, se cancela. Cuando se confirma, te dice «Cancelado» o que ya era demasiado tarde.
 - Si la llamada termina antes de que The Machine sepa si se ha enviado algo, te lo dice. La tarea también lo muestra.

@@ -5,7 +5,7 @@ summary: 글 쓰는 방식과 원하는 것을 저절로 배워요. 직접 설�
 keywords: personalize, customize, tailor, adapt, preferences, style, tone, voice, sound like me, write like me, my way, learn, train, teach
 code: machine/learning/loop.py, machine/authorship.py, dashboard.html
 order: 5
-translated: 4983f599eb232dbc
+translated: 38f7f93377c64c59
 ---
 대부분은 저절로 이뤄져요. 내 Machine은 사용 방식에서 배우기 때문에 설정할 것이 거의 없고, 따로 만들 것도 없어요.
 
@@ -13,7 +13,7 @@ translated: 4983f599eb232dbc
 
 - **글 쓰는 방식**: 직접 보내는 메시지를 채널별로 배워요. 이메일에는 이메일처럼, 채팅에는 채팅처럼 써요. 초안에도 반영돼요.
 - 원하는 것: 끝낸 할 일, 무시하거나 미룬 할 일과 그 이유에서 배워요.
-- 사실과 습관: 할 일의 채팅이나 내 Telegram 봇에 남긴 말에서 배워요. 예를 들면 "금요일에는 절대 통화하지 않아요" 같은 내용이에요.
+- 사실과 습관: 할 일의 채팅이나 [Telegram](telegram.md)에서 봇에게 말한 내용에서 배워요. 예를 들면 “금요일에는 전화 통화를 절대 하지 않아요” 같은 말이에요.
 
 하루에 두 번쯤 이를 바탕으로 조금씩 바꿔요. **배운 점**의 **변경 사항**에서 각 변경사항을 확인하고 **실행 취소**할 수 있어요. [글쓰기](writing.md#it-keeps-learning)를 참고하세요.
 

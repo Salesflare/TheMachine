@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 2643a776bdb3c086
+translated: 833b6191a6ca804a
 ---
 ## 说出来，不用打字
 
@@ -22,7 +22,7 @@ translated: 2643a776bdb3c086
 
 - **自动**（默认）：如果你的Machine使用OpenAI（配置了OpenAI密钥，或使用支持音频的ChatGPT套餐），OpenAI会将录音转成文字。否则由你的Machine自行处理，录音不会离开你的Machine。
 - **使用Microsoft Azure**：在未配置OpenAI的托管Machine上，或为实时对话设置了自己的Azure密钥时，**自动**可能会询问一次，确认是否可以将你说的内容发送给Microsoft Azure转成文字。我们不会保留录音。发给你自己的Telegram机器人的语音消息和WhatsApp语音消息也会用同样的方式处理，每月最多300分钟。超出后，你的Machine会自行处理，直到下月1日。使用自己的密钥则没有此限制。选择**仅保留在这台Machine上**，录音就不会发送到Microsoft Azure。[全天聆听](wear-os.md#listen-all-day)始终不会发送录音。
-- **在这台Machine上**：始终在你的Machine上处理，即使已设置OpenAI也是如此。发给[你自己的Telegram机器人](telegram.md)的语音消息也会在你的Machine上处理。
+- **在这台Machine上**：始终在你的Machine上处理，即使已配置OpenAI也是如此。发送给[Telegram中的机器人](telegram.md)的语音消息也会在你的Machine上处理。
 - **使用OpenAI**：始终使用OpenAI。
 
 如果没有使用OpenClaw，会优先使用你为自己的AI地址指定的语音转文字模型，前提是该模型已转写过一段简短的测试录音。这种情况下，仅有ChatGPT套餐无法处理语音，因此会由你的Machine处理。

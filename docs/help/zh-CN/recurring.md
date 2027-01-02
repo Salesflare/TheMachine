@@ -6,7 +6,7 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: 7ba4a3e5713661bd
+translated: 430e3aaeaf04fea6
 ---
 ## 创建重复待办
 
@@ -42,4 +42,6 @@ translated: 7ba4a3e5713661bd
 
 ## 建议
 
-当你的Machine发现你会按固定节奏亲自做某件事，或看到同一个待办总是定期完成时，会询问一次：**要将其设为重复待办吗？**可以选择**设为重复待办**或**不了，谢谢**。交易条款、自动续费的扣款或订阅，以及由其他人完成的事项，都不会成为建议。它不会自行创建重复待办，也不会自行发送任何内容。
+当你的Machine了解到你会定期自己做某件事，或发现同一待办总是按固定时间完成时，只会询问一次：**要将其设为重复待办吗？** **设为重复待办**或**不了，谢谢**。
+
+只有当某件事容易忘记，而且你会把它勾选为已完成时，才会询问，例如**支付保洁费**。习惯、通勤、约会或课程不属于这类待办，商机条款、自动续费的扣款或订阅，以及由对方完成的事情也不属于。它绝不会自行创建重复待办，也绝不会自行发送任何内容。

@@ -4,7 +4,7 @@ area: connections
 summary: Deine Telegram-Chats und kleinen Gruppen, gelesen über ein Gerät deines eigenen Kontos. Antworten werden erst nach deiner Freigabe gesendet.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: c816861f7d1c3928
+translated: 37d8f64ca811f689
 ---
 ## Was gelesen wird
 
@@ -16,7 +16,7 @@ The Machine liest niemals Kanäle, Bots, Gespeicherte Nachrichten oder Telegram-
 
 Dein Gelesen- und Online-Status bleibt unverändert: Nichts wird als gelesen markiert, und auf deinem Handy werden neue Nachrichten weiterhin als neu angezeigt.
 
-Das ist unabhängig von [Telegram](telegram.md), wo dein eigener Bot dir deine Aufgaben sendet.
+Das ist unabhängig von [Telegram](telegram.md), über das dir ein Bot deine Aufgaben schickt.
 
 ## Was gesendet werden kann
 

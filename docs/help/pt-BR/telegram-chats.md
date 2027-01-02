@@ -4,7 +4,7 @@ area: connections
 summary: Suas conversas e pequenos grupos do Telegram, lidos como um dispositivo da sua própria conta. As respostas só são enviadas depois da sua aprovação.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: c816861f7d1c3928
+translated: 37d8f64ca811f689
 ---
 ## O que ela lê
 
@@ -16,7 +16,7 @@ Ela nunca lê canais, bots, Mensagens salvas nem as mensagens de serviço do pr�
 
 Ela não altera seu status de leitura nem seu status online: nada é marcado como lido, e seu celular continua mostrando as mensagens novas como novas.
 
-Isso é separado do [Telegram](telegram.md), em que seu próprio bot envia suas tarefas.
+Isso é separado do [Telegram](telegram.md), onde um bot envia suas tarefas.
 
 ## O que ela pode enviar
 

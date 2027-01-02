@@ -4,7 +4,7 @@ area: connections
 summary: Le tue chat e i piccoli gruppi di Telegram, letti come se la tua Machine fosse un dispositivo del tuo account. Le risposte vengono inviate solo dopo la tua approvazione.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: c816861f7d1c3928
+translated: 37d8f64ca811f689
 ---
 ## Cosa legge
 
@@ -16,7 +16,7 @@ Non legge mai canali, bot, Messaggi salvati o i messaggi di servizio di Telegram
 
 Non modifica il tuo stato di lettura o online: niente viene contrassegnato come letto e il tuo telefono continua a mostrare i nuovi messaggi come nuovi.
 
-È una funzione separata da [Telegram](telegram.md), dove il tuo bot ti invia le tue attività.
+Questa funzione è separata da [Telegram](telegram.md), dove un bot ti invia le attività.
 
 ## Cosa può inviare
 

@@ -6,7 +6,7 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: 7ba4a3e5713661bd
+translated: 430e3aaeaf04fea6
 ---
 ## Een terugkerende to-do maken
 
@@ -42,4 +42,6 @@ In de chat kun je ook een laatste dag opgeven: ‘tot de 15e’. Tik op de regel
 
 ## Suggesties
 
-Wanneer je Machine merkt dat je iets zelf volgens een vast ritme doet, of ziet dat dezelfde to-do volgens een vast schema wordt afgerond, vraagt hij één keer: **Hier een terugkerende to-do van maken?** Kies **Maak het terugkerend** of **Nee, bedankt**. De voorwaarden van een deal, kosten of abonnementen die automatisch worden verlengd, en taken die iemand anders uitvoert, worden nooit voorgesteld. The Machine maakt er nooit zelf een aan en verstuurt nooit iets uit zichzelf.
+Als je Machine merkt dat je iets zelf op vaste momenten doet, of ziet dat dezelfde to-do regelmatig wordt afgerond, vraagt hij één keer: **Hier een terugkerende to-do van maken?** **Maak het terugkerend** of **Nee, bedankt**.
+
+Hij vraagt dit alleen bij een to-do die je kunt vergeten en als gedaan zou markeren, zoals **De schoonmaker betalen**. Een gewoonte, woon-werkverkeer, een afspraak of les hoort daar niet bij. Dat geldt ook voor de voorwaarden van een overeenkomst, een afschrijving of abonnement dat automatisch wordt verlengd, en iets wat iemand anders doet. Hij maakt nooit zelf een terugkerende to-do aan en verstuurt nooit iets uit zichzelf.

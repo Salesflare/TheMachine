@@ -4,8 +4,8 @@ area: connections
 summary: Ontvang je to-do's op Telegram, met dezelfde knoppen als op het dashboard. Je kunt The Machine er ook alles vragen. Optioneel.
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
-site: Add my bot, Add more any time, Disconnect Telegram
-translated: b7fc3bfd9feb5e96
+site: Use a bot of your own, Add my bot, Add more any time, Disconnect Telegram
+translated: 9f76a3bde95a2b41
 ---
 ## Wat het doet
 
@@ -19,22 +19,30 @@ Alleen berichten aan jou. Voor een bericht aan iemand anders moet je de to-do no
 
 ## Koppelen
 
-Je kunt kiezen uit twee opties: de bot van The Machine of een eigen bot. De bot van The Machine wordt stapsgewijs beschikbaar. Zie je in Telegram een knop **Koppelen** onder **Instellingen** en **Meldingen**, dan kun je ermee aan de slag:
+Je hoeft niets aan te maken of te kopiëren: The Machine heeft een bot voor iedereen.
 
-1. Druk op **Koppelen**. Telegram opent de bot van The Machine.
+1. Druk onder **Instellingen** en **Meldingen** naast Telegram op **Koppelen**. Telegram opent de bot van The Machine.
 2. Druk daar binnen 10 minuten op **Start**.
 3. Controleer de naam onder Instellingen. Is die niet van jou? Druk dan op **Ongedaan maken**.
+
+Op een gehoste Machine staat **Koppelen** ook op je installatiepagina. Gebruik je je eigen computer, [koppel je Machine dan eerst aan een account](friends.md#a-machine-on-your-own-computer). Zie je daar geen **Koppelen**? Dan moet je Machine misschien nog worden bijgewerkt. Een eigen bot werkt in beide gevallen.
 
 Je kunt één Telegram-account aan één Machine koppelen. Koppel je het aan een andere Machine, dan worden er geen berichten meer naar de eerste Machine gestuurd.
 
 De bot van The Machine stuurt je berichten via onze servers door. Wat je verstuurt, wordt versleuteld voor je eigen Machine en verwijderd zodra je Machine het heeft, uiterlijk na 24 uur. Wat je Machine naar je stuurt, wordt doorgestuurd en niet bewaard. Staat je Machine uit, dan laat de bot weten dat je bericht in de wachtrij staat. Met een eigen bot gaan berichten rechtstreeks van je Machine naar Telegram. Telegram kan berichten aan en van elke bot lezen.
+
+## Overstappen van een eigen bot
+
+Je eigen bot blijft werken en er verandert niets totdat je daar zelf voor kiest. Druk naast Telegram onder **Instellingen** en **Meldingen** op **De bot van The Machine gebruiken** en daarna op **Start** om over te stappen. Staat daar een knop **Koppelen** in Telegram? Druk daar dan op.
+
+Daarna komen nieuwe to-do's binnen via de bot van The Machine. De nieuwste berichten in je oude bot krijgen een link naar het dashboard in plaats van knoppen. Met **Ongedaan maken** kun je binnen de eerste 10 minuten teruggaan naar je oude bot. Daarna zet je de bot van The Machine uit met **Ontkoppelen**. Je kunt je eigen bot daarna weer toevoegen met de token.
 
 ## Gebruik liever een eigen bot
 
 Op een gehoste Machine:
 
 1. Stuur in Telegram een bericht naar @BotFather en stuur /newbot. Kopieer de token die je krijgt.
-2. Open op je installatiepagina onder **Altijd meer toevoegen** Telegram, plak de token en druk op **Mijn bot toevoegen**.
+2. Open Telegram op je installatiepagina onder **Op elk moment meer toevoegen** en kies **Een eigen bot gebruiken**. Plak de token en druk op **Mijn bot toevoegen**.
 
 Je kunt de bot toevoegen wanneer je wilt.
 
@@ -77,8 +85,8 @@ Met **Ontkoppelen** op dezelfde plek ga je terug naar de oude bot en verwijder j
 ## Verwijderen
 
 - De bot van The Machine: druk naast Telegram onder **Instellingen** en **Meldingen** op **Ontkoppelen**, of stuur /disconnect naar de bot.
-- Op een gehoste Machine: druk op **Telegram ontkoppelen** op je installatiepagina. Je bot en de token worden van je Machine verwijderd.
-- Op je eigen computer: `assistant telegram off`. Voeg `--remove-bot` toe om de bot ook te vergeten.
+- Je eigen bot op een gehoste Machine: druk op je installatiepagina op **Telegram ontkoppelen**. Je bot en de token worden van je Machine verwijderd.
+- Je eigen bot op je eigen computer: `assistant telegram off`. Voeg `--remove-bot` toe om de bot ook te verwijderen.
 
 ## Verwijder je eigen bot in Telegram
 

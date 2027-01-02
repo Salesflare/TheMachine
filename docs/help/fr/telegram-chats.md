@@ -4,7 +4,7 @@ area: connections
 summary: Vos chats et petits groupes Telegram, lus depuis un appareil associé à votre compte. Les réponses ne sont envoyées qu’après votre approbation.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: c816861f7d1c3928
+translated: 37d8f64ca811f689
 ---
 ## Ce que votre Machine lit
 
@@ -16,7 +16,7 @@ Elle ne lit jamais les chaînes, les bots, les Messages enregistrés ni les mess
 
 Elle ne modifie pas votre statut de lecture ni votre statut en ligne : aucun message n’est marqué comme lu, et les nouveaux messages restent affichés comme nouveaux sur votre téléphone.
 
-Cette connexion est distincte de [Telegram](telegram.md), où votre propre bot vous envoie vos tâches.
+C’est distinct de [Telegram](telegram.md), où un bot vous envoie vos tâches.
 
 ## Ce qu’elle peut envoyer
 

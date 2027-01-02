@@ -4,7 +4,7 @@ area: connections
 summary: Ваши чаты Telegram и небольшие группы, которые читаются как устройство вашего аккаунта. Ответы отправляются только после вашего подтверждения.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: c816861f7d1c3928
+translated: 37d8f64ca811f689
 ---
 ## Что читается
 
@@ -16,7 +16,7 @@ translated: c816861f7d1c3928
 
 Статус прочтения и присутствия в сети не меняется: сообщения не помечаются как прочитанные, а телефон по-прежнему показывает новые сообщения как новые.
 
-Это не связано с [Telegram](telegram.md), где ваш бот отправляет вам задачи.
+Это не связано с [Telegram](telegram.md), где бот присылает вам задачи.
 
 ## Что можно отправлять
 

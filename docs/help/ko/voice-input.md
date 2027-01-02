@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 2643a776bdb3c086
+translated: 833b6191a6ca804a
 ---
 ## 입력하는 대신 말해 보세요
 
@@ -22,7 +22,7 @@ translated: 2643a776bdb3c086
 
 - **자동** (기본값): 내 Machine에서 OpenAI를 사용 중이면(OpenAI 키를 사용하거나 오디오를 지원하는 ChatGPT 요금제를 이용하는 경우) OpenAI가 음성을 텍스트로 변환해요. 그렇지 않으면 내 Machine에서 직접 처리하므로 녹음이 Machine 밖으로 전송되지 않아요.
 - **Microsoft Azure 사용**: OpenAI를 사용하지 않는 호스팅된 Machine이거나 실시간 대화에 사용할 Azure 키를 직접 설정한 경우, **자동**을 선택하면 말한 내용을 텍스트로 변환하기 위해 Microsoft Azure에 보내도 되는지 한 번 물어볼 수 있어요. 음성은 저장하지 않아요. 내 Telegram 봇으로 보내는 음성 메시지와 WhatsApp 음성 메모도 같은 방식으로 처리되며, 한 달에 최대 300분까지 사용할 수 있어요. 그 이후에는 매월 1일까지 내 Machine에서 처리해요. 직접 설정한 키에는 이런 제한이 없어요. **이 Machine에만 저장**을 선택하면 Microsoft Azure로 전송되지 않아요. [하루 종일 듣기](wear-os.md#listen-all-day)에서는 Microsoft Azure를 사용하지 않아요.
-- **이 Machine에서**: OpenAI가 설정되어 있어도 항상 내 Machine에서 처리해요. [내 Telegram 봇](telegram.md)으로 보내는 음성 메시지도 포함돼요.
+- **이 Machine에서**: OpenAI를 설정했더라도 항상 내 Machine에서 처리해요. [Telegram 봇](telegram.md)으로 보내는 음성 메시지도 내 Machine에서 처리해요.
 - **OpenAI 사용**: 항상 OpenAI에서 처리해요.
 
 OpenClaw를 사용하지 않는 경우, 내 AI 주소에 지정한 음성-텍스트 변환 모델이 먼저 사용돼요. 짧은 테스트 녹음을 받아 적고 나면 사용할 수 있어요. 이 경우 ChatGPT 요금제만으로는 처리할 수 없으므로 내 Machine에서 처리해요.

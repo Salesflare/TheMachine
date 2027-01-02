@@ -4,7 +4,7 @@ area: connections
 summary: 以你账号的设备身份读取Telegram聊天和小群组。只有经你批准后才会回复。
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: c816861f7d1c3928
+translated: 37d8f64ca811f689
 ---
 ## 读取的内容
 
@@ -16,7 +16,7 @@ translated: c816861f7d1c3928
 
 它不会影响你的已读状态或在线状态：不会将任何消息标记为已读，你的手机仍会把新消息显示为未读。
 
-这与[Telegram](telegram.md)是分开的，后者会通过你自己的机器人向你发送待办。
+这与[Telegram](telegram.md)功能不同，后者会通过机器人向你发送待办。
 
 ## 可以发送的内容
 

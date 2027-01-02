@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 2643a776bdb3c086
+translated: 833b6191a6ca804a
 ---
 ## 話して入力する
 
@@ -22,7 +22,7 @@ translated: 2643a776bdb3c086
 
 - **自動**（デフォルト）：MachineがOpenAIを使用している場合（OpenAIのキー、または音声に対応したChatGPTプラン）、OpenAIがテキストに変換します。それ以外の場合はMachine上で変換され、録音がMachineの外に送られることはありません。
 - **Microsoft Azureを使用**：ホスティング版MachineでOpenAIを使っていない場合、またはライブ会話で自分のAzureキーを使っている場合、**自動**では、話した内容をテキストに変換するためMicrosoft Azureに送信してよいか、一度だけ確認されることがあります。音声は保存しません。その場合、自分のTelegramボットへの音声メッセージとWhatsAppのボイスメモも同じ方法で処理され、月300分まで利用できます。上限を超えると、1日になるまでMachine上で変換されます。自分のキーを使う場合、この上限はありません。**このMachine内に保存**を選ぶと、音声は外部に送信されません。[一日中聞く](wear-os.md#listen-all-day)では、音声が外部に送信されることはありません。
-- **このMachine上**：OpenAIを設定していても、常にこのMachine上で変換します。[自分のTelegramボット](telegram.md)への音声メッセージも対象です。
+- **このMachine上**：OpenAIを設定していても、常にこのMachine上で変換します。[Telegramのボット](telegram.md)への音声メッセージも同様に処理されます。
 - **OpenAIを使用**：常にOpenAIで変換します。
 
 OpenClawを使っていない場合は、自分のAIアドレスに登録した音声認識モデルが、短いテスト録音を書き起こした後に優先して使われます。この場合、ChatGPTプランだけでは変換できないため、Machine上で変換します。

@@ -4,7 +4,7 @@ area: connections
 summary: Je Telegram-chats en kleine groepen worden gelezen alsof het een apparaat van je eigen account is. Berichten worden alleen verstuurd nadat je ze hebt goedgekeurd.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: c816861f7d1c3928
+translated: 37d8f64ca811f689
 ---
 ## Wat er wordt gelezen
 
@@ -16,7 +16,7 @@ The Machine leest nooit kanalen, bots, Saved Messages of serviceberichten van Te
 
 Je lees- en onlinestatus blijven ongewijzigd: niets wordt als gelezen gemarkeerd en nieuwe berichten blijven op je telefoon als nieuw staan.
 
-Dit staat los van [Telegram](telegram.md), waar je eigen bot je to-do's stuurt.
+Dit staat los van [Telegram](telegram.md), waar een bot je to-do's stuurt.
 
 ## Wat er kan worden verstuurd
 

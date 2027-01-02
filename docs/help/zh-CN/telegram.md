@@ -4,8 +4,8 @@ area: connections
 summary: 在Telegram中接收待办，使用与控制面板相同的按钮，也可以在那里向The Machine提问。此功能为可选。
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
-site: Add my bot, Add more any time, Disconnect Telegram
-translated: b7fc3bfd9feb5e96
+site: Use a bot of your own, Add my bot, Add more any time, Disconnect Telegram
+translated: 9f76a3bde95a2b41
 ---
 ## 功能介绍
 
@@ -19,22 +19,30 @@ translated: b7fc3bfd9feb5e96
 
 ## 连接Telegram
 
-有两种方式：使用The Machine的机器人，或使用自己的机器人。The Machine的机器人正在逐步开放。如果Telegram在“设置”>“通知”中显示**连接**按钮，说明你可以使用：
+无需创建或复制，The Machine为每个人都准备了机器人。
 
-1. 点击**连接**。Telegram会打开The Machine的机器人。
+1. 在“设置”>“通知”中，点击Telegram旁边的**连接**。Telegram会打开The Machine的机器人。
 2. 在10分钟内点击**开始使用**。
 3. 检查“设置”中的名称。如果不是你的名称，点击**撤销**。
+
+托管版Machine的设置页面上也有**连接**。如果是在自己的电脑上使用，先[将你的Machine与账号配对](friends.md#a-machine-on-your-own-computer)。那里没有**连接**？你的Machine可能还需要更新。无论哪种情况，都可以使用自己的机器人。
 
 一个Telegram账号只能连接一个Machine。如果将它连接到另一个Machine，之前连接的Machine就不会再向这里发送消息。
 
 The Machine的机器人会通过我们的服务器转发你的消息。消息会加密后发送到你的Machine，你的Machine收到后就会删除，最长不超过24小时。你的Machine发给你的消息也会经过转发，但不会保留。如果你的Machine已关闭，机器人会告诉你消息正在等待处理。使用自己的机器人时，消息会直接从你的Machine发送到Telegram。Telegram可以读取你与任何机器人的所有消息。
+
+## 改用The Machine的机器人
+
+你创建的机器人会继续正常工作，在你选择切换前一切都不会改变。要切换，请在“设置”>“通知”中点击Telegram旁边的**使用The Machine的机器人**，然后点击**开始**。如果那里显示**连接**按钮，请点击它。
+
+之后，新的待办会由The Machine的机器人发送。旧机器人中的最新消息会以控制面板链接替代原有按钮。前10分钟内点击**撤销**即可切回旧机器人。之后，点击**断开连接**会停用The Machine的机器人，你可以使用令牌重新添加自己的机器人。
 
 ## 改用自己的机器人
 
 使用托管版Machine：
 
 1. 在Telegram中给@BotFather发消息，并发送/newbot。复制它提供的令牌。
-2. 在设置页面的**随时添加更多**下，打开Telegram，粘贴令牌，然后点击**添加我的机器人**。
+2. 在设置页面的**随时都可以添加**下，打开Telegram并点击**使用自己的机器人**。粘贴令牌，然后点击**添加我的机器人**。
 
 随时都可以添加。
 
@@ -77,8 +85,8 @@ The Machine的机器人会通过我们的服务器转发你的消息。消息会
 ## 移除Telegram
 
 - The Machine的机器人：在“设置”>“通知”中点击Telegram旁边的**断开连接**，或向机器人发送/disconnect。
-- 使用托管版Machine：在设置页面点击**断开连接Telegram**。你的机器人及其令牌会从你的Machine中移除。
-- 在自己的电脑上：运行`assistant telegram off`。添加`--remove-bot`还会清除机器人信息。
+- 自己的机器人，托管版Machine：在设置页面点击**断开Telegram连接**。你的Machine会移除该机器人及其令牌。
+- 自己的机器人，自己的电脑：运行`assistant telegram off`。加上`--remove-bot`还会清除机器人信息。
 
 ## 在Telegram中删除自己的机器人
 

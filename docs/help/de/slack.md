@@ -5,7 +5,7 @@ summary: Lies die Slack-Unterhaltungen mit, an denen du beteiligt bist, und send
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: b2fc9a3056cbf6bb
+translated: 4d64ab169f79744d
 ---
 ## Was gelesen wird
 
@@ -33,9 +33,11 @@ Es wird nichts gesendet, bis du auf **Senden** drückst. In einem Channel oder e
 
 Eine Aufgabe kann weiterhin einen Entwurf für eine Direktnachricht an eine Person erstellen. Eine Antwort auf die Slack-Nachricht, aus der eine Aufgabe entstanden ist, wird in deren Thread eingefügt. Im Entwurf steht **Im Thread**, und er wartet auf deine Freigabe.
 
-Slack-Reaktionen werden an der Nachricht angezeigt. Wenn du dich über „**Mit Slack anmelden**“ anmeldest, kannst du im Dashboard deine eigenen Reaktionen hinzufügen oder zurücknehmen. Sie werden erst gesendet, wenn du darauf drückst. Bei einer Anmeldung, die vor dem Hinzufügen von Reaktionen erfolgt ist, gibt es keine Reaktionsschaltfläche. Auf der Slack-Karte steht dann **Erneut verbinden, um Reaktionen hinzuzufügen**. Verbinde dich erneut, wenn du Reaktionen hinzufügen möchtest. Über einen Maton-API-Schlüssel kann Slack keine Reaktionen senden.
+Slack-Reaktionen erscheinen auf der Nachricht als die entsprechenden Emojis. Wenn du dich über **Mit Slack anmelden** verbunden hast, kannst du deine eigenen Reaktionen im Dashboard hinzufügen oder zurücknehmen. Sie werden erst gesendet, wenn du darauf drückst. Bei einer Anmeldung, die vor der Einführung von Reaktionen erfolgt ist, gibt es keine Reaktionsschaltfläche. Auf der Slack-Karte steht **Erneut verbinden, um Reaktionen hinzuzufügen**. Verbinde Slack erneut, wenn du Reaktionen nutzen möchtest. Slack kann keine Reaktionen senden, wenn die Nachrichten über einen Maton-API-Schlüssel eingelesen werden.
 
-Eigene Emojis deines Workspaces, etwa `:party-blob:`, werden im Chat, im Posteingang und in geöffneten Nachrichten als Bilder angezeigt, auch bei Reaktionen. Verbinde Slack, dann werden sie übernommen. Wenn du Slack bereits verbunden hast, wird unter **Verbindungen** bei Slack möglicherweise **Emojis erlauben** angezeigt: Drück einmal darauf und erlaube den Zugriff in Slack. Ohne diese Erlaubnis siehst du die Namen der Emojis. Alles andere funktioniert wie gewohnt. In der Suche und in kopiertem Text wird immer der Name angezeigt.
+Eigene Emojis aus deinem Arbeitsbereich, zum Beispiel `:party-blob:`, erscheinen im Chat, im Posteingang und in geöffneten Nachrichten als Bilder, auch als Reaktionen. Wenn du Slack verbindest, werden sie mit übernommen. Bei der Suche und in kopiertem Text wird immer der Name angezeigt.
+
+Wenn du Slack bereits verbunden hast, fragt The Machine beim ersten Öffnen einer Nachricht mit einem eigenen Emoji: **Eigene Emojis aus deinem Arbeitsbereich anzeigen?** Drück auf **Zulassen** und erlaube den Zugriff in Slack. Du kehrst zur Nachricht zurück und siehst die Emojis als Bilder. Die Frage erscheint nur einmal. Wenn du **Nein** auswählst, findest du Slack unter **Verbindungen** weiterhin mit der Option **Emojis erlauben**. Ohne diese Berechtigung siehst du die Namen der Emojis. Alles andere funktioniert wie gewohnt.
 
 ## The Machine in Slack
 
