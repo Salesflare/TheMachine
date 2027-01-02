@@ -223,6 +223,8 @@ Your own addresses and numbers, aliases too, are always you, never someone in yo
 
 About you lists your addresses with where each came from; change them in **Settings**, under Account. To send your own contact to a teammate or friend, pick **Share my contact**. See [Share a contact](share-contact.md).
 
+**Add birthday** there keeps your own birthday. On that day the little robot wears a party hat, all day. Google Calendar often knows it already: then there is nothing to add. Your phone and watch only hear that it's a day for the hat, never the date, and **Share my contact** leaves it out.
+
 ## What they are to you
 
 Roles your Machine reads in your messages show on their page under **To you**, with only the words that show the role, like a title. Someone saying they're your accountant or customer isn't enough: that needs your side too, like your own messages or meetings with them. Nothing waits for your word. Wrong? **Edit** on their page fixes it, or **⋯** on its line in **Recent changes**. It learns from your edits.

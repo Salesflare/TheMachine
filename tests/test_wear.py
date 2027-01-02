@@ -314,6 +314,17 @@ class WearBackendTest(unittest.TestCase):
         with self.store.connect() as db:  # no notification of a to-do has that tag, so the phone takes none away
             self.assertIsNone(db.execute("SELECT 1 FROM suggestions WHERE id='watch-todos'").fetchone())
 
+    def test_on_the_owners_birthday_the_phone_hears_only_that_he_wears_his_hat(self):
+        self.assertNotIn('hat', self.act('wear_todos', {}))
+        today = dt.datetime.fromisoformat(a.now()).date()
+        self.act('graph_birthday', {'node_id': 'me', 'month': today.month, 'day': today.day, 'year': 1984})
+        out = self.act('wear_todos', {})
+        self.assertIs(out['hat'], True)
+        self.assertNotIn('1984', json.dumps(out))
+        self.assertNotIn('birthday', json.dumps(out).lower())
+        self.act('graph_birthday', {'node_id': 'me', 'remove': True})
+        self.assertNotIn('hat', self.act('wear_todos', {}))
+
     def test_wear_todos_carries_the_next_meetings_for_the_watchs_own_answers(self):
         self.store.commit_page('cal', {}, [
             a.calendar_event(CAL, raw_event('past', 'Standup', '2026-12-07T09:00:00+00:00', '2026-12-07T09:15:00+00:00'), 'UTC'),
