@@ -289,7 +289,7 @@ LAZY_WITH = {
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'bdayedit': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks', 'graph'),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
     'ownemoji': ('reactpick',),  # asks for 'rx' first, which brings it (lazyPeer)
-    'reactpick': ('rx', 'mainchat', 'capture'),  # lazyPart('rx') waits for both before drawing a message; mainchat: only for a line of Chat (rxLine: an id only mcReact gives, which Chat runs)
+    'reactpick': ('rx', 'mainchat'),  # lazyPart('rx') waits for both before drawing a message; mainchat: only for a line of Chat (rxLine: an id only mcReact gives, which Chat runs)
     'stickers': ('attach', 'mainchat'),  # opened only from attach's menu, which has Stickers only for Chat's own + (attachOpen)
     'capture': ('milestone', 'msshare', 'mainchat'),  # captOpen waits for the milestone's two; only a line of Chat opens it
     'calsteps': ('compose', 'caledit'),  # calAsk: only sendOpen runs it, once both are in
