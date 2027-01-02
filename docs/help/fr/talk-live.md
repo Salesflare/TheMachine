@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: d0bb5eb73c094dc1
+translated: c879fb8c2c9be8b5
 ---
 ## Lancer une conversation
 
@@ -69,8 +69,9 @@ Pour envoyer un brouillon, dites-le. The Machine le lit à voix haute (les desti
 - La même règle s’applique aux autres étapes d’une tâche : ajouter des événements, inviter des personnes ou modifier un ticket Linear. Parler vous indique ce qui va se passer, et un seul oui peut confirmer plusieurs actions.
 - Demandez « qu’est-ce que j’ai envoyé ? » pour entendre le message envoyé.
 - Certaines actions nécessitent l’écran : la dernière étape sur un site (envoyer un formulaire, réserver, payer ou accepter des conditions), se connecter ou transmettre une tâche à un collègue. Parler vous le signale et le bouton se trouve sur la carte correspondante. Demandez pourquoi pour avoir une explication.
+- Inviter des personnes avec une note plus longue, ou ajouter plus de six événements à la fois, nécessite d’abord de passer à l’écran. Ensuite, un oui suffit.
 - Les événements et les tickets peuvent être traités à l’oral avec la nouvelle voix. Un événement situé dans un fuseau horaire qui lui est propre doit être traité à l’écran. Tous les autres horaires sont indiqués selon votre fuseau.
-- Pour un événement ou un ticket, elle pose une seule question complète sur quoi, quand, où, la note et les personnes concernées. Si elle reformule la question, elle la pose une deuxième fois. Ensuite, elle dit « Veuillez approuver celui-ci à l’écran » et l’ouvre à l’écran.
+- Pour un événement ou un ticket, elle pose une seule question courte : quoi, quand et qui. Dites oui dès que vous savez de quoi il s’agit, avec vos propres mots. Si une information n’a pas encore été donnée, comme une deuxième personne invitée, elle vous interroge uniquement sur ce point. « Oui, mais jusqu’à 1 h » modifie d’abord l’heure. Si elle ne reçoit pas de oui après deux essais, elle vous indique sur quel bouton appuyer et ouvre l’écran correspondant.
 - Dites « envoie tous ceux qui sont prêts » et elle nomme tout le monde dans une seule question. Un oui les envoie tous.
 - Après un oui, **Parler** affiche **Annuler** avec un compte à rebours. Touchez le bouton ou dites « annule », « attends » ou « n’envoie pas ». En cas de doute, l’envoi est annulé. Parler vous indique « Annulé » une fois que c’est certain, ou vous prévient qu’il est trop tard.
 - Si l’appel se termine avant que Parler sache si un élément a été envoyé, elle vous le signale. La tâche l’indique.

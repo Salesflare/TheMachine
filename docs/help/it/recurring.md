@@ -6,7 +6,7 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: 7ba4a3e5713661bd
+translated: 430e3aaeaf04fea6
 ---
 ## Creane una
 
@@ -42,4 +42,6 @@ Nella chat puoi anche indicare una data finale: «fino al 15». Tocca la riga **
 
 ## Suggerimenti
 
-Quando la tua Machine capisce che svolgi regolarmente un’attività, oppure vede che completi la stessa attività con regolarità, te lo chiede una sola volta: **Renderla un’attività ricorrente?** Scegli **Rendila ricorrente** o **No, grazie**. I termini di un accordo, gli addebiti o gli abbonamenti con rinnovo automatico e le attività svolte da altre persone non vengono mai proposti. La tua Machine non ne crea mai una autonomamente e non invia nulla da sola.
+Quando la tua Machine capisce che fai qualcosa con regolarità o vede la stessa attività completata secondo una routine, te lo chiede una volta: **Renderla un’attività ricorrente?** **Rendila ricorrente** oppure **No, grazie**.
+
+Lo chiede solo per un’attività che potresti dimenticare e spuntare, come **Pagare chi fa le pulizie**. Un’abitudine, il tragitto casa-lavoro, un appuntamento o una lezione non sono attività di questo tipo. E non lo sono nemmeno le condizioni di un accordo, un addebito o un abbonamento che si rinnova automaticamente, né ciò che fa qualcun altro. Non ne crea mai una da sola e non invia mai nulla autonomamente.

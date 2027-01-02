@@ -5,7 +5,7 @@ summary: Je Machine leert vanzelf hoe je schrijft en wat je wilt. Ontdek wat je 
 keywords: personalize, customize, tailor, adapt, preferences, style, tone, voice, sound like me, write like me, my way, learn, train, teach
 code: machine/learning/loop.py, machine/authorship.py, dashboard.html
 order: 5
-translated: 4983f599eb232dbc
+translated: 38f7f93377c64c59
 ---
 Het meeste gaat vanzelf. Je Machine leert van wat je doet, dus je hoeft weinig in te stellen en niets op te zetten.
 
@@ -13,7 +13,7 @@ Het meeste gaat vanzelf. Je Machine leert van wat je doet, dus je hoeft weinig i
 
 - **Hoe je schrijft**: van de berichten die je zelf verstuurt, per kanaal, zodat een e-mail klinkt als jouw e-mails en een chat als jouw chats. Concepten volgen die stijl.
 - Wat je wilt: van de to-do's die je afrondt, afwijst of snoozet, en waarom.
-- Feiten en gewoontes: van wat je zegt in de chat van een to-do of tegen je eigen Telegram-bot, zoals "Ik neem nooit telefoontjes aan op vrijdag".
+- Feiten en gewoonten: van wat je zegt in de chat van een to-do of tegen de bot in [Telegram](telegram.md), zoals "Ik neem op vrijdag nooit telefoontjes aan".
 
 Ongeveer twee keer per dag voert hij op basis hiervan een paar kleine wijzigingen door. Bij **Leren** zie je onder **Wijzigingen** elke wijziging, met **Ongedaan maken**. Zie [Schrijven](writing.md#it-keeps-learning).
 

@@ -5,7 +5,7 @@ summary: Un’unica chat sempre aperta con The Machine, per chiedere qualsiasi c
 covers: main-chat
 code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 3e468115720572e8
+translated: e45df4197fc0f9f5
 ---
 ## Aprila
 
@@ -35,7 +35,7 @@ La funzione è in prova per alcune persone. Chiedi «Quando posso incontrare Sam
 - Premi **Seleziona** o di’ «scegli la prima». The Machine avvia un’attività per quella scelta. Non prenota, invia o ordina nulla finché non glielo chiedi lì. Per una riunione, ti dice se l’altra persona riceverà un invito via email oppure ti chiede se vuoi scriverle.
 - **Annulla** annulla l’ultima modifica e una scelta, purché non sia ancora stata fatta alcuna modifica alla relativa attività.
 
-Chiedi «Come sono andati i costi di hosting quest’anno?» per vedere un grafico, poi cambia il periodo sopra il grafico o chiedendo «gli ultimi sei mesi». Chiedi «Dove l’ha detto Sam?» per vedere il messaggio con le parole evidenziate, oppure «Cosa è cambiato nel contratto di locazione?» per vedere cosa è stato rimosso e cosa è stato aggiunto.
+Chiedi «Come sono andati i costi di hosting quest’anno?» per visualizzare un grafico e modifica il periodo sopra il grafico o dicendo «gli ultimi sei mesi». Tocca una barra per vedere l’importo esatto. Puoi continuare sulla stessa richiesta dicendo «mettili in un grafico», «trasformalo in una tabella» o «in euro». Chiedi «Dove l’ha detto Sam?» per vedere il messaggio con le parole evidenziate, oppure «Cosa è cambiato nel contratto di locazione?» per vedere cosa è stato tolto e cosa è nuovo.
 
 Gli orari disponibili vengono dal tuo calendario e usano il tuo fuso orario. The Machine non vede quando l’altra persona è libera. Su Telegram e Slack ricevi le righe come testo e puoi modificarle a parole.
 

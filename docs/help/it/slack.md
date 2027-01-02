@@ -5,7 +5,7 @@ summary: Leggi le conversazioni Slack a cui partecipi e invia messaggi a tuo nom
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: b2fc9a3056cbf6bb
+translated: 4d64ab169f79744d
 ---
 ## Cosa legge
 
@@ -33,9 +33,11 @@ Il messaggio non viene inviato finché non premi **Invia**. In un canale o in un
 
 Un’attività può comunque preparare una bozza di messaggio diretto per una persona. La risposta al messaggio Slack da cui è nata un’attività viene inserita nella conversazione di quel messaggio. La bozza mostra **Nel thread** e aspetta la tua approvazione.
 
-Le reazioni di Slack vengono mostrate sul messaggio. Con **Accedi con Slack**, puoi aggiungere o rimuovere una tua reazione dalla dashboard; viene inviata solo quando la selezioni. Se hai effettuato l’accesso prima che fossero aggiunte le reazioni, non vedrai il pulsante per reagire. La scheda Slack mostra **Riconnetti per aggiungere reazioni**; riconnettiti quando vuoi usarle. Slack collegato tramite una chiave API Maton non può inviare reazioni.
+Le reazioni di Slack appaiono sul messaggio come emoji. Con **Accedi con Slack**, puoi aggiungere o rimuovere le tue reazioni dalla dashboard: vengono inviate solo quando le selezioni. Se hai effettuato l’accesso prima dell’aggiunta delle reazioni, non vedrai il pulsante per reagire. Nella scheda Slack trovi **Riconnetti per aggiungere le reazioni**; riconnettiti quando vuoi usarle. Slack non può inviare reazioni se è stato collegato tramite una chiave API Maton.
 
-Le emoji personalizzate del tuo spazio di lavoro, come `:party-blob:`, vengono mostrate come immagini in Chat, nella Posta in arrivo e nei messaggi che apri, anche come reazioni. Collega Slack per averle anche lì. Se l’hai già collegato, in **Connessioni** accanto a Slack potrebbe comparire **Consenti le emoji**: selezionalo una volta e autorizza l’accesso in Slack. Senza questa autorizzazione vedrai i nomi delle emoji, ma tutto il resto funzionerà come al solito. Nella ricerca e nel testo copiato compare sempre il nome.
+Le emoji personalizzate del tuo spazio di lavoro, come `:party-blob:`, appaiono come immagini in Chat, nella Posta in arrivo, nei messaggi che apri e anche come reazioni. Quando colleghi Slack, vengono importate anche queste emoji. Nelle ricerche e nel testo copiato appare sempre il loro nome.
+
+Se hai collegato Slack in precedenza, la prima volta che apri un messaggio con un’emoji personalizzata ti verrà chiesto **Vuoi mostrare le emoji personalizzate del tuo spazio di lavoro?** Seleziona **Consenti** e autorizza l’accesso in Slack: tornerai al messaggio e vedrai le immagini. La richiesta compare una sola volta. Se selezioni **No**, in **Connessioni**, nella sezione Slack, trovi comunque **Consenti le emoji**. Senza questa autorizzazione vedrai i nomi delle emoji, ma tutto il resto continuerà a funzionare allo stesso modo.
 
 ## The Machine in Slack
 

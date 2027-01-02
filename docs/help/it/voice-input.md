@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 2643a776bdb3c086
+translated: 833b6191a6ca804a
 ---
 ## Parla invece di digitare
 
@@ -22,7 +22,7 @@ Scegli l’opzione in **Impostazioni**, **Generale**, sotto **Input vocale**. Un
 
 - **Automatico** (impostazione predefinita): OpenAI trascrive la registrazione quando la tua Machine usa OpenAI (con una chiave OpenAI o un piano ChatGPT che supporta l’audio). Altrimenti se ne occupa la tua Machine e la registrazione non la lascia.
 - **Con Microsoft Azure**: su una Machine ospitata senza OpenAI, oppure con la tua chiave Azure per Parla dal vivo, **Automatico** potrebbe chiederti una volta se quello che dici può essere inviato a Microsoft Azure per essere convertito in testo. Non conserviamo l’audio. Anche i messaggi vocali inviati al tuo bot Telegram e le note vocali di WhatsApp seguono lo stesso percorso, fino a 300 minuti al mese. Superato questo limite, se ne occupa la tua Machine fino al giorno 1. Con la tua chiave non c’è questo limite. Scegli **Tieni tutto su questa Machine** e l’audio non viene inviato a Microsoft Azure. [Ascolta tutto il giorno](wear-os.md#listen-all-day) non lo invia mai.
-- **Su questa Machine**: sempre sulla tua Machine, anche se hai configurato OpenAI. Anche i messaggi vocali inviati al [tuo bot Telegram](telegram.md).
+- **Su questa Machine**: la tua Machine li elabora sempre, anche se OpenAI è configurato. Vale anche per i messaggi vocali inviati [al bot in Telegram](telegram.md).
 - **Con OpenAI**: la registrazione viene sempre elaborata da OpenAI.
 
 Senza OpenClaw, viene usato prima un modello di riconoscimento vocale che hai indicato per il tuo indirizzo IA, una volta che ha trascritto una breve registrazione di prova. In questo caso, un piano ChatGPT da solo non basta, quindi se ne occupa la tua Machine.

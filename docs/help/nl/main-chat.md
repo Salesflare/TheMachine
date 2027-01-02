@@ -5,7 +5,7 @@ summary: Eén doorlopende chat met The Machine. Stel er al je vragen of geef wer
 covers: main-chat
 code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 3e468115720572e8
+translated: e45df4197fc0f9f5
 ---
 ## Openen
 
@@ -35,7 +35,7 @@ Dit wordt tijdens de test beschikbaar gemaakt voor sommige mensen. Vraag “Wann
 - Druk op **Kiezen** of zeg “kies de eerste”. The Machine maakt er een to-do voor aan. Er wordt niets geboekt, verstuurd of besteld totdat je dat daar zegt. Bij een meeting vertelt hij of de ander een uitnodiging per e-mail krijgt, of vraagt hij of hij die persoon een bericht moet sturen.
 - **Ongedaan maken** maakt de laatste wijziging ongedaan, en ook een keuze zolang er niets met de bijbehorende to-do is gebeurd.
 
-Vraag “Hoe zijn onze hostingkosten dit jaar verlopen?” voor een grafiek. Pas de periode erboven aan of zeg “de afgelopen zes maanden”. Vraag “Waar zei Sam dat?” om het bericht te zien met de woorden gemarkeerd, of “Wat is er veranderd in het huurcontract?” om te zien wat eruit is gehaald en wat nieuw is.
+Vraag “Hoe zijn onze hostingkosten dit jaar verlopen?” voor een grafiek en pas de periode erboven aan, of zeg “de afgelopen zes maanden”. Tik op een balk om het exacte bedrag te zien. Met “zet ze in een grafiek”, “maak er een tabel van” en “in euro’s” ga je verder over wat je net vroeg. Vraag “Waar heeft Sam dat gezegd?” om het bericht te zien met de woorden gemarkeerd, of “Wat is er veranderd in het huurcontract?” om te zien wat is verwijderd en wat nieuw is.
 
 Je vrije momenten komen uit je eigen agenda, in je eigen tijdzone. The Machine ziet niet wanneer de ander beschikbaar is. In Telegram en Slack krijg je de rijen als tekst en pas je ze aan met woorden.
 

@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 2643a776bdb3c086
+translated: 833b6191a6ca804a
 ---
 ## Sprich statt zu tippen
 
@@ -22,7 +22,7 @@ Wähle die Einstellung unter **Einstellungen**, **Allgemein**, bei **Spracheinga
 
 - **Automatisch** (Standardeinstellung): OpenAI wandelt die Aufnahme in Text um, wenn deine Machine OpenAI nutzt (einen OpenAI-Schlüssel oder einen ChatGPT-Tarif, der Audio unterstützt). Andernfalls übernimmt deine Machine die Umwandlung selbst, und die Aufnahme verlässt sie nie.
 - **Mit Microsoft Azure**: Auf einer gehosteten Machine ohne OpenAI oder mit deinem eigenen Azure-Schlüssel für Live sprechen fragt **Automatisch** möglicherweise einmal, ob das, was du sagst, zur Umwandlung in Text an Microsoft Azure gesendet werden darf. Wir speichern die Aufnahme nicht. Sprachnachrichten an deinen eigenen Telegram-Bot und WhatsApp-Sprachnachrichten werden dann genauso verarbeitet, bis zu 300 Minuten im Monat. Danach übernimmt deine Machine die Umwandlung bis zum 1. Mit deinem eigenen Schlüssel gibt es keine solche Begrenzung. Wähle **Auf dieser Machine lassen**, und nichts wird dorthin gesendet. Bei [Den ganzen Tag zuhören](wear-os.md#listen-all-day) geschieht das nie.
-- **Auf dieser Machine**: Die Umwandlung erfolgt immer auf deiner Machine, auch wenn OpenAI eingerichtet ist. Das gilt auch für Sprachnachrichten an [deinen eigenen Telegram-Bot](telegram.md).
+- **Auf dieser Machine**: immer auf deiner Machine, auch wenn OpenAI eingerichtet ist. Das gilt auch für Sprachnachrichten an [den Bot in Telegram](telegram.md).
 - **Mit OpenAI**: Die Umwandlung erfolgt immer durch OpenAI.
 
 Ohne OpenClaw wird zuerst ein Sprach-zu-Text-Modell verwendet, das du für deine eigene KI-Adresse angegeben hast, sobald es eine kurze Testaufnahme transkribiert hat. Ein ChatGPT-Tarif allein reicht dann nicht aus, also übernimmt deine Machine die Umwandlung.

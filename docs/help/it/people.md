@@ -4,7 +4,7 @@ area: graph
 summary: Tutte le persone con cui sei in contatto, dalla più vicina: la loro pagina, il riepilogo e la cronologia, e come aggiungere, modificare, unire o eliminare qualcuno.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 2e73fb79d8a2d995
+translated: 96d1c53abc52aba5
 ---
 Tutte le persone con cui sei in contatto, dalle più vicine in poi, in base ai tuoi messaggi e alle tue riunioni. Newsletter, ricevute e altre comunicazioni non aggiungono nessuno finché non rispondi. Le trovi sotto Mittenti nascosti, in fondo all’elenco: **Mostra come persona** ne aggiunge una. Campi, tag e importazione funzionano allo stesso modo in tutte e tre le liste, e ognuna ha i propri filtri: vedi [Il Graph](graph.md).
 
@@ -185,7 +185,7 @@ Se hai scritto alla stessa persona da due indirizzi con la stessa casella di pos
 
 ## Ha lasciato un’organizzazione
 
-La funzione è in prova, quindi potresti non vederla ancora. Quando una risposta automatica dice che una persona non lavora più lì, la sua pagina lo indica sotto il nome: **Ha lasciato Oak Ltd, ultimo giorno 12 Dec**. Seleziona la dicitura per vedere la fonte e leggere la risposta, oppure per indicare **Non corretto**. Se la risposta dice a chi scrivere al suo posto, il nome di quella persona compare come link accanto alla dicitura.
+Quando la risposta automatica di una persona dice che non lavora più lì, sulla sua pagina compare una dicitura sotto il nome: **Ha lasciato Oak Ltd, ultimo giorno: 12 dic**. Selezionala per vedere da dove proviene e leggere la risposta, oppure per indicare **Non corretto**. Se la risposta indica a chi scrivere al suo posto, il nome di quella persona è un link accanto.
 
 Un’email che stai per inviare a quell’indirizzo mostra la stessa dicitura: nell’attività, sopra l’email nella schermata di invio e in una risposta se la persona ha lasciato l’organizzazione dopo aver inviato quel messaggio. Puoi comunque inviarla. Una nuova bozza verrà indirizzata al nuovo indirizzo dopo che la persona ti avrà scritto da lì; una conversazione che hai già aperto manterrà il suo indirizzo.
 

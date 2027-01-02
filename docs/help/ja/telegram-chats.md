@@ -4,7 +4,7 @@ area: connections
 summary: 自分のTelegramアカウントの端末として、Telegramのチャットと小規模グループを読み込みます。返信は承認後にのみ送信されます。
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: c816861f7d1c3928
+translated: 37d8f64ca811f689
 ---
 ## 読み込む内容
 
@@ -16,7 +16,7 @@ translated: c816861f7d1c3928
 
 既読状態やオンライン状態には影響しません。メッセージを既読にすることはなく、スマートフォンには新着メッセージとして表示されます。
 
-これは、独自のボットからToDoを送る[Telegram](telegram.md)とは別の機能です。
+これは、ボットからToDoが届く[Telegram](telegram.md)とは別の機能です。
 
 ## 送信できる内容
 

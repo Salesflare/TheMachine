@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: d0bb5eb73c094dc1
+translated: c879fb8c2c9be8b5
 ---
 ## Een gesprek beginnen
 
@@ -69,8 +69,9 @@ Zeg dat je een concept wilt versturen. The Machine leest het voor, inclusief de 
 - Hetzelfde geldt voor andere stappen in een to-do, zoals afspraken toevoegen, mensen uitnodigen of een Linear-issue wijzigen. Praten vertelt wat er gaat gebeuren. Met één keer ja kun je meerdere stappen goedkeuren.
 - Vraag "wat heb ik verstuurd?" en hij leest het verstuurde bericht voor.
 - Voor deze stappen heb je het scherm nodig: de laatste stap op een website (een formulier indienen, boeken, betalen of voorwaarden accepteren), inloggen of iets overdragen aan een teamgenoot. Praten vertelt dit en de knop staat op de kaart. Vraag waarom en hij legt het uit.
+- Voor een uitnodiging met een langere notitie of meer dan zes evenementen tegelijk moet je eerst op het scherm kijken. Daarna is één keer ja genoeg.
 - Afspraken en issues kunnen met de nieuwste stem via spraak worden aangemaakt. Een afspraak op een plek met een eigen tijdzone wacht op het scherm. Andere afspraken worden in je eigen tijd genoemd.
-- Voor een afspraak of issue stelt hij één volledige vraag over wat, wanneer, waar, de notitie en wie. Vraagt hij dit in andere woorden, dan vraagt hij het nog één keer. Daarna zegt hij "Keur dit goed op het scherm" en opent hij het daar.
+- Voor een evenement of issue stelt hij één korte vraag: wat, wanneer en wie. Zeg ja zodra je weet waar het over gaat, in je eigen woorden. Is er nog iets niet gezegd, zoals een tweede gast, dan vraagt hij alleen daarnaar. Met "ja, maar tot één uur" past hij het eerst aan. Komt je ja twee keer niet door, dan vertelt hij op welke knop je moet drukken en opent hij die.
 - Zeg "verstuur alle klaargezette items" en hij noemt iedereen in één vraag. Met één keer ja verstuurt hij ze allemaal.
 - Na je ja toont Praten **Ongedaan maken** met een aftelling. Tik erop of zeg "ongedaan maken", "wacht" of "verstuur het alsjeblieft niet". Bij twijfel wordt het versturen geannuleerd. Zodra dat zeker is, zegt Praten "Geannuleerd". Is het te laat, dan vertelt hij dat.
 - Als het gesprek eindigt voordat Praten weet of iets is verstuurd, vertelt hij dat. Je ziet het ook bij de to-do.

@@ -5,7 +5,7 @@ summary: 모든 할 일에서 The Machine과 계속 채팅하며 무엇이든 �
 covers: main-chat
 code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 3e468115720572e8
+translated: e45df4197fc0f9f5
 ---
 ## 열기
 
@@ -35,7 +35,7 @@ translated: 3e468115720572e8
 - **선택**을 누르거나 “첫 번째로 할게”라고 말하세요. 그러면 The Machine이 해당 항목의 할 일을 시작해요. 그곳에서 허락하기 전까지는 예약하거나 보내거나 주문하지 않아요. 회의의 경우 상대방에게 이메일 초대가 전송되는지 알려 주거나, 상대방에게 메시지를 쓸지 물어봐요.
 - **실행 취소**를 누르면 마지막 변경 사항을 되돌릴 수 있어요. 해당 할 일에 아무 일도 일어나지 않았다면 선택도 되돌릴 수 있어요.
 
-“올해 호스팅 비용은 어땠어?”라고 물으면 차트를 볼 수 있어요. 차트 위에서 기간을 바꾸거나 “지난 6개월”이라고 말해 기간을 바꿔 보세요. “샘이 그 얘기를 어디서 했어?”라고 물으면 해당 문구가 표시된 메시지를 볼 수 있고, “임대차 계약서에서 뭐가 바뀌었어?”라고 물으면 삭제된 내용과 새 내용을 확인할 수 있어요.
+“올해 호스팅 비용은 어땠어?”라고 물으면 차트로 보여 줘요. 차트 위에서 기간을 바꾸거나 “지난 6개월”이라고 말해도 돼요. 막대를 탭하면 정확한 금액을 볼 수 있어요. “차트로 보여 줘”, “표로 바꿔 줘”, “유로로 보여 줘”라고 하면 방금 나눈 대화에 이어서 처리해요. “샘이 그 말을 어디서 했어?”라고 물으면 해당 문구가 표시된 메시지를 보여 주고, “임대차 계약서에서 뭐가 바뀌었어?”라고 물으면 삭제된 내용과 새로 추가된 내용을 보여 줘요.
 
 비어 있는 시간은 내 캘린더와 시간대를 기준으로 표시돼요. The Machine은 상대방의 빈 시간을 확인할 수 없어요. Telegram과 Slack에서는 행이 텍스트로 표시되고, 글로 요청해 바꿀 수 있어요.
 

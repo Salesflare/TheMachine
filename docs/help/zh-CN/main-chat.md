@@ -5,7 +5,7 @@ summary: 与The Machine持续聊天，询问任何问题或交办工作，涵盖
 covers: main-chat
 code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 3e468115720572e8
+translated: e45df4197fc0f9f5
 ---
 ## 打开聊天
 
@@ -35,7 +35,7 @@ translated: 3e468115720572e8
 - 点击**选择**，或说“选第一项”。The Machine会为它创建待办。在你确认之前，不会预订、发送或下单。对于会议，The Machine会说明是否会通过电子邮件向对方发送邀请，或询问你是否要给对方写消息。
 - **撤销**会还原上一次更改。如果你选中的待办还没有任何后续操作，也可以撤销选择。
 
-问“我们今年的托管费用怎么样？”即可查看图表，然后在图表上方更改时间范围，或说“过去六个月”。问“Sam是在哪里说的？”即可查看相关消息，原话会标出；问“租约有哪些变化？”即可查看删除和新增的内容。
+询问“今年我们的托管费用情况如何？”，即可查看图表。你可以在图表上方更改时间范围，也可以说“过去六个月”。点击柱形可查看确切金额。“把它们放到图表上”“改成表格”和“用欧元显示”都可以接着刚才的话继续操作。询问“Sam是在哪里说的？”可查看标出相关文字的消息；询问“租约有哪些变化？”可查看删除了什么以及新增了什么。
 
 空闲时间根据你自己的日历和时区计算。The Machine看不到对方什么时候有空。在Telegram和Slack中，条目会以文字形式显示，你可以直接用文字修改。
 

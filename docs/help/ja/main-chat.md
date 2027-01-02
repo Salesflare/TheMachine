@@ -5,7 +5,7 @@ summary: すべてのToDoについてThe Machineとチャットを続け、何�
 covers: main-chat
 code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 3e468115720572e8
+translated: e45df4197fc0f9f5
 ---
 ## 開く
 
@@ -35,7 +35,7 @@ translated: 3e468115720572e8
 - **選ぶ**を押すか、「最初のものにして」と言います。The Machineがその内容でToDoを作成します。そこで指示するまでは、予約、送信、注文はされません。会議の場合は、相手にメールで招待が届くかどうかを伝えるか、相手にメッセージを送るか確認します。
 - **元に戻す**を押すと、最後の変更を取り消せます。ToDoに何も起きていなければ、選択も取り消せます。
 
-「今年のホスティング費用はどうだった？」と聞くと、グラフが表示されます。グラフの上で期間を変更するか、「過去6か月」と指定できます。「Samはどこでそう言っていた？」と聞くと、該当する言葉が強調されたメッセージが表示されます。「契約書のどこが変わった？」と聞くと、削除された内容と新しい内容が表示されます。
+「今年のホスティング費用はどうだった？」と質問すると、グラフで表示します。グラフの上部で期間を変更するか、「過去6か月」と言って変更できます。棒をタップすると正確な金額が表示されます。「グラフにして」「表にして」「ユーロで」と言うと、直前の内容を引き継いで変更できます。「Samはどこでそう言っていましたか？」と質問すると、該当する言葉がハイライトされたメッセージが表示されます。「賃貸契約書で何が変わりましたか？」と質問すると、削除された内容と新しい内容が表示されます。
 
 空き時間は、自分のカレンダーとタイムゾーンをもとに表示されます。The Machineには相手の空き時間はわかりません。TelegramとSlackでは、行がテキストで表示され、言葉で変更できます。
 

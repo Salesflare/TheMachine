@@ -6,7 +6,7 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: 7ba4a3e5713661bd
+translated: 430e3aaeaf04fea6
 ---
 ## Aufgabe erstellen
 
@@ -42,4 +42,6 @@ Im Chat kannst du auch ein Enddatum angeben, zum Beispiel: „bis zum 15.“. Ti
 
 ## Vorschläge
 
-Wenn deine Machine bemerkt, dass du etwas regelmäßig selbst erledigst oder dieselbe Aufgabe regelmäßig erledigt wird, fragt sie einmal: **Eine wiederkehrende Aufgabe daraus machen?** Wähle **Wiederkehrend machen** oder **Nein danke**. Aufgaben zu Vertragsbedingungen, selbstständig wiederkehrenden Abbuchungen oder Abos sowie Aufgaben, die jemand anderes erledigt, werden nie vorgeschlagen. Deine Machine erstellt solche Aufgaben nie selbst und verschickt nichts von selbst.
+Wenn deine Machine mitbekommt, dass du etwas regelmäßig selbst machst oder dieselbe Aufgabe regelmäßig erledigt wird, fragt sie einmal: **Eine wiederkehrende Aufgabe daraus machen?** **Wiederkehrend machen** oder **Nein danke**.
+
+Sie fragt nur bei Aufgaben nach, die du vergessen und später abhaken könntest, etwa **Die Reinigungskraft bezahlen**. Eine Gewohnheit, der Arbeitsweg, ein Termin oder ein Kurs zählen nicht dazu. Ebenso wenig die Bedingungen eines Vertrags, eine automatisch wiederkehrende Abbuchung oder ein Abo oder etwas, das jemand anderes erledigt. Sie richtet nie selbst eine Wiederholung ein, und es wird nichts automatisch verschickt.

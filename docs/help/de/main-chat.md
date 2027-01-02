@@ -5,7 +5,7 @@ summary: Ein fortlaufender Chat mit The Machine, in dem du alles fragen oder Auf
 covers: main-chat
 code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 3e468115720572e8
+translated: e45df4197fc0f9f5
 ---
 ## Öffnen
 
@@ -35,7 +35,7 @@ Während der Testphase ist das für einige Personen verfügbar. Frag „Wann kan
 - Tippe auf **Auswählen** oder sag „nimm die erste“. The Machine legt dafür eine Aufgabe an. Nichts wird gebucht, verschickt oder bestellt, bis du dort zustimmst. Bei einem Meeting sagt sie dir, ob die andere Person eine Einladung per E-Mail erhält, oder fragt, ob sie ihr schreiben soll.
 - Mit **Rückgängig** machst du die letzte Änderung rückgängig. Auch eine Auswahl kannst du so rückgängig machen, solange mit der dazugehörigen Aufgabe noch nichts passiert ist.
 
-Frag „Wie liefen unsere Hostingkosten dieses Jahr?“, um ein Diagramm zu sehen. Ändere den Zeitraum darüber oder sag „die letzten sechs Monate“. Frag „Wo hat Sam das gesagt?“, um die Nachricht mit markierten Wörtern zu sehen, oder „Was hat sich im Mietvertrag geändert?“, um zu sehen, was gestrichen wurde und was neu ist.
+Frag „Wie haben sich unsere Hostingkosten dieses Jahr entwickelt?“ und du bekommst ein Diagramm. Ändere den Zeitraum über dem Diagramm oder mit „die letzten sechs Monate“. Tippe auf einen Balken, um den genauen Betrag zu sehen. Mit „Zeig sie als Diagramm“, „mach daraus eine Tabelle“ und „in Euro“ knüpfst du an das gerade Gesagte an. Frag „Wo hat Sam das gesagt?“, um die Nachricht mit markierten Wörtern zu sehen, oder „Was hat sich im Mietvertrag geändert?“, um zu sehen, was entfernt wurde und was neu ist.
 
 Freie Zeiten stammen aus deinem eigenen Kalender und richten sich nach deiner Zeitzone. Dabei sieht The Machine nicht, wann die andere Person Zeit hat. In Telegram und Slack werden dir die Zeilen als Text angezeigt, und du kannst sie mit Worten ändern.
 

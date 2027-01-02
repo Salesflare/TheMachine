@@ -5,7 +5,7 @@ summary: Es lernt von selbst, wie du schreibst und was du möchtest. Hier erfäh
 keywords: personalize, customize, tailor, adapt, preferences, style, tone, voice, sound like me, write like me, my way, learn, train, teach
 code: machine/learning/loop.py, machine/authorship.py, dashboard.html
 order: 5
-translated: 4983f599eb232dbc
+translated: 38f7f93377c64c59
 ---
 Das meiste passiert von selbst. Deine Machine lernt aus dem, was du tust. Deshalb musst du kaum etwas einrichten und nichts selbst erstellen.
 
@@ -13,7 +13,7 @@ Das meiste passiert von selbst. Deine Machine lernt aus dem, was du tust. Deshal
 
 - **Wie du schreibst**: anhand der Nachrichten, die du selbst verschickst, und zwar für jeden Kanal einzeln. So klingen E-Mails wie deine E-Mails und Chats wie deine Chats. Entwürfe halten sich daran.
 - Was du möchtest: anhand der Aufgaben, die du abschließt, verwirfst oder zurückstellst, und warum.
-- Fakten und Gewohnheiten: anhand dessen, was du im **Chat** einer Aufgabe oder deinem eigenen Telegram-Bot sagst, zum Beispiel: „Ich telefoniere freitags nie.“
+- Fakten und Gewohnheiten: anhand dessen, was du im Chat einer Aufgabe oder dem Bot in [Telegram](telegram.md) sagst, zum Beispiel „Ich nehme freitags nie Anrufe an.“
 
 Etwa zweimal täglich nimmt sie aufgrund dieser Erkenntnisse ein paar kleine Änderungen vor. Unter **Lernen** und **Änderungen** siehst du jede einzelne und kannst sie mit **Rückgängig** machen. Mehr dazu unter [Schreiben](writing.md#it-keeps-learning).
 

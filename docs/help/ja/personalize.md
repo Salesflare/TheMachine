@@ -5,7 +5,7 @@ summary: 文章の書き方や希望を自動で学びます。設定できる�
 keywords: personalize, customize, tailor, adapt, preferences, style, tone, voice, sound like me, write like me, my way, learn, train, teach
 code: machine/learning/loop.py, machine/authorship.py, dashboard.html
 order: 5
-translated: 4983f599eb232dbc
+translated: 38f7f93377c64c59
 ---
 ほとんどのことは自動で行われます。Machineは操作から学ぶため、設定はほとんど必要なく、何かを作る必要もありません。
 
@@ -13,7 +13,7 @@ translated: 4983f599eb232dbc
 
 - **文章の書き方**：自分で送ったメッセージからチャネルごとに学びます。メールはメールらしく、チャットはチャットらしい文面になります。下書きにも反映されます。
 - 希望：完了したToDo、不要にしたToDoやスヌーズしたToDoと、その理由から学びます。
-- 事実や習慣：ToDoのチャットや自分のTelegramボットに伝えた内容から学びます。たとえば「金曜日は電話に出ません」などです。
+- 事実と習慣：ToDoのチャットや[Telegram](telegram.md)でボットに伝えた内容から学びます。「金曜日は電話に出ません」などです。
 
 1日に2回ほど、学んだことをもとに小さな変更をいくつか行います。**学び**の**変更内容**には、変更がひとつずつ表示され、**元に戻す**こともできます。[文章](writing.md#it-keeps-learning)をご覧ください。
 

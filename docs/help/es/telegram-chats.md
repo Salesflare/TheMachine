@@ -4,7 +4,7 @@ area: connections
 summary: Tus chats y grupos pequeños de Telegram, leídos como si fueran de un dispositivo de tu propia cuenta. Solo responde cuando lo apruebas.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: c816861f7d1c3928
+translated: 37d8f64ca811f689
 ---
 ## Qué lee
 
@@ -16,7 +16,7 @@ Nunca lee canales, bots, Mensajes guardados ni los mensajes de servicio de Teleg
 
 No altera tu estado de lectura ni tu estado en línea: no marca nada como leído y tu móvil sigue mostrando los mensajes nuevos como nuevos.
 
-Esto es independiente de [Telegram](telegram.md), donde tu propio bot te envía las tareas.
+Esto es independiente de [Telegram](telegram.md), donde un bot te envía tus tareas.
 
 ## Qué puede enviar
 

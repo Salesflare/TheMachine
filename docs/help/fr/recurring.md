@@ -6,7 +6,7 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: 7ba4a3e5713661bd
+translated: 430e3aaeaf04fea6
 ---
 ## Créer une tâche
 
@@ -42,4 +42,6 @@ Dans le chat de la tâche, vous pouvez aussi indiquer une date de fin : « jusqu
 
 ## Suggestions
 
-Quand votre Machine apprend que vous faites quelque chose vous-même à intervalles réguliers, ou voit la même tâche terminée selon un rythme régulier, elle vous le propose une fois : **En faire une tâche récurrente ?** Choisissez **La rendre récurrente** ou **Non merci**. Les modalités d’un accord, un prélèvement ou un abonnement qui se renouvelle automatiquement, et les tâches effectuées par quelqu’un d’autre ne sont jamais suggérés. La Machine ne crée jamais de tâche récurrente toute seule, et rien n’est envoyé automatiquement.
+Quand votre Machine apprend que vous faites vous-même quelque chose régulièrement, ou qu’elle voit la même tâche cochée selon un rythme régulier, elle vous demande une fois : **En faire une tâche récurrente ?** **La rendre récurrente** ou **Non merci**.
+
+Elle ne vous le propose que pour une tâche que vous pourriez oublier et cocher une fois terminée, comme **Payer l’aide ménagère**. Une habitude, un trajet domicile-travail, un rendez-vous ou un cours n’en est pas une. Il en va de même des modalités d’un accord, d’un prélèvement ou d’un abonnement renouvelé automatiquement, ou de ce que fait quelqu’un d’autre. Elle ne crée jamais de tâche récurrente d’elle-même et n’envoie jamais rien d’elle-même.

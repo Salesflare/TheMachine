@@ -4,8 +4,8 @@ area: connections
 summary: TelegramでToDoを受け取り、ダッシュボードと同じボタンを使えます。TelegramからThe Machineに何でも質問できます。設定は任意です。
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
-site: Add my bot, Add more any time, Disconnect Telegram
-translated: b7fc3bfd9feb5e96
+site: Use a bot of your own, Add my bot, Add more any time, Disconnect Telegram
+translated: 9f76a3bde95a2b41
 ---
 ## できること
 
@@ -19,22 +19,30 @@ translated: b7fc3bfd9feb5e96
 
 ## 接続する
 
-方法は2つあります。The Machineのボットを使う方法と、自分のボットを使う方法です。The Machineのボットは順次利用できるようになります。設定の**通知**に**接続**ボタンが表示されていれば、利用できます。
+作成したりコピーしたりする必要はありません。The Machineには、誰でも使えるボットがあります。
 
-1. **接続**を押します。The Machineのボットを開くと、Telegramに移動します。
+1. 設定の**通知**で、Telegramの横にある**接続**を押します。TelegramでThe Machineのボットが開きます。
 2. 10分以内に、Telegramで**始める**を押します。
 3. 設定で名前を確認します。自分の名前でない場合は、**元に戻す**を押します。
+
+ホスティング版Machineでは、セットアップページにも**接続**があります。自分のコンピューターでは、まず[Machineをアカウントにペアリング](friends.md#a-machine-on-your-own-computer)してください。そこに**接続**がない場合は、Machineのアップデートが必要かもしれません。どちらの場合も、自分のボットを使えます。
 
 TelegramアカウントはMachine1台につき1つです。別のMachineに接続すると、以前のMachineからはメッセージが届かなくなります。
 
 The Machineのボットは、メッセージを当社のサーバー経由で転送します。送信したメッセージは自分のMachine用に暗号化され、自分のMachineに届くと削除されます。削除までの時間は最長24時間です。Machineから送信したメッセージは転送され、保存されません。Machineがオフの場合、ボットがメッセージは保留中だと知らせます。自分のボットを使うと、メッセージはMachineからTelegramに直接送られます。Telegramは、どのボットとの間でやり取りしたメッセージも読むことができます。
+
+## 自分のボットから切り替える
+
+自分で作ったボットは引き続き使えます。切り替えるまでは何も変わりません。切り替えるには、設定の**通知**でTelegramの横にある**The Machineのボットを使う**を押し、**始める**を押します。そこにTelegramの**接続**ボタンがある場合は、それを押します。
+
+以降、新しいToDoはThe Machineのボットから届きます。古いボットの最新メッセージでは、ボタンの代わりにダッシュボードへのリンクが表示されます。最初の10分以内なら、**元に戻す**を押すと古いボットに戻ります。その後は**接続を解除**を押してThe Machineのボットをオフにし、トークンを使って自分のボットを再度追加します。
 
 ## 代わりに自分のボットを使う
 
 ホスティング版Machineの場合：
 
 1. Telegramで@BotFatherにメッセージを送り、/newbotを送信します。表示されたトークンをコピーします。
-2. セットアップページの**いつでも追加**からTelegramを開き、トークンを貼り付けて**自分のボットを追加**を押します。
+2. セットアップページの**いつでも追加できます**からTelegramを開き、**自分のボットを使う**を押します。トークンを貼り付けて、**自分のボットを追加**を押します。
 
 いつでも追加できます。
 
@@ -77,8 +85,8 @@ The Machineのボットでも自分のボットでも、知りたいことを入
 ## 削除する
 
 - The Machineのボット：設定の**通知**でTelegramの横にある**接続を解除**を押すか、ボットに/disconnectを送信します。
-- ホスティング版Machineの場合：セットアップページで**Telegramの接続を解除**を押します。Machineからボットとトークンが削除されます。
-- 自分のコンピューターの場合：`assistant telegram off`を実行します。ボットの情報も削除するには、`--remove-bot`を追加します。
+- 自分のボットを使っているホスティング版Machine：セットアップページで**Telegramの接続を解除**を押します。Machineからボットとトークンが削除されます。
+- 自分のコンピューターで自分のボットを使っている場合：`assistant telegram off`を実行します。ボットの情報も削除するには、`--remove-bot`を追加します。
 
 ## Telegramで自分のボットを削除する
 

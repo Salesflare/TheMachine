@@ -5,7 +5,7 @@ summary: Un chat continu avec The Machine pour tout demander ou lui confier du t
 covers: main-chat
 code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 3e468115720572e8
+translated: e45df4197fc0f9f5
 ---
 ## Ouvrir le chat
 
@@ -35,7 +35,7 @@ Cette fonctionnalité est en test auprès de certaines personnes. Demandez « Qu
 - Appuyez sur **Choisir**, ou dites « choisis la première ». The Machine crée une tâche correspondante. Rien n’est réservé, envoyé ni commandé tant que vous ne le confirmez pas dans cette tâche. Pour une réunion, elle vous indique si l’autre personne recevra une invitation par e-mail, ou vous demande si elle doit lui écrire.
 - **Annuler** annule la dernière modification, ainsi qu’un choix tant qu’aucune action n’a été effectuée pour la tâche correspondante.
 
-Demandez « Comment ont évolué nos frais d’hébergement cette année ? » pour obtenir un graphique. Modifiez la période au-dessus du graphique ou dites « les six derniers mois ». Demandez « Où Sam a-t-il dit ça ? » pour afficher le message avec les mots surlignés, ou « Qu’est-ce qui a changé dans le bail ? » pour voir ce qui a été supprimé et ce qui est nouveau.
+Demandez « Comment ont évolué nos frais d’hébergement cette année ? » pour afficher un graphique, puis modifiez la période au-dessus ou dites « les six derniers mois ». Touchez une barre pour voir le montant exact. Vous pouvez poursuivre avec « Mets-les dans un graphique », « fais-en un tableau » ou « en euros ». Demandez « Où Sam a-t-il dit ça ? » pour afficher le message avec les mots concernés en surbrillance, ou « Qu’est-ce qui a changé dans le bail ? » pour voir ce qui a été supprimé et ce qui a été ajouté.
 
 Les créneaux disponibles sont calculés à partir de votre agenda, dans votre fuseau horaire. The Machine ne sait pas quand l’autre personne est disponible. Dans Telegram et Slack, les lignes s’affichent sous forme de texte et vous pouvez les modifier avec des mots.
 

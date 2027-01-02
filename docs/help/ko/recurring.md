@@ -6,7 +6,7 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: 7ba4a3e5713661bd
+translated: 430e3aaeaf04fea6
 ---
 ## 만들기
 
@@ -42,4 +42,6 @@ translated: 7ba4a3e5713661bd
 
 ## 제안
 
-내 Machine이 직접 반복해서 하는 일을 파악하거나 같은 할 일이 일정한 주기로 완료되는 것을 확인하면, 한 번 **이 할 일을 반복 할 일로 만들까요?**라고 물어봐요. **반복으로 설정** 또는 **아니요, 괜찮아요**를 선택할 수 있어요. 계약 조건, 자동 갱신되는 결제나 구독, 다른 사람이 하는 일은 제안하지 않아요. 반복 할 일을 자동으로 만들지 않으며, 어떤 것도 자동으로 전송하지 않아요.
+내 Machine이 내가 정기적으로 직접 하는 일을 알게 되거나, 같은 할 일을 정기적으로 완료하는 걸 확인하면 한 번 물어봐요: **이 할 일을 반복 할 일로 만들까요?** **반복으로 설정**하거나 **아니요, 괜찮아요**를 선택하면 돼요.
+
+잊어버릴 수 있고 완료로 표시할 할 일에 대해서만 물어봐요. 예를 들면 **청소 도우미 비용 지급** 같은 일이에요. 습관, 출퇴근, 약속, 수업은 반복 할 일이 아니에요. 계약 조건, 자동 갱신되는 요금이나 구독, 다른 사람이 하는 일도 마찬가지예요. 반복 할 일을 자동으로 만들지 않고, 아무것도 자동으로 전송하지 않아요.

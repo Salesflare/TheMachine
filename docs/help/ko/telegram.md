@@ -4,8 +4,8 @@ area: connections
 summary: Telegram에서 할 일을 받고, 대시보드와 같은 버튼으로 처리하고, The Machine에 무엇이든 물어보세요. 선택 사항이에요.
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
-site: Add my bot, Add more any time, Disconnect Telegram
-translated: b7fc3bfd9feb5e96
+site: Use a bot of your own, Add my bot, Add more any time, Disconnect Telegram
+translated: 9f76a3bde95a2b41
 ---
 ## 어떤 기능인가요?
 
@@ -19,22 +19,30 @@ translated: b7fc3bfd9feb5e96
 
 ## 연결하기
 
-두 가지 방법이 있어요. The Machine의 봇을 사용하거나 직접 만든 봇을 사용할 수 있어요. The Machine의 봇은 단계적으로 제공되고 있어요. 설정의 **알림**에 **연결** 버튼이 표시된다면 사용할 수 있어요:
+따로 만들거나 복사할 필요 없어요. The Machine은 누구나 사용할 수 있는 봇을 제공해요.
 
-1. **연결**을 누르세요. Telegram에서 The Machine의 봇이 열려요.
+1. 설정에서 **알림**으로 이동해 Telegram 옆의 **연결**을 누르세요. Telegram에서 The Machine의 봇이 열려요.
 2. 10분 안에 **시작하기**를 누르세요.
 3. 설정에서 이름을 확인하세요. 내 이름이 아니면 **실행 취소**를 누르세요.
+
+호스팅된 Machine에서는 설정 페이지에서도 **연결**을 누를 수 있어요. 내 컴퓨터에서는 먼저 [Machine을 계정과 페어링하세요](friends.md#a-machine-on-your-own-computer). **연결**이 보이지 않나요? Machine 업데이트가 필요할 수 있어요. 어느 경우든 직접 만든 봇을 사용할 수 있어요.
 
 Telegram 계정 하나는 Machine 하나에 연결돼요. 다른 Machine에 연결하면 이전 Machine에서는 더 이상 메시지를 보내지 않아요.
 
 The Machine의 봇은 내 메시지를 저희 서버를 통해 전달해요. 보낸 메시지는 내 Machine용으로 암호화되고, 내 Machine에 전달되면 삭제돼요. 최대 24시간 안에는 삭제돼요. 내 Machine이 보내는 메시지는 전달만 되고 저장되지 않아요. 내 Machine이 꺼져 있으면 봇이 메시지가 대기 중이라고 알려 줘요. 직접 만든 봇을 사용하면 메시지가 내 Machine에서 Telegram으로 바로 전송돼요. Telegram은 어떤 봇에 보내거나 봇에서 받은 메시지든 읽을 수 있어요.
+
+## 직접 만든 봇에서 전환하기
+
+직접 만든 봇은 계속 작동하고, 직접 전환하기 전까지는 아무것도 바뀌지 않아요. 전환하려면 설정의 **알림**에서 Telegram 옆에 있는 **The Machine의 봇 사용하기**를 누른 다음 **시작**을 누르세요. Telegram에 **연결**이 표시되면 그걸 누르세요.
+
+이제 새 할 일은 The Machine의 봇에서 와요. 이전 봇의 최신 메시지에는 버튼 대신 대시보드 링크가 표시돼요. 처음 10분 안에 **실행 취소**를 누르면 이전 봇으로 돌아가요. 그 이후에는 **연결 해제**를 눌러 The Machine의 봇을 끈 다음, 토큰을 사용해 직접 만든 봇을 다시 추가하세요.
 
 ## 대신 직접 만든 봇 사용하기
 
 호스팅된 Machine에서:
 
 1. Telegram에서 @BotFather에게 메시지를 보내고 /newbot을 전송하세요. 받은 토큰을 복사하세요.
-2. 설정 페이지에서 **언제든 더 추가하기** 아래의 Telegram을 열고 토큰을 붙여 넣은 다음 **내 봇 추가**를 누르세요.
+2. 설정 페이지에서 **언제든 추가** 아래의 Telegram을 열고 **내 봇 사용하기**를 누르세요. 토큰을 붙여 넣고 **내 봇 추가**를 누르세요.
 
 원하는 때에 추가할 수 있어요.
 
@@ -77,8 +85,8 @@ The Machine의 봇이나 직접 만든 봇에 알고 싶은 내용을 쓰거나 
 ## 연결 해제하기
 
 - The Machine의 봇: 설정의 **알림**에서 Telegram 옆에 있는 **연결 해제**를 누르거나 봇에 /disconnect를 보내세요.
-- 호스팅된 Machine에서는 설정 페이지에서 **Telegram 연결 해제**를 누르세요. 봇과 토큰이 내 Machine에서 삭제돼요.
-- 내 컴퓨터에서는 `assistant telegram off`를 실행하세요. 봇 정보도 삭제하려면 `--remove-bot`을 추가하세요.
+- 호스팅된 Machine에서 직접 만든 봇을 사용하는 경우: 설정 페이지에서 **Telegram 연결 해제**를 누르세요. 봇과 토큰이 Machine에서 삭제돼요.
+- 내 컴퓨터에서 직접 만든 봇을 사용하는 경우: `assistant telegram off`. 봇 정보도 삭제하려면 `--remove-bot`를 추가하세요.
 
 ## Telegram에서 직접 만든 봇 삭제하기
 

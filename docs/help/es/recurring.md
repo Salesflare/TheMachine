@@ -6,7 +6,7 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: 7ba4a3e5713661bd
+translated: 430e3aaeaf04fea6
 ---
 ## Crear una
 
@@ -42,4 +42,6 @@ En su chat también puedes indicarle una fecha final: «hasta el día 15». Toca
 
 ## Sugerencias
 
-Cuando tu Machine aprende que haces algo con cierta frecuencia o detecta que completas la misma tarea de forma regular, te pregunta una vez: **¿Hacer de esto una tarea recurrente?** Elige **Hacerla recurrente** o **No, gracias**. Nunca te sugerirá las condiciones de un acuerdo, un cargo o una suscripción que se renueva automáticamente, ni tareas que haga otra persona. Nunca crea una tarea recurrente por su cuenta, ni envía nada automáticamente.
+Cuando tu Machine se entera de algo que haces por tu cuenta con cierta regularidad, o ve que completas la misma tarea según un horario fijo, te pregunta una sola vez: **¿Hacer de esto una tarea recurrente?** **Hacerla recurrente** o **No, gracias**.
+
+Solo pregunta por una tarea que podrías olvidar y marcar como hecha, como **Pagar a la persona que limpia**. Un hábito, un trayecto al trabajo, una cita o una clase no cuentan. Tampoco las condiciones de un acuerdo, un cargo o una suscripción que se renueva automáticamente, ni lo que hace otra persona. Nunca crea una por su cuenta ni envía nada por su cuenta.

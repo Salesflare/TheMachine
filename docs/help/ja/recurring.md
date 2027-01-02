@@ -6,7 +6,7 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: 7ba4a3e5713661bd
+translated: 430e3aaeaf04fea6
 ---
 ## 作成する
 
@@ -42,4 +42,6 @@ ToDoには「毎週月曜日に繰り返す」のような短い説明が表示�
 
 ## 提案
 
-自分で定期的に行っていることをMachineが把握したときや、同じToDoが定期的に完了しているとわかったときは、一度だけ**これを繰り返しのToDoにしますか？**と確認します。**繰り返しにする**か**いいえ、結構です**を選べます。契約条件、自動更新される請求やサブスクリプション、ほかの人が行うことは提案されません。自動で作成されることはなく、何かが自動で送信されることもありません。
+自分で定期的に行っていることをMachineが把握したり、同じToDoが定期的に完了するのを確認したりすると、一度だけ確認します。**これを繰り返しのToDoにしますか？** **繰り返しにする**か**いいえ、結構です**を選べます。
+
+確認するのは、**家事代行スタッフに支払う**のように、忘れる可能性があり、完了にするToDoだけです。習慣、通勤、予約、レッスンは対象外です。また、契約条件、自動更新される料金やサブスクリプション、ほかの人が行うことも対象外です。自動でToDoが作成されることはなく、何かが自動で送信されることもありません。

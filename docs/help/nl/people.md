@@ -4,7 +4,7 @@ area: graph
 summary: Iedereen met wie je contact hebt: hun pagina, samenvatting en tijdlijn, en hoe je iemand toevoegt, bewerkt, samenvoegt of verwijdert.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 2e73fb79d8a2d995
+translated: 96d1c53abc52aba5
 ---
 Iedereen met wie je contact hebt, met wie je het meest contact hebt bovenaan. Ze komen uit je berichten en meetings. Nieuwsbrieven, ontvangstbewijzen en andere mailings voegen niemand toe totdat je antwoordt. Ze staan onder Verborgen afzenders, onderaan de lijst. Met Weergeven als persoon voeg je iemand toe. Velden, tags en importeren werken voor alle drie de lijsten hetzelfde. Elke lijst heeft eigen filters: zie [De Graph](graph.md).
 
@@ -186,7 +186,7 @@ Ook als Mensen de adressen niet aan elkaar koppelt, [kan bij opnieuw versturen w
 
 ## Vertrokken bij een organisatie
 
-Deze functie wordt getest, dus misschien zie je die nog niet. Als iemands automatische antwoord zegt dat diegene er niet meer werkt, staat dat onder diens naam op de pagina: **Vertrokken bij Oak Ltd, laatste werkdag 12 dec**. Druk erop om te zien waar de informatie vandaan komt en het antwoord te lezen, of om aan te geven dat het **Niet juist** is. Als in het antwoord staat aan wie je voortaan kunt schrijven, staat naast het antwoord een link naar die persoon.
+Als iemands automatische antwoord zegt dat diegene er niet meer werkt, staat dat onder de naam op diens pagina: **Vertrokken bij Oak Ltd, laatste werkdag 12 dec.** Klik of tik erop om te zien waar de informatie vandaan komt en het antwoord te lezen, of om **Niet juist** te kiezen. Staat in het antwoord naar wie je voortaan moet schrijven, dan staat ernaast een link naar die persoon.
 
 Als je op het punt staat een e-mail naar dat adres te versturen, zie je dezelfde regel: bij de to-do, boven de e-mail in het verzendvenster en in een antwoord als diegene sinds dat bericht is vertrokken. Je kunt de e-mail nog steeds versturen. Zodra diegene vanaf het nieuwe adres heeft geschreven, gaat een nieuw concept naar dat adres. Een bestaand gesprek blijft het oude adres gebruiken.
 

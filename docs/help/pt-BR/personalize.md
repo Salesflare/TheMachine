@@ -5,7 +5,7 @@ summary: Ela aprende sozinha como você escreve e o que prefere. Veja o que voc�
 keywords: personalize, customize, tailor, adapt, preferences, style, tone, voice, sound like me, write like me, my way, learn, train, teach
 code: machine/learning/loop.py, machine/authorship.py, dashboard.html
 order: 5
-translated: 4983f599eb232dbc
+translated: 38f7f93377c64c59
 ---
 Quase tudo acontece por conta própria. Sua Machine aprende com o que você faz, então há pouca coisa para configurar e nada para criar.
 
@@ -13,7 +13,7 @@ Quase tudo acontece por conta própria. Sua Machine aprende com o que você faz,
 
 - **Como você escreve**: com as mensagens que você envia, em cada canal, para que um e-mail pareça com os seus e um chat, com as suas conversas. Os rascunhos seguem esse padrão.
 - O que você prefere: com as tarefas que você conclui, marca como **Não precisa** ou adia, e com os motivos.
-- Fatos e hábitos: com o que você diz no chat de uma tarefa ou para seu próprio bot do Telegram, como "Nunca atendo ligações às sextas-feiras".
+- Fatos e hábitos: com o que você diz no chat de uma tarefa ou para o bot no [Telegram](telegram.md), como “Nunca atendo ligações às sextas-feiras”.
 
 Cerca de duas vezes por dia, ela faz algumas pequenas alterações com base nisso. **Aprendizado** mostra cada uma em **Alterações**, com a opção **Desfazer**. Veja [Escrita](writing.md#it-keeps-learning).
 

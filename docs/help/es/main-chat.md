@@ -5,7 +5,7 @@ summary: Un chat continuo con The Machine para preguntarle lo que quieras o dele
 covers: main-chat
 code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 3e468115720572e8
+translated: e45df4197fc0f9f5
 ---
 ## Ábrelo
 
@@ -35,7 +35,7 @@ Esta función está disponible para algunas personas mientras la probamos. Pregu
 - Pulsa **Elegir** o di «quédate con la primera». The Machine creará una tarea para esa opción. No se reserva, envía ni pide nada hasta que lo confirmes allí. Si es una reunión, te dirá si la otra persona recibirá una invitación por correo o te preguntará si quieres escribirle.
 - **Deshacer** revierte el último cambio y también una selección, siempre que no haya pasado nada con la tarea.
 
-Pregunta «¿Cómo han ido este año los costes de alojamiento?» para ver un gráfico. Cambia el periodo encima del gráfico o di «los últimos seis meses». Pregunta «¿Dónde dijo Sam eso?» para ver el mensaje con las palabras resaltadas, o «¿Qué ha cambiado en el contrato de alquiler?» para ver qué se ha eliminado y qué hay de nuevo.
+Pregunta «¿Cómo han ido nuestros costes de alojamiento este año?» para ver un gráfico y cambia el periodo encima del gráfico o diciendo «los últimos seis meses». Toca una barra para ver el importe exacto. «Ponlo en un gráfico», «haz una tabla» y «en euros» continúan con lo que acabas de decir. Pregunta «¿Dónde dijo Sam eso?» para ver el mensaje con las palabras resaltadas, o «¿Qué ha cambiado en el contrato de alquiler?» para ver qué se ha quitado y qué es nuevo.
 
 Los horarios disponibles se basan en tu calendario y tu zona horaria. The Machine no sabe cuándo está disponible la otra persona. En Telegram y Slack, las filas aparecen como texto y puedes modificarlas con palabras.
 
