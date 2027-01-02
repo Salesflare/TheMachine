@@ -12,8 +12,9 @@ import timeutil
 from machine import abilities, connection_state as cs, feature_flags, owner_tools, services
 from machine.app import ai_connect, ai_connections, answer_parts, offers, source_stopped
 from machine.dashboard_link import dashboard_link
+from machine.bot import jobs
 from machine.owner_error import OwnerError
-from machine.store import main_chat as lines
+from machine.store import main_chat as lines, telegram_said
 
 FLAG = 'ask_connect'
 VIA = 'chat'
@@ -269,6 +270,14 @@ def asked_as(row):
 
 
 # ---------------------------------------------------------------- going on
+def still_told(db, line):
+    """Whether the sentence with the offer is still on its way to Telegram or Slack: the answer goes there after it, never past it."""
+    if line['via'] == 'telegram':
+        return telegram_said.on_its_way(db, asked_as(line).removeprefix('telegram-'))
+    job = jobs.job(db, asked_as(line)) if line['via'] == 'slack' else None
+    return bool(job) and job['state'] in (jobs.NEW, jobs.RUNNING)
+
+
 def gone(app, needs):
     """The name of the account it waited for, once that was disconnected and nothing else was offered. Another one of its kind is not what they meant."""
     there = {a.get('id') for a in app.config.get('accounts') or []}
@@ -319,6 +328,8 @@ def wake(app, fresh=True):
             now = lines.line(db, line['id'])
             if not now or now['state'] != 'needs':
                 continue  # another look was first
+            if still_told(db, now):
+                continue  # the next look has it
             needs = now['data']['needs']
             if found is None:
                 lines.change(db, now['id'], state=None)
