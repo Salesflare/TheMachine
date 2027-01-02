@@ -23,11 +23,11 @@ NUMBER = re.compile(r'\b\d[\d.,-]{2,}\d\b|[€$£]\s?\d+|\b\d{2,}\s?(?:€|euros
 NAMED = re.compile(r'(?<![.!?:\n]\s)(?<!^)\b[^\W\d_a-z][^\W\d_]{3,}', re.M)  # a name inside a sentence
 WITH_THEM = (f'SELECT {FIELDS} FROM (SELECT event_id,at FROM graph_events WHERE direct=1 AND node_id IN (SELECT value FROM json_each(:people)) AND at>:since UNION '
              'SELECT event_id,at FROM graph_history_events WHERE direct=1 AND node_id IN (SELECT value FROM json_each(:people)) AND at>:since ORDER BY 2 DESC LIMIT 120) g '
-             'CROSS JOIN events e ON e.id=g.event_id WHERE +e.deleted=0 AND (e.side IS NULL OR e.side=:area) AND +e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY g.at DESC')
+             'CROSS JOIN events e ON e.id=g.event_id WHERE +e.deleted=0 AND +e.account_id IN (SELECT value FROM json_each(:accounts)) AND (e.side IS NULL OR e.side=:area) AND +e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY g.at DESC')
 SAME_NAME = ("SELECT o.id FROM graph_nodes n JOIN graph_nodes o ON o.name=n.name COLLATE NOCASE WHERE n.id IN (SELECT value FROM json_each(?)) AND instr(n.name,' ') AND o.kind='person' LIMIT 12")
 SEEN = 'SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)'
 ABOUT = (f'SELECT {FIELDS} FROM (SELECT rowid AS r,rank FROM event_search WHERE event_search MATCH :match ORDER BY rank LIMIT 300) s CROSS JOIN events e ON e.id=s.r '
-         'WHERE e.deleted=0 AND e.occurred_at>:since AND (e.side IS NULL OR e.side=:area) AND e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY s.rank LIMIT :most')
+         'WHERE e.deleted=0 AND e.occurred_at>:since AND e.account_id IN (SELECT value FROM json_each(:accounts)) AND (e.side IS NULL OR e.side=:area) AND e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY s.rank LIMIT :most')
 
 
 def place(event, meta):
@@ -60,13 +60,14 @@ def _shared(words, here):
     return [w for w in words if w in here or len(w) > 4 and any(h.startswith(w[:max(5, len(w) - 2)]) for h in here)]
 
 
-def find(db, area, events, text_of):
+def find(db, area, accounts, events, text_of):
     """[(message, metadata)], oldest first: of each other conversation the one that says most about it. events: one conversation's messages, as rows with
-    `metadata`. text_of(event): all a message says."""
+    `metadata`. accounts: the ids of the area's own connections, so a message whose side isn't written yet never crosses over, and nobody else's is
+    read. text_of(event): all a message says."""
     metas = [json.loads(e['metadata'] or '{}') for e in events]
     own, ids = {place(e, m) for e, m in zip(events, metas)}, {e['id'] for e in events}
     since = (dt.datetime.fromisoformat(events[0]['occurred_at']) - dt.timedelta(days=DAYS)).isoformat()
-    given = {'since': since, 'area': area, 'kinds': json.dumps(KINDS)}
+    given = {'since': since, 'area': area, 'accounts': json.dumps(sorted(accounts)), 'kinds': json.dumps(KINDS)}
     text = '\n'.join(text_of(e) for e in events[-3:])
     (words, query), days = _query(db, *_told(text)), opportunities.dates_in(text)
     out = {}

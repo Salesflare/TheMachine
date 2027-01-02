@@ -354,7 +354,7 @@ class FindingsApp:
             with self.store.connect() as db:  # a Slack member by name, never by id
                 named_talks = [[(e, json.loads(e['metadata'] or '{}')) for e in slack_named(db, [e for e, _ in t])] for t in talks]
                 beside = {n: [(e, json.loads(e['metadata'] or '{}')) for e in slack_named(db, [e for e, _ in found])]
-                          for n, t in enumerate(talks, 1) if (found := beside_it.find(db, side, [e for e, _ in t], finding_gate.all_of))}
+                          for n, t in enumerate(talks, 1) if (found := beside_it.find(db, side, [a['id'] for a in self.finding_sides().get(side, ())], [e for e, _ in t], finding_gate.all_of))}
             text = look_further.ask(named_talks, today, lambda e: look_further.own(e, owner), groups, leads, beside)
             said, _, why = finding_gate.turn(self, text, model, thinking, reading=True)
             if why:

@@ -118,8 +118,8 @@ def clipped(text, chars):
 AROUND = 5               # messages of other conversations from before the last word
 
 
-def gather(db, since_of, finding_id, people=(), owner_ids=()):
-    """(what the judge reads, or why not as a code). Reads only. since_of: App.finding_since."""
+def gather(db, since_of, finding_id, people=(), owner_ids=(), accounts=None):
+    """(what the judge reads, or why not as a code). Reads only. since_of: App.finding_since. accounts: {area: the ids of its own connections}."""
     row = db.execute("SELECT * FROM findings WHERE id=? AND state IN ('found','waiting')", (finding_id,)).fetchone()
     if not row or not row['text']:
         return None, 'gone'
@@ -145,9 +145,9 @@ def gather(db, since_of, finding_id, people=(), owner_ids=()):
     for x in [*_same_number(db, row['area'], list(events.values()), quotes, now, owner_ids), *more]:
         if x['id'] not in events:
             since.setdefault(x['id'], x)
-    around = []
-    if row['maker'] == 'look_further':  # the two halves of a matter, and somebody's news in a channel that ends it
-        for e, m in beside.find(db, row['area'], [events[i] for i in ids], all_of):
+    around, own = [], (accounts or {}).get(row['area'], ())
+    if row['maker'] == 'look_further' and own:  # the two halves of a matter, and somebody's news in a channel that ends it
+        for e, m in beside.find(db, row['area'], own, [events[i] for i in ids], all_of):
             if e['occurred_at'] > newest:
                 since.setdefault(e['id'], {'id': e['id'], 'at': e['occurred_at'], 'channel': e['kind'].split('.')[0], 'who': activity_who(e, m, owner_ids), 'where': 'elsewhere'})
             else:
@@ -158,7 +158,7 @@ def gather(db, since_of, finding_id, people=(), owner_ids=()):
              for k in findings.known(db, row['area'], ids, with_them) if k['what'] == 'todo'][:8]
     todos += findings.beside(db, row['area'], finding_id, with_them)  # one matter in two conversations is one to-do
     return {'row': dict(row), 'text': text, 'around': slack_named(db, around[-AROUND:]), 'quotes': quotes, 'events': slack_named(db, list(events.values())),
-            'since': [{**x, **texts[x['id']]} for x in sorted(since.values(), key=lambda x: x['at']) if x['id'] in texts and texts[x['id']]['side'] in (None, row['area'])],
+            'since': [{**x, **texts[x['id']]} for x in sorted(since.values(), key=lambda x: x['at']) if x['id'] in texts and (there := texts[x['id']]) and (there['side'] == row['area'] or there['side'] is None and (accounts is None or there['account_id'] in own))],
             'todos': [dict(t) for t in todos if t], 'refused': refused['no_at'] if refused else None, 'now': now}, None
 
 
@@ -265,9 +265,9 @@ def passes(app, finding, second=True, people=(), words=None):
 
     What it says is kept with the finding (findings.looked), except `purse`, `waits` and `model`: then nobody looked, and it is asked again later.
     A model is never asked inside a transaction. A message that goes or comes in meanwhile makes the answer worthless: `moved`, asked again."""
-    store, model = app.store, model_of(app.config)
+    store, model, accounts = app.store, model_of(app.config), {side: {a['id'] for a in of} for side, of in app.finding_sides().items()}
     with store.connect() as db:
-        found, why = gather(db, app.finding_since, finding, people, store.owner_user_ids or ())
+        found, why = gather(db, app.finding_since, finding, people, store.owner_user_ids or (), accounts)
     if not found:
         return _kept(store, finding, _no(why)) if why != 'gone' else _no(why)
     if words:
@@ -301,7 +301,7 @@ def passes(app, finding, second=True, people=(), words=None):
         values.append(value)
         ready = ready and opportunities.answers(said).get('ready') is True
     with store.connect() as db:
-        again, _ = gather(db, app.finding_since, finding, people, store.owner_user_ids or ())
+        again, _ = gather(db, app.finding_since, finding, people, store.owner_user_ids or (), accounts)
     if not again or [e['id'] for e in (*again['events'], *again['since'])] != [e['id'] for e in (*found['events'], *found['since'])]:
         return _no('moved')
     out = {'ok': True, 'value': min(values), 'sure': True, 'step': words['step'], 'line': words['line'], 'reason': None}
