@@ -24,7 +24,8 @@ With a model, the look gets no tools here, so it shows what the prompt and the c
 
 These are the builder's own cases, for working on it. They prove nothing about cases it hasn't seen. `untuned`: written after the prompts and
 checks were finished; 7 of the 10 were right the first time. What they showed was fixed since, so they no longer count as unseen.
-Of the 6 `untuned` ones about what is only said, 5 were right the first time.
+Of the 6 `untuned` ones about what is only said, 5 were right the first time. Of the 12 canceled ones (`off-`) 5 were, and of the 7 written after
+those were fixed (`off2-`) 6; the miss had its meeting on another clock than its train, which is corrected.
 
 `adapter.py` lets the exam's runner (`evals/proactive/run.py`) play whole Machines through this. Its Machines have no review, so the adapter asks for the
 promises and projects of new messages by the review's own rule, as what is only said is read only near an open promise. `PROMISES=all` does the
