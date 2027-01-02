@@ -1,0 +1,33 @@
+name: Widget try
+on: {push: {branches: [robot-widget-try]}}
+permissions: {contents: read}
+jobs:
+  widget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: {fail-fast: false, matrix: {os: ['24', '31', '34', '36.1']}}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {fetch-depth: 0}
+      - name: Build and unit tests
+        run: |
+          set -o pipefail; export JAVA_HOME=$JAVA_HOME_21_X64; cd mobile; npm ci --ignore-scripts --no-audit --no-fund >/dev/null; npm run cap -- sync android | tail -2; cd android
+          ./gradlew --no-daemon :app:testDebugUnitTest --tests '*RobotWidget*' --tests '*AppLink*' --tests '*WearBridge*' 2>&1 | grep -vE "^> Task|^$|UP-TO-DATE" | tail -60 || true
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | grep -vE "^> Task|^$|UP-TO-DATE" | tail -40
+          mkdir -p ../../apk; cp app/build/outputs/apk/debug/app-debug.apk ../../apk/new.apk; cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../../apk/test.apk
+          cd ../..; git rm -rq --cached mobile/android/app/src/main; rm -rf mobile/android/app/src/main/res mobile/android/app/src/main/java; git checkout 83c080654e7c979aefba4522cc569637f819bdea -- mobile/android/app/src/main; cd mobile/android
+          ./gradlew --no-daemon :app:assembleDebug 2>&1 | grep -E "BUILD|error" ; cp app/build/outputs/apk/debug/app-debug.apk ../../apk/old.apk; ls -la ../../apk
+      - name: On a phone
+        run: |
+          export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}; T=$ANDROID_HOME/cmdline-tools/latest/bin; IMG='system-images;android-${{ matrix.os }};google_apis;x86_64'
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          set +e; export JAVA_HOME=$JAVA_HOME_21_X64 PATH=$PATH:$ANDROID_HOME/platform-tools ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
+          ls $ANDROID_HOME/cmdline-tools; (yes | $T/sdkmanager "$IMG" emulator platform-tools) 2>&1 | tail -3
+          echo no | $T/avdmanager create avd -n p -k "$IMG" -d pixel_7 2>&1 | tail -3; ls $ANDROID_AVD_HOME; ls -la /dev/kvm; id
+          sudo chmod 666 /dev/kvm
+          nohup $ANDROID_HOME/emulator/emulator -avd p -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics > emu.log 2>&1 &
+          sleep 30; tail -20 emu.log; timeout 240 adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 25; tail -5 emu.log
+          bash .github/widget-try.sh
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: {name: 'widget-${{ matrix.os }}', path: out, retention-days: 3}
