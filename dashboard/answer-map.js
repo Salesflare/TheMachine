@@ -37,7 +37,7 @@ const amLibrary=()=>amLoad??=new Promise((ok,no)=>{const s=document.createElemen
 function amLayer(box){const am=box.am,colors=amColors(amDark()?AM_DARK:AM_LIGHT),lang=document.documentElement.lang.slice(0,2)||'en';am.dark=amDark();am.layer?.remove();
  am.layer=protomapsL.leafletLayer({url:new URL('api/map/',document.baseURI).href+'{z}/{x}/{y}',maxDataZoom:14,paintRules:protomapsL.paintRules(colors).map(r=>r.dataLayer==='boundaries'?{...r,maxzoom:9}:r),labelRules:amLabels(colors,lang),backgroundColor:colors.earth,lang,attribution:''});
  amBlock(box);am.layer.on('load',()=>am.el.classList.add('in'));am.layer.addTo(am.map)}
-async function amDraw(box,p,o,press){box.press=press;box.p=p;box.o=o;if(!box.am){if(box.busy)return;box.busy=true;await amLibrary();
+async function amDraw(box,p,o,press){box.press=press;box.p=p;box.o=o;if(!box.am){if(box.busy)return;box.busy=true;box.classList.add('am-map');await amLibrary();
   setHTML(box,html`<div class="am" aria-label="${t('Map')}"></div><a class="am-by" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>`);
   const map=L.map(box.firstChild,{attributionControl:false,zoomControl:false,scrollWheelZoom:false,dragging:!matchMedia('(pointer:coarse)').matches,maxZoom:18,zoomSnap:.5});map.on('zoomend',()=>box.am.layer&&amTurn(box));box.am={map,pin:p.rows.length>5?28:32,el:box.firstChild,pins:new Map()};p=box.p;o=box.o}
  const am=box.am,rows=p.rows.filter(r=>r.at),points=[...rows.map(r=>r.at),...(p.hub?.at?[p.hub.at]:[])],key=JSON.stringify(points);

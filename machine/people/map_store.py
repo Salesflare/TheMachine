@@ -180,15 +180,15 @@ def readings(text, near=()):
     for form in (lines, [', '.join(lines)]):
         for got in signature_places.find(form, near)[:1]:
             yield {k: got.get(v, '') for k, v in (('country', 'country'), ('postal', 'postal'), ('city', 'city'), ('street', 'street'), ('number', 'number'))}
-    pieces = [p.strip() for line in lines for p in line.split(',') if p.strip()]
+    pieces = [' '.join(p.split()) for line in lines for p in line.split(',') if p.strip()]
     named = signature_places.country_named(pieces[-1]) if pieces else None
     pieces = pieces[:-1] if named else pieces
     for country in ([named] if named else list(near)[:3]):
         for i in range(len(pieces) - 1, -1, -1):  # a town, with the street before it: "Rua Nova 5, Lisboa", "Lisbon"
-            town = re.sub(r'^\W*[A-Z]{0,2}-?\d[\d\s-]{2,9}(?:[A-Z]{2}\b)?\s*|\s+[A-Z]{0,3}\s*\d{4,5}(?:-\d{4})?$', '', pieces[i])
+            town = re.sub(r'^\W{0,3}[A-Z]{0,2}-?\d[\d -]{2,9}(?:[A-Z]{2}\b)? ?| [A-Z]{0,3} ?\d{4,5}(?:-\d{4})?$', '', pieces[i])
             code = re.search(r'\d[\d\s-]{2,8}\d(?:\s?[A-Z]{2}\b)?', pieces[i])
             if not town and not code:
                 continue
             street = pieces[i - 1] if i else ''
-            m = re.fullmatch(r'(?P<street>\D.*?)\s+(?P<number>\d+\s?\w?(?:[-/]\w+)?)|(?P<number2>\d+\s?\w?(?:[-/]\w+)?)\s+(?P<street2>\D.*)', street)
+            m = re.fullmatch(r'(?P<street>\D.*?) (?P<number>\d+ ?\w?(?:[-/]\w+)?)|(?P<number2>\d+ ?\w?(?:[-/]\w+)?) (?P<street2>\D.*)', street)
             yield {'country': country, 'postal': code[0] if code else '', 'city': town, 'street': (m['street'] or m['street2']) if m else street, 'number': (m['number'] or m['number2']) if m else ''}

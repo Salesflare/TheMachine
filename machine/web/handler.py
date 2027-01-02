@@ -37,7 +37,6 @@ from machine.runs import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
 from machine import answer_size, browser_control, browser_exit, browser_person
-from machine.app import answer_places
 from machine.config import BRAND_ASSETS, LOG, ROOT
 from machine.delivery import desk
 from machine.delivery.push import app_notice, push_key, shown
@@ -603,7 +602,7 @@ def make_handler(app):
         def get_map_tile(self, z, x, y):
             """A piece of the map, from files of our own, never from another company (machine/people/map_store.py)."""
             try:
-                data = answer_places.tile(app, z, x, y)
+                data = app.map_piece(z, x, y)
             except OSError as error:
                 LOG.warning('answer map: no piece error=%s', error)
                 self.output(503, {'error': 'Not available'})
