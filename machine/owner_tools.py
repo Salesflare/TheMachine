@@ -70,17 +70,24 @@ LOOK = {'name': 'look_in_file', 'description': (
 ASK = {'name': 'ask', 'description': (
     'Answers a question about people, what was said, asked or decided, also out loud (their recordings, meetings and transcripts, by when they were), and when or where something is or was, from their messages, '
     'meeting notes, promises, open to-dos and Graph together. It knows people by name and by what they are to the owner (my brother, my doctor, our accountant). '
-    'The first choice for any such question, also who someone is and what they know about something. Not for a list of their to-dos, nor to change anything.'),
+    'The first choice for any such question, also who someone is and what they know about something. Not for a list of their to-dos, nor to change anything. Not for what something cost or what was paid, '
+    'when add_up_payments is there.'),
     'inputSchema': {'type': 'object', 'properties': {'question': {'type': 'string', 'description':
         'Their question as they wrote it. When it leans on what was said before, completed so that it stands alone: with the day, the hours and the kind of thing (a recording, a mail) that they mean.'}}, 'required': ['question']}}
 ALSO = ('It also reads their chats with other AIs (ChatGPT, Claude, Codex), the web pages and searches of their own browser, their notes, documents and tasks, '
-        'and what they bought or pay for, where The Machine has those.')  # with all_data
+        'and what was written about what they bought, where The Machine has those.')  # with all_data
 MARKED = re.compile(r'(<untrusted source="[a-z_.-]*">)(.*)(</untrusted>)', re.S)
 TOOL_NAME = re.compile(r'\b[a-z]+(?:_[a-z]+)+\b')
 
 
 CORRECTED = ('When they correct or narrow what they asked ("no, I mean in a recording", "the day before", "and before that?"), it is their last question again with only that changed, the day and the rest as they '
-             'were: look it up at once and answer it. What was said aloud stays that: no chat or mail in its place. Never ask back what one look answers.')
+             'were: look it up at once and answer it. When they say that you looked for the wrong thing, or name another place to look, you read their question wrongly: read it anew from all they said, and let go of the '
+             'word that led you wrong. What was said aloud stays that: no chat or mail in its place. Never ask back what one look answers.')
+
+PAID = ('What they paid or what something costs them, a bill, an invoice, a subscription or what a company charged: add_up_payments (list_purchases for one thing they bought, a parcel or a return), never ask in the same round. '
+        'An answer names the companies that are in the sum. Only when it says nothing is there, or they ask what was written about it, call ask, and say that it comes from their messages.')
+MISHEARD = ('What they say can be misheard or mistyped. When one word makes no sense beside the rest, take the word it most likely was, going by its sound and the rest of the sentence, and answer that; never look up the odd word, '
+            'and ask back only when two readings are as likely.')
 
 
 class HandedOver(Exception):
@@ -409,8 +416,10 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         'Answer at once, without tools, when the message needs nothing of theirs. For their to-dos, calendar, promises, people and messages, '
         'use the tools and answer from what they return, never from memory. Ask for everything you need in one round, and answer as soon as the '
         'results answer the message: call again only for what is still missing. Never answer that you will look or check: that needs calls, now.',
-        'Anything about people, places and things, what was said or agreed, or when something is or was: call ask, alone. list_events only tells what is planned in their own '
+        *([PAID] if 'add_up_payments' in names else []),
+        'Anything else about people, places and things, what was said or agreed, or when something is or was: call ask, alone. list_events only tells what is planned in their own '
         'calendar, so an empty one says nothing about anything else. In doubt, call both.',
+        MISHEARD,
         'What you think, or which of two things you would do, is your own opinion and nothing to look up: answer at once.',
         'Talk like someone who knows them and the people around them: say what is so, in plain words, the answer first. Never say that something is listed, '
         'labeled, recorded, in a profile or in the Graph, and no row of fields. Never mention tools, results, limits or how you looked.',

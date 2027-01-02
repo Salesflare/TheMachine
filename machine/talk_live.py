@@ -381,10 +381,18 @@ NOTHING_NOTE = ('Nothing came back. Tell the owner plainly what you searched (se
 # With all_data: a question one search doesn't answer, over everything The Machine keeps (machine/app/ai_ask.py)
 ASK = {'type': 'function', 'name': 'ask', 'description': (
     'Answers one whole question from everything the owner keeps here together: messages, meetings and recordings, promises, notes and documents, tasks, what they bought and pay for, the pages and searches of '
-    'their own browser, and their chats with other AIs (ChatGPT, Claude, Codex). The choice for what they bought, pay or looked up, what they asked another AI, and whatever search, calendar or recall '
+    'their own browser, and their chats with other AIs (ChatGPT, Claude, Codex). The choice for one thing they bought, what they looked up or asked another AI, and whatever search, calendar or recall '
     'didn’t find. It takes 5 to 15 seconds: say one short line first, like "Let me look". Not for the to-dos, nor to change anything.'),
     'parameters': {'type': 'object', 'properties': {'question': {'type': 'string', 'description': 'Their question in their own words and language, complete by itself.'}},
                    'required': ['question'], 'additionalProperties': False}}
+
+
+def paid_tool():
+    """add_up_payments as Talk has it: the same one connected AIs and Chat get (machine/app/ai_spending.py)."""
+    from machine import ai_access
+    _, about, schema = ai_access.TOOLS[PAID]
+    return {'type': 'function', 'name': PAID, 'description': about + ' It takes a few seconds: say one short line first, like "Let me look". A word that makes no sense beside the rest was misheard: '
+            'take the one it most likely was ("paid" for "bid").', 'parameters': {**schema, 'additionalProperties': False}}
 
 
 def main_tools(private=False, ask=False, parts=()):
@@ -398,7 +406,8 @@ def main_tools(private=False, ask=False, parts=()):
     return [t if t['name'] != 'recall' else {**t, 'parameters': {**t['parameters'], 'properties': {**t['parameters']['properties'], 'private': asks}}} for t in tools]
 
 
-MACHINE_TOOLS = ('look_up', 'search', 'open_record', 'calendar', 'recall', 'read_around', 'filter_messages', 'routines', 'ask')
+PAID = 'add_up_payments'
+MACHINE_TOOLS = ('look_up', 'search', 'open_record', 'calendar', 'recall', 'read_around', 'filter_messages', 'routines', 'ask', PAID)
 # What the tools answer the voice (in English, for the model; the owner never sees these)
 ASK_NOTE = ('The chat is on it. Say one short line, like "Looking that up", and go on with the conversation; don’t check '
             'on it or say you will. When the chat is done, its answer comes to you as a message. Nothing goes to anyone '

@@ -55,7 +55,7 @@ from machine.routines import core as routines
 from machine.shared_graph import core as shared_graph
 from machine import todo_areas
 from machine import mail_quotes, todo_states
-from machine.app import about_todo, ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_purchases, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, first_look, message_reads, passkey_notice
+from machine.app import about_todo, ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_purchases, ai_send, ai_spending, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, first_look, message_reads, passkey_notice
 from machine.app.setup_card import setup_missing
 from machine.cards import looks_done, outcome_state, said_day, todo_state
 from machine.runs.preparation_state import provider_wait_note
@@ -644,7 +644,7 @@ class AiApp:
         if name in ai_access.WRITES and (connection.get('messages') or rule):
             return self.ai_wait(connection, name, args)
         extra = {'ask': ask_seen.tool, 'answer_todo_question': ai_todo_work.answer, 'add_todo_context': ai_todo_work.add_context, 'handoff_todo': ai_todo_work.handoff,
-                 'upload_coding_chat': coding_upload, 'list_purchases': ai_purchases.listed, 'get_purchase': ai_purchases.one}.get(name)
+                 'upload_coding_chat': coding_upload, 'list_purchases': ai_purchases.listed, 'get_purchase': ai_purchases.one, 'add_up_payments': ai_spending.tool}.get(name)
         return extra(self, connection, args) if extra else getattr(self, 'ai_tool_' + name)(connection, args)
 
     def ai_tool_list_skills(self, connection, args):
