@@ -19,7 +19,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from machine.people.address_file import HEAD, MAGIC, UNIT, cell, key, number_key, postal_key, postal_start, street_keys, town_key  # noqa: E402
+from machine.people.address_file import HEAD, MAGIC, UNIT, cell, key, number_key, postal_key, postal_start, street_keys, town_key, town_start  # noqa: E402
 
 BLOCK, PAGE = 64_000, 400  # bytes of lines in a block, blocks on a page
 
@@ -69,7 +69,8 @@ def lines(source, out, done, mark=''):
             code = postal_key(p.get('postcode') or '')
             if kind in ('city', 'district', 'locality') and p.get('osm_key') in ('place', 'boundary'):
                 weight = p.get('importance') or 0
-                for name in {town_key(v) for k, v in names.items() if isinstance(v, str) and (k == 'name' or k.startswith(('name:', 'alt_name', 'short_name', 'official_name')))}:
+                called = [v for k, v in names.items() if isinstance(v, str) and (k == 'name' or k.startswith(('name:', 'alt_name', 'short_name', 'official_name')))]
+                for name in {town_key(v) for v in called} | {town_start(v) for v in called}:
                     if name:
                         out(key('c', cc, name), f'{1 - min(weight, .999):.4f}', [own, *at])
             street = text(where.get('street')) or (text(names.get('name')) if kind == 'street' else '')

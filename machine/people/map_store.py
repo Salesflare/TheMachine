@@ -219,12 +219,14 @@ def readings(text, near=()):
     pieces, code = pieces[:-1] if named else pieces, ''
     for i in range(len(pieces) - 1, 0 if len(pieces) > 1 else -1, -1):  # "1100-053 Lisboa", "Boston MA 02118", "London E1 6TE": a code stands with the town or after it
         if m := CODE.search(pieces[i]):
-            code, pieces[i] = m[0], ' '.join((pieces[i][:m.start()] + pieces[i][m.end():]).split())
+            code, pieces[i:i + 1] = m[0], [p for p in (pieces[i][:m.start()].strip(), pieces[i][m.end():].strip()) if p]  # "28, rue Serpente 75006 Paris"
             break
     whole = []
     for piece in pieces:  # "Rua Nova, 5": the number on its own belongs to the street before it
         if whole and (m := NUMBER.fullmatch(piece)):
             whole[-1] += ' ' + m[1]
+        elif whole and NUMBER.fullmatch(whole[-1]):
+            whole[-1] += ' ' + piece
         elif piece:
             whole.append(piece)
     for country in ([named] if named else list(near)[:3]):

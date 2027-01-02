@@ -128,13 +128,15 @@ class Files(unittest.TestCase):
         irish = lambda *a, city, **more: dumped(*a, city=city, country='ie', **more)
         write_addresses(self.folder.parent / 'ie.addresses', [
             irish('city', 53.3494, -6.2606, city='Dublin', names={'name': 'Dublin'}),
+            irish('city', 52.0, -8.0, city='Hill', names={'name': 'Hill upon Lee'}),
             irish('street', 53.3394, -6.2493, city='Dublin 2', names={'name': 'Merrion Square South'}),
             irish('house', 53.3390, -6.2490, '45', 'Merrion Square South', city='Dublin 2', code='D02 AX07'),
             irish('house', 53.3200, -6.2200, '45', 'Merrion Road', city='Dublin 4', code='D04 AX07'),
             irish('house', 53.3200, -6.2200, '7', 'Hill Road', city='Dublin 4', code='D04 AX07')])
         book = map_store.Map({'addresses': self.folder.parent / 'ie.addresses'}, self.folder)
         for text, at, near in (('45 Merrion Square, Dublin 2, Co. Dublin, Republic of Ireland', [53.3390, -6.2490], None), ('45 Merrion Rd, Dublin, Ireland', [53.3200, -6.2200], None),
-                               ('9 Hill Square, Dublin, Ireland', [53.3494, -6.2606], 'town'), ('7 Hill Road, D04 XY12, Ireland', [53.3200, -6.2200], None)):
+                               ('9 Hill Square, Dublin, Ireland', [53.3494, -6.2606], 'town'), ('7 Hill Road, D04 XY12, Ireland', [53.3200, -6.2200], None),
+                               ('7, Hill Road D04 AX07 Dublin, Ireland', [53.3200, -6.2200], None), ('Hill, Ireland', [52.0, -8.0], 'town'), ('Dublin, 7 Hill Road, Dublin, Ireland', [53.3200, -6.2200], None)):
             with self.subTest(text):
                 found = book.place(text)
                 self.assertEqual((found['at'], found.get('near')), (at, near))

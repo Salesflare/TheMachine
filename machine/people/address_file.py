@@ -65,6 +65,12 @@ def town_key(name):
     return ' '.join(words(re.sub(r"['’.-]", ' ', str(name or ''))))
 
 
+def town_start(name):
+    """What a town is mostly called: "Krems" for Krems an der Donau, "Frankfurt" for Frankfurt am Main, '' where there is no such part."""
+    head = re.split(r' (?:an|am|a\.|im|in|i\.|bei|ob|upon|on|sur|sous|lès|les|aan|nad|pod) |/| ?\(', str(name or ''), maxsplit=1)[0]
+    return town_key(head) if head != name else ''
+
+
 def postal_key(code):
     return re.sub(r'\W', '', fold(code))
 
