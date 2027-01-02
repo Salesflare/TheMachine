@@ -74,12 +74,16 @@ def _firms(metas, keys=('from', 'to')):
 
 
 def _of_firm(db, metas, given):
-    """Mail from another address of the same company (its receipts beside its support): found by the company's name, kept when it is its domain."""
+    """What is from another address of the same company (its receipts beside its support), and what somebody else says of that company by its name."""
     out = []
     for firm in sorted(_firms(metas))[:3]:
         name = _phrase(db, firm.split('.')[0])
-        if db.execute(SEEN, (name, COMMON + 1)).fetchone()[0] <= COMMON:  # the owner's own company is in everything
-            out += [e for e in db.execute(ABOUT, {**given, 'match': name, 'most': HITS}) if firm in _firms([json.loads(e['metadata'] or '{}')], ('from',))]
+        called = {w for m in metas for k in ('from', 'to') for shown, a in addresses(m.get(k)) if registrable(a.rpartition('@')[2].lower()) == firm for w in opportunities.WORD.findall(shown.casefold()) if w in firm}
+        if len(called) > 1:  # "cineencasa" in its address is "Cine en Casa" in what it writes
+            name = '(' + name + ' OR (' + ' AND '.join(_phrase(db, w) for w in sorted(called)) + '))'
+        seen = db.execute(SEEN, (name, COMMON + 1)).fetchone()[0]
+        if seen <= COMMON:  # the owner's own company is in everything
+            out += [e for e in db.execute(ABOUT, {**given, 'match': name, 'most': HITS}) if firm in _firms([json.loads(e['metadata'] or '{}')], ('from',)) or seen <= RARE]
     return out
 
 
@@ -95,6 +99,11 @@ def _query(db, words, marked):
 def _shared(words, here):
     """Which of the words are there, a longer form of one too."""
     return [w for w in words if w in here or len(w) > 4 and any(h.startswith(w[:max(5, len(w) - 2)]) for h in here)]
+
+
+def alike(one, other):
+    """Two texts about the same: two telling words or names in both."""
+    return len(_shared(_told(one)[0], _told(other)[0])) > 1
 
 
 def find(db, area, accounts, events, text_of):
@@ -118,6 +127,8 @@ def find(db, area, accounts, events, text_of):
                 continue
             there_too = _shared(words, _told(text_of(e))[0])
             score = sum(2 if words[w] <= RARE else 1 for w in there_too) + bool(days & opportunities.dates_in(text_of(e)))
+            if {f.split('.')[0] for f in _firms([m], ('from',))} & set(there_too):  # it names a company, and this is from there: a receipt of what they talk about
+                score += 1
             said.setdefault(at, {})[e['id']] = (dict(e), m)
             if score >= enough and (at not in there or score > there[at][0]):
                 there[at] = (score, dict(e), m)

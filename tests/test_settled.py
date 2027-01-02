@@ -70,7 +70,7 @@ class Settled(gate.Judged):
         self.put('bank', 'reminder', '2026-08-20', 'The invoice of Jens Brandt is still open.')
         new = self.event('reminder')
         fid = self.finding(self.event('bill'), quote='Please pay our invoice')
-        self.pointed, self.says = {f'E{new}': 'part'}, [{**gate.YES, 'why': 'Jens asked for it.', 'also': [f'E{new}']}, gate.RIGHT]
+        self.pointed, self.says = {f'E{new}': 'part'}, [{**gate.YES, 'why': 'Jens asked for it.', 'rests': [f'E{new}']}, gate.RIGHT]
         self.assertTrue(finding_gate.passes(self.app, fid)['ok'])
         with self.store.connect() as db:
             self.assertTrue(db.execute('SELECT 1 FROM finding_events WHERE finding_id=? AND event_id=?', (fid, new)).fetchone())

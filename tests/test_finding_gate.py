@@ -206,7 +206,7 @@ class Gate(Judged):
         with self.store.connect() as db:
             other = db.execute("SELECT id FROM events WHERE source_id='before'").fetchone()[0]
         first, second = self.finding(), self.finding(other, quote='It is 900 euros')
-        self.says = [{**YES, 'also': [f'E{other}', 'E999']}, RIGHT]
+        self.says = [{**YES, 'rests': [f'E{other}', 'E999']}, RIGHT]
         self.assertTrue(finding_gate.passes(self.app, first)['ok'])
         self.assertIn('Before that, in other conversations', self.asked[0])
         self.assertIn('It is 900 euros', self.asked[0])

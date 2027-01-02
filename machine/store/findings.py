@@ -7,7 +7,7 @@ Nothing in here is shown anywhere, and none of it has a way to the Team Graph, a
 - findings: one matter. `state`: found (to check), waiting (passed, no room yet), shown (suggestion_id is its to-do; shown_at empty: that one was there already), dropped (the gate said
   no, `reason` says why in a code), resting (the owner's no). `text` is sealed JSON ({'title', 'why', 'step', 'line', 'quotes', ...}), gone as soon as
   a finding is dropped. `matter` is a hash of what it is about. `noes` counts the owner's noes, `no_at` the last.
-- finding_events: the messages it rests on. `role`: a code of its maker's.
+- finding_events: the messages it rests on. `role`: NULL for what it was found in, RESTS for what the gate's words rest on besides, in other conversations.
 - finding_state: how far each connection was looked at, the month's purse and which veins rest: a code by maker, connection and name.
 
 - finding_parts: what a change affects, one row each. `id` is the part's own and never moves to another part; `n`, its place, can change with
@@ -53,6 +53,7 @@ PEOPLE_DAYS = 120       # closed to-dos with the same people count this far back
 INCLUDED_MONTH, KEY_MONTH = 2.0, 1.5  # dollars a month for the three together: on Included AI, on a key paid per use
 CHECKS_SHARE = 0.4      # of it, which reading older conversations never takes
 LINE_CHARS = 140
+RESTS = 'rests'
 PART_STATES = ('open', 'sent', 'waiting', 'done', 'skipped')
 SCHEMA = (
     'CREATE TABLE IF NOT EXISTS findings(id TEXT PRIMARY KEY,maker TEXT NOT NULL,vein TEXT NOT NULL,area TEXT NOT NULL,matter TEXT NOT NULL,'
@@ -399,7 +400,7 @@ def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
             return None
         ids = [r[0] for r in db.execute('SELECT x.event_id FROM finding_events x JOIN events e ON e.id=x.event_id WHERE x.finding_id=? ORDER BY e.occurred_at DESC,e.id DESC', (finding_id,))]
         text = json.loads(row['text'])
-        is_open = [k for k in known(db, None, ids) if k['what'] == 'todo' and k['status'] in todo_states.OPEN]
+        is_open = _on_a_todo(db, finding_id, ids)
         there = next((k for k in is_open if k['area'] in (None, row['area'])), None)
         if is_open and not there and row['maker'] != 'consequences':  # the owner has it on a to-do of the other area. A change has a date: it gets its own
             looked(db, finding_id, False, reason='has_todo')
@@ -430,6 +431,16 @@ def show(app, finding_id, key, steps=None, quiet=True, ahead=True):
             looked(db, finding_id, False, reason='refused')
             return None
         return sid
+
+
+def _on_a_todo(db, finding_id, ids):
+    """The open to-dos on this matter: on a conversation it was found in, or on the very message its words rest on. Not that last one when it is another
+    finding's to-do: two matters may rest on a third message."""
+    rests = {r[0] for r in db.execute('SELECT event_id FROM finding_events WHERE finding_id=? AND role=?', (finding_id, RESTS))}
+    todos = lambda of: [k for k in known(db, None, of) if k['what'] == 'todo' and k['status'] in todo_states.OPEN]  # noqa: E731
+    out = todos([i for i in ids if i not in rests])
+    return out + [k for k in (todos(sorted(rests)) if rests else ()) if k['same'] == 'event' and k['id'] not in {o['id'] for o in out}
+                  and not db.execute('SELECT 1 FROM findings WHERE suggestion_id=?', (k['id'],)).fetchone()]
 
 
 def _placed(app, db, area, ids):
@@ -465,14 +476,33 @@ def soon(db, maker, now, days=14, state='waiting', area=None):
 
 
 def belongs(db, finding_id, event_ids):
-    """Messages of other conversations that are about this same matter, which the gate saw: part of what it stands on."""
-    db.executemany('INSERT OR IGNORE INTO finding_events(finding_id,event_id) VALUES(?,?)', [(finding_id, i) for i in event_ids])
+    """Messages of other conversations that its words rest on, which the gate saw: part of it from now on. It goes with them, its to-do opens them, and it is as
+    new as the newest of them. In the caller's write transaction."""
+    asked = json.dumps([int(i) for i in event_ids])
+    db.execute('INSERT OR IGNORE INTO finding_events(finding_id,event_id,role) SELECT ?,id,? FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (finding_id, RESTS, asked))
+    db.execute('UPDATE findings SET newest_at=max(newest_at,(SELECT max(e.occurred_at) FROM finding_events x CROSS JOIN events e ON e.id=x.event_id WHERE x.finding_id=?1)) WHERE id=?1', (finding_id,))
 
 
 def part_of_another(db, finding_id):
-    """Whether one of its messages already belongs to another matter that waits or is shown."""
-    return bool(db.execute("SELECT 1 FROM finding_events x JOIN finding_events y ON y.event_id=x.event_id JOIN findings f ON f.id=y.finding_id JOIN findings own ON own.id=x.finding_id "
-                           "WHERE x.finding_id=? AND f.id<>own.id AND f.maker=own.maker AND f.state IN ('waiting','shown') LIMIT 1", (finding_id,)).fetchone())
+    """The id of another matter, waiting or shown, that is this one from its other side: what one was found in is part of the other. None when there is none:
+    two matters may both rest on a third message."""
+    row = db.execute("SELECT f.id FROM finding_events x JOIN finding_events y ON y.event_id=x.event_id JOIN findings f ON f.id=y.finding_id JOIN findings own ON own.id=x.finding_id "
+                     "WHERE x.finding_id=? AND f.id<>own.id AND f.maker=own.maker AND f.area=own.area AND f.state IN ('waiting','shown') AND (x.role IS NULL OR y.role IS NULL) "
+                     "ORDER BY f.state='waiting',f.id LIMIT 1", (finding_id,)).fetchone()
+    return row[0] if row else None
+
+
+def one_of(db, finding_id, other):
+    """This finding is another one from its other side (part_of_another): that one keeps its messages, while it still waits, and this one goes."""
+    if db.execute("SELECT 1 FROM findings WHERE id=? AND state='waiting'", (other,)).fetchone():
+        belongs(db, other, [r[0] for r in db.execute('SELECT event_id FROM finding_events WHERE finding_id=?', (finding_id,))])
+    looked(db, finding_id, False, reason='has_todo')
+
+
+def gives_way(db, maker, vein, event_ids):
+    """Takes out a guess of this vein nobody looked at yet, for something that says more about one of its messages."""
+    db.execute("DELETE FROM findings WHERE maker=? AND vein=? AND state='found' AND id IN (SELECT finding_id FROM finding_events WHERE event_id IN (SELECT value FROM json_each(?)))",
+               (maker, vein, json.dumps(list(event_ids))))
 
 
 def people_of(db, event_ids, most=8):

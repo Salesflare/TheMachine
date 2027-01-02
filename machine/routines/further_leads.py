@@ -36,7 +36,7 @@ TOLD = {  # what the small model hears of each, beside the messages
               'that is paid for nothing, as a message beside it shows: it was canceled or was to be stopped, nobody uses it any more, somebody with a seat in it has left, or it does the same as another one that is paid too. Name that message in "with"',
     'refund': 'money back: "promised" when a message says it is still to come',
     'charged': 'a subscription the owner canceled earlier: "changed" when a message charges it all the same',
-    'twice': 'running subscriptions, each by its last message. Always answer this one, and begin with "uses": what each is for in one or two English words, the same words for the same use, such as {"E3": "file storage", "E8": "file storage", "E9": "news"}. '
+    'twice': 'running subscriptions, each by its last message. Always answer this one, and begin with "uses", one text that says what each is for, the same words only when one could take the place of the other, such as "E3 file storage, E8 file storage, E9 news": two lessons or two magazines are not the same. '
              'When two have the same use, go on with "reason": "changed", "message" and "quote" of the newest of the two, "value": 2, and "with" naming the other',
     'project': 'a project that went quiet: also "asked" when a decision was left open that somebody waits for'}
 
@@ -51,7 +51,7 @@ def look(db, side, begin, end, accounts, owner, today):
         out += projects(db, begin, end)
     out += notices(db, side, begin, end, accounts)
     if (dt.datetime.fromisoformat(end) - dt.datetime.fromisoformat(begin)).days <= MONTH and end[:10] >= _before(today, 10)[:10]:
-        out += receipts(db, side, accounts, _before(today, MONTH + 10), end)
+        out += receipts(db, side, accounts, _before(today, MONTH + 10), _before(today, -1))
     mine = {r['id']: r['account_id'] for r in db.execute(
         'SELECT id,account_id FROM events WHERE deleted=0 AND (side IS NULL OR side=?) AND account_id IN (SELECT value FROM json_each(?)) AND id IN (SELECT value FROM json_each(?))',
         (side, json.dumps(list(accounts)), json.dumps(sorted({i for _, _, ids in out for i in ids}))))}

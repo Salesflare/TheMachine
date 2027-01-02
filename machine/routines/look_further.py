@@ -34,6 +34,7 @@ from machine.mail_senders import addresses, automated, bulk, mass_mail, owner_se
 from machine.people_names import FREEMAIL
 from machine.prompts.result_check import data as prompt_data
 from machine.routines import further_leads, opportunities
+from machine.routines.beside import alike
 from machine.routines.finding_gate import all_of, clipped
 from machine.store import findings, review, thread_rows, todo_likely
 from machine.store.newer_messages import NEWER_KINDS, ROWS as CONVERSATION
@@ -66,8 +67,9 @@ EARLY = {30: 1, 90: 2}   # while somebody's import goes on, each stretch has its
 EARLY_STEPS = 16         # pieces of work in one go then
 EARLY_CHECKS = 10        # and so many checks of a stretch, of the CHECKS
 NIGHT = '01:30', '03:30'  # local time: the backup and the compaction
-AMOUNT = re.compile(r'[€$£]\s?\d|\d\s?(?:€|euros?\b|eur\b|usd\b|dollars?\b|gbp\b|pounds?\b|chf\b)', re.I)
+AMOUNT = re.compile(r'[€$£¥₹₺₽]\s?\d|\d\s?(?:[€₺₽]|euros?\b|eur\b|usd\b|dollars?\b|gbp\b|pounds?\b|chf\b|(?:kr|sek|nok|dkk|isk|zł|zl|pln|kč|czk|ft|huf|lei|ron|brl|reais)\b)|\b(?:chf|eur|usd|gbp|sek|nok|dkk|pln|kr)\s?\d', re.I)
 MONTH = re.compile(r'\b(?:' + '|'.join(sorted({m for m in opportunities.MONTHS if len(m) > 3} - {'mayo'}, key=len, reverse=True)) + r')\b', re.I)  # "in early December"
+SAME_TALK = 2            # days between lines of a chat that are about the same
 SHORT = 80               # letters: a thank-you
 BESIDE_CHARS = 260       # of a message in another conversation
 STRANGER = 'unknown'     # a conversation's note: the owner never wrote to who it is from
@@ -153,7 +155,7 @@ def _wrote_to(db, account, owner):
     """Whom the owner's sent mail of this mailbox went to: each address, and its company's site. The Graph has no person for an office@, and at a
     company matters change hands."""
     out = set()
-    for r in db.execute("SELECT metadata FROM events WHERE account_id=? AND kind=? AND deleted=0 AND instr(metadata,'SENT')>0", (account, MAIL)):
+    for r in db.execute("SELECT metadata FROM events WHERE account_id=? AND kind=? AND deleted=0 AND instr(json_extract(metadata,'$.labels'),'SENT')>0", (account, MAIL)):
         meta = json.loads(r['metadata'] or '{}')
         if owner_sent(meta, owner['addresses']):
             for _, a in (*addresses(meta.get('to')), *addresses(meta.get('cc'))):
@@ -344,22 +346,36 @@ def _translated(quote, text):
     return quoted_in(' '.join(text.split())[:SHORT_MAIL], text) if len(text) < SHORT_MAIL and numbers <= set(re.findall(r'\d+', text)) else None
 
 
+def _by_number(text):
+    """{the number of a conversation: what was said of it}, each read by itself, so a slip in one (a bracket too many) never loses the others. None: no answer."""
+    out, read = {}, json.JSONDecoder().raw_decode
+    for m in re.finditer(r'"C(\d+)"\s*:\s*(?=\{)', text):
+        try:
+            out.setdefault(int(m[1]), read(text, m.end())[0])
+        except ValueError:
+            continue
+    return out if out or re.search(r'\{\s*\}', text) else None
+
+
 def answers(said, conversations, today, groups=(), mine=lambda e: True, leads=None, beside=()):
     """[(number, {'reason', 'event_id', 'quote', 'due', 'value'})] the model named and the messages bear out. None when it gave no answer at all.
     `later` in one: its time is still to come, so it is looked at again then. What it is worth is the gate's to say; here it only says who goes first.
     Of two messages side by side (leads) also 'with': the one it goes with."""
-    text, leads = str(said or ''), leads or {}
-    try:
-        data = json.loads(text[text.find('{'):text.rfind('}') + 1])
-    except ValueError:
+    data, leads = _by_number(str(said or '')), leads or {}
+    if data is None:
         return None
     out = []
+    turn = {f"E{e['id']}": e for rows in (*conversations, *dict(beside or {}).values()) for e, _ in rows}  # the other half may stand in another one of these
+    turn.update({f'C{n}': rows[-1][0] for n, rows in enumerate(conversations, 1)})
     for n, rows in enumerate(conversations, 1):
-        a = data.get(f'C{n}') if isinstance(data, dict) else None
+        a = data.get(n)
         if not isinstance(a, dict) or a.get('reason') not in ('asked', 'promised', 'intended', 'changed') or type(a.get('value')) is not int or a['value'] not in (1, 2, 3):
             continue
         all_there = {f"E{e['id']}": e for e, _ in [*rows, *dict(beside or {}).get(n, ())]}
+        named = a['with'] if isinstance(a.get('with'), list) else [a.get('with')]
         e = all_there.get(str(a.get('message')).strip().upper())
+        if not e and a['reason'] == 'changed' and any(all_there.get(str(w).strip().upper()) for w in named[:4]):
+            e = turn.get(str(a.get('message')).strip().upper())  # it saw the two halves in two blocks of one question
         if n in groups and (a['reason'] != 'promised' or e is not rows[-1][0]):
             continue
         if not e:
@@ -367,7 +383,9 @@ def answers(said, conversations, today, groups=(), mine=lambda e: True, leads=No
         if a['reason'] != 'changed' and not any(o is e for o, _ in rows):
             there = next(m for o, m in beside[n] if o is e)
             if not any(_with(o, m, mine(o)) & _with(e, there, mine(e)) for o, m in rows):
-                continue  # about something beside it, with somebody else: that gets its own turn
+                if not alike(all_of(rows[-1][0]), all_of(e)):
+                    continue  # about something beside it, with somebody else: that gets its own turn
+                a = {**a, 'reason': 'changed'}  # the same matter, told by somebody else: it goes with this conversation
         quote = quoted_in(a.get('quote'), all_of(e)) or _meant(a.get('quote'), all_of(e)) or _translated(a.get('quote'), all_of(e))
         if not quote:
             continue
@@ -379,10 +397,9 @@ def answers(said, conversations, today, groups=(), mine=lambda e: True, leads=No
         if a['reason'] == 'asked' and old > ASK_DAYS and a['value'] < 3 and not (due and due >= today.isoformat() or _ahead(all_of(e), e['occurred_at'], today)) and not AMOUNT.search(all_of(e)):
             continue
         ahead = a['reason'] in ('promised', 'intended') and due and due > (today + dt.timedelta(days=AHEAD_DAYS if a['reason'] == 'promised' and mine(e) else 0)).isoformat()
-        named = a.get('with') if isinstance(a.get('with'), list) else [a.get('with')]
         if a['reason'] == 'changed' and not any(o is e for o, _ in rows):
             named = [f"E{rows[-1][0]['id']}", *named]  # what it changes is the conversation it stands beside
-        others = [o['id'] for w in named[:4] if (o := all_there.get(str(w).strip().upper())) and o is not e]
+        others = list(dict.fromkeys(o['id'] for w in named[:4] if (o := turn.get(str(w).strip().upper())) and o['id'] != e['id']))
         if not others and (leads.get(n) == 'twice' or a['reason'] == 'changed' and len(rows) < 2):
             continue
         out.append((n, {'reason': a['reason'], 'event_id': e['id'], 'quote': quote, 'due': due, 'value': a['value'],
@@ -407,6 +424,16 @@ def day_of(found, event, today):
     return min((d.isoformat() for d in days if d >= today), default=None)
 
 
+def _around(rows, event_id):
+    """The ids of the conversation the matter stands in. A mail thread is one matter; a chat holds many, so there only what was said around that message:
+    the rest would make two matters of one chat look like the same."""
+    at = next((dt.datetime.fromisoformat(e['occurred_at']) for e, _ in rows if e['id'] == event_id), None)
+    if rows[0][0]['kind'] in (MAIL, DESK):
+        return [e['id'] for e, _ in rows]
+    at = at or dt.datetime.fromisoformat(rows[-1][0]['occurred_at'])  # it stands beside this chat: what was said there last
+    return [e['id'] for e, _ in rows if abs(dt.datetime.fromisoformat(e['occurred_at']) - at) <= dt.timedelta(days=SAME_TALK)]
+
+
 def keep(db, side, rows, found, day=None):
     """A finding of what the model named; its id or None. The day it names may be long over (a promise to pay by June), so the finding itself isn't due then:
     `day` in its text only says what is checked and shown first (findings.soon)."""
@@ -418,5 +445,7 @@ def keep(db, side, rows, found, day=None):
         text['lead'] = lead
     if lead != 'twice' and found.get('with'):  # which others belong to it is the gate's to say, and then they are added
         text['with'] = found['with']
-    ids = [found['event_id'], *found.get('with', ())] if lead == 'twice' else [found['event_id'], *(e['id'] for e, _ in rows)]  # of a list, only the two it is about
+    ids = [found['event_id'], *found.get('with', ())] if lead == 'twice' else [found['event_id'], *_around(rows, found['event_id'])]  # of a list, only the two it is about
+    if lead != 'twice':
+        findings.gives_way(db, MAKER, 'twice', ids)  # a receipt beside a cancellation says more than two receipts side by side
     return findings.add(db, MAKER, lead if lead and lead != STRANGER else found['reason'], side, text, sorted(set(ids)), found['value'], True, tie=True)

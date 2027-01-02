@@ -118,6 +118,20 @@ In that year nothing came out of the other messages, and it cost $0.29: 344 turn
 Still missed: news that shares no word with the matter, or only in another language, and a thing that was promised in a notice without an amount or a day. One case in world3 was wrong
 itself (the news in another case ended it) and was rewritten.
 
+**The whole matter in its evidence, and its newest word.** The third held-out set: 36 shown, 23 right, 10 half. Nine of those ten had the missing message before the judge, whose words used it, and only the
+evidence did not have it. Now both judges name the messages the words rest on, and code adds those. `world5.py` has subscriptions in seven languages, a newer word in another conversation, two people who
+contradict each other and one decision asked in two places. `world6.py` is the same kinds with other people and words, written after the code for world5 was done. Right ones and contradictions, Luna and Terra:
+
+| Set | Code | Passed | Half the evidence | Subscriptions | Contradictions |
+|---|---|---|---|---|---|
+| world5 | before | 15 of 19 | 3 | 3 of 8 whole | 2 of 4 |
+| world5, tuned on | after | 16 to 17 | 0 | 7 | 2 to 4 |
+| world6, run once before anything was changed for it | that code | 12 of 14 | 0 | 5 of 6 | 3 of 3 |
+| world6, after faults in code it showed | after | 13 | 0 | 6 | 3 |
+
+Nothing wrong was shown in any of these. The subscriptions were mostly lost in code after the small model had named them: a finding that shared a line of a chat, or a wrong pair, with an earlier one was refused; one
+bracket too many in an answer lost the whole answer; "kr" was not read as money; what it named in a neighboring conversation of the same question was not accepted.
+
 How many of the right ones are read, spread over the year, by how many conversations are read in an area (world 1, no model): 300: 10 of 20, 600: 11, 900: 14, all of them (about 1,300): 20.
 One year costs about $0.15 to read and $0.16 to check, at list prices.
 

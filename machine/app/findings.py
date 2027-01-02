@@ -499,8 +499,8 @@ class FindingsApp:
     def look_further_check(self, finding):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            if findings.part_of_another(db, finding):  # the other half of a matter that passed
-                findings.looked(db, finding, False, reason='has_todo')
+            if other := findings.part_of_another(db, finding):  # the other half of a matter that passed
+                findings.one_of(db, finding, other)
                 return True
         out = finding_gate.passes(self, finding)
         further = out['reason'] not in ('purse', 'waits', 'model', 'moved')
@@ -508,6 +508,8 @@ class FindingsApp:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 findings.set_state(db, look_further.MAKER, 'checks', int(findings.state(db, look_further.MAKER, 'checks') or 0) + 1)
+                if out['ok'] and (other := findings.part_of_another(db, finding)):  # only what its words rest on shows that it is the same decision
+                    findings.one_of(db, finding, other)
         return further
 
     def for_a_finding(self, rows, args):
