@@ -1,6 +1,6 @@
 """little.py: the loose things beside him (marks, zzz, stars, confetti), each part apart, lifted from the originals in the same place, color and size. Places are on the 320 by 268 canvas."""
 import cv2, numpy as np
-from poses import *
+from poses import ALL, FOUND, P, SHIFT
 import seat
 from PIL import Image
 import os, signs as SG

@@ -1,5 +1,5 @@
 """the two stickers he sits in: the big heart, the laptop"""
-import poses as Q; from poses import *
+import poses as Q; from poses import ALL, P, arm, copy, face, place, wall
 def at5(x, y): return .5 * x + 32 - 40, .5 * y + 31 - 40   # a place on the 512 wide sticker, in his picture
 def sit(**kw):
     p = copy.deepcopy(ALL['sleepy']); p.update(face='calm', turn=[-12, 26, 9.5], at=[-10, 113, 0], froR=[0], shoR=[0, 0, 0], offR=[0], solw=[.6], shb=[13], leg=[11])

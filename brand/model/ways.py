@@ -1,6 +1,6 @@
 """ways.py look <out.png> [poses] : the way from calm into each pose, small and quick, to see what goes wrong before the real pictures are made"""
 import film as F
-from film import *
+from poses import ALL, B, P, between, turned; from film import Image, np, sys
 import seat
 ALL.setdefault('love', seat.love); ALL.setdefault('working', seat.working)
 STEP = (0, .22, .5, .8, 1.06, 1)

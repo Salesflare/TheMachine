@@ -1,7 +1,7 @@
 """pack.py stills [names] | sheets <brand folder> <robot-looks.json>: every picture the page needs of him in a talk, and the sheets and numbers made of them.
 A pose's sheet has its way in from calm (4), itself, its small movements, and last the little things beside him. His face is drawn by the page."""
 import io, re, ways, little, talk as T
-from ways import *
+from poses import ALL, B, P, between, copy, json; from ways import F, hand, step, sys; from film import Image, ORA, S, YEL, cv2, glass, np, os
 OUT = P.HERE + '/out/talk/'; NAMES = ('listen', 'think', 'speak', 'read', 'type', 'on', 'done', 'yes', 'needs', 'hand', 'sorry')
 DIRECT = (('listen', 'think'), ('think', 'speak'), ('listen', 'speak'), ('think', 'type'), ('type', 'read'), ('on', 'done')); STEPS = F.STEPS
 def nudge(name, **d):
@@ -28,6 +28,7 @@ for n in NAMES + REST:
     for i, k in enumerate(STEPS): LIST[f'calm-{n}{i}'] = step(n, k)
     LIST[n] = nudge(n)
     for i in range(many(n)): LIST[f'{n}{i}'] = T.LIST[f'{n}{i}'] if n in ACTS else F.settle(n, i) if n == 'done' else nudge(n, **MORE[n][i])
+q = LIST['calm-sleepy1']; q['leg'] = [14]; q['handR'] = [q['handR'][0] + 6, q['handR'][1], q['handR'][2] + 8]  # halfway down his leg stays under him and his hand in sight
 def direct(a, b, k):
     p = between(ALL[a], ALL[b], k, 'none'); o = []
     for n, u in ((a, 1 - k / .5), (b, (k - .35) / .55)):  # the one goes small in the first half, the other comes in the second
@@ -43,7 +44,7 @@ for a, b in DIRECT:
 def seen(p):
     """the part of his screen nothing stands before, as a line round it, or nothing when all of it is free"""
     P.FACES['full'] = [(0, 0, 190, 150, 0)]; free = lambda p: (np.abs(q2(p, 'full') - q2(p, 'none')).sum(-1) > 60)
-    q2 = lambda p, f: np.nan_to_num(P.raw(dict(p, face=f), dict(B, rays=0), S, 1, 0, 4)[..., :3]); m = free(p); bare = copy.deepcopy(p); bare['props'] = []
+    q2 = lambda p, f: np.nan_to_num(P.raw(dict(p, face=f), dict(B, rays=0), S, 1, 0, 4)[..., :3]); m = free(p); bare = copy.deepcopy(p); bare['props'] = []; bare['bits'] = []
     for s, x in (('L', -1), ('R', 1)): bare['hand' + s] = [x * 100, -70, 10]; bare['elbow' + s] = [x * 97, -55, 8]
     if (free(bare) & ~m).sum() < 40: return None
     c = max(cv2.findContours(m.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea); return [round(float(v) / S, 1) for v in cv2.approxPolyDP(c, .8, True).ravel()]
@@ -57,9 +58,10 @@ def stills(only):
         if n not in W: numbers(n)
         print(n, flush=True)
 CELL = (320, 268)
-def small(a, premul=False):
+def small(a, premul=False, even=False):
     a = a.astype(np.float32).clip(0, 255)
     if not premul: a[..., :3] *= a[..., 3:] / 255
+    if even: band = cv2.dilate(((a[..., 3] > 2) & (a[..., 3] < 253)).astype(np.uint8), np.ones((3, 3), np.uint8))[..., None] > 0; a = np.where(band, cv2.GaussianBlur(a, (0, 0), 1.1), a)  # only his outline: no steps where a held thing meets him
     a = cv2.resize(a, CELL, interpolation=cv2.INTER_AREA); al = np.maximum(a[..., 3:], 1); a[..., :3] = np.where(a[..., 3:] > 0, a[..., :3] * 255 / al, 0); return a.clip(0, 255).round().astype(np.uint8)
 def bits(n):
     """the little things of a pose in one picture, and the box of each"""
@@ -70,7 +72,7 @@ def sheets(folder, looks):
     W = json.load(open(OUT + 'numbers.json')); L = json.load(open(looks))
     have = lambda c: c if c in W and os.path.exists(OUT + c + '.npy') else 'calm' if os.environ.get('STAND_IN') else c; L['at'] = {}; total = 0
     def sheet(name, cells, extra=None):
-        nonlocal total; a = [small(np.load(OUT + have(c) + '.npy')) for c in cells] + ([extra] if extra is not None else []); b = io.BytesIO(); Image.fromarray(np.hstack(a)).save(b, 'webp', quality=74, alpha_quality=84, method=6); open(f'{folder}/him-{name}.webp', 'wb').write(b.getvalue()); total += b.tell(); print(name, len(a), b.tell())
+        nonlocal total; a = [small(np.load(OUT + have(c) + '.npy'), even=name == 'done') for c in cells] + ([extra] if extra is not None else []); b = io.BytesIO(); Image.fromarray(np.hstack(a)).save(b, 'webp', quality=74, alpha_quality=84, method=6); open(f'{folder}/him-{name}.webp', 'wb').write(b.getvalue()); total += b.tell(); print(name, len(a), b.tell())
         L['at'][name] = [[round(v / S, k) for r in W[have(c)]['at'] for v, k in zip(r, (3, 3, 1))] + ([W[have(c)]['seen']] if W[have(c)]['seen'] else []) for c in cells]
     sheet('calm', ['calm', 'calm-'])
     for n in NAMES:

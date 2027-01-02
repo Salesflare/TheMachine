@@ -1,6 +1,6 @@
 """talk.py stills [names] | film <out.mp4>: a talk. Listening, thinking, speaking, thumb up; then a change that is cut off halfway and two quick ones after each other. Whole pictures of the body, the face and the little things drawn in code."""
 import film as F, little
-from film import *
+from poses import ALL, B, P, TALK, between, copy, json; from film import Image, S, STEPS, cv2, glass, math, np, os, sp, sys
 OUT = P.HERE + '/out/talk/'; os.makedirs(OUT, exist_ok=True); F.OUT = OUT
 def way(a, b, k): p = between(ALL[a], ALL[b], k, 'none'); return p
 def act(n, **d):  # a small thing a pose does: its joints a little further

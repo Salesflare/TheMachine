@@ -9,7 +9,7 @@ ALL = dict(calm=calm, yes=yes, done=done)
 def between(a, b, k, face, props=()):
     p = {}
     for n in set(a) | set(b):
-        if n in ('face', 'props'): continue
+        if n in ('face', 'props', 'bits', 'sets'): continue
         d = [B[n]] if n in B else {'zoom': [1], 'sizeL': [1], 'sizeR': [1], 'leg': [34], 'solw': [.68], 'soll': [0], 'solb': [.0055], 'nubL': [0, 0, 0], 'nubR': [0, 0, 0], 'twoL': [0], 'twoR': [0], 'offL': [0], 'offR': [0], 'flipL': [0], 'flipR': [0], 'froL': [0], 'froR': [0], 'shoL': [-80, B.get('ary', -41.5), B.get('arz', 14.5)], 'shoR': [80, B.get('ary', -41.5), B.get('arz', 14.5)], 'bandL': [0], 'bandR': [0]}.get(n); u, v = a.get(n, d), b.get(n, d); p[n] = [x + (y - x) * k for x, y in zip(u, v)]
     p['face'] = face; p['props'] = list(props); return p
 # --- the other poses. A place is given as it stands in the 240 by 228 picture, with how far it lies toward us on the case

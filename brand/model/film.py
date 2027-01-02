@@ -1,5 +1,5 @@
 """film.py stills | film <out.mp4>: the pictures of two poses and their ways, and a short film made of them as the page would: whole pictures of the body, the face drawn in code, breathing as a small transform"""
-import sys, os, math, subprocess as sp, cv2, numpy as np; from poses import *; import signs as SG
+import sys, os, math, subprocess as sp, cv2, numpy as np; from poses import ALL, B, P, between, copy, done, json; import signs as SG
 S = 2; OUT = P.HERE + '/out/'; os.makedirs(OUT, exist_ok=True); P.FACES['none'] = []
 STEPS = (.22, .5, .8, 1.06)
 def still(name, k):

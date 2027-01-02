@@ -18,7 +18,7 @@ FACES = dict(calm=at(ARC, -29.2, 1.8) + at(ARC, 29.6, 1.8) + SMILE + CHEEKS, win
 def pose(face='calm', props=(), **kw): p = copy.deepcopy(CALM); p.update({k: list(v) if hasattr(v, '__len__') else [v] for k, v in kw.items()}); p['face'] = face; p['props'] = [list(q) for q in props]; return p
 def blend(a, b, k, face=None, props=()):
     o = {n: [x + (y - x) * k for x, y in zip(a[n], b[n])] for n in a if n not in ('face', 'props')}; o['face'] = face or (a if k < .5 else b)['face']; o['props'] = list(props); return o
-def text(p, body): return '\n'.join([f"{k} {' '.join(map(str, v)) if isinstance(v, (list, tuple)) else v}" for k, v in body.items()] + [f"{k} {' '.join(map(str, v))}" for k, v in p.items() if k not in ('face', 'props')] + ['cell ' + ' '.join(map(str, c)) + ' 1' for c in FACES.get(p['face'], [])] + ['prop ' + ' '.join(map(str, q)) for q in p['props']])
+def text(p, body): return '\n'.join([f"{k} {' '.join(map(str, v)) if isinstance(v, (list, tuple)) else v}" for k, v in body.items()] + [f"{k} {' '.join(map(str, v))}" for k, v in p.items() if k not in ('face', 'props', 'bits', 'sets')] + ['bit ' + ' '.join(f'{v:.4g}' for v in b) for b in p.get('bits', ())] + ['cell ' + ' '.join(map(str, c)) + ' 1' for c in FACES.get(p['face'], [])] + ['prop ' + ' '.join(map(str, q)) for q in p['props']])
 def raw(p, body, scale, samples, what, threads=1):
     with tempfile.TemporaryDirectory() as d:
         open(d + '/p', 'w').write(text(p, body)); sp.run([BIN, d + '/p', d + '/o', str(scale), str(samples), str(what)], check=True, env=dict(os.environ, OMP_NUM_THREADS=str(threads))); w, h = round(320 * scale), round(268 * scale)

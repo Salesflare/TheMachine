@@ -1,2 +1,0 @@
-/* The robot from one model (robot_model): where he is small too, in the same places of the sheet as robot-small.webp's (todos-moods.css) */
-:root.mood-alive.mood-model :is(.card [data-mood],.prep-main.prep-main)::before{background-image:url(brand/him-small.webp)}

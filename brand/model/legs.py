@@ -1,5 +1,5 @@
 """legs.py [pose,...]: how much of each leg is seen between case and shoe (median height of the dark, in picture units), the shoe's size and its place"""
-import copy, sys; import numpy as np; import pose as P; import seat; from poses import *
+import copy, sys; import numpy as np; import pose as P; import seat; from poses import ALL, B, UP
 import cv2
 def legs(p, S=2):
     q = copy.deepcopy(p); q['props'] = []; q['face'] = 'none'
