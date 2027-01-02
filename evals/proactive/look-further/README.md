@@ -135,4 +135,5 @@ bracket too many in an answer lost the whole answer; "kr" was not read as money;
 How many of the right ones are read, spread over the year, by how many conversations are read in an area (world 1, no model): 300: 10 of 20, 600: 11, 900: 14, all of them (about 1,300): 20.
 One year costs about $0.15 to read and $0.16 to check, at list prices.
 
-The older sets on this code: cases.py 26 of 26 and 0 of 29 wrong, thin.py 10 of 10 and 0 of 9, leads.py 7 of 7 and 0 of 6.
+The older sets on this code: cases.py 26 of 26 and 0 of 29 wrong, thin.py 10 of 10 and 0 of 9, leads.py 5 and 7 of 7 in two runs and 0 of 6, world1 and world2 19 of 20 each (one of the 38 half), world3 12 of 14 and
+world4 10 of 12 with 0 of 22 solved ones shown. One reading by the small model differs from the next by one or two of these.

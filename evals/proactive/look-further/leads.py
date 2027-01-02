@@ -106,7 +106,7 @@ def main():
     print(json.dumps({'right': f"{right} of {sum(c[1] == 'right' for c in told)}", 'wrong': f"{wrong} of {sum(c[1] != 'right' for c in told)}", 'steps': did, 'calls': asked.calls,
                       'dollars': round(asked.cost, 4)}))
     if a.out:
-        Path(a.out).write_text(json.dumps({'results': results, 'log': asked.log}, ensure_ascii=False, indent=1), encoding='utf-8')
+        Path(a.out).write_text(json.dumps({'results': results, 'log': asked.log}, ensure_ascii=False, indent=1, default=list), encoding='utf-8')
 
 
 if __name__ == '__main__':
