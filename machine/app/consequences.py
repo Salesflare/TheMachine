@@ -120,9 +120,17 @@ class ConsequencesApp:
             db.execute('BEGIN IMMEDIATE')
             self._read_cost(db, day, (used[0] - most[0], used[1] - most[1]), model)
         answer = opportunities.answers(said)
-        if 'changes' not in answer:
+        if said_changes.found(answer) is None:
             return 0
         read = said_changes.parse(answer, messages)
+        if (rest := said_changes.again(answer, read, messages)) and not said_changes.over(day):
+            text = said_changes.prompt(rest)
+            again, used, why = finding_gate._turn(self, text, model)
+            if not why:
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    self._read_cost(db, day, used, model)
+                read = said_changes.both(read, said_changes.parse(opportunities.answers(again), rest))
         now = timeutil.clock()
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -203,7 +211,7 @@ class ConsequencesApp:
             says = next(((r['id'], r['words']) for r in change['rows'] if r.get('id') and r.get('words')), says)
         quote = next((x.strip()[:300] for x in says[1].split('\n') if len(x.strip()) >= 12), says[1].strip()[:300])
         clash = {r.get('ref') or f"{r['what']}:{r['id']}" for r in change['rows'] if r.get('clash')}
-        known = consequence_look.known(change, lines)
+        known = consequence_look.known(change, lines, title)
         judged, left = consequence_look.judged(change, lines, known, lead)
         known = f'{left} more lines have no room here. {known}' if left and known else known
         text = {'clash': any(x['sure'] and x['ref'] in clash for x in lines), 'title': title, 'why': lead, 'step': '; '.join(x['step'] for x in lines if x['step'])[:400], 'line': title, 'reason': 'changed', 'known': known, 'mine': {'title': title, 'why': lead}, 'judged': judged,
@@ -224,7 +232,7 @@ class ConsequencesApp:
     def _new_here(self, change, rows):
         """Without what a to-do about another change of the same message has: "Paul is ill" and "the text comes later" are one to who waits for it."""
         with self.store.connect() as db:
-            there = {r[0] for r in db.execute('SELECT p.event_id FROM finding_events e JOIN findings f ON f.id=e.finding_id JOIN finding_parts p ON p.finding_id=f.id WHERE e.event_id=? AND f.maker=?', (change['event_id'], FLAG))} - {None}
+            there = {r[0] for r in db.execute("SELECT p.event_id FROM finding_events e JOIN findings f ON f.id=e.finding_id JOIN finding_parts p ON p.finding_id=f.id WHERE e.event_id=? AND f.maker=? AND f.state<>'dropped'", (change['event_id'], FLAG))} - {None}
         return [r for r in rows if r.get('id') not in there]
 
     def _counting(self, change):
@@ -239,7 +247,7 @@ class ConsequencesApp:
 
     def _look(self, change, had, was):
         """(title, lead, lines), or why not now. On the other side code says it all: a model might tell what it runs into."""
-        if change.get('apart') or consequence_look.only_asks(change):
+        if change.get('apart') or consequence_look.only_asks(change) or consequence_look.waits(change):
             return consequence_look.lines(change, None, had=had)
         got = self.finding_ask(said_changes.side(change['area']), consequence_look.prompt(change, had, timeutil.clock(timeutil.local_tz()).strftime('%A, %Y-%m-%d')), consequence_look.SCHEMA)
         if got['reason'] in ('waits', 'purse'):
@@ -261,7 +269,7 @@ class ConsequencesApp:
         """The messages a to-do rests on. heading: a day in it that only a message without a line gives needs that one too."""
         said = {x['event_id'] for x in lines if x['event_id']}
         whose = {consequence_look._address(r['who']) for r in change['rows'] if r.get('id') in said} - {''}  # a line for somebody rests on all they wrote about it
-        ids = [change['event_id'], *(x['event_id'] for x in lines if x['event_id']), *(r['id'] for r in change['rows'] if r.get('id') and consequence_look._address(r['who']) in whose)]
+        ids = [change['event_id'], *(change.get('with') or ()), *(x['event_id'] for x in lines if x['event_id']), *(r['after_id'] for r in change['rows'] if r.get('id') in said and r.get('after_id')), *(r['id'] for r in change['rows'] if r.get('id') and consequence_look._address(r['who']) in whose)]
         days = opportunities.dates_in(heading) - opportunities.dates_in(' '.join([change['words'], *(r['words'] for r in change['rows'] if r.get('id') in ids)]))
         ids += [r['id'] for r in change['rows'] if r.get('id') and days & opportunities.dates_in(r['words'])][:1]
         here = {r[0] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND (side IS NULL OR side=?) AND id IN (SELECT value FROM json_each(?))', (said_changes.side(change['area']), json.dumps(ids)))}

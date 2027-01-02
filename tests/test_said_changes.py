@@ -92,11 +92,11 @@ class Said(base.Setup):
             self.news = self.on(event, AT) if on else event
 
     def days(self):
-        """The messages that are read on one day, turn after turn."""
+        """The messages that are read on one day, turn after turn; one where it noted something without a change is read twice (said_changes.again)."""
         self.found = []
         for _ in range(8):
             self.turned()
-        return [int(n) for t in self.read for n in re.findall(r'\nM(\d+) ', t)]
+        return list(dict.fromkeys(int(n) for t in self.read for n in re.findall(r'\nM(\d+) ', t)))
 
     def test_a_day_stops_at_its_share_of_the_purse_and_what_is_left_is_counted(self):
         self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
@@ -107,7 +107,7 @@ class Said(base.Setup):
                 db.execute('BEGIN IMMEDIATE')
                 findings.set_state(db, 'all', 'purse:2027-02', 1.55)
             first = len(self.days())
-            self.assertIn(first, (20, 30))
+            self.assertIn(first, (10, 20))
             with self.store.connect() as db:
                 day = json.loads(findings.state(db, 'consequences', 'reading'))
                 self.assertAlmostEqual(day['room'], 0.025)  # half of 45 cents, over the 9 days this month still has
@@ -118,7 +118,7 @@ class Said(base.Setup):
                 self.assertIn(f"Messages read for it: {first}. Never read, as the days' share of the budget was used up: {60 - first}. Still to read: 0",
                               consequences.lines(consequences.report(db, base.CONFIG, dt.datetime.fromisoformat('2027-02-25T12:00:00+00:00'), dt.timezone.utc)))
             self.turned('2027-02-21T09:10:00+00:00')
-            self.assertGreater(sum(len(re.findall(r'\nM\d', t)) for t in self.read), first)  # the next day has its own
+            self.assertGreater(len({n for t in self.read for n in re.findall(r'\nM(\d+) ', t)}), first)  # the next day has its own
 
     def test_ten_times_the_mail_leaves_the_end_of_the_month_its_own(self):
         left = 2.0
@@ -153,7 +153,7 @@ class Said(base.Setup):
         promised = self.news
         self.letters(1, 'Somebody <some@body.example>', on=False, thread_id='ours')  # the same conversation goes with it
         order += [self.news, promised]
-        with mock.patch.object(said_changes, 'BATCH', 1):
+        with mock.patch.object(said_changes, 'BATCH', 1), mock.patch.object(findings, '_purse', lambda config: None):
             self.assertEqual(self.days(), [promised, self.news, *order[2::-1]])
 
     def test_only_what_the_message_says_and_no_word_of_it_is_kept(self):
@@ -161,11 +161,12 @@ class Said(base.Setup):
         parse = lambda **c: said_changes.parse({'changes': [{'message': 7, **SLIPS, 'quote': 'The CSV export moves to March 9.', **c}]}, m)[7]['changes']  # noqa: E731
         got = parse()
         self.assertEqual((m[0]['text'][slice(*got[0]['topic'])], got[0]['day'], got[0]['promise']), ('CSV export', '2027-03-09', 1))
-        self.assertEqual([parse(quote='It slips.'), parse(topic='PDF export'), parse(now='April 2'), parse(kind='mood'), parse(message=8)], [[]] * 5)
+        self.assertEqual([parse(quote='It slips.'), parse(topic='PDF export'), parse(now='April 2', day=''), parse(kind='mood'), parse(message=8)], [[]] * 5)
         self.assertEqual(['was' in parse(was=w)[0] for w in ('PDF export', 'CSV')], [False, True])  # an old value it doesn't give is left out
         self.assertEqual([len(parse(message=x)) for x in ('M7', '7', 'M8', 'M#')], [1, 1, 0, 0])
         self.assertEqual([m[0]['text'][slice(*parse(topic=x)[0]['topic'])] for x in ('CSV export news moves', 'the CSV export slips')], ['CSV export', 'The CSV export'])
         self.assertEqual([c['day'] for c in parse(day='2027-04-02')], [''])
+        self.assertEqual([c['day'] for c in parse(now='April 2')], ['2027-03-09'])  # the day is there, the words for it are left out
         self.assertEqual([c['promise'] for c in parse(promise=99)], [0])
         self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'))
         self.slips()
@@ -255,6 +256,115 @@ class Said(base.Setup):
             db.execute("INSERT INTO admin_contracts(id,kind,said) VALUES('b','subscription',?)", (json.dumps({'supplier': 'Syncline', 'canceled': True, 'papers': [{'event': event}]}),))
             got = said_changes.contract_changes(db, consequences.utc('2027-02-19T00:00:00+00:00'), consequences.matter)
         self.assertEqual([(c['kind'], c['topic'], c['old'], c['new'], bool(c['now'])) for c in got], [('said_price', 'Hostly', '49', '59', True), ('said_service', 'Syncline', '', '', False)])
+
+    # --- a change that is a promise, an answer or a remark -----------------------------------------------------------------------------------
+
+    def test_a_message_that_is_a_promise_itself_is_read_and_one_change_is_one(self):
+        self.promise(self.wrote('2027-02-01T09:00:00+00:00', 'ada@acme.example', 'Going live', 'The CSV export will be there on February 26.'), what='Make the CSV export live')
+        news = self.slips()
+        own = self.promise(news, 'Priya', 'Make the CSV export live', '2027-03-02', direction='theirs')  # what the review makes of it
+        change = self.turned()
+        self.assertEqual((change['kind'], change['event_id']), ('said_date', news))
+        with pinned('2027-02-20T09:06:00+00:00'):  # the review also moves it, to the same day
+            self.store.promise({'id': own, 'due': '2027-03-09', 'reason': 'It moves to March 9', 'event_ids': [news]})
+        with self.store.connect() as db:
+            found, left = consequences.changes(db, consequences.utc('2027-02-19T00:00:00+00:00'), base.CONFIG, dt.timezone.utc)
+        self.assertEqual([c['event_id'] for c in found], [news])
+        self.assertEqual(sum(n for (_, why), n in left.items() if why == 'twin'), 1)
+
+    def chat(self, at, body, mine=False, chat='uwe'):
+        return self.mail(at, '', body, 'home', thread_id=chat, from_me=mine, **{'from': 'sam@home.example' if mine else 'Uwe <uwe@club.example>'})
+
+    def test_a_yes_is_read_with_what_it_answers_and_the_day_comes_from_there(self):
+        self.chat('2027-02-20T08:30:00+00:00', 'Two teams cannot come. Can we have the tournament on March 14 instead of March 13?')
+        self.news = self.chat(AT, 'Yes, let us do that', True)
+        self.found = [{'kind': 'date', 'quote': 'let us do that', 'topic': 'the tournament', 'was': '', 'now': '', 'day': '2027-03-14', 'was_day': '2027-03-13', 'promise': 0}]
+        self.mail('2027-02-10T09:00:00+00:00', 'Hall', 'The hall is yours for the tournament on March 13.', 'home', **{'from': 'Hall <hall@sports.example>'})
+        change = self.turned()
+        self.assertIn('the owner wrote this', self.read[0])
+        self.assertIn('Two teams cannot come', self.read[0].split('before it, 2027')[1])
+        self.assertEqual((change['topic'], change['was']['start'], change['now']['start'], len(change['with'])), ('the tournament', '2027-03-13', '2027-03-14', 1))
+
+    def test_an_owner_who_answers_nobody_is_not_read(self):
+        self.found = []
+        self.chat(AT, 'The tournament is on March 14 now', True)
+        self.turned()
+        self.assertEqual(self.read, [])
+
+    def test_when_what_was_said_before_is_gone_the_change_is_too(self):
+        asked = self.chat('2027-02-20T08:30:00+00:00', 'Can we have the tournament on March 14 instead of March 13?')
+        self.news = self.chat(AT, 'Yes, let us do that', True)
+        self.found = [{'kind': 'date', 'quote': 'let us do that', 'topic': 'the tournament', 'was': '', 'now': '', 'day': '2027-03-14', 'promise': 0}]
+        self.turned()
+        said = lambda: [c for c in consequences.changes(db, consequences.utc('2027-02-19T00:00:00+00:00'), base.CONFIG, dt.timezone.utc)[0] if c['kind'] == 'said_date']  # noqa: E731
+        with self.store.connect() as db:
+            self.assertEqual(len(said()), 1)
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (asked,))
+            self.assertEqual(said(), [])
+
+    def test_an_old_day_of_something_else_in_that_chat_is_not_its_old_day(self):
+        m = [{'id': 7, 'day': '2027-02-20', 'text': 'Yes!', 'mine': True, 'promises': [], 'before': [(False, AT, 'The caterer comes on March 3'), (False, AT, 'Shall we move the team lunch to March 9?')]}]
+        parse = lambda topic, was: said_changes.parse({'messages': [{'message': 'M7', 'says': 'yes', 'changes': [{'kind': 'date', 'quote': 'Yes!', 'topic': topic, 'day': '2027-03-09', 'was_day': was}]}]}, m)[7]['changes'][0]  # noqa: E731
+        self.assertNotIn('was_day', parse('team lunch', '2027-03-03'))
+        self.assertEqual(parse('the caterer', '2027-03-03')['was_day'], '2027-03-03')
+
+    def test_a_proposal_is_a_question_until_it_is_answered(self):
+        self.news = self.chat(AT, 'Can we have lunch on March 14 instead?')
+        self.found = [{'kind': 'asked', 'quote': 'Can we have lunch on March 14 instead?', 'topic': 'lunch', 'was': '', 'now': 'March 14', 'day': '2027-03-14', 'promise': 0}]
+        self.event('2027-02-01T09:00:00+00:00', 'climb', '2027-03-14T11:00:00+01:00', '2027-03-14T16:00:00+01:00', title='Climbing', account='homecal')
+        change = self.turned()
+        self.assertEqual(change['kind'], 'said_asked')
+        change = {**change, 'rows': [r for r in change['rows'] if r['what'] == 'event']}
+        title, _, lines = consequence_look.lines(change, None)
+        self.assertEqual([(x['sure'], x['step'], [p['label'] for p in x['picks']]) for x in lines], [(False, '', ['Propose another day', 'Say yes', 'Not needed'])])
+        self.assertIn('Climbing', lines[0]['text'])
+        self.chat('2027-02-20T09:20:00+00:00', 'No, sorry', True)
+        self.found = []
+        with self.store.connect() as db:
+            self.assertEqual(consequences.changes(db, consequences.utc('2027-02-19T00:00:00+00:00'), base.CONFIG, dt.timezone.utc)[0], [])
+
+    def test_a_promise_somebody_else_gives_another_day_for_is_a_question(self):
+        kitchen = self.mail('2027-02-10T09:00:00+00:00', 'Order', 'We deliver lunch on March 20.', 'work', **{'from': 'Kitchen South <order@south.example>'})
+        promise = self.promise(kitchen, 'Kitchen South', 'Deliver lunch', '2027-03-20', direction='theirs')
+        self.found = [{'kind': 'fixed', 'quote': 'Lunch comes on March 19', 'topic': 'Lunch', 'was': '', 'now': 'March 19', 'day': '2027-03-19', 'promise': 0}]
+        self.slips('Lunch comes on March 19, I think.')
+        with pinned('2027-02-20T09:06:00+00:00'):
+            self.store.promise({'id': promise, 'due': '2027-03-19', 'reason': 'It comes on March 19', 'event_ids': [self.news]})
+        self.read.clear()
+        change = self.turned()
+        self.assertEqual((change['kind'], [(r['id'], r['conflict']) for r in change['rows']]), ('said_fixed', [(kitchen, True)]))
+        with pinned(AFTER):
+            self.assertEqual(self.app._consequences(change), 'shown')
+        row, lines = self.todo()
+        self.assertEqual((row['title'], [(x['ask'], x['step']) for x in lines]), ('Lunch: Mar 19 or Mar 20?', [(True, '')]))
+
+    def test_what_the_owner_wrote_on_slack_is_theirs(self):
+        """Slack says only who wrote a message, by a member id."""
+        self.store.own_slack_ids([{'service': 'slack', 'user_id': 'U0SAMSAMSAM'}])
+        with self.store.connect() as db:
+            db.execute("INSERT INTO identity_names(identifier,name,email,checked_at) VALUES('slack:U0EVAEVAEVA','Eva Prins',NULL,?)", (AT,))
+            own, other = ({'channel_id': 'D1', 'channel_name': 'DM U0EVAEVAEVA', 'user_id': u} for u in ('U0SAMSAMSAM', 'U0EVAEVAEVA'))
+            self.assertEqual([said_changes.mine(db, m) for m in (own, other)], [True, False])
+            self.assertEqual([said_changes.person(db, m) for m in (own, other)], ['Eva Prins'] * 2)
+
+    def test_the_name_of_a_file_is_read_and_can_be_the_change(self):
+        """ "Please find the programme attached" says nothing; the file's name does."""
+        self.mail('2027-02-10T09:00:00+00:00', 'Cover', 'I take your patients on March 20, the course day.', 'home', **{'from': 'Kay <kay@desk.example>'})
+        self.news = self.mail(AT, 'Your course', '', 'home', attachments=[{'name': 'Course new date March 27.pdf', 'type': 'application/pdf'}], **{'from': 'Office <desk@school.example>'})
+        self.found = [{'kind': 'date', 'quote': 'Course new date March 27', 'topic': 'course', 'was': '', 'now': 'March 27', 'day': '2027-03-27', 'promise': 0}]
+        change = self.turned()
+        self.assertIn('[document "Course new date March 27.pdf"]', self.read[0])
+        self.assertEqual((change['topic'], change['now']['start'], change['files']), ('course', '2027-03-27', 'document "Course new date March 27.pdf"'))
+        self.assertIn('came with <<<document "Course new date March 27.pdf"', consequence_look.prompt(change))
+
+    def test_a_topic_in_other_words_but_never_another_thing(self):
+        m = [{'id': 7, 'day': '2027-02-20', 'text': 'Album\nThe album leaves the workshop on March 9.', 'promises': []}]
+        topic = lambda said: [m[0]['text'][slice(*c['topic'])] for c in said_changes.parse({'changes': [{'message': 7, 'kind': 'date', 'quote': 'The album leaves the workshop on March 9.', 'topic': said, 'day': '2027-03-09'}]}, m)[7]['changes']]  # noqa: E731
+        self.assertEqual([topic(x) for x in ('sending the album from the workshop', 'album delivery', 'XL album', 'the invoice')], [['Album']] * 2 + [[], []])
+
+    def test_a_second_reading_only_adds_what_the_first_missed(self):
+        one, two = {'changes': [{'kind': 'date'}]}, {'changes': [{'kind': 'off'}]}
+        self.assertEqual(said_changes.both({1: one, 2: {'changes': []}, 3: {'changes': []}}, {1: two, 2: two}), {1: one, 2: two, 3: {'changes': []}})
 
 
 if __name__ == '__main__':

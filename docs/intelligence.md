@@ -891,12 +891,21 @@ it touches. So does something with a name that changed: a release, a deadline, a
   you are in touch with, then anybody else, automatic mail last. A day's reading stops at its share of the month's budget: half of what is
   left of it, over the days the month still has. So much mail at the start of a month never uses up the rest. What waited three days stays
   unread, and `assistant changes` counts it. Left out are mailings, automatic mail without a day in it,
-  a booking's own mail (that has a value to compare) and what you wrote yourself, unless an open promise is about it. A worry, a question or a proposal is no change. What it finds has to be in the message word for word, and only
-  the places of those words are kept, never the words. `KINDS` there has each kind in one table. A contract with another price or that ended comes from Admin.
-- **Who counts on it** (`machine/routines/counts_on.py`): plain code takes what shares a day or a telling word with the change, at most 20:
-  messages to you and from you, calendar entries, open promises both ways and open to-dos. The small model says which of those really go
-  wrong as they stand, and whether the news still holds after the messages since. It answers with numbers only. Nothing named means no
-  look by the strong model and no to-do. On the other side, Work or Personal, only what has a time on that day is asked about, by the
+  a booking's own mail (that has a value to compare) and what you wrote yourself, unless it answers somebody or an open promise is about it.
+  A message is read with the three before it in the same conversation, as a change is often only a yes to what somebody proposed, and with
+  the names of its files (`machine/store/came_with.py`): "here is the programme" says nothing without "new dates.pdf". The model first notes
+  what each message gives, and where it noted something but named no change, those messages are read once more in another order. What it finds
+  has to be in the message word for word, and only the places of those words are kept, never the words.
+- **Not a change yet, but maybe a question** (`UNSURE` there): a proposal you haven't answered, when that day has something in the calendar
+  or somebody counts on the old one; and a day somebody only mentions, when others have another day for it. When two people contradict each
+  other about one thing, the to-do asks which day is right ("Catering: May 19 or May 20?") and never takes one of them as the change, also
+  when the review moved a promise by it. Code writes both, always as a question;
+  where nobody said that the day moved, nothing gets a ready message. `KINDS` there has each kind in one table. A contract with another price or that ended comes from Admin.
+- **Who counts on it** (`machine/routines/counts_on.py`): plain code takes what shares a day or a telling word with the change, at most 45 (20 on the other side):
+  messages to you and from you, calendar entries, open promises both ways and open to-dos, and then whatever names a day until two weeks after the new one, as
+  who says "it is only ready on the 14th" seldom says which day it was. The small model says which of those really go
+  wrong as they stand, and whether the news still holds after the messages since. It answers with numbers, and a few words on
+  what goes wrong that only the next question sees. Nothing named means no look by the strong model and no to-do. On the other side, Work or Personal, only what has a time on that day is asked about, by the
   strong model, and that to-do is a question in code's own words that never says what it runs into. Only your own dashboard shows that, next to it.
   A Work Fleet, a teammate you hand it to, a connected AI and a message get no name, time or hint of it, not even that there is a reason,
   and such a to-do stays out of the shared Graph and team learnings.

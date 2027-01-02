@@ -24,8 +24,30 @@ With a model, the look gets no tools here, so it shows what the prompt and the c
 
 `told.json`: changes somebody tells who isn't one of those who count on them, in a Machine with a life of its own (`life`) around every case, and
 nothing of it in the Graph; half of them may show nothing. `--set told` runs these alone, `--part 2/4` a quarter, to run four at once.
-Of its 56, 30 may show something. Before the reader read everybody's messages 0 of 23 were found; since then 29 of 30, and 26 of 26 stayed silent
-(January 2, 2027, one run, Terra with Luna as reader). The last 15 (`f-`, `g-`) were written after the rest worked: 4 of 7 and 8 of 8 the first time.
+Of its 56, 30 may show something. Before the reader read everybody's messages 0 of 23 were found; since then 29 of 30 and 26 of 26 silent,
+and after the changes for `lived/` 26 of 30 and 25 of 26 (January 2, 2027, one run each, Terra with Luna as reader). The last 15 (`f-`, `g-`) were written after the rest worked: 4 of 7 and 8 of 8 the first time.
+
+`lived/*.world` and `lived.py`: whole Machines where the change comes the way people say it: as a promise, a yes to a proposal, "unless I hear from you",
+a remark halfway a message about something else, somebody's own news, two people who contradict each other, or only the name of a file. Everything goes
+the app's whole way, and for each miss it says where it ended: not read, no change seen, not among the rows, not named, or not in a line (`--why` asks
+the judge for its reason). Answers are kept by question, so a second run costs only what changed; `--again 2` asks everything anew.
+
+```
+READER=gpt-6-luna READ_ON=1 python3 evals/what-follows/lived.py --model gpt-6.1-terra [--only en1,nl] [--show] [--why] [--again 2]
+```
+
+Twelve Machines in six languages, January 2, 2027, Terra with Luna as reader and for what counts on a change:
+
+| Worlds | Before | First time, untouched | Now |
+|---|---|---|---|
+| `en1` to `ja`, written before the fixes | 2 of 22 shown, 11 of 11 silent | | |
+| `fresh-*`, written after the first fixes | | 8 of 14 shown, 13 of 13 silent | |
+| These ten together, six runs | | | 30 to 33 of 36 shown, 36 to 37 of 42 things in a line, 23 or 24 of 24 silent |
+| `last-*`, played when the rest was done | | 8 of 8 shown, 7 of 7 silent | 7 or 8 of 8, 7 of 7 silent |
+
+All of these are one builder's idea of how people write, so the score on cases by somebody else will be lower. What still goes wrong is mostly the last
+check refusing the wording of a whole to-do for one word too many, and that differs from run to run. The strong model for what counts on a change found
+no more than the small one (25 against 26 of 36, the same day).
 
 These are the builder's own cases, for working on it. They prove nothing about cases it hasn't seen. `untuned`: written after the prompts and
 checks were finished; 7 of the 10 were right the first time. What they showed was fixed since, so they no longer count as unseen.

@@ -43,6 +43,7 @@ def play(app, part, now, ask):
     findings.add, findings.show = (getattr(getattr(f, '__self__', None), name, f) for f, name in zip(kept, ('add', 'show')))
     app.config.update(consequences=True, trip_line=True)
     app.background_pause = lambda **more: None
+    app.store.own_slack_ids(app.config['accounts'])  # as the app does when it starts
     app.trip_extract_model = app.first_pass_model = ask
     app.finding_model = lambda config, text: _json(ask(text, model=READER) if text.startswith('Background reading') else ask(text))
     app.finding_ask = lambda area, message, schema: _look(ask, message, schema)
@@ -172,7 +173,7 @@ def _finder(store, consequences, given):
 
 
 def _told(app, run, matters, change):
-    from machine.routines import consequence_look
+    from machine.routines import said_changes
     with app.store.connect() as db:
         finding = app._seen(db)[change['key']]['finding']
         sid, _ = matters.of_finding(db, finding)
@@ -183,6 +184,6 @@ def _told(app, run, matters, change):
             e = rests.get(x['id']) and db.execute('SELECT metadata,kind FROM events WHERE id=?', (rests[x['id']],)).fetchone()
             m = json.loads(e['metadata'] or '{}') if e else {}
             guests = [a['email'] for a in m.get('attendees') or () if not a.get('self')]
-            who = guests or [consequence_look._person(m).rpartition('<')[2].rstrip('>')]
+            who = guests or [said_changes.person(db, m).rpartition('<')[2].rstrip('>')]
             steps.append({'to': [w for w in who if w] if not x['ask'] else [], 'text': f"{x['text']} {x['step']}", 'sure': not x['ask'], 'event_ids': [rests[x['id']]] if rests.get(x['id']) else []})
     run.showed(row['title'], row['body'], json.loads(row['event_ids'] or '[]'), steps)

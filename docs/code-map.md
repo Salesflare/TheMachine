@@ -553,7 +553,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
   viewer: its view, email, chat, notification or card, and the rules every source keeps there; connectors declare
   `VIEWS` and `APP`), `machine/store/judged_words.py` (what the checks that close to-dos and promises by themselves
   read of a message: its own words, and its files where the source keeps them; made-up cases for a model run:
-  `evals/closing-checks/`), `machine/store/evidence_moments.py` (from when on something is news on a to-do: per
+  `evals/closing-checks/`), `machine/store/came_with.py` (the names and kinds of the files a message came with, as a
+  prompt says them), `machine/store/evidence_moments.py` (from when on something is news on a to-do: per
   conversation its evidence is in, and since its newest message elsewhere), `machine/store/newer_messages.py` (the messages newer than that, and who wrote them), `machine/store/whats_new.py` (the `WhatsNewStore` mixin and `ENTRIES`: the
   pool of What's new candidates, the morning's pick of up to five (`pick_step`, run by `retention_worker`; an entry
   for a Work Fleet, an owner's own AI plan, or one main model only goes where that fits) and what a

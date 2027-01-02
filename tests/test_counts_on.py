@@ -76,7 +76,9 @@ class CountsOn(base.Setup):
         self.named, self.holds = 'Yara', False
         sure = {'what': 'told', 'why': 'promised', 'sure': True, 'id': 1}
         self.assertEqual(self.app._counting({**change, 'rows': [*change['rows'], sure]}), [])
-        self.assertEqual(self.app._counting({**change, 'rows': [*change['rows'], sure], 'newer': []}), [sure])  # nothing newer to go by: only the maybes go
+        self.assertEqual(len(self.app._counting({**change, 'rows': [*change['rows'], sure], 'newer': []})), 2)  # nothing newer takes it back: what it named stands
+        self.named = 'nobody'
+        self.assertEqual(self.app._counting({**change, 'rows': [*change['rows'], sure], 'newer': []}), [sure])
 
     def test_what_the_owner_wrote_is_no_news_to_them(self):
         self.found = []
@@ -129,12 +131,54 @@ class CountsOn(base.Setup):
         self.assertEqual((kept(rows=[{'row': 2}]), kept(rows=[{'row': 'R2'}])), (rows[1:], rows[1:]))
         self.assertEqual((kept(known='R2'), kept(known='R1'), counts_on.kept({}, {'rows': rows})), ([], [rows[1]], None))
 
+    def test_two_people_who_give_another_day_are_one_question(self):
+        """A colleague's "the caterer comes on the 19th" moves nothing while the caterer says the 20th."""
+        row = {'what': 'told', 'loose': True, 'id': 1, 'at': '2027-03-10', 'who': 'Kitchen South <order@south.example>', 'words': 'We deliver lunch on April 20.', 'name': 'Lunch'}
+        helper = {**row, 'id': 2, 'who': 'Henk <henk@north.example>', 'words': 'I open the door on April 20.', 'name': 'Door'}
+        change = {'kind': 'said_fixed', 'topic': 'the caterer', 'by': 'Eva', 'new': 'April 19', 'old': '', 'was': {'start': ''}, 'now': {'start': '2027-04-19'}, 'at': AT, 'rows': [row, helper]}
+        kept = lambda **a: counts_on.kept({'holds': True, 'known': '', 'rows': [{'row': 'R2'}], **a}, change)  # noqa: E731
+        self.assertEqual([(r['id'], r.get('conflict')) for r in kept(says_change=False, same=['R1'])], [(1, True)])
+        self.assertEqual([(r['id'], r.get('conflict')) for r in kept(says_change=True, same=['R1'])], [(2, None)])
+        title, _, lines = consequence_look.lines({**change, 'rows': kept(says_change=False, same=['R1'])}, None)
+        self.assertEqual((title, [(x['text'], x['sure'], x['step']) for x in lines]), ('The caterer: Apr 19 or Apr 20?', [('Eva says Apr 19. Kitchen South says Apr 20. Which one is right?', False, '')]))
+
     def test_the_same_news_from_the_calendar_and_from_a_message_is_one(self):
         said = {'kind': 'said_date', 'key': 'a', 'topic': 'the board meeting', 'new': 'April 28', 'now': {'start': '2027-04-28'}, 'at': AT}
         moved = {'kind': 'event_moved', 'key': 'b', 'title': 'Board meeting', 'now': {'start': '2027-04-28T10:00:00+00:00'}, 'at': AT}
         self.assertTrue(consequences._twin(said, [moved]))
         self.assertFalse(consequences._twin(said, [{**moved, 'title': 'Dentist'}]))
         self.assertFalse(consequences._twin(said, [{**moved, 'now': {'start': '2027-04-29T10:00:00+00:00'}}]))
+
+    def test_a_to_do_about_another_change_is_nothing_that_counts_on_this_one(self):
+        """It asks about its own change already. One that is about this very change still says so (known)."""
+        ours = {'what': 'todo', 'loose': True, 'sure': False, 'ours': True}
+        change = {'rows': [ours, {'what': 'told', 'loose': True, 'sure': False}], 'kind': 'said_date', 'now': None}
+        rows = [{'row': 'R1', 'wrong': 'a'}, {'row': 'R2', 'wrong': 'too early'}]
+        self.assertEqual([(r['what'], r['wrong']) for r in counts_on.kept({'holds': True, 'rows': rows}, change)], [('told', 'too early')])
+        self.assertEqual(counts_on.kept({'holds': True, 'known': 'R1', 'rows': rows}, change), [])
+        self.assertNotIn('wrong', counts_on.kept({'holds': True, 'rows': rows}, {**change, 'apart': True})[0])
+
+    def test_a_day_without_its_month_when_nobody_said_what_it_was(self):
+        """ "My last day is the 25th, on April 26 I start elsewhere": a line that says April 25 made nothing up."""
+        row = {'what': 'event', 'why': 'counts', 'sure': False, 'loose': True, 'id': 5, 'at': '2027-04-30T10:00:00+02:00', 'name': 'Tidying with Lea', 'who': 'Lea', 'words': ''}
+        change = {'kind': 'said_off', 'topic': 'Lea', 'by': 'Lea', 'was': {'start': ''}, 'now': {'start': '2027-04-26'}, 'old': '', 'new': '', 'event_id': 9, 'rows': [row], 'quote': 'my last day is the 25th',
+                  'words': 'Hi Tobias, my last day is the 25th, on April 26 I start elsewhere.'}
+        line = {'row': 1, 'line': '', 'event': 0, 'quote': '', 'sure': False, 'step': '', 'says': 'Tidying with Lea is on April 30, and her last day is April 25. Who can do it?'}
+        answer = {'title': '', 'lead': '', 'aside': [], 'by_owner': False, 'again': False, 'more': 0, 'lines': [line]}
+        self.assertEqual(len(said := consequence_look.lines(change, answer)[2]), 1)
+        self.assertIn('"The 25" in them is 2027-04-25.', consequence_look.known(change, said))  # the judges refuse a day they can't find
+        self.assertIn('2027-04-25', consequence_look.known(change, [{**said[0], 'text': 'Who can tidy?'}], 'Lea stays until April 25'))
+        self.assertEqual(consequence_look.lines(change, {**answer, 'lines': [{**line, 'says': line['says'].replace('25', '23')}]})[2], [])
+
+    def test_another_day_given_as_a_plain_fact_is_never_a_ready_message(self):
+        """Nobody said it moved: also when the model takes it for a change, what hangs on it is only asked."""
+        rows = [{'what': 'told', 'why': 'counts', 'loose': True, 'sure': False, 'id': n, 'who': who, 'name': 'Lesson', 'words': 'The lesson is on April 22.', 'at': ''} for n, who in ((1, 'Paul <paul@henry.example>'), (2, 'Ines <ines@roux.example>'))]
+        change = {'kind': 'said_fixed', 'topic': 'lesson', 'by': 'Ines', 'was': {'start': ''}, 'now': {'start': '2027-04-21'}, 'old': '', 'new': 'April 21', 'event_id': 9, 'rows': rows, 'quote': 'the lesson on April 21', 'words': 'See you at the lesson on April 21!'}
+        left = counts_on.kept({'holds': True, 'says_change': True, 'same': ['R2'], 'rows': [{'row': 'R1', 'wrong': 'another day'}]}, change)
+        line = {'row': 1, 'line': '', 'event': 1, 'quote': 'The lesson is on April 22.', 'sure': True, 'step': 'Message to Paul: it is April 21.', 'says': 'Paul counts on April 22. Tell him it is April 21?'}
+        answer = {'title': '', 'lead': '', 'aside': [], 'by_owner': False, 'again': False, 'more': 0, 'lines': [line]}
+        said = consequence_look.lines({**change, 'rows': left}, answer, lambda i: rows[i - 1]['words'])[2]
+        self.assertEqual([(x['sure'], x['step']) for x in said], [(False, '')])
 
     def test_the_day_it_was(self):
         self.assertEqual([said_changes._day(x, AT) for x in ('April 14', 'April 14 or 15 May', 'soon')], ['2027-04-14', '', ''])

@@ -32,7 +32,8 @@ import re
 import zoneinfo
 
 import next_actions
-from machine import todo_states
+import timeutil
+from machine import mail_senders, todo_states
 from machine.knowledge import trip_notes
 from machine.meetings import calendar_busy
 from machine.routines import opportunities, said_changes
@@ -47,6 +48,7 @@ LEFT = ('small', 'over', 'ours', 'twin')
 SMALL = dt.timedelta(minutes=30)  # a shift under this counts only when something starts within this long after it
 LEAST = dt.timedelta(minutes=5)
 TOGETHER = dt.timedelta(days=1)  # what changes more than once within a day is one change, from what it was first to what it is last
+UNREAD = dt.timedelta(hours=6)  # so long a promise somebody else's message moved waits until that message was read itself
 INSTEAD = dt.timedelta(days=3)   # a ride on the same route this close to a canceled one takes its place
 OURS = dt.timedelta(hours=1)     # the calendar says so within this long after the step that did it
 TWO_A_DAY = 2                    # new matters a day the owner hears of, at most
@@ -375,6 +377,8 @@ def _over(c, zone):
 
 def _twin(c, kept):
     """Whether one that is kept is this same change told another way."""
+    if c['kind'] in said_changes.UNSURE and any(other['event_id'] == c['event_id'] and (other['now'] or {}).get('start', '')[:10] == c['now']['start'][:10] for other in kept):
+        return True
     if c['kind'].startswith('said_'):
         return any(other['key'] == c['key'] and other['now'] == c['now'] or _same_news(c, other) for other in kept)
     if not c['kind'].startswith('event_'):
@@ -396,10 +400,33 @@ def _same_news(c, other):
     """Whether a message only says what a booking, the calendar or somebody else already did: the same new day or the same value, about the same."""
     words = lambda x: opportunities._words(' '.join(str(v) for v in (x.get('topic') or x.get('title') or '', x.get('quote') or '', *(x.get('booking') or {}).values())))  # noqa: E731
     there = lambda x: (x['now'] or {}).get('start', '')[:10]  # noqa: E731
+    if there(c) and there(c) == there(other) and c.get('event_id') is not None and c['event_id'] == other.get('event_id'):
+        return True
     if there(c) != there(other) or not there(c) and c.get('new', '').casefold() != other.get('new', '').casefold():
         return False
     shared = {w for w in words(c) & words(other) if len(w) > 3 and w not in opportunities.MONTHS and not w.isdigit()}
     return len(shared) >= (2 if other.get('topic') else 1)
+
+
+def _passed_on(db, found, read):
+    """Without the promises that "moved" because somebody else only mentioned another day for them ("the caterer comes on the 19th", while the caterer
+    said the 20th): that is a question, so the message's own change gets what it goes against. What nobody read yet (read: heard) waits for that, at most UNREAD."""
+    fixed = {(c['event_id'], c['now']['start'][:10]): c for c in found if c['kind'] == 'said_fixed'}
+    def sender(event):
+        m = json.loads((db.execute('SELECT metadata FROM events WHERE id=?', (event,)).fetchone() or ['{}'])[0] or '{}')
+        if said_changes.mine(db, m):
+            return 'owner'
+        return mail_senders.header_address(m.get('from')) or m.get('sender_id') or m.get('user_id') or m.get('from')
+    out = []
+    for c in found:
+        if c['kind'] == 'promise_moved' and c['event_id'] != c['about'][0] and sender(c['event_id']) not in ('owner', sender(c['about'][0])):
+            day, said = c['now']['start'][:10], read.get(str(c['event_id']))
+            if other := fixed.get((c['event_id'], day)):
+                other['against'] = c['about'][0]
+            if said and any(x['kind'] == 'fixed' and x['day'] == day for x in said['changes']) or not said and timeutil.clock() - utc(c['at']) < UNREAD:
+                continue
+        out.append(c)
+    return out
 
 
 def changes(db, since, config, zone, told=()):
@@ -410,7 +437,7 @@ def changes(db, since, config, zone, told=()):
     found = [*booking_changes(db, since, told), *event_changes(db, since, lambda m: calendar_owned(m, owner), config), *plan_moves(db, since), *promise_changes(db, since), *plan_changes(db, since),
              *said_changes.changes(db, since, heard(db), matter), *said_changes.contract_changes(db, since, matter)]
     kept, left, it = [], collections.Counter(), None
-    for c in sorted((c for c in found if c['account_id'] in areas), key=lambda c: (not c['kind'].startswith('booking'), areas[c['account_id']] == 'personal', c['at'])):
+    for c in sorted((c for c in _passed_on(db, found, heard(db)) if c['account_id'] in areas), key=lambda c: (not c['kind'].startswith('booking'), areas[c['account_id']] == 'personal', c['kind'].startswith('said_'), c['kind'] in said_changes.UNSURE, c['at'])):
         c['area'], small = areas[c['account_id']], _small(c)
         why = 'ours' if c.pop('ours', False) else 'over' if _over(c, zone) else 'twin' if _twin(c, kept) else None
         if not why and small:
@@ -421,7 +448,7 @@ def changes(db, since, config, zone, told=()):
             left[c['kind'], why] += 1
         else:
             kept.append(c)
-    return sorted(kept, key=lambda c: c['at']), left
+    return sorted(kept, key=lambda c: (c['at'], c['kind'] in said_changes.UNSURE)), left  # what surely changed first: a row is in one to-do of a message
 
 
 def look(db, config=None, since=None, zone=None, told=None):
@@ -438,23 +465,26 @@ def look(db, config=None, since=None, zone=None, told=None):
     it = affected.Affected(db, config, zone)
     for c in {c['key']: c for c in found}.values():  # what moved more than once is as it is now
         rows, said, newer = it.rows({**c, 'was': told.get(c['key']) or c['was']}) if c['kind'] in SPEAK else (), '', ()
-        loose = c['kind'].startswith('said_') and not consequence_look.only_asks(c) and (said := said_changes.said(db, config, c))
+        # A promise that moved by what somebody wrote is such a change too
+        told_so = c['kind'].startswith('said_') or c['kind'] == 'promise_moved' and c['event_id'] not in c['about']
+        loose = told_so and not consequence_look.only_asks(c) and (said := said_changes.said(db, config, c))
         if loose:  # whoever said it, and whoever was told: the small model says which of these count on it
+            rows = rows if c['kind'] not in said_changes.UNSURE else []
             here = {(r['what'], r.get('ref') or r['id']) for r in rows}
-            rows = [*rows, *(r for r in counts_on.candidates(it, c, said, c['area']) if (r['what'], r.get('ref') or r['id']) not in here)]
+            rows = counts_on.against(db, c) or [*rows, *(r for r in counts_on.candidates(it, c, said, c['area']) if (r['what'], r.get('ref') or r['id']) not in here)]
             newer = counts_on.newer(it, c, events.message_check(db, config, said_changes.side(c['area'])))
-            c = {**c, 'newer': newer}
+            c = {**c, 'newer': newer, **said_changes.context(db, config, c)}
         given = (rows or c['key'] in told) and consequence_look.told(db, config, c, rows)
         if given and (given['rows'] or c['key'] in told):
             out.append(given)
         # What must change on the other side, Work or Personal, is a matter of its own there, which never names this one
-        for area in it.others(c['area']) if c.get('booking') or loose else ():
+        for area in it.others(c['area']) if c.get('booking') or loose and c['kind'] not in said_changes.UNSURE else ():
             key = matter('apart', area, c['key'])
             over = counts_on.candidates(it, c, said, area, apart=True) if loose else it.crossing({**c, 'was': told.get(key) or c['was']}, area)
             if not over and key not in told or not consequence_look.told(db, config, c, ()):
                 continue
             there = {**{k: c[k] for k in ('kind', 'at', 'was', 'now')}, 'key': key, 'area': area, 'event_id': over[0]['id'] if over else None, 'apart': True, 'booking': {'type': ''},
-                     'other': c['event_id'], 'of': c['key'], 'guests': [], **({'said': said, 'newer': newer} if loose else {})}
+                     'other': c['event_id'], 'of': c['key'], 'guests': [], **({'said': said, 'newer': newer, 'before': c['before']} if loose else {})}
             given = consequence_look.told(db, config, there, over) if over else None
             if given and given['rows'] or key in told:
                 out.append(given or {**there, 'event_id': None, 'words': '', 'rows': []})  # it runs into nothing any more
@@ -499,7 +529,7 @@ def report(db, config, now, zone, days=30):
 SAID = {'booking_moved': 'Bookings that moved', 'booking_canceled': 'Bookings canceled', 'event_moved': 'Events that moved', 'event_canceled': 'Events canceled',
         'event_declined': 'Events declined', 'plan_moved': 'Plans from a chat with another time', 'promise_moved': 'Promises with another date', 'plan_dropped': 'To-dos whose plan was dropped',
         'said_date': 'Dates somebody said moved', 'said_deadline': 'Deadlines that moved', 'said_decision': 'Decisions taken back', 'said_supplier': 'Other suppliers', 'said_address': 'New addresses',
-        'said_payment': 'Other ways to pay', 'said_off': 'Things and people not available after all', 'said_service': 'Services that end', 'said_price': 'Prices that changed'}
+        'said_payment': 'Other ways to pay', 'said_off': 'Things and people not available after all', 'said_service': 'Services that end', 'said_asked': 'Proposals for another day', 'said_fixed': 'Days somebody gave', 'said_price': 'Prices that changed'}
 TOUCHED = {'booking': 'bookings', 'event': 'calendar events', 'told': 'conversations that name the old date', 'doc': 'documents', 'promise': 'open promises', 'todo': 'open to-dos'}
 WHY = {'small': 'under 30 minutes', 'over': 'over already', 'ours': 'done from here', 'twin': 'told twice'}
 

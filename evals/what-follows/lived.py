@@ -51,7 +51,7 @@ def read(path):
             w['owner'], _, w['language'] = line[7:].split(' | ')
         elif line.startswith('account: '):
             i, service, boundary, address = line[9:].split()
-            w['accounts'][i] = {'id': i, 'service': service, 'boundary': boundary, 'scope': boundary.partition(':')[0], 'email': address, **({'user_id': address} if service == 'slack' else {})}
+            w['accounts'][i] = {'id': i, 'service': service, 'boundary': boundary, 'scope': boundary.partition(':')[0], 'email': address, **({'user_id': address, 'email': ''} if service == 'slack' else {})}
         elif line.startswith('person: '):
             i, name, email = line[8:].split(' | ')
             w['people'][i] = {'name': name, 'email': email, 'number': f"{len(w['people']) + 1:011d}"}
@@ -90,7 +90,7 @@ def event(w, m):
         row['metadata'] = {'from': address(m['from']), 'to': address(m['to']), 'thread_id': m['thread'], 'message-id': f"<{m['key']}@sets.example>", 'labels': ['SENT'] if mine else ['INBOX'],
                            **({'attachments': [{'name': m['file'].replace('_', ' '), 'type': 'application/pdf'}]} if m.get('file') else {})}
     elif account['service'] == 'slack':
-        row['metadata'] = {'conversation_type': 'dm', 'channel_name': f"DM {other['name']}", 'channel_id': 'D' + other['number'], 'user_id': account['email'] if mine else 'U0' + other['number'], 'message_ts': f"{m['at'].timestamp():.6f}"}
+        row['metadata'] = {'conversation_type': 'dm', 'channel_name': f"DM U0{other['number']}", 'channel_id': 'D' + other['number'], 'user_id': account['user_id'] if mine else 'U0' + other['number'], 'message_ts': f"{m['at'].timestamp():.6f}"}
     elif account['service'] == 'whatsapp':
         who = 'You' if mine else other['name']
         row['metadata'] = {'chat_id': other['number'] + '@s.whatsapp.net', 'chat_name': other['name'], 'chat_kind': 'private', 'from_me': mine, 'from': who, 'sender_display': who, 'message_id': m['key'], 'media_type': m.get('media', ''),

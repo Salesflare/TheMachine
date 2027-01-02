@@ -200,7 +200,7 @@ class Affected:
                                  'AND +kind IN (SELECT value FROM json_each(:kinds)) ORDER BY occurred_at LIMIT 2000',
                                  {'at': at.isoformat(), 'until': (at + AROUND).isoformat(), 'accounts': json.dumps(self.accounts(change['area'])), 'kinds': json.dumps(MESSAGES)}):
             m = meta(r)
-            if mail_senders.owner_sent(m) or m.get('from_me'):
+            if said_changes.mine(self.db, m):
                 out |= {a for _, a in mail_senders.addresses(m.get('to'))} | {self.conversation(r, m)}
         return out
 
@@ -538,6 +538,13 @@ class Affected:
     def name_day(self, day, area):
         """The newest messages with a day in words, "March 8" or "8 maart": said_days has only the ones in digits."""
         return {i for month in {m for m, n in opportunities.MONTHS.items() if n == day.month and len(m) >= 3} for i in self.with_words([str(day.day), month], area)}
+
+    def coming(self, first, last, area):
+        """The newest messages that may name a day in this stretch: with the name of its months, or a date in digits."""
+        from machine.store import said_days
+        days = [first + dt.timedelta(days=n) for n in range((last - first).days + 1)]
+        words = {m for m, n in opportunities.MONTHS.items() if n in {d.month for d in days} and len(m) >= 3}
+        return {i for m in words for i in self.with_words([m], area)} | {i for d in days for i in said_days.on(self.db, d.isoformat(), self.accounts(area), 60)}
 
     def with_words(self, words, area):
         return {r[0] for r in self.db.execute('SELECT e.id FROM event_search CROSS JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :match AND e.deleted=0 '
