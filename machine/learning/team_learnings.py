@@ -369,9 +369,9 @@ _TAUGHT_FACTS = {form: f"SELECT * FROM facts WHERE removed_at IS NULL AND kind='
 def _not_private(rows):
     """Without the facts that read as someone's private life (machine/private_life.py): one that names a person the Graph
     doesn't know is tied to nobody, so _ABOUT_NO_PERSON can't tell. One marked Work or read as not private
-    (facts.not_private) isn't judged by its words."""
+    (facts.not_private) isn't judged by its words, but a note a pass made from their messages is, until they keep it: a model called it Work."""
     from machine.private_life import reads_private
-    return [r for r in rows if r.get('not_private') or r.get('side') == 'work' or not reads_private(r['text'])]
+    return [r for r in rows if r.get('not_private') or r.get('side') == 'work' and (r.get('kept_at') or not str(r.get('source') or '').startswith('history:')) or not reads_private(r['text'])]
 
 
 def _fact_form(db):

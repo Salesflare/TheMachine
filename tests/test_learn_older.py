@@ -69,7 +69,7 @@ class LearnOlder(unittest.TestCase):
                 history_notes.mark_read(db, [account], {'read': 1, 'cursor': history_notes.arrived(db, [account])})
                 db.execute("UPDATE learning_state SET value=json_set(value,'$.at',?) WHERE key=?", (NOW.isoformat(), history_notes.RUN + ':' + account))
         taken = set(sample)
-        started = patch.object(history_notes, 'richest', lambda rows: [r for r in rows if r['id'] in taken])
+        started = patch.object(history_notes, 'richest', lambda rows, shares=True: [r for r in rows if r['id'] in taken])
         started.start()
         self.addCleanup(started.stop)
 
@@ -228,7 +228,7 @@ class LearnOlder(unittest.TestCase):
 
     def learned(self, items, review=None):
         self.ran('wa')
-        self.app = self.new_app(self.model([{k: v for k, v in i.items() if v is not None} for i in items], review=review))
+        self.app = self.new_app(self.model([{k: v for k, v in i.items() if v is not None or k == 'lasts'} for i in items], review=review))
         self.do('start', messages=50)
         self.passes()
         return [f['text'] for f in self.facts()]
@@ -435,9 +435,9 @@ class LearnOlder(unittest.TestCase):
             history_notes.topic_area(item, home)
             self.assertEqual(item['area'], want, (home, topic))
 
-    def test_the_ordinary_pass_asks_and_answers_as_before(self):
-        self.assertNotIn('"topic"', str(history_notes.extract_prompt('today', 'x')))
-        self.assertIn('"topic"', str(history_notes.extract_prompt('today', 'x', topics=True)))
+    def test_the_ordinary_pass_has_its_own_test_of_worth_and_the_same_guard_of_private_life(self):
+        for topics in (False, True):
+            self.assertIn('"topic"', str(history_notes.extract_prompt('today', 'x', topics=topics)))
         ids, items = self.life()
         seen = []
         found = history_notes.run(self.store, ACCOUNTS, ['wa'], {ME}, 'December 10, 2026', self.model(items, seen))
@@ -445,7 +445,7 @@ class LearnOlder(unittest.TestCase):
         for older in (history_notes.WORTH, history_notes.CHECK_OLDER, history_notes.REVIEW_OLDER.replace('{{', '{').replace('}}', '}')):
             self.assertFalse(any(older in prompt for prompt in seen))
         self.assertNotIn('read_ids', found)
-        self.assertEqual({f['side'] for f in self.facts() if 'coffee' in f['text']}, {'work'})  # the area as the model said, as it was
+        self.assertEqual({f['side'] for f in self.facts() if 'coffee' in f['text']}, {'personal'})  # said in a private chat and not about work
 
     def test_undo_removes_all_of_it_in_one_go_and_nothing_else(self):
         with self.store.connect() as db:

@@ -49,6 +49,7 @@ class LearnOlderApp:
 
     def learn_older_report(self, key):
         found = learn_older.report(self.store, key)
+        found['waits'] = found['state'] == 'running' and self.learning_waits({'model': background_model})
         if key == learn_ai_chats.KEY:
             found['dollars'] = round(learn_ai_chats.price(found['model'], (found['tokens_in'], found['tokens_out'])), 3)
         return found
@@ -67,7 +68,7 @@ class LearnOlderApp:
             key = next((k for k in KEYS.values() if learn_older.due(learn_older.state(db, k))), None)
             if not key or self.learn_older_waits(db):
                 return False
-        if self.limit_fallback() or self.background_pause(job='learn-older'):
+        if self.learning_waits(helpers) or self.limit_fallback() or self.background_pause(job='learn-older'):
             return False
         waiting = self.__dict__.setdefault('learn_older_waiting', time.monotonic())
         if not self.background_spaced() and time.monotonic() - waiting < (CHATS_WAIT_SECONDS if key == learn_ai_chats.KEY else SPACED_WAIT_SECONDS):

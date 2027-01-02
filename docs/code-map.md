@@ -163,7 +163,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     owner's ticks (`bring_in_decide`).
   - `machine/app/history_notes.py` (`HistoryNotesApp`): Notes from your own messages: the background passes over what the
     owner wrote on each connection, mail and chats, first all of it and then what came in since (`machine/learning/history_notes.py`);
-    they step aside while a review or a preparation runs.
+    they step aside while a review or a preparation runs, and on Included AI stay within a part of its month of their own
+    (`machine/learning/learning_budget.py`).
   - `machine/app/learn_older.py` (`LearnOlderApp`): `assistant learn older`: more of the owner's own older messages, read once and
     only when asked (`machine/learning/learn_older.py`: which ones, its counts and its undo; `machine/learning/learn_ai_chats.py`: what they typed to ChatGPT and Claude).
   - `machine/app/private_matters.py` (`PrivateMattersApp`): which of the owner's private matters a Personal to-do is about, asked before it

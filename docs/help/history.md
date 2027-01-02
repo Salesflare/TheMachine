@@ -60,6 +60,9 @@ They show under **Learning**, **What I've learned**, each with where and when yo
 - It reads what your Machine already has. Nothing is asked from Slack, WhatsApp or any other service for it.
 - Something you told one client stays theirs, on their Graph page. It holds for everyone only when you told only your own colleagues: by email or in a direct message. Group chats and Slack channels never make a rule for everyone. Several people at one client are still one client. A deal for one client stays theirs also when you told a colleague. From other group chats, only what is about one person is kept, like who does a task.
 - When a newer message of yours changes something, the newer one wins, and what it replaces moves out of what I've learned, with **Undo** under **Changes**. An older message that comes in later never replaces something newer.
+- Each pass shows as one line under **Changes**, **Notes added**. **Undo** there takes back all it learned at once. What you edited since stays.
+- What you wrote over a year ago about something that can change, like where you lived, says when that was.
+- On Included AI, learning takes at most $0.50 of your month. The rest waits, the people closest to you and the newest messages first.
 - Each connection gets its own pass, in any language you write in.
 - One rule you wrote twice, in other words or from two sides, or in parts (a goal and its target), is kept once.
 - A note that would only say "him" or "her" names who, from your message, or is left out.

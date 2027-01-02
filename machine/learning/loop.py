@@ -751,6 +751,9 @@ NOW_LINE = 'Now: {}'  # what a newer fact set aside: the newer one (together)
 JOINED_LINE = 'Facts saved more than once, now once: {}'  # machine/learning/facts_once.py
 PRIVATE_LINE = 'Removed {} notes that were too private'  # machine/learning/private_out.py
 SORTED_LINE = 'Facts sorted, on people’s pages and by what is private: {}'  # machine/people/fact_sort.py
+PASS_LINES = {'new': 'From your messages: {}', 'older': 'From your older messages: {}', 'ai-chats': 'From your AI chats: {}'}  # machine/learning/history_notes.py
+PASS_DAYS = 2  # a pass's line stays at least this long, however many other changes came since
+PLAIN_LINE = 'Old notes that no longer say they may have changed: {}'  # machine/learning/history_notes.py (plain_once)
 OUTDATED_SHOWN = {'lowered': 'Marked outdated: {}', 'retired': 'Set aside as outdated: {}'}  # Recent changes, per effect
 
 
@@ -850,6 +853,12 @@ def _undo(db, row, unlink):
     elif row['kind'] == 'private':  # notes too private to keep (machine/learning/private_out.py): back
         from machine.learning import private_out
         private_out.undo(db, json.loads(row['target']))
+    elif row['kind'] == 'pass':  # all that one pass over the owner's messages or AI chats learned (machine/learning/history_notes.py)
+        from machine.learning import learn_older
+        learn_older.undo_pass(db, json.loads(row['target']))
+    elif row['kind'] == 'plain':  # old notes without their ending (history_notes.plain_once): as they were
+        from machine.learning import history_notes
+        history_notes.plain_undo(db, before)
     elif row['kind'] == 'sorted':  # facts sorted on people's pages (machine/people/fact_sort.py): as they were
         from machine.people import fact_sort
         fact_sort.undo(db, json.loads(row['target']))
@@ -897,8 +906,12 @@ def _undo(db, row, unlink):
             db.execute('UPDATE facts SET removed_at=NULL WHERE id=?', (before['id'],))
         if row['kind'] == 'draft':
             db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Undid draft rule: ' + row['after'], row['target']))
-    db.execute("UPDATE learning_changes SET status='undone',undone_at=? WHERE id=?", (now(), change_id))
+    undone(db, change_id)
     return done
+
+
+def undone(db, change_id):
+    db.execute("UPDATE learning_changes SET status='undone',undone_at=? WHERE id=?", (now(), change_id))
 
 
 PAST = 'wrote|rewrote|said|sent|made|chose|took|gave|kept|told|left|found|brought|put|set|cut|got|went|met|meant|spoke|ran|undid|forgot|held|paid|spent|won'
@@ -941,7 +954,9 @@ def recent(db, limit=RECENT):
     message set aside is one line that says what holds now (together)."""
     ensure(db)
     out, shown = [], set()
-    for r in db.execute('SELECT * FROM learning_changes ORDER BY at DESC,id DESC LIMIT ?', (limit,)).fetchall():
+    since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=PASS_DAYS)).isoformat()
+    for r in db.execute("SELECT * FROM learning_changes WHERE id IN (SELECT id FROM learning_changes ORDER BY at DESC,id DESC LIMIT ?) OR kind='pass' AND at>=? "
+                        'ORDER BY at DESC,id DESC', (limit, since)).fetchall():
         if r['id'] in shown:
             continue
         one = together(db, r)
@@ -960,6 +975,8 @@ def recent(db, limit=RECENT):
                     **({'line': [JOINED_LINE, int(r['after'])]} if r['kind'] == 'joined' else {}),
                     **({'line': [PRIVATE_LINE, int(r['after'])]} if r['kind'] == 'private' else {}),
                     **({'line': [SORTED_LINE, int(r['after'])]} if r['kind'] == 'sorted' else {}),
+                    **({'line': [PLAIN_LINE, int(r['after'])], 'before': None} if r['kind'] == 'plain' else {}),
+                    **({'line': [PASS_LINES[json.loads(r['target'])['from']], int(r['after'])]} if r['kind'] == 'pass' else {}),
                     **({'record': before.get('node'), 'name': before.get('name')} if r['kind'] == 'contact' else {}),
                     **({'line': [OUTDATED_SHOWN.get(before.get('effect'), OUTDATED_SHOWN['lowered']), r['after']], 'effect': before.get('effect'), 'before': None}
                        if r['kind'] == 'outdated' else {})})

@@ -22,7 +22,7 @@ from machine.kinds import KINDS, MAIL
 from machine.learning import history_notes
 from machine.learning import loop as learning_loop
 from machine.owner_error import OwnerError
-from machine.store.facts import EVIDENCE
+from machine.store.facts import EVIDENCE, drop_fact
 import timeutil
 
 STATE = 'learn_older'  # learning_state
@@ -154,17 +154,18 @@ def _ids(db, sql, args):
 
 def _first_pass(db, account_id):
     """When this connection's first learning pass ran: (up to when history that had come in counts as there for it, the same
-    for a live message), or None before it did. What came in later is the later passes' to read."""
+    for a live message, whether its sample was spread over chats), or None before it did. What came in later is the later passes' to read."""
     if history_notes.since(db, account_id) is None:
         return None
     row = db.execute('SELECT value FROM learning_state WHERE key=?', (history_notes.RUN + ':' + account_id,)).fetchone()
     try:
-        at = json.loads(row[0])['at']
+        first = json.loads(row[0])
+        at, shares = first['at'], first.get(history_notes.SPREAD) is True
         before = (dt.datetime.fromisoformat(at) - MARGIN).isoformat()
     except (TypeError, ValueError, KeyError):
         return None
     row = db.execute('SELECT done_at FROM history_backfill WHERE account_id=?', (account_id,)).fetchone()
-    return (at if row and row[0] and row[0] <= at else before), before
+    return (at if row and row[0] and row[0] <= at else before), before, shares
 
 
 def _noted(db):
@@ -201,11 +202,6 @@ def _place(row, personal):
 
 def _says(text):
     return len(re.findall(r"[^\W_]+", text)) >= WORDS or len(history_notes.NO_SPACES.findall(text)) >= 2 * WORDS
-
-
-def _chat(row, place):
-    """Which conversation it is from: the other person, or the group, channel or people it went to."""
-    return row['who'] if row['who'] and place != 'groups' else f"{row['account_id']}:{row['to']}"
 
 
 def _queue(rows, uncommon, shared):
@@ -247,9 +243,9 @@ def choose(store, accounts, owner_emails, most, read=(), pause=time.sleep):
     for account in before:  # what the first pass took: the same sample of the same messages, all of it (what its turns left, the next pass read)
         with store.connect() as db:
             rows, _ = history_notes._rows_of(db, [account], owner_emails, accounts, f'SELECT {FIELDS} FROM events WHERE {there} ORDER BY occurred_at DESC, id DESC LIMIT ?',
-                                             (account, kinds, *before[account], history_notes.SCAN))
-            ids += [tuple(r) for r in db.execute(f'SELECT occurred_at,id FROM events WHERE {there}', (account, kinds, *before[account]))]
-        taken = history_notes.richest(rows)
+                                             (account, kinds, *before[account][:2], history_notes.SCAN))
+            ids += [tuple(r) for r in db.execute(f'SELECT occurred_at,id FROM events WHERE {there}', (account, kinds, *before[account][:2]))]
+        taken = history_notes.richest(rows, before[account][2])
         skip |= {r['id'] for r in taken}
         known += taken
         pause(0.02)
@@ -262,7 +258,7 @@ def choose(store, accounts, owner_emails, most, read=(), pause=time.sleep):
             if _says(r['text']) and r['id'] not in skip:  # one that holds several of theirs counts once
                 skip.add(r['id'])
                 place = _place(r, r['account_id'] in personal)
-                found.append({**{k: r[k] for k in ('key', 'id', 'occurred_at', 'title', 'text', 'to', 'heard')}, 'place': place, 'chat': _chat(r, place)})
+                found.append({**{k: r[k] for k in ('key', 'id', 'occurred_at', 'title', 'text', 'to', 'heard')}, 'place': place, 'chat': history_notes.chat_of(r)})
         pause(0.02)  # its own thread, but the same Python: an answer to the owner goes in between
     fresh, _ = history_notes.unsaid(found, known)
     queues = {place: {} for place in ORDER}
@@ -303,6 +299,20 @@ def report(store, key=STATE):
 def forget(db, fact_ids):
     """Facts deleted for good: a new fact may get such an id, and Undo must never take that one."""
     gone = {str(i) for i in fact_ids}
+    _off_states(db, gone)
+    for change, target in db.execute("SELECT id,target FROM learning_changes WHERE kind='pass'").fetchall():
+        made = json.loads(target)
+        if any(str(i) in gone for i in made['facts']):
+            learning_loop.retarget(db, change, json.dumps({**made, 'facts': [i for i in made['facts'] if str(i) not in gone]}))
+
+
+def topics(db):
+    """{fact id: what it is about} of every note of an older pass or AI chats."""
+    keys = _ids(db, "SELECT key FROM learning_state WHERE key=? OR key>=? AND key<?", (STATE, STATE + ':', STATE + ';'))
+    return {int(i): topic for key in keys for i, topic in (state(db, key).get('facts') or {}).items()}
+
+
+def _off_states(db, gone):
     for key in _ids(db, "SELECT key FROM learning_state WHERE key=? OR key>=? AND key<?", (STATE, STATE + ':', STATE + ';')):
         s = state(db, key)
         if gone & set(s.get('facts') or ()):
@@ -310,35 +320,51 @@ def forget(db, fact_ids):
             save(db, s, key)
 
 
-def undo(store, key=STATE):
-    """Remove everything it learned, as the owner's own Remove does, and bring back what it had ended. A note joined since with
-    others goes with the joined one only when all of it came from here; else that one stays, and is counted."""
-    end(store, 'undone', key=key)  # a pass that runs now saves nothing
-    with store.connect() as db:
-        ours = {int(i) for i in state(db, key).get('facts') or ()}
-        changes = _ids(db, 'SELECT change_id FROM learning_outdated WHERE undone_at IS NULL AND by_fact_id IN (SELECT value FROM json_each(?)) '
-                       'AND fact_id NOT IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ours)),) * 2)
-        more = True
-        while more:
-            into = {int(r[0].split(':')[1]) for r in db.execute("SELECT merged_into FROM facts WHERE merged_into GLOB 'fact:[0-9]*' AND id IN (SELECT value FROM json_each(?))",
-                                                                (json.dumps(sorted(ours)),))} - ours
-            whole = {t for t in into if set(_ids(db, 'SELECT id FROM facts WHERE merged_into=?', (f'fact:{t}',))) <= ours}
-            ours, more = ours | whole, bool(whole)
-        joined = len(into)
-        now_there = _ids(db, 'SELECT id FROM facts WHERE removed_at IS NULL AND id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ours)),))
-    for fact_id in now_there:
-        store.forget_fact(fact_id)
+def take_back(db, ids):
+    """Remove these notes, as the owner's own Remove does, and bring back what they ended or took the place of: {'removed',
+    'back', 'joined'}. One joined since with others goes with the joined one only when all of it came from here; else that one
+    stays, and is counted. One the owner wrote or said is right since is theirs, and stays."""
+    ours = {int(i) for i in ids}
+    changes = _ids(db, 'SELECT change_id FROM learning_outdated WHERE undone_at IS NULL AND by_fact_id IN (SELECT value FROM json_each(?)) '
+                   'AND fact_id NOT IN (SELECT value FROM json_each(?)) AND by_fact_id NOT IN (SELECT id FROM facts WHERE kept_at IS NOT NULL)', (json.dumps(sorted(ours)),) * 2)
+    more = True
+    while more:
+        into = {int(r[0].split(':')[1]) for r in db.execute("SELECT merged_into FROM facts WHERE merged_into GLOB 'fact:[0-9]*' AND id IN (SELECT value FROM json_each(?))",
+                                                            (json.dumps(sorted(ours)),))} - ours
+        whole = {t for t in into if set(_ids(db, 'SELECT id FROM facts WHERE merged_into=?', (f'fact:{t}',))) <= ours}
+        ours, more = ours | whole, bool(whole)
+    now_there = _ids(db, 'SELECT id FROM facts WHERE removed_at IS NULL AND kept_at IS NULL AND id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ours)),))
     back = 0
+    for fact_id in now_there:
+        drop_fact(db, fact_id)
+        back += db.execute('UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE merged_into=? AND id NOT IN (SELECT value FROM json_each(?))',
+                           (f'fact:{fact_id}', json.dumps(sorted(ours)))).rowcount
     for change in changes:
         try:
-            with store.connect() as db:
-                learning_loop.undo(db, change)
+            learning_loop.undo(db, change)
             back += 1
         except OwnerError:  # changed since, or undone with another: it stays as it is
             continue
+    return {'removed': len(now_there), 'back': back, 'joined': len(into)}
 
-    def change(s):
+
+def undo_pass(db, made):
+    """Undo of one pass (learning_changes kind 'pass'), over new messages, older ones or AI chats."""
+    take_back(db, made['facts'])
+    _off_states(db, {str(i) for i in made['facts']})  # the command's own Undo has nothing left to take of it
+
+
+def undo(store, key=STATE):
+    """Remove everything it learned (take_back), all its passes at once; their lines under Learning say so."""
+    end(store, 'undone', key=key)  # a pass that runs now saves nothing
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        s = state(db, key)
+        found = take_back(db, s.get('facts') or ())
         s['facts'] = {}
-        s['removed'] = s.get('removed', 0) + len(now_there)
-    _write(store, change, key)
-    return {'removed': len(now_there), 'back': back, 'joined': joined}
+        s['removed'] = s.get('removed', 0) + found['removed']
+        save(db, s, key)
+        for change, target in db.execute("SELECT id,target FROM learning_changes WHERE kind='pass' AND status='applied'").fetchall():
+            if json.loads(target)['from'] == ('older' if key == STATE else key.partition(':')[2]):
+                learning_loop.undone(db, change)
+    return found

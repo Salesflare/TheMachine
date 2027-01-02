@@ -18,7 +18,7 @@ ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('history_notes_assistant', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 from machine.help import chat as help_chat  # noqa: E402
-from machine.learning import history_notes  # noqa: E402
+from machine.learning import history_notes, learning_budget  # noqa: E402
 from machine.app import history_notes as history_notes_app  # noqa: E402
 from machine.learning import team_learnings  # noqa: E402
 from machine.store import history as history_store  # noqa: E402
@@ -113,7 +113,8 @@ class HistoryNotes(unittest.TestCase):
             self.assertTrue(prompt.startswith(start))
             messages = prompt[len(start):]
             self.assertTrue(messages.startswith('H'))
-            self.assertEqual(prompt, history_notes.EXTRACT.format(today='October 16, 2026', per=history_notes.PER_BATCH, messages=messages, private=history_notes.PRIVATE))
+            asked = history_notes.EXTRACT.removesuffix('{messages}').format(today='October 16, 2026', per=history_notes.PER_BATCH, private=history_notes.PRIVATE)
+            self.assertEqual(prompt, asked.rstrip() + '\n' + history_notes.TOPIC + '\n\n' + messages)
 
     def test_due_only_after_history_and_live_sync_and_once(self):
         self.mail(20, 'I only send contracts as PDF, never as Word files.')
@@ -644,14 +645,17 @@ class HistoryNotes(unittest.TestCase):
         reply = self.model([{'kind': 'preference', 'text': 'You send contracts as PDF only.', 'quote': 'I only send contracts as PDF'}])
         sent, works = [], []
 
-        def run(config, prompt, model=None, thinking=None, timeout=None, purpose=None, work=None):
+        def run(config, prompt, model=None, thinking=None, timeout=None, purpose=None, work=None, usage=None):
             sent.append((model, thinking))
             works.append(work)
+            usage.append({'input': 1_000_000, 'cached': 0, 'output': 0})  # counted in learning's own part of the month
             return reply(prompt)
         with patch.object(history_notes_app.model_service, 'run', run):
             found = app.history_notes_run(['work'], {'model': lambda config: ('included', 'gpt-6-luna')})
         self.assertEqual(sent, [('included/gpt-6-luna', None), ('included/gpt-6-luna', 'off'), ('included/gpt-6-luna', 'off')])
         self.assertEqual(works, ['learning', 'learning_check', 'learning'])  # what Included AI hears each turn is for
+        with self.store.connect() as db:
+            self.assertAlmostEqual(learning_budget.used(db)[0], 0.3)
         self.assertEqual(len(found['items']), 1)
         # on the main model (no background model): its own levels, never a chat default's; unknown ones: no level
         app.chat_models = lambda read=True, owner=False: [{'ref': 'included/gpt-6-luna', 'levels': ['off']},

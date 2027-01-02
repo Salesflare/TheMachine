@@ -2471,8 +2471,8 @@ accountant is, how a kind of task goes. Later passes read what came in since, fr
 learning from new messages and from older history that arrives later (a deeper History choice). A pass reads one
 connection, or the first passes of small ones together (`first_together`, up to 40 of the owner's messages in all), so
 one review sees a rule told on two of them. A first pass reads the richest sample of a long history by design and
-leaves the rest unread; a message it took and a turn did not reach or read stays pending on the cursor and goes
-first next time. Only the prefix read in full counts as read: a note from a message after the first one no answer
+leaves the rest unread; a message it took and a turn did not reach or read stays pending on the cursor, and the next pass
+chooses from it and from what came in since. Only the prefix read in full counts as read: a note from a message after the first one no answer
 covered waits for the next pass. Each pass on the
 background model, after `background_pause` like all background work, never while a review or a preparation runs
 (both checked again before every turn: one that began mid-pass stops it, nothing saved and nothing marked read), in
@@ -2490,14 +2490,15 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
 - One connection a pass: each gets the whole budget of messages and turns, and only the one that was read is
   marked. The next one gets the next pass.
 - Later passes (`own_since`): the rows that came in after the connection's cursor (`learning_state`
-  `history_notes_since:<account>`, by `events.ingested_at` and id, so an edited message is read again), at most 2,000 a pass, oldest arrival first. A pass waits until
+  `history_notes_since:<account>`, by `events.ingested_at` and id, so an edited message is read again), 2,000 at a time and 10,000 a pass. A pass waits until
   20 of the owner's own messages wait, or the oldest has waited 7 days (no model turn until then), and goes at most
-  once a day (hourly while a backlog waits). The cursor moves in the transaction that saves the notes, and only past
-  what the pass actually read: up to the first message it never sent or whose turn gave no valid answer, so the rest
-  waits for the next pass (an extract answer with a note that lacks its message of that turn, a kind, its text or its
+  once a day (hourly while a backlog waits), the connection read longest ago first. When more wait than its turns take (`wanted`),
+  the closest people's go first (the Graph's strength; groups and mail to several after them), of each the newest, and 15 of one chat at most
+  before the others had theirs. The cursor moves in the transaction that saves the notes, past all it looked at; what it never sent, or whose
+  turn gave no valid answer, stays pending by id (1,000 at most; past that the oldest of the people least close are left out, counted as `left_out`) (an extract answer with a note that lacks its message of that turn, a kind, its text or its
   quote is a failed turn; a turn that gave as many notes as it may, 10, reads only the messages its notes came from, and
   the rest of its batch waits; a review answer without all its fields, `rules`, `ended` and `removed` with notes that are there and `by` a
-  mapping, is a failed turn: it saves nothing and moves nothing, `no_answer`). A first pass that failed is
+  mapping, is a failed turn: it saves nothing, and all of it waits, `no_answer`). A first pass that failed is
   not marked read: it runs again after a day (`history_notes_retry:<account>`). A connection whose first pass ran
   before the cursor counts as read up to that pass's day, except one whose pass from before every chat message was
   read (Gmail only, or older WhatsApp messages skipped, or a count shared with the connections read with it) read
@@ -2514,7 +2515,7 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   "> " line, "Reacted 👍 to" or, for one taken back, "Reacted to", a placeholder or a call's row, and anything else is what they typed), of a Teams reply only its own
   words, never the message it quotes (`own_text`; one stored before is not read), of Slack no line quoted from someone
   else ("> their words"). A Slack member is named, never by id (`graph.slack_text_named`). At most 300 messages and 60,000
-  characters a pass: all of it when it fits, else the most telling across all of it, not only the newest. What is telling is read from structure, the same in every language, with no word
+  characters a pass: all of it when it fits, else the most telling across all of it, not only the newest, and no more than 15 from one chat or person before the others had theirs (`spread`). What is telling is read from structure, the same in every language, with no word
   list: a number, some length, words few of their messages use, and such words said to more than one recipient. A
   script written without spaces is read by its characters.
 - What the owner said before isn't sent again (`unsaid`): a mail sent to many is read once, whoever it goes to; another number or word
@@ -2629,6 +2630,22 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   Personal note stays out of Work prompts and out of the learnings sent to the team. Never a to-do, a promise or a
   reply.
 
+- **Private life never on Work.** In every pass a note also says its topic, and code decides with it (`topic_area`): health and family are Personal
+  wherever they were said, and so is all else said on a Personal connection that isn't plainly about work, also when the topic is missing. A
+  Personal note never goes to a team. One on Work whose words still read as private life doesn't either, until the owner keeps it
+  (`team_learnings._not_private`).
+- **Said as it was then.** What can change about the owner's world (a flat, a job, who does what, a goal) and was last said over a year ago is kept with
+  its month: "In March 2024 you lived in a flat in Ghent; that may have changed since." (`long_ago`, `as_said_then`), and a state that was only for then
+  isn't kept. How they like things done and their rules stay as they are. A newer message that says it now takes its place, with Undo. Notes from before
+  that carry such an ending on what can't change lose it once, in code (`plain_once`): what happened in a year of its own, and family; one line under Changes, with Undo.
+- **One Undo for a pass.** Each pass that kept something, over new messages, older ones or AI chats, is one line under Learning, Changes
+  (`learning_changes` kind `pass`), there for two days at least. **Undo** removes all it learned, as the owner's Remove does, and brings back what it ended
+  (`learn_older.take_back`). A note they edited or kept since stays.
+- **Its own part of Included AI** (`machine/learning/learning_budget.py`): all of these passes together take at most $0.50 a calendar month per Machine, each turn
+  counted at list price. A day gets what is left over the days left, a pass starts while the day has room and none with less than $0.04 left, the most one takes.
+  What doesn't fit waits, and then the closest people and the newest go first. None starts either once 80% of the whole month is used. On an AI of the
+  owner's own nothing is counted or held here.
+
 - The pass leaves its record with the connection (`learning_state` `history_notes:<account>`, a later pass under
   `history_notes:<account>:<when>`, the newest 30): when it ran, how much it
   read, in how many turns, each note it kept with the messages its words are from, and what it set aside with the
@@ -2642,11 +2659,10 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   one-to-one personal chats, read first, 15 from personal mail, 10 from personal groups and 15 from work; what a kind
   doesn't have goes to one-to-one. Chats give one message in turn, 40 at most while others have more, each from its newest,
   middle and oldest third in turn, the one that says most first (`richness`, as in a first pass). What the first pass took was not kept by id, so its sample
-  is worked out again the same way, all of it left out, with every message a note is known to come from. The messages are
+  is worked out again the same way (one from before January 2027 without the spread over chats: no `spread` in its record), all of it left out, with every message a note is known to come from. The messages are
   chosen once and what was read is kept by id: nothing is read twice, also after a restart, `--stop` or `--undo`. They go
   through the same pass, model and checks, up to 140 messages at a time, 72 seconds for each message read before the next
-  pass, never while a review, a preparation or a Do it runs. Each note also says its topic, for the counts; health and
-  family are always Personal, and so is what was said on a Personal connection unless it is about work. Each note says too whether it lasts. What can
+  pass, never while a review, a preparation or a Do it runs. Each note's topic is counted too. Each note says too whether it lasts. What can
   change (where they live, work, a relationship, a diet, a habit, plans) and was said over 180 days ago is kept as how it was
   ("In June 2019 you lived in ...; that may have changed since."), also when the model didn't say how long it lasts, and not
   at all without such a wording; a passing state is not kept. What no later day makes untrue, or hardly ever changes, is said plainly: a birthday or wedding day,
@@ -2659,7 +2675,7 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   a message of theirs that is newer ends the older note, never the other way round, and for the learning loop a note read in an
   old message was said on that message's day (`learning_loop.said_at`). It stops when all is
   read, at 350 tokens a message (550 with `learn_private`; 20,000 at least), when the model refuses, or after three failed passes. State and counts are one value,
-  `learning_state` `learn_older`, with the ids of the notes it kept: `--undo` removes those as the owner's Remove does and
+  `learning_state` `learn_older`, with the ids of the notes it kept: `--undo` removes those of all its passes as the owner's Remove does and
   brings back what they ended. What it only confirmed (a fact known already) stays.
 - **What you told ChatGPT and Claude, once.** `assistant learn older --source ai-chats` (`machine/learning/learn_ai_chats.py`)
   does the same for the chats the browser extension brought in, never Claude Code or Codex. Only what the owner typed is read,

@@ -104,7 +104,7 @@ from machine import reactions
 from machine.kinds import CHAT, KINDS as EVENT_KINDS, MAIL
 from machine.store.message_view import in_group
 from machine.store import history as history_store
-from machine.store.facts import EVIDENCE, history_fact, said_again_at, word_scores
+from machine.store.facts import EVIDENCE, history_fact, reworded, said_again_at, word_scores
 from machine.mail_senders import recipients
 from machine.shared_graph.kept import slack_places
 from machine.text import quoted_in, unquoted, without_forward
@@ -118,13 +118,16 @@ SINCE = 'history_notes_since'  # learning_state: SINCE + ':' + account id, where
 CHANNELS = 'history_notes_channels'  # config: true reads every channel and keeps learning (later passes); off by default
 MAIL_ONLY = ('gmail',)  # without it: the connections read, one pass each, as before every channel was
 READS = tuple(k for k, row in EVENT_KINDS.items() if row['family'] in (MAIL, CHAT) and row['service'] not in (None, 'salesflare', 'intercom'))
-WINDOW = 2000  # a later pass: at most this many new rows after the cursor, oldest arrival first
+WINDOW = 2000  # a later pass looks at this many new rows after the cursor at a time, oldest arrival first
+WINDOWS = 5  # and at most this many times, so it gets to the newest
+LEFT_MOST = 1000  # messages that may wait for a later pass; past them the oldest of the people furthest off go (wanted)
 MIN_NEW = 20  # a later pass waits for this many new messages of the owner's, or for the oldest to wait WAIT_DAYS
 WAIT_DAYS = 7
 EVERY_HOURS = 24  # a connection's later pass at most this often
 SOON_HOURS = 1  # while a backlog waits (the last pass filled its window)
 MAX_MESSAGES = 300
 MAX_CHARS = 60000
+PER_CHAT = 15  # of one chat or person, before the others had theirs (spread)
 SCAN = 5000  # the owner's own messages looked at, for the richest when there are more than MAX_MESSAGES
 LIVE_MESSAGES = 150  # newer synced mail of theirs a note is checked against
 CHARS = 600
@@ -200,6 +203,7 @@ WORTH = ('These messages go back years, and a note made from them is read for ye
          'couldn\'t do then, a repair or outing that is done, a line that sells their product, and giving their own name or firm by way of introduction. A remark made in passing often has a part that '
          'lasts: note that part alone, as a fact about them or their people, without the offer, question or errand around it ("take my uncle\'s boat in Split '
          'whenever you like": "Your uncle has a boat in Split."), its quote the words that say it.\n')  # an older pass only: what it keeps (TOPIC, CHECK_OLDER)
+# every pass: what a note is about decides whether Work may have it (topic_area), and whether it can change how an old one is said (as_said_then)
 TOPIC = ('Give each item one key more, "topic", what it is about by its meaning: exactly one of "' + '", "'.join(TOPICS)
          + '". "kind" stays one of the five above, whatever the topic. And "lasts", whether it still holds years later: "lasting" for what stays '
          'true by itself or hardly ever changes (an allergy, a name, who is family and that they have children, a birthday or a wedding day, where someone was born or grew up, '
@@ -239,21 +243,28 @@ WAS = re.compile(r"\b(?:was|were|had|did|(?:was|were|did)n['’]t|[a-z]+ed)\b")
 UNKNOWN = '; that may have changed since.'
 MAY_HAVE_CHANGED = (UNKNOWN, '; unknown whether that is still so.')  # how such a note ends, also one kept before January 2027
 OLD_DAYS = 180  # an older pass: what can change and was said longer ago is kept as said then (as_said_then)
+LONG_AGO = 365  # any other pass: so is what can change about the owner's world (CHANGES), from a message this old. How they like things done stays as it is
+CHANGES = ('fact', 'responsibility', 'priority')
 
 
 def extract_prompt(today, messages, topics=False, chats=False):
     """EXTRACT for these messages. All before the messages is the same in every call of a day.
-    topics: each note says what it is about too (TOPIC). chats: they were typed to an AI (AI_CHATS)."""
+    topics: an older pass, with a test of its own (WORTH). chats: they were typed to an AI (AI_CHATS)."""
     start = EXTRACT.removesuffix('{messages}').format(today=today, per=PER_BATCH, private=PRIVATE)
-    return (start.rstrip() + '\n' + (AI_CHATS + '\n' if chats else '') + WORTH + TOPIC + '\n\n' if topics else start) + messages
+    return start.rstrip() + '\n' + (AI_CHATS + '\n' if chats else '') + (WORTH if topics else '') + TOPIC + '\n\n' + messages
 
 
 def topic_area(item, home):
-    """The area of a note of an older pass, by its topic too: private life never lands on Work. Health and family are Personal
-    wherever they were said, and so is all else said on a Personal connection that isn't plainly about work."""
+    """The area of a note, by its topic too: private life never lands on Work, so no Work Fleet gets it. Health and family are
+    Personal wherever they were said, and so is all else said on a Personal connection that isn't plainly about work, also when its topic is missing."""
     item['topic'] = item.get('topic') if item.get('topic') in TOPICS else None
     if item['topic'] in ('health', 'family') or home == 'personal' and item['topic'] != 'work':
         item['area'] = 'personal'
+
+
+def long_ago(item, today):
+    """Whether a note of a pass over new messages is said as it was then: something that can change, last said LONG_AGO."""
+    return item['kind'] in CHANGES and (today - dt.date.fromisoformat(max([d for _, d in sources_of(item)] or [item['at'][:10]])[:10])).days > LONG_AGO
 
 
 def as_said_then(item, today):
@@ -343,6 +354,40 @@ SAYING = set('''owner owners prefers prefer likes like wants want always never u
 use asks gets sends send makes their they them person people standing rule normally every each your yours yourself'''.split())
 NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 YEAR = re.compile(r'(?:19|20)\d\d')
+
+
+PLAINLY = 'history_notes_plain'  # learning_state: plain_once ran
+DATED = re.compile(r'In ([A-Z][a-z]+ \d{4}) (\S.*)$')
+
+
+def plain_once(db):
+    """One time, in code: older notes kept with "that may have changed since" on what can't change say it plainly. What happened
+    in a year of its own, in the past ("You moved to Ghent in 2012."), loses its "In March 2019" too; on family (learn_older's
+    topic) the ending goes and the month stays ("In April 2026 you had two sons, 4 and 7."). All else keeps both."""
+    from machine.learning import learn_older  # it imports this module
+    return learning_loop.run_once(db, PLAINLY, lambda db: _plain(db, learn_older.topics(db)))
+
+
+def _plain(db, topics):
+    better = {}
+    for r in db.execute("SELECT id,text FROM facts WHERE removed_at IS NULL AND kept_at IS NULL AND kind IN ('fact','draft','private') AND decision_id GLOB 'history:*'").fetchall():
+        ending = next((e for e in MAY_HAVE_CHANGED if r['text'].endswith(e)), None)
+        found = ending and DATED.match(r['text'].removesuffix(ending))
+        if not found:
+            continue
+        own = found[2][:1].upper() + found[2][1:]
+        if YEAR.search(own) and WAS.search(own) and not NOW.search(own):
+            better[r['id']] = (r['text'], own + '.')
+        elif topics.get(r['id']) == 'family':
+            better[r['id']] = (r['text'], r['text'].removesuffix(ending) + '.')
+    done = reworded(db, better)
+    if done:
+        learning_loop.record(db, PLAINLY, 'plain', json.dumps(done), json.dumps({str(i): list(better[i]) for i in done}), str(len(done)), '')
+    return done
+
+
+def plain_undo(db, before):
+    reworded(db, {i: (text, was) for i, (was, text) in before.items()})
 
 
 def _stems(text):
@@ -546,12 +591,13 @@ def ended_facts(db):
 
 
 def covered_by_learned(notes, rules, kept):
-    """[(the fact on Learning, the message)] for each new note the review joined with one on Learning (consolidated)."""
-    there, out = {id(it) for it in kept}, []
+    """[(the fact on Learning, the message)] for each new note the review joined with one on Learning (consolidated), not with one
+    a new note takes the place of."""
+    there, ended, out = {id(it) for it in kept}, {i for it in kept for i in it.get('replaces') or ()}, []
     for rule in rules:
         group = [notes[int(str(f).upper().lstrip('N')) - 1] for f in rule['from']]
         old = [g for g in group if g.get('current')]
-        if len(old) == 1:
+        if len(old) == 1 and old[0]['id'] not in ended:
             out += [(old[0], {'id': g['event_id'], 'occurred_at': g['at']}) for g in group if not g.get('current') and id(g) not in there]
     return out
 
@@ -1018,14 +1064,44 @@ def partner_of(kind, meta, piece):
     return ''
 
 
-def richest(out):
+def chat_of(row):
+    """Which conversation a message is from: the one other person, else the group, channel or people it went to."""
+    return row['who'] or f"{row['account_id']}:{row['to']}"
+
+
+def spread(rows):
+    """These rows, best first, in that order but never more than PER_CHAT of one chat or person before the others had theirs."""
+    count, first, rest = {}, [], []
+    for r in rows:
+        chat = chat_of(r)
+        count[chat] = count.get(chat, 0) + 1
+        (first if count[chat] <= PER_CHAT else rest).append(r)
+    return first + rest
+
+
+def wanted(db, rows):
+    """These rows in the order a pass takes them when it can't take them all: who the owner is closest to first (the Graph's
+    strength; a group or several people after them), each one's newest first, and no chat more than its share (spread)."""
+    close = {}
+    for who in {r['who'] for r in rows}:
+        try:
+            found = db.execute('SELECT strength FROM graph_nodes WHERE id=?', (node_by_id(db, who),)).fetchone() if who else None
+        except sqlite3.OperationalError:  # no Graph yet
+            found = None
+        close[who] = found[0] if found else 0
+    newest = sorted(rows, key=lambda r: (r['occurred_at'], r['id']), reverse=True)
+    return spread(sorted(newest, key=lambda r: -close[r['who']]))
+
+
+def richest(out, shares=True):
     """At most MAX_MESSAGES messages and MAX_CHARS characters of these: all of them when they fit, else the richest
-    (richness), newest first."""
+    (richness), newest first. shares: spread over chats and people (spread); False, as a pass from before January 2027 took them."""
     if len(out) <= MAX_MESSAGES and sum(len(r['text']) for r in out) <= MAX_CHARS:
         return out
     picked, total = [], 0
     uncommon, shared = telling_words(out)
-    for r in sorted(out, key=lambda r: -richness(r['title'] + ' ' + r['text'], uncommon, shared)):  # the newer first among equals
+    best = sorted(out, key=lambda r: -richness(r['title'] + ' ' + r['text'], uncommon, shared))  # the newer first among equals
+    for r in spread(best) if shares else best:
         if len(picked) >= MAX_MESSAGES or total + len(r['text']) > MAX_CHARS:
             continue
         picked.append(r)
@@ -1236,8 +1312,8 @@ def due(db, accounts, config=None):
         at, last = str(cursor.get('at') or ''), int(cursor.get('id') or 0)
         if cursor.get('pending') or db.execute(f'SELECT 1 FROM events WHERE account_id=? AND deleted=0 AND kind IN ({kinds}) AND (ingested_at>? OR ingested_at=? AND id>?) LIMIT 1',
                       [a['id'], *READS, at, at, last]).fetchone():
-            later.append(a['id'])
-    return first + later
+            later.append((str(cursor.get('checked') or ''), a['id']))
+    return first + [a for _, a in sorted(later)]  # the one read longest ago first: one busy connection never takes every turn
 
 
 def first_together(db, account_ids, owner_emails, accounts=None):
@@ -1283,7 +1359,7 @@ def mark_read(db, account_ids, found):
         key = RUN + ':' + account + (':' + timeutil.now()[:19] if later else '')
         learning_loop.state_set(db, key, json.dumps({
             'at': learning_loop.now(), 'kept': len(found.get('items') or ()), 'read': found.get('read', 0), 'turns': found.get('turns', 0),
-            'dropped': found.get('dropped') or {}, 'notes': kept, 'set_aside': (found.get('set_aside') or [])[:SET_ASIDE], EVERY_CHANNEL: True,
+            'dropped': found.get('dropped') or {}, 'notes': kept, 'set_aside': (found.get('set_aside') or [])[:SET_ASIDE], EVERY_CHANNEL: True, SPREAD: True,
             **({'error': found['error']} if found.get('error') else {}), **({'later': True} if later else {})}, ensure_ascii=False))
         if later:
             learning_loop.state_keep_newest(db, RUN + ':' + account + ':', LATER_RECORDS)
@@ -1294,6 +1370,7 @@ def mark_read(db, account_ids, found):
 LATER_RECORDS = 30  # a connection's later passes whose record is kept
 VERSION = 'history_notes_version'  # learning_state: VERSION + ':' + fact id, when the edit a note came from was written
 RETRY = 'history_notes_retry'  # learning_state: RETRY + ':' + account id, when a first pass that failed may run again
+SPREAD = 'spread'  # in a first pass's record: its sample was spread over chats (richest), not one from before January 2027
 EVERY_CHANNEL = 'every_channel'  # in a pass's record: it read every channel (READS), not Gmail only as before 2026-12-13
 RETRY_HOURS = 24
 
@@ -1426,6 +1503,11 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             scanned = []
         else:
             rows, scanned, more = own_since(db, account_ids, owner_emails, tuple(after), accounts)
+            for _ in range(WINDOWS - 1 if more else 0):  # on to the newest: which ones it reads is chosen from all that waits (wanted)
+                next_rows, seen, more = own_since(db, account_ids, owner_emails, scanned[-1], accounts)
+                rows, scanned = rows + next_rows, scanned + seen
+                if not more:
+                    break
             cursor = scanned[-1] if scanned else tuple(after)
             fresh = [r for r in rows if r['ingested_at'] > (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(days=WAIT_DAYS)).isoformat()]
             held = [int(i) for a in account_ids for i in (since(db, a) or {}).get('pending') or () if str(i).isdigit()]
@@ -1437,8 +1519,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             elif rows and len(rows) < MIN_NEW and not more and len(fresh) == len(rows):
                 return {'items': [], 'dropped': {}, 'turns': 0, 'read': 0, 'waiting': len(rows), 'later': True, 'cursor': None, 'more': False,
                         'seconds': round(time.monotonic() - started), 'set_aside': []}
-        # what this pass sends: a first pass the richest of all it has (a sample, as many as its turns take), a later
-        # one what came in, in order of arrival, as many batches as its turns take; the rest waits for the next pass.
+        # what this pass sends: a first pass the richest of all it has (a sample), a later one what came in, as many batches as
+        # its turns take. When that isn't all, the closest people's and the newest first (wanted); the rest waits for the next pass.
         # Past REMOVED_SHOWN removed notes, turns are kept for REMOVED_CHECK, which may have to read them all (removed_near)
         removed = [dict(r) for r in db.execute('SELECT id,text,quote,side,scope,decision_id FROM facts WHERE removed_at IS NOT NULL AND merged_into IS NULL AND kind IN (\'fact\',\'draft\') ORDER BY removed_at DESC')]
         removed += corrected(db)
@@ -1447,7 +1529,10 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             most += checks  # an older pass reads as many messages however much the owner removed: fewer passes, fewer tokens
         everything = own_newest(db, account_ids, owner_emails, accounts)
         fresh_text, copies = unsaid(rows, [] if after is None else [r for r in everything if (r['ingested_at'], r['id']) <= tuple(after) and r['key'] not in pending])
-        sent = batches(fresh_text)[:most - 2 - checks]
+        sent = batches(fresh_text)
+        if older is None and len(sent) > most - 2 - checks:
+            sent = batches(wanted(db, fresh_text))
+        sent = sent[:most - 2 - checks]
         most += private.turns(len(sent)) if private else 0
         sample = rows  # a first pass's sample: what its turns don't reach stays pending (held), never skipped
         if after is None:
@@ -1490,12 +1575,12 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             capped[n] = {message_key(item) for item in found[:PER_BATCH]}
         for item in found[:PER_BATCH]:
             source = by_key.get(message_key(item))
-            if older is not None and source:
+            if source:
                 topic_area(item, 'personal' if chats else area.get(source['account_id']))
                 if chats:
                     item['area'] = 'work' if item['topic'] == 'work' and item.get('area') == 'work' else 'personal'
                     item['kind'] = 'preference' if item.get('kind') == 'rule' else item.get('kind')  # a rule steers drafts: never from here
-                if item.get('lasts') == 'passing':
+                if item.get('lasts') == 'passing' and (older is not None or long_ago({**item, 'kind': 'fact', 'at': source['occurred_at']}, dt.date.fromisoformat(timeutil.now()[:10]))):
                     drop('passing', 1, item, source['id'])
                     continue
             item['text'] = _as_you(item.get('text'))
@@ -1717,20 +1802,19 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             again += covered_by_learned(notes, answer['rules'], one[0])
             items = one[0]
             drop('same_meaning', one[1]) if one[1] else None
-    if after is not None:  # the cursor passes only what was read: up to the first message no answer covered, never past it
-        waiting = [(r['ingested_at'], r['id']) for r in rows if r['key'] not in read and r['key'] not in pending]
-        if waiting:
-            first = min(waiting)
-            cursor = max((k for k in scanned if k < first), default=tuple(after))
-            more = True
-    elif incomplete:
+    if after is None and incomplete:
         cursor = None  # a first pass that did not read all it took is not done: it runs again (mark_read)
-    # what was taken and not read stays pending, also in a first pass (a turn that gave all the notes it may from one
-    # message): the next pass reads it first, never skipped. A failed first pass runs again whole instead
+    # what was taken and not read stays pending (its turns didn't reach it, no answer covered it), so the cursor passes it: the
+    # next pass chooses from it and what came in since (wanted). A failed first pass runs again whole instead
     held = {} if incomplete and after is None else {a: [] for a in account_ids}
-    for r in (sample if after is None else rows) if held else ():
-        if r['key'] not in read and (after is None or r['key'] in pending):
-            held.setdefault(r['account_id'], []).append(r['id'])
+    left = [r for r in (sample if after is None else rows) if r['key'] not in read] if held and older is None else []
+    if len(left) > LEFT_MOST:
+        drop('left_out', len(left) - LEFT_MOST)
+        with store.connect() as db:
+            left = wanted(db, left)[:LEFT_MOST]
+    for r in left:
+        held.setdefault(r['account_id'], []).append(r['id'])
+    more = more or after is not None and bool(left)
     if private:
         private.check(turn)
     saved, run_id = [], 'history_notes:' + timeutil.now()[:19]
@@ -1749,8 +1833,9 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             if any(quoted_in(q, said) is None for q, said in it.get('parts') or [(it['quote'], it['said'])]):
                 drop('quote_not_in_message', 1, it)  # the last word: a note's words are its own message's
                 continue
-            if older is not None and not it.get('lasts'):
-                it = dict(it, text=as_said_then(it, dt.date.fromisoformat(timeutil.now()[:10])))
+            day = dt.date.fromisoformat(timeutil.now()[:10])
+            if not it.get('lasts') and (older is not None or long_ago(it, day)):
+                it = dict(it, text=as_said_then(it, day))
                 if not it['text'] or len(it['text']) > 240:
                     drop('may_have_changed', 1, it)
                     continue
@@ -1776,6 +1861,9 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         if private:
             saved += private.save(db, read)
             dropped.update(private.dropped)
+        if saved:  # one line under Learning, Changes, whose Undo takes back the whole pass (learn_older.undo_pass)
+            learning_loop.record(db, run_id, 'pass', json.dumps({'from': 'ai-chats' if chats else 'older' if older is not None else 'new',
+                                                                 'facts': [s['fact_id'] for s in saved]}), None, str(len(saved)), '')
         found = {'items': saved, 'dropped': dropped, 'turns': turns, 'read': len(read), 'seconds': round(time.monotonic() - started), 'set_aside': aside,
                  'cursor': cursor, 'more': more, 'later': after is not None, 'incomplete': incomplete, 'pending': held,
                  **({'read_ids': sorted(read) if chats else sorted(int(k) for k in read)} if older is not None else {})}
@@ -1949,6 +2037,13 @@ def consolidated(items, notes, answer):
         old = [g for g in group if g.get('current')]  # said again, also in a chat of the other area: the one on Learning stays
         if len(old) > 1:
             continue
+        if old and old[0]['text'].endswith(MAY_HAVE_CHANGED):  # said as it was then: a newer message that says it now takes its place, with Undo
+            new = max((g for g in group if g is not old[0]), key=lambda g: g['at'])
+            if newer_than(new['at'], old[0]):
+                keep = with_sources(new, [g for g in group if g is not old[0]])
+                replaced[id(new)] = dict(keep, replaces=set(keep.get('replaces') or ()) | {old[0]['id']})
+                gone |= {id(g) for g in group if g is not new}
+                continue
         if old:
             if everything - _numbers(old[0]['text']):
                 continue  # a new number is a change, never a duplicate of what is on Learning

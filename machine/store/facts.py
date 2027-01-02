@@ -621,6 +621,40 @@ def same_back(db, fact_id, ids, said, before):
     db.execute('UPDATE facts SET confirmed_at=? WHERE id=? AND confirmed_at=?', (before, int(fact_id), said))
 
 
+def drop_fact(db, fact_id, undo=False):
+    """Store.forget_fact in a transaction of the caller's: the fact as it was (kind, text)."""
+    row = db.execute('SELECT kind,text FROM facts WHERE id=? AND removed_at IS NULL', (int(fact_id),)).fetchone()
+    if not row:
+        raise ValueError('Unknown fact')
+    db.execute('UPDATE facts SET removed_at=? WHERE id=?', (now(), int(fact_id)))
+    run_record.forget_facts(db, [int(fact_id)])  # the kept start messages that read it lose their text: Forget wins over keeping
+    if undo:
+        db.execute('UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE merged_into=?', ('fact:' + str(int(fact_id)),))
+    # its vector, and those of what it replaced (forgotten with it), go: nothing reads them, and nothing close in
+    # meaning to it is found again; one brought back later is embedded again by the next background pass (embed_new_facts).
+    # Its own is kept apart (forgotten_vectors), read only to keep it from being learned again (history_notes.removed_near)
+    gone = "WITH RECURSIVE gone(id) AS (SELECT ? UNION SELECT f.id FROM facts f JOIN gone g ON f.merged_into='fact:'||g.id) "
+    db.execute('INSERT OR REPLACE INTO forgotten_vectors(fact_id,model,vector) SELECT fact_id,model,vector FROM fact_vectors WHERE fact_id=?', (int(fact_id),))
+    db.execute(gone + 'DELETE FROM fact_vectors WHERE fact_id IN (SELECT id FROM gone)', (int(fact_id),))
+    if row['kind'] == 'draft':
+        db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Removed draft rule: ' + row['text'], str(fact_id)))
+    return row
+
+
+def reworded(db, texts):
+    """{fact id: (its words, the same said better)}: changed only where it still says the first and nothing else says the second.
+    The ids changed. Its vector goes, and is made again by the next background pass (embed_new_facts)."""
+    done = []
+    for fact_id, (was, text) in texts.items():
+        row = db.execute('SELECT kind,text FROM facts WHERE id=? AND removed_at IS NULL AND kept_at IS NULL', (int(fact_id),)).fetchone()
+        if not row or row['text'] != was or db.execute('SELECT 1 FROM facts WHERE removed_at IS NULL AND kind=? AND lower(text)=lower(?)', (row['kind'], text)).fetchone():
+            continue
+        db.execute('UPDATE facts SET text=? WHERE id=?', (text, int(fact_id)))
+        db.execute('DELETE FROM fact_vectors WHERE fact_id=?', (int(fact_id),))
+        done.append(int(fact_id))
+    return done
+
+
 def private_out(db, ids):
     """Notes too private to keep (machine/learning/private_out.py): set aside as 'private:<id>', never deleted, so nothing reads them.
     As with a removed one, the kept start messages that read them lose their text, and their vectors go."""
@@ -1404,21 +1438,7 @@ class FactsStore:
         (said_before) comes back as it was. said: the owner asked their main chat to forget it (the note id of their
         message): kept as a change under Learning, Changes, and a line in Activity, each with Undo (learning_loop.undo)."""
         with self.connect() as db:
-            row = db.execute('SELECT kind,text FROM facts WHERE id=? AND removed_at IS NULL', (int(fact_id),)).fetchone()
-            if not row:
-                raise ValueError('Unknown fact')
-            db.execute('UPDATE facts SET removed_at=? WHERE id=?', (now(), int(fact_id)))
-            run_record.forget_facts(db, [int(fact_id)])  # the kept start messages that read it lose their text: Forget wins over keeping
-            if undo:
-                db.execute('UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE merged_into=?', ('fact:' + str(int(fact_id)),))
-            # its vector, and those of what it replaced (forgotten with it), go: nothing reads them, and nothing close in
-            # meaning to it is found again; one brought back later is embedded again by the next background pass (embed_new_facts).
-            # Its own is kept apart (forgotten_vectors), read only to keep it from being learned again (history_notes.removed_near)
-            gone = "WITH RECURSIVE gone(id) AS (SELECT ? UNION SELECT f.id FROM facts f JOIN gone g ON f.merged_into='fact:'||g.id) "
-            db.execute('INSERT OR REPLACE INTO forgotten_vectors(fact_id,model,vector) SELECT fact_id,model,vector FROM fact_vectors WHERE fact_id=?', (int(fact_id),))
-            db.execute(gone + 'DELETE FROM fact_vectors WHERE fact_id IN (SELECT id FROM gone)', (int(fact_id),))
-            if row['kind'] == 'draft':
-                db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Removed draft rule: ' + row['text'], str(fact_id)))
+            row = drop_fact(db, fact_id, undo)
             if said:
                 learning_loop.ensure(db)
                 change = learning_loop.record(db, 'chat:' + str(said), 'forgot', int(fact_id), json.dumps({'text': row['text']}), row['text'], '')
