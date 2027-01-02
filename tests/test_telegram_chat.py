@@ -10,7 +10,8 @@ from machine import message_seal
 import test_telegram_own as own
 import timeutil
 from machine import owner_tools
-from machine.app import sent_files, telegram_chat as chat, telegram_taps as taps
+from machine.app import owner_turn, sent_files, telegram_chat as chat, telegram_taps as taps
+from machine.bot import run
 from machine.delivery import deliver, telegram_bot as bot
 from machine.store import telegram_said
 from seams import flag_off
@@ -232,10 +233,21 @@ class Chat(own.Own):
         self.assertTrue(self.prompts[0].endswith('Their message:\nWhat is new?'))
         self.until(lambda: self.sent('sendMessage')[-1]['text'] == 'Nothing today.')
 
-    def test_a_greeting_and_a_thank_you_need_no_model(self):
-        self.assertIn('/new', self.write({'text': 'Hello!'})[0]['text'])
+    def test_a_greeting_gets_one_back_and_only_help_tells_what_it_can_do(self):
+        self.assertIn('/new', self.write({'text': '/help'})[0]['text'])
         self.write({'text': 'thanks'})
         self.assertEqual(self.prompts, [])
+        for text in ('Good morning', 'Goedemorgen!', 'おはようございます', 'morning you'):
+            self.replies = [{'is': 'none', 'answer': 'Morning. The lamp quote is still open.'}]
+            self.assertEqual(self.write({'text': text})[0]['text'], 'Morning. The lamp quote is still open.', text)
+        self.assertIn(run.SMALL_TALK, self.prompts[-1])
+
+    def test_an_empty_answer_is_asked_once_more_and_never_becomes_the_help_text(self):
+        self.replies = [{'is': 'none'}, {'answer': 'Morning.'}]
+        self.assertEqual(self.write({'text': 'Good morning'})[0]['text'], 'Morning.')
+        with mock.patch.object(owner_turn.owner_tools, 'ask', return_value={'is': 'none'}) as ask:
+            self.assertEqual(self.write({'text': 'Good morning'})[0]['text'], run.no_answer())
+        self.assertEqual(ask.call_count, 2)
 
     def test_a_long_answer_goes_as_several_messages(self):
         self.replies = [{'is': 'question', 'answer': 'word ' * 590}]

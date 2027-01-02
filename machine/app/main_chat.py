@@ -82,7 +82,7 @@ class MainChatApp:
             undone = {r['id'] for r in rows if r['data'].get('undone')}
         # the workspace of each message from Slack, also for its answers ('answer-' and 'came-' before its ident); one from before says none
         teams, lone = {r['ident']: r['data']['team'] for r in rows if r['data'].get('team')}, slack_emoji.only_team(self.config)
-        emoji = {r['id']: slack_emoji.used(self.config, teams.get(re.sub('^(?:answer|came)-', '', r['ident'])) or lone, r['text'])
+        emoji = {r['id']: slack_emoji.used(self.config, teams.get(re.sub('^(?:answer|came)-', '', r['ident'])) or lone, r['text'], chat_reactions.shown(r))
                  for r in rows if r['via'] == 'slack' and r['who'] != 'event'}
         parts = answer_parts.in_view(self, rows) if answer_parts.on(self.config) else {}
         connects = {}
@@ -385,7 +385,7 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'cards': cards} if cards and not part else {}), **({'part': part} if part else {})}
     sticker = sticker_back.wanted(found, sticker_back.lately(app)[0]) if sticks else None
     react = chat_reactions.given(found, data or changed or sticker) if may else None
-    return {'words': found.get('answer') or (react['emoji'] if react else '' if sticker else help_text()), 'sid': cards[0] if len(cards) == 1 or cards and cards[0] == on else None, 'data': data or None, **({'react': react} if react else {}), **({'sticker': sticker} if sticker else {}), **({'connect': found['connect']} if found.get('connect') else {}),
+    return {'words': found.get('answer') or (react['emoji'] if react else '' if sticker else run.no_answer()), 'sid': cards[0] if len(cards) == 1 or cards and cards[0] == on else None, 'data': data or None, **({'react': react} if react else {}), **({'sticker': sticker} if sticker else {}), **({'connect': found['connect']} if found.get('connect') else {}),
             **({'tell': found['answer'] + '\n\n' + answer_parts.as_text(app, part)} if part and surface in answer_parts.IN_TEXT else {})}
 
 

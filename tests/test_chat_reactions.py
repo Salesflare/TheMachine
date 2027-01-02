@@ -9,6 +9,7 @@ from machine import bot as slack, chat as todo_chat, reactions
 from machine.app import chat_reactions, main_chat, main_chat_voice, telegram_taps as taps
 from machine.delivery import telegram_bot as bot
 from machine.owner_error import OwnerError
+from machine.sources import slack_emoji
 from machine.store import main_chat as lines
 import test_main_chat
 import test_main_chat_slack
@@ -351,15 +352,34 @@ class InSlack(test_main_chat_slack.InSlack):
         asked = len(self.asked)
         badge = lambda: self.view()['lines'][-1]['react'][0]  # noqa: E731
         self.reacts('r1', 'j1', '+1::skin-tone-3')
-        self.assertEqual((badge(), self.cloud.said('r1')), ('👍', [('status', 'here', '', True)]))
+        self.assertEqual((badge(), self.cloud.said('r1')), ('👍🏼', [('status', 'here', '', True)]))
         self.reacts('r2', 'j1', 'heart', added=False)  # not the one that shows
-        self.assertEqual(badge(), '👍')
+        self.assertEqual(badge(), '👍🏼')
         self.reacts('r3', 'j1', 'ship-it')
         self.assertEqual(badge(), ':ship-it:')
         self.reacts('r4', 'j1', 'ship-it', added=False)
         self.assertEqual(badge(), '')
         self.reacts('r5', 'nothing-of-ours', 'heart')
         self.assertEqual((len(self.asked), self.cloud.said('r5')), (asked, [('status', 'here', '', True)]))
+
+    def test_a_standard_one_is_its_emoji_also_one_kept_by_name(self):
+        self.send('j1', text='Did Kim answer?')
+        self.reacts('r1', 'j1', 'wave')
+        self.assertEqual(self.view()['lines'][-1]['react'][0], '👋')
+        with self.store.connect() as db:  # as it was kept before the names were known here
+            line = lines.by_ident(db, 'answer-j1')
+            lines.change(db, line['id'], data={'react': {**line['data']['react'], 'emoji': ':wave:'}})
+        self.assertEqual(self.view()['lines'][-1]['react'][0], '👋')
+        self.send('j2', text='And Lee?')
+        self.assertIn('(they reacted with 👋 to this)', self.asked[-1])
+
+    def test_a_workspaces_own_has_its_picture(self):
+        self.send('j1', text='Did Kim answer?')
+        self.reacts('r1', 'j1', 'ship-it')
+        with mock.patch.object(slack_emoji, 'used', side_effect=lambda config, team, *texts: {'ship-it': 'api/slack-emoji?p=1'} if ':ship-it:' in texts else {}):
+            self.assertEqual(self.view()['lines'][-1]['emoji'], {'ship-it': 'api/slack-emoji?p=1'})
+        self.send('j2', text='And Lee?')
+        self.assertIn('(they reacted with ship-it to this)', self.asked[-1])
 
     def test_on_a_question_it_is_the_answer_once(self):
         self.replies = [ASKS]
