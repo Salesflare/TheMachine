@@ -177,6 +177,7 @@ class Map:
 
 
 CODE = re.compile(r'\b(?:[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}|[A-Z]\d[\dW] ?[A-Z\d]{4}|[A-Z]\d[A-Z] ?\d[A-Z]\d|(?:[A-Z]{1,2}-)?(?:\d{4} ?[A-Z]{2}|\d{4}-\d{3}|\d{5}(?:-\d{4})?|\d{3}[ -]\d{2,4}|\d{4}))\b')
+PARTS = {'republic of ireland': 'IE', 'northern ireland': 'GB', 'england': 'GB', 'scotland': 'GB', 'wales': 'GB'}
 HOUSE = r'(?P<street>\D.*?) (?P<number>\d+ ?\w?(?:[-/]\w+)?)|(?P<number2>\d+ ?\w?(?:[-/]\w+)?) (?P<street2>\D.*)'
 NUMBER = re.compile(r'(?:n|no|nr|num)?[ .º°]{0,3}(\d{1,5}[a-z]?)', re.I)
 
@@ -188,7 +189,7 @@ def readings(text, near=()):
         for got in signature_places.find(form, near)[:1]:
             yield {k: got.get(v, '') for k, v in (('country', 'country'), ('postal', 'postal'), ('city', 'city'), ('street', 'street'), ('number', 'number'))}
     pieces = [' '.join(p.split()) for line in lines for p in line.split(',') if p.strip()]
-    named = signature_places.country_named(pieces[-1]) if pieces else None
+    named = (PARTS.get(pieces[-1].casefold()) or signature_places.country_named(pieces[-1])) if pieces else None
     pieces, code = pieces[:-1] if named else pieces, ''
     for i in range(len(pieces) - 1, 0 if len(pieces) > 1 else -1, -1):  # "1100-053 Lisboa", "Boston MA 02118", "London E1 6TE": a code stands with the town or after it
         if m := CODE.search(pieces[i]):
@@ -201,9 +202,7 @@ def readings(text, near=()):
         elif piece:
             whole.append(piece)
     for country in ([named] if named else list(near)[:3]):
-        for i in range(len(whole) - 1, -1, -1):  # a town, with a street before it: "Rua Nova 5, Lisboa", "Lisbon"
-            for street in [*whole[max(0, i - 3):i][::-1], *([''] if not i else [])]:
-                m = re.fullmatch(HOUSE, street)
-                yield {'country': country, 'postal': code, 'city': whole[i], 'street': (m['street'] or m['street2']) if m else street, 'number': (m['number'] or m['number2']) if m else ''}
-        if code:
-            yield {'country': country, 'postal': code, 'city': '', 'street': '', 'number': ''}
+        ways = [(whole[i], street) for i in range(len(whole) - 1, -1, -1) for street in whole[max(0, i - 3):i][::-1]]  # a town, with a street before it: "Rua Nova 5, Lisboa"
+        for city, street in [*ways, *([('', s) for s in whole[:2]] if code else []), *((town, '') for town in whole[::-1]), *([('', '')] if code else [])]:
+            m = re.fullmatch(HOUSE, street)
+            yield {'country': country, 'postal': code, 'city': city, 'street': (m['street'] or m['street2']) if m else street, 'number': (m['number'] or m['number2']) if m else ''}

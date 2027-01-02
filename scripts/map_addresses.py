@@ -7,6 +7,7 @@ Dumps: https://download1.graphhopper.com/public/. The data is OpenStreetMap's (O
 same. It sorts on disk, next to the file it makes."""
 import argparse
 import gzip
+import heapq
 import itertools
 import json
 import os
@@ -18,7 +19,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from machine.people.address_file import HEAD, MAGIC, UNIT, cell, key, number_key, postal_key, postal_start, street_key, town_key  # noqa: E402
+from machine.people.address_file import HEAD, MAGIC, UNIT, cell, key, number_key, postal_key, postal_start, street_keys, town_key  # noqa: E402
 
 BLOCK, PAGE = 64_000, 400  # bytes of lines in a block, blocks on a page
 
@@ -27,8 +28,8 @@ def text(value):
     return value if isinstance(value, str) else ''
 
 
-def lines(source, out):
-    """Each place as lines to sort: key<tab>order<tab>value."""
+def lines(source, out, done):
+    """Each place as lines to sort: key<tab>order<tab>value. done: after each country, which the dump has one after the other."""
     towns, country = {}, None
 
     def town(cc, name, county):
@@ -42,6 +43,9 @@ def lines(source, out):
             if not cc or not p.get('centroid'):
                 continue
             if cc != country:
+                if country:
+                    done(country)
+                    towns.clear()
                 country = cc
                 print(cc, flush=True)
             lon, lat = p['centroid'][:2]
@@ -59,14 +63,16 @@ def lines(source, out):
                     if name:
                         out(key('c', cc, name), f'{1 - min(weight, .999):.4f}', [own, *at])
             street = text(where.get('street')) or (text(names.get('name')) if kind == 'street' else '')
-            if street and (at_key := street_key(street, cc.upper())):
-                number = text(p.get('housenumber'))
-                if number or kind == 'street':
+            number = text(p.get('housenumber'))
+            if street and (number or kind == 'street'):
+                for at_key in filter(None, street_keys(street, cc.upper())):
                     out(key('s', cc, at_key, cell(lat, lon)), street, [own, code, number_key(number), *at])
             if code:
                 out(key('p', cc, code), own, at)
                 if (start := postal_start(p['postcode'])) and start != code:
                     out(key('q', cc, start), own, at)
+    if country:
+        done(country)
 
 
 def merged(what, rows):
@@ -105,7 +111,7 @@ def pack(rows, path):
             out.write(packed)
             return at, len(packed)
         for name, value in rows:
-            line = name + b'\t' + json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode()
+            line = name + b'\t' + value
             if held and size + len(line) > BLOCK:
                 blocks.append((first, *put(b'\n'.join(held))))
                 held, size = [], 0
@@ -126,19 +132,29 @@ def main():
     p.add_argument('out')
     args = p.parse_args()
     with tempfile.TemporaryDirectory(dir=Path(args.out).resolve().parent) as folder:
-        loose = os.path.join(folder, 'loose')
-        with open(loose, 'wb') as file:
-            def put(name, order, value):
-                file.write(name + b'\t' + order.replace('\t', ' ').replace('\n', ' ').encode() + b'\t' + json.dumps(value, separators=(',', ':')).encode() + b'\n')
-            lines(sys.stdin.buffer, put)
-        subprocess.run(['sort', '-S', '300M', '-T', folder, '-o', loose, loose], check=True, env={**os.environ, 'LC_ALL': 'C'})
+        loose, parts = open(os.path.join(folder, 'loose'), 'w+b'), []  # noqa: SIM115 - one country's lines, emptied after each
 
-        def rows():
-            with open(loose, 'rb') as file:
+        def put(name, order, value):
+            loose.write(name + b'\t' + order.replace('\t', ' ').replace('\n', ' ').encode() + b'\t' + json.dumps(value, separators=(',', ':')).encode() + b'\n')
+
+        def done(country):
+            """One country sorted and put together, so there is never more than that on disk loose."""
+            loose.flush()
+            tidy = os.path.join(folder, 'tidy')
+            subprocess.run(['sort', '-S', '300M', '-T', folder, '-o', tidy, loose.name], check=True, env={**os.environ, 'LC_ALL': 'C'})
+            loose.seek(0)
+            loose.truncate()
+            parts.append(os.path.join(folder, f'{len(parts)}.gz'))
+            with open(tidy, 'rb') as file, gzip.open(parts[-1], 'wb', compresslevel=1) as out:
                 split = (line.rstrip(b'\n').split(b'\t') for line in file)
                 for name, group in itertools.groupby(split, key=lambda r: r[0]):
-                    yield name, merged(name[:1], [(r[1].decode(), json.loads(r[2])) for r in group])
-        pack(rows(), args.out)
+                    out.write(name + b'\t' + json.dumps(merged(name[:1], [(r[1].decode(), json.loads(r[2])) for r in group]), ensure_ascii=False, separators=(',', ':')).encode() + b'\n')
+            os.unlink(tidy)
+
+        with loose:
+            lines(sys.stdin.buffer, put, done)
+        files = [gzip.open(p, 'rb') for p in parts]
+        pack(heapq.merge(*((tuple(line.rstrip(b'\n').split(b'\t', 1)) for line in f) for f in files), key=lambda r: r[0]), args.out)
     print(f'{args.out}: {Path(args.out).stat().st_size / 1e6:.1f} MB')
 
 

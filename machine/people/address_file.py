@@ -32,6 +32,8 @@ TYPES = frozenset('street st road rd avenue ave av lane ln drive dr boulevard bl
                   'улица ул проспект пр переулок пер gata gatan vej vagen de la le les l du des d da do das dos del della di den der het the of el los las van and et y e i of ter ten op aan '
                   'doutor doctor docteur doktor dott saint sankt sint santo sao sta professor prof engenheiro eng ingenieur general gen'.split())
 SIDES = {'n': 'north', 's': 'south', 'e': 'east', 'w': 'west', 'ne': 'northeast', 'nw': 'northwest', 'se': 'southeast', 'sw': 'southwest'}
+WAYS = {*SIDES.values(), 'upper', 'lower', 'noord', 'zuid', 'oost', 'nord', 'sud', 'ost'}  # "Merrion Square South" is often written without it
+SMALL = frozenset('de la le les l du des d da do das dos del della di den der het the of el los las van and et y e i of ter ten op aan'.split())
 ENDS = re.compile(r'(?<=\w{3})str$')  # Hauptstr. for Hauptstraße
 
 
@@ -41,6 +43,18 @@ def street_key(name, country=''):
     if country == 'US':
         found = [SIDES.get(w, w) for w in found]
     return ' '.join([w for w in found if w not in TYPES] or found)
+
+
+def street_keys(name, country=''):
+    """That, and without its side: a street is kept under both."""
+    own = street_key(name, country)
+    return list(dict.fromkeys([own, ' '.join(w for w in own.split() if w not in WAYS) or own]))
+
+
+def other_kind(a, b):
+    """Whether two names say they are another kind of street ("Merrion Square", "Merrion Road"). A shortened one starts with the same letter."""
+    a, b = ({w[0] for w in words(re.sub(r"['’]", ' ', x)) if w in TYPES and w not in SMALL} for x in (a, b))
+    return bool(a and b) and not a & b
 
 
 def town_key(name):
@@ -171,12 +185,12 @@ def find(book, country, *, postal='', city='', street='', number=''):
     towns = anchors(book, country, postal, city)
     if not towns:
         return None
-    named, full, code = street_key(street, country), words(street), postal_key(postal)
-    for town, middle, sure in towns[:3] if named else ():
+    full, code = words(street), postal_key(postal)
+    for named, (town, middle, sure) in [(n, t) for t in towns[:3] for n in street_keys(street, country) if n]:
         found = []
         for name, its, postcode, lat, lon, there in book.near(('s', country, named), middle):
             away = meters(middle, point((lat, lon)))
-            if its == town or away <= (POSTAL_NEAR if sure else TOWN_NEAR):
+            if (its == town or away <= (POSTAL_NEAR if sure else TOWN_NEAR)) and not other_kind(street, name):
                 hit = numbers(number, there) if number else None
                 found.append(((sum(w in words(name) for w in full), bool(code) and postcode == code, its == town, bool(hit and hit[1]), bool(hit), -away), name, hit, [lat, lon]))
         if found:

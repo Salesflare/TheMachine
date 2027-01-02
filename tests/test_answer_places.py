@@ -123,6 +123,22 @@ class Files(unittest.TestCase):
         for nowhere in ('Rua Augusta 100, 9999-999 Atlantis, Portugal', 'Rua Augusta 100, Lisboa', '', 'later', '\0', '1' * 5000, 'Rua Augusta 100, Berlin, Germany'):
             self.assertIsNone(find(nowhere), nowhere[:30])
 
+    def test_a_street_whose_town_has_another_name_on_the_map(self):
+        """The map's towns are often parts of the one people write ("Dublin 4"), and streets have sides and a postal code of their own."""
+        irish = lambda *a, city, **more: dumped(*a, city=city, country='ie', **more)
+        write_addresses(self.folder.parent / 'ie.addresses', [
+            irish('city', 53.3494, -6.2606, city='Dublin', names={'name': 'Dublin'}),
+            irish('street', 53.3394, -6.2493, city='Dublin 2', names={'name': 'Merrion Square South'}),
+            irish('house', 53.3390, -6.2490, '45', 'Merrion Square South', city='Dublin 2', code='D02 AX07'),
+            irish('house', 53.3200, -6.2200, '45', 'Merrion Road', city='Dublin 4', code='D04 AX07'),
+            irish('house', 53.3200, -6.2200, '7', 'Hill Road', city='Dublin 4', code='D04 AX07')])
+        book = map_store.Map({'addresses': self.folder.parent / 'ie.addresses'}, self.folder)
+        for text, at, near in (('45 Merrion Square, Dublin 2, Co. Dublin, Republic of Ireland', [53.3390, -6.2490], None), ('45 Merrion Rd, Dublin, Ireland', [53.3200, -6.2200], None),
+                               ('9 Hill Square, Dublin, Ireland', [53.3494, -6.2606], 'town'), ('7 Hill Road, D04 XY12, Ireland', [53.3200, -6.2200], None)):
+            with self.subTest(text):
+                found = book.place(text)
+                self.assertEqual((found['at'], found.get('near')), (at, near))
+
     def test_a_piece_of_the_map(self):
         self.assertEqual(gzip.decompress(self.local.tile(0, 0, 0)), b'world')
         self.assertTrue(gzip.decompress(self.local.tile(14, 7777, 6270)).startswith(b'1,2'))
