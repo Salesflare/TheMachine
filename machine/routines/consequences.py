@@ -146,7 +146,7 @@ def booking_steps(db):
             continue
         here = {}
         for b in rows if isinstance(rows, list) else ():
-            if not isinstance(b, dict) or b.get('type') not in trip_notes.TRAVEL or b.get('others'):
+            if not isinstance(b, dict) or b.get('type') not in (*trip_notes.TRAVEL, 'event') or b.get('others'):
                 continue
             off = b.get('status') == 'canceled'
             if off and b.get('code') and not trip_notes._at(b.get('start')):  # names only the code: every booking of that type under it
@@ -188,7 +188,7 @@ def booking_changes(db, since, told=()):
             if at and at >= since and known:
                 if not on and known[1]:
                     off.append((key, step, known[0]))
-                elif on and _differs(known[0], b):
+                elif on and b['type'] != 'event' and _differs(known[0], b):  # of a ticket or a table only that it is off
                     off = [x for x in off if x[0] != key]
                     mine = matter('booking', key)
                     was = first[key][1] if key in first and mine not in told and at - first[key][0] <= TOGETHER else known[0]
@@ -203,7 +203,8 @@ def booking_changes(db, since, told=()):
         new = next((x for k, x in last.items() if k != key and x[4] and x[3]['type'] == was['type'] and was['type'] in trip_notes.RIDES
                     and all(trip_notes.same_place(x[3].get(p), was.get(p)) for p in ('from', 'to')) and utc(x[0]) >= utc(step[0]) - TOGETHER
                     and abs(trip_notes._at(x[3]['start']) - trip_notes._at(was['start'])) <= INSTEAD), None)
-        out.append(_booking(key, 'booking_moved' if new else 'booking_canceled', step, was, new and new[3]))
+        if was['type'] != 'event' or was.get('name'):
+            out.append(_booking(key, 'booking_moved' if new else 'booking_canceled', step, was, new and new[3]))
     return out
 
 

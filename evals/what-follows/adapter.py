@@ -148,7 +148,7 @@ def _json(text):
 
 def _look(ask, message, schema):
     try:
-        return {'ok': True, 'answer': json.loads(_json(ask(f'{message}\n\nANSWER, in JSON Schema:\n{json.dumps(schema, ensure_ascii=False)}'))), 'reason': None}
+        return {'ok': True, 'answer': json.loads(_json(ask(f'{message}\n\nANSWER, in JSON Schema:\n{json.dumps(schema, ensure_ascii=False)}')), strict=False), 'reason': None}
     except ValueError:
         return {'ok': False, 'answer': None, 'reason': 'no_answer'}
 

@@ -184,7 +184,9 @@ class ConsequencesApp:
         quote = next((x.strip()[:300] for x in says[1].split('\n') if len(x.strip()) >= 12), says[1].strip()[:300])
         clash = {r.get('ref') or f"{r['what']}:{r['id']}" for r in change['rows'] if r.get('clash')}
         known = consequence_look.known(change, lines)
-        text = {'clash': any(x['sure'] and x['ref'] in clash for x in lines), 'title': title, 'why': lead, 'step': '; '.join(x['step'] for x in lines if x['step'])[:400], 'line': title, 'reason': 'changed', 'known': known, 'mine': {'title': title, 'why': lead}, 'judged': consequence_look.judged(change, lines, known),
+        judged, left = consequence_look.judged(change, lines, known, lead)
+        known = f'{left} more lines have no room here. {known}' if left and known else known
+        text = {'clash': any(x['sure'] and x['ref'] in clash for x in lines), 'title': title, 'why': lead, 'step': '; '.join(x['step'] for x in lines if x['step'])[:400], 'line': title, 'reason': 'changed', 'known': known, 'mine': {'title': title, 'why': lead}, 'judged': judged,
                 'quotes': [{'event_id': says[0], 'quote': quote}]}
         first = ((change['now'] or change['was'])['start'] or '')[:10] or None
         with self.store.connect() as db:
@@ -240,7 +242,7 @@ class ConsequencesApp:
         mine = kept['mine']
         if row['state'] == 'found':
             # Two stored times that overlap need no judge, who doesn't see them. All that code checks there stays (_proven)
-            said = self._proven(finding) if kept.get('clash') else finding_gate.passes(self, finding, words={**mine, 'step': kept.get('judged') or '', 'line': ''})
+            said = self._proven(finding) if kept.get('clash') else finding_gate.passes(self, finding, words={**mine, **kept['judged']})
             if not said['ok']:
                 if said['reason'] not in ('purse', 'waits', 'model', 'moved'):
                     self._see(change, left=None)

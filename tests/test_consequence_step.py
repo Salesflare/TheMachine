@@ -330,7 +330,7 @@ class Step(Setup):
         self.assertIn('| maybe |', self.asked[0][1])
         with self.store.connect() as db:
             shown = matters.view(db, row['id'])['parts']
-        self.assertEqual([[p['label'] for p in x['picks']] for x in shown], [['Rebook', 'Get a refund', 'It’s arranged'], ['Still coming', 'Another day', 'Not coming']])
+        self.assertEqual([[p['label'] for p in x['picks']] for x in shown], [['Rebook', 'Ask for a refund', 'It’s arranged'], ['Still coming', 'Another day', 'Not coming']])
         args = {'suggestion_id': row['id'], 'part': trip['id'], 'to': 'waiting'}
         with pinned(JUST_AFTER):
             for wrong in ({}, {'pick': 2}, {'pick': 9}, {'pick': '1'}):
@@ -339,7 +339,7 @@ class Step(Setup):
             self.assertEqual(self.app.matter_line('matter_line', {**args, 'pick': 1}, True)['state'], 'waiting')
         with self.store.connect() as db:
             brief = matters.brief(db, row['id'])
-            self.assertEqual(db.execute("SELECT feedback FROM decisions WHERE choice='other'").fetchone()[0], 'Do you still want to go to Lisbon? Get a refund')
+            self.assertEqual(db.execute("SELECT feedback FROM decisions WHERE choice='other'").fetchone()[0], 'Do you still want to go to Lisbon? Ask for a refund')
         self.assertIn('Ask the company for the money back', brief)
         self.assertNotIn(line['id'], brief)
 
@@ -351,8 +351,75 @@ class Step(Setup):
         with mock.patch.object(consequence_look.opportunities, 'dates_in', return_value=set()):
             self.assertEqual(self.turn(JUST_AFTER), 'shown')
         self.assertEqual([(x['text'], [p['label'] for p in x['picks']]) for x in self.todo()[1]], [
-            ('Example Air rebooks you for free until March 5. Do you still want to go to Lisbon?', ['Rebook', 'Get a refund', 'It’s arranged']),
+            ('Example Air rebooks you for free until March 5. Do you still want to go to Lisbon?', ['Rebook', 'Ask for a refund', 'It’s arranged']),
             ('Hotel Alba is free to cancel until March 5. What should happen to it?', ['Keep it', 'Change the dates', 'Cancel it'])])
+
+    def test_what_the_owner_canceled_themselves_asks_only_about_what_they_forgot(self):
+        self.booked('2027-01-10T09:00:00+00:00', self.flight(), HOTEL)
+        self.mail('2027-02-19T09:00:00+00:00', 'QX7', 'Please cancel my flight QX7.', **{'from': 'sam@home.example', 'to': 'noreply@air.example', 'labels': ['SENT']})
+        self.booked('2027-02-20T09:00:00+00:00', self.flight(status='canceled'))
+        self.says({'row': 1, 'sure': False, 'says': 'Hotel Alba is still booked. Cancel it too?'}, by_owner=True)
+        self.assertEqual(self.turn(JUST_AFTER), 'shown')
+        self.assertIn('What the owner wrote them in the two weeks before: <<<2027-02-19: QX7 Please cancel my flight QX7.', self.asked[0][1])
+        self.assertEqual([x['text'] for x in self.todo()[1]], ['Hotel Alba is still booked. What should happen to it?'])  # not whether they still want to go
+
+    def test_a_canceled_stay_with_another_one_for_those_nights_touches_nothing(self):
+        other = {'type': 'hotel', 'code': 'H2', 'name': 'Casa Rua', 'where': 'Lisbon', 'start': '2027-03-08', 'end': '2027-03-11'}
+        self.booked('2027-01-10T09:00:00+00:00', self.flight(), HOTEL)
+        self.booked('2027-02-19T09:00:00+00:00', other)
+        self.booked('2027-02-20T09:00:00+00:00', {**HOTEL, 'status': 'canceled'})
+        self.assertIsNone(self.turn(JUST_AFTER))
+
+    def test_a_canceled_stay_and_a_canceled_table_reach_who_counts_on_them(self):
+        table = {'type': 'event', 'code': 'T5', 'name': 'Bistro Verde', 'where': 'Ghent', 'start': '2027-03-10T19:30'}
+        for kept, words in ((HOTEL, 'I will pick you up at Hotel Alba on March 9.'), (table, 'See you at Bistro Verde on March 10!')):
+            with self.subTest(kept['name']):
+                self.booked('2027-01-10T09:00:00+00:00', kept)
+                told = self.mail('2027-01-12T09:00:00+00:00', 'Then', words)
+                self.mail('2027-01-13T09:00:00+00:00', 'Other', 'I will pick you up at Hotel Elba on March 9 and March 10.')
+                self.booked('2027-02-20T09:00:00+00:00', {**kept, 'status': 'canceled'})
+                with self.store.connect() as db:
+                    change = next(c for c in consequences.booking_changes(db, consequences.utc(START)) if c['booking']['name'] == kept['name'])
+                    rows = base.affected.Affected(db, CONFIG, base.TZ).rows({**change, 'area': 'personal'})
+                self.assertEqual([r['id'] for r in rows if r['what'] == 'told'], [told])
+
+    def test_who_planned_something_at_a_canceled_stay_gets_no_message_on_a_guess(self):
+        self.booked('2027-01-10T09:00:00+00:00', HOTEL)
+        ines = self.mail('2027-01-12T09:00:00+00:00', 'Then', 'I will pick you up at Hotel Alba on March 9 at 10:00.')
+        self.booked('2027-02-20T09:00:00+00:00', {**HOTEL, 'status': 'canceled'})
+        self.says({'row': 1, 'event': ines, 'quote': 'I will pick you up at Hotel Alba', 'says': 'Ines picks you up at Hotel Alba on March 9 at 10:00. Tell her it is off?', 'step': 'Tell her it is off.'})
+        self.assertEqual(self.turn(JUST_AFTER), 'shown')
+        (line,) = self.todo()[1]
+        self.assertEqual((line['text'], line['ask'], line['step'], [p['label'] for p in line['picks']]),
+                         ('Ines picks you up at Hotel Alba on March 9 at 10:00. What should they hear?', True, '', ['Write to them', 'Not needed']))
+
+    def test_the_judges_see_every_line_with_its_choices(self):
+        car = {'type': 'car', 'code': 'C1', 'name': 'Example Cars', 'where': 'Lisbon', 'start': '2027-03-08T20:00', 'end': '2027-03-11T10:00'}
+        self.booked('2027-01-10T09:00:00+00:00', self.flight(), HOTEL, car)
+        self.booked('2027-02-20T09:00:00+00:00', self.flight(status='canceled'))
+        self.assertEqual(self.turn(JUST_AFTER), 'shown')
+        with self.store.connect() as db:
+            text = json.loads(db.execute('SELECT text FROM findings').fetchone()[0])
+        seen = ' '.join(text['judged'].values())
+        for line in self.todo()[1]:
+            self.assertIn(f"{line['text']} ({' / '.join(p['label'] for p in line['picks'])})", seen)
+        self.assertIn('The owner is only asked what to do with each, nothing is decided:', text['known'])
+        many = [{'text': 'x' * 160, 'ref': str(n)} for n in range(6)]
+        judged, left = consequence_look.judged({'words': '', 'rows': []}, many, '', 'It is off.')
+        self.assertEqual((len(judged['step']), judged['line'], len(judged['why']), left), (160, '', 171, 4))
+
+    def test_a_question_in_japanese_is_one(self):
+        self.booked('2027-01-10T09:00:00+00:00', self.flight(), HOTEL)
+        self.booked('2027-02-20T09:00:00+00:00', self.flight(status='canceled'))
+        self.says({'row': 1, 'sure': False, 'says': 'Hotel Albaは無料でキャンセルできます。変更しますか？'})
+        self.assertEqual(self.turn(JUST_AFTER), 'shown')
+        self.assertEqual(self.todo()[1][1]['text'], 'Hotel Albaは無料でキャンセルできます。 What should happen to it?')
+
+    def test_a_day_with_a_point_is_no_end_of_a_sentence(self):
+        for says, facts in (('Ist das Essen am 11. Mai um 19 Uhr noch gut?', ''), ('Vom 14. bis 17. Juni kostenlos. Behalten?', 'Vom 14. bis 17. Juni kostenlos.'),
+                            ('Free until April 9. Keep it?', 'Free until April 9.'), ('無料です。変更しますか？', '無料です。'), ('Zug 4102: Ändern? Der Umtausch ist kostenlos.', 'Der Umtausch ist kostenlos.')):
+            self.assertEqual(consequence_look._told_asked(says), (facts, True))
+        self.assertEqual(consequence_look._told_asked('The hotel waits.'), ('The hotel waits.', False))
 
     def test_a_title_or_line_that_does_not_say_which_thing_is_not_kept(self):
         self.moved(HOTEL)

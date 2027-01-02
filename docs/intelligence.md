@@ -924,15 +924,17 @@ it touches. So does something with a name that changed: a release, a deadline, a
   ("Swimming is at the same time. Ask Coach Bram to move it?"). When you moved
   it yourself you saw what was there, so that says nothing. A hotel for it is a line when the day changed and nothing else is there on
   those days, else a question. People who named the old day to you, other than its guests, are questions too, with Write to them and Not needed.
-  An appointment that is off asks whether it should get another date, and what happens to what was booked for it: a stay or a ride counts when it
+  A work appointment that is off asks whether it should get another date, and what happens to what was booked for it: a stay or a ride counts when it
   was booked after the appointment was planned, in its town, a stay a day around it at most. An offered plan counts
   once its chat settled on another time ([plan_later.py](../machine/app/plan_later.py)); a time that was only suggested doesn't.
   Overlaps between Work and Personal stay with the calendar clashes.
 - **Until it is answered**: when a message that went out asked something, the to-do waits for the answer instead of closing, and comes back
   when none comes, like any other message you sent.
 - **Canceled**: when a ride is off the trip may still go on, so what was booked around it is a question and never a message.
-  Each has its own choices: Rebook, Get a refund or It's arranged for the ride, and to keep, change or cancel the rest. Choosing prepares
-  that one line; sending it is still its own approval.
+  Each has its own choices: Rebook, Ask for a refund or It's arranged for the ride, and to keep, change or cancel the rest. Choosing prepares
+  that one line; sending it is still its own approval. When you asked for the cancellation yourself, it asks only about what you may have
+  forgotten. A canceled stay with another one for the same nights shows nothing. Who named a day and the place of a canceled stay, ticket or table
+  gets a line. The two judges see every line with its choices, as you would.
 - **Tickets in a file**: with `consequences` on, a booking mail is read together with the text of its attached PDF, and waits up to two hours for that text.
 - **Not seen**: a booking confirmed in words the reading doesn't know, a scanned ticket without text, bookings made in a chat, and restaurant bookings without a code.
   Of what is only said: anything nobody was promised something about, and a card or account the old messages don't name.

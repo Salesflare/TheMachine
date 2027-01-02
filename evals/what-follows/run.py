@@ -95,7 +95,7 @@ def one(case, model, used):
             asked.append(message)
             if not model:
                 return {'ok': False, 'answer': None, 'reason': 'no_engine'}
-            answer = json.loads(ask(message, model, used, schema))
+            answer = json.loads(ask(message, model, used, schema), strict=False)
             raw.append(answer)
             return {'ok': True, 'answer': answer, 'reason': None}
 

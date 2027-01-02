@@ -32,6 +32,7 @@ from machine.store import graph_identifiers, said_days
 MOST = 40
 TOLD_MOST = 8        # conversations
 TOLD_DAYS = 120      # a message older than this names another year's day, or was said long before
+STAY_DAYS = 14  # of a canceled stay, the days somebody can have named
 BESIDE = dt.timedelta(days=1)  # a stay this close to a canceled event can be for it
 DAY_MOST = 200       # messages that name one day, the newest
 LATE = 21            # a hotel's desk may be closed from here on
@@ -219,12 +220,16 @@ class Affected:
         def row(b, why, sure=True):
             out.append(as_row(b, why, sure, bool(now) and what in trip_notes.RIDES and self.overlaps(b, why, was, now)))
         rest = [b for b in group if not b.get('changed') and _ends(b) >= at]
+        if what == 'event':
+            return []  # who counts on it is in told
         if what in trip_notes.RIDES:
             for b in rest:
                 if why := self.no_longer_fits(b, was, now) if now else 'trip':
                     row(b, why, sure=bool(now))
             out += self.meanwhile(change, was, now, tickets)
-        elif rest and what in trip_notes.STAYS and not now:  # the trip goes on without a place to stay
+        elif rest and what in trip_notes.STAYS and not now:  # the trip goes on without a place to stay, unless there is another one
+            if any(b['type'] in trip_notes.STAYS and _at(b['start']).date() <= was[0].date() and _ends(b).date() >= was[1].date() for b in mine):
+                return []
             row(next((b for b in rest if b['type'] in trip_notes.RIDES), rest[0]), 'no_stay')
         elif rest and what in ('car', 'taxi') and not now:
             row(next((b for b in rest if b['type'] in trip_notes.STAYS), rest[0]), 'no_car', sure=False)
@@ -337,7 +342,10 @@ class Affected:
             elif there and b['type'] in trip_notes.RIDES and was[0] - dt.timedelta(days=1) <= end <= was[0] and not (now and end <= now[0] <= end + dt.timedelta(days=1)):
                 if not now and not planned(b):
                     continue
-                why, sure = 'for_it', bool(now)  # it took them there; without a new day it may still be wanted
+                if not now:
+                    out.append({**as_row(b, 'for_it', False), 'for': True})  # it took them there, and may still be wanted
+                    continue
+                why, sure = 'for_it', True
             elif there and b['type'] in trip_notes.STAYS and now and start.date() <= was[0].date() <= end.date() and not start.date() <= now[0].date() <= end.date():
                 why, sure = 'for_it', not self.busy_there(change, b, start, end)
             elif there and b['type'] in trip_notes.STAYS and not now and start.date() - BESIDE <= was[0].date() <= end.date() + BESIDE and planned(b):
@@ -472,6 +480,8 @@ class Affected:
         there = row and self.conversation(row, meta(row))  # where it was agreed, they know
         known, people_there = {g['email'] for g in change['guests']}, 0
         days = sorted({day, was[1].date()}) if place and place['type'] in trip_notes.RIDES else [day]  # a night train is there the next day
+        if place and place['type'] in trip_notes.STAYS and not change['now']:  # somebody can count on any day of it
+            days = [day + dt.timedelta(days=n) for n in range(min((was[1].date() - day).days, STAY_DAYS) + 1)]
         since, before = (at - dt.timedelta(days=TOLD_DAYS)).isoformat(), at.isoformat()
         people, projects = self.around(change)
         near = self.about([*people, *projects], since, before)
@@ -482,7 +492,7 @@ class Affected:
         now = change['now'] and self.when(change, 'now')
         same_day, last = bool(now) and now[0].date() == day, {}
         late = (was[1] - OUT, now[1] + OUT) if now and place and place['type'] in trip_notes.RIDES and now[1] > was[1] and was[1].hour + was[1].minute else None
-        if late or event:
+        if late or event or place and not now:
             named |= {i for d in days for i in self.name_day(d, change['area'])}
         booked = {r[0] for r in self.db.execute('SELECT event_id FROM trip_bookings WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted((near | named) - mine)),))}
         for r in self.db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(:ids)) '
@@ -501,12 +511,12 @@ class Affected:
                 if there == self.conversation(r, m) or who in known or not (r['id'] in near or self.about_it(text, change, was) or change['area'] == 'personal' and people_there < LOOSE):
                     continue
                 people_there += r['id'] not in near
-            elif not waits and (r['id'] not in near or place and not self.says_place(text, place)):
+            elif not waits and (r['id'] not in near and (now or not place) or place and not self.says_place(text, place)):
                 continue
             clock = any(c in text for x in (was if place else was[:1]) if x.hour or x.minute for c in (f'{x:%H:%M}', f'{x:%H.%M}', f'{x:%Hh%M}'))
             if same_day and not clock and not place:
                 continue  # the day still holds
-            off = place and not now and place['type'] in trip_notes.RIDES  # they may still go, another way: nobody hears it is off on a guess
+            off = place and not now  # they may still go, or meet somewhere else: nobody hears it is off on a guess
             last[self.conversation(r, m)] = r, (clock or not same_day) and not off and not event, waits  # an event's guests may know it from the invite
         rows = [{'what': 'told', 'why': 'waits' if waits else 'old_day', 'sure': sure, 'id': r['id'], 'at': r['occurred_at'], **({'when': waits} if waits else {})}
                 for key, (r, sure, waits) in last.items() if not self.newer(key, r, change)]
@@ -536,7 +546,8 @@ class Affected:
 
     def says_place(self, text, booking):
         number = str(booking.get('number') or '').replace(' ', '').casefold()
-        return bool(number) and number in text.replace(' ', '').casefold() or trip_notes.same_place(text, trip_notes._town(booking.get('to') or booking.get('where') or booking.get('name')))
+        name = ' '.join(str(booking.get('name') or '').split()).casefold()
+        return bool(number) and number in text.replace(' ', '').casefold() or len(name) > 3 and name in ' '.join(text.split()).casefold() or trip_notes.same_place(text, trip_notes._town(booking.get('to') or booking.get('where') or booking.get('name')))
 
     def conversation(self, r, m):
         return r['account_id'], next((k for k in ('thread_id', 'chat_id', 'channel_id', 'conversation_id') if m.get(k)), 'id'), str(

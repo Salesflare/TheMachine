@@ -64,12 +64,31 @@ class Appointments(base.Setup):
         self.event(NEW, 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', status='cancelled', **FAIR)
         self.assertEqual(self.turn(AFTER), 'shown')
         with self.store.connect() as db:
-            self.assertIn('booked the stay for it', json.loads(db.execute('SELECT text FROM findings').fetchone()[0])['known'])
+            self.assertIn('booked this after it was planned, to be there: Hotel Alba, 2027-03-08.', json.loads(db.execute('SELECT text FROM findings').fetchone()[0])['known'])
         row, lines = self.todo()
         self.assertEqual(row['title'], 'Trade fair with Priya was canceled')
         self.assertEqual([(x['text'], x['ask'], [p['label'] for p in x['picks']]) for x in lines], [
             ('Hotel Alba, Mar 8. What should happen to it?', True, ['Keep it', 'Change the dates', 'Cancel it'])])
         self.assertEqual(row['status'], 'pending')  # nothing is prepared before they choose
+
+    def test_a_canceled_meeting_on_a_company_account_may_get_another_date(self):
+        meeting = {'title': 'Pilot', 'created': FAIR['created'], 'account': 'workcal', 'organizer': {'email': 'eva@lang.example'}, 'attendees': [{'email': 'eva@lang.example', 'displayName': 'Eva Lang'}], 'location': 'Lisbon'}
+        self.event(BEFORE, 'pilot', '2027-03-09T10:00:00+00:00', '2027-03-09T12:00:00+00:00', **meeting)
+        self.booked(LATER, base.base.HOTEL, account='work')
+        self.event(NEW, 'pilot', '2027-03-09T10:00:00+00:00', '2027-03-09T12:00:00+00:00', status='cancelled', **meeting)
+        self.assertEqual(self.turn(AFTER), 'shown')
+        self.assertEqual([x['text'] for x in self.todo()[1]], ['Should Pilot with Eva get another date?', 'Hotel Alba, Mar 8. What should happen to it?'])
+        with self.store.connect() as db:
+            self.assertIn('nothing is decided: another date for it', json.loads(db.execute('SELECT text FROM findings').fetchone()[0])['known'])
+
+    def test_something_that_is_not_theirs_to_plan_gets_no_other_date(self):
+        meeting = {**FAIR, 'account': 'workcal'}
+        self.event(BEFORE, 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', **meeting)
+        self.booked(LATER, base.base.HOTEL, account='work')
+        self.event(NEW, 'fair', '2027-03-09T10:00:00+00:00', '2027-03-09T18:00:00+00:00', status='cancelled', **meeting)
+        self.says(again=False)
+        self.assertEqual(self.turn(AFTER), 'shown')
+        self.assertEqual([x['text'] for x in self.todo()[1]], ['Hotel Alba, Mar 8. What should happen to it?'])
 
     def test_somebodys_own_occasion_is_not_the_owners_to_plan_again_and_a_day_without_its_month_is_known(self):
         row = {'what': 'booking', 'why': 'for_it', 'for': True, 'sure': False, 'id': 5, 'ref': 'b', 'type': 'hotel', 'name': 'The Rowan', 'who': '', 'at': '2027-04-17',
@@ -81,7 +100,7 @@ class Appointments(base.Setup):
         self.assertEqual([x['text'][:36] for x in given], ['The Rowan wants to know by April 14.'])
         known = look.known(change, given)
         self.assertIn('"The 14" in them is 2027-04-14.', known)
-        self.assertIn('April 14', look.judged(change, given, known))
+        self.assertIn('April 14', look.judged(change, given, known)[0]['step'])
         wrong = look.lines(change, says('The Rowan wants to know by April 13. Was the room for the christening?'), lambda i: row['words'])[2]
         self.assertNotIn('April 13', wrong[0]['text'])
         self.assertEqual([(x['text'], [p['label'] for p in x['picks']]) for x in look.lines({**change, 'area': 'work'}, None)[2]],  # a meeting for work may get another date
