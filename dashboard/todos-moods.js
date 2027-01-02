@@ -64,7 +64,7 @@ function moodTick(){mood.timer=0;if(!mood.box?.isConnected||!mood.seen||document
 const moodIO=new IntersectionObserver(l=>{mood.seen=l.at(-1).isIntersecting;moodGo()});
 // With robot_model he is the robot from one model (robot-model.js, a part of its own)
 const moodNew=()=>!!state.robot_alive&&!!state.robot_model,moodNewIn=()=>!moodNew()||lazyIn('robotmodel')||(lazyPart('robotmodel').then(moodLook,()=>{}),false);
-const moodEyes=c=>{mood.eyes?.stop();mood.eyes=c&&state.robot_alive?moodNew()?robotModel(c):robotEyes(c):null;Object.assign(mood,{key:null,until:0,cut:0,nod:0})};
+const moodEyes=c=>{mood.eyes?.stop();mood.eyes=c&&state.robot_alive?moodNew()?lazyIn('robotmodel')&&robotModel(c):robotEyes(c):null;Object.assign(mood,{key:null,until:0,cut:0,nod:0})};
 const moodGo=()=>{if(!mood.timer)moodTick()};
 function moodTalk(){const chat=state.main_chat,sec=$(chat?'#main-chat':'#talk-view');if(!sec?.firstElementChild)return;const v=talk,box=sec.querySelector('.mood-talk');
  if(!state.robot_moods||sec.hidden||!v?.main||!chat&&v.state!=='live'){box?.remove();moodEyes(null);mood.box=null;return}
