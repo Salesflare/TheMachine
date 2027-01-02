@@ -383,7 +383,7 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
             with self.store.connect() as db:
                 self.talk.carry(db, after, started['id'])
         LOG.info('talk live start via=live main=%s surface=%s languages=%s%s', main, surface or 'page', ','.join(spoken), ' after=cut' if after else '')
-        return {**started, 'gpt': True, 'steps': turn_steps.talk(), 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.notes(self.config),
+        return {**started, 'gpt': True, 'steps': turn_steps.talk(), 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
                 **self.talk_after(),
                 'limit': limit, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
                 'time_zone': zone, 'main': main, 'ready': True}
@@ -399,7 +399,7 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
             raise
         main_chat_voice.begins(self, started['id'])
         LOG.info('talk live start via=codex surface=%s languages=%s', surface or 'page', ','.join(spoken))
-        return {**started, 'gpt': True, 'codex': True, 'steps': turn_steps.talk(), 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.notes(self.config), 'say': talk_codex.SAY, 'nothing': talk_codex.NOTHING}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
+        return {**started, 'gpt': True, 'codex': True, 'steps': turn_steps.talk(), 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.NOTES, 'say': talk_codex.SAY, 'nothing': talk_codex.NOTHING}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
                 'warn': talk_live.MAIN_WARN_SECONDS, 'time_zone': zone, 'main': True, 'ready': True}
 
     def talk_said(self, talk_id, out):
