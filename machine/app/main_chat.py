@@ -215,6 +215,13 @@ class MainChatApp:
         if on(self.config) and ask_connect.wake(self):
             self.main_chat_wake()
 
+    def main_chat_ended(self, line, words):
+        """A question that goes on no more, said where it was asked too."""
+        if line['via'] == 'telegram':
+            telegram_chat.went_on(self, ask_connect.asked_as(line), words, {})
+        elif line['via'] == 'slack':
+            self.bot_went_on(ask_connect.asked_as(line), words, {})
+
     def main_chat_answers(self):
         try:
             self.main_chat_each()
@@ -227,7 +234,7 @@ class MainChatApp:
         while True:
             with LOCK:
                 with self.store.connect() as db:
-                    rows = [ask_connect.answered(r) for r in lines.waiting(db)]
+                    rows = [ask_connect.answered(r) for r in ask_connect.one_question(lines.waiting(db))]
                 if not rows or self.stop.is_set():
                     self._main_chat_on = False
                     return

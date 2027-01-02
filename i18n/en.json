@@ -13481,6 +13481,7 @@
  "{} wants you to pick the right account.": "{} wants you to pick the right account.",
  "{} wants you to sign in first.": "{} wants you to sign in first.",
  "{} wants your security key": "{} wants your security key",
+ "{} was disconnected. Ask again if you still want to know.": "{} was disconnected. Ask again if you still want to know.",
  "{} was slow to answer": "{} was slow to answer",
  "{} weekly limit reached.": "{} weekly limit reached.",
  "{} weekly limit {}% used. Preparing is slowed.": "{} weekly limit {}% used. Preparing is slowed.",

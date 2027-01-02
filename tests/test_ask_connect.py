@@ -275,6 +275,53 @@ class AskConnect(test_main_chat.MainChat):
         self.assertIn('change nothing more', self.prompts[-2])
         self.assertEqual(self.answers()[-1], 'You see Robin on Tuesday.')
 
+    def test_undo_and_a_places_own_tools_ask_the_guard_first(self):
+        todo = {'is': 'question', 'calls': [{'tool': 'create_todo', 'args': {'text': 'Call Robin'}}]}
+        self.say('Add a to-do to call Robin, and when do I see them?', todo, {k: v for k, v in OFFER.items() if k != 'is'})
+        before = self.rows('SELECT title,status FROM suggestions ORDER BY id')
+        self.connect()
+        self.open({'is': 'question', 'calls': [{'tool': 'undo_in_chat', 'args': {}}, {'tool': 'look_in_chat', 'args': {'words': ['Robin']}}]}, {'answer': 'You see Robin on Tuesday.'})
+        self.assertEqual(self.rows('SELECT title,status FROM suggestions ORDER BY id'), before)
+        self.assertIn('1. undo_in_chat: {"error":"Nothing changed: you did this', self.prompts[-1])
+        self.assertIn('2. look_in_chat: {"lines"', self.prompts[-1])  # looking stays
+
+    def test_the_guard_is_asked_before_any_tool_runs(self):
+        ran = []
+        own = {n: ({'name': n}, lambda args, n=n: ran.append(n) or {}) for n in ('undo_in_chat', 'change_rows', 'made_tomorrow', 'free_times')}
+        held = ac.done_already([{'data': {'went': {'did': ['Added Call Robin']}}}])
+        for name in own:
+            owner_tools.call(self.app, 'chat', name, 'not a dict', list(own), own=own, sure=held)
+        self.assertEqual(ran, ['free_times'])
+
+    def test_two_questions_go_on_one_at_a_time(self):
+        self.say(ASK, OFFER)
+        self.say('And when is the dentist?', {**OFFER, 'connect': {**BOTH, 'asked': True}})
+        self.assertEqual(self.states(), ['needs', 'needs'])
+        self.connect()
+        n = len(self.prompts)
+        self.open(FOUND, {'is': 'question', 'answer': 'The dentist is on Friday.'})
+        self.assertEqual(len(self.prompts), n + 2)
+        self.assertEqual(self.answers()[-2:], ['Robin is on Tuesday at 10.', 'The dentist is on Friday.'])
+        self.assertEqual(self.states(), [None, None])
+        self.assertEqual([text for who, text in self.texts() if who == 'event'], ['Google Calendar is connected'])
+        self.open()
+        self.assertEqual(len(self.prompts), n + 2)
+
+    def test_the_account_it_waited_for_is_removed_and_another_works(self):
+        self.connect()
+        self.connect({**CAL, 'id': 'home', 'email': 'pat@home.example', 'boundary': 'personal'})
+        self.read('wcal', error='invalid_grant')
+        self.say(ASK, OFFER)
+        self.assertEqual([(o['do'], o['account']) for o in self.offer()['offers']], [('reconnect', 'wcal')])
+        self.app.config['accounts'] = self.store.accounts = [a for a in self.app.config['accounts'] if a['id'] != 'wcal']
+        self.look()
+        n = len(self.prompts)
+        self.open()
+        self.open()
+        self.assertEqual(len(self.prompts), n)
+        self.assertEqual((self.states(), self.offer()), ([None], None))
+        self.assertEqual(self.answers()[1:], ['Google Calendar was disconnected. Ask again if you still want to know.'])
+
     def test_connecting_sends_nothing_what_goes_out_still_waits_for_its_ok(self):
         self.app.config['accounts'] = self.store.accounts = [{**MAIL, 'transport': 'broker', 'scope': 'work'}]
         self.say('Mail Robin the time of our next meeting', OFFER)
@@ -309,9 +356,9 @@ class AskConnect(test_main_chat.MainChat):
         offers_ = [r['connect'] for r in self.view()['lines'] if r.get('connect')]
         self.assertEqual([bool(o.get('quiet')) for o in offers_], [False, True])
         self.connect()
-        self.open({'is': 'question', 'answer': 'Robin Tuesday, Sam Friday.'})
-        self.assertEqual(self.states(), [None, None])  # both, in one answer
-        self.assertEqual(self.answers()[-1], 'Robin Tuesday, Sam Friday.')
+        self.open(FOUND, {'is': 'question', 'answer': 'Sam is on Friday.'})
+        self.assertEqual(self.states(), [None, None])  # each with its own answer
+        self.assertEqual(self.answers()[-2:], ['Robin is on Tuesday at 10.', 'Sam is on Friday.'])
 
     def test_asking_to_connect_it_lifts_a_no(self):
         with self.store.connect() as db:

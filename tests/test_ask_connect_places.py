@@ -116,6 +116,32 @@ class InSlack(Connects, test_main_chat_slack.InSlack):
         self.assertEqual(self.cloud.said('j1')[1:], [('answer', 'here', 'Robin is on Tuesday at 10.', True)])
         self.assertEqual(self.row('j1')['state'], jobs.DONE)
 
+    def test_one_asked_in_the_app_and_one_here_each_get_their_own_answer(self):
+        self.replies = [NEEDS]
+        self.app.main_chat_say({'text': 'When is the dentist?', 'id': 'message-app-1'})
+        self.goes_on()
+        self.replies = [{**NEEDS, 'connect': {'sources': ['Google Calendar'], 'asked': True}}]
+        self.send('j1', text=ASK)
+        self.assertEqual(self.states(), ['needs', 'needs'])
+        self.connected()
+        self.replies = [{'is': 'question', 'answer': 'The dentist is on Friday.'}, FOUND]
+        self.goes_on()
+        self.tick(2)
+        self.assertEqual(self.cloud.said('j1')[1:], [('answer', 'here', 'Robin is on Tuesday at 10.', True)])
+        self.assertEqual([s for s in self.said() if s[0] == 'machine'][-2:], [('machine', 'app', 'The dentist is on Friday.'), ('machine', 'slack', 'Robin is on Tuesday at 10.')])
+
+    def test_the_account_it_waited_for_is_removed(self):
+        self.connected(error=SIGNED_OUT)
+        self.replies = [NEEDS]
+        self.send('j1', text=ASK)
+        self.assertEqual(self.states(), ['needs'])
+        self.connected({**CAL, 'id': 'another'})
+        self.goes_on()
+        self.goes_on()
+        self.tick(2)
+        self.assertEqual(self.cloud.said('j1')[1:], [('answer', 'here', 'Google Calendar was disconnected. Ask again if you still want to know.', True)])
+        self.assertEqual(self.row('j1')['state'], jobs.DONE)
+
     def test_past_its_time_the_answer_is_in_the_chat_only(self):
         self.replies = [NEEDS]
         self.send('j1', text=ASK)
