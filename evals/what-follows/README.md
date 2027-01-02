@@ -44,6 +44,9 @@ Thirteen Machines in six languages, January 2, 2027, Terra with Luna as reader a
 | `fresh-*`, written after the first fixes | | 8 of 14 shown, 13 of 13 silent | |
 | These ten together, six runs | | | 30 to 33 of 36 shown, 36 to 37 of 42 things in a line, 23 or 24 of 24 silent |
 | `last-*`, played when the rest was done | | 8 of 8 shown, 7 of 7 silent | 7 or 8 of 8, 7 of 7 silent |
+| `again-en`: one change told three times, by others and on another channel | 2 to-dos for one change | | 2 of 2, one to-do each |
+
+Joined with the look back's check, one run: 32 of 36, 37 of 42, 24 of 24.
 
 All of these are one builder's idea of how people write, so the score on cases by somebody else will be lower. What still goes wrong is mostly the last
 check refusing the wording of a whole to-do for one word too many, and that differs from run to run. The strong model for what counts on a change found
