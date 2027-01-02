@@ -11,6 +11,8 @@ It goes over the past year once, in stretches of STRETCHES days per connection, 
 - ask, answers: a small model reads them a few at a time, each with what stands beside it in the owner's other conversations (beside.py), and says which of finding_gate.REASONS one has, with the words that show it. Most end here.
 - what it names becomes a finding (machine/store/findings.py) and goes through the gate. What has a day within SOON_DAYS right after its stretch is
   read, and then it is shown while there is room; the rest after the whole year, the best of it all. Nothing without a day takes the last place from one with.
+- a very full mailbox: the newest half year fits in a month's purse; when reading has had its part, what was found is checked and shown, and the rest
+  is read the month after (findings.kept_for_checks).
 
 Left out: mailings and programs, groups over PEOPLE except for what the owner promised there, a support conversation that a colleague
 has or the team closed, the day's own conversations (the reviews have those), and, once read, an ordinary ask over ASK_DAYS old, unless much is at stake or the

@@ -59,7 +59,9 @@ class FindingsApp:
         return self.look_further_on() or did if did == 'looked' else did
 
     def look_further_turn(self):
-        for side in self.finding_sides():
+        with self.store.connect() as db:  # the newest days of both before the older ones of either
+            at = {s: json.loads(findings.state(db, look_further.MAKER, 'at:' + s) or '{}').get('days') or 0 for s in self.finding_sides()}
+        for side in sorted(at, key=at.get):
             did = self.look_further_side(side)
             if did:
                 LOG.info('look further %s', did)
@@ -103,6 +105,16 @@ class FindingsApp:
         """The next piece for one side: the conversations that wait for the small model, then the stretch it is in, then the gate, then the to-dos."""
         with self.store.connect() as db:
             state = json.loads(findings.state(db, look_further.MAKER, 'at:' + side) or '{}')
+            short = bool(state.get('read')) and findings.kept_for_checks(db, self.config)
+        if short != bool(state.get('short')):  # reading had its part of this month, or a new month gave room again
+            state['short'] = short
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                self.look_further_put(db, side, state)
+                if not short:
+                    findings.set_state(db, look_further.MAKER, 'checks', 0)
+        if short:
+            return self.look_further_last(side)
         near = None if state.get('read') or not state else self.look_further_soon(side, state)
         if near:
             return near
@@ -399,7 +411,8 @@ class FindingsApp:
         """After the last stretch: the gate over what was named, the best first and one a turn, then the to-dos, while there is room."""
         with self.store.connect() as db:
             sides = self.finding_sides()
-            if any(not json.loads(findings.state(db, look_further.MAKER, 'at:' + s) or '{}').get('done') for s in sides):
+            at = [json.loads(findings.state(db, look_further.MAKER, 'at:' + s) or '{}') for s in sides]
+            if any(not s.get('done') and not s.get('short') for s in at):
                 return None  # the best of both sides, not the best of the one that was first
             checks = int(findings.state(db, look_further.MAKER, 'checks') or 0)
             named, waiting, room = findings.best(db, look_further.MAKER, 'found'), findings.best(db, look_further.MAKER), findings.room(db, look_further.MAKER, timeutil.now())

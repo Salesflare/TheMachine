@@ -238,13 +238,13 @@ class Whole(Base):
         return json.dumps({'open': True, 'value': 3, 'sure': True, 'title': 'Send Sam the contract', 'why': 'Sam asked for it. Nothing was sent since.',
                            'step': 'A late reply.', 'line': 'Sam still waits.', 'right': True})
 
-    def go(self, most=200):
+    def go(self, most=200, begin=dt.datetime(2026, 10, 19, 9, tzinfo=dt.timezone.utc)):
         """Every step until nothing is left, the clock two hours on each time. What they did."""
         did, still = [], 0
         for n in range(most):
-            self.at((dt.datetime(2026, 10, 19, 9, tzinfo=dt.timezone.utc) + dt.timedelta(minutes=30 * n)).isoformat())
+            self.at((begin + dt.timedelta(minutes=30 * n)).isoformat())
             with self.store.connect() as db:
-                db.execute('UPDATE graph_state SET built_at=?', ((dt.datetime(2026, 10, 19, 9, tzinfo=dt.timezone.utc) + dt.timedelta(minutes=30 * n)).isoformat(),))  # the Graph is built again and again
+                db.execute('UPDATE graph_state SET built_at=?', ((begin + dt.timedelta(minutes=30 * n)).isoformat(),))  # the Graph is built again and again
             word = self.app().look_further_step()
             still = 0 if word else still + 1
             if word:
@@ -502,6 +502,32 @@ class Whole(Base):
             state = json.loads(findings.state(db, look_further.MAKER, 'at:work'))
             findings.set_state(db, look_further.MAKER, 'at:work', json.dumps({k: v for k, v in state.items() if k != 'known'}))
         self.assertEqual(self.go(), [])
+
+    def test_a_mailbox_too_full_for_one_month_is_checked_and_shown_first_and_read_on_in_the_next(self):
+        for n, (one, two) in enumerate((('2026-09-20', '2026-09-22'), ('2026-08-01', '2026-08-11'))):
+            self.mail(f'hi{n}', one, f't{n}', sent=True, who=f'p{n}@client{n}.example')
+            self.mail(f'ask{n}', two, f't{n}', who=f'p{n}@client{n}.example')
+        self.build()
+        with mock.patch.object(findings, '_purse', lambda config: 2.0), mock.patch.object(findings, 'left', lambda db, config: 0.8 if self.read else 2.0):
+            did = self.go()
+        self.assertEqual((did.count('read'), did.count('checked'), did.count('shown')), (1, 1, 1))  # the newest is out, and the rest waits
+        with self.store.connect() as db:
+            state = json.loads(findings.state(db, 'look_further', 'at:work'))
+            self.assertEqual((state['days'], len(state['read']), state['short'], state.get('done')), (180, 1, True, None))  # the 90 days' one, the next stretch already named
+        did = self.go(begin=dt.datetime(2026, 11, 2, 9, tzinfo=dt.timezone.utc))  # the month after
+        self.assertEqual((did.count('read'), did.count('checked'), did.count('shown')), (1, 1, 1))
+
+    def test_the_newest_days_of_both_areas_go_before_the_older_ones_of_either(self):
+        app, turns = self.app(), []
+        app.finding_sides = lambda: {'work': [], 'personal': []}
+        app.look_further_side = turns.append
+        for work, personal, order in ((90, 30, ['personal', 'work']), (90, 90, ['work', 'personal']), (30, 365, ['work', 'personal'])):
+            with self.store.connect() as db:
+                for side, days in (('work', work), ('personal', personal)):
+                    findings.set_state(db, 'look_further', 'at:' + side, json.dumps({'days': days}))
+            turns.clear()
+            app.look_further_turn()
+            self.assertEqual(turns, order)
 
     def test_an_empty_purse_asks_nobody_and_loses_nothing(self):
         self.mail('hi', '2026-08-01', 't', sent=True)

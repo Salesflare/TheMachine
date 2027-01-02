@@ -51,6 +51,7 @@ UNCHECKED_DAYS = 60     # found, and never got its turn
 CONVERSATION = 200      # messages of one conversation that are looked at for a to-do on it
 PEOPLE_DAYS = 120       # closed to-dos with the same people count this far back
 INCLUDED_MONTH, KEY_MONTH = 2.0, 1.5  # dollars a month for the three together: on Included AI, on a key paid per use
+CHECKS_SHARE = 0.4      # of it, which reading older conversations never takes
 LINE_CHARS = 140
 PART_STATES = ('open', 'sent', 'waiting', 'done', 'skipped')
 SCHEMA = (
@@ -347,6 +348,11 @@ def left(db, config):
     """Dollars left in this month's purse, the three together; infinite on a plan or a model at home, where the week's share holds them back."""
     most = _purse(config)
     return float('inf') if most is None else max(0.0, most - float(state(db, 'all', 'purse:' + _now()[:7]) or 0))
+
+
+def kept_for_checks(db, config):
+    """Whether what is left this month is the part that checks and shows what was found already: reading on then waits for the next month."""
+    return left(db, config) <= CHECKS_SHARE * (_purse(config) or 0)
 
 
 def reserve(db, config, tokens_in, tokens_out, model):
