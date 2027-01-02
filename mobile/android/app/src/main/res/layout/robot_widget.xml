@@ -5,13 +5,35 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <ImageView
+    <!-- Him, and in front of him, gone at once, who he was before: that one fades out when his pose changes -->
+    <ViewFlipper
         android:id="@+id/robot_widget_robot"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
-        android:scaleType="fitCenter"
-        android:src="@drawable/robot_rest_calm" />
+        android:inAnimation="@anim/robot_widget_in"
+        android:outAnimation="@anim/robot_widget_out">
+
+        <FrameLayout
+            android:id="@+id/robot_widget_now"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/robot_rest_calm" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/robot_widget_before"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+    </ViewFlipper>
 
     <LinearLayout
         android:id="@+id/robot_widget_corner"

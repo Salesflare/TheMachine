@@ -50,6 +50,9 @@ internal object RobotWidgetLogic {
     private val POSES = listOf("calm", "coffee", "wiggle", "read", "calm", "music", "plant", "calm")
     private val WORKING = listOf("typing", "think", "paper")
 
+    /** His pose in a widget of this kind: with the plant he'd have to be a tenth smaller beside the icons, so there he just stands. */
+    fun pose(pose: String, kind: Kind): String = if (kind == Kind.SMALL && pose == "plant") "calm" else pose
+
     fun number(count: Int): String = if (count > 99) "99+" else count.toString()
 
     enum class Kind { SMALL, SQUARE, WIDE }
@@ -108,7 +111,7 @@ internal object RobotWidgetLogic {
             val y = if (row) feet - FEET * scale else height / 2 - (all.top + all.bottom) / 2 * scale
             if (all.width * scale <= width - 2 * edge && y + all.top * scale >= edge && y + all.bottom * scale <= height - edge || scale < .05f * dp)
                 return Place(scale, x, y, circle / scale)
-            scale *= .99f
+            scale *= .997f
         }
     }
 

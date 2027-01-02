@@ -6,10 +6,13 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.AnimationDrawable
 import android.os.Build
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.ViewFlipper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -94,6 +97,31 @@ class RobotWidgetTest {
             val look = if (words == RobotWidgetLogic.Words.WORKING) RobotWidgetLogic.Look("paper", 3, words) else RobotWidgetLogic.Look(pose, 0, words)
             save(view(context(false, 1f), look, 350, 97), "words-$words")
             save(view(context(true, 1f), look, 160, 160), "square-$words")
+        }
+    }
+
+    @Test
+    fun heMovesUnderHisNumberAndStandsStillWithoutAnimations() {
+        for (pose in RobotWidgetMoves.ALL.keys) for (moves in listOf(true, false)) {
+            val c = context(false, 1f)
+            val px = c.resources.displayMetrics.density
+            var view: View? = null
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { // and with who he was before, as when his pose changes
+                view = RobotWidget.one(c, RobotWidgetLogic.Look(pose, 3, RobotWidgetLogic.Words.NONE), 0, 67, 97, RobotWidgetLogic.Look("calm", 2, RobotWidgetLogic.Words.NONE), moves).apply(c, FrameLayout(c)).apply {
+                    measure(View.MeasureSpec.makeMeasureSpec((67 * px).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((97 * px).toInt(), View.MeasureSpec.EXACTLY))
+                    layout(0, 0, measuredWidth, measuredHeight)
+                }
+            }
+            val place = view!!.findViewById<FrameLayout>(R.id.robot_widget_place)
+            assertEquals(pose, moves, place != null)
+            assertEquals("$pose: him now, not before", 0, view!!.findViewById<ViewFlipper>(R.id.robot_widget_robot).displayedChild)
+            if (moves) {
+                val bar = place.getChildAt(0) as ProgressBar
+                val box = RobotWidgetMoves.ALL.getValue(RobotWidgetLogic.pose(pose, RobotWidgetLogic.Kind.SMALL)).picture
+                assertTrue(pose, bar.isIndeterminate && bar.indeterminateDrawable is AnimationDrawable)
+                assertEquals("$pose: not stretched", box.width / box.height, bar.width.toFloat() / bar.height, .02f)
+            }
+            save(view!!, "small-$pose-${if (moves) "moving" else "still"}")
         }
     }
 

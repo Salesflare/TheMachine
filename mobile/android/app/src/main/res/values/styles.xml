@@ -34,4 +34,13 @@
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
     </style>
+
+    <!-- The robot widget's movement (layout/robot_pose_*): his pictures as large as the place, in their own colors -->
+    <style name="RobotWidgetMoves">
+        <item name="android:indeterminateOnly">true</item>
+        <item name="android:indeterminate">true</item>
+        <item name="android:mirrorForRtl">false</item>
+        <item name="android:background">@null</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
 </resources>

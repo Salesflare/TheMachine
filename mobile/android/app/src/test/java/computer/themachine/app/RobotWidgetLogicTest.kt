@@ -135,4 +135,20 @@ class RobotWidgetLogicTest {
         assertEquals(listOf(RobotWidgetLogic.Kind.SMALL, RobotWidgetLogic.Kind.SQUARE, RobotWidgetLogic.Kind.WIDE),
             listOf(73 to 90, 160 to 190, 340 to 90).map { RobotWidgetLogic.kind(it.first, it.second) })
     }
+
+    @Test
+    fun everyPoseMovesButAsleep() {
+        val calendar = mutableSetOf("happy")
+        for (month in 1..12) for (day in 1..28) for (hour in 0..23) for (minute in 0..59 step 3) calendar += RobotWidgetLogic.pose(month, day, hour, minute, day % 7 + 1)
+        for (hour in 0..23) for (minute in 0..59 step 3) calendar += RobotWidgetLogic.working(hour, minute)
+        assertEquals(calendar + "party", RobotWidgetMoves.ALL.keys)
+        assertEquals("calm", RobotWidgetLogic.pose("plant", RobotWidgetLogic.Kind.SMALL))
+        assertEquals("plant", RobotWidgetLogic.pose("plant", RobotWidgetLogic.Kind.SQUARE))
+        for ((pose, move) in RobotWidgetMoves.ALL) {
+            val a = move.picture; val b = move.seen
+            assertTrue("$pose: all of him is in the picture", a.left <= b.left && a.top <= b.top && a.right >= b.right && a.bottom >= b.bottom)
+            val at = RobotWidgetLogic.place(b, 3, RobotWidgetLogic.Kind.SMALL, 67f, 97f, 3f, 1f)
+            if (RobotWidgetLogic.pose(pose, RobotWidgetLogic.Kind.SMALL) == pose) assertTrue("$pose: as large as the others, little less at most: ${at.scale}", at.scale in .4f.. .43f)
+        }
+    }
 }
