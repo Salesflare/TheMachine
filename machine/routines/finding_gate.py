@@ -118,6 +118,11 @@ def clipped(text, chars):
 AROUND = 5               # messages of other conversations from before the last word
 
 
+def _of(event, area, accounts):
+    """Whether a message is of this area. One whose area isn't written yet is when its connection is; accounts None: whatever isn't of the other."""
+    return event['side'] == area or event['side'] is None and (accounts is None or event['account_id'] in accounts.get(area, ()))
+
+
 def gather(db, since_of, finding_id, people=(), owner_ids=(), accounts=None):
     """(what the judge reads, or why not as a code). Reads only. since_of: App.finding_since. accounts: {area: the ids of its own connections}."""
     row = db.execute("SELECT * FROM findings WHERE id=? AND state IN ('found','waiting')", (finding_id,)).fetchone()
@@ -131,7 +136,7 @@ def gather(db, since_of, finding_id, people=(), owner_ids=(), accounts=None):
     quotes = [q for q in text.get('quotes') or () if isinstance(q, dict)]
     if not quotes or any(q.get('event_id') not in events or not quoted_in(q.get('quote'), all_of(events[q['event_id']])) for q in quotes):
         return None, 'not_quoted'
-    if any(e['side'] not in (None, row['area']) for e in events.values()):
+    if not all(_of(e, row['area'], accounts) for e in events.values()):
         return None, 'two_areas'
     now = timeutil.clock()
     if row['due'] and row['due'] < now.date().isoformat():
@@ -158,7 +163,7 @@ def gather(db, since_of, finding_id, people=(), owner_ids=(), accounts=None):
              for k in findings.known(db, row['area'], ids, with_them) if k['what'] == 'todo'][:8]
     todos += findings.beside(db, row['area'], finding_id, with_them)  # one matter in two conversations is one to-do
     return {'row': dict(row), 'text': text, 'around': slack_named(db, around[-AROUND:]), 'quotes': quotes, 'events': slack_named(db, list(events.values())),
-            'since': [{**x, **texts[x['id']]} for x in sorted(since.values(), key=lambda x: x['at']) if x['id'] in texts and (there := texts[x['id']]) and (there['side'] == row['area'] or there['side'] is None and (accounts is None or there['account_id'] in own))],
+            'since': [{**x, **texts[x['id']]} for x in sorted(since.values(), key=lambda x: x['at']) if x['id'] in texts and _of(texts[x['id']], row['area'], accounts)],
             'todos': [dict(t) for t in todos if t], 'refused': refused['no_at'] if refused else None, 'now': now}, None
 
 
