@@ -270,6 +270,45 @@ class Whole(Base):
             self.assertEqual(db.execute("SELECT count(*) FROM findings WHERE state='waiting'").fetchone()[0], 3)
         self.assertEqual((len(self.read), len(self.judged), self.go()), (1, 12, []))  # the rest waits for the owner, and nothing is read again
 
+    def test_what_has_a_day_soon_is_checked_and_shown_after_its_own_stretch(self):
+        for n in range(3):
+            self.mail(f'hi{n}', '2026-09-20', f't{n}', sent=True, who=f'p{n}@client{n}.example')
+            self.mail(f'ask{n}', f'2026-09-2{n + 1}', f't{n}', who=f'p{n}@client{n}.example')
+        self.mail('dated', '2026-09-20', 'd', who='d@client.example', body='Could you send the contract? I need it before October 30.')
+        self.mail('far', '2026-09-20', 'f', who='f@far.example', body='Could you send the contract? I need it before December 30.')
+        self.mail('old', '2026-03-20', 'o', who='o@old.example', body='Could you send the contract? I need it before October 28.')
+        self.build()
+        did = self.go()
+        self.assertEqual(did[:4], ['looked', 'read', 'checked', 'shown'])
+        with self.store.connect() as db:
+            shown = [r[0] for r in db.execute("SELECT min(e.source_id) FROM findings f JOIN finding_events x ON x.finding_id=f.id JOIN events e ON e.id=x.event_id WHERE f.state='shown' GROUP BY f.id ORDER BY f.shown_at")]
+            self.assertEqual(shown[:2], ['dated', 'old'])  # each right after its stretch; the third place is for the best of the rest
+            self.assertEqual((len(shown), findings.soon(db, 'look_further', '2026-10-19T09:00:00+00:00')), (3, []))
+            self.assertEqual(len(findings.soon(db, 'look_further', '2026-12-20T09:00:00+00:00')), 1 - ('far' in shown))
+
+    def test_nothing_without_a_day_takes_the_last_place_from_one_with_a_day(self):
+        for n, day in enumerate((None, None, '2026-10-25')):
+            self.mail(f'm{n}', f'2026-09-2{n}', f't{n}')
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                row = dict(db.execute('SELECT * FROM events WHERE source_id=?', (f'm{n}',)).fetchone())
+                fid = look_further.keep(db, 'work', [(row, {})], {'reason': 'asked', 'event_id': row['id'], 'quote': 'Could you send the contract?', 'due': None, 'value': 3}, day)
+                findings.looked(db, fid, True, 3 if not day else 1, True, text={'title': 'Send the contract', 'why': 'They asked for it.', 'step': 'A reply.', 'line': 'They wait.'})
+        app = self.app()
+        with self.store.connect() as db:
+            for side in app.finding_sides():
+                findings.set_state(db, 'look_further', 'at:' + side, json.dumps({'done': True, 'last': '2026-10-19T08:00:00+00:00', 'known': ['work']}))
+        with mock.patch.object(findings, 'room', lambda *a: 1):
+            app.look_further_step()
+        with self.store.connect() as db:
+            self.assertEqual([json.loads(r[0])['day'] for r in db.execute("SELECT text FROM findings WHERE state='shown'")], ['2026-10-25'])
+
+    def test_the_day_is_the_one_asked_for_or_the_next_the_message_names(self):
+        e = lambda body, at='2026-09-02': {'kind': 'gmail.message', 'occurred_at': at + 'T08:00:00+00:00', 'title': '', 'body': body, 'metadata': '{}'}  # noqa: E731
+        for due, event, day in (('2026-10-20', e('before October 30'), '2026-10-20'), (None, e('before October 30'), '2026-10-30'), (None, e('We met on September 5, answer by November 2'), '2026-11-02'),
+                                (None, e('before January 8'), '2027-01-08'), (None, e('before October 1'), None), (None, e('soon'), None), (None, e('on February 30'), None)):
+            self.assertEqual(look_further.day_of({'due': due}, event, TODAY), day, event['body'])
+
     def test_a_week_later_it_looks_at_what_came_since_and_at_nothing_twice(self):
         self.mail('hi', '2026-08-01', 't', sent=True)
         self.mail('ask', '2026-08-11', 't')
@@ -340,7 +379,7 @@ class Whole(Base):
         self.assertEqual(self.go(), ['shown'])
         with self.store.connect() as db:
             db.execute("UPDATE history_backfill SET done_at='2026-10-19T12:00:00+00:00'")
-        self.assertEqual(self.go(), ['shown', 'looked'])  # half a year in, all three may be out
+        self.assertEqual(self.go(), ['looked', 'shown'])  # the last place is kept for one with a day until the whole year is read
         self.assertEqual((len(self.todos()), len(self.read)), (3, 1))
 
     def test_a_connection_that_comes_later_gets_its_own_look_and_no_other_is_read_again(self):

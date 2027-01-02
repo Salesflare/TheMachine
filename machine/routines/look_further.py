@@ -9,7 +9,8 @@ It goes over the past year once, in stretches of STRETCHES days per connection, 
 - choose: a stretch's conversations by how likely they are, at most MOST; PER_PERSON of one person and SHARE of one connection before the others had
   theirs. Of an ordinary year that is all of them: a small model reads thousands for a few dimes, and what was not read is never found.
 - ask, answers: a small model reads them a few at a time, each with what stands beside it in the owner's other conversations (beside.py), and says which of finding_gate.REASONS one has, with the words that show it. Most end here.
-- what it names becomes a finding (machine/store/findings.py) and goes through the gate.
+- what it names becomes a finding (machine/store/findings.py) and goes through the gate. What has a day within SOON_DAYS right after its stretch is
+  read, and then it is shown while there is room; the rest after the whole year, the best of it all. Nothing without a day takes the last place from one with.
 
 Left out: mailings and programs, groups over PEOPLE except for what the owner promised there, a support conversation that a colleague
 has or the team closed, the day's own conversations (the reviews have those), and, once read, an ordinary ask over ASK_DAYS old, unless much is at stake or the
@@ -53,6 +54,7 @@ SHOWN, SHOWN_CHARS, LAST_CHARS = 6, 500, 2000  # the last two in full length, wh
 TAIL = 3                 # the messages whose day, amount or question counts for the last one: "Will do!" answers one
 AHEAD_DAYS = 21          # what the owner promised for later than that waits for its time
 LATER_MOST = 60
+SOON_DAYS = 14           # a day so near doesn't wait for the rest of the year
 WEEK, WEEK_MOST, WEEK_CHECKS = 7, 60, 15  # after the first look: once a week, what left the reviews' own days since
 GROUP, GROUP_HOME = 8, 4
 KEPT_PICKS = 3000        # of one connection while its stretch is read
@@ -386,9 +388,27 @@ def answers(said, conversations, today, groups=(), mine=lambda e: True, leads=No
     return out
 
 
-def keep(db, side, rows, found):
-    """A finding of what the model named; its id or None. The day it names may be long over (a promise to pay by June), so it ranks nothing."""
-    text = {'title': '', 'reason': found['reason'], 'due': found['due'], 'quotes': [{'event_id': found['event_id'], 'quote': found['quote']}]}
+def day_of(found, event, today):
+    """The day the matter is tied to: the one the small model gave, else the first the message names that is still to come, counted from when it was said."""
+    if found['due']:
+        return found['due']
+    sent, days = dt.date.fromisoformat(event['occurred_at'][:10]), []
+    for _, month, day in (d for d in opportunities.dates_in(all_of(event)) if d[0] == 'md'):
+        for year in (sent.year, sent.year + 1):
+            try:
+                at = dt.date(year, month, day)
+            except ValueError:  # February 29
+                continue
+            if at >= sent:
+                days.append(at)
+                break
+    return min((d.isoformat() for d in days if d >= today), default=None)
+
+
+def keep(db, side, rows, found, day=None):
+    """A finding of what the model named; its id or None. The day it names may be long over (a promise to pay by June), so the finding itself isn't due then:
+    `day` in its text only says what is checked and shown first (findings.soon)."""
+    text = {**({'day': day} if day else {}), 'title': '', 'reason': found['reason'], 'due': found['due'], 'quotes': [{'event_id': found['event_id'], 'quote': found['quote']}]}
     lead = found.get('lead')
     if lead == STRANGER:
         text['known'] = 'the owner never wrote to this sender'

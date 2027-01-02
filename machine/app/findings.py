@@ -103,6 +103,9 @@ class FindingsApp:
         """The next piece for one side: the conversations that wait for the small model, then the stretch it is in, then the gate, then the to-dos."""
         with self.store.connect() as db:
             state = json.loads(findings.state(db, look_further.MAKER, 'at:' + side) or '{}')
+        near = None if state.get('read') or not state else self.look_further_soon(side, state)
+        if near:
+            return near
         if state.get('done') and not self.look_further_later(side, state) and not self.look_further_week(side, state):
             return self.look_further_last(side)
         if state.get('read'):
@@ -112,6 +115,18 @@ class FindingsApp:
             return early
         days = state.get('days') or look_further.STRETCHES[0]
         return self.look_further_look(side, days, state)
+
+    def look_further_soon(self, side, state):
+        """What has a day within two weeks is checked as soon as its stretch is read, and shown while there is room: it can't wait for the rest of the year."""
+        with self.store.connect() as db:
+            now, checks = timeutil.now(), int(findings.state(db, look_further.MAKER, 'checks') or 0)
+            named, waiting = (findings.soon(db, look_further.MAKER, now, look_further.SOON_DAYS, s, side) for s in ('found', 'waiting'))
+            room = findings.room(db, look_further.MAKER, now)
+        if named and checks < look_further.CHECKS:
+            if state.get('early') and 'seen' in state and not self.look_further_asked_them(side, state, named[:look_further.EARLY_CHECKS]):
+                return None
+            return self.look_further_think(lambda: self.look_further_check(named[0]), 'checked')
+        return self.look_further_show(waiting[0]) if waiting and room else None
 
     def look_further_later(self, side, state):
         """Begins the look at a connection that came after the first one was over: its own stretches, from 30 days."""
@@ -141,7 +156,7 @@ class FindingsApp:
             if 'seen' in state and not self.look_further_asked_them(side, state, named[:look_further.EARLY_CHECKS]):
                 return None
             return self.look_further_think(lambda: self.look_further_check(named[0]), 'checked')
-        return self.look_further_show(waiting[0]) if waiting and room else None
+        return self.look_further_show(waiting[0]) if waiting and room > 1 else None  # the last place stays free for one with a day, which may still come
 
     def look_further_asked_them(self, side, state, named):
         """Before the gate judges what came out of the owner's own conversations, while the rest of those days isn't in: whether all their people sent since is
@@ -371,7 +386,8 @@ class FindingsApp:
                 if found.get('later'):
                     later.append([found['due'], [e['id'] for e, _ in talks[n - 1]]])
                 else:
-                    look_further.keep(db, side, talks[n - 1], found)
+                    said_in = next(e for e, _ in (*talks[n - 1], *beside.get(n, ())) if e['id'] == found['event_id'])
+                    look_further.keep(db, side, talks[n - 1], found, look_further.day_of(found, said_in, today))
             findings.set_state(db, look_further.MAKER, 'later:' + side, json.dumps(sorted(later)[:look_further.LATER_MOST]))
             state = {**{k: v for k, v in state.items() if k != 'tries'}, 'read': state['read'][len(group):]}
             if state.get('over') and not state['read']:
@@ -387,6 +403,7 @@ class FindingsApp:
                 return None  # the best of both sides, not the best of the one that was first
             checks = int(findings.state(db, look_further.MAKER, 'checks') or 0)
             named, waiting, room = findings.best(db, look_further.MAKER, 'found'), findings.best(db, look_further.MAKER), findings.room(db, look_further.MAKER, timeutil.now())
+            waiting = [*(near := findings.soon(db, look_further.MAKER, timeutil.now(), look_further.SOON_DAYS)), *(f for f in waiting if f not in near)]
         if named and checks < look_further.CHECKS:
             return self.look_further_think(lambda: self.look_further_check(named[0]), 'checked')
         if not room:
@@ -451,6 +468,10 @@ class FindingsApp:
         return todo
 
     def look_further_show(self, finding):
+        with self.store.connect() as db:  # its day went by while it waited for room: looked at again first
+            over = db.execute("SELECT 1 FROM findings WHERE id=? AND json_extract(text,'$.day')<? AND substr(looked_at,1,10)<=json_extract(text,'$.day')", (finding, _moment().date().isoformat())).fetchone()
+        if over:
+            return self.look_further_think(lambda: self.look_further_check(finding), 'checked')
         if findings.show(self, finding, f'{look_further.MAKER}:{finding}'):
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')

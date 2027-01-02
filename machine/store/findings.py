@@ -315,6 +315,7 @@ def room(db, maker, now):
         rest = min(A_DAY - (n['today'] or 0), A_WEEK - week)
     if maker == 'takeover':
         rest = min(rest, OFFERS_A_WEEK - (n['offers'] or 0))
+        left_open -= bool(soon(db, 'look_further', now))  # the last place is for what has a day
     return max(0, min(left_open, rest))
 
 
@@ -441,6 +442,14 @@ def best(db, maker=None, state='waiting'):
     soon = (_time(_now()) + dt.timedelta(days=14)).date().isoformat()
     return [r[0] for r in db.execute("SELECT id FROM findings WHERE state=?3 AND (?1 IS NULL OR maker=?1) ORDER BY value*4+(due IS NOT NULL AND due<=?2)*4+tie*2+COALESCE(json_extract(text,'$.ready'),0) DESC,"
                                      'sure DESC,newest_at DESC,id', (maker, soon, state))]
+
+
+def soon(db, maker, now, days=14, state='waiting', area=None):
+    """The ids of those whose own day (`day` in their text) is near: from today, the nearest first."""
+    today = _time(now).date()
+    return [r[0] for r in db.execute("SELECT id FROM findings WHERE maker=? AND state=? AND (?3 IS NULL OR area=?3) AND json_extract(text,'$.day') BETWEEN ?4 AND ?5 "
+                                     "ORDER BY json_extract(text,'$.day'),value DESC,newest_at DESC,id",
+                                     (maker, state, area, today.isoformat(), (today + dt.timedelta(days=days)).isoformat()))]
 
 
 def belongs(db, finding_id, event_ids):
