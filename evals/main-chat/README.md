@@ -59,6 +59,14 @@ The last round is the 20 under `--only last`, on texts made for them: 8 texts th
 find 2 of 2. The misses: the old and new insurance came as a correct table and not as what changed; "is the schedule still the same as before?" was answered with "I can't tell", although it was told of an earlier reading (the one with the wrong
 content); and one message was quoted rightly in words and not as a part. A turn read 19,900 tokens, against 21,400 in the round before, on other questions: one about a changed text 20,500 instead of 28,100, a chart about the same.
 
+## Whole conversations about amounts
+
+`charts.py`: asked what something cost, then "put them on a chart", "make it a table", "and in euros", "add November", "I don't see it": 15 conversations in four languages, typed and in a talk (as text, no sound), on the made-up Admin of
+`evals/paid` with the real `add_up_payments`. Each bar is compared with the payments, or with what the tool gave. The aim: 19 of 20 charts on the first ask, and never a chart spoken of that isn't on the screen. `--dry` asks no model.
+
+2027-01-02, GPT-6.1 Terra at low thinking, $0.76 in two parts: 23 of 23 charts on the first ask with the right amounts, none spoken of that wasn't there, 42 of 42 turns right. A chart took 2.0 to 4.7 seconds, and none of those that go on with what was
+just said added the payments up again, but for "add November". Between the parts two things in how amounts read were changed ("USD 1,214.73" is "$1,214.73", converted ones say so). Each was asked once.
+
 ## Offering to connect a source
 
 `connect.py`: when does it offer to connect a source (`ask_connect`), and when not? Thirty made-up questions in English, Dutch, German and Japanese. In ten a source is missing, in four it is signed out or switched off,

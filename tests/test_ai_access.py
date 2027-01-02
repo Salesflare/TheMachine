@@ -1838,7 +1838,7 @@ class Messages(Base):
             self.assertEqual([c['messages'] for c in ai_access.connections(db)], [False, False])
         for bearer in (token, key['key']):
             for name, args in (('search_messages', {'query': 'renewal'}), ('read_thread', {'id': self.ids['t1a']}),
-                               ('why_not', {'id': self.ids['t1a']}), ('list_purchases', {}), ('get_purchase', {'id': 'x'})):
+                               ('why_not', {'id': self.ids['t1a']}), ('list_purchases', {}), ('add_up_payments', {}), ('get_purchase', {'id': 'x'})):
                 error, text = self.tool(bearer, name, **args)
                 self.assertTrue(error)
                 self.assertIn('Messages is off', text)

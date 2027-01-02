@@ -107,7 +107,7 @@ class Live(unittest.TestCase):
         self.act('talk_offer', {'id': started['id'], 'sdp': OFFER})
         call = self.provider.calls[-1]
         self.assertEqual((call.full_url, call.get_header('Authorization')), (gpt_live.URL, 'Bearer ' + KEY))
-        self.assertEqual([x['name'] for x in json.loads(call.data)['session']['delegation']['responses']['tools']], [x['name'] for x in t.MAIN_TOOLS])
+        self.assertEqual([x['name'] for x in json.loads(call.data)['session']['delegation']['responses']['tools']], [*(x['name'] for x in t.MAIN_TOOLS), t.PAID])  # with Admin on
 
     def test_the_watch_waits_for_its_own_switch_or_for_openclaw_to_go(self):
         watch = lambda: self.act('talk_start', {'main': True, 'surface': 'wear'}).get('gpt')  # noqa: E731

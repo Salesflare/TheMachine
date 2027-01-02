@@ -345,6 +345,7 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     may = reacts and not nod and chat_reactions.may(app, rows, surface)
     parts = answer_parts.Turn(app, rows, surface) if answer_parts.on(app.config) and not nod else None
     under = answer_parts.told(app, before) if parts else {}
+    here += parts.before(before) if parts else []
     if parts and (offer := answer_parts.offered(before)):
         here.append(answer_parts.offer_line(offer))
         with app.store.connect() as db:
@@ -400,7 +401,7 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     part = found.get('part')
     on = about_todo.subject(app, found, text) if surface == 'voice' else None  # a call goes on about the to-do they just asked about
     cards = shown(app, [*([on] if on else ()), *(sid for _, tool, sid in changed if tool in ('ask_for_changes', 'create_todo', 'create_draft')), *(found.get('about') or ())])
-    data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'cards': cards} if cards and not part else {}), **({'part': part} if part else {})}
+    data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'basis': found['basis']} if found.get('basis') else {}), **({'cards': cards} if cards and not part else {}), **({'part': part} if part else {})}
     sticker = sticker_back.wanted(found, sticker_back.lately(app)[0]) if sticks else None
     react = chat_reactions.given(found, data or changed or sticker) if may else None
     return {'words': found.get('answer') or (react['emoji'] if react else '' if sticker else run.no_answer()), 'sid': cards[0] if len(cards) == 1 or cards and cards[0] == on else None, 'data': data or None, **({'react': react} if react else {}), **({'sticker': sticker} if sticker else {}), **({'connect': found['connect']} if found.get('connect') else {}),

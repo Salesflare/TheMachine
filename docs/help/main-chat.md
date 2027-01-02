@@ -34,7 +34,7 @@ This is open to some people while it's tried. Ask "When can I meet Sam next week
 - Press **Pick**, or say "go with the first". The Machine starts a to-do for it. Nothing is booked, sent or ordered until you say so there. For a meeting it says whether the other person gets an invitation by email, or asks whether to write them.
 - **Undo** takes back the last change, and a pick as long as nothing happened to its to-do.
 
-Ask "How did our hosting costs go this year?" for a chart, and change its period above it or with "the last six months". Ask "Where did Sam say that?" to see the message with the words marked, or "What changed in the lease?" to see what was taken out and what is new.
+Ask "How did our hosting costs go this year?" for a chart, and change its period above it or with "the last six months". Tap a bar for the exact amount. "Put them on a chart", "make it a table" and "in euros" go on with what was just said. Ask "Where did Sam say that?" to see the message with the words marked, or "What changed in the lease?" to see what was taken out and what is new.
 
 Free times come from your own calendar, in your time zone. The Machine doesn't see when the other person is free. In Telegram and Slack you get the rows as text, and you change them with words.
 

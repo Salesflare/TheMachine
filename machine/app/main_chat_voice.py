@@ -5,7 +5,10 @@ which stays as strict as it was; the to-dos' own chats don't get it (talk_live.l
 elsewhere show as cards, what it changed is a line with Undo, and what it started comes back in the thread like something typed.
 A to-do's own Talk stays in that to-do."""
 import datetime as dt
+import difflib
+import json
 import queue
+import re
 import threading
 import uuid
 
@@ -29,6 +32,7 @@ FEW_WORDS = 4            # so many of the voice's between two halves of a questi
 NOTHING_LEFT = 'Nothing you did is left to undo.'
 UNDO_MINUTES = 10       # back from "undo that" to what Chat changed before this call
 CARD_LINES = 4           # said since the to-do's card: a question about it then brings the card again
+WRITTEN = (16, 5)        # words of a spoken number at most, and of the same one as it is written
 RECORD = ('kind', 'title', 'line', 'node', 'promise', 'event')
 
 
@@ -42,6 +46,23 @@ def ident(talk_id, rest):
     return f'talk-{talk_id}-{rest}'
 
 
+def in_digits(said, written):
+    """What the voice said, with each number in digits as the answer it says has it (written), in any language: "about three thousand eight hundred dollars"
+    is "about $3,800". Only for how it reads: what it said is kept word for word in talk_lines."""
+    if not re.search(r'\d', written or ''):
+        return said
+    a, b = ([(m[0].casefold(), *m.span()) for m in re.finditer(r'\w+(?:[.,]\d+)*|[^\w\s]', text)] for text in (said, written))
+    match = difflib.SequenceMatcher(None, [x[0] for x in a], [x[0] for x in b], autojunk=False)
+    if match.ratio() < .4:
+        return said
+    for how, i, j, k, m in reversed(match.get_opcodes()):
+        if how == 'replace' and j - i <= WRITTEN[0] and m - k <= WRITTEN[1]:
+            new = written[b[k][1]:b[m - 1][2]]
+            if re.search(r'\d', new) and not re.search(r'\d', said[a[i][1]:a[j - 1][2]]):
+                said = said[:a[i][1]] + new + said[a[j - 1][2]:]
+    return said
+
+
 def heard(db, found, talk_id, role, text, turn=None, key=None, at=None):
     """A line of talk_lines just written, as a line of Chat: the pieces of one turn (`turn`: when it began) are one line, under the id the page
     has for it too. Without turns (the older voice) and for typed words the page gives the id (key).
@@ -51,11 +72,17 @@ def heard(db, found, talk_id, role, text, turn=None, key=None, at=None):
     kept = db.execute('SELECT max(id) FROM talk_lines WHERE talk_id=?', (talk_id,)).fetchone()[0]
     name = ident(talk_id, f'{role}-{turn}' if type(turn) is int else key if main_chat.IDENT.fullmatch(str(key or '')) else uuid.uuid4().hex)
     line = lines.by_ident(db, name)
+    answer = (found.get('turn') or {}).get('words') if role == 'assistant' else None
     if line:
-        lines.change(db, line['id'], text=talk_live.joined(line['text'], text), data={'said': [*line['data'].get('said', ()), kept]})
+        if answer:  # anew from what was said: a number can go on in this piece
+            text, before = '', text
+            for r in db.execute('SELECT text FROM talk_lines WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps([*line['data'].get('said', ()), kept]),)).fetchall():
+                text = talk_live.joined(text, r[0]) if text else r[0]
+            text = in_digits(text or before, answer)
+        lines.change(db, line['id'], text=text if answer else talk_live.joined(line['text'], text), data={'said': [*line['data'].get('said', ()), kept]})
     else:
         who, via = WHO[role]
-        lines.add(db, name, who, text, via=via, suggestion_id=talk_live.subject(found) or None, data={'said': [kept]},
+        lines.add(db, name, who, in_digits(text, answer) if answer else text, via=via, suggestion_id=talk_live.subject(found) or None, data={'said': [kept]},
                   at=_then(at))
 
 

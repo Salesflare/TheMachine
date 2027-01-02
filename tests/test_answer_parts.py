@@ -117,8 +117,8 @@ class Parts(test_main_chat.MainChat):
         self.assertIn('2027-01-06T14:00+01:00', self.prompts[-1].rpartition('can\'t be shown')[2])
         self.assertEqual(self.view()['lines'][-1]['text'], 'Tuesday or Thursday.')
         self.assertEqual(len(self.part()['rows']), 2)
-        # wrong twice: the words stay, the rows don't
-        self.say('And other ones?', {'is': 'question', 'answer': 'Here they are.', 'part': SLOTS}, {'answer': 'Only Tuesday.', 'part': SLOTS})
+        # wrong twice: asked for words alone, as "Here they are" would not be true
+        self.say('And other ones?', {'is': 'question', 'answer': 'Here they are.', 'part': SLOTS}, {'answer': 'Here they are.', 'part': SLOTS}, {'answer': 'Only Tuesday.'})
         last = self.view()['lines'][-1]
         self.assertEqual((last['text'], 'part' in last), ('Only Tuesday.', False))
 
@@ -297,7 +297,7 @@ class Parts(test_main_chat.MainChat):
         self.assertEqual(part['rows'][0], {'n': 1, 'ref': {'event': a}, 'cells': ['Aster', '€1.250', '12']})
         change = lambda **row: {**table, 'rows': [{**table['rows'][0], **row}, table['rows'][1]]}  # noqa: E731
         for value, why in ((change(cells=['Aster', '€1,350', '12']), 'in none of the results'), (change(**{'from': 99999}), 'needs in "from"'), (change(cells=['Aster', '€990']), '2 cells for 3 columns'),
-                           ({**table, 'cols': ['Who']}, 'two to'), ({**table, 'rows': table['rows'][:1]}, 'one row'), ({'kind': 'map', 'rows': []}, 'kind is'), ('x', 'kind is')):
+                           ({**table, 'cols': ['Who']}, 'two to'), ({**table, 'rows': []}, 'no rows'), ({'kind': 'map', 'rows': []}, 'kind is'), ('x', 'kind is')):
             self.assertIn(why, ap.check(self.app, value, results)[1])
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')

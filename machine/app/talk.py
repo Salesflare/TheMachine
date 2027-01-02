@@ -21,7 +21,7 @@ from machine.knowledge import core as knowledge
 from machine import locale_prefs
 from machine.learning import memory_use, private_matters
 from machine.actions import TALK_ACTIONS
-from machine.app import answer_parts, ask_connect, ask_owner, main_chat, main_chat_voice
+from machine.app import ai_spending, answer_parts, ask_connect, ask_owner, main_chat, main_chat_voice
 from machine.app.recall import recall
 from machine.app import talk_codex
 from machine.app.talk_lookup import TalkLookup
@@ -31,7 +31,7 @@ from machine.chat import chat_name, chat_person
 from machine.config import LOG, ROOT
 from machine.credentials import openclaw_side, own_chatgpt
 from models import openclaw_model
-from machine import feature_flags, gpt_live, openclaw_off, openclaw_use, ours_first
+from machine import feature_flags, gpt_live, openclaw_off, openclaw_use, ours_first, owner_tools
 from machine.delivery.push import talk_about, TALK_KINDS
 from machine.model_usage import node_bin, node_env
 from machine.store.cards import source_text
@@ -972,6 +972,8 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
             question = ' '.join(str(args.get('question') or '').split())
             found = self.ask_tool(question, via=True) if question else {'error': 'Say what to look for.'}
             return {k: found[k] for k in ('answer', 'error', 'which', 'missing') if found.get(k)}  # what it speaks: no list of sources
+        if name == talk_live.PAID and self.admin_on():
+            return owner_tools.call(self, 'voice', name, args, {name})
         raise ValueError('Unknown tool')
 
     def talk_message_reads(self, name, args, accounts):
@@ -999,7 +1001,7 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
     def talk_main_tools(self):
         with self.store.connect() as db:
             return talk_live.main_tools(private_matters.has(db), feature_flags.on(self.config, feature_flags.ALL_DATA),
-                                        [*(answer_parts.live_tools() if answer_parts.on(self.config) else ()), *([ask_connect.OFFER] if ask_connect.on(self.config) else ())] if main_chat.on(self.config) else ())
+                                        [*([ai_spending.for_talk()] if self.admin_on() else ()), *([*(answer_parts.live_tools() if answer_parts.on(self.config) else ()), *([ask_connect.OFFER] if ask_connect.on(self.config) else ())] if main_chat.on(self.config) else ())])
 
     def talk_private(self, wanted, words, talk_id):
         """What they said of a private matter they ask about in this talk, which then is kept out of every other run's memory search."""
