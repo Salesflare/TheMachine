@@ -78,7 +78,8 @@ class Unused(unittest.TestCase):
                 subscriptions.remember(db, name + '.example', choice, '3.00', 'EUR', NOW)
         self.assertFalse({'Quillpad', 'Learnably'} & set(self.found(store)))
         with store.connect() as db:
-            db.execute("UPDATE admin_contracts SET said=json_set(said,'$.side','work') WHERE id='c:Kroniek'")
+            said = json.loads(db.execute("SELECT said FROM admin_contracts WHERE id='c:Kroniek'").fetchone()[0])
+            db.execute("UPDATE admin_contracts SET said=? WHERE id='c:Kroniek'", (json.dumps({**said, 'side': 'work'}),))
         self.assertNotIn('Kroniek', self.found(store))  # a to-do in Work may be seen by the team
 
     def test_only_the_invoice_reaches_the_model_and_only_a_clear_answer_counts(self):

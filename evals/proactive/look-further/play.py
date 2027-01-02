@@ -93,7 +93,7 @@ def main():
     account = {'id': 'w', 'service': 'gmail', 'boundary': 'work:Lintworks', 'scope': 'work', 'email': cases.WORK}
     with tempfile.TemporaryDirectory() as folder, mock.patch.object(app_history, 'free_disk', return_value=True), mock.patch.object(app_history, 'free_memory', return_value=True):
         timeutil.pin(run.NOW)
-        store = main_module.Store(Path(folder) / 'e.sqlite3')
+        store = main_module.Store(Path(folder) / 'e.sqlite3', protect=True)
         store.accounts = [account]
         app = object.__new__(main_module.App)
         app.store, app.fleet, app.collector_resting = store, None, {'w'}

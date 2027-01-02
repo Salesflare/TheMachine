@@ -62,7 +62,7 @@ def machine(path, consent=4, silent=(), cases=CASES, browsed=False):
     from machine.admin import papers
     from machine.routines import subscriptions
     from machine.sources import browser_history as browser
-    store = main.Store(path)
+    store = main.Store(path, protect=True)
     store.accounts = [{'id': MAIL, 'service': 'gmail', 'boundary': 'personal', 'scope': 'personal', 'email': 'robin@home.example'},
                       {'id': BROWSER, 'service': 'browser', 'transport': 'extension', 'boundary': 'personal:browser'}]
 

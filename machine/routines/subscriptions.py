@@ -622,10 +622,10 @@ def view(db, suggestion_id, metas):
 def _unopened(db, suggestion_id):
     """The day its site was last open in the owner's browser, on a to-do that asks about it (machine/routines/unused.py). For the owner's own app only."""
     try:
-        row = db.execute("SELECT json_extract(text,'$.unopened') FROM findings WHERE suggestion_id=? AND vein='unused' LIMIT 1", (suggestion_id,)).fetchone()
+        row = db.execute("SELECT text FROM findings WHERE suggestion_id=? AND vein='unused' LIMIT 1", (suggestion_id,)).fetchone()
     except sqlite3.OperationalError:  # a database before that table
         return None
-    return row[0] if row else None
+    return json.loads(row[0] or '{}').get('unopened') if row else None
 
 
 def soon_due(db, now, every):

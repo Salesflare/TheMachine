@@ -482,8 +482,9 @@ class FindingsApp:
 
     def look_further_show(self, finding):
         with self.store.connect() as db:  # its day went by while it waited for room: looked at again first
-            over = db.execute("SELECT 1 FROM findings WHERE id=? AND json_extract(text,'$.day')<? AND substr(looked_at,1,10)<=json_extract(text,'$.day')", (finding, _moment().date().isoformat())).fetchone()
-        if over:
+            row = db.execute('SELECT text,looked_at FROM findings WHERE id=?', (finding,)).fetchone()
+        day = json.loads(row['text'] or '{}').get('day') if row else None
+        if day and (row['looked_at'] or '')[:10] <= day < _moment().date().isoformat():
             return self.look_further_think(lambda: self.look_further_check(finding), 'checked')
         if findings.show(self, finding, f'{look_further.MAKER}:{finding}'):
             with self.store.connect() as db:

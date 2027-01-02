@@ -147,7 +147,7 @@ class Machine:
         from machine.store import findings, first_look, graph_history, history
         self.cases, self.accounts = cases, accounts(cases)
         timeutil.pin(NOW)
-        store = self.store = main.Store(path)
+        store = self.store = main.Store(path, protect=True)  # as on a real Machine: SQL sees no text
         store.accounts, store.owner_user_ids = self.accounts, {ME}
         found, numbers = events(cases)
         found += crowd or []

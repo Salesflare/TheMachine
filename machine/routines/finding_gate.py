@@ -22,6 +22,7 @@ import re
 
 import i18n
 import timeutil
+from machine import message_seal
 from machine.prompts.result_check import data as prompt_data
 from machine.routines import beside, opportunities
 from machine.sources.slack import slack_named
@@ -66,11 +67,12 @@ def _same_number(db, area, events, quotes, now, owner_ids):
     amounts = _amounts('\n'.join(all_of(e) for e in events[-2:]))
     names = {w.casefold() for e in events for key in ('from', 'to') for name, _ in addresses(json.loads(e['metadata'] or '{}').get(key) if e['kind'] == 'gmail.message' else '')
              for w in re.findall(r'[^\W\d_]{3,}', name or '')}
-    asks = [f'"{c}"' for c in sorted(codes)[:6]]
+    phrases = lambda words: message_seal.match(db, words, ' OR ')  # noqa: E731 - the search has its words hashed on a sealed Machine
+    asks = [phrases([c]) for c in sorted(codes)[:6]]
     for a in sorted(amounts)[:4]:
-        written = ' OR '.join('"' + w + '"' for w in (a, *((a[:-3] + ' ' + a[-3:],) if len(a) > 3 else ())))
+        written = phrases([a, *((a[:-3] + ' ' + a[-3:],) if len(a) > 3 else ())])
         if names:
-            asks.append(f'(({written}) AND (' + ' OR '.join(f'"{w}"' for w in sorted(names)[:8]) + '))')
+            asks.append(f'(({written}) AND ({phrases(sorted(names)[:8])}))')
     if not asks:
         return []
     rows = db.execute(SAME_NUMBER, {'match': ' OR '.join(asks), 'after': max(e['occurred_at'] for e in events), 'now': now.isoformat(), 'area': area,

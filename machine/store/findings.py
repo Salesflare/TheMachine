@@ -444,18 +444,24 @@ def _placed(app, db, area, ids):
 
 def best(db, maker=None, state='waiting'):
     """The ids of what waits for room (or, `found`, for the gate), the best first: its value, a day within two weeks, a tie, then one
-    that comes with something finished (the gate's `ready`, which never outweighs a bigger matter), then the newest."""
-    soon = (_time(_now()) + dt.timedelta(days=14)).date().isoformat()
-    return [r[0] for r in db.execute("SELECT id FROM findings WHERE state=?3 AND (?1 IS NULL OR maker=?1) ORDER BY value*4+(due IS NOT NULL AND due<=?2)*4+tie*2+COALESCE(json_extract(text,'$.ready'),0) DESC,"
-                                     'sure DESC,newest_at DESC,id', (maker, soon, state))]
+    that comes with something finished (the gate's `ready`, which never outweighs a bigger matter), then the newest. `ready` is read here and not in
+    SQL, which sees `text` only sealed (machine/message_seal.py); so is a `day` in `soon`."""
+    near = (_time(_now()) + dt.timedelta(days=14)).date().isoformat()
+    rows = db.execute("SELECT id,text,value*4+(due IS NOT NULL AND due<=?2)*4+tie*2 AS worth,sure FROM findings WHERE state=?3 AND (?1 IS NULL OR maker=?1) ORDER BY sure DESC,newest_at DESC,id", (maker, near, state))
+    return [r['id'] for r in sorted(rows, key=lambda r: -(r['worth'] + bool(_text(r).get('ready'))))]
+
+
+def _text(row):
+    return json.loads(row['text'] or '{}')
 
 
 def soon(db, maker, now, days=14, state='waiting', area=None):
     """The ids of those whose own day (`day` in their text) is near: from today, the nearest first."""
     today = _time(now).date()
-    return [r[0] for r in db.execute("SELECT id FROM findings WHERE maker=? AND state=? AND (?3 IS NULL OR area=?3) AND json_extract(text,'$.day') BETWEEN ?4 AND ?5 "
-                                     "ORDER BY json_extract(text,'$.day'),value DESC,newest_at DESC,id",
-                                     (maker, state, area, today.isoformat(), (today + dt.timedelta(days=days)).isoformat()))]
+    first, last = today.isoformat(), (today + dt.timedelta(days=days)).isoformat()
+    rows = db.execute('SELECT id,text FROM findings WHERE maker=?1 AND state=?2 AND (?3 IS NULL OR area=?3) ORDER BY value DESC,newest_at DESC,id', (maker, state, area))
+    dated = [(day, r['id']) for r in rows if (day := _text(r).get('day')) and first <= day <= last]
+    return [i for _, i in sorted(dated, key=lambda d: d[0])]
 
 
 def belongs(db, finding_id, event_ids):

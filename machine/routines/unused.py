@@ -20,7 +20,7 @@ import json
 import re
 import urllib.parse
 
-from machine import kinds, todo_states
+from machine import kinds, message_seal, todo_states
 from machine.admin import subs
 from machine.mail_senders import addresses
 from machine.prompts.result_check import data as prompt_data
@@ -102,7 +102,7 @@ def _named(db, r, site, since):
             continue
         if any(subscriptions._site(a.rpartition('@')[2]) == site for key in ('from', 'to') for _, a in addresses(m.get(key))):
             return True
-    words = '"' + name.replace('"', ' ') + '"'
+    words = message_seal.match(db, [name.replace('"', ' ')], '')
     for e in db.execute('SELECT e.id,e.kind,e.metadata FROM (SELECT rowid AS id FROM event_search WHERE event_search MATCH ? ORDER BY rowid DESC LIMIT 500) t CROSS JOIN events e ON e.id=t.id '
                         'WHERE e.deleted=0 AND e.occurred_at>=? AND e.kind NOT IN (SELECT value FROM json_each(?))', (words, since, json.dumps([*kinds.BROWSING, subscriptions.KIND]))):
         m = json.loads(e['metadata'] or '{}')
