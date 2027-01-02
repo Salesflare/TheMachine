@@ -118,7 +118,8 @@ def words(kind, kept, on_board=None):
     """{'title', 'why', 'step', 'line'} of the to-do: five lines on a phone. On a board its own rules say how, so what a yes does takes that place."""
     says = kept['learned']['offer']
     after = i18n.t('This turns on follow-ups on your board {}.', on_board['name']) + ' ' if on_board else ''
-    return {'title': says['title'], 'why': count_line(kind) if on_board else f"{count_line(kind)} {says['usually']}", 'step': f"{result_line(kept)} {after}{i18n.t('You approve each one before it goes.')}", 'line': says['title']}
+    fills = i18n.t('You still fill in: {}.', says['fills'].rstrip('.')) + ' ' if says.get('fills') and not on_board else ''
+    return {'title': says['title'], 'why': count_line(kind) if on_board else f"{count_line(kind)} {says['usually']}", 'step': f"{result_line(kept)} {after}{fills}{i18n.t('You approve each one before it goes.')}", 'line': says['title']}
 
 
 def reword(db, kind, suggestion_id, kept):
@@ -268,6 +269,12 @@ def examples(db, kind_id, own, owner_ids):
 
 # --- after a yes ---------------------------------------------------------------------------------------------------------------
 
+def gaps(learned):
+    """What a run does with the facts that come from elsewhere; '' when there are none."""
+    fills = (learned.get('offer') or {}).get('fills')
+    return i18n.t('What changes each time: {}. Look it up in what you have. When you can’t find it, leave a gap in the draft, like [price], and say what I still fill in. Never make it up.', fills.rstrip('.')) if fills else ''
+
+
 def leave():
     """The last lines of every routine of a yes, whatever is changed in it later."""
     return i18n.t('Write a draft and leave it for my OK. Never send it yourself. Look up what may have changed since, like my calendar before you offer a time. When this is one I would leave alone, do nothing.')
@@ -277,7 +284,7 @@ def instructions(label, kept):
     """What the routine does, in the owner's language: what was learned, at most what a routine holds. What they asked themselves goes first."""
     learned = kept['learned']
     parts = [i18n.t('Prepare this for me: {}.', label), i18n.t('What I asked: {}', kept['asked']) if kept.get('asked') else '',
-             leave()]
+             ' '.join(filter(None, (gaps(learned), leave())))]
     room = routines.INSTRUCTIONS_MAX - sum(len(p) + 1 for p in parts) - 1
     lines, left = [], room
     for part in ('what', 'not', 'when', 'words'):
@@ -299,7 +306,7 @@ def skills(db):
             events = [int(r[0].split(':')[1]) for r in db.execute("SELECT ref FROM work_kind_items WHERE kind_id=? AND substr(ref,1,2)='l:'", (row['id'],))]
             when = kept['learned']['offer']['when'] or kept['learned']['when'][0]['says']
             want[row['id']] = {'version': version(kept), 'name': row['label'][:SKILL_NAME].strip(), 'description': f"{row['label']}: {when}"[:SKILL_SAYS], 'task': todo and todo['id'], 'events': events,
-                               'body': '\n\n'.join(x for x in (f"They asked: {kept['asked']}" if kept.get('asked') else '', replay.told(kept['learned']), leave()) if x)}
+                               'body': '\n\n'.join(x for x in (f"They asked: {kept['asked']}" if kept.get('asked') else '', replay.told(kept['learned']), gaps(kept['learned']), leave()) if x)}
     made = {r['name'][len(prefix):]: (r['value'].split() + [''])[:2] for r in db.execute("SELECT name,value FROM finding_state WHERE maker='takeover' AND value IS NOT NULL AND name>=? AND name<?",
                                                                                         (prefix, 'skill;')).fetchall()}
     return want, {kind: [skill if skill != '-' else '', at] for kind, (skill, at) in made.items()}

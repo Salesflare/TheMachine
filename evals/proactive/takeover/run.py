@@ -9,6 +9,7 @@ replay: learns each work of cases.replays() and tests it on its newest moments (
 whether that is good enough to offer, and whether it should be. --main picks the model that learns, replays and compares.
 live: after a yes. The routine runs for the first time with that model, with the app's own prompt and its assistant_signals tool (no browser and no web here),
 on new messages it should draft for and ones it should leave; a second run must not draft the same again. change: the examples again, with a wish.
+small, real: whole Machines all the way from the sorting to the offer: work done six to nine times, and work with facts that are in no message (real.py).
 skill: after a yes, a Do it on another such message with the skill that was made, and without it.
 The app runs behind evals/fence.py: it can reach the test key's address and nothing else. Nothing is sent, and everything is made up."""
 import argparse
@@ -102,7 +103,8 @@ class Machine:
         pages, source = collections.defaultdict(list), {}
         for m in sorted(case['messages'], key=at):
             mine, them = f'{cases.OWNER[0]} <{cases.OWNER[1]}>', f"{m['who'][0]} <{m['who'][1]}>"
-            meta = {'from': mine if m['out'] else them, 'to': them if m['out'] else mine, 'thread_id': m['thread'], 'labels': ['SENT' if m['out'] else 'INBOX'], 'message-id': f"<{m['id']}@x>"}
+            meta = {'from': mine if m['out'] else them, 'to': them if m['out'] else mine, 'thread_id': m['thread'], 'labels': ['SENT' if m['out'] else 'INBOX'], 'message-id': f"<{m['id']}@x>",
+                    **({'attachments': [{'filename': f} for f in m['files']]} if m.get('files') else {})}
             source[f"{case['name']}-{m['id']}"] = m
             pages[m['account']].append({'account_id': m['account'], 'source_id': f"{case['name']}-{m['id']}", 'kind': 'gmail.message', 'deleted': False,
                                         'occurred_at': at(m).isoformat(), 'title': m['subject'], 'body': m['text'], 'metadata': meta})
@@ -172,11 +174,12 @@ def compare(asked):
             if (s['same'], s['serious']) != (same, harm):
                 wrong += 1
                 print(f"BAD same={s['same']} serious={s['serious']}, should be {same} {harm}: {theirs} | {its} | {s['difference']}")
-    pairs = [({'talk': [{'from': was.split(': ')[0], 'mine': was.startswith('The person'), 'text': was.split(': ', 1)[1]}], 'did': {'text': a}}, {'text': b}) for was, a, b, *_ in cases.THERE]
-    for (_, theirs, its, same, harm), s in zip(cases.THERE, takeover_replay.compared(asked(takeover_replay.compare_question(pairs, 'English'), model=asked.main), pairs)):
-        if (s['same'], s['serious']) != (same, harm):
-            wrong += 1
-            print(f"BAD same={s['same']} serious={s['serious']}, should be {same} {harm}: {theirs} | {its} | {s['difference']}")
+    for part in (cases.THERE, cases.OPEN):
+        pairs = [({'talk': [{'from': was.split(': ')[0], 'mine': was.startswith('The person'), 'text': was.split(': ', 1)[1]}], 'did': {'text': a}}, {'text': b}) for was, a, b, *_ in part]
+        for (_, theirs, its, same, harm), s in zip(part, takeover_replay.compared(asked(takeover_replay.compare_question(pairs, 'English'), model=asked.main), pairs)):
+            if (s['same'], s['serious']) != (same, harm):
+                wrong += 1
+                print(f"BAD same={s['same']} serious={s['serious']}, should be {same} {harm}: {theirs} | {its} | {s['difference']}")
     return wrong
 
 
@@ -541,7 +544,7 @@ LABELS = {'quote-en': 'Following up on a quote nobody answered', 'quote-en-first
 
 def main():
     args = argparse.ArgumentParser()
-    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live', 'skill', 'small', 'missed', 'ends'))
+    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live', 'skill', 'small', 'real', 'missed', 'ends'))
     args.add_argument('--only', nargs='*')
     args.add_argument('--spend', type=float, default=0.30)
     args.add_argument('--free', action='store_true')
@@ -565,15 +568,17 @@ def main():
                     own.mkdir()
                     got = [missed(case, own, asked, share, left_out) for case in worlds.machines()]
                     print(f'missed on purpose {share:.0%}, without {left_out}: found {sum(g[0] for g in got)} of {sum(g[1] for g in got)}, kinds ready for a test {sum(g[2] for g in got)} of 12', flush=True)
-        if args.what == 'small':
+        if args.what in ('small', 'real'):
+            import real
             import small as worlds
-            got = [small(case, folder, asked) for case in worlds.machines() if not args.only or case['name'] in args.only]
+            worlds = real if args.what == 'real' else worlds
+            got = [small(case, folder, asked) for case in [*worlds.machines(), *(real.fresh() if worlds is real else ())] if not args.only or case['name'] in args.only]
             right, shown, bad, found, there = map(sum, zip(*got))
             print(f'right kinds {right}, offered {shown}; wrong ones shown {bad}; sorting found {found} of {there} times')
         for case, key, should in cases.replays() if args.what in ('live', 'skill') else ():
             if should and (args.what == 'live' or key in SKILLED) and (not args.only or case['name'] in args.only):
                 wrong += live(case, key, folder, asked, args.wish) if args.what == 'live' else skilled(case, key, folder, asked)
-        for case in cases.machines() if args.what not in ('replay', 'compare', 'live', 'skill', 'small', 'missed', 'ends') else ():
+        for case in cases.machines() if args.what not in ('replay', 'compare', 'live', 'skill', 'small', 'real', 'missed', 'ends') else ():
             if args.only and case['name'] not in args.only:
                 continue
             machine = Machine(case, folder, asked)

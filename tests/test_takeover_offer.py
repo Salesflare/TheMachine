@@ -306,6 +306,17 @@ class Becomes(Base):
         made = base.replay.learned(json.dumps({'already': 2}), [])
         self.assertEqual(made, {'already': 2})
 
+    def test_what_they_still_fill_in_is_said_on_the_offer_and_to_the_run(self):
+        learned = {**{p: [] for p in ('when', 'what', 'words', 'not')}, 'missing': [{'says': 'The price.', 'from': [1]}], 'offer': {'title': 'Prepare your prices?', 'usually': 'Short.', 'fills': 'the price'}}
+        kept = {'learned': learned, 'asked': '', 'result': {'of': 8, 'same': 8, 'monthly': False}, 'examples': []}
+        self.assertIn('You still fill in: the price. You approve', offer.words({'every': 'week', 'times': 9}, kept)['step'])
+        text = offer.instructions('Prices', kept)
+        self.assertIn('What changes each time: the price.', text)
+        self.assertIn('Never make it up.', text)
+        for fills in ('', None):
+            kept['learned'] = {**learned, 'offer': {**learned['offer'], 'fills': fills}}
+            self.assertNotIn('fill in', offer.words({'every': 'week', 'times': 9}, kept)['step'] + offer.instructions('Prices', kept))
+
     def test_instructions_fit_a_routine(self):
         lines = [{'says': 'x' * 290, 'from': [1]}] * 5
         text = offer.instructions('Quotes', {'learned': {p: lines for p in ('when', 'what', 'words', 'not')}, 'asked': 'Short.'})

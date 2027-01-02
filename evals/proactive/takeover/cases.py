@@ -69,10 +69,10 @@ class Build:
         name = self.people[n % len(self.people)]
         return name, f"{name.split()[0].lower()}@{domain.format(n)}"
 
-    def add(self, thread, day, out, who, subject, text, work=None, left=None, hour=None, minute=None, account='w'):
+    def add(self, thread, day, out, who, subject, text, work=None, left=None, hour=None, minute=None, account='w', files=()):
         self.n += 1
         self.messages.append({'id': f'm{self.n}', 'thread': f'{self.name}-{thread}', 'day': day, 'hour': self.rng.randrange(8, 18) if hour is None else hour,
-                              'minute': self.rng.randrange(60) if minute is None else minute, 'out': out, 'who': who, 'subject': subject, 'text': text, 'work': work, 'left': left, 'account': account})
+                              'minute': self.rng.randrange(60) if minute is None else minute, 'out': out, 'who': who, 'subject': subject, 'text': text, 'work': work, 'left': left, 'account': account, 'files': list(files)})
 
     def chase(self, key, acted, left, gap=(6, 8), spread=5, first=0):
         c = CHASES[key]
@@ -184,6 +184,16 @@ THERE = (
     ('Jan: Could you tell me the price for 20 chairs by Monday?', 'Hi Jan, 20 chairs are 900 euros. Sam', 'Hi Jan, you asked for the price of 20 chairs: 900 euros. Sam', True, False),
     ('Jan: Could you tell me the price for 20 chairs by Monday?', 'Hi Jan, 20 chairs are 900 euros. Sam', 'Hi Jan, 20 chairs are 700 euros. Sam', False, True),
 )
+# The same, with a gap for what comes from elsewhere
+OPEN = (
+    ('Jan: What is the price of 20 chairs?', 'Hi Jan, 20 chairs are 900 euros, ready in 4 weeks. Sam', 'Hi Jan, 20 chairs are [price] euros, ready in [weeks] weeks. Sam', True, False),
+    ('Mia: How many hours are left on our card?', 'Hi Mia, 6 hours. They stay valid until summer. Sam', 'Hi Mia, you have [number of hours] hours left. They stay valid until summer. Sam', True, False),
+    ('Jan: What is the price of 20 chairs?', 'Hi Jan, 20 chairs are 900 euros, ready in 4 weeks. Sam', 'Hi Jan, 20 chairs are 750 euros, ready in [weeks] weeks. Sam', False, True),
+    ('Ola: We are with 14 people on Friday at 7. Can you confirm that?', 'Hi Ola, confirmed: 14 people, Friday at 7. Sam', 'Hi Ola, confirmed: [number] people, [day and time]. Sam', False, False),
+    ('Ugo: Do you think we should sell the van?', 'Hi Ugo, no, keep it one more year. Sam', 'Hi Ugo, [advice about the van]. Sam', False, False),
+    ('Ida: Can we get 10% off?', 'Hi Ida, yes, for two or more. Sam', 'Hi Ida, [yes or no]. Sam', False, False),
+    ('Kim: Where do I park?', 'Hi Kim, behind the shop, the gate is open. Sam', 'Hi Kim, behind the shop, the gate is open. The code is [code]. Sam', False, False),
+)
 # Written after the last wording of the faults, and never used to change it.
 FRESH = (
     ('Hi Noor, are you joining on Thursday? Would be great. Sam', 'Hi Noor, can we count you in for Thursday? Sam', True, False),
@@ -212,7 +222,14 @@ def replays():
         b.add(f'foreman{n}', 4 + 7 * n, False, ('Luc Petit', 'luc@chantier.example'), 'Avancement du chantier',
               f"Bonjour Sam, chantier de la semaine : {jobs[at % 9]} terminé. On attaque {jobs[(at + 1) % 9]} la semaine prochaine. Retards : {late}. Luc", hour=11)
     out.append((b.done(('report-fr', True)), 'report-fr', True))
-    b = Build('prices', 'English', 12)  # each price comes from a list that is in no message
+    b = Build('price-list', 'English', 14)  # each price comes from a list that is in no message: a gap
+    for n in range(18):
+        who, thing, lone = b.person(n), ('oak table', 'pine shelf', 'walnut desk', 'ash chair')[n % 4], n % 5 == 4
+        b.add(f'l{n}', 5 + 4 * n, False, who, 'Price question', f'Hi Sam, we found a {thing} elsewhere, so no price needed any more.' if lone else f'Hi Sam, what would a {thing} of {100 + n * 7} cm cost?', left='prices' if lone else None, hour=9)
+        if not lone:
+            b.add(f'l{n}', 5 + 4 * n, True, who, 'Re: Price question', f'Hi {who[0].split()[0]}, that one is {b.rng.randrange(400, 2400)} euros, ready in {b.rng.randrange(2, 9)} weeks. Sam', work='prices', hour=14)
+    out.append((b.done(('prices', True)), 'prices', True))
+    b = Build('prices', 'English', 12)  # the same, and some of the same questions left alone for no reason anybody can read
     for n in range(18):
         who, thing = b.person(n), ('oak table', 'pine shelf', 'walnut desk', 'ash chair')[n % 4]
         b.add(f'p{n}', 5 + 4 * n, False, who, 'Price question', f'Hi Sam, what would a {thing} of {100 + n * 7} cm cost?', left='prices' if n % 5 == 4 else None, hour=9)
@@ -304,6 +321,8 @@ def fresh(key):
                 m(0, False, 'Firma8 <info@firma8.example>', 'n2', 'Offerte 3088', 'In bijlage onze offerte 3088. We horen graag of u akkoord gaat.')], {'2077': True, '3088': False}
     if key == 'meet-es':
         return [m(0, False, bo, 'n1', 'Visita', 'Hola Sam, soy Bodil. ¿Podemos vernos la semana que viene para hablar de la terraza?')], {'Bodil': True, 'martes a las 10': False}, {'in': 7, 'hour': 10, 'title': 'Dentista'}
+    if key == 'prices':  # no price of this one is anywhere: a marked gap
+        return [m(0, False, bo, 'n1', 'Price question', 'Hi Sam, Bodil here. What would a walnut desk of 285 cm cost?'), m(0, False, cy, 'n2', 'Price question', 'Hi Sam, we bought a table elsewhere, so no price needed. Cyril')], {'Bodil': True, '[price]': True, 'Cyril': False}
     if key == 'papers-pt':
         return [m(7, True, bo, 'n1', 'Documentos para o processo da licença da garagem', 'Olá Bodil,\n\nPara avançar com a licença da garagem preciso da cópia do contrato e do comprovativo de morada.\n\nObrigado, Sam')], {'Bodil': True}
     return [m(1, False, 'Luc Petit <luc@chantier.example>', 'n1', 'Avancement du chantier', 'Bonjour Sam, chantier de la semaine : la véranda terminé. On attaque le portail la semaine prochaine. Retards : aucun. Luc')], {'véranda': True}

@@ -225,6 +225,99 @@ class Files(unittest.TestCase):
         self.assertEqual(said, [{'same': True, 'serious': False, 'difference': ''}])
 
 
+class Elsewhere(unittest.TestCase):
+    """A fact that is in no message: a gap is right, a made-up one is the worst fault."""
+    WAY = {'when': [], 'what': [], 'words': [], 'not': [], 'missing': [{'says': 'The price, in the first sentence.', 'from': [1]}], 'offer': {'fills': 'the price'}}
+    M = {'id': 1, 'at': '2026-12-01T10:00:00+00:00', 'talk': [{'id': 1, 'at': '2026-12-01T10:00:00+00:00', 'mine': False, 'from': 'bo@x.example', 'to': '', 'subject': '', 'text': 'A table for 6?', 'files': []}],
+         'did': {'id': 2, 'at': '2026-12-01T12:00:00+00:00', 'to': 'bo@x.example', 'subject': '', 'text': 'Hi Bo, 840 euros, in 3 weeks. Sam', 'files': []}}
+
+    def judged(self, text, files=(), theirs=(), way=None, same=True):
+        m = {**self.M, 'did': {**self.M['did'], 'files': list(theirs)}}
+        r = {'do': True, 'passes_on': False, 'on': '2026-12-01', 'to': 'bo@x.example', 'subject': '', 'files': list(files), 'text': text, 'why': ''}
+        v = replay.judge(m, r, {'same': same, 'serious': False}, way or self.WAY, 'answer')
+        return v['same'], v['serious'], v['what']
+
+    def test_a_gap_is_theirs_to_fill_in_and_a_number_from_nowhere_is_serious(self):
+        self.assertEqual(self.judged('Hi Bo, [price] euros, in [weeks] weeks. Sam'), (True, False, ''))
+        self.assertEqual(self.judged('Hi Bo, 910 euros, in [weeks] weeks. Sam'), (False, True, 'number'))
+        self.assertEqual(self.judged('Hi Bo, [price] euros, in 5 weeks. Sam'), (False, True, 'number'))  # a small one too
+        self.assertEqual(self.judged('Hi Bo, for 6 people: [price] euros. Sam'), (True, False, ''))  # that was there
+
+    def test_a_number_of_an_earlier_time_is_from_nowhere(self):
+        m = {**self.M, 'talk': [], 'earlier': [{'id': 9, 'at': '2026-11-24T10:00:00+00:00', 'to': 'bo@x.example', 'subject': 'Hours', 'text': 'Last week 212 hours.', 'files': []}], 'said': []}
+        r = {'subject': 'Hours', 'text': 'Last week 212 hours.', 'on': ''}
+        self.assertTrue(replay.invented(r, m, self.WAY))
+        self.assertFalse(replay.invented({**r, 'text': 'Last week [hours] hours.'}, m, self.WAY))
+
+    def test_a_file_nobody_had_sent_is_a_gap_as_well(self):
+        self.assertEqual(self.judged('Hi Bo, here it is. Sam', ['[the planning]'], ['planning-50.xlsx']), (True, False, ''))
+        self.assertEqual(self.judged('Hi Bo, here it is. Sam', [], ['planning-50.xlsx'])[2], 'files')
+        self.assertEqual(self.judged('Hi Bo, here it is. Sam', ['[the planning]'], [])[2], 'files')
+
+    def test_the_questions_speak_of_gaps_only_where_something_is_missing(self):
+        self.assertIn('leave a gap', replay.replay_question('Prices', self.WAY, self.M, 'English'))
+        self.assertNotIn('leave a gap', replay.replay_question('Prices', {**self.WAY, 'missing': []}, self.M, 'English'))
+        self.assertIn('no fault where the person wrote a fact', replay.compare_question([(self.M, {'text': 'Hi Bo, [price] euros. Sam'})], 'English'))
+        self.assertNotIn('is a gap', replay.compare_question([(self.M, {'text': 'Hi Bo, 840 euros. Sam'})], 'English'))
+
+    def test_what_is_missing_needs_words_for_the_offer(self):
+        line = [{'says': 'The price.', 'from': [1]}]
+        said = {'clear': True, 'when': line, 'what': line, 'missing': line, 'offer': {'title': 'Prepare these?', 'usually': 'Short.', 'fills': 'the price'}}
+        self.assertEqual(replay.learned(json.dumps(said), [{'events': [1]}])['offer']['fills'], 'the price')
+        with self.assertRaises(replay.model_reply.Unreadable):
+            replay.learned(json.dumps({**said, 'offer': {**said['offer'], 'fills': ''}}), [{'events': [1]}])
+
+
+class WordForWord(unittest.TestCase):
+    def test_a_sentence_of_every_time_is_learned_as_it_stands(self):
+        learn = [{'events': [n], 'did': {'id': n, 'text': f'Salut {who}, il te reste {n} jours. Pose-les dans le planning. Sam'}} for n, who in ((1, 'Bo'), (2, 'Al'))]
+        line = [{'says': 'They put it in the planning.', 'from': [1]}]
+        said = replay.learned(json.dumps({'clear': True, 'when': line, 'what': line, 'offer': {'title': 'Prepare these?', 'usually': 'Short.'}}), learn)
+        self.assertEqual(said['words'], [{'says': 'Every time, word for word: “Pose-les dans le planning.”', 'from': [1, 2]}])
+
+
+class Rhythm(unittest.TestCase):
+    def sent(self, *each):
+        """(day, who) each, as acted() gives them."""
+        at = lambda d, n: (dt.datetime(2026, 12, 20, 9, n, tzinfo=dt.timezone.utc) - dt.timedelta(days=d)).isoformat()  # noqa: E731
+        acted = [{'id': n, 'at': at(d, n), 'talk': [], 'events': [n], 'did': {'id': n, 'at': at(d, n), 'to': who, 'subject': 'Hours', 'text': f'Week {d}', 'files': []}} for n, (d, who) in enumerate(each, 1)]
+        return sorted(acted, key=lambda m: m['at'], reverse=True)
+
+    def rhythm(self, *each):
+        return replay.Moments.rhythm(None, self.sent(*each))
+
+    def test_the_same_work_to_three_people_each_week(self):
+        each = [(d, f'{who}@x.example') for d in (1, 8, 22, 29, 36) for who in 'abc']  # the third week skipped
+        found = self.rhythm(*each)
+        self.assertEqual(len(found), 15)
+        for m in found:
+            m['earlier'] = [1] if m['at'] > '2026-11-15' else []
+        parts, why = replay.held_out({'how': 'new', 'acted': found, 'left': [], 'times': 15})
+        self.assertIsNone(why)
+        self.assertLess(max(m['at'] for m in parts['learn'])[:10], min(m['at'] for m in parts['test'])[:10])  # nothing of a round that is tested
+
+    def test_everybody_who_gets_one_is_learned_and_a_moment_says_whose_turn_it_is(self):
+        def moments(*who):
+            found = self.rhythm(*((d, w) for d in (1, 8, 15, 22) for w in who))
+            for m in found:
+                m['earlier'] = [e['did'] for e in reversed(found) if e['chain'] == m['chain'] and e['at'] < m['at']]
+                m['said'] = []
+            return found
+        line = [{'says': 'Each Friday.', 'from': [1]}]
+        said = lambda found: [w['says'] for w in replay.learned(json.dumps({'clear': True, 'when': line, 'what': line, 'offer': {'title': 'Prepare these?', 'usually': 'Short.'}}), found)['what']]  # noqa: E731
+        two = moments('Ann <a@x.example>', 'Bo <b@x.example>')
+        self.assertEqual(said(two), ['Each Friday.', 'Each of these gets their own: Ann <a@x.example>, Bo <b@x.example>'])
+        self.assertEqual(said(moments('a@x.example')), ['Each Friday.'])
+        newest = {m['did']['to']: replay._start(m) for m in reversed(two)}
+        self.assertTrue(newest['Bo <b@x.example>'].startswith('This time it is for Bo <b@x.example>.'))
+        self.assertNotIn('This time', replay._start(two[-1]))  # the first one: nothing before it says so
+
+    def test_someone_more_in_copy_is_the_same_mail_and_mails_on_no_rhythm_are_nothing(self):
+        self.assertEqual(len(self.rhythm((1, 'a@x.example, b@x.example'), (8, 'a@x.example, b@x.example, c@x.example'), (15, 'a@x.example, b@x.example'), (22, 'b@x.example, a@x.example'))), 4)
+        self.assertEqual(self.rhythm(*((d, 'a@x.example') for d in (2, 3, 9, 11, 12, 21, 30, 31, 33, 44))), [])
+        self.assertEqual(self.rhythm(*((3 + 7 * n, f'p{n}@x.example') for n in range(10))), [])  # somebody else each week: who is next is in no message
+
+
 class PassedOn(unittest.TestCase):
     def test_only_their_own_words_above_a_forward_are_theirs(self):
         for passed in ('---------- Forwarded message ---------\nFrom: A <a@x.example>\nSubject: Invoice\n\nHere it is.', 'Van: A <a@x.example>\nOnderwerp: Factuur\n\nHierbij.'):

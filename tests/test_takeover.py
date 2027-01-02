@@ -1,5 +1,6 @@
 """Recurring work sorted into kinds (machine/routines/takeover.py, machine/app/takeover.py): one kind for many people, what plain code leaves out,
 a kind that stays when a time is judged again, and nothing asked without room. All made up, no model."""
+import contextlib
 import datetime as dt
 import json
 import re
@@ -33,6 +34,12 @@ class App(takeover_app.TakeoverApp):
 
     def background_started(self):
         self.started += 1
+
+    def routines_lock(self):
+        return contextlib.nullcontext()
+
+    def routines_now(self):
+        return base.NOW
 
 
 def sorts(prompt, usage=None):

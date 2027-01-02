@@ -903,6 +903,11 @@ offers to prepare the ones it can do as you do. `assistant drains` lists the kin
   least three in four the same and no serious mistake, or it is not good enough. Work that comes back by the month is tested on
   its latest three, and all three have to be right. Work you did only six to eight times is tested on the newest three, all three
   right too; with fewer it says nothing. Work you never left alone is tested on what it writes only, and the to-do asks when it shouldn't.
+- A fact that changes each time and is in no message (a price, this week's hours, a file) is named as missing. The draft leaves a gap for it, like
+  [price], unless a run finds it in what The Machine has; the offer says what you still fill in. In the test such a gap is no difference and a
+  made-up value, or one from an earlier time, is the worst fault. The service doesn't take a gap as a ready message, so Do it has to fill it in or ask you.
+- A report that goes to several people on the same rhythm is one kind of work, also with a week skipped now and then. New mails on no rhythm, or to somebody
+  else each time, start for a reason that is in no message: they are never offered.
 - For Work, a yes also keeps a skill of how you do it, so a Do it and a chat do it that way too. Stopping or undoing it, or deleting a message it
   was learned from, takes the skill away again. One you changed yourself stays.
 - What was learned is kept sealed on its kind, with the messages it rests on. When one of those goes, so does what was learned.

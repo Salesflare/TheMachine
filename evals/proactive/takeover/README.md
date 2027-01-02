@@ -23,6 +23,32 @@ These are the builder's own cases, used while building. The held-out ones are wr
 
 Two runs, the same result. The model names the kinds, so names differ from run to run. In the long talk nothing was taken for work.
 
+## Facts from elsewhere, several people, irregular weeks
+
+`run.py real` has five Machines made after a held-out round offered nothing: work where a price, a count or a file comes from outside the
+messages, the same mail to several people each week, skipped weeks and uneven gaps. Ten right ones and ten that must stay silent: an answer
+or advice that differs for no reason, and mails that nothing starts and that keep no rhythm. The German and the Spanish Machine (`fresh`) were
+written later. Their first run offered 3 of 4: the German cash round left even the names open, which led to the last fix, so after that only
+the Spanish one is work nothing was tuned on.
+
+2027-01-02, gpt-6-luna and gpt-6.1-terra, $0.18 to $0.19 a run of all five:
+
+| | right ones offered | wrong ones offered |
+|---|---|---|
+| before, the first three Machines, two runs | 0 of 6, 0 of 6 | 0 of 6, 0 of 6 |
+| after, all five, two runs | 9 of 10, 9 of 10 | 0 of 10, 0 of 10 |
+
+Another one missed each time, by one example: a reminder two days late, and a place left out. In between, one wording of the question made things worse (it
+learned the names of earlier customers as the only ones to remind); who gets one on a round is now read by plain code.
+
+The other sets on the way: `small` 13 of 14 right ones and none of the wrong ones (before that last fix), `replay` 7 of 7 and none of the 2 wrong
+ones after it. `run.py live --only price-list` ran the routine a yes makes: one draft with [price] and [weeks] left open and named, nothing for
+somebody who no longer needed a price, nothing sent. `run.py compare` with seven pairs about gaps, three times: all seven right.
+
+What made the difference: a fact the messages don't hold is named as missing and left as a gap, instead of making the whole work unclear;
+in the test a gap where the owner wrote such a fact is no difference and a made-up number is a serious one; and a rhythm is read per
+person, with skipped weeks.
+
 ## Small kinds, the whole way
 
 Most real work comes back six to nine times, not twenty. `small.py` has six Machines in six languages for that (and `small-slow`, below), written from counts only: two right kinds on each, done 6 to 9
@@ -52,11 +78,11 @@ itself it also pulls odd messages into a kind (one was 47% pure); reading each k
 
 ## Replay
 
-`run.py replay` takes eight works, learns each from its older times and tests it on its newest
-([takeover_replay.py](../../../machine/routines/takeover_replay.py)). Six can be done from what the messages say. Two can't and must
-come out as not good enough: prices from a list that is in no message, and invitations answered yes or no for no reason
-anybody can read. `--main` picks the model that learns, replays and compares, `--show` prints every example. `run.py compare` checks
-the judge of the words alone, on 42 labeled pairs from other work, each twice.
+`run.py replay` takes nine works, learns each from its older times and tests it on its newest
+([takeover_replay.py](../../../machine/routines/takeover_replay.py)). Six can be done from what the messages say. `price-list` can be done but for the
+price, which is in no message: since 2027-01-02 that is a marked gap the owner fills in. Two must come out as not good enough: the same
+prices with some of the questions left alone, and invitations answered yes or no, both for no reason anybody can read. `--main` picks the model that learns, replays and compares, `--show` prints every example. `run.py compare` checks
+the judge of the words alone, on 49 labeled pairs from other work, each twice.
 
 2027-01-01, gpt-6.1-terra at low effort, the last two runs, $0.09 to $0.10 a run:
 
