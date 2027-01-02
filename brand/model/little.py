@@ -5,14 +5,18 @@ import seat
 from PIL import Image
 import os, signs as SG
 B2 = os.path.join(P.HERE, '..', '')
+EAR = np.array([72., 103.])  # the middle of his hand behind the ear
+def sound(t, j, ms=2800):
+    """how far the mark j is at t seconds: it comes up from the ear, the one after the other, and fades softly; never quite gone"""
+    u = (t * 1000 / ms - j * .14) % 1; e = lambda x: x * x * (3 - 2 * x); return .22 + .78 * (e(u / .2) if u < .2 else 1 if u < .42 else 1 - e((u - .42) / .58))
 def parts(n, S):
     """[(premultiplied layer, (x, y) of its middle)] from left to right"""
-    if n == 'listen':  # only known 11 pixels wide, so drawn anew with today's measures
-        o = []
-        for (x, y), (l, b), a in (((7.3, 36.1), (20.6, 6.2), -66.8), ((16.0, 40.8), (8.8, 6.4), -63.4)):
-            m = np.zeros((round(268 * S) * 4, round(320 * S) * 4), np.float32); g = 4 * S; c = np.array([(x + 40.5) * g, (y + 40.5) * g]); r = 1.6; u = np.array([np.cos(np.radians(a)), np.sin(np.radians(a))]); v = np.array([-u[1], u[0]])
-            q = np.array([c + (i * (l / 2 - r) * u + j * (b / 2 - r) * v) * g for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]).round().astype(np.int32); cv2.fillConvexPoly(m, q, 1); cv2.polylines(m, [q], True, 1, round(2 * r * g), cv2.LINE_AA)
-            m = cv2.resize(m, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA)[..., None].clip(0, 1); o.append((np.dstack([m * k for k in (250, 196, 54, 255)]), (x + 40.5, y + 40.5)))
+    if n == 'listen':  # the waving rays' own family (their length, thickness, taper, color and gap), three of them evenly round his hand at the ear, the middle one longest
+        o = []; g = 4 * S
+        for a, l in ((29, 20.5), (57, 25), (85, 20.5)):
+            d = np.array([-np.sin(np.radians(a)), -np.cos(np.radians(a))]); v = np.array([-d[1], d[0]]); r = 2.3; c = EAR + d * (28.5 + l / 2); m = np.zeros((round(268 * S) * 4, round(320 * S) * 4), np.float32)
+            q = np.array([(c + k * (l / 2 - r) * d + h * (b / 2 - r) * v) * g for k, h, b in ((-1, -1, 8.6), (1, -1, 11.4), (1, 1, 11.4), (-1, 1, 8.6))]).round().astype(np.int32); cv2.fillConvexPoly(m, q, 1); cv2.polylines(m, [q], True, 1, round(2 * r * g), cv2.LINE_AA)
+            m = cv2.resize(m, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA)[..., None].clip(0, 1); o.append((np.dstack([m * k for k in (247, 180, 3, 255)]), tuple(c)))
         return o
     if n in ('love', 'working'): a = np.asarray(Image.open(B2 + 'sticker-' + n + '.webp').convert('RGBA')); k, x, y = .5, 32, 31
     elif n in SG.ORI: f, k, x, y = SG.ORI[n]; a = np.asarray(Image.open(f).convert('RGBA'))
