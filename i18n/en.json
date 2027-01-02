@@ -3730,6 +3730,7 @@
  "In a terminal, {} shows when. A higher MemoryMax gives it more room.": "In a terminal, {} shows when. A higher MemoryMax gives it more room.",
  "In a terminal, {} shows where it crashed.": "In a terminal, {} shows where it crashed.",
  "In a terminal, {} shows why.": "In a terminal, {} shows why.",
+ "In a year": "In a year",
  "In it": "In it",
  "In its Settings, pick your Obsidian vault.": "In its Settings, pick your Obsidian vault.",
  "In its Settings, turn on iMessage.": "In its Settings, turn on iMessage.",
@@ -6151,6 +6152,7 @@
  "Only the owner merges people here, on the dashboard; reviews use graph with merge or different": "Only the owner merges people here, on the dashboard; reviews use graph with merge or different",
  "Only the owner moves a promise’s date here, on the dashboard": "Only the owner moves a promise’s date here, on the dashboard",
  "Only the owner opens a task’s page in the browser, from the dashboard": "Only the owner opens a task’s page in the browser, from the dashboard",
+ "Only the owner opens a to-do, on the dashboard": "Only the owner opens a to-do, on the dashboard",
  "Only the owner opens the browser, from the dashboard": "Only the owner opens the browser, from the dashboard",
  "Only the owner pauses follow-ups, on the dashboard": "Only the owner pauses follow-ups, on the dashboard",
  "Only the owner picks the model, on the dashboard": "Only the owner picks the model, on the dashboard",
@@ -11167,6 +11169,7 @@
  "Withdrawn. The team no longer sees it.": "Withdrawn. The team no longer sees it.",
  "Withdrew the review request": "Withdrew the review request",
  "Without an amount, so not in it: {}": "Without an amount, so not in it: {}",
+ "Without it": "Without it",
  "Without it, everything keeps working as it does now.": "Without it, everything keeps working as it does now.",
  "Without names": "Without names",
  "Without one, you get an export code.": "Without one, you get an export code.",
@@ -13246,6 +13249,10 @@
   "other": "{} older messages are in."
  },
  "{} on": "{} on",
+ "{} on the list aren’t in this total": {
+  "one": "{} on the list isn’t in this total",
+  "other": "{} on the list aren’t in this total"
+ },
  "{} open": "{} open",
  "{} open in {} with a value": "{} open in {} with a value",
  "{} open project": "{} open project",

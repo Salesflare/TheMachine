@@ -148,6 +148,7 @@ from machine.store.first_look import FirstLookStore
 from machine.store.machine_cards import MachineCardsStore
 from machine.store.profile import ProfileStore
 from machine.store.promises import PromisesStore
+from machine.store.reveals import RevealsStore
 from machine.store.review import ReviewStore
 from machine.store.views import ViewsStore
 from machine.store.voices import VoicesStore
@@ -197,7 +198,7 @@ LAYER = 4
 
 
 class Store(CardsStore, DecisionsStore, DoneMilestonesStore, DoneTallyStore, EventsStore, FactsStore, FaultsStore, FirstLookStore,
-            ProfileStore, PromisesStore, MachineCardsStore, ReviewStore, StoreCore, ViewsStore, VoicesStore, WhatsNewStore):
+            ProfileStore, PromisesStore, MachineCardsStore, RevealsStore, ReviewStore, StoreCore, ViewsStore, VoicesStore, WhatsNewStore):
     """The service's database: every table, through the Store mixins it is made of (machine/store/*)."""
 
 

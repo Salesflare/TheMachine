@@ -213,6 +213,7 @@ LAZY = {
     'digest': ('todos-digest.css', 'todos-digest.js'),
     'secondhand': ('todos-secondhand.css', 'todos-secondhand.js'),
     'subs': ('todos-subs.css', 'todos-subs.js'),
+    'reveal': ('todos-reveal.css', 'todos-reveal.js'),  # its to-do opens as a receipt (reveals), asked for only by it
     'matter': ('todos-matter.css', 'todos-matter.js'),  # a to-do with everything one change touches (machine/store/matters.py)
     'reorder': ('todos-reorder.css', 'todos-reorder.js'),
     # a goal proposal's to-do: its questions inline (machine/routines/goals.py); and a test of a goal: its to-do, and what a goal shows of
@@ -277,6 +278,7 @@ LAZY_WITH = {
     # drawn or opened only by that part
     'moods': ('talk', 'talkstep'), 'talk': ('talkstep',), 'talkstep': ('moods', 'talk'), 'atwork': ('talk',),  # only while a call is on
     'map': ('parts',),  # only drawn by it
+    'reveal': ('subs', 'robotmodel', 'moods'),  # only drawn by subsBox; it waits for the robot's part itself
     'parts': ('mainchat',),  # asked for only by Chat (mcPart)
     'there': ('pages',),  # pagesShown only from the menu that part drew
     'mainchat': ('sendcancel', 'talk'),  # chatSendLine once chatSendOn says so; Talk's names while the voice is on, or once its part is in

@@ -30,10 +30,10 @@ from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine.admin import subs as admin_subs
 from machine.routines import defaults, offers as routine_offers, subscriptions
-from machine import todo_areas
+from machine import feature_flags, todo_areas
 from machine import owner_name
 from machine import todo_states
-from machine.store import outcomes
+from machine.store import outcomes, reveals
 from models import background_model
 from machine.owner_error import OwnerError
 import timeutil
@@ -65,6 +65,7 @@ class SubscriptionsTemplate(routine_templates.Template):
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {
         'subs_pick': 'subs_pick_action',
+        'reveal_seen': 'reveal_seen_action',
     }
 
     # --- the owner's taps ----------------------------------------------------------------------------------------
@@ -92,18 +93,16 @@ class SubscriptionsTemplate(routine_templates.Template):
             out['draft'] = subscriptions.draft(row, graph.person_name(owner_name.full_name(self.config)).strip()[:80])
         return out
 
+    def reveal_seen_action(self, name, args, owner_dashboard):
+        """Its reveal starts on this page (machine/store/reveals.py): once per to-do, on whichever device."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner opens a to-do, on the dashboard')
+        return self.store.reveal_seen(str(args.get('suggestion_id') or ''))
+
     @staticmethod
     def subs_rows(db, suggestion_id):
         """The rows a Subscriptions to-do was made with (its event's metadata)."""
-        row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-        if not row:
-            return []
-        ids = json.loads(row[0] or '[]')
-        for (meta,) in db.execute("SELECT metadata FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(ids)),)) if ids else ():
-            m = subscriptions._meta(meta)
-            if m.get('subs'):
-                return [r for r in m.get('rows') or () if isinstance(r, dict)]
-        return []
+        return subscriptions.made_with(db, suggestion_id)
 
     # --- a run -----------------------------------------------------------------------------------------------------
 
@@ -179,7 +178,7 @@ class SubscriptionsTemplate(routine_templates.Template):
             account = self.cleanup_account(c['account'])
             areas[c['id']] = 'personal' if not account or todo_areas.area_of_account(account) == todo_areas.PERSONAL else 'work'
         test = run['id'] is not None and routines.is_test(run)
-        text = self.subs_ask(subscriptions.prompt(found, areas)) if found else '{"rows": []}'
+        text = self.subs_ask(subscriptions.prompt(found, areas, feature_flags.on(self.config, reveals.FLAG))) if found else '{"rows": []}'
         answer = subscriptions.reply(text)
         rows = subscriptions.confirmed(found, answer, self.routines_now().date()) if answer is not None else []
         if rows and self.admin_on() and not test:
