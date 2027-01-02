@@ -65,7 +65,7 @@ try{
   const box=await page.locator('#toast').boundingBox(),field=await page.locator('.mc-page .chat-box').boundingBox();assert.ok(box.y+box.height<=field.y||box.y>=field.y+field.height,'never over the message box');
   await fits(page,at);await shot(page,'line-'+at);await page.locator('#toast button',{hasText:'Show'}).click();await page.waitForFunction(()=>location.hash==='#pages/12');assert.equal(did('take').length,1);
   // The page's menu: for the other kind of device only, with Undo
-  await page.getByText('Lunch at one').waitFor();await page.waitForTimeout(300);await page.locator('.pg-top .fact-menu summary').click();const other=width===390?'computer':'phone';
+  await page.getByText('Lunch at one').waitFor();await page.waitForFunction(()=>thOthers.length);await page.locator('.pg-top .fact-menu summary').click();const other=width===390?'computer':'phone';
   assert.deepEqual(await page.locator('.pg-top [data-there]').allInnerTexts(),['Show on my '+other]);await shot(page,'menu-'+at);await page.locator('.pg-top [data-there]').click();
   await page.locator('#toast.show',{hasText:'Ready on your '+other}).waitFor();assert.deepEqual(did('page').map(c=>[c.on,c.id]),[[other,'note:12']]);await shot(page,'sent-'+at);
   await page.locator('#toast button',{hasText:'Undo'}).click();await page.locator('#toast.show',{hasText:'Undone'}).waitFor();assert.deepEqual(did('undo').map(c=>c.key),['page1']);await page.context().close()}
