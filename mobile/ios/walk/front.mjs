@@ -49,7 +49,7 @@ const TALK = {
   talk_status: () => ({ready: true, limit: 600, warn: 540}),
   talk_start: () => ({id: 'feedfeedfeedfeed', via: 'live', gpt: true, voice: 'marin', per_use: false, languages: ['en'], limit: 1800, warn: 1740, main: true, ask_note: 'On it.', notes: {}}),
   talk_offer: () => ({sdp: 'v=0\r\n'}), talk_focus: () => ({ok: true}), talk_line: () => ({ok: true}), talk_end: () => ({ok: true}),
-  talk_alive: () => ({}), app_push_register: () => ({registered: true, id: 'walk'}), talk_tool: () => ({output: {}}), talk_heard: () => ({ok: true}),
+  talk_alive: () => ({}), app_push_register: () => ({registered: true, id: 'walk'}), talk_tool: () => ({output: {}}),
 };
 
 const read = req => new Promise(done => { const parts = []; req.on('data', c => parts.push(c)); req.on('end', () => done(Buffer.concat(parts))); });

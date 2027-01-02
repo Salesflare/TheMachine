@@ -14,9 +14,9 @@ from pathlib import Path
 from unittest.mock import patch
 import dashboard_parts
 from machine.credentials import openclaw_side, own_chatgpt
-from machine.prompts.own_question import question_answer
 from machine.routines import mail_cleanup
 import timeutil
+from machine.app import talk_steps
 from seams import patch_everywhere  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
@@ -590,11 +590,15 @@ class Tools(unittest.TestCase):
         # "Yes" and then "no, wait": it isn't sent
         ask, at = 'Dana에게 이 답장을 이메일로 보낼까요?', lambda role, text, a, b: {'role': role, 'text': text, 'from': a, 'to': b}
         spans = [at('assistant', ask, 0, 1000), at('user', '네.', 1200, 1500), at('assistant', '보낼게요.', 1600, 2500), at('user', '아니요, 잠깐만요.', 4000, 5000)]
-        self.assertEqual(t.live_answer(spans[:3], 0, ask, True)[0], '')
-        self.assertEqual(t.live_answer(spans, 0, ask, True)[0], 'unclear')
+        self.assertEqual([t.reply(x, 0, lambda voice: voice == ask)['after'] for x in (spans[:3], spans)], [[], ['아니요, 잠깐만요.']])
         self.assertEqual(yes('Oui, envoie-le', ['en', 'fr']), 'yes')       # their language, when they speak it
         self.assertEqual(yes('Ja, ist gut.', ['de']), 'yes')
 
+
+
+def means(owner='yes', asked='this', differs='none', told='none', room='none'):
+    """The small model's reading of the end of a call, as it writes it down (prompts/spoken_yes)."""
+    return 'asked: %s\nroom: %s\nwants: %s\nowner: %s\ndiffers: %s\ntold: %s' % (asked, room, 'Yes, add it.', 'differently' if owner == 'change' else owner, differs, told)
 
 
 TOKEN = 'test-token'
@@ -645,7 +649,7 @@ class Api(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.store = a.Store(Path(temp.name) / 'events.sqlite')
+        self.store = a.Store(Path(temp.name) / 'events.sqlite', protect=getattr(self, 'SEALED', False))
         self.app = object.__new__(a.App)
         self.app.store, self.app.token, self.app.stop = self.store, TOKEN, threading.Event()
         self.app.graph_dirty = threading.Event()
@@ -655,6 +659,7 @@ class Api(unittest.TestCase):
         self.gateway = Gateway()
         self.app._talk = t.Talk({}, runner=self.gateway, holder=self.gateway.hold)
         self.app._talk.status({}, True, wait=True)
+        self.app.spoken_yes = lambda prompt: means('else', 'other')   # the small model's reading, fixed: a test that needs another sets it
         with self.store.connect() as db:
             db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES(?,?,?,'','[]','[]',?,?)",
                        (SID, 'Reply to Dana about the offsite', 'Reply to Dana about the offsite', 'pending', '2026-10-28T09:00:00Z'))
@@ -716,10 +721,12 @@ class Api(unittest.TestCase):
                        'Send this reply to Dana by email? Want me to read it again?', 'Zal ik dit antwoord naar Dana sturen? Of wil je het nog eens horen?'):
             for answer in ('Yes.', 'Ja, doe maar.'):
                 with self.subTest(spoken=spoken, answer=answer):
+                    self.app.spoken_yes = lambda prompt: means(asked='other')
                     talk_id, _ = self.asked(answer, spoken=self.READ + spoken)
-                    self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'unclear')
+                    self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'ask_again')
                     self.assertEqual(self.jobs(), [])
-                    self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': 'Say yes to send it to Dana.'})   # asked again, and it goes
+                    self.assertNotIn('Thursday works', json.dumps(self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})))   # asked again, without reading it again, and it goes
+                    self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': 'Send this reply to Dana by email?'})
                     self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': answer})
                     self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'queued')
                     self.again(talk_id)
@@ -734,6 +741,7 @@ class Api(unittest.TestCase):
         for spoken, answer in (('Zal ik dit antwoord per e-mail naar Dana sturen?', 'Ja.'), ('Shall I send it to Dana?', 'Yes.'), ('Shall I email this to Dana?', 'Yes.'), ('Do you want me to send this reply to Dana by email?', 'Go ahead.'),
                                ('Want me to read it again?', 'Send it.'), ('Wil je het nog eens horen?', 'Verstuur het maar.')):   # an order about the draft just read out
             with self.subTest(spoken=spoken, answer=answer):
+                self.app.spoken_yes = lambda prompt: means('order', 'other')
                 talk_id, _ = self.asked(answer, spoken=self.READ + spoken)
                 self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'queued')
                 self.assertEqual(len(self.jobs()), 1)
@@ -776,20 +784,19 @@ class Api(unittest.TestCase):
                 ('Send this reply to Marina by email?', 'Send this reply to Marina by email?', [draft('Marina')], True),
                 ('Send this reply to Martina by email?', 'Send this reply to Marina by email?', [draft('Marina')], False),
                 ('Send this reply to Janssen by email?', 'Send this reply to Jansen by email?', [draft('Jansen')], False),
+                ('Send this reply to Dan by email?', 'Send this reply to Dana by email?', [draft('Dana')], False), ('Shall I send it to Dan?', 'Send this reply to Dana by email?', [draft('Dana')], False),
                 ('Отправить этот ответ Дане?', 'Send this reply to Dan by email?', [draft('Dan')], False),
                 (both, both, [draft('Sam', 'Kim')], True), ('Send it?', both, [draft('Sam', 'Kim')], True),
                 ('Send this message to Sam and Tim on WhatsApp?', both, [draft('Sam', 'Kim')], False), ('Send this message to Sam on WhatsApp?', both, [draft('Sam', 'Kim')], False),
                 (three, three, [draft('Sam'), draft('Kim'), draft('Robin')], True), ('Send all three?', three, [draft('Sam'), draft('Kim'), draft('Robin')], True),
                 ('Send this to Sam?', three, [draft('Sam'), draft('Kim'), draft('Robin')], False)):
-            self.assertEqual(t.asked_draft(voice, question, drafts, ['en', 'ru']), own, voice)
+            self.assertEqual(t.asked_draft(voice, question, drafts, ['en', 'ru', 'nl']), own, voice)
 
     def test_the_small_model_settles_what_the_words_leave_open(self):
-        lines = 'english: Good to go out like this?\nasks: do_it\nwhat: same\nwhen: now\nto: Dana\nversion: same\nway: same\npeople: same\nwho: assistant\nbesides: no\nchoice: no'
-        for says, status in ((lines, 'queued'), (lines.replace('now', 'later'), 'unclear'), (lines.replace('do_it', 'opinion'), 'unclear'), (lines.replace('version: same', 'version: other'), 'unclear'),
-                             (lines.replace('people: same', 'people: other'), 'unclear'), (lines.replace('choice: no', 'choice: yes'), 'unclear'), (lines.replace('Dana', 'none'), 'queued'), (lines.replace('Dana', 'Danna'), 'unclear'), (lines.replace('Dana', 'Dan'), 'unclear'), (lines.replace('Dana', 'Dana, Kim'), 'unclear'),
-                             ('english: Shall I send it tomorrow?\n' + lines, 'unclear'),
-                             (lines.replace('what: same', 'what: other'), 'unclear'), (lines + '\nwhen: later', 'unclear'), (lines.replace('besides: no', 'besides: yes'), 'unclear'), (lines.replace('who: assistant', 'who: owner'), 'unclear'),
-                             (lines.replace('way: same\n', ''), 'unclear'), ('same', 'unclear'), ('', 'unclear'), (RuntimeError, 'unclear'), (None, 'unclear')):
+        fine = means()
+        for says, status in ((fine, 'queued'), (means('order', 'other'), 'queued'), (means(asked='other'), 'ask_again'), (means('change'), 'change'), (means('no'), 'no'), (means('else'), 'ask_again'), (means(room='honey, dinner is at seven'), 'ask_again'),
+                             (means(differs='to Danna'), 'ask_rest'), (means('order', 'other', 'tomorrow'), 'ask_rest'), (fine.replace('told: none', ''), 'ask_rest'),
+                             (fine.replace('yes', 'yes, later'), 'ask_rest'), (fine + '\nowner: no', 'no'), ('yes', 'ask_rest'), ('', 'ask_rest'), (RuntimeError, 'ask_rest'), (None, 'ask_rest')):
             with self.subTest(says=says):
                 asked = []
 
@@ -798,41 +805,43 @@ class Api(unittest.TestCase):
                     if says is RuntimeError:
                         raise says
                     return says
-                self.app.__dict__['questions_asked'] = {}
-                self.app.__dict__['own_question'] = reads
-                if says is None:   # no small model on this Machine
-                    del self.app.__dict__['own_question']
+                self.app.spoken_yes = reads
+                if says is None:   # no small model on this Machine (never this computer's own: its model would answer)
+                    del self.app.spoken_yes
+                    none = patch.object(talk_steps, 'small_model', return_value=None)
+                    none.start()
+                    self.addCleanup(none.stop)
                 talk_id, _ = self.asked('Yes.', spoken=self.READ + 'Good to go out like this, then?')
-                if says is not None:
-                    self.assertEqual(len(asked), 1)   # when the voice said it, before the owner's answer is judged
-                    self.assertIn('Good to go out like this, then?', asked[0])
+                self.assertEqual(asked, [])   # only once they answered
                 self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], status)
-                self.assertEqual(len(asked), int(says is not None))
+                if says is not None:
+                    self.assertEqual(len(set(asked)), 1)
+                    self.assertIn('Good to go out like this, then?', asked[0])
                 self.assertEqual(len(self.jobs()), int(status == 'queued'))
-                if status == 'queued':
-                    self.again(talk_id)
-                else:
-                    self.act('talk_end', {'id': talk_id})
+                self.again(talk_id)
 
-    def test_a_question_may_repeat_the_draft_but_not_say_when_or_to_whom(self):
-        form = 'english: {}\nasks: do_it\nwhat: same\nwhen: now\nto: {}\nversion: same\nway: same\npeople: same\nwho: assistant\nbesides: no\nchoice: no'
-        draft = 'Re: Offsite tomorrow\nHi Dana, I am running ten minutes late, see you tomorrow morning with Kim. Ask Kim Lee thing.'
-        for english, to, own in (('Shall I send the offsite reply?', 'none', True), ('Shall I tell Dana that you\'re ten minutes late?', 'Dana', True),
-                                 ('Shall I send the reply about Lisbon?', 'none', False), ('Shall I tell Dana you\'re twenty minutes late?', 'Dana', False),
-                                 ('Shall I send it ten minutes late?', 'none', False), ('Shall I send it in ten minutes?', 'none', False),
-                                 ('Shall I send it if you\'re ten minutes late?', 'none', False), ('Shall I send it tomorrow morning?', 'none', False),
-                                 ('Shall I send the reply about the offsite tomorrow?', 'none', False), ('Shall I send that with Kim?', 'none', False), ('Shall I send that Kim Lee thing?', 'none', False),
-                                 ('Do you want to send it?', 'none', False), ('Shall I send it to Dana at acme dot com?', 'dana at acme dot com', True),
-                                 ('Shall I send it to Dana at other dot com?', 'dana', False)):
-            with self.subTest(english=english):
-                self.assertIs(question_answer(form.format(english, to), ['dana@acme.com'] if 'dot com' in english else ['Dana'], draft), own)
+    def test_a_draft_seen_earlier_still_needs_its_person_named_in_this_talk(self):
+        self.ready_draft()
+        self.app.record_draft_seen(SID, self.app.talk_draft(SID, 'r1'))
+        self.app.spoken_yes = lambda prompt: means()
+        for spoken, status in (('Send this reply to', 'ask_rest'), ('Send this reply to Dana by', 'queued')):
+            with self.subTest(spoken=spoken):
+                talk_id = self.act('talk_start', {'suggestion_id': SID})['id']
+                self.app.talk.get(talk_id)['since'] = int(time.time() * 1000) + 60_000   # it was on screen before this talk
+                self.assertTrue(self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})['seen'])
+                self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': spoken})
+                self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes, send it.'})
+                self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], status)
+                self.assertEqual(len(self.jobs()), int(status == 'queued'))
+                self.act('talk_end', {'id': talk_id})
 
     def test_a_yes_to_sending_it_another_way_is_no_order_to_send_it_now(self):
         for spoken, answer in (('Shall I send it tomorrow instead?', 'Yes, send it.'), ('Shall I send it tomorrow instead?', 'Send it.'), ('Shall I schedule it for tomorrow?', 'Yes, send it.'),
                                ('Zal ik het morgen versturen?', 'Ja, verstuur maar.')):
             with self.subTest(spoken=spoken, answer=answer):
+                self.app.spoken_yes = lambda prompt: means('order', 'other', 'tomorrow')
                 talk_id, _ = self.asked(answer, spoken=self.READ + spoken)
-                self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'unclear')
+                self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'ask_rest')
                 self.assertEqual(self.jobs(), [])
                 self.act('talk_end', {'id': talk_id})
 
@@ -842,9 +851,9 @@ class Api(unittest.TestCase):
             with self.subTest(start=start, end=end):
                 talk_id, _ = self.asked(start)
                 first = self.act('talk_send', {'id': talk_id})['status']
-                self.assertIn(first, ('no_answer', 'unclear'))
-                self.assertEqual(self.jobs(), [])
+                self.assertEqual((first, self.jobs()), ('no_answer', []))
                 if first == 'no_answer':
+                    self.app.spoken_yes = lambda prompt: means('yes' if goes else 'change')
                     self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': end})
                     self.assertEqual(self.act('talk_send', {'id': talk_id})['status'] == 'queued', goes)
                 self.again(talk_id)
@@ -852,7 +861,7 @@ class Api(unittest.TestCase):
     def test_a_yes_with_a_sound_mark_taken_out_is_asked_again(self):
         talk_id, _ = self.asked()   # "[music] Yes" from a television: shown as "Yes", judged as the sound it came with
         self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes.', 'sound': True})
-        self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'unclear')
+        self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'ask_rest')   # and the question is open again
         self.assertEqual(self.jobs(), [])
         self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': 'Send this reply to Dana by email?'})
         self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes.'})
@@ -1856,21 +1865,21 @@ class Api(unittest.TestCase):
         self.assertEqual(self.jobs(), [])
 
     def test_an_unclear_answer_asks_again_without_reading_again(self):
+        self.app.spoken_yes = lambda prompt: ''   # no reading in time
         talk_id, _ = self.asked('Ja, ist gut, das endet.')
         sent = self.act('talk_send', {'id': talk_id})
-        self.assertEqual(sent['status'], 'unclear')
-        self.assertIn('Don’t read the draft again', sent['say'])
-        self.assertIn('Say yes to send it to Dana.', sent['say'])
+        self.assertEqual((sent['status'], sent['question']), ('ask_rest', 'Send this reply to Dana by email?'))
+        self.assertNotIn('Thursday works', json.dumps(sent))
         self.assertEqual(self.jobs(), [])
-        self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'no_answer')   # the question waits for a new answer
-        self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': 'Say yes to send it to Dana.'})
+        self.assertIn(self.act('talk_send', {'id': talk_id})['status'], ('no_answer', 'not_asked'))   # the question waits for a new answer
+        self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': sent['question']})
         self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes.'})
         self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'queued')
 
     def test_garbled_or_partial_answers_never_send(self):
         for answer in ('Jasne.', 'Ja ist gut das endet', 'yes but change X'):
             talk_id, _ = self.asked(answer)
-            self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'unclear', answer)
+            self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'ask_again', answer)
             self.act('talk_end', {'id': talk_id})
         talk_id, _ = self.asked('no')
         self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'no')
@@ -1886,11 +1895,6 @@ class Api(unittest.TestCase):
     def test_no_sends_nothing(self):
         talk_id, _ = self.asked('Nee, wacht even.')
         self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'no')
-        self.assertEqual(self.jobs(), [])
-
-    def test_a_question_without_who_it_goes_to_is_not_one(self):
-        talk_id, _ = self.asked('Yes', spoken='Shall I send it?')
-        self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'unclear')
         self.assertEqual(self.jobs(), [])
 
     def test_only_a_ready_draft_to_named_people(self):
@@ -2203,9 +2207,9 @@ class Picks(unittest.TestCase):
         self.say('assistant', 'Link Deals, Pat Rivera and Promo Bot as spam. Save these picks?')
         self.say('user', 'Yes but keep the second one.')
         unclear = self.act('talk_send', {'id': self.talk_id})
-        self.assertEqual(unclear['status'], 'unclear')
+        self.assertEqual(unclear['status'], 'ask_again')
         self.assertIn('pick_items', unclear['say'])
-        self.say('assistant', 'Say yes to save them.')
+        self.say('assistant', self.tool('pick_items', picks=[])['question'])
         self.say('user', 'No.')
         self.assertEqual(self.act('talk_send', {'id': self.talk_id})['status'], 'no')
         self.assertEqual((self.states(), self.marked), (['open', 'open', 'open'], []))
@@ -2227,7 +2231,7 @@ class Picks(unittest.TestCase):
         self.say('user', 'Wait, what is the second one about?')
         self.say('assistant', 'A lunch invite. Shall I read the subjects next?')
         self.say('user', 'Yes.')
-        self.assertEqual(self.act('talk_send', {'id': self.talk_id})['status'], 'not_asked')
+        self.assertEqual(self.act('talk_send', {'id': self.talk_id})['status'], 'ask_again')
         self.assertEqual((self.states(), self.marked), (['open', 'open', 'open'], []))
         # another tool after the readback: the question is gone too
         self.tool('pick_items', picks=[{'item': 0, 'pick': 'go'}])
@@ -2242,7 +2246,7 @@ class Picks(unittest.TestCase):
         self.say('assistant', asked)
         self.say('user', 'Yes, mark them all as spam.')   # not the mix read back: pick again, read back again
         got = self.act('talk_send', {'id': self.talk_id})
-        self.assertEqual(got['status'], 'unclear')
+        self.assertEqual(got['status'], 'ask_again')
         self.assertIn('pick_items', got['say'])
         self.assertEqual(self.marked, [])
         # every pick cleared: that selection is kept, and the open question is gone

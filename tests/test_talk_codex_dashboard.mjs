@@ -16,7 +16,7 @@ const did={main_chat_view:()=>({lines:[],older:false,todos:{},thinking:false,wor
  talk_start:()=>({id:'feedfeedfeed000'+(++talks),gpt:true,codex:true,voice:'cedar',per_use:false,limit:1800,warn:1740,main:true,languages:['en'],notes:{say:'Tell them: {}',nothing:'NOTHING WENT OUT',failed:'Say it went wrong.',done:'About "{title}": {answer}'}}),
  talk_offer:()=>refuse?{fallback:true,why:UP}:{sdp:'v=0\r\nanswer\r\n'},
  talk_codex:a=>{if(a.do==='get')setup=[{step:'getting',percent:40},{step:'sign_in',url:'https://auth.example/device',code:'ABCD-EFGH'},{step:'ready'}];return setup.length>1?setup.shift():setup[0]},
- talk_turn:()=>turns.shift()||{},talk_send:()=>answers.shift()||{status:'not_asked'},talk_heard:()=>({ok:true}),talk_say:()=>({ok:true}),talk_focus:()=>({ok:true}),talk_alive:()=>({}),
+ talk_turn:()=>turns.shift()||{},talk_send:()=>answers.shift()||{status:'not_asked'},talk_say:()=>({ok:true}),talk_focus:()=>({ok:true}),talk_alive:()=>({}),
  talk_ask_send:()=>({question:QUESTION,revision:'r1',readout:READOUT}),talk_undo:()=>({status:'cancelled'}),talk_end:a=>({ok:true,...(a.closed&&ended?{why:ended}:{})}),
  card_chat:()=>({session:false,status:'done',active:false,cursor:'k',items:[]})};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -85,7 +85,7 @@ try{for(const [width,scheme] of [[1440,'light'],[390,'dark'],...(SHOTS?[[1440,'d
 
  // The voice claims a send by itself, and nothing went out: said at once, on screen and aloud, once
  await page.evaluate(()=>{talk.sent=null});await speak('user','Send it to Kim.');await speak('assistant','Okay, sending it now. ');await until(()=>told().filter(x=>x==='NOTHING WENT OUT').length===1);
- assert.equal(await page.textContent('#toast'),'Nothing has been sent yet.');await shot('codex-5-nothing-sent');await speak('assistant','It’s sent.');await page.evaluate(()=>talk.saying.then(()=>0));assert.equal(told().filter(x=>x==='NOTHING WENT OUT').length,1);
+ assert.equal(await page.textContent('#toast'),'Nothing has been sent or added yet.');await shot('codex-5-nothing-sent');await speak('assistant','Confirmed, both are invited.');await page.evaluate(()=>talk.saying.then(()=>0));assert.equal(told().filter(x=>x==='NOTHING WENT OUT').length,1);
  // Chat's own words about a send stand
  turns=[{say:'Dana’s reply was already sent yesterday.'}];await hand('Send it to Kim.');await until(()=>told().some(x=>x.includes('already sent yesterday')));await speak('assistant','Dana’s reply was already sent yesterday.');await page.evaluate(()=>talk.saying.then(()=>0));assert.equal(told().filter(x=>x==='NOTHING WENT OUT').length,1);
 

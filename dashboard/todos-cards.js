@@ -264,6 +264,8 @@ const calInvites=a=>[['Invites',a.guests],['No longer invited',a.removed],['Invi
 const calMails=a=>[a.guests?.length&&t('Everyone it invites gets an invitation by email.'),a.removed?.length&&t('Everyone it takes off gets a cancellation by email.'),calStay(a).length&&t('The other guests may get an update.')].filter(Boolean).join(' ');
 const calRows=a=>[['What',a.title],['When',a.when],...(a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?[['Was',a.was.title+', '+a.was.when]]:[]),...calText(a,'Where','location'),...calInvites(a),...calText(a,'Notes','notes'),...(a.google_account?[['Google account',a.google_account]]:[])];
 const calChangeText=a=>[a.title,a.when,a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?t('Was: {}',a.was.title+', '+a.was.when):'',a.location?t('Where: {}',a.location):'',...calInvites(a).map(([k,v])=>t(k)+': '+v.split('\n').join(', ')),calMails(a),a.notes?t('Notes: {}',a.notes):''].filter(Boolean).join('\n');
+// Every line of it, where a yes by voice is asked about it: what, when and who are known once it was on the screen
+const stepLines=a=>calChangeText(a).split('\n').map(x=>html`<div>${x}</div>`);
 // Several calendar changes on one to-do are one list with one button (todos-cal-steps.js, LAZY 'calsteps'), which waits while some are
 // still on their way and then names what is left.
 const calSteps=s=>s.matter?[]:taskActions(s).filter(a=>a.kind==='calendar'),calMany=s=>calSteps(s).length>1,calLeft=s=>calSteps(s).filter(a=>a.revision&&!sendBusy(a.state)),

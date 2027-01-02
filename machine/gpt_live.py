@@ -11,7 +11,7 @@ nothing else: the instructions and tools are set here, when the session is made.
 The voice only talks. What it can't answer by itself it hands to a backend model that OpenAI runs next to it (Responses
 delegation), which calls Talk's tools (talk_live.TOOLS); the page runs those as it always did, so every rule stays with the
 Machine. A draft and its confirm question never pass the backend: `readout` has them for the page to give to the voice
-word for word, and talk_live.live_answer judges the owner's words after it."""
+and talk_live.Talk.judge judges the owner's words to it."""
 import json
 import re
 import sqlite3
@@ -155,7 +155,7 @@ def instructions(title, language, now, zone, languages, heard=''):
         '- You didn’t catch what they said, or a name, day or number is unclear: ask about that part, briefly.',
         '',
         'Delegate to the backend before giving an answer that depends on backend work. Do not guess the result while waiting, and never say something is '
-        'sent, saved, done or added before the backend says so. Nor that you are sending, doing or moving it now, and never repeat a day '
+        'sent, saved, done, added or confirmed, or that you have their yes, before the backend says so. Nor that you are sending, doing or moving it now, and never repeat a day '
         'for a snooze: the backend says when it comes back.',
         'While you wait, a few words that fit what they asked are fine, or nothing at all. Never the same words twice, and no "one moment", '
         '"let me check" or "I’ll look".',
@@ -290,19 +290,20 @@ def handed(asked):
 TELL = {'queued': 'Say only this, in the language you are speaking with them, in plain words: "It will be sent in {n} seconds. Say undo to stop it."',
         'does': 'Say only this, in the language you are speaking with them, in plain words: "I’ll do it in {n} seconds. Say undo to stop it."',
         'approve_on_screen': 'Say only this, in the language you are speaking with them: "Please approve this one on the screen." It is not started, and a yes to you can’t start it.',
+        'press': 'Say only this, in the language you are speaking with them, with the button’s name as it is written: "Press “{button}” on your screen." It is not started, and a yes to you can’t start it.',
         'saved': 'Say only, in a word or two, that it is saved.'}
 TOLD_NOTE = 'The owner has been told. End your turn with an empty message: no words at all.'
 
 
 def answered(out):
     """talk_send's answer, with what the voice is told right away after a clear yes."""
-    if out.get('status') == 'asked_wrong':
-        return {**out, 'readout': readout(out), 'told': HANDED_NOTE}
-    tell = TELL.get('does' if out.get('does') else out.get('status'))
+    if out.get('status') == 'ask_rest':
+        return {**{k: v for k, v in out.items() if k != 'draft'}, 'readout': readout(out), 'told': HANDED_NOTE}
+    tell = TELL.get('press' if out.get('button') else 'does' if out.get('does') else out.get('status'))
     if not tell:
         return out
     left = ' Then say that this did not happen, and why, and that its button is on the screen: ' + json.dumps(out['failed'], ensure_ascii=False) if out.get('failed') else ''
-    return {**out, 'tell': tell.format(n=out.get('undo_seconds', '')) + left, 'told': TOLD_NOTE}
+    return {**out, 'tell': tell.format(n=out.get('undo_seconds', ''), button=out.get('button', '')) + left, 'told': TOLD_NOTE}
 
 
 # What the page tells the voice between turns: plain words to pass on, since they are said, not followed. Each goes once, at a

@@ -187,7 +187,6 @@ class Live(unittest.TestCase):
             self.say(*line)
         if send:
             got = self.act('talk_send', {'id': self.talk, 'clock': clock})
-            self.over = got.get('over')
             return got['status']
 
     def say(self, role, text, start, end):
@@ -201,37 +200,27 @@ class Live(unittest.TestCase):
         self.assertNotIn('tell', again)
         self.assertEqual(len(self.jobs()), 1)
 
-    def test_a_steps_question_counts_only_word_for_word(self):
+    def test_a_step_is_asked_for_only_what_was_not_said(self):
         event = {'kind': 'calendar', 'op': 'create', 'account_id': 'cal', 'calendar_name': 'Work', 'title': 'Viewing Elm Street', 'all_day': False,
-                 'start': '2027-01-05T15:00:00+01:00', 'end': '2027-01-05T15:30:00+01:00', 'when': '', 'revision': 'c1'}
+                 'start': '2037-01-05T15:00:00+01:00', 'end': '2037-01-05T15:30:00+01:00', 'when': '', 'guests': ['kim@example.com'], 'revision': 'c1'}
         with self.store.connect() as db:
             db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps(event), SID))
         self.talk = self.act('talk_start', {'suggestion_id': SID, 'languages': ['en-US']})['id']
         asked = self.act('talk_ask_send', {'id': self.talk})
-        question = asked['question']
         self.assertEqual(len(asked['readout']), 1)
-        heard = lambda clock: self.act('talk_heard', {'id': self.talk, 'clock': clock})  # noqa: E731
-        self.say('assistant', 'Shall I put it in your calendar?', 1000, 2000)
-        wrong = heard(900)
-        self.assertEqual((wrong['status'], wrong['readout']), ('asked_wrong', asked['readout']))
-        self.assertEqual(heard(900)['status'], 'asked_wrong')   # looked at twice, it is still the first time
-        self.say('user', 'Yes.', 2300, 2600)
-        self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 900})['status'], 'asked_wrong')
-        self.say('assistant', 'So, ' + question, 3000, 6000)
-        self.assertEqual(heard(2900), {'ok': True})
-        self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 2900})['status'], 'no_answer')   # the yes before it isn't kept
-        self.say('user', 'Yes.', 5000, 5200)
-        self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 2900})['status'], 'ask_again')   # over the question
-        self.act('talk_ask_send', {'id': self.talk})
-        self.say('assistant', question.replace('Tuesday', 'Monday'), 7000, 9000)
-        self.assertEqual(heard(6900)['status'], 'asked_wrong')
-        self.say('assistant', question + ' Or later?', 9500, 12000)
-        last = heard(9400)
-        self.assertEqual((last['status'], last['open']), ('approve_on_screen', SID))
-        self.assertIn('Please approve this one on the screen', last['tell'])
-        self.say('user', 'Yes.', 12400, 12700)
+        self.app.spoken_yes = lambda prompt: base.means()
+        self.say('assistant', asked['question'].partition(', and invite')[0], 1000, 2000)
+        self.say('user', 'Yes.', 1900, 2300)   # over the question
+        rest = self.act('talk_send', {'id': self.talk, 'clock': 900})
+        self.assertEqual((rest['status'], rest['question']), ('ask_rest', 'Shall I add it and invite kim@example.com?'))
+        self.assertIn(rest['question'], rest['readout'][0])
+        self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 2900})['status'], 'not_asked')   # the yes before it isn't kept
+        self.say('assistant', 'Shall I add it and invite', 3000, 4000)
+        self.say('user', 'Yes.', 3900, 4300)
+        last = self.act('talk_send', {'id': self.talk, 'clock': 2900})
+        self.assertEqual((last['status'], last['open'], self.jobs()), ('approve_on_screen', SID, []))
+        self.assertIn('on your screen', json.dumps(last))
         self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 9400})['status'], 'not_asked')
-        self.assertEqual(self.jobs(), [])
         again = self.act('talk_ask_send', {'id': self.talk})   # in this talk it stays on the screen
         self.assertTrue(again['on_screen'])
         self.assertNotIn('question', again)
@@ -290,29 +279,13 @@ class Live(unittest.TestCase):
         for odd in ('Dana', 5, None, deep, [[]] * 5000):
             self.assertEqual(gpt_live.cut_log('text', odd), 'text')
 
-    def test_words_that_began_before_the_question_ended_never_count_as_a_yes(self):
-        self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes, send it.', 11800, 12600)), 'ask_again')
-        self.assertEqual(self.jobs(), [])
-        self.assertTrue(self.over)   # only too early: the page asks again by itself
-        # The voice's own words don't open the question again; the app's question does, and without reading the draft again
-        self.say('assistant', 'Say yes to send it to Dana?', 13000, 14200)
-        self.say('user', 'Yes.', 14600, 15000)
-        self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 10000})['status'], 'not_asked')
-        again = self.act('talk_ask_send', {'id': self.talk, 'revision': 'r1'})
-        self.assertNotIn('Thursday works', json.dumps(again))
-        self.say('assistant', QUESTION, 16000, 17500)
-        self.say('user', 'Yes.', 18000, 18300)
-        self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 15900})['status'], 'queued')
+    def test_a_yes_over_the_end_of_the_question_counts(self):
+        self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes, send it.', 11800, 12600)), 'queued')
+        self.assertEqual(len(self.jobs()), 1)
 
     def test_a_question_mark_after_an_early_yes(self):
-        """Heard in a real call: the words of the question, a yes, and only then its mark. It was asked, so it is asked again."""
-        said = lambda role, text, start, end: {'role': role, 'text': text, 'from': start, 'to': end}  # noqa: E731
-        spans = [said('assistant', 'Shall I send this reply to Dana', 1000, 1800), said('user', 'Yes', 1850, 2000)]
-        self.assertEqual(t.live_answer(spans, 900, QUESTION)[0], 'not_asked')
-        spans.append(said('assistant', '? Okay, I will pass it on.', 2050, 3500))
-        self.assertEqual(t.live_answer(spans, 900, QUESTION)[0], 'over')
-        spans.append(said('user', 'Yes, do that', 9000, 9600))     # after something else the voice said: no yes to the question
-        self.assertEqual(t.live_answer(spans, 900, QUESTION)[0], 'unclear')
+        """Heard in a real call: the words of the question, a yes, and only then its mark."""
+        self.assertEqual(self.asked(('assistant', 'Shall I send this reply to Dana', 10200, 11000), ('user', 'Yes', 11050, 11200), ('assistant', '? Okay, I will pass it on.', 11250, 12700)), 'queued')
 
     def test_a_yes_during_the_draft_or_before_the_question_counts_for_nothing(self):
         self.assertEqual(self.asked(('user', 'Yes.', 9000, 9400), clock=None), 'not_asked')        # talked over: the question never came
@@ -326,7 +299,6 @@ class Live(unittest.TestCase):
         # The owner asked something first, the voice answered and asked again in its own way: all their words are judged together
         self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'What time was it?', 12300, 13000),
                                     ('assistant', 'Half past two. Shall I read it again?', 13200, 15000), ('user', 'Yes.', 15300, 15700)), 'ask_again')
-        self.assertIsNone(self.over)
         self.act('talk_end', {'id': self.talk})
         self.assertEqual(self.asked(('assistant', QUESTION + ' Shall I read it again?', 10200, 13000), ('user', 'Yes.', 13300, 13700)), 'ask_again')
         self.act('talk_end', {'id': self.talk})
@@ -366,8 +338,9 @@ class Live(unittest.TestCase):
         self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'No, wait.', 11000, 11900)), 'no')
         self.assertEqual(self.jobs(), [])
 
-    def test_a_no_over_the_question_and_a_yes_after_it_is_asked_again(self):
-        self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'No', 11000, 11300), ('user', 'yes', 12300, 12700)), 'ask_again')
+    def test_a_no_over_the_question_and_a_yes_after_it_is_no_yes(self):
+        self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'No', 11000, 11300), ('user', 'yes', 12300, 12700)), 'no')
+        self.assertEqual(self.jobs(), [])
 
     def test_a_small_sound_of_the_voice_does_not_cut_an_answer(self):
         self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes,', 12400, 12700), ('assistant', 'Mm-hm.', 12700, 12900), ('user', 'but change the day', 13000, 13900)), 'ask_again')

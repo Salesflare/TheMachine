@@ -69,7 +69,7 @@ To send a draft, say so. The Machine reads it out (who it goes to, with every Cc
 - "What did I send?" reads out the message that went out.
 - These need the screen: the last step on a site (submitting a form, booking, paying, accepting terms), a sign-in or handing off to a teammate. Talk says so, and the button is on its card. Ask why, and it tells you.
 - Events and issues go by voice with the newest voice. An event somewhere with its own time zone waits on the screen. Any other is said in your time.
-- For an event or an issue, it asks one full question: what, when, where, the note and who. If it asks that in other words, it asks once more. Then it says "Please approve this one on the screen" and opens it there.
+- For an event or an issue, it asks one short question: what, when and who. Say yes as soon as you know what it's about, in your own words. If something wasn't said yet, like a second guest, it asks only about that. "Yes, but until one" changes it first. If a yes doesn't come through twice, it says which button to press and opens it there.
 - Say "send all the ready ones" and it names everyone in one question. One yes sends them all.
 - After a yes, Talk shows **Undo** with a countdown. Tap it, or say "undo", "wait" or "please don't send it". In doubt, it cancels. It says "Canceled" once that is certain, or that it was too late.
 - If the call ends before Talk knows whether something went out, it says so. The to-do shows it.

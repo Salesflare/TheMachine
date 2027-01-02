@@ -1,11 +1,12 @@
-"""A step's own question for Talk, word for word: written in the language they speak, and known again when it was said.
+"""A step's question for Talk, in the language they speak: short, with what matters first. The screen shows everything.
 
-Every question is made of fixed sentences and the step's own names, titles, dates and times. It is a pair: the text the
-voice is given, and a pattern of every way that same question can be said. A date or a time is put in as the few ways people say
-that one moment, so another day, time, name or number never fits, whatever it sounds like. same() is all there is to judge.
+Every question is made of fixed sentences and the step's own names, titles, dates and times, each a pair: the text the voice is given,
+and a pattern of the ways that same thing can be said. Its facts (what it is, when, every guest) are what somebody has to have heard or seen
+before their yes counts (talk_live.Talk.judge); how the voice puts the question is its own matter. Another day, time, name or number never
+fits a fact, whatever it sounds like.
 
-English, Dutch and French had real rounds with the voice: their dates and times may be said in every way in DAYS and CLOCK. The other
-languages have one way each (PLAIN), the written one, with its numbers in digits or words. After real rounds a language can get its ways.
+English, Dutch and French had real rounds with the voice: their dates and times are known in every way in DAYS and CLOCK. The other
+languages have one way each (PLAIN), the written one, with its numbers in digits or words; the small model knows the rest.
 """
 import functools
 import re
@@ -67,6 +68,9 @@ WEEKDAYS = {
     'ja': '月曜日 火曜日 水曜日 木曜日 金曜日 土曜日 日曜日',
     'zh': '星期一 星期二 星期三 星期四 星期五 星期六 星期日',
     'ko': '월요일 화요일 수요일 목요일 금요일 토요일 일요일'}
+# The day itself, and the next
+NEAR = {'en': ('today', 'tomorrow'), 'nl': ('vandaag', 'morgen'), 'de': ('heute', 'morgen'), 'fr': ('aujourd’hui', 'demain'), 'es': ('hoy', 'mañana'), 'it': ('oggi', 'domani'),
+        'pt': ('hoje', 'amanhã'), 'ru': ('сегодня', 'завтра'), 'ja': ('今日', '明日'), 'zh': ('今天', '明天'), 'ko': ('오늘', '내일')}
 # A day: the first way is the one written, {w} weekday, {m} month, {d} day; then the same with its year {y}
 DAYS = {
     'en': ('{w}, {m} {d}|{w}, {m} the {d}|{w}, the {d} of {m}|{w}, {d} {m}|on {w}, {m} {d}|on {w}, {m} the {d}|on {w}, the {d} of {m}', '{}, {y}|{} {y}'),
@@ -91,9 +95,6 @@ PLAIN = {
     'zh': ('{n}月{d}日{w}', '{y}年{}', '{p}{h}点', '{p}{h}点{m}分', '{}到{}', ((0, '凌晨'), (6, '上午'), (12, '中午'), (13, '下午'), (18, '晚上'))),
     'ko': ('{n}월 {d}일 {w}', '{y}년 {}', '{p} {h}시', '{p} {h}시 {m}분', '{}부터 {}까지', ((0, '오전'), (12, '오후')))}
 TWELVE = ('en', 'nl')   # written on a 12 hour clock. Dutch: given "15 uur tot 15 uur 30", the voice said "drie tot half vier"
-# A few words that mean nothing may come before the question, never after it
-OPENERS = {'en': 'and|so|ok|okay|all right|alright|then', 'nl': 'en|dus|ok|oke|goed', 'de': 'und|also|ok|okay|gut', 'fr': 'et|donc|alors|ok|d’accord', 'es': 'y|entonces|vale|ok|bien',
-           'it': 'e|allora|quindi|ok|va bene', 'pt': 'e|então|ok|certo', 'ru': 'и|итак|ну|хорошо|окей', 'ja': 'では|それでは|じゃあ|はい|オーケー', 'zh': '那|那么|好|好的', 'ko': '그럼|그러면|네|자'}
 ASKED = {'en': 'Shall I {}?', 'nl': 'Zal ik {}?', 'de': 'Soll ich {}?', 'es': '¿{}?', 'fr': '{} ?', 'ja': '{}、よろしいですか？', 'zh': '{}，可以吗？', 'ko': '{}, 할까요?'}   # the others: a question mark
 # An address's characters by name, the first as normal() has it: each one counts
 SIGNS = {'@': 'at', '.': 'dot', '-': 'dash', '_': 'underscore', '+': 'plus'}
@@ -103,45 +104,31 @@ ADDRESS = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
 # A number below zero, as it is said: the sign counts
 MINUS = {'nl': 'min', 'fr': 'moins', 'es': 'menos', 'it': 'meno', 'pt': 'menos', 'ru': 'минус', 'ja': 'マイナス', 'zh': '负', 'ko': '마이너스'}
 UNITS = (('euro', '€|euros?|eur'), ('dollar', r'\$|dollars?|usd'), ('pound', '£|pounds?|gbp'), ('percent', '%|percent|procent|prozent|pourcent|pour ?cent|por ?ciento|per ?cento|por ?cento'))
-# The only answers that do a step: a run of these with at least one of the first; `add` when it adds events, `two` for two, `all` for several
-YES = {
-    'en': {'yes': 'yes|yeah|yep|yup|sure|ok|okay|do it|do that|just do it|please do|go ahead|go for it', 'polite': 'please|thanks|thank you|oh|um|uh',
-           'add': 'add it|add them', 'two': 'both|both of them|add both', 'all': 'all|all {n}|all of them|all {n} of them|add all'},
-    'nl': {'yes': 'ja|jawel|jep|ok|oke|okee|prima|goed|zeker|graag|doe maar|doe het maar|doe dat maar|is goed|dat is goed|dat mag', 'polite': 'hoor|dank je|bedankt|eh|uh',
-           'add': 'voeg maar toe|voeg het toe|voeg ze toe|zet het erin|zet ze erin', 'two': 'allebei|beide', 'all': 'alle {n}|allemaal|doe ze allemaal'},
-    'fr': {'yes': 'oui|ouais|ok|d’accord|parfait|vas-y|allez-y|bien sûr|c’est bon', 'polite': 's’il te plaît|s’il vous plaît|merci|euh',
-           'add': 'ajoute-le|ajoute-les|ajoutez-le|ajoutez-les', 'two': 'les deux', 'all': 'tous|toutes|tous les {n}|toutes les {n}'},
-    'de': {'yes': 'ja|jawohl|klar|gern|gerne|ok|okay|gut|genau|passt|in Ordnung|einverstanden|mach das|mach es', 'polite': 'bitte|danke|äh|ähm',
-           'add': 'trag es ein|trag sie ein|füg es hinzu|füg sie hinzu', 'two': 'beide', 'all': 'alle|alle {n}'},
-    'es': {'yes': 'sí|vale|claro|de acuerdo|adelante|hazlo|perfecto|ok|okay|por supuesto', 'polite': 'por favor|gracias|eh',
-           'add': 'añádelo|añádelos', 'two': 'ambos', 'all': 'todos|los {n}|todos los {n}'},
-    'it': {'yes': 'sì|certo|va bene|d’accordo|ok|okay|perfetto|fallo|procedi|fai pure', 'polite': 'per favore|grazie|ehm',
-           'add': 'aggiungilo|aggiungili', 'two': 'entrambi', 'all': 'tutti|tutti e {n}'},
-    'pt': {'yes': 'sim|claro|pode|pode sim|pode fazer|ok|okay|perfeito|certo|com certeza|está bem', 'polite': 'por favor|obrigado|obrigada',
-           'add': 'pode adicionar|adicione', 'two': 'ambos', 'all': 'todos|os {n}|todos os {n}'},
-    'ru': {'yes': 'да|конечно|хорошо|ок|окей|давай|давайте|согласен|согласна|сделай|сделайте', 'polite': 'пожалуйста|спасибо',
-           'add': 'добавь|добавьте|добавляй', 'two': 'оба|обе', 'all': 'все|все {n}'},
-    'ja': {'yes': 'はい|うん|ええ|お願い|お願いします|いいですよ|いいよ|どうぞ|オーケー|ok|そうして|そうしてください', 'polite': 'ありがとう|ありがとうございます|えっと',
-           'add': '追加して|追加してください', 'two': '両方', 'all': '全部|{n}件とも'},
-    'ko': {'yes': '네|예|응|그래|그래요|좋아|좋아요|해 줘|해 주세요|그렇게 해 줘|그렇게 해 주세요|부탁해요|부탁합니다|오케이|ok', 'polite': '고마워요|감사합니다|음',
-           'add': '추가해 줘|추가해 주세요', 'two': '둘 다', 'all': '모두|전부|{n}개 모두'},
-    'zh': {'yes': '好|好的|好啊|是|是的|对|可以|行|没问题|当然|确定|ok', 'polite': '谢谢|请|嗯', 'add': '加上|加上吧|添加|添加吧', 'two': '两个都加上', 'all': '全部|{n}个都加上'}}
 # The fixed sentences, in the app's languages through i18n. The step's own words go in as they stand
 SENTENCES = (
     '{0} and {1}',
     '{0}, all day',
     'from {0} to {1}',
     '{0} people',
-    'Add “{0}” to the “{1}” calendar, {2}',
-    'Change “{0}” on the “{1}” calendar, {2}',
-    'Change “{0}” to “{1}” on the “{2}” calendar, {3}',
-    'Delete “{0}” from the “{1}” calendar, {2}',
+    'Add “{0}”, {1}',
+    'Change “{0}”, {1}',
+    'Change “{0}” to “{1}”, {2}',
+    'Delete “{0}”, {1}',
+    'on the “{0}” calendar',
     'at {0}',
+    'with a note',
     'with the note: “{0}”',
     'without a place',
     'without a note',
-    'and send {0} an invitation by email',
-    'and take {0} off the guest list, with a cancellation by email',
+    'and invite {0}',
+    'and take {0} off the guest list',
+    'Add it',
+    'Add it and invite {0}',
+    'Add it and invite {0} too',
+    'Add it and invite them both',
+    'Add it and invite them all',
+    'Change it now',
+    'Delete it now',
     'Post this comment on {0}',
     'Move {0} to “{1}”',
     'Assign {0} to {1}',
@@ -151,10 +138,9 @@ SENTENCES = (
     'Add these {0} events to the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}',
     'Change these {0} events on the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}',
     'Delete these {0} events from the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}',
-    'Add these {0} to the “{1}” calendar: {2}',
-    'Add these {0} to the “{1}” calendar and send {2} an invitation to each by email: {3}',
+    'Add these {0}: {1}',
+    'Add these {0} and invite {1} to each: {2}',
     '“{0}”, {1}',
-    'One more time: {0}',
     'Add both now',
     'Add all {0} now',
 )
@@ -343,6 +329,13 @@ def exactly(lang, text):
 
 
 def day(lang, date, today):
+    """A day as people say it: today, tomorrow, or its date; in the week to come its weekday alone says it too."""
+    full, ahead = dated(lang, date, today), (date - today).days
+    near = NEAR[lang][ahead] if 0 <= ahead < 2 else ''
+    return Phrase(near or full.text, _one([full.said, _ways([x for x in (near, WEEKDAYS[lang].split()[date.weekday()]) if x], lang)])) if 0 <= ahead < 7 else full
+
+
+def dated(lang, date, today):
     """A date with its weekday. Its year is said too, unless it is this year or within ten months: a weekday, a day and a month are one day then."""
     names = {'w': WEEKDAYS[lang].split()[date.weekday()], 'm': MONTHS[lang].split()[date.month - 1] if lang in MONTHS else '', 'n': date.month, 'd': date.day}
     if lang in PLAIN:
@@ -401,10 +394,19 @@ def hours(lang, start, end):
     a, part, sure, loose = clocks(lang, start)
     b, part_b, sure_b, loose_b = clocks(lang, end)
     same = (start.hour < 12) == (end.hour < 12)
-    first, last = part.format(a) if part and part != part_b else a, part_b.format(b) if part_b else b
+    by_day = 8 <= start.hour < 19 and end.hour < 21
+    first, last = (a, b) if by_day else (part.format(a) if part and part != part_b else a, part_b.format(b) if part_b else b)
     ways = CLOCK[lang][4].split('|')
-    pairs = [(sure, sure_b), *([(sure, loose_b), (loose, sure_b)] if same else [])]
+    # "from eleven to one" is clear by day; at six in the morning or nine in the evening it isn't
+    pairs = [(sure, sure_b), *([(sure, loose_b), (loose, sure_b)] if same or by_day else []), *([(loose, loose_b)] if by_day else [])]
     return Phrase(ways[0].format(first, last), _one(_fill(way, lang, [Phrase('', x), Phrase('', y)]).said for way in ways for x, y in pairs))
+
+
+def parts(lang, start, end, all_day, today):
+    """When an event is, in the pieces people say on their own: its day and its hours."""
+    if not all_day and start.date() == end.date():
+        return [day(lang, start.date(), today), hours(lang, start, end)]
+    return [moment(lang, start, end, all_day, today)]
 
 
 def moment(lang, start, end, all_day, today):
@@ -423,41 +425,64 @@ def moment(lang, start, end, all_day, today):
     return sentence(lang, 'from {0} to {1}', *ends)
 
 
-def asked(lang, phrase):
-    """The whole question: {'text', 'said', 'lang'}."""
+def asked(lang, phrase, lead=None):
+    """The whole question: {'text', 'said', 'lang'}. lead: what changed, said before it ("From 11 to 2. Shall I add it?")."""
     if lang == 'en':
         phrase = Phrase(phrase.text[:1].lower() + phrase.text[1:], phrase.said)
     whole = _fill(ASKED.get(lang, '{}?'), lang, [phrase])
-    return {'text': whole.text[:1].upper() + whole.text[1:], 'said': whole.said, 'lang': lang}
+    text = whole.text[:1].upper() + whole.text[1:]
+    if lead:
+        text, whole = lead.text[:1].upper() + lead.text[1:] + ('。' if lang in ('ja', 'zh') else '. ') + text, Phrase('', _joined([lead.said, whole.said], lang))
+    return {'text': text, 'said': whole.said, 'lang': lang}
 
 
-def again(question):
-    """The same question after an answer that didn't count: a word in front takes back an "I'm on it" the voice may have said."""
+def fact(key, phrase, who=False):
+    """What somebody has to know before their yes counts. key: whose it is and what; who: a person, known by name only."""
+    return {'key': key, 'text': phrase.text, 'said': phrase.said, 'who': who}
+
+
+# What turns a time or a day into another one when it stands right before or after it: "quarter past 3 to 4", "from 3 to 4 30", "Tuesday January 12"
+_BEFORE = [''.join(r'(?<!\b%s )' % x for x in words.split()) for words in ('next volgende', 'past to half over voor et')]   # of a day, of a time
+_HALF = ('[ap]m', 'in the', 'at night', 's (?:nachts|ochtends|morgens|middags|avonds)', 'in de (?:ochtend|middag|avond)', 'du (?:matin|soir)', 'de l apres', 'heures', 'h', 'et (?:demie|quart)', 'moins')
+
+
+def told(fact_, voice, lang):
+    """Whether these words say this fact, as a whole."""
+    return bool(re.search(_edged(fact_, lang), normal(voice, lang)))
+
+
+def _edged(fact_, lang):
+    if lang in UNSPACED:
+        return '(?:(?<![0-9])|(?![0-9]))(?:%s)(?:(?![0-9])|(?<![0-9]))' % fact_['said']
+    if 'when' not in fact_['key'] or isinstance(fact_['key'], str):
+        return r'(?<!\w)(?:%s)(?!\w)' % fact_['said']
+    month = '(?:%s)' % '|'.join(normal(x, lang) for x in MONTHS[lang].split())
+    after = (month, r'(?:the |de |le |of )*\d{1,2} (?:of )?' + month, 'next', r'\d{4}') if fact_['key'][-1] == 0 else (*_HALF, r'\d{1,2}(?! (?:of )?%s)' % month)
+    return r'(?<!\w)%s(?:%s)(?!\w)(?! (?:%s)\b)' % (_BEFORE[fact_['key'][-1] != 0], fact_['said'], '|'.join(after))
+
+
+def heard(voice, question):
+    """The facts of a question that these words say. A guest in the event's own title ("Dinner with Kim") wasn't named as one."""
     lang = question['lang']
-    front, gap = sentence(lang, 'One more time: {0}', Phrase('', '')), '' if lang in UNSPACED else ' '
-    text = re.sub(r'\w', lambda m: m[0].lower(), question['text'], count=1)
-    return {**question, 'text': front.text.rstrip() + ('' if lang in ('ja', 'zh') else ' ') + text, 'said': '(?:%s%s)?%s' % (front.said, gap, question['said'])}
+    out = [f for f in question['facts'] if not f['who'] and told(f, voice, lang)]
+    text = normal(voice, lang)
+    for f in question['facts']:
+        if not f['who'] and 'what' in f['key']:
+            text = re.sub(_edged(f, lang), ' | ', text)
+    return [*out, *(f for f in question['facts'] if f['who'] and re.search(_edged(f, lang), text))]
 
 
-def same(voice, question):
-    """Whether what the voice said is this question and nothing else, but for a word or two in front that mean nothing."""
-    lang = question['lang']
-    lead = '(?:(?:%s)%s){0,2}' % ('|'.join(re.escape(normal(x, lang)) for x in OPENERS[lang].split('|')), '' if lang in UNSPACED else ' ')
-    return bool(re.fullmatch(lead + question['said'], normal(voice, lang)))
+def begun(voice, question):
+    """Whether what the voice said is this question or its start, broken off anywhere, with its facts said in any of their ways."""
+    lang, edge = question['lang'], '' if question['lang'] in UNSPACED else ' '
 
-
-def plain_yes(answer, languages, count=1, adds=False):
-    """Whether an answer is a plain yes and nothing more, in one of these languages or English. count: how many steps it is for."""
-    if re.search('[?？]', answer):   # "Yes?" asks something
-        return False
-    for lang in dict.fromkeys([*languages, 'en']):
-        ways = lambda *kinds: [re.escape(normal(x.format(n=count), lang)) for k in kinds for x in YES[lang][k].split('|')]  # noqa: B023,E731
-        gap = '' if lang in UNSPACED else ' '
-        yes = ways('yes', *(['add'] if adds else []), *(['two'] if count == 2 else []), *(['all'] if count > 1 else []))
-        any_of = lambda words: '(?:%s)%s' % ('|'.join(words), gap)  # noqa: B023,E731
-        if re.fullmatch('(?:%s)*%s(?:%s)*' % (any_of(yes + ways('polite')), any_of(yes), any_of(yes + ways('polite'))), normal(answer, lang) + gap):
-            return True
-    return False
+    def plain(text):
+        text = normal(text, lang) + edge
+        for n, f in enumerate(question['facts']):
+            text = re.sub(_edged(f, lang), '<%d>' % n, text)
+        return text
+    asked_, said = question['text'], str(voice or '')
+    return any(len(v) > 3 and v.strip() and (len(v.split()) > 2 or not edge) and q.startswith(v) for q, v in ((plain(asked_), plain(said)), (normal(asked_, lang) + edge, normal(said, lang) + edge)))
 
 
 def long_day_text(moment):
