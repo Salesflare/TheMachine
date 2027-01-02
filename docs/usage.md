@@ -547,6 +547,7 @@ On Linux with systemd, the Machine health source also reads the computer's own l
 | `assistant search "<text>"` | Full-text search over all sources; `--account <id>` (repeatable) narrows it, `--limit` (20) |
 | `assistant events --account <id> --ids 12,13` | Specific signals, or `--query` within explicit accounts |
 | `assistant sources` | Connection health per source |
+| `assistant look-back clear` | Takes back what the look back over older messages made and you never touched: how many, and with `--yes` for real, once `look_further` is off. To-dos you did something with stay, and so does what you said no to |
 | `assistant reviews` | Review backlog and recent runs |
 | `assistant check` | Check now: every source reads now and a review of what came in starts, as **Check now** on To-dos does; `--wait` waits and says what it found |
 | `assistant busy` | What runs right now: agent jobs, sends, confirmed steps and preparations being worked on, and the background runs: reviews of new messages, learning about you, routines and other runs of The Machine's own engine. A background run that was cut off stops counting within the hour, also with the service down. Exits 3 while something runs, 0 when a restart or update cuts nothing off. A run that stopped (Stuck, Needs your help, snoozed) isn't running |

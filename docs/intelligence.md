@@ -889,6 +889,9 @@ Connect the dots, What changed? and Discoveries share those four. They arrive wi
 change has its own count: two a day, and none while four wait. The model's turns come out of one purse a month, where each is
 taken from before it starts and settled after: $2 of Included AI, $1.50 on a key paid per use; on a plan they wait as other background work does.
 
+To take back what the look back made: set `look_further` to `false`, then `assistant look-back clear`, which only counts, and with `--yes` does it.
+Its to-dos nobody touched close with Undo for a day, what waited goes, and a next look begins anew. What the owner did or said no to stays.
+
 ### Goals
 
 `machine/routines/goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. On by default.

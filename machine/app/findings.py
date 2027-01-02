@@ -9,10 +9,11 @@ import uuid
 
 import i18n
 import models
-from machine import abilities, kinds, locale_prefs, steps_apart
+from machine import abilities, feature_flags, kinds, locale_prefs, steps_apart
 from machine.admin import cost, pace
 from machine.app.promise_checks import activity_since
 from machine.graph import core as graph
+from machine.owner_error import OwnerError
 from machine.routines import beside as beside_it, file_words, finding_gate, finding_run, look_further, subscriptions, unused
 from machine.sources import browser_history
 from machine.sources.calendar import company_domains
@@ -31,7 +32,16 @@ def _moment():
 
 
 class FindingsApp:
-    ACTIONS = {}
+    ACTIONS = {'look_back_clear': 'look_back_clear_action'}
+
+    def look_back_clear_action(self, name, args, owner_dashboard=False):
+        """`assistant look-back clear`: what it found and the to-dos nobody touched go (machine/store/findings.py clear). Counts only, and nothing
+        is written without `do`. Not while it looks: it would make more of them."""
+        do = args.get('do') is True
+        thread = getattr(self, '_look_further_thread', None)
+        if do and (feature_flags.on(self.config, look_further.FLAG) or thread and thread.is_alive()):
+            raise OwnerError('Switch the look back off first, and wait a minute')
+        return {'look_back': findings.clear(self.store, look_further.MAKER, do)}
 
     def finding_since(self, db, event_ids, **more):
         """What came after a finding's messages, in their conversations and any other with the same people, older mail included."""
@@ -389,6 +399,12 @@ class FindingsApp:
             if why:
                 return False
             named = look_further.answers(said, talks, today, groups, lambda e: look_further.own(e, owner), leads, beside)
+        for n, found in named or ():  # a short write each: a stop in between reads these again, and what is there already isn't kept twice
+            if not found.get('later'):
+                said_in = next(e for e, _ in (*talks[n - 1], *beside.get(n, ())) if e['id'] == found['event_id'])
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    look_further.keep(db, side, talks[n - 1], found, look_further.day_of(found, said_in, today))
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             tries = state.get('tries', 0) + 1
@@ -396,12 +412,7 @@ class FindingsApp:
                 self.look_further_put(db, side, {**state, 'tries': tries})
                 return False
             later = json.loads(findings.state(db, look_further.MAKER, 'later:' + side) or '[]')
-            for n, found in named or ():
-                if found.get('later'):
-                    later.append([found['due'], [e['id'] for e, _ in talks[n - 1]]])
-                else:
-                    said_in = next(e for e, _ in (*talks[n - 1], *beside.get(n, ())) if e['id'] == found['event_id'])
-                    look_further.keep(db, side, talks[n - 1], found, look_further.day_of(found, said_in, today))
+            later += [[found['due'], [e['id'] for e, _ in talks[n - 1]]] for n, found in named or () if found.get('later')]
             findings.set_state(db, look_further.MAKER, 'later:' + side, json.dumps(sorted(later)[:look_further.LATER_MOST]))
             state = {**{k: v for k, v in state.items() if k != 'tries'}, 'read': state['read'][len(group):]}
             if state.get('over') and not state['read']:
