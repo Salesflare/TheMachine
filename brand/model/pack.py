@@ -77,7 +77,7 @@ def sheets(folder, looks):
         x, box = bits(n); L['poses'][n].pop('bits', None); sheet(n, [f'calm-{n}{i}' for i in range(4)] + [n] + [f'{n}{i}' for i in range(many(n))], x)
         if box: L['poses'][n]['bits'] = box
     for a, b in DIRECT: sheet(f'{a}-{b}', [f'{a}-{b}{i}' for i in range(4)])
-    s = json.dumps(L, separators=(',', ':'), ensure_ascii=False); open(looks, 'w').write(s + '\n'); js = os.path.dirname(os.path.dirname(looks)) + '/dashboard/robot-eyes.js'; c = open(js).read(); open(js, 'w').write(re.sub(r'^const ROBOT_LOOKS=.*$', lambda _: 'const ROBOT_LOOKS=' + s + ';', c, count=1, flags=re.M)); print('all', total)
+    s = json.dumps(L, separators=(',', ':'), ensure_ascii=False); open(looks, 'w').write(s + '\n'); js = os.path.dirname(os.path.dirname(looks)) + '/dashboard/robot-model.js'; c = open(js).read(); open(js, 'w').write(re.sub(r'^const ROBOT_MODEL=.*$', lambda _: 'const ROBOT_MODEL=' + s + ';', c, count=1, flags=re.M)); print('all', total)
 def whole(c, L, mien, lid=0, bold=0., size=CELL, look=(0, 0), little_things=None):
     """him as the page draws him, as one picture (premultiplied): cell c with his face, and the little things of a pose"""
     a = np.nan_to_num(np.load(OUT + c + '.npy')).astype(np.float32).clip(0, 255); a[..., :3] *= a[..., 3:] / 255; W = json.load(open(OUT + 'numbers.json'))[c]; M = np.array(W['at']); F_ = L['faces'][mien]; h, w = a.shape[:2]; q = 3; lay = np.zeros((h * q, w * q, 4), np.float32); hx, hy = F_.get('home', (0, 0))
@@ -95,7 +95,7 @@ def whole(c, L, mien, lid=0, bold=0., size=CELL, look=(0, 0), little_things=None
 def out(a): al = np.maximum(a[..., 3:], 1); a = a.copy(); a[..., :3] = np.where(a[..., 3:] > 0, a[..., :3] * 255 / al, 0); return a.clip(0, 255).round().astype(np.uint8)
 def small_sheet(f, looks, cell, across=25, down=2):
     """robot-small.webp's places as the page knows them: calm, the ways in, needs, sorry, then thinking, reading, typing and their blinks; bolder in the face, cut to 240 by 228"""
-    L = json.load(open(looks)); k = cell[0] / 240; size = (round(320 * k), round(268 * k)); cut = lambda a: a[size[1] - cell[1]:, (size[0] - cell[0]) // 2:][:, :cell[0]]; g = lambda c, m, lid=0: out(cut(whole(c, L, m, lid, 2.6, size))); face = lambda n: L['poses'][n].get('face', 'calm'); o = [g('calm', 'calm')]
+    L = json.load(open(looks)); k = cell[0] / 240; size = (round(320 * k), round(268 * k)); cut = lambda a: a[size[1] - cell[1]:, (size[0] - cell[0]) // 2:][:, :cell[0]]; W = json.load(open(OUT + 'numbers.json')); there = lambda c: c if c in W else 'calm' if os.environ.get('STAND_IN') else c; g = lambda c, m, lid=0: out(cut(whole(there(c), L, m, lid, 2.6, size))); face = lambda n: L['poses'][n].get('face', 'calm'); o = [g('calm', 'calm')]
     for n in ('think', 'read', 'type', 'needs', 'sorry'):
         o += [g(f'calm-{n}{i}', 'calm' if i < 1 else face(n)) for i in (0, 1, 2)]
         if n in ('needs', 'sorry'): o.append(g(n, face(n)))

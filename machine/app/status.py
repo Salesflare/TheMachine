@@ -879,6 +879,8 @@ class StatusApp:
                 result['robot_moods'] = True
                 if feature_flags.on(self.config, 'robot_alive'):
                     result['robot_alive'] = True
+                    if feature_flags.on(self.config, 'robot_model'):
+                        result['robot_model'] = True
         if feature_flags.on(self.config, stickers.PICK):
             result['chat_sticker_pick'] = [{'id': name, **stickers.shown(name)} for name in stickers.STICKERS]
         owner = self.owner_full_name()

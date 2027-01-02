@@ -94,6 +94,10 @@ BRAND_ASSETS = {
     '/brand/robot-ways.webp': ROOT / 'brand/robot-ways.webp',
     '/brand/robot-did.webp': ROOT / 'brand/robot-did.webp',  # the wrench, the check and the thumb up, and the jump into them
     '/brand/robot-hand.webp': ROOT / 'brand/robot-hand.webp',  # his hand up
+    # The robot from one model (robot_model, robot-model.js, brand/model): a sheet for each pose and for the steps between those that often follow each other
+    **{f'/brand/him-{name}.webp': ROOT / f'brand/him-{name}.webp' for name in (
+        'calm', 'listen', 'think', 'speak', 'read', 'type', 'on', 'done', 'yes', 'needs', 'hand', 'sorry',
+        'listen-think', 'think-speak', 'listen-speak', 'think-type', 'type-read', 'on-done', 'small')},
     '/brand/party.webp': ROOT / 'brand/party.webp',
     # His stickers (machine/stickers.py), with sad, sleepy, thinking, wave, laugh and party above: in Chat, and sent in Telegram.
     '/brand/sticker-idea.webp': ROOT / 'brand/sticker-idea.webp',
