@@ -171,14 +171,29 @@ class Memory(unittest.TestCase):
         self.note('MEMORY.md', 'The blue tiles are in the shed.')
         self.said('We picked the blue tiles.')
         with self.connect() as db:
-            db.execute('CREATE TABLE routine_runs(id TEXT, events TEXT)')
-            db.executemany('INSERT INTO routine_runs VALUES(?,?)', [('message', '[7]'), ('clock', None), ('clock2', '[]')])
+            db.execute('CREATE TABLE routine_runs(id TEXT, events TEXT, routine_id TEXT)')
+            db.execute('CREATE TABLE routines(id TEXT, why TEXT)')
+            db.executemany('INSERT INTO routine_runs(id,events) VALUES(?,?)', [('message', '[7]'), ('clock', None), ('clock2', '[]')])
         self.fill()
         for kind, session, sources in (('routine', 'message', ['memory']), ('routine', 'nowhere', ['memory']), ('routine', 'clock', ['memory', 'sessions']),
                                        ('routine', 'clock2', ['memory', 'sessions']), ('review', 'message', ['memory', 'sessions'])):
             self.run_.kind, self.run_.session = SimpleNamespace(name=kind), session
             self.assertEqual([r['source'] for r in self.answer('blue tiles')['results']], sources, (kind, session))
             self.assertEqual(len(self.answer('blue tiles', corpus='sessions')['results']), len(sources) - 1)
+
+    def test_work_that_comes_back_gets_no_notes_at_all(self):
+        """It is prepared from Work connections only, and a note doesn't say which side it came from (machine/routines/work_only.py)."""
+        self.note('MEMORY.md', 'The blue tiles are in the shed.')
+        with self.connect() as db:
+            db.execute('CREATE TABLE routine_runs(id TEXT, events TEXT, routine_id TEXT)')
+            db.execute('CREATE TABLE routines(id TEXT, why TEXT)')
+            db.execute("INSERT INTO routines VALUES('back',?),('own',NULL)", (json.dumps({'kind': 'takeover', 'id': 'k', 'area': 'work'}),))
+            db.execute("INSERT INTO routine_runs VALUES('a',NULL,'back'),('b',NULL,'own')")
+        self.fill()
+        for session, sees in (('a', False), ('b', True)):
+            self.run_.kind, self.run_.session = SimpleNamespace(name='routine'), session
+            self.assertEqual(bool(self.answer('blue tiles')['results']), sees)
+            self.assertEqual('shed' in memory.do(self.run_, 'memory_get', {'path': 'MEMORY.md'}), sees)
 
     def test_switched_off_is_off_for_reading_too(self):
         self.note('MEMORY.md', 'hidden treasure')

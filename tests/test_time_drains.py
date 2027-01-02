@@ -223,8 +223,8 @@ class Nightly(Base):
         self.step(NOW + dt.timedelta(days=1))
         self.assertEqual(self.kinds(), {first: 'sent', later: 'chase'})
 
-    def test_half_a_year_is_kept(self):
-        self.sent(200, 'Weekly report'); kept = self.sent(170, 'Weekly report')
+    def test_a_year_is_kept(self):
+        self.sent(400, 'Weekly report'); kept = self.sent(350, 'Weekly report')
         self.step()
         self.assertEqual(list(self.kinds()), [kept])
         self.step(NOW + dt.timedelta(days=30))

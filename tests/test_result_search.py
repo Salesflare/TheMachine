@@ -182,6 +182,15 @@ class Results(unittest.TestCase):
         mine = result_search.routine_lines(self.app, {**asked, 'area': 'personal', 'scope': {'personal'}}, 700)
         self.assertIn('Airtable', mine)
         self.assertNotIn('Pipedrive', mine)
+        # work that comes back: none of a to-do a Personal connection is in (machine/routines/work_only.py)
+        both = {**asked, 'area': 'work', 'scope': {'work:acme'}, 'only': ['mail', 'beta']}
+        self.assertIn('Pipedrive', result_search.routine_lines(self.app, both, 700))
+        with self.store.connect() as db:
+            was = db.execute("SELECT account_ids FROM suggestions WHERE id='old'").fetchone()[0]
+            db.execute("UPDATE suggestions SET account_ids=? WHERE id='old'", (json.dumps([*json.loads(was), 'home']),))
+        self.assertEqual(result_search.routine_lines(self.app, both, 700), '')
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET account_ids=? WHERE id='old'", (was,))
         # recall passes the run's scope through
         text = recall.recall(self.app, 'routine', {'run': 1, 'title': asked['title'], 'text': asked['text'], 'area': 'work',
                                                    'accounts': self.config['accounts'], 'scope': {'work:beta'}}).text('results', 700)

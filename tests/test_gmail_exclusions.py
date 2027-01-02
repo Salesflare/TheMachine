@@ -118,7 +118,8 @@ class GmailExclusions(unittest.TestCase):
         legacy.purge_gmail_exclusions(WORK)
         reopened = assistant.Store(self.path)
         with reopened.connect() as db:  # the rules that read events are back after the rebuild
-            self.assertEqual(db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'work_kind_%'").fetchone()[0], 2)
+            self.assertEqual(db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'work_kind_%'").fetchone()[0],
+                             sum('CREATE TRIGGER' in sql for sql in takeover.SCHEMA))
         reopened.commit_page(WORK['id'], {}, [assistant.message_event(WORK, raw(source='real', plain='realcontext'))])
         self.assertGreater(reopened.events([WORK['id']])[0]['id'], old_id)
         self.assertEqual(len(reopened.events([WORK['id']], query='realcontext')), 1)

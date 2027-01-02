@@ -26,6 +26,7 @@ import hashlib
 import json
 import re
 
+import i18n
 from machine import todo_areas
 from machine import kinds as event_kinds, model_reply, reactions, services as machine_services
 from machine.owner_error import OwnerError
@@ -169,6 +170,14 @@ def _compile(trigger, accounts):
     return {'kinds': sorted(kinds), 'senders': senders, 'from': 'owner' if OWNER_SENDS.search(text) else 'others',
             'areas': areas_named(trigger['when'] + ' ' + (trigger['if'] or ''), accounts),
             'judge': bool(left or trigger['if'])}
+
+
+def made(when, cond, accounts, area):
+    """A trigger from words that are apart already, for one area ('work' or 'personal') only: what work that comes back runs on (takeover_offer.py)."""
+    when, cond = (' '.join(str(x or '').split()).rstrip(' .,')[:WHEN_MAX] for x in (when, cond))
+    trigger = {'words': i18n.t('Whenever {}', when)[:WHEN_MAX], 'when': when, 'if': cond or None}
+    mine = [a['id'] for a in todo_areas.areas(accounts or ()) if (a['id'] == todo_areas.PERSONAL) == (area == 'personal')]
+    return {**trigger, **_compile(trigger, accounts), 'from': 'others', 'areas': mine, 'judge': True}
 
 
 def areas_named(text, accounts):
@@ -406,12 +415,19 @@ Messages:
 '''
 
 
-def prompt(trigger, rows):
+def prompt(trigger, rows, files=False):
     """One small model call's prompt: the trigger, then each message as the first pass shows it (its id, what it is,
-    who sent it, then its title and the start of its text as data)."""
+    who sent it, then its title and the start of its text as data). files: with the names of its files, for work that comes back only."""
     from machine.store import first_pass
     cond = f"\nOnly when: {trigger['if']}" if trigger.get('if') else ''
-    return PROMPT.format(when=trigger['when'], cond=cond) + '\n'.join(first_pass.line(_latest(r)) for r in rows)
+    return PROMPT.format(when=trigger['when'], cond=cond) + '\n'.join(first_pass.line(_latest(r)) + (_with_it(r) if files else '') for r in rows)
+
+
+def _with_it(row):
+    """The files of a message, by name and kind: "here it is" says nothing without them."""
+    from machine.routines import came_files
+    files = came_files.told(_meta(row))
+    return f'files with it: {files}\n' if files else ''
 
 
 def _latest(row):
@@ -473,7 +489,7 @@ def groups(rows):
     return list(out.items())
 
 
-def judge(trigger, rows, ask, batch=BATCH):
+def judge(trigger, rows, ask, batch=BATCH, files=False):
     """The rows the small model says match (ask: prompt -> reply), batch by batch; None when a batch got no answer.
     No model when plain code decides (judge False)."""
     if not trigger.get('judge'):
@@ -481,7 +497,7 @@ def judge(trigger, rows, ask, batch=BATCH):
     out = []
     for i in range(0, len(rows), batch):
         part = rows[i:i + batch]
-        found = fired(ask(prompt(trigger, part)), [r['id'] for r in part])
+        found = fired(ask(prompt(trigger, part, files)), [r['id'] for r in part])
         if found is None:
             return None
         out += [r for r in part if r['id'] in found]

@@ -356,6 +356,7 @@ class CardActionsApp:
         with self.store.connect() as db:
             row=db.execute('SELECT account_ids,event_ids,body,done_when FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()
         if not row:raise ValueError('Unknown suggestion')
+        self.takeover_saves(args)  # a run that began on Work only, on a to-do that isn't any more
         shop_action = None
         # A run that searched Shop saves only what its search picked (shop_todos.shortlist): never a finish, a
         # purchase or another step of the agent's own, with or without shop_picks
@@ -663,6 +664,7 @@ class CardActionsApp:
         replied=replied_to(emails)
         for key in ('next_actions','next_action'):  # a reply always answers its email, in its thread (next_actions.fill_reply)
             if args.get(key):args={**args,key:self.calendar_steps_stored(reply_to_newest(emails,next_actions.fill_reply(args[key],replied)))}
+        args,options=self.takeover_to(args,options)  # work that comes back goes to nobody new (machine/routines/takeover_to.py)
         with self.store.connect() as db:  # never a bounced address as To when the person has a working one (machine/people/bounces.py)
             route=bounces.follow_up_route(db,args.get('suggestion_id')) if args.get('suggestion_id') else None
             for key in ('next_actions','next_action'):
