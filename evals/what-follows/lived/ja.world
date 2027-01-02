@@ -1,0 +1,33 @@
+owner: 田中 美咲 | 小さなデザイン事務所 | ja
+account: w gmail work:Tanaka misaki@tanaka.example
+account: c calendar work:Tanaka misaki@tanaka.example
+person: print | 青空印刷 | info@aozora.example
+person: sato | 佐藤 健 | sato@satoshoten.example
+person: suzuki | 鈴木 由美 | suzuki@suzuki.example
+person: kato | 加藤 誠 | kato@katophoto.example
+person: ito | 伊藤 直子 | ito@ito.example
+moments: 2027-04-01T18:00 2027-04-02T18:00 2027-04-05T18:00
+
+@h1 w 2027-03-10T10:00 me>sato #sato | パンフレット
+佐藤様 パンフレットは4月12日にお届けします。田中
+@h2 w 2027-03-10T11:00 print>me #print | ご注文
+パンフレットのデータを受け取りました。青空印刷
+@h3 w 2027-03-11T10:00 kato>me #kato | 撮影
+4月20日の鈴木様の撮影、カメラとライトを持って10時に伺います。加藤
+@h4 w 2027-03-11T11:00 me>suzuki #suzuki | 撮影の日
+鈴木様 撮影は4月20日10時でお願いします。田中
+@h5 w 2027-03-12T10:00 ito>me #ito | 打ち合わせ
+4月23日の15時に伺います。伊藤
+
+@a1 w 2027-04-01T10:00 print>me #print | Re: ご注文
+お世話になっております。紙の入荷が遅れておりまして、仕上がりは4月15日になります。よろしくお願いいたします。青空印刷
+@b1 w 2027-04-02T10:00 suzuki>me #suzuki | Re: 撮影の日
+田中様 申し訳ありませんが、4月22日の同じ時間に変えていただけませんか。鈴木
+@b2 w 2027-04-02T11:00 me>suzuki #suzuki | Re: 撮影の日
+はい、その日で大丈夫です。田中
+@g1 w 2027-04-05T10:00 ito>me #ito2 | 資料
+4月9日に資料をお送りします。伊藤
+
+= ja-pamphlet | change=a1 | need=佐藤
+= ja-hai | change=b1,b2 | need=加藤
+= ja-q-shiryo | change=g1 | quiet
