@@ -44,3 +44,15 @@ shouldn't, 21 were silent before any message was read and 43 went on to the run,
 | 6 | 4 | 4 | 7 |
 
 Three times on a fixed weekday counts too: none of these works needed it, one of the worlds in `ready.py` does.
+
+2027-01-02, the nine worlds of `ready.py`, gpt-6-luna sorts and gpt-6.1-terra prepares, $0.26 and $0.30 a run:
+
+| | first run | after the fix |
+|---|---|---|
+| should be ready | 3 of 5 | 3 of 4, and one ready but its Do it stopped |
+| should stay silent | 4 of 4 | 5 of 5 |
+
+- The one fix in the app: a number of their own that is the same every time may be used. Before it the VAT ID was held back as a fact of back then.
+- The price question went from "ready" to "silent" here, not in the code: with both the price and the day in no message there is not enough to get ready.
+- The one that stopped was the invoice: its Do it asked for the attachment, which these made-up mailboxes couldn't give. Now they can, tried without a model; that world has not run with one again.
+- A piece costs $0.05 to $0.08, its Do it included.

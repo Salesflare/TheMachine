@@ -241,7 +241,6 @@ def doit(asked, folder, app, todo):
     app.store.config, app.skills = app.config, skills.Skills(app.store.connect, home)
     app.config['accounts'] = app.store.accounts = [{**a, 'transport': 'gog'} for a in app.config['accounts']]  # a mailbox that can hold a draft
     app.mailbox_lookup = lambda account_ids, query, limit=5: ([], {})  # and holds nothing beyond what is collected
-    app.mail_attachment = lambda args: attachment(app, args)
     app.routine_claims_run = lambda *a, **k: None  # a check after the run with a model of its own
     request = sr.start(app)
     if not request:
@@ -249,6 +248,8 @@ def doit(asked, folder, app, todo):
     saved = {}
 
     def act(name, given):
+        if given['action'] == 'mail_attachment':  # no mailbox to read it from
+            return attachment(app, {**(given.get('args') or {}), 'job_id': request['job_id']})
         answer = sr.pi.tool(app, request['job_id'], given['action'], given.get('args'))
         if given['action'] in ('prepare', 'preparation_blocked'):
             saved.update({k: v for k, v in (given.get('args') or {}).items() if k in ('body', 'next_actions', 'outcome', 'reason', 'title', 'questions')})
