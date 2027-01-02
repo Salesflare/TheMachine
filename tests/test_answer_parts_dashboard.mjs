@@ -64,9 +64,11 @@ try{for(const [width,motion] of [[1440,'no-preference'],[390,'no-preference'],[3
  assert.ok(await box(7).evaluate(el=>{const h=[...el.querySelectorAll('.rw-plot i')].map(i=>i.getBoundingClientRect().height);return Math.abs(h[0]/h[11]-300/542)<.02}),'the bars start at zero');
  assert.ok(await box(7).evaluate(el=>{const b=[...el.querySelectorAll('.says b')].map(x=>x.getBoundingClientRect()),c=el.getBoundingClientRect();return b.length>0&&b.every((x,i)=>x.right<=c.right&&(!i||x.left>=b[i-1].right))}),'the amounts are apart');
  assert.deepEqual(await box(7).locator('.rw-year').allTextContents().then(x=>x.filter(Boolean)),['2026']);assert.ok(await box(7).locator('.says').count()>=2,'both amounts the answer names');
+ // A chart is drawn again when its width settles while the page loads: only then is a tap on a bar for good
+ await page.waitForFunction(()=>{const el=document.querySelector('.rw[data-rw="7"]'),now=performance.now();if(el.seen!==el.key){el.seen=el.key;el.since=now}return now-el.since>600});
  // Whole amounts on the bars, the exact one on a tap (on a phone) or under the pointer, and always for a screen reader
- const nov=box(7).getByRole('button',{name:'Nov 2026: $500.25'}),amount=()=>nov.locator('b').evaluate(b=>b.innerText);assert.equal(await amount(),'$500');
- if(phone)await nov.tap();else await nov.hover();assert.equal(await amount(),'$500.25');assert.equal(await nov.locator('b').evaluate(b=>getComputedStyle(b).opacity),'1');
+ const nov=box(7).getByRole('button',{name:'Nov 2026: $500.25'}),amount=want=>page.waitForFunction(([el,want])=>el.innerText===want,[nov7,want]),nov7=await nov.locator('b').elementHandle();await amount('$500');
+ if(phone)await nov.tap();else await nov.hover();await amount('$500.25');assert.equal(await nov.locator('b').evaluate(b=>getComputedStyle(b).opacity),'1');
  const edge=await nov.evaluate(b=>b.querySelector('b').getBoundingClientRect().right<=b.closest('.rw').getBoundingClientRect().right);assert.ok(edge);await page.mouse.move(0,0);
  const tall=await box(7).evaluate(el=>el.offsetHeight);await span.selectOption({label:'Last 3 months'});await page.waitForFunction(()=>document.querySelectorAll('.rw[data-rw="7"] .rw-chart>div').length===3);
  assert.deepEqual(calls.at(-1),{id:7,do:'period',rows:[10,12]});assert.equal(await box(7).evaluate(el=>el.offsetHeight),tall,'nothing jumps');assert.equal(await box(7).getByRole('button',{name:'Undo'}).count(),0);
