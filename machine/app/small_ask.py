@@ -9,9 +9,9 @@ TURN_SECONDS = 180
 TOKENS_OUT = 4000  # of one answer, thinking included: what is held for it in the purse before a call
 
 
-def ask(app, text, parse, purpose, stand_in=None):
+def ask(app, text, parse, name, stand_in=None):
     """parse of the small model's answer, None when it can't be read twice or no model may be asked. What it took leaves the purse.
-    stand_in: tests and evals, (prompt, usage) -> reply."""
+    name: whose question, for the log. stand_in: tests and evals, (prompt, usage) -> reply."""
     way = None if stand_in else cost.reader(app.config, getattr(app, 'model_usage', None))
     if not stand_in and not way:
         return None  # a key of theirs whose small model we don't know the price of
@@ -20,12 +20,12 @@ def ask(app, text, parse, purpose, stand_in=None):
         db.execute('BEGIN IMMEDIATE')
         held = findings.reserve(db, app.config, len(text) // 3, TOKENS_OUT, model)
     if held is None:
-        LOG.info('%s: the purse is empty', purpose)
+        LOG.info('%s: the purse is empty', name)
         return None
     try:
-        return model_reply.ask(lambda t: stand_in(t, used) if stand_in else model_service.run(app.config, t, *way, timeout=TURN_SECONDS, usage=used, purpose=purpose), text, parse)
+        return model_reply.ask(lambda t: stand_in(t, used) if stand_in else model_service.run(app.config, t, *way, timeout=TURN_SECONDS, usage=used, purpose='proactive'), text, parse)
     except model_reply.Unreadable:
-        LOG.info('%s: an answer could not be read', purpose)
+        LOG.info('%s: an answer could not be read', name)
         return None
     finally:
         with app.store.connect() as db:
