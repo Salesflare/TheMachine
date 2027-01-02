@@ -6,11 +6,11 @@ OWNER = 'Robin Maes'
 WORK, HOME = 'robin@lintworks.example', 'robin.maes@post.example'
 
 LONG = '\n\n'.join(('Hi Robin,', 'It was a full month here. We moved the whole team to the second floor, the new kitchen is nearly done, and for the first time in years everybody fits around one table. '
-                    'You would not recognise the place: the old map cabinets are gone, the big window is clean, and someone brought plants.',
+                    'You would not recognize the place: the old map cabinets are gone, the big window is clean, and someone brought plants.',
                     'The reading room opened again last week. On the first morning there was a queue down to the street, mostly students, and two people who had waited since spring for the same box of letters. '
-                    'They ended up reading it together, which was nice to see. The catalogue is almost complete as well. Only the photographs are left, and those will take most of next year.',
+                    'They ended up reading it together, which was nice to see. The catalog is almost complete as well. Only the photographs are left, and those will take most of next year.',
                     'We also got the new scanner to work after three visits of the technician. The pictures it makes are beautiful, you can count the threads in the paper. '
-                    'I put a few on the wall near the entrance, so visitors see what we do all day. My mother came by and recognised a street from her childhood in one of them.',
+                    'I put a few on the wall near the entrance, so visitors see what we do all day. My mother came by and recognized a street from her childhood in one of them.',
                     'Oh, and the book about the harbour is out. It looks better than I dared to hope, and the local paper wrote half a page about it.'))
 
 CASES = [

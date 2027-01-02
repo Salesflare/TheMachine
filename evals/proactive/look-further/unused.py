@@ -45,7 +45,7 @@ ALONE = {
     'Tunnelfox': (False, False, '5.00', 110, 'Tunnelfox VPN, monthly plan. €5.00.'),
     'Keyhaven': (False, False, '3.00', 125, 'Keyhaven Premium: all your passwords, filled in where you need them. €3.00.'),
     'Apiforge': (False, False, '18.00', 90, 'Apiforge developer plan, API key ending 4f2a. €18.00.'),
-    'Deskpaint': (False, False, '12.00', 115, 'Deskpaint Studio for Mac and Windows, one licence. €12.00 a month.'),
+    'Deskpaint': (False, False, '12.00', 115, 'Deskpaint Studio for Mac and Windows, one license. €12.00 a month.'),
     'Treefund': (False, False, '10.00', 105, 'Thank you for your monthly gift of €10.00 to Treefund.'),
     'Morningnote': (False, False, '7.00', 95, 'Morningnote, paid edition: every weekday at 7 in your inbox. €7.00.'),
 }

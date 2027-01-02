@@ -20,7 +20,7 @@ from machine.mail_senders import addresses, automated, bulk, owner_sent
 from machine.routines import opportunities
 
 WAIT_DAYS = 14                        # money back gets so long to come in
-MOST = {'notice': 60, 'refund': 8, 'charged': 4, 'project': 8}  # of a stretch
+MOST = {'notice': 400, 'refund': 8, 'charged': 4, 'project': 8}  # of a stretch
 LINES = 12                            # running subscriptions side by side
 SHOWN = 6
 POINTS = {'notice': 3, 'refund': 8, 'charged': 9, 'twice': 9, 'project': 5}  # beside the 0 to 9 of a conversation (look_further._judge)

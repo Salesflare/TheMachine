@@ -33,7 +33,7 @@ CASES = [
          'the offer of €3,450, or the installation'),
     case('date', 'fr', 'Tell Youssef which day you can speak', 'Youssef asked on November 18 if you can speak to his students on January 14 or 21. He prints the program on December 19.\nA reply with a day.',
          [['me', '2026-10-01T10:00', "Salut Youssef, pour une intervention chez vous, avec plaisir. Robin", 'Intervention'],
-          ['Youssef Karam <youssef@ateliercode.example>', '2026-11-18T09:00', "Salut Robin,\n\nOn aimerait que tu parles à nos étudiants le 14 ou le 21 janvier, une heure. Quelle date te va ? Je dois imprimer le programme le 19 décembre.\n\nYoussef", 'Re: Intervention']],
+          ['Youssef Karam <youssef@ateliercode.example>', '2026-11-18T09:00', "Salut Robin,\n\nOn aimerait que tu parles à nos étudiants le 14 ou le 21 janvier, une heure. Quelle date te va ? Je dois imprimer le program le 19 décembre.\n\nYoussef", 'Re: Intervention']],
          'one of the two days, as settled'),
     case('tariff', 'de', 'Answer Hanne Pohl about the cheaper tariff', 'Hanne Pohl asked on November 24 whether she may switch you to a tariff of €212 instead of €318 a year. She needs your consent by December 31.\nA reply to her.',
          [['me', '2026-11-20T10:00', 'Hallo Frau Pohl, können Sie schauen, ob es einen günstigeren Tarif gibt? Robin Hale', 'Tarif'],

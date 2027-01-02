@@ -18,7 +18,7 @@ def W(name, side, channel, language, who, subject, said, **more):
 CASES = [
     # -- somebody the owner never wrote to
     R('r1-heir', 'personal', 'mail', 'en', 'Elspeth Crowe <elspeth.crowe@post.example>', 'Your aunt Marian\'s piano',
-      [(95, 'them', "Dear Nina,\n\nI was your aunt Marian's neighbour for thirty years. She wanted you to have her piano, it says so in the letter she left with me. I can keep it until the end of January, then the house is sold. Would you like to have it, and who could pick it up?\n\nElspeth Crowe")]),
+      [(95, 'them', "Dear Nina,\n\nI was your aunt Marian's neighbor for thirty years. She wanted you to have her piano, it says so in the letter she left with me. I can keep it until the end of January, then the house is sold. Would you like to have it, and who could pick it up?\n\nElspeth Crowe")]),
     R('r1-reply', 'work', 'mail', 'nl', 'Gijs Terpstra <gijs@terpstrahout.example>', 'Re: Eiken trap voor de Kadestraat',
       [(44, 'them', 'Dag Nina,\n\nBedankt voor je telefoontje. Zoals gevraagd: de eiken trap kost 4.300 euro. Als ik hem in februari moet plaatsen, heb ik je akkoord nodig voor 20 december.\n\nGijs')]),
     R('r1-twice', 'work', 'mail', 'de', 'Birgit Sommer <b.sommer@stadtarchiv-lind.example>', 'Ihre Pläne der alten Markthalle',
@@ -45,7 +45,7 @@ CASES = [
     # -- news in a channel or a group that changes an older matter
     R('r1-news-fair', 'work', 'mail', 'en', 'Lena Fitch <lena@fitchstands.example>', 'Stand for the spring fair',
       [(52, 'me', 'Hi Lena,\n\nYes, please build the stand for the spring fair on March 12 in hall 4. The 6,200 euros are fine.\n\nNina'), (51, 'them', 'Great, I order the wood on December 20 and start building after that.\n\nLena')],
-      beside=[('channel', 'events', [(12, 'them', 'Heads-up: the spring fair is called off, the organisers just told everybody who had a stand in hall 4.')], 'Joris Baan')], both=True),
+      beside=[('channel', 'events', [(12, 'them', 'Heads-up: the spring fair is called off, the organizers just told everybody who had a stand in hall 4.')], 'Joris Baan')], both=True),
     R('r1-news-group', 'personal', 'mail', 'nl', 'Hoeve Ter Linde <boeking@hoeveterlinde.example>', 'Uw boeking familieweekend',
       [(80, 'me', 'Dag, ik boek graag de grote zaal voor ons familieweekend van 6 maart, voor 24 personen. Nina Hartog'), (79, 'them', 'Dag Nina, de zaal staat vast voor 6 maart. U kan tot 31 december kosteloos wijzigen.')],
       beside=[('group', 'Familie Hartog', [(14, 'them', 'Het familieweekend verschuift naar 20 maart, oma wordt op 6 maart geopereerd. Iedereen ok?')], 'Tante Greet')], both=True),
@@ -102,7 +102,7 @@ CASES = [
     W('w1-notice-auto', 'work', 'notice', 'en', 'Cloudbox <billing@cloudbox.example>', 'Your plan renews on December 28', [(13, 'them', 'Your Cloudbox plan renews by itself on December 28, 2026 for €12.00. There is nothing you need to do.')]),
     W('w1-notice-code', 'personal', 'notice', 'en', 'Skylark Air <no-reply@skylarkair.example>', 'Your boarding pass', [(200, 'them', 'Your boarding pass for flight SK 2210 on June 2 is ready. Seat 14A.')]),
     W('w1-two-settled', 'work', 'mail', 'en', 'Greta Olsen <greta@olsenstone.example>', 'Stone for the patio', [(57, 'them', 'Hi Nina, which stone do you want for the patio? I order on November 30.\n\nGreta')],
-      before=[(75, 'me', 'Hi Greta, good to have you on this. Nina')], beside=[('whatsapp-work', '', [(50, 'me', 'Hi Greta, for the patio we take the grey basalt, please order it.'), (50, 'them', 'Ordered!')], 'Greta Olsen')]),
+      before=[(75, 'me', 'Hi Greta, good to have you on this. Nina')], beside=[('whatsapp-work', '', [(50, 'me', 'Hi Greta, for the patio we take the gray basalt, please order it.'), (50, 'them', 'Ordered!')], 'Greta Olsen')]),
     W('w1-two-paid', 'personal', 'whatsapp', 'nl', 'Ward Claes', '', [(72, 'me', 'Ik stuur je morgen de 45 euro voor het cadeau!'), (72, 'them', 'Geen haast!')],
       beside=[('mail', 'Cadeau', [(69, 'them', 'Dag Nina, de 45 euro zijn binnen, dankjewel! Ward')], 'Ward Claes <ward.claes@post.example>')]),
     W('w1-two-other', 'personal', 'mail', 'de', 'Klaus Ritter <klaus.ritter@post.example>', 'Fahrrad', [(90, 'them', 'Hallo Nina, kann ich dein altes Fahrrad haben? Klaus')], before=[(200, 'me', 'Hallo Klaus, alles Gute! Nina')],
@@ -110,5 +110,5 @@ CASES = [
     W('w1-colleague-done', 'work', 'slack', 'en', 'Petra Wolf', '', [(28, 'them', 'Can you approve the 340 euros for the printer?'), (28, 'me', 'Will do in a minute.')],
       beside=[('channel', 'purchasing', [(27, 'them', 'Printer is ordered, Nina approved the 340 euros this morning. Thanks!')], 'Petra Wolf')]),
     W('w1-wish', 'personal', 'mail', 'pt', 'Beatriz Sá <beatriz.sa@post.example>', 'Um dia', [(150, 'them', 'Olá Nina, um dia tens de vir ver o mar connosco! Beatriz'), (149, 'me', 'Um dia vou, prometo!')]),
-    W('w1-neighbour', 'personal', 'mail', 'en', 'Residents of Elm Lane <board@elmlane.example>', 'Street party', [(160, 'them', 'Dear neighbours, who wants to help with the street party on August 22? Let us know before August 1.')]),
+    W('w1-neighbor', 'personal', 'mail', 'en', 'Residents of Elm Lane <board@elmlane.example>', 'Street party', [(160, 'them', 'Dear neighbors, who wants to help with the street party on August 22? Let us know before August 1.')]),
 ]
