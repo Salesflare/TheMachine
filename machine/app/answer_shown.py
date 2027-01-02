@@ -10,14 +10,17 @@ import difflib
 import itertools
 import json
 import re
+from decimal import Decimal
 
 import i18n
 import timeutil
 from machine import ai_access, locale_prefs, names, owner_tools, said_dates
+from machine.admin import rates
+from machine.config import LOG
 from machine.store import event_versions, message_view
 from machine.text import clamp
 
-POINTS = (3, 24)
+POINTS = 62           # bars of a chart, at most: two months of days. No minimum: who asks for a chart of one amount gets it
 QUOTE = 200
 AHEAD = 2             # months: one named without its year may be this far after its message, as in a budget for the whole year
 LAST = (3, 6, 12)     # of a chart's months, the periods to choose from
@@ -41,7 +44,15 @@ def amount(text):
     found = re.findall(r"\d+(?:[.,'’\u00a0\u202f ]\d{3})*(?:[.,]\d+)?", text)
     if len(found) != 1:
         return None
-    flat = re.sub(r"['’\u00a0\u202f ]", '', found[0])
+    value = number(found[0])
+    if value is None:
+        return None
+    return (-float(value) if SIGN.search(text) else float(value)), unit_of(text.replace(found[0], '', 1))
+
+
+def number(text):
+    """A number as it is written ("3,804.39", "1.250", "1 250,50"), as a Decimal, or None."""
+    flat = re.sub(r"['’\u00a0\u202f ]", '', text)
     if re.fullmatch(r'\d{1,3}(?:[.,]\d{3})+', flat):
         flat = re.sub(r'[.,]', '', flat)
     elif ',' in flat and '.' in flat:
@@ -49,21 +60,110 @@ def amount(text):
     else:
         flat = flat.replace(',', '.')
     try:
-        value = float(flat)
-    except ValueError:
+        return Decimal(flat)
+    except ArithmeticError:
         return None
-    return (-value if SIGN.search(text) else value), re.sub(r'[\s()\-−–+.]', '', text.replace(found[0], '', 1)).casefold()
+
+
+CODES = {'€': 'eur', '$': 'usd', 'us$': 'usd', '£': 'gbp', '¥': 'jpy', '₹': 'inr', '₩': 'krw', 'r$': 'brl', 'zł': 'pln', 'kč': 'czk', 'ca$': 'cad', 'a$': 'aud'}
+CURRENCY = re.compile(r'(?<![A-Za-z])(?:[A-Z]{3}(?![A-Za-z])|(?:US|CA|A|R)?\$|[€£¥₹₩]|zł|Kč)')
+WORLD = frozenset('EUR USD GBP CHF JPY CNY INR KRW BRL PLN CZK CAD AUD NZD SEK NOK DKK HUF RON BGN ISK TRY ILS ZAR MXN SGD HKD THB IDR MYR PHP RUB UAH AED SAR ARS CLP COP'.split())
+
+
+def unit_of(text):
+    """What stands beside a number, the same for the same currency however it is written."""
+    unit = re.sub(r'[\s()\-−–+.]', '', text).casefold()
+    return CODES.get(unit, unit)
+
+
+def money(cell, currency=None):
+    """(Decimal, its currency's code) of a cell that is one amount of money and nothing else, or None. currency: of its column, for a bare number."""
+    found = amount(cell)
+    code = found and (found[1].upper() or currency)
+    if not code or code not in WORLD:
+        return None
+    value = number(re.search(r"\d+(?:[.,'’\u00a0\u202f ]\d{3})*(?:[.,]\d+)?", cell)[0])
+    return (-value if found[0] < 0 else value), code
+
+
+def money_text(value, code, whole=False):
+    """An amount in the owner's own way of writing. whole: without its cents, for a bar."""
+    value = value.quantize(Decimal(1), 'ROUND_HALF_UP') if whole and abs(value) >= 10 else value.quantize(Decimal('.01')) if value != value.to_integral() else value
+    said = locale_prefs.money_text(abs(value), code)
+    return '−' + said if value < 0 else said
+
+
+def shown_cell(cell, whole=False):
+    """A cell as the owner reads it: an amount of money in their own way of writing, a bare number with its thousands apart, and anything else as it is."""
+    if found := money(cell):
+        return money_text(*found, whole=whole)
+    found = amount(cell)
+    if not found or found[1] or not re.fullmatch(r"\s*[-−–(]?\s*[\d.,'’\u00a0\u202f ]+\)?\s*", cell):
+        return cell
+    value = number(re.search(r"\d[\d.,'’\u00a0\u202f ]*", cell)[0].strip())
+    if value is None or abs(value) < 1000:
+        return cell
+    value = value.quantize(Decimal(1), 'ROUND_HALF_UP') if whole else value
+    group, point = locale_prefs.MARKS.get(locale_prefs.language(), ',.')
+    return ('−' if found[0] < 0 else '') + f'{value:,f}'.translate({ord(','): group, ord('.'): point})
+
+
+def header(title):
+    """(a column's name without its currency, that currency's code or None): each amount says it, so "Paid in USD" is "Paid"."""
+    found = CURRENCY.search(title)
+    code = found and (CODES.get(found[0].casefold()) or found[0]).upper()
+    if not code or code not in WORLD:
+        return title, None
+    return re.sub(r'\s*[\[(]?\s*(?:\b(?:in|en|em|i|w)\s+)?' + re.escape(found[0]) + r'\s*[\])]?', '', title).strip(' ,:-–') or title, code
+
+
+def moneyed(cols, rows):
+    """(cols, rows) of a table in which every amount of money has its currency, and no column's name repeats it."""
+    for j, (title, code) in enumerate(map(header, cols)):
+        cells = [r['cells'][j] for r in rows if r['cells'][j]]
+        if j and code and cells and all(money(c, code) for c in cells):
+            cols = [*cols[:j], title, *cols[j + 1:]]
+            rows = [{**r, 'cells': [*r['cells'][:j], _with(r['cells'][j], code), *r['cells'][j + 1:]]} for r in rows]
+    return cols, rows
+
+
+def _with(cell, code):
+    return f'{cell} {code}' if cell and not amount(cell)[1] else cell
+
+
+def turned(app, cells, to):
+    """(these cells with each amount of money in this currency, None), or (None, why not). By the European Central Bank's list of the day (machine/admin/rates.py)."""
+    found = {c: m for c in cells if (m := money(c))}
+    if not found:
+        return None, 'there are no amounts of money in it'
+    if all(code == to for _, code in found.values()):
+        return cells, None
+    with app.store.connect() as db:
+        known = rates.held(db)
+    if not known:
+        try:
+            known = rates.parse(rates.fetch(timeout=5)) or {}
+        except OSError as error:
+            LOG.warning('answer parts: no exchange rates error=%s', type(error).__name__)
+        if known:
+            with app.store.connect() as db:
+                rates.keep(db, known)
+    made = {c: rates.turn(value, code, to, known) for c, (value, code) in found.items()}
+    if None in made.values():
+        return None, 'there is no exchange rate for it here now: say so'
+    return [f"{made[c].quantize(Decimal('.01'))} {to}" if c in made else c for c in cells], None
 
 
 def chart(rows):
     """Why these rows, checked as a table's, are no chart, or None."""
-    if not POINTS[0] <= len(rows) <= POINTS[1]:
-        return f'a chart has {POINTS[0]} to {POINTS[1]} amounts: say fewer in the answer'
+    if len(rows) > POINTS:
+        return f'a chart has at most {POINTS} amounts: add them up by week, month or year, and say so'
     said = [amount(r['cells'][1]) for r in rows]
     if None in said:
         return f'"{rows[said.index(None)]["cells"][1]}" is not one amount'
     if len({unit for _, unit in said}) > 1:
-        return 'the amounts of a chart all have the same unit'
+        return ('the amounts of a chart all have the same unit. Of different currencies: give "currency", the code of the one they use themselves, and say that they are converted'
+                if all(money(r['cells'][1]) for r in rows) else 'the amounts of a chart all have the same unit: leave the others out, and say which in the answer')
     return None
 
 
@@ -116,7 +216,13 @@ def _months(said, sent):
 
 
 def dated(rows):
-    """(the rows, oldest first, what one of them stands for): 'year', 'month', 'week' or 'day' when each is called by its date, else as they are."""
+    """(the rows, oldest first, what one of them stands for), or as they are."""
+    unit = unit_in(rows)
+    return (sorted(rows, key=lambda r: r['cells'][0]), unit) if unit else (rows, None)
+
+
+def unit_in(rows):
+    """'year', 'month', 'week' or 'day' when each row is called by its own date, else None."""
     texts = [r['cells'][0] for r in rows]
     unit = next((unit for unit, shape in DATES.items() if all(re.fullmatch(shape, t) for t in texts)), None)
     try:
@@ -124,11 +230,11 @@ def dated(rows):
     except ValueError:
         unit = None
     if not unit or len(set(texts)) < len(texts):
-        return rows, None
+        return None
     days.sort()
-    if unit == 'day' and all((b - a).days % 7 == 0 for a, b in zip(days, days[1:])):
+    if unit == 'day' and len(days) > 1 and all((b - a).days % 7 == 0 for a, b in zip(days, days[1:])):
         unit = 'week'
-    return sorted(rows, key=lambda r: r['cells'][0]), unit
+    return unit
 
 
 def day_of(text):
@@ -169,13 +275,16 @@ def chart_view(part, rows, said):
     for r in rows:
         if r.get('gone'):
             continue
-        r['value'] = amount(r['cells'][0])[0]
-        if any(abs(abs(r['value']) - x) < .005 for x in said):
+        cell = r['cells'][0]
+        r['value'], r['cells'] = amount(cell)[0], [shown_cell(cell, whole=True)]
+        if (exact := shown_cell(cell)) != r['cells'][0]:
+            r['exact'] = exact
+        if any(abs(abs(r['value']) - x) < (.5 if abs(r['value']) >= 100 and x == int(x) else .005) for x in said):
             r['said'] = True
         if years(part) and (year := day_of(dates[r['n']]).year) != was:
             r['year'] = was = year
     total, show = len(part['rows']), part['show']
-    if not part.get('unit') or total <= LAST[0]:
+    if not part.get('unit') or total <= LAST[0] or not rows:
         return {'years': years(part)}
     words = {'year': (i18n.t('{} years', total), lambda n: i18n.t('Last {} years', n)), 'month': (i18n.t('{} months', total), lambda n: i18n.t('Last {} months', n)),
              'week': (i18n.t('{} weeks', total), lambda n: i18n.t('Last {} weeks', n)), 'day': (i18n.t('{} days', total), lambda n: i18n.t('Last {} days', n))}[part['unit']]
@@ -184,6 +293,12 @@ def chart_view(part, rows, said):
     if not now:
         spans.insert(0, [0, i18n.t('{} to {}', rows[0]['name'], rows[-1]['name'])])
     return {'years': years(part), 'spans': spans, 'span': now, 'last': total}
+
+
+def about(part):
+    """What has to be known beside a chart or a table: amounts that were converted, and what isn't in it."""
+    return '. '.join(x for x in (i18n.t('In {}, at today’s exchange rate', part['converted']) if part.get('converted') else '',
+                                 i18n.t('Without an amount, so not in it: {}', ', '.join(part['without'][:3]) + (' …' if len(part['without']) > 3 else '')) if part.get('without') else '') if x)
 
 
 # ---------------------------------------------------------------- messages with marked words

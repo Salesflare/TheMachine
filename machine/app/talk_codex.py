@@ -24,7 +24,8 @@ PLAN = 'Talking uses your ChatGPT plan. When it’s used up, typing keeps workin
 WHOSE = {'type': 'string', 'description': 'The id of the to-do they mean now. When they name someone or something else than the to-do you last spoke of, it is another one: find it first.'}
 ABOUT_IT = ('todo_details', 'read_draft', 'ask_to_send', 'pick_items', 'send_status')   # Talk's own tools about one to-do: what Chat does with a press, the voice does with these
 RULES = [
-    'You are on a call with them: your answer is said aloud. One or two short sentences, the way a person talks; no lists, links or symbols. Never say it is on its way or that you will look.',
+    'You are on a call with them: your answer is said aloud. One or two short sentences, the way a person talks; no lists or links. Never say it is on its way or that you will look.',
+    'Your words are also read in the chat: numbers in digits with their sign, never in words, and an amount rounded, as people say it ("about $3,800"); exact only when they ask for that.',
     'Your answer has no card or buttons under it, so an answer about a to-do says what matters in it, and whether a draft is ready.',
     'To let them hear a draft: read_draft. To send one, or do any other step that waits for their OK: ask_to_send, as soon as they want it. Call either alone. The app then reads '
     'the text and asks for their yes itself, so never write out or sum up a draft, and never say that something was sent.',
@@ -230,10 +231,10 @@ class TalkCodex:
             raise owner_tools.HandedOver({'call': UNDO})
         plain = lambda name, run: ({'name': name, 'description': talk_live.TOOL[name]['description'], 'inputSchema': talk_live.NONE}, run)  # noqa: E731
         own = {**{name: (tool(name), about(name)) for name in ABOUT_IT}, 'end_talk': plain('end_talk', bye), UNDO: plain(UNDO, undo)}
-        did = []
+        did, listed = [], self.talk_list()  # read before its steps show: a look at the list with every question is nothing it does for this one
         try:
             with turn_steps.showing(lambda words, look: found.update(step={'title': clamp(words, 120), 'look': look}), tell=tell):   # the page asks for it (talk_alive)
-                came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *([answer_parts.ALOUD] if answer_parts.on(self.config) else []), *([ask_connect.ALOUD.get(found.get('surface'), ask_connect.ALOUD[''])] if ask_connect.on(self.config) else []), *now, self.talk_list()], did=did)
+                came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *([answer_parts.ALOUD] if answer_parts.on(self.config) else []), *([ask_connect.ALOUD.get(found.get('surface'), ask_connect.ALOUD[''])] if ask_connect.on(self.config) else []), *now, listed], did=did)
         except owner_tools.HandedOver as handed:
             return handed.out
         finally:
@@ -242,9 +243,14 @@ class TalkCodex:
             return {'say': came['problem']}
         sid = came.get('sid')
         on = self.talk_on(talk_id, sid) if sid and came.get('state') != 'working' else True
-        main_chat_voice.came(self, talk_id, found['turn'], came['words'], {k: v for k, v in (came.get('data') or {}).items() if k != 'part' and (k != 'cards' or not on)} or None)
+        part = (came.get('data') or {}).get('part')
+        if part and not found.get('chat'):  # no chat on this screen: never told of what isn't there
+            part, came['words'] = None, i18n.t('I can only show that in Chat.')
+        main_chat_voice.came(self, talk_id, found['turn'], came['words'], {k: v for k, v in (came.get('data') or {}).items() if k not in ('part', 'basis') and (k != 'cards' or not on)} or None)
         with self.store.connect() as db:
-            main_chat_voice.rows(db, found, talk_id, (came.get('data') or {}).get('part'))
+            if (basis := (came.get('data') or {}).get('basis')) and lines.line(db, row['id']):  # on their question, as the line of the answer is the voice's
+                lines.change(db, row['id'], data={'basis': basis})
+            main_chat_voice.rows(db, found, talk_id, part)
             if came.get('connect') and lines.line(db, row['id']):
                 ask_connect.aloud(db, row, came['connect'], main_chat_voice.ident(talk_id, uuid.uuid4().hex))
             if came.get('state') == 'working':   # the page follows its own chat, and the voice says what came of it (main_chat.outcome)
