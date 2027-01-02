@@ -19,7 +19,7 @@ MEDIA = {'photo': 'photo', 'video': 'video', 'audio': 'voice message', 'voice': 
 NOTHING = {'other', 'reaction', 'sticker'}  # other: mostly Telegram's link previews
 # A name a camera, a scanner or a program made up: "IMG_2231", "image0", "Scan_20261201", "PXL_20261201_101112", "9f86d081884c7d65"
 MADE_UP = re.compile(r'(?:img|image|photo|picture|dsc[fn]?|pxl|mvimg|screenshot|scan|document|doc|file|video|vid|mov|audio|ptt|aud|untitled|attachment|noname|whatsapp (?:image|video|audio|document))?'
-                     r'[\s_()-]*(?:\d[\d\s_.,:()-]*(?:at[\s\d._:()-]*)?)?|(?=[0-9a-f-]*\d)[0-9a-f-]{12,}', re.I)
+                     r'[\s_()-]{0,20}(?:\d[\d\s_.,:()-]{0,60}(?:at[\s\d._:()-]{0,30})?)?|(?=[0-9a-f-]{0,80}\d)[0-9a-f-]{12,80}', re.I)
 
 
 def _clean(value):

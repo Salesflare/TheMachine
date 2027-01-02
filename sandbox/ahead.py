@@ -347,6 +347,7 @@ def load_look_back(store, config, base):
                                                 {'reason': m['reason'], 'due': None, 'event_id': quoted, 'quote': m['quote'], 'value': m['value']})
     app = object.__new__(App)
     app.store, app.config, app.fleet, app.background_pause = store, config, None, lambda **_: None
+    app.finding_reader = lambda _config, _prompt: '{}'  # the small model points nothing out that ended one of them
     for m in older(base)[:LOOK_BACK]:
         app.finding_model = lambda _config, _prompt, m=m: json.dumps({'open': True, 'sure': True, 'right': True, **{k: m[k] for k in ('value', 'title', 'why', 'step', 'line')}})
         said = finding_gate.passes(app, first[m['key']])

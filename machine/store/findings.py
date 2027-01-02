@@ -28,6 +28,7 @@ import re
 import sqlite3
 import uuid
 
+import i18n
 import timeutil
 from machine import todo_areas, todo_states
 from machine.mail_senders import addresses
@@ -565,6 +566,40 @@ def keep_parts(db, finding_id, parts):
             ids.append(pid)
             db.execute('UPDATE finding_parts SET n=? WHERE id=?', (len(ids), pid))
     return ids
+
+
+def clear(store, maker, do=False, a_time=100):
+    """Takes away what a finder made and the owner never touched, for good: its to-dos close as The Machine's own (with Undo for a day), what
+    it found goes, and where it was, so a next look begins anew. What the owner decided on stays, with their noes and what rests. Counts only:
+    {'todos', 'found', 'left_out', 'kept_todos', 'kept_noes', 'done'}. do: without it nothing is written. In short writes, each whole by itself."""
+    out = {'todos': 0, 'found': 0, 'left_out': 0, 'kept_todos': 0, 'kept_noes': 0, 'done': do}
+    with store.connect() as db:
+        if do:
+            db.execute('BEGIN IMMEDIATE')
+            settle(db)
+        rows = db.execute('SELECT id,state,noes,suggestion_id,shown_at FROM findings WHERE maker=?', (maker,)).fetchall()
+    for r in rows:
+        if r['state'] != 'shown' or not r['shown_at']:
+            continue
+        with store.connect() as db:
+            if do:
+                db.execute('BEGIN IMMEDIATE')
+            if do and store.clash_gone(db, r['suggestion_id'], 'cleared', kind=maker.replace('_', '-'), reason=i18n.t('The Machine took back what it found in older messages')):
+                db.execute('DELETE FROM findings WHERE id=?', (r['id'],))
+                out['todos'] += 1
+            else:
+                out['todos' if not do and store.clash_untouched(db, r['suggestion_id']) else 'kept_todos'] += 1
+    out['kept_noes'] = sum(r['state'] == 'resting' or r['state'] == 'dropped' and r['noes'] > 0 for r in rows)
+    for name, states in (('found', ('found', 'waiting')), ('left_out', ('dropped',))):
+        ids = [r['id'] for r in rows if r['state'] in states and not r['noes']]
+        out[name] = len(ids)
+        for n in range(0, len(ids) if do else 0, a_time):
+            with store.connect() as db:
+                db.execute("DELETE FROM findings WHERE id IN (SELECT value FROM json_each(?)) AND state IN ('found','waiting','dropped') AND noes=0", (json.dumps(ids[n:n + a_time]),))
+    if do:
+        with store.connect() as db:
+            db.execute("DELETE FROM finding_state WHERE maker=? AND name NOT LIKE 'noes:%' AND name NOT LIKE 'rest:%'", (maker,))
+    return out
 
 
 def part_state(db, part_id, state):

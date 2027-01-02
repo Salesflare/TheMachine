@@ -74,7 +74,7 @@ SHORT = 80               # letters: a thank-you
 BESIDE_CHARS = 260       # of a message in another conversation
 STRANGER = 'unknown'     # a conversation's note: the owner never wrote to who it is from
 SHORT_MAIL = 300         # letters: a message so short is its own quote, when the small model translated it
-ANSWER = re.compile(r'\s*(?:re|aw|sv|antw|ref|rif|res|r|vs|odp|ynt|ответ)\s*(?:\[\d+\])?\s*:', re.I)  # a subject that answers one
+ANSWER = re.compile(r'\s{0,5}(?:re|aw|sv|antw|ref|rif|res|r|vs|odp|ynt|ответ)\s{0,5}(?:\[\d{1,4}\])?\s{0,5}:', re.I)  # a subject that answers one
 PRIVATE = ('whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message')
 
 

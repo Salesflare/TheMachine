@@ -301,6 +301,18 @@ class Gate(Judged):
         self.assertEqual(finding_gate.passes(self.app, fid)['reason'], 'moved')
         self.assertIsNone(self.state(fid))
 
+    def test_months_of_mail_are_looked_at_a_month_at_a_time_with_the_same_answer(self):
+        days = [f'2026-{m:02}-{d:02}T08:00:00+00:00' for m in range(1, 12) for d in (1, 15, 31 if m in (1, 3, 5, 7, 8, 10) else 28)]
+        asked = []
+
+        def read(after, until, most):
+            asked.append((after, until))
+            return [d for d in days if after < d <= until][:most]
+        for after, until, most in (('2026-01-01T08:00:00+00:00', '2026-11-20T00:00:00+00:00', 99), (days[3], days[9], 99), (days[0], days[-1], 8), (days[4], days[4], 8)):
+            self.assertEqual(finding_gate._since(read, after, until, most), [d for d in days if after < d <= until][:most])
+        self.assertTrue(all(b[0] == a[1] for a, b in zip(asked[:10], asked[1:10])))
+        self.assertLess(len(asked), 25)  # it stops once it has enough
+
 
 if __name__ == '__main__':
     unittest.main()
