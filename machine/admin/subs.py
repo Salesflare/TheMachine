@@ -403,11 +403,11 @@ def _look(r, today):
         or bool(change and Decimal(change['price']) > Decimal(r.get('price') or 0))
 
 
-def section(db, today, limit, accounts=(), owner='', seen=None, of=None):
+def section(db, today, limit, accounts=(), owner='', seen=None, of=None, costs=None):
     """{rows, n, more, groups}: the list, what matters soonest on top. groups: [{id, name, n, yearly, currency, months}] by who pays
     (payers.py), each with what it comes to a year and what was paid in each month (payers.months), in the owner's own currency;
     there is no total over them. A row has its group in `payer`, `look` when it needs one, `varies` when no two bills are the same.
-    seen: only the rows it says yes to are listed and counted (a connected AI's access, machine/app/ai_purchases.py). of: {id: who pays} from all of them (bills.who_pays)."""
+    seen: only the rows it says yes to are listed and counted (a connected AI's access, machine/app/ai_purchases.py). of: {id: who pays} from all of them (bills.who_pays). costs: a dict that gets {id: what it costs a year} (payers.cost)."""
     subscriptions.ensure(db)
     who = payers.Payers(db, accounts, owner)
     every = [r for r in known(db) if not who.own(r) and (seen is None or seen(r))]
@@ -418,6 +418,8 @@ def section(db, today, limit, accounts=(), owner='', seen=None, of=None):
         paid.setdefault(group, []).append(_after_cancel(db, r))
         if _listed(db, r, today, late):
             held.setdefault(group, []).append(r)
+    if costs is not None:
+        costs.update((r['id'], payers.cost(r['row'], rows.A_YEAR, own, have)) for lines in held.values() for r in lines)
     out = []
     for group, lines in held.items():
         for r in lines:

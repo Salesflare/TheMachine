@@ -7,13 +7,13 @@ import datetime as dt
 import json
 
 import timeutil
-from machine import chat_files, owner_name
+from machine import chat_files, feature_flags, owner_name
 from machine.admin import bills, by_hand, documents, find, late_files, lines, manuals, own, papers, rows, same, sieve, subs
 from machine.routines import subscriptions
 from machine.admin.checks import bare, plain
 from machine.graph import core as graph
 from machine.sources.reading import MAIL_SERVICES
-from machine.store import first_pass
+from machine.store import first_pass, reveals
 
 SHOWN = 30        # purchases one answer of the list has
 SECTION = 200     # lines a section shows at most
@@ -138,10 +138,10 @@ def reading(db, stamp, mail=True):
     return {'to': max(days)[:10]} if days else {}
 
 
-def shown(db, stamp, accounts=(), owner=''):
+def shown(db, stamp, accounts=(), owner='', costs=None):
     """The page as it opens. Today is the owner's own day, not UTC's: the last day to return something lasts until their midnight."""
     today = timeutil.local_day_text(stamp)
-    listed_subs = subs.section(db, today, SECTION, accounts, owner)
+    listed_subs = subs.section(db, today, SECTION, accounts, owner, costs=costs)
     return {'today': today, 'bills': bills.section(db, listed_subs, accounts, owner, today), **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': listed_subs, 'docs': documents.section(db, today, FIRST), 'all': listed(db, idle=subs.idles(db, today, accounts, owner)), 'reading': {'sorts': True} if papers.state(db, papers.SORTING) and rows.left(db) else reading(db, stamp, any(a.get('service') in MAIL_SERVICES for a in accounts))}
 
 
@@ -249,9 +249,12 @@ def act(app, args, stamp):
     if op in ('page', 'list', 'section', 'search', 'files'):
         with app.store.connect() as db:
             if op == 'page':
-                got = shown(db, stamp, *whose)
+                costs = {} if feature_flags.on(app.config, reveals.FLAG) else None
+                got = shown(db, stamp, *whose, costs)
                 offer = app.admin_offer() if any(a.get('service') in MAIL_SERVICES for a in whose[0]) else None
-                return got if offer is None else {**got, 'reading': None, 'offer': offer}
+                got = got if offer is None else {**got, 'reading': None, 'offer': offer}
+                receipt = reveals.admin(db, got, costs) if costs else None
+                return {**got, 'reveal': receipt} if receipt else got
             if op == 'list':
                 after = args.get('after')
                 return listed(db, (_day(after[0]), str(after[1])[:80]) if isinstance(after, list) and len(after) == 2 else None, subs.idles(db, today, *whose))
