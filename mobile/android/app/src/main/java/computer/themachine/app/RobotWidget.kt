@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -27,7 +28,7 @@ import computer.themachine.app.RobotWidgetLogic as Logic
 
 /**
  * The little Machine on the home screen, as on our watch face: in the pose the face has at that moment, with the number of
- * open to-dos on his shoulder. Never a title or a name, as anyone can look along. He opens Chat, the number To-dos.
+ * open to-dos on his shoulder. He stands loose on the wallpaper, like a sticker: the white outline is in his pictures. Never a title or a name, as anyone can look along. He opens Chat, the number To-dos.
  *
  * It shows what the phone hears for the watch (WearSync): a push, a notification's button, the app opened or left, and the
  * 15-minute refresh, which also runs without a watch while a widget is there, except in battery saver. He stands still: the
@@ -54,14 +55,11 @@ class RobotWidget : AppWidgetProvider() {
     }
 
     companion object {
-        /** The card behind him. Without it he stands loose on the wallpaper. */
-        private const val CARD = true
-
         private const val OLD = "computer.themachine.app.WIDGET_OLD"
         private const val PREFS = "robot_widget"
-        private const val BADGE = 0xFFC7B2F2.toInt() // the face's badge, its ink and its edge
+        private const val BADGE = 0xFFC7B2F2.toInt() // the face's badge and its ink
         private const val INK = 0xFF1B1530.toInt()
-        private const val EDGE = 0xFFF4F1EA.toInt()
+        private const val PICTURE = 192f + 2 * Logic.ROOM // the width of his pictures, in the face's own pixels
 
         private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         private fun ids(c: Context): IntArray =
@@ -129,10 +127,10 @@ class RobotWidget : AppWidgetProvider() {
             val wide = kind == Logic.Kind.WIDE
             val v = RemoteViews(c.packageName, if (wide) R.layout.robot_widget_wide else R.layout.robot_widget)
             val px = c.resources.displayMetrics.density
-            val h = height.coerceIn(30, 400) * px
+            val lift = if (wide && Logic.oneHigh(height.toFloat())) ((1 - 2 * Logic.ICON_MIDDLE) * height).roundToInt() else 0 // as high as the icons, over their names
+            val h = (height - lift).coerceIn(30, 400) * px
             val w = if (wide) h * 1.06f else width.coerceIn(30, 400) * px
-            v.setImageViewBitmap(R.id.robot_widget_robot, robot(c, look, kind, w, h, (if (kind == Logic.Kind.SQUARE) 12 else 6) * px))
-            if (!CARD) v.setInt(android.R.id.background, "setBackgroundResource", 0)
+            v.setImageViewBitmap(R.id.robot_widget_robot, robot(c, look, kind, w, h, 3 * px))
             val todos = c.getString(R.string.push_channel)
             val number = if (look.count > 0) "$todos: ${Logic.number(look.count)}" else todos
             v.setContentDescription(R.id.robot_widget_todos, if (look.count > 0) number else words(c, look, preparing) ?: todos)
@@ -148,23 +146,18 @@ class RobotWidget : AppWidgetProvider() {
                 if (!wide && look.count == 0) v.setViewVisibility(R.id.robot_widget_corner, View.GONE) // no number to press
             }
             if (wide) {
+                v.setViewPadding(android.R.id.background, 0, 0, 0, (lift * px).roundToInt())
                 v.setViewVisibility(R.id.robot_widget_number, if (look.count > 0) View.VISIBLE else View.GONE)
-                if (look.count > 0) v.setImageViewBitmap(R.id.robot_widget_number, disc(look.count, (40 * px).roundToInt()))
+                if (look.count > 0) v.setImageViewBitmap(R.id.robot_widget_number, beside(look.count, px))
                 val words = words(c, look, preparing)
-                val title = if (look.count > 0 || words == null) todos else words
-                val large = c.resources.configuration.fontScale
-                val room = width * px - w - (if (look.count > 0) 72 else 20) * px // the layout's own margins, and the number's
-                val size = fit(title, room, 17 * large, px)
-                val beside = look.count == 0 || size != null // no room: he and his number say enough
-                v.setViewVisibility(R.id.robot_widget_title, if (beside) View.VISIBLE else View.GONE)
-                v.setTextViewText(R.id.robot_widget_title, title)
-                v.setTextViewTextSize(R.id.robot_widget_title, TypedValue.COMPLEX_UNIT_DIP, size ?: 12f)
-                v.setInt(R.id.robot_widget_title, "setMaxLines", if (size == null) 2 else 1)
-                val under = if (beside && look.count > 0 && words != null && height >= 56 * large) fit(words, room, 13 * large, px) else null
-                v.setViewVisibility(R.id.robot_widget_line, if (under != null) View.VISIBLE else View.GONE)
-                if (under != null) {
-                    v.setTextViewText(R.id.robot_widget_line, words)
-                    v.setTextViewTextSize(R.id.robot_widget_line, TypedValue.COMPLEX_UNIT_DIP, under)
+                val room = width * px - w - (if (look.count > 0) 94 else 40) * px // the layout's own margins, and the number's
+                val size = words?.let { fit(it, room, 15 * c.resources.configuration.fontScale, px) }
+                val shown = words != null && (size != null || look.count == 0) // no room: he and his number say enough
+                v.setViewVisibility(R.id.robot_widget_words, if (shown) View.VISIBLE else View.GONE)
+                if (shown) {
+                    v.setTextViewText(R.id.robot_widget_words, words)
+                    v.setTextViewTextSize(R.id.robot_widget_words, TypedValue.COMPLEX_UNIT_DIP, size ?: 12f)
+                    v.setInt(R.id.robot_widget_words, "setMaxLines", if (size == null) 2 else 1)
                 }
             }
             return v
@@ -211,50 +204,63 @@ class RobotWidget : AppWidgetProvider() {
             else -> R.drawable.robot_rest_calm
         }
 
-        /** Him on his shadow, with the number on his shoulder (the wide one has it beside him). */
+        /** Him, with the number on his shoulder (the wide one has it beside him). */
         private fun robot(c: Context, look: Logic.Look, kind: Logic.Kind, width: Float, height: Float, margin: Float): Bitmap {
             val out = Bitmap.createBitmap(width.roundToInt(), height.roundToInt(), Bitmap.Config.ARGB_8888)
             val canvas = Canvas(out)
             val picture = BitmapFactory.decodeResource(c.resources, still(look.pose), BitmapFactory.Options().apply { inScaled = false })
-            val unit = picture.width / 192f
-            val at = Logic.place(seen(picture, unit), look.count, kind, width, height, margin)
+            val unit = picture.width / PICTURE
+            val at = Logic.place(seen(picture, unit), look.count, kind, width, height, margin, c.resources.displayMetrics.density)
+            val number = look.count > 0 && kind != Logic.Kind.WIDE
             canvas.translate(at.x, at.y)
             canvas.scale(at.scale, at.scale)
-            val shade = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x47000000; maskFilter = BlurMaskFilter(4f, BlurMaskFilter.Blur.NORMAL) }
-            canvas.drawOval(RectF(46f, 134f, 138f, 148f), shade)
-            canvas.drawBitmap(picture, null, RectF(0f, 0f, 192f, picture.height / unit), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+            if (number) shadow(canvas, Logic.BADGE_X, Logic.BADGE_Y, at.badge, 1f)
+            val box = RectF(-Logic.ROOM, -Logic.ROOM, picture.width / unit - Logic.ROOM, picture.height / unit - Logic.ROOM)
+            canvas.drawBitmap(picture, null, box, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
             picture.recycle()
-            if (look.count > 0 && kind != Logic.Kind.WIDE) number(canvas, Logic.BADGE_X, Logic.BADGE_Y, Logic.badge(kind), look.count, edge = true)
+            if (number) number(canvas, Logic.BADGE_X, Logic.BADGE_Y, at.badge, 1f, look.count)
             return out
         }
 
-        /** The part of the picture's box with something in it. */
+        /** The part of the picture that is him and his outline, not the soft shadow around it. */
         private fun seen(picture: Bitmap, unit: Float): Logic.Box {
             val w = picture.width
             val h = picture.height
             val pixels = IntArray(w * h).also { picture.getPixels(it, 0, w, 0, 0, w, h) }
             var left = w; var top = h; var right = 0; var bottom = 0
-            for (i in pixels.indices) if (pixels[i] ushr 24 > 24) {
+            for (i in pixels.indices) if (pixels[i] ushr 24 > 180) {
                 val x = i % w; val y = i / w
                 if (x < left) left = x; if (x > right) right = x; if (y < top) top = y; if (y > bottom) bottom = y
             }
-            return Logic.Box(left / unit, top / unit, (right + 1) / unit, maxOf((bottom + 1) / unit, 148f))
+            return Logic.Box(left / unit - Logic.ROOM, top / unit - Logic.ROOM, (right + 1) / unit - Logic.ROOM, (bottom + 1) / unit - Logic.ROOM)
         }
 
-        private fun disc(count: Int, size: Int): Bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {
-            number(Canvas(it), size / 2f, size / 2f, size / 2f, count, edge = false)
+        /** The number as a sticker of its own, in the wide layout's box of 54 by 54 dp. */
+        private fun beside(count: Int, px: Float): Bitmap {
+            val size = (54 * px).roundToInt()
+            return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {
+                val canvas = Canvas(it)
+                shadow(canvas, size / 2f, size / 2f, 19 * px, .72f * px)
+                number(canvas, size / 2f, size / 2f, 19 * px, .72f * px, count)
+            }
         }
 
-        private fun number(canvas: Canvas, x: Float, y: Float, r: Float, count: Int, edge: Boolean) {
+        /** [line]: the pixels of one of the face's, for an edge and a shadow as he has them (scripts/sticker.py). */
+        private fun shadow(canvas: Canvas, x: Float, y: Float, r: Float, line: Float) = canvas.drawCircle(
+            x, y + 2.2f * line, r + Logic.OUTLINE * line,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x6E14161E; maskFilter = BlurMaskFilter(4f * line, BlurMaskFilter.Blur.NORMAL) },
+        )
+
+        private fun number(canvas: Canvas, x: Float, y: Float, r: Float, line: Float, count: Int) {
             val text = Logic.number(count)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            if (edge) canvas.drawCircle(x, y, r, paint.apply { color = EDGE })
-            canvas.drawCircle(x, y, if (edge) r * 0.9f else r, paint.apply { color = BADGE })
+            canvas.drawCircle(x, y, r + Logic.OUTLINE * line, paint.apply { color = Color.WHITE })
+            canvas.drawCircle(x, y, r, paint.apply { color = BADGE })
             paint.apply {
                 color = INK
                 textAlign = Paint.Align.CENTER
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                textSize = r * when (text.length) { 1 -> 1.2f; 2 -> 1.02f; else -> 0.78f }
+                textSize = r * when (text.length) { 1 -> 1.33f; 2 -> 1.13f; else -> 0.86f }
             }
             canvas.drawText(text, x, y - (paint.ascent() + paint.descent()) / 2, paint)
         }

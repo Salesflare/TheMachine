@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Build
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -67,8 +68,8 @@ class RobotWidgetTest {
     }
 
     private fun wordsFit(view: View, name: String) =
-        listOf(R.id.robot_widget_title, R.id.robot_widget_line).mapNotNull { view.findViewById<TextView>(it) }.filter { it.visibility == View.VISIBLE }.forEach {
-            assertTrue("$name: a word has its room", (it.parent as View).height <= view.height && (0 until it.layout.lineCount).all { l -> it.layout.getEllipsisCount(l) == 0 })
+        listOf(R.id.robot_widget_words).mapNotNull { view.findViewById<TextView>(it) }.filter { it.visibility == View.VISIBLE }.forEach {
+            assertTrue("$name: a word has its room", it.height <= view.height && it.right <= (it.parent as View).width && (0 until it.layout.lineCount).all { l -> it.layout.getEllipsisCount(l) == 0 })
         }
 
     @Test
@@ -101,5 +102,6 @@ class RobotWidgetTest {
         val info = AppWidgetManager.getInstance(app).installedProviders.find { it.provider == ComponentName(app, RobotWidget::class.java) }
         assertNotNull(info)
         assertEquals("The Machine", info!!.loadLabel(app.packageManager))
+        if (Build.VERSION.SDK_INT >= 31) assertEquals("as large as an app's icon", 1 to 1, info.targetCellWidth to info.targetCellHeight)
     }
 }

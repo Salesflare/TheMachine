@@ -68,24 +68,52 @@ internal object RobotWidgetLogic {
         fun with(o: Box) = Box(min(left, o.left), min(top, o.top), maxOf(right, o.right), maxOf(bottom, o.bottom))
     }
 
+    /** What his pictures have free around the face's 192 by 152, and how wide his white outline is (scripts/sticker.py). */
+    const val ROOM = 16f
+    const val OUTLINE = 5.5f
+
     const val BADGE_X = 138f
     const val BADGE_Y = 19f
-    fun badge(kind: Kind): Float = if (kind == Kind.SMALL) 24f else 17f
+    private const val BADGE = 17f
 
-    /** Where the picture's box lands: [scale] pixels for one of its units, and the pixel of its corner. */
-    data class Place(val scale: Float, val x: Float, val y: Float)
+    /** Where the picture's box lands: [scale] pixels for one of its units, the pixel of its corner, and the radius of the number's
+     *  circle in those units. */
+    data class Place(val scale: Float, val x: Float, val y: Float, val badge: Float)
 
-    /** He stands in the middle of [width] by [height], with [margin] free on every side of all there is to see: him, what is beside
-     *  him, and the number. As large in every pose ([WIDEST]), except on the smallest widget, where each takes what it can. */
-    fun place(seen: Box, count: Int, kind: Kind, width: Float, height: Float, margin: Float): Place {
-        val r = badge(kind)
-        val all = if (count > 0 && kind != Kind.WIDE) seen.with(Box(BADGE_X - r, BADGE_Y - r, BADGE_X + r, BADGE_Y + r)) else seen
-        val room = if (kind == Kind.SMALL) all else Box(0f, 0f, maxOf(all.width, WIDEST_WIDTH), maxOf(all.height, WIDEST_HEIGHT))
-        val scale = min((width - 2 * margin) / room.width, (height - 2 * margin) / room.height)
-        return Place(scale, width / 2 - (all.left + all.right) / 2 * scale, height / 2 - (all.top + all.bottom) / 2 * scale)
+    /** He stands in the middle of [width] by [height], with at least [margin] free on every side of all there is to see: him, what
+     *  is beside him, his outline and the number. As large in every pose, but smaller where the plant he waters needs the width.
+     *  As an icon among icons he is little larger than they are, and his own middle is as high as theirs: names stand below them.
+     *  [dp]: pixels in one. */
+    fun place(seen: Box, count: Int, kind: Kind, width: Float, height: Float, margin: Float, dp: Float): Place {
+        fun all(badge: Float): Box {
+            val r = badge + OUTLINE
+            return if (count > 0 && kind != Kind.WIDE) seen.with(Box(BADGE_X - r, BADGE_Y - r, BADGE_X + r, BADGE_Y + r)) else seen
+        }
+        if (kind != Kind.SMALL) {
+            val all = all(BADGE)
+            val scale = min((width - 2 * margin) / maxOf(all.width, WIDEST_WIDTH), (height - 2 * margin) / maxOf(all.height, WIDEST_HEIGHT))
+            return Place(scale, width / 2 - (all.left + all.right) / 2 * scale, height / 2 - (all.top + all.bottom) / 2 * scale, BADGE)
+        }
+        // So small, the number keeps its size and he takes what is left
+        val circle = min((width - 12 * dp) / 137, (height - 12 * dp) / 153).coerceIn(.2f * dp, .5f * dp) * 21.6f
+        var scale = (width - 2 * margin) / WIDEST_WIDTH // as large in every pose, and a little larger than the icons of this width
+        while (true) {
+            val all = all(circle / scale)
+            val x = width / 2 - (all.left + all.right) / 2 * scale
+            val y = if (oneHigh(height / dp)) height * ICON_MIDDLE - MIDDLE * scale else height / 2 - (all.top + all.bottom) / 2 * scale
+            if (all.width * scale <= width - 2 * margin && y + all.top * scale >= margin && y + all.bottom * scale <= height - margin || scale < .05f * dp)
+                return Place(scale, x, y, circle / scale)
+            scale *= .99f
+        }
     }
 
-    /** Watering the plant takes the most room. */
-    private const val WIDEST_WIDTH = 164f
-    private const val WIDEST_HEIGHT = 148f
+    /** A row of the home screen, where app icons stand beside the widget. */
+    fun oneHigh(height: Float): Boolean = height < 130
+
+    const val ICON_MIDDLE = .42f
+    private const val MIDDLE = 76f // his own, whatever is on his head
+
+    /** The room of every pose without the plant, their outline in it. */
+    private const val WIDEST_WIDTH = 161f
+    private const val WIDEST_HEIGHT = 149f
 }

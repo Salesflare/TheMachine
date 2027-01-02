@@ -109,24 +109,28 @@ class RobotWidgetLogicTest {
 
     @Test
     fun theSameRoomOnEverySideInEverySize() {
-        val calm = RobotWidgetLogic.Box(27f, 10f, 164f, 148f)
-        val plant = RobotWidgetLogic.Box(27f, 10f, 191f, 148f)
+        val calm = RobotWidgetLogic.Box(22f, 5f, 170f, 148f)
+        val plant = RobotWidgetLogic.Box(22f, 5f, 197f, 148f)
         for (w in 40..400 step 15) for (h in 40..400 step 15) for (count in listOf(0, 3)) {
             val kind = RobotWidgetLogic.kind(w, h)
             val places = listOf(calm, plant).map { seen ->
-                val r = RobotWidgetLogic.badge(kind)
+                val at = RobotWidgetLogic.place(seen, count, kind, w.toFloat(), h.toFloat(), 6f, 1f)
+                val r = at.badge + RobotWidgetLogic.OUTLINE
                 val all = if (count > 0 && kind != RobotWidgetLogic.Kind.WIDE)
                     seen.with(RobotWidgetLogic.Box(138 - r, 19 - r, 138 + r, 19 + r)) else seen
-                val at = RobotWidgetLogic.place(seen, count, kind, w.toFloat(), h.toFloat(), 6f)
                 val left = at.x + all.left * at.scale; val right = w - (at.x + all.right * at.scale)
                 val top = at.y + all.top * at.scale; val bottom = h - (at.y + all.bottom * at.scale)
                 assertTrue("$w x $h $kind", minOf(left, right, top, bottom) >= 5.99f)
                 assertEquals(left, right, 0.01f)
-                assertEquals(top, bottom, 0.01f)
+                if (kind == RobotWidgetLogic.Kind.SMALL && h < 130) assertEquals("as high as the icons", .42f * h, at.y + 76 * at.scale, 0.01f)
+                else assertEquals(top, bottom, 0.01f)
                 at
             }
-            if (kind != RobotWidgetLogic.Kind.SMALL) assertEquals("as large in every pose", places[0].scale, places[1].scale, 0.01f * places[0].scale)
+            if (kind != RobotWidgetLogic.Kind.SMALL) assertTrue("only the plant makes him smaller, and not by much", places[1].scale / places[0].scale in 0.9f..1f)
         }
+        val icon = RobotWidgetLogic.place(calm, 14, RobotWidgetLogic.Kind.SMALL, 67f, 97f, 3f, 1f)
+        assertEquals("the number's circle, in dp", 17.3f, 2 * icon.badge * icon.scale, 0.2f)
+        assertTrue("little larger than an icon", 148 * icon.scale in 52f..60f)
         assertEquals(listOf(RobotWidgetLogic.Kind.SMALL, RobotWidgetLogic.Kind.SQUARE, RobotWidgetLogic.Kind.WIDE),
             listOf(73 to 90, 160 to 190, 340 to 90).map { RobotWidgetLogic.kind(it.first, it.second) })
     }

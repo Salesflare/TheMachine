@@ -332,7 +332,7 @@ role from an app whose activity is switched off, so the owner would silently los
 
 ## The robot widget (Android)
 
-The Machine on the home screen (`RobotWidget`), from 1x1 to any size: in the watch face's pose of that moment, with the
+The Machine on the home screen (`RobotWidget`), an icon of 1x1 when placed, and any size larger: in the watch face's pose of that moment, with the
 number of open to-dos on his shoulder, never a title or a name. He opens Chat, the number To-dos; at 1x1 all of it opens To-dos.
 When it is wide, a few words stand beside him ("Working on 1", "No connection").
 
@@ -341,10 +341,11 @@ When it is wide, a few words stand beside him ("Working on 1", "No connection").
   placed, but not in battery saver. After two hours without an answer an alarm that never wakes the phone asks once more,
   and without one he sleeps, with no number.
 - **The pose** is `RobotWidgetLogic.pose`, the rule in `watchface.xml`: `RobotWidgetLogicTest` compares the two.
-- **The pictures** are `app/src/main/res/drawable-nodpi/robot_rest_*.webp`, the face's stills at twice its size. A changed still on the
-  face needs its large one here (`tests/test_watchface.py` says so).
+- **The pictures** are `app/src/main/res/drawable-nodpi/robot_rest_*.webp`, the face's stills at three times its size, as
+  stickers: `scripts/sticker.py` puts the even white outline and the soft shadow around any cut-out picture. A changed still on
+  the face needs its large one here (`tests/test_watchface.py` says so).
 - He stands still: a movement would make the home screen draw all the time.
-- `CARD` in `RobotWidget.kt` is the card behind him.
+- There is no card: he and his number stand loose on the wallpaper, light and dark alike, and words on a white pill.
 
 `RobotWidgetTest` (on an emulator) draws it in every size, light and dark and with large text.
 

@@ -3,15 +3,15 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/robot_widget_card">
+    android:layout_height="match_parent">
 
     <ImageView
         android:id="@+id/robot_widget_robot"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
-        android:scaleType="fitCenter" />
+        android:scaleType="fitCenter"
+        android:src="@drawable/robot_rest_calm" />
 
     <LinearLayout
         android:id="@+id/robot_widget_corner"
