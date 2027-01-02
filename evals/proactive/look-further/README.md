@@ -118,8 +118,8 @@ In that year nothing came out of the other messages, and it cost $0.29: 344 turn
 Still missed: news that shares no word with the matter, or only in another language, and a thing that was promised in a notice without an amount or a day. One case in world3 was wrong
 itself (the news in another case ended it) and was rewritten.
 
-**The whole matter in its evidence, and its newest word.** The third held-out set: 36 shown, 23 right, 10 half. Nine of those ten had the missing message before the judge, whose words used it, and only the
-evidence did not have it. Now both judges name the messages the words rest on, and code adds those. `world5.py` has subscriptions in seven languages, a newer word in another conversation, two people who
+**The whole matter in its evidence, and its newest word.** The third held-out set: 36 shown, 32 right, 1 half, 1 double, 1 already solved, 1 that should not be there. (A first count said 23 right and 10 half, as it
+looked at the evidence before the judges added theirs.) With the code below, on the same set: 38 shown, 34 right, about 34 of 48 found, the other four of the same kinds. Now both judges name the messages the words rest on, and code adds those. `world5.py` has subscriptions in seven languages, a newer word in another conversation, two people who
 contradict each other and one decision asked in two places. `world6.py` is the same kinds with other people and words, written after the code for world5 was done. Right ones and contradictions, Luna and Terra:
 
 | Set | Code | Passed | Half the evidence | Subscriptions | Contradictions |
