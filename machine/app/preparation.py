@@ -82,7 +82,7 @@ from machine.runs import finish_once, preparation_state
 from machine.app import shop_todos
 from machine.app.model_pacing import hold
 from machine.todos import recurring
-from machine.routines import changes as routine_changes
+from machine.routines import changes as routine_changes, takeover_offer
 from machine import talk_live
 from timeutil import clock as wall_clock, local_tz, now
 from machine import todo_areas

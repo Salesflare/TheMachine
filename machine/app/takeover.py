@@ -17,7 +17,6 @@ from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.routines import takeover, takeover_follow, takeover_offer
 from machine.store import findings, row_sides
-from models import background_model
 
 OFFER_EVERY = 1200  # seconds between two looks for one that is due
 CALLS = 10          # questions in one turn, one after the other
@@ -282,44 +281,11 @@ class TakeoverApp:
                     db.execute('BEGIN IMMEDIATE')
                     takeover.join(db, groups)
 
-    def takeover_test(self, kind, asked='', learned=None):
-        """Learns one kind and tests it on its newest moments (takeover_replay.run), and keeps what came of it. None when no model answered.
-        asked, learned: what the owner asked since, over what was learned before."""
-        from machine.help import chat as help_chat
-        language, now = i18n.language_name(locale_prefs.language_of(self.config)), timeutil.clock()
-        found = steps_apart.finder(self.store, 'takeover', 'moments', kind['id'], self.takeover_own(), sorted(self.routines_owner_ids()), now.isoformat())
-        if not found:
-            return None
-        with self.store.connect() as db:
-            found['routines'] = takeover_offer.have(db)
-        try:
-            main = lambda text, parse: self.takeover_ask(text, parse, main=True)  # noqa: E731
-            read = lambda what, *more: steps_apart.finder(self.store, 'takeover', 'sources', what, kind['id'], self.takeover_own(), sorted(self.routines_owner_ids()), now.isoformat(), self.config, *more)  # noqa: E731
-            made = takeover_sources.run(found, kind['label'], main, self.takeover_ask, language, read, now.isoformat(), learned, asked)
-            fix = takeover_fix.look(found, kind['label'], main, language) if 'result' in made and not learned else None
-        except help_chat.Unavailable:
-            LOG.info('takeover: no model now')
-            return None
-        tested = 'result' in made
-        with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            kept = takeover_offer.stamped(takeover_replay.kept(made, asked), now) if tested else None
-            if kept:
-                kept['before'] = kind.get('lately') or kind.get('times') or (kind.get('kept') or {}).get('before')
-            if fix:
-                made['fix'] = kept['fix'] = {**fix, 'test': kept['test'] + '-fix'}
-            if tested or not learned:  # a change of the owner's that couldn't be tried leaves what there was
-                takeover.learned(db, kind['id'], kept, takeover_replay.rests_on(made, found) if tested else [],
-                                 kind['state'] if learned else takeover_offer.TESTED if tested and made['result']['good'] else takeover_offer.RESTS, now.isoformat())
-        LOG.info('takeover tested same=%s of=%s serious=%s why=%s', *((made.get('result') or {}).get(k) for k in ('same', 'of', 'serious')), made.get('why') or (made.get('result') or {}).get('why'))
-        return made
-
-    def takeover_ask(self, text, parse, main=False):
-        """parse of the small model's answer (main: of the one their background work runs on), None when it can't be read twice or no model may be asked.
+    def takeover_ask(self, text, parse):
+        """parse of the small model's answer, None when it can't be read twice or no model may be asked.
         What it took leaves the purse."""
-        stand_in = getattr(self, 'takeover_main' if main else 'takeover_model', None)  # tests and evals: (prompt, usage) -> reply
-        big = '/'.join(background_model(self.config) or ()) or None, None
-        way = None if stand_in else big if main else cost.reader(self.config, getattr(self, 'model_usage', None))
+        stand_in = getattr(self, 'takeover_model', None)  # tests and evals: (prompt, usage) -> reply
+        way = None if stand_in else cost.reader(self.config, getattr(self, 'model_usage', None))
         if not stand_in and not way:
             return None  # a key of theirs whose small model we don't know the price of
         used, model = [], (way or ('',))[0] or ''

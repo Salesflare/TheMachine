@@ -274,18 +274,20 @@ def load_takeover(store, config, base):
     now = base.astimezone(timeutil.local_tz())
     local, stamp = now.replace(tzinfo=None), timeutil.stamp()
 
-    def work(db, label, days, who, address, subject, text):
+    def work(label, days, who, address, subject, text):
         rows = []
         for n, back in enumerate(days):
             at = (now - dt.timedelta(days=back)).replace(hour=10, minute=(n * 7) % 60, second=0)
             row = mail(f'takeover:{label[:4].lower()}:{n}', int((base - at).total_seconds() // 60), 'work-gmail', subject, f'{who} <{address}>', text.format(48 - n * 3, 6 + n % 3))
             row['metadata'].update({'from': 'Alex Morgan <alex@lumenlabs.example>', 'to': f'{who} <{address}>', 'labels': ['SENT']})
             rows.append(row)
-        ids = list(insert_events(db, rows, base).values())
-        for i in ids:
-            db.execute("INSERT INTO time_drain_times(ref,key,kind,account_id,at,event_id) SELECT 'e:'||id,'sandbox','sent',account_id,occurred_at,id FROM events WHERE id=?", (i,))
-        takeover.keep(db, 'work', {f'e:{i}': ('new', label) for i in ids})
-        return next(dict(k) for k in takeover.counted(db, now, now.tzinfo) if k['label'] == label)
+        with store.connect() as db:
+            return label, list(insert_events(db, rows, base).values())
+
+    def counted(label, ids):
+        with store.connect() as db:
+            takeover.keep(db, 'work', {f'e:{i}': ('new', label) for i in ids})
+            return next(dict(k) for k in takeover.counted(db, now, now.tzinfo) if k['label'] == label)
 
     def prepared(kind, title, text):
         """Its run's draft as the to-do it becomes."""
@@ -300,8 +302,11 @@ def load_takeover(store, config, base):
         return todo
     with store.connect() as db:
         drains.ensure(db)
-        hours = work(db, 'Sending the weekly hours', (7, 14, 21, 28), 'Priya Nair', 'priya@lumenlabs.example', 'Hours this week', 'Hi Priya, {} hours this week. Alex')
-        update = work(db, 'Writing the monthly update', (30, 60, 91, 121), 'Paul Meyer', 'paul@northgate.example', 'Monthly update', 'Hi Paul,\n\nLast month we welcomed {} new customers and {} left.\n\nAlex')
+    hours = work('Sending the weekly hours', (7, 14, 21, 28), 'Priya Nair', 'priya@lumenlabs.example', 'Hours this week', 'Hi Priya, {} hours this week. Alex')
+    update = work('Writing the monthly update', (30, 60, 91, 121), 'Paul Meyer', 'paul@northgate.example', 'Monthly update', 'Hi Paul,\n\nLast month we welcomed {} new customers and {} left.\n\nAlex')
+    while drains.step(store, {**config, 'takeover': True}, local.replace(hour=10)) is not None:
+        pass
+    hours, update = counted(*hours), counted(*update)
     todo = prepared(hours, 'Send Priya the hours of this week', 'Hi Priya, 38 hours this week. Alex')
     with store.connect() as db:
         takeover_offer.answer(db, todo, True, local, stamp)
