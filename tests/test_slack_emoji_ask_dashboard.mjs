@@ -43,19 +43,20 @@ try{for(const [width,scheme] of [[390,'light'],[1440,'dark']])for(hosted of [fal
  kept={};allowed=false;states=0;did=[];
  const phone=width<600,context=await browser.newContext({viewport:{width,height:phone?844:900},isMobile:phone,hasTouch:phone,colorScheme:scheme,locale:'en-US',serviceWorkers:'block',deviceScaleFactor:shots?2:1});
  await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'||r.request().url().startsWith('data:')?r.continue():r.abort());
- const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
- const shot=async name=>{if(shots&&!hosted){await page.waitForTimeout(500);await page.screenshot({path:`${shots}/${name}-${width}.png`})}};
+ const page=await context.newPage();await page.clock.install();page.on('pageerror',e=>errors.push(e.message));
+ const shot=async name=>{if(shots&&!hosted){await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>0))));await page.screenshot({path:`${shots}/${name}-${width}.png`})}};
  const open=async()=>{await page.goto('about:blank');await page.goto(base);await page.waitForSelector('#tab-inbox:not([hidden])',{state:'attached'});await page.evaluate(()=>openEvent('1','x'));await page.waitForSelector('#email-content .convo-say')};
+ const tried=()=>page.clock.fastForward(2100);  // past the line's own later tries
  const line='.emo-ask',press=n=>page[phone?'tap':'click'](`${line} button >> nth=${n}`);
  // No: gone, here and when it is opened again
- await open();await page.waitForSelector(line);await page.waitForTimeout(700);
+ await open();await page.waitForSelector(line);await tried();
  assert.equal(await page.locator(line).count(),1,'at one message');
  assert.equal(await page.$eval(line,e=>e.previousElementSibling.dataset.emoAsk),'1','the one it was opened at');
  assert.equal((await page.textContent(line)).replace(/\s+/g,' ').trim(),'Show your workspace’s own emojis? Allow No');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.deepEqual(did,[{do:'shown',event:1}]);await shot('ask');
  await press(1);await page.waitForFunction(()=>!document.querySelector('.emo-ask'));
- await open();await page.waitForTimeout(900);assert.equal(await page.locator(line).count(),0,'never again after No');assert.equal(kept.state,'no');
+ await open();await tried();assert.equal(await page.locator(line).count(),0,'never again after No');assert.equal(kept.state,'no');
  // Allow: Slack's page at once, and back on the message with its pictures
  kept={};did=[];await open();await page.waitForSelector(line);await press(0);
  if(!hosted){await page.waitForURL('**/slack-page');await page.click('a')}

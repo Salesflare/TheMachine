@@ -40,6 +40,10 @@ class ConnectApp:
                              'connect_signin_state', 'connect_site_signin', 'connect_sources', 'connect_start'),
                             'connect_owner_action')  # CONNECT_ACTIONS
 
+    def emoji_ask(self, found):
+        """An opened conversation, with where a workspace's own emojis may be asked for (machine/app/emoji_ask.py)."""
+        return emoji_ask.mark(self, found)
+
     def connect_onboarding(self):
         """onboarding.py, knowing the running assistant."""
         import onboarding

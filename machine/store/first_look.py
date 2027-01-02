@@ -312,6 +312,11 @@ def note_first_todo_told(db):
     db.execute('INSERT OR IGNORE INTO milestones(name,at) VALUES(?,?)', (FIRST_TODO_TOLD, now()))
 
 
+def keep_detail(db, name, detail):
+    """One thing kept under its name in milestones, as what it says now (machine/app/emoji_ask.py)."""
+    db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, now(), json.dumps(detail)))
+
+
 def setup_closed(db, step, closed=True, at=None):
     """The setup to-do's row (or card) closed with its ×, or back (closed=False; step 'all': every one), on every device
     (milestones 'setup:<step>'; machine/app/setup_card.py checks the step)."""

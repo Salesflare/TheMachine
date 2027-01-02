@@ -139,7 +139,7 @@ class App(ConnectApp, FleetApp, WorkersApp, SyncApp):
         self.reads.append(account_id)
 
 
-class Slacks(Case):
+class Running(Case):
     def setUp(self):
         super().setUp()
         self.app = App(self)
@@ -161,6 +161,8 @@ class Slacks(Case):
                 thread.join(10)
         return result
 
+
+class Slacks(Running):
     def test_the_emojis_are_there_at_once_after_allow(self):
         self.round()
         self.assertTrue(slack_emoji.ask(self.account))
@@ -197,7 +199,7 @@ class Slacks(Case):
         self.assertIn('sus', slack_emoji.used(self.app.config, 'T0ACME0001', ':sus:'))
 
 
-class AskedOnce(Slacks):
+class AskedOnce(Running):
     """The one line under a message (machine/app/emoji_ask.py)."""
 
     def setUp(self):
@@ -206,7 +208,8 @@ class AskedOnce(Slacks):
                  'metadata': {'channel': 'C0TEAM', 'user': 'U0MATE'}, 'deleted': False}
                 for n, (account, kind, body) in enumerate((('slack', 'slack.message', 'Looks :sus: to me'), ('slack', 'slack.message', 'And :party-blob: here'),
                                                            ('slack', 'slack.message', 'At 10:30:45'), ('wa', 'whatsapp.message', 'a :sus: one')))]
-        self.app.store.commit_page('slack', {}, rows, None)
+        self.app.store.commit_page('slack', {}, rows[:3], None)
+        self.app.store.commit_page('wa', {}, rows[3:], None)
         with self.app.store.connect() as db:
             self.ids = [r[0] for r in db.execute('SELECT id FROM events ORDER BY source_id')]
             self.bodies = {i: rows[n]['body'] for n, i in enumerate(self.ids)}

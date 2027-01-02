@@ -9,10 +9,11 @@ import re
 import sqlite3
 import time
 
-import timeutil
+import i18n
 from machine.fleet import core as fleet
 from machine.owner_error import OwnerError
 from machine.sources import slack_emoji
+from machine.store.first_look import keep_detail
 
 NAME = 'slack-emoji-ask'  # its row in milestones: {state: shown, no or allow, event: the message it is asked at, at: when Allow was pressed}
 BACK = 1800  # seconds Slack's page may take
@@ -22,10 +23,6 @@ OWN = re.compile(r':(?=[^\s:]*[a-z])[^\s:]{2,100}:', re.I)
 def _kept(db):
     row = db.execute('SELECT detail FROM milestones WHERE name=?', (NAME,)).fetchone()
     return json.loads(row[0]) if row and row[0] else {}
-
-
-def _keep(app, db, kept):
-    db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (NAME, timeutil.stamp(), json.dumps(kept)))
 
 
 def mark(app, found):
@@ -66,27 +63,27 @@ def act(app, args):
             out.update(slack_emoji.used(app.config, team, *names))
         return {'emoji': out}
     if do not in ('shown', 'no', 'allow', 'back'):
-        raise OwnerError('Choose Allow or No')
+        raise OwnerError(i18n.t('Unknown action'))
     url = None
     if do == 'allow' and not str(app.config.get('manage_url') or '').startswith('https://'):
         if getattr(app, 'fleet', None) is None or not getattr(app, 'config_path', None):
-            raise OwnerError('Pair this Machine first')
+            raise OwnerError(i18n.t('Pair this Machine first'))
         try:
             url = app.fleet.connect_start('slack')
         except fleet.SigninUnavailable:
-            raise OwnerError('Sign in with Slack isn’t available yet.') from None
+            raise OwnerError(i18n.t('Sign in with {} isn’t available yet.', 'Slack')) from None
     with app.store.connect() as db:
         kept = _kept(db)
         if do == 'back':
             to = kept.pop('back', None)
             if to:
-                _keep(app, db, kept)
+                keep_detail(db, NAME, kept)
             return {'event': to if to and time.time() - kept.get('at', 0) < BACK else None}
         if do == 'shown':
             if not kept and event:
-                _keep(app, db, {'state': 'shown', 'event': event})
+                keep_detail(db, NAME, {'state': 'shown', 'event': event})
         elif do == 'no':
-            _keep(app, db, {**kept, 'state': 'no'})
+            keep_detail(db, NAME, {**kept, 'state': 'no'})
         else:
-            _keep(app, db, {**kept, 'state': 'allow', 'at': int(time.time()), 'back': event})
+            keep_detail(db, NAME, {**kept, 'state': 'allow', 'at': int(time.time()), 'back': event})
     return {'url': url} if url else {'hosted': True} if do == 'allow' else {'ok': True}
