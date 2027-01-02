@@ -3,9 +3,9 @@ title: 채팅
 area: cards
 summary: 모든 할 일에서 The Machine과 계속 채팅하며 무엇이든 물어보고 작업을 맡길 수 있어요.
 covers: main-chat
-code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 4b880bbf31d1cebb
+translated: 3e468115720572e8
 ---
 ## 열기
 
@@ -38,6 +38,19 @@ translated: 4b880bbf31d1cebb
 “올해 호스팅 비용은 어땠어?”라고 물으면 차트를 볼 수 있어요. 차트 위에서 기간을 바꾸거나 “지난 6개월”이라고 말해 기간을 바꿔 보세요. “샘이 그 얘기를 어디서 했어?”라고 물으면 해당 문구가 표시된 메시지를 볼 수 있고, “임대차 계약서에서 뭐가 바뀌었어?”라고 물으면 삭제된 내용과 새 내용을 확인할 수 있어요.
 
 비어 있는 시간은 내 캘린더와 시간대를 기준으로 표시돼요. The Machine은 상대방의 빈 시간을 확인할 수 없어요. Telegram과 Slack에서는 행이 텍스트로 표시되고, 글로 요청해 바꿀 수 있어요.
+
+## 답변에 필요한 항목 연결하기
+
+일부 사용자에게 시험 운영 중이에요. 캘린더를 연결하지 않은 상태에서 “피터르를 다음에 언제 만나?”라고 물으면 **Google 캘린더 연결** 버튼과 함께 한 문장으로 답해요. 연결하면 질문에 자동으로 답해요. 다시 물어볼 필요가 없어요.
+
+- 소스에서 로그아웃된 경우(**다시 로그인**)나 소스가 꺼진 경우(**켜기**)에도 같은 방식으로 작동해요.
+- The Machine이 아직 모르는 앱이라면 호스팅된 Machine에서 연결을 만들어 보겠다고 제안할 수 있어요.
+- 처음 데이터를 읽는 데 몇 분 걸릴 수 있어요. The Machine이 미리 알려 주고, 현재까지 확인한 내용으로 답해요.
+- **나중에**를 누르면 한 달 동안 해당 연결을 제안하지 않아요. 답변 아래에는 작은 링크가 계속 표시돼요.
+- 필요한 소스가 연결되지 않은 할 일이나 루틴에도 같은 버튼이 표시돼요. 연결하면 자동으로 이어서 진행돼요.
+- Telegram과 Slack에서는 앱으로 연결되는 링크가 표시돼요. 답변은 질문한 곳으로 돌아와요.
+
+연결하면 The Machine이 해당 소스를 읽거나 사용할 수 있을 뿐이에요. 외부로 전송되는 내용은 무엇이든 계속 확인을 받아야 전송돼요.
 
 ## 이모지로 반응하기
 

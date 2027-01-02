@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Un chat continuo con The Machine para preguntarle lo que quieras o delegarle trabajo en cualquiera de tus tareas.
 covers: main-chat
-code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 4b880bbf31d1cebb
+translated: 3e468115720572e8
 ---
 ## Ábrelo
 
@@ -38,6 +38,19 @@ Esta función está disponible para algunas personas mientras la probamos. Pregu
 Pregunta «¿Cómo han ido este año los costes de alojamiento?» para ver un gráfico. Cambia el periodo encima del gráfico o di «los últimos seis meses». Pregunta «¿Dónde dijo Sam eso?» para ver el mensaje con las palabras resaltadas, o «¿Qué ha cambiado en el contrato de alquiler?» para ver qué se ha eliminado y qué hay de nuevo.
 
 Los horarios disponibles se basan en tu calendario y tu zona horaria. The Machine no sabe cuándo está disponible la otra persona. En Telegram y Slack, las filas aparecen como texto y puedes modificarlas con palabras.
+
+## Conecta las fuentes que necesita una respuesta
+
+Esta función está disponible para algunas personas mientras la probamos. Pregunta «¿Cuándo es mi próxima reunión con Pieter?» sin tener el calendario conectado y recibirás una respuesta de una frase con un botón, como **Conectar Google Calendar**. Cuando lo conectes, la pregunta se responderá automáticamente. No tienes que volver a preguntar.
+
+- Funciona igual si has cerrado sesión en una fuente (**Volver a iniciar sesión**) o la has desactivado (**Activar**).
+- Si The Machine aún no conoce una app, una Machine alojada puede ofrecerte crear la conexión.
+- La primera lectura puede tardar unos minutos. The Machine te avisa y responde con la información que tenga.
+- Pulsa **Ahora no** y dejará de ofrecerlo durante un mes. Debajo de la respuesta queda un enlace pequeño.
+- Una tarea o rutina a la que le falta una fuente muestra el mismo botón y, después, continúa automáticamente.
+- En Telegram y Slack, recibes un enlace a la app. La respuesta aparece donde preguntaste.
+
+Conectar solo permite a The Machine leer esa fuente o usarla. Todo lo que se envíe sigue esperando tu visto bueno.
 
 ## Reacciona con un emoji
 

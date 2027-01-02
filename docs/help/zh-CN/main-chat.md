@@ -3,9 +3,9 @@ title: 聊天
 area: cards
 summary: 与The Machine持续聊天，询问任何问题或交办工作，涵盖你的所有待办事项。
 covers: main-chat
-code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 4b880bbf31d1cebb
+translated: 3e468115720572e8
 ---
 ## 打开聊天
 
@@ -38,6 +38,19 @@ translated: 4b880bbf31d1cebb
 问“我们今年的托管费用怎么样？”即可查看图表，然后在图表上方更改时间范围，或说“过去六个月”。问“Sam是在哪里说的？”即可查看相关消息，原话会标出；问“租约有哪些变化？”即可查看删除和新增的内容。
 
 空闲时间根据你自己的日历和时区计算。The Machine看不到对方什么时候有空。在Telegram和Slack中，条目会以文字形式显示，你可以直接用文字修改。
+
+## 连接答案所需的数据
+
+目前正在向部分用户开放试用。如果你没有连接日历，却问“我下次什么时候和Pieter开会？”，答案会是一句话，并附带一个按钮，例如**连接Google日历**。连接后，系统会自动回答你的问题，无需再次提问。
+
+- 如果某个数据源已退出登录（**重新登录**）或已关闭（**开启**），也会以同样的方式处理。
+- 对于The Machine还不认识的应用，托管版Machine可以提出为你创建连接。
+- 首次读取可能需要几分钟。The Machine会告知你，并根据已有信息作答。
+- 点击**暂不**，接下来一个月内就不会再提供此选项。答案下方仍会显示一个小链接。
+- 缺少数据源的待办或例行程序也会显示同一个按钮，之后会自动继续处理。
+- 在Telegram和Slack中，你会看到一个指向应用的链接。答案会发回你提问的平台。
+
+连接只会让The Machine读取或使用该数据源。任何要发出的内容仍需你确认。
 
 ## 用表情符号回应
 

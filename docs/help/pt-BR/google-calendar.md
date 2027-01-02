@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 1d93cbc487508308
+translated: 6fa8137b21e893e8
 ---
 ## O que ele lê
 
@@ -22,14 +22,16 @@ Se a conexão permitir alterações em calendários, você poderá adicionar, al
 
 No seu computador, uma tarefa também pode oferecer uma alteração em outro calendário da sua conta do Google, que não esteja em **Conexões**. Ela informa o nome do calendário e da conta e nada muda até você tocar. Quando você pede a alteração diretamente, sua Machine também pode fazer isso na hora.
 
-Com uma conexão que permita alterações, você também pode convidar pessoas pelo formulário da [Calendário](calendar.md). O botão informa quantas pessoas receberão um convite, e o Google envia os convites quando você toca nele.
+Com um login que permite fazer alterações, você também pode convidar pessoas pelo formulário de [Calendário](calendar.md). O botão informa quem receberá um convite, ou quantas pessoas, e o Google envia os convites quando você toca nele.
 
 ### Convidar pessoas por uma tarefa
 
-Isso requer uma conexão que permita alterações. Peça isso em uma tarefa, por exemplo: “coloque isso na quinta-feira às 3 e convide Sam”. A tarefa mostra cada convidado com nome e endereço, e o botão informa quantos serão convidados: **Adicionar e convidar 2**. O Google envia o convite por e-mail depois que você aprova, nunca antes. Se os convidados, o horário ou o título do evento tiverem mudado desde então, nenhum convite será enviado. A tarefa avisa, e você pode pedir novamente.
+Isso exige um login que permita fazer alterações. Peça isso em uma tarefa, por exemplo: “coloque isso na quinta-feira às 3 e convide Sam”. A tarefa mostra cada convidado com nome e endereço, e o botão informa quem ou quantas pessoas: **Adicionar e convidar Sam** ou **Adicionar e convidar 2**.
+
+O Google envia o convite por e-mail depois que você aprova, não antes. Se os convidados, o horário ou o título do evento tiverem mudado desde então, nenhum convite será enviado: a tarefa informa isso, e você precisa pedir de novo.
 
 - Ela também pode adicionar convidados a um evento que você organiza ou removê-los. Se um evento já tiver convidados, uma tarefa não fará mais nenhuma alteração nele.
-- Com **Editar**, você pode remover um convidado antes de qualquer convite ser enviado. Para convidar outra pessoa, use **Pedir mudanças**.
+- **Editar** permite [adicionar convidados ou removê-los](calendar.md) antes que qualquer convite seja enviado. Você também pode pedir isso no chat da tarefa, por exemplo: “convide Kim também”.
 - Diga quem quer convidar do jeito que costuma falar: “convide Sam”, “convide minha filha também”. O endereço vem do seu [Graph](graph.md), então você não precisa informá-lo. Se houver vários endereços, ela usa aquele para o qual você já convidou essa pessoa antes. Se não houver, usa o endereço que vocês mais usam.
 - Se várias pessoas puderem corresponder a um nome, ela escolhe alguém da sua família ou a pessoa de quem você claramente é mais próximo. Se ainda não tiver certeza, pergunta uma vez a quem você se refere e, enquanto isso, deixa o evento pronto com as outras pessoas.
 - Vários eventos de uma vez, até 12, aparecem em uma única lista com um botão, por exemplo, **Adicionar 9 eventos e convidar 2**. A lista informa a data de cada evento. Se não for possível fazer algo, a linha correspondente explica o motivo, e o botão oferece tentar novamente só para esse evento.

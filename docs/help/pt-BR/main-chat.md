@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Um chat contínuo com The Machine para perguntar qualquer coisa ou delegar trabalho em todas as suas tarefas.
 covers: main-chat
-code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 4b880bbf31d1cebb
+translated: 3e468115720572e8
 ---
 ## Abrir
 
@@ -38,6 +38,19 @@ Esse recurso está em teste e disponível para algumas pessoas. Pergunte “Quan
 Pergunte “Como foram nossos custos de hospedagem neste ano?” para ver um gráfico. Mude o período acima dele ou diga “os últimos seis meses”. Pergunte “Onde o Sam disse isso?” para ver a mensagem com as palavras destacadas, ou “O que mudou no contrato de aluguel?” para ver o que foi removido e o que é novo.
 
 Os horários livres vêm da sua própria agenda, no seu fuso horário. The Machine não sabe quando a outra pessoa está livre. No Telegram e no Slack, as opções aparecem como texto e você pode alterá-las escrevendo.
+
+## Conecte as fontes necessárias para responder
+
+Esse recurso está em teste e disponível para algumas pessoas. Pergunte “Quando vou me reunir com Pieter?” sem conectar uma agenda, e a resposta vem em uma frase com um botão, como **Conectar Google Agenda**. Depois de conectar, sua pergunta é respondida automaticamente. Você não precisa perguntar de novo.
+
+- Funciona da mesma forma quando você sai de uma fonte (**Entrar de novo**) ou a desativa (**Ativar**).
+- Para um app que The Machine ainda não conhece, uma Machine hospedada pode oferecer criar a conexão.
+- A primeira leitura pode levar alguns minutos. The Machine avisa e responde com o que já tem.
+- Pressione **Agora não** para que The Machine pare de oferecer isso por um mês. Um pequeno link continua abaixo da resposta.
+- Uma tarefa ou rotina que precisa de uma fonte mostra o mesmo botão e continua automaticamente depois.
+- No Telegram e no Slack, você recebe um link para o app. A resposta aparece onde você perguntou.
+
+Conectar só permite que The Machine leia ou use essa fonte. Qualquer coisa enviada ainda depende da sua confirmação.
 
 ## Reagir com emoji
 

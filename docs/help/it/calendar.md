@@ -5,7 +5,7 @@ summary: La settimana che ti aspetta, tutto in un unico posto: riunioni, attivit
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 3597554ca9f70784
+translated: e84b8d21f2bf83d6
 ---
 ## Cosa mostra
 
@@ -129,11 +129,15 @@ Quando inizi a digitare, **Dove** suggerisce dei luoghi: prima quelli che hai gi
 
 Con una Machine self-hosted puoi anche scegliere il servizio Photon per cercare gli indirizzi o disattivarlo: `place_search` in `config.json`.
 
-**Invita** aggiunge persone da Graph o qualsiasi indirizzo email. È disponibile solo nel tuo calendario. Gli invitati sono elencati sopra il pulsante, che mostra il loro numero: **Aggiungi e invita 2**. Google invia gli inviti quando tocchi il pulsante, non prima. Se non ci sono invitati, nessuno viene invitato o riceve aggiornamenti.
+**Invita** aggiunge persone da Graph o qualsiasi indirizzo email. È disponibile solo nel tuo calendario. Gli invitati sono elencati sopra il pulsante, che indica chi o quante persone inviterà: **Aggiungi e invita Kim** oppure **Aggiungi e invita 2**. Google invia gli inviti quando tocchi il pulsante, non prima. Se non ci sono invitati, nessuno riceve un invito o un aggiornamento.
 
 Anche un’attività può suggerire una modifica, per esempio l’aggiunta di un ritiro. Mostra esattamente cosa cambierà e la modifica viene applicata solo se tocchi **Aggiungi**, **Salva** o **Elimina**. Nel tuo calendario Google puoi anche [invitare persone](google-calendar.md#invite-people-from-a-to-do) da un’attività.
 
 Con **Modifica** puoi cambiare prima il titolo, il giorno, l’ora, il luogo o le note e, per un nuovo evento, anche il calendario. Quando tocchi il pulsante, viene aggiunto ciò che vedi sullo schermo. Se inserisci un’ora di inizio senza un’ora di fine, l’evento dura un’ora. Se chiudi senza aggiungerlo, l’attività mostra **Modificato, non aggiunto**: riaprila per ritrovare le modifiche.
+
+**Invita** nello stesso modulo aggiunge persone, proprio come nella pagina Calendario: per un nuovo evento e per un evento che organizzi tu e che non ha ancora invitati. Tocca × per rimuovere una persona. Se un calendario non può inviare inviti, te lo segnala e non aggiunge gli invitati.
+
+Per un evento **Personale**, ti propone fino a due persone che inviti di solito, per esempio **Invita Kim**: il tuo partner, se hai detto alla tua Machine chi è, e la persona che hai invitato più spesso nell’ultimo anno. Non viene inviato nulla finché non tocchi **Aggiungi e invita Kim**.
 
 Non hai ancora riunioni? Se non hai collegato un calendario, **Collega il tuo calendario** apre Connessioni. Puoi collegare [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) o [un altro calendario](other-calendars.md).
 
@@ -153,7 +157,7 @@ La funzione è ancora in fase di test ed è disattivata. Su una Machine che gest
 
 La funzione è ancora in fase di test ed è disattivata. Su una Machine che gestisci autonomamente, impostando `chat_plans` in `config.json` puoi attivarla.
 
-Quando in una chat vi accordate per fare qualcosa in un certo giorno, per esempio «Sabato alle 14 a casa nostra» e «Sì!», la tua Machine può creare un’attività che ti propone di aggiungere l’impegno a Google Calendar. Accanto al messaggio da cui proviene, mostra il giorno scritto per esteso, per esempio «Martedì 12 gennaio». **Aggiungi al calendario** lo aggiunge. Non viene aggiunto nulla finché non lo tocchi, nessuno riceve un invito e non viene inviata alcuna notifica.
+Quando in una chat concordi con qualcuno di fare qualcosa in un certo giorno, per esempio «sabato alle 14 da noi» e «sì!», la tua Machine può creare un’attività che ti propone di aggiungerla a Google Calendar. Mostra il giorno per esteso, per esempio «martedì 12 gennaio», accanto al messaggio da cui proviene. **Aggiungi al calendario** la aggiunge. Non viene aggiunto nulla finché non tocchi il pulsante e nessuno viene invitato, a meno che tu non lo aggiunga con **Invita**.
 
 Nella stessa chat, serve una domanda da una persona e un sì dall’altra, e una delle due devi essere tu. Un forse, una battuta o un impegno tra altre persone in un gruppo non crea nulla. Due impegni nella stessa chat creano due attività. Ogni impegno viene proposto una sola volta, e non viene proposto se è già presente in un calendario. Se l’impegno viene annullato o spostato, oppure lo aggiungi tu, la relativa attività si chiude. Un evento che hai già aggiunto resta nel calendario: modificalo lì.
 
@@ -163,7 +167,7 @@ Se hai modificato l’evento, la tua versione resta e un pulsante ti propone que
 
 Alcune espressioni possono indicare due giorni diversi: «in 8 days» in tedesco, francese e olandese indica una settimana da oggi. In quel caso, l’attività ti chiede quale giorno avete concordato. Scegline uno e comparirà **Aggiungi al calendario**.
 
-Se non è stata indicata una durata, l’evento dura un’ora. Se non è stato indicato un orario, dura tutto il giorno.
+Se non avete stabilito quanto durerà, dura un’ora. Se non avete indicato un orario, dura tutto il giorno. Una scelta su cui non avete trovato un accordo, come «al parco o in piscina?», resta senza risposta. Mentre GPT-6.2 Sol legge i tuoi messaggi, l’attività mostra che la domanda è ancora aperta. Un’emoji in un messaggio può indicare un sì, ma non sceglie mai tra due opzioni.
 
 La funzione è disponibile mentre GPT-6.2 Sol legge i tuoi messaggi o con [IA inclusa](model.md), usando i [modelli](model.md) che hanno ottenuto risultati sufficienti nei nostri test. Con IA inclusa, una chat che potrebbe contenere un appuntamento viene letta una seconda volta. Questo consumo rientra nell’utilizzo mensile e si interrompe quando raggiunge l’80%.
 

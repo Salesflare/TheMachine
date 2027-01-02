@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Un’unica chat sempre aperta con The Machine, per chiedere qualsiasi cosa o delegare attività, in tutte le tue attività.
 covers: main-chat
-code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 4b880bbf31d1cebb
+translated: 3e468115720572e8
 ---
 ## Aprila
 
@@ -38,6 +38,19 @@ La funzione è in prova per alcune persone. Chiedi «Quando posso incontrare Sam
 Chiedi «Come sono andati i costi di hosting quest’anno?» per vedere un grafico, poi cambia il periodo sopra il grafico o chiedendo «gli ultimi sei mesi». Chiedi «Dove l’ha detto Sam?» per vedere il messaggio con le parole evidenziate, oppure «Cosa è cambiato nel contratto di locazione?» per vedere cosa è stato rimosso e cosa è stato aggiunto.
 
 Gli orari disponibili vengono dal tuo calendario e usano il tuo fuso orario. The Machine non vede quando l’altra persona è libera. Su Telegram e Slack ricevi le righe come testo e puoi modificarle a parole.
+
+## Collega ciò che serve per rispondere
+
+Questa funzione è in prova per alcune persone. Chiedi «Quando incontrerò Pieter la prossima volta?» senza aver collegato un calendario e ricevi una risposta di una sola frase con un pulsante, per esempio **Collega Google Calendar**. Una volta collegato, la risposta arriva automaticamente. Non devi ripetere la domanda.
+
+- Funziona allo stesso modo se hai effettuato la disconnessione da una fonte (**Accedi di nuovo**) o l’hai disattivata (**Attiva**).
+- Per un’app che The Machine non conosce ancora, una Machine ospitata può proporti di configurare la connessione.
+- La prima lettura può richiedere alcuni minuti. The Machine te lo dice e risponde con le informazioni che ha.
+- Premi **Non ora** e per un mese non te lo propone più. Sotto la risposta resta un piccolo link.
+- Un’attività o una routine che richiede una fonte non collegata mostra lo stesso pulsante e poi prosegue da sola.
+- Su Telegram e Slack ricevi un link all’app. La risposta arriva nel posto in cui hai fatto la domanda.
+
+Collegare una fonte permette a The Machine solo di leggerla o usarla. Qualsiasi cosa venga inviata attende comunque il tuo via libera.
 
 ## Reagisci con un’emoji
 

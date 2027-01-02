@@ -5,7 +5,7 @@ summary: La semaine à venir en un seul endroit : réunions, tâches à échéan
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 3597554ca9f70784
+translated: e84b8d21f2bf83d6
 ---
 ## Ce qui s’affiche
 
@@ -129,11 +129,15 @@ Avec une connexion qui autorise l’écriture, **Nouvel événement** permet d�
 
 Avec une Machine hébergée par vos soins, vous pouvez aussi choisir votre propre service de recherche d’adresses Photon ou le désactiver : `place_search` dans `config.json`.
 
-**Inviter** permet d’ajouter des personnes de votre Graph ou n’importe quelle adresse e-mail. Cette option est disponible uniquement dans votre propre agenda. Les personnes invitées sont listées au-dessus du bouton, qui indique leur nombre : **Ajouter et inviter 2**. Google envoie les invitations quand vous touchez le bouton, pas avant. Sans invités, personne ne reçoit d’invitation ni de mise à jour.
+**Inviter** permet d’ajouter des personnes de votre Graph ou n’importe quelle adresse e-mail. Cette option est disponible uniquement dans votre propre agenda. Les personnes invitées sont indiquées au-dessus du bouton, qui précise leur nom ou leur nombre : **Ajouter et inviter Kim** ou **Ajouter et inviter 2**. Google envoie les invitations quand vous touchez le bouton, pas avant. Sans invités, personne n’est invité ni informé d’une modification.
 
 Une tâche peut aussi proposer une modification, par exemple l’ajout d’une prise en charge. Elle indique exactement ce qui va changer. Seule votre action **Ajouter**, **Enregistrer** ou **Supprimer** l’effectue. Dans votre propre agenda Google, vous pouvez aussi [inviter des personnes](google-calendar.md#invite-people-from-a-to-do) depuis une tâche.
 
 Touchez **Modifier** pour changer d’abord le titre, le jour, l’heure, le lieu ou les notes. Pour un nouvel événement, vous pouvez aussi choisir l’agenda. Les informations affichées au moment où vous touchez le bouton sont celles qui seront ajoutées. Si vous indiquez une heure de début sans heure de fin, l’événement dure une heure. Si vous fermez sans l’ajouter, la tâche indique **Modifiée, non ajoutée**. Rouvrez-la pour retrouver vos modifications.
+
+**Inviter** dans le même formulaire permet d’ajouter des personnes, comme sur la page Agenda : pour un nouvel événement et pour un événement que vous organisez et qui n’a pas encore d’invités. Touchez × pour retirer une personne. Si un agenda ne permet pas d’envoyer des invitations, un message vous l’indique et les personnes ne sont pas ajoutées.
+
+Pour un événement Perso, l’option propose jusqu’à deux personnes que vous emmenez souvent, par exemple **Inviter Kim** : votre partenaire, si vous avez indiqué à votre Machine qui c’est, et la personne que vous avez le plus souvent invitée au cours de l’année écoulée. Rien n’est envoyé avant que vous touchiez **Ajouter à l’agenda** et invitiez Kim.
 
 Vous n’avez pas encore de réunions ? Sans agenda connecté, **Connecter votre agenda** ouvre Connexions. Connectez [Google Agenda](google-calendar.md), [Outlook Calendar](microsoft.md) ou [un autre agenda](other-calendars.md).
 
@@ -153,7 +157,7 @@ Cette fonctionnalité est encore en test et désactivée. Sur une Machine que vo
 
 Cette fonctionnalité est encore en test et désactivée. Sur une Machine que vous hébergez vous-même, `chat_plans` dans `config.json` permet de l’activer.
 
-Quand vous convenez avec quelqu’un, dans un chat, de faire quelque chose un jour donné, par exemple « samedi à 14 h chez nous » et « oui ! », votre Machine peut créer une tâche qui vous propose d’ajouter le rendez-vous à votre Google Agenda. Le jour s’affiche en toutes lettres, comme « mardi 12 janvier », à côté du message correspondant. **Ajouter à l’agenda** l’ajoute. Rien n’est ajouté tant que vous n’avez pas appuyé sur le bouton, personne n’est invité et aucune notification n’est envoyée.
+Quand vous convenez avec quelqu’un dans un chat de faire quelque chose un jour donné, par exemple « samedi à 14 h chez nous » et « oui ! », votre Machine peut créer une tâche qui propose de l’ajouter à votre Google Agenda. Le jour est indiqué en toutes lettres, par exemple « mardi 12 janvier », à côté du message correspondant. **Ajouter à l’agenda** l’ajoute. Rien n’est ajouté avant que vous touchiez le bouton, et personne n’est invité à moins que vous l’ajoutiez sous **Inviter**.
 
 Il faut une question de votre part ou de celle de l’autre personne, suivie d’un oui de l’autre, dans le même chat. Une réponse qui hésite, une plaisanterie ou un rendez-vous convenu entre d’autres personnes dans un groupe ne crée rien. Deux rendez-vous convenus dans un même chat créent deux tâches. Chaque rendez-vous n’est proposé qu’une fois, et ne l’est pas du tout s’il figure déjà dans un agenda. Si le rendez-vous est annulé ou déplacé, ou si vous l’ajoutez vous-même, la tâche est clôturée. Un événement que vous avez déjà ajouté reste dans votre agenda : modifiez-le directement dans celui-ci.
 
@@ -163,7 +167,7 @@ Si vous avez modifié l’événement vous-même, votre version est conservée e
 
 Certaines expressions peuvent désigner deux dates : « dans 8 jours » correspond à une semaine à partir d’aujourd’hui en allemand, en français et en néerlandais. La tâche vous demande alors quel jour vous avez convenu. Choisissez-en un pour faire apparaître **Ajouter à l’agenda**.
 
-Si personne n’a précisé la durée, elle est fixée à une heure. Sans horaire, l’événement dure toute la journée.
+Si personne n’a précisé la durée, l’événement dure une heure. Sans horaire, il est prévu pour toute la journée. Un choix sur lequel personne ne s’est décidé, comme « le parc ou la piscine ? », n’est pas renseigné. Tant que GPT-6.2 Sol lit vos messages, la tâche indique que cette question reste en suspens. Une réaction emoji à un message peut signifier oui, mais ne permet jamais de choisir entre deux options.
 
 Cette fonctionnalité fonctionne avec GPT-6.2 Sol, qui lit vos messages, ou avec [l’IA incluse](model.md), à l’aide des [modèles](model.md) qui ont obtenu d’assez bons résultats lors de nos tests. Avec l’IA incluse, un chat susceptible de contenir un rendez-vous est lu une seconde fois. Cela compte dans votre utilisation mensuelle et s’arrête lorsqu’elle atteint 80 %.
 

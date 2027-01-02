@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Ein fortlaufender Chat mit The Machine, in dem du alles fragen oder Aufgaben übergeben kannst, für alle deine Aufgaben.
 covers: main-chat
-code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 4b880bbf31d1cebb
+translated: 3e468115720572e8
 ---
 ## Öffnen
 
@@ -38,6 +38,19 @@ Während der Testphase ist das für einige Personen verfügbar. Frag „Wann kan
 Frag „Wie liefen unsere Hostingkosten dieses Jahr?“, um ein Diagramm zu sehen. Ändere den Zeitraum darüber oder sag „die letzten sechs Monate“. Frag „Wo hat Sam das gesagt?“, um die Nachricht mit markierten Wörtern zu sehen, oder „Was hat sich im Mietvertrag geändert?“, um zu sehen, was gestrichen wurde und was neu ist.
 
 Freie Zeiten stammen aus deinem eigenen Kalender und richten sich nach deiner Zeitzone. Dabei sieht The Machine nicht, wann die andere Person Zeit hat. In Telegram und Slack werden dir die Zeilen als Text angezeigt, und du kannst sie mit Worten ändern.
+
+## Quellen für Antworten verbinden
+
+Während der Testphase ist das für einige Personen verfügbar. Frag „Wann treffe ich Pieter das nächste Mal?“ ohne verbundenen Kalender. Die Antwort besteht dann aus einem Satz mit einer Schaltfläche, zum Beispiel **Google Kalender verbinden**. Sobald der Kalender verbunden ist, wird deine Frage automatisch beantwortet. Du musst nicht noch einmal fragen.
+
+- Dasselbe gilt, wenn du bei einer Quelle abgemeldet bist (**Erneut anmelden**) oder sie ausgeschaltet ist (**Einschalten**).
+- Für eine App, die The Machine noch nicht kennt, kann eine gehostete Machine anbieten, die Verbindung einzurichten.
+- Der erste Abruf kann ein paar Minuten dauern. The Machine weist dich darauf hin und antwortet mit den Informationen, die ihr bereits vorliegen.
+- Tippe auf **Nicht jetzt**, dann wird dir diese Möglichkeit einen Monat lang nicht mehr angeboten. Unter der Antwort bleibt ein kleiner Link.
+- Eine Aufgabe oder Routine, für die eine Quelle fehlt, zeigt dieselbe Schaltfläche und wird danach automatisch fortgesetzt.
+- In Telegram und Slack erhältst du einen Link zur App. Die Antwort kommt dort zurück, wo du gefragt hast.
+
+Durch das Verbinden kann The Machine die Quelle nur lesen oder nutzen. Alles, was nach außen geht, wartet weiterhin auf dein Okay.
 
 ## Mit einem Emoji reagieren
 

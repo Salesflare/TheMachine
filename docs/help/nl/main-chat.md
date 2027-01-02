@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Eén doorlopende chat met The Machine. Stel er al je vragen of geef werk uit handen, voor al je to-do's.
 covers: main-chat
-code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 4b880bbf31d1cebb
+translated: 3e468115720572e8
 ---
 ## Openen
 
@@ -38,6 +38,19 @@ Dit wordt tijdens de test beschikbaar gemaakt voor sommige mensen. Vraag “Wann
 Vraag “Hoe zijn onze hostingkosten dit jaar verlopen?” voor een grafiek. Pas de periode erboven aan of zeg “de afgelopen zes maanden”. Vraag “Waar zei Sam dat?” om het bericht te zien met de woorden gemarkeerd, of “Wat is er veranderd in het huurcontract?” om te zien wat eruit is gehaald en wat nieuw is.
 
 Je vrije momenten komen uit je eigen agenda, in je eigen tijdzone. The Machine ziet niet wanneer de ander beschikbaar is. In Telegram en Slack krijg je de rijen als tekst en pas je ze aan met woorden.
+
+## Koppel wat nodig is voor een antwoord
+
+Dit wordt tijdens de test beschikbaar gemaakt voor sommige mensen. Vraag “Wanneer heb ik mijn volgende meeting met Pieter?” terwijl er geen agenda is gekoppeld, en je krijgt een antwoord van één zin met een knop, zoals **Google Agenda koppelen**. Zodra de agenda is gekoppeld, krijg je meteen antwoord. Je hoeft het niet opnieuw te vragen.
+
+- Het werkt hetzelfde als je bij een bron bent uitgelogd (**Opnieuw inloggen**) of die hebt uitgezet (**Aanzetten**).
+- Voor een app die The Machine nog niet kent, kan een gehoste Machine aanbieden om de koppeling te maken.
+- De eerste keer lezen kan een paar minuten duren. The Machine laat dat weten en antwoordt met wat hij al heeft.
+- Druk op **Niet nu** en The Machine biedt het een maand lang niet meer aan. Onder het antwoord blijft een kleine link staan.
+- Een to-do of routine waarvoor een bron ontbreekt, toont dezelfde knop. Daarna gaat de to-do of routine vanzelf verder.
+- In Telegram en Slack krijg je een link naar de app. Het antwoord verschijnt op de plek waar je het vroeg.
+
+Door een koppeling te maken, geef je The Machine alleen toestemming om die bron te lezen of te gebruiken. Alles wat wordt verstuurd, wacht nog steeds op jouw goedkeuring.
 
 ## Reageren met een emoji
 

@@ -5,7 +5,7 @@ summary: La semana que tienes por delante, en un solo lugar: reuniones, tareas q
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 3597554ca9f70784
+translated: e84b8d21f2bf83d6
 ---
 ## Qué muestra
 
@@ -129,11 +129,15 @@ Al escribir en **Dónde**, aparecen sugerencias: primero los sitios que ya has u
 
 Si usas una Machine autoalojada, también puedes elegir tu propio buscador de direcciones de Photon o desactivarlo: `place_search` en `config.json`.
 
-**Invitar** añade personas de tu Graph o cualquier dirección de correo. Solo está disponible en tu propio calendario. Encima del botón se muestra quién recibirá la invitación y el botón indica cuántas personas son: **Añadir e invitar a 2**. Google envía las invitaciones cuando lo tocas, no antes. Si no hay invitados, no se invita a nadie ni se envía ninguna actualización.
+**Invitar** añade personas de tu Graph o cualquier dirección de correo. Solo está disponible en tu propio calendario. Los invitados aparecen encima del botón, que indica quiénes son o cuántos hay: **Añadir e invitar a Kim** o **Añadir e invitar a 2**. Google envía las invitaciones al tocar el botón, no antes. Si no hay invitados, no se invita a nadie ni se envía ninguna actualización.
 
 Una tarea también puede proponerte un cambio, como añadir una recogida. Muestra exactamente qué cambiará y solo se hace si pulsas **Añadir**, **Guardar** o **Eliminar**. En tu propio calendario de Google también puedes [invitar a personas](google-calendar.md#invite-people-from-a-to-do).
 
 Al pulsar **Editar**, puedes cambiar primero el título, el día, la hora, el lugar o las notas. Si es un evento nuevo, también puedes elegir en qué calendario añadirlo. Se añadirá lo que aparezca en pantalla cuando lo confirmes. Si solo indicas la hora de inicio, el evento dura una hora. Si cierras sin añadirlo, la tarea indica **Editado, no añadido**. Ábrela de nuevo para ver los cambios.
+
+**Invitar** en el mismo formulario añade personas, igual que en la página Calendario: para un evento nuevo y para uno que organizas y aún no tiene invitados. Toca × para quitar a alguien. Si un calendario no puede enviar invitaciones, te lo indica y no añade a esas personas.
+
+En un evento Personal, te propone hasta dos personas a las que sueles invitar, como **Invitar a Kim**: tu pareja, si le has dicho a tu Machine quién es, y la persona a la que más hayas invitado durante el último año. No se envía nada hasta que toques **Añadir e invitar a Kim**.
 
 ¿Todavía no tienes reuniones? Si no has conectado ningún calendario, **Conecta tu calendario** abre Conexiones: conecta [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) u [otro calendario](other-calendars.md).
 
@@ -153,7 +157,7 @@ Esta función sigue en pruebas y está desactivada. En una Machine autoalojada, 
 
 Esta función sigue en pruebas y está desactivada. En una Machine autoalojada, `chat_plans` en `config.json` la activa.
 
-Cuando acuerdas con alguien en un chat hacer algo un día, como «el sábado a las 2 en nuestra casa» y «¡sí!», tu Machine puede crear una tarea y proponértela para Google Calendar. Muestra el día con palabras, como «martes, 12 de enero», junto al mensaje del que procede. **Añadir al calendario** la añade. No se añade nada hasta que la pulses, no se invita a nadie y no se envía ninguna notificación.
+Cuando acordáis en un chat hacer algo un día concreto, como «el sábado a las 2 en casa» y «¡sí!», tu Machine puede crear una tarea y ofrecerte añadirla a tu Google Calendar. Muestra el día con palabras, como «martes, 12 de enero», junto al mensaje del que procede. **Añadir al calendario** la añade. No se añade nada hasta que lo toques y no se invita a nadie a menos que lo añadas en **Invitar**.
 
 Hace falta que una persona diga que sí y otra haga una pregunta, y una de las dos tienes que ser tú. Todo debe ocurrir en el mismo chat. Un «quizá», una broma o un plan entre otras personas de un grupo no genera nada. Dos planes en un chat generan dos tareas. Cada plan aparece una sola vez y no aparece si ya está en un calendario. Si se cancela o cambia de fecha, o lo añades tú, su tarea se cierra. Si ya habías añadido el evento, se queda en tu calendario: cámbialo allí.
 
@@ -163,7 +167,7 @@ Si has editado el evento, se mantiene tu versión y un botón te ofrece aplicar 
 
 Algunas expresiones pueden referirse a dos días: «dentro de 8 días» significa dentro de una semana en alemán, francés y neerlandés. En ese caso, la tarea pregunta qué día acordasteis. Elige uno y aparecerá **Añadir al calendario**.
 
-Si nadie ha dicho cuánto dura, se asigna una hora. Si no se ha indicado una hora, dura todo el día.
+Si nadie ha dicho cuánto durará, se asigna una hora. Si no hay una hora, ocupa todo el día. No se elige una opción que nadie haya decidido, como «¿el parque o la piscina?». Mientras GPT-6.2 Sol lee tus mensajes, la tarea indica que esa pregunta sigue pendiente. Un emoji en un mensaje puede contar como un sí, pero nunca sirve para elegir entre dos opciones.
 
 Funciona mientras GPT-6.2 Sol lee tus mensajes o con [IA incluida](model.md), usando los [modelos](model.md) que superaron nuestras pruebas. Con IA incluida, se vuelve a leer una vez más cualquier chat que pueda incluir un plan. Esto cuenta para el uso mensual y se detiene cuando se consume el 80 %.
 

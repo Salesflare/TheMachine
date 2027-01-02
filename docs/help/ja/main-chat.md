@@ -3,9 +3,9 @@ title: チャット
 area: cards
 summary: すべてのToDoについてThe Machineとチャットを続け、何でも質問したり、作業を任せたりできます。
 covers: main-chat
-code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 4b880bbf31d1cebb
+translated: 3e468115720572e8
 ---
 ## 開く
 
@@ -38,6 +38,19 @@ translated: 4b880bbf31d1cebb
 「今年のホスティング費用はどうだった？」と聞くと、グラフが表示されます。グラフの上で期間を変更するか、「過去6か月」と指定できます。「Samはどこでそう言っていた？」と聞くと、該当する言葉が強調されたメッセージが表示されます。「契約書のどこが変わった？」と聞くと、削除された内容と新しい内容が表示されます。
 
 空き時間は、自分のカレンダーとタイムゾーンをもとに表示されます。The Machineには相手の空き時間はわかりません。TelegramとSlackでは、行がテキストで表示され、言葉で変更できます。
+
+## 回答に必要な接続を追加する
+
+試験提供中のため、一部の人のみ利用できます。カレンダーを接続せずに「次の会議はいつ？」と聞くと、**Google カレンダーに接続**のようなボタン付きで、1文で回答します。接続すると、同じ質問をしなくても自動で回答します。
+
+- 接続元からログアウトしている場合（**再度ログイン**）や、オフになっている場合（**オンにする**）も同じです。
+- The Machineがまだ対応していないアプリの場合、ホスティング版Machineでは接続の作成を提案することがあります。
+- 初回の読み込みには数分かかることがあります。その場合はその旨を伝え、読み込めた情報をもとに回答します。
+- **今はしない**を押すと、1か月間はその提案が表示されなくなります。回答の下には小さなリンクが残ります。
+- 接続元が不足しているToDoやルーティンにも同じボタンが表示され、接続後は自動で続行します。
+- TelegramとSlackでは、アプリへのリンクが表示されます。回答は質問した場所に届きます。
+
+接続すると、その接続元をThe Machineが読み取ったり利用したりできるようになるだけです。外部に送信する内容は、引き続き確認して許可するまで送信されません。
 
 ## 絵文字でリアクションする
 

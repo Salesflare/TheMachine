@@ -5,7 +5,7 @@ summary: De komende week op één plek: meetings, to-do’s met een deadline, ge
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js, dashboard/calendar-conversations.js, machine/meetings/conversations.py
 order: 1
-translated: 3597554ca9f70784
+translated: e84b8d21f2bf83d6
 ---
 ## Wat je ziet
 
@@ -129,11 +129,15 @@ Bij **Waar** verschijnen suggesties terwijl je typt: eerst plaatsen die je eerde
 
 Met een zelf gehoste Machine kun je ook je eigen Photon-adreszoekfunctie kiezen of deze uitschakelen: `place_search` in `config.json`.
 
-Met **Uitnodigen** voeg je mensen uit je Graph of een e-mailadres toe. Deze optie is alleen beschikbaar in je eigen agenda. Boven de knop staat wie een uitnodiging krijgt. Op de knop staat het aantal: **Toevoegen en 2 uitnodigen**. Google verstuurt de uitnodigingen wanneer je erop tikt, niet eerder. Zonder gasten krijgt niemand een uitnodiging of update.
+**Uitnodigen** voegt mensen uit je Graph of een willekeurig e-mailadres toe. De uitnodiging geldt alleen voor je eigen agenda. Boven de knop zie je wie een uitnodiging krijgt. Op de knop staat om wie of hoeveel mensen het gaat: **Kim toevoegen en uitnodigen** of **2 personen toevoegen en uitnodigen**. Google verstuurt de uitnodigingen pas als je op de knop tikt. Zonder gasten krijgt niemand een uitnodiging of update.
 
 Een to-do kan ook een wijziging voorstellen, zoals een ophaalmoment dat je kunt toevoegen. Je ziet precies wat er verandert. Pas als je op **Toevoegen**, **Opslaan** of **Verwijderen** tikt, wordt de wijziging doorgevoerd. In je eigen Google Calendar kun je vanuit een to-do ook [mensen uitnodigen](google-calendar.md#invite-people-from-a-to-do).
 
 Met **Bewerken** pas je eerst de titel, dag, tijd, locatie of notities aan. Bij een nieuwe afspraak kies je ook op welke agenda die komt. Wat je ziet wanneer je erop tikt, wordt overgenomen. Een afspraak zonder eindtijd duurt een uur. Sluit je het venster zonder de afspraak toe te voegen, dan staat er bij de to-do **Bewerkt, niet toegevoegd**. Open de to-do opnieuw om je wijzigingen terug te zien.
+
+Met **Uitnodigen** in hetzelfde formulier voeg je mensen toe, net als op de Agenda-pagina. Dat kan bij een nieuwe afspraak en bij een afspraak die je organiseert en nog geen gasten heeft. Tik op × om iemand te verwijderen. Als een agenda geen uitnodigingen kan versturen, staat dat erbij en worden de gasten niet toegevoegd.
+
+Bij een Privé-afspraak stelt de app maximaal twee mensen voor die je er vaak bij hebt, zoals **Kim uitnodigen**: je partner, als je je Machine hebt verteld wie dat is, en de persoon die je het afgelopen jaar het vaakst hebt uitgenodigd. Er wordt niets verstuurd voordat je op **Kim toevoegen en uitnodigen** tikt.
 
 Nog geen meetings? Als je geen agenda hebt, opent **Koppel je agenda** de Koppelingen. Koppel [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) of [een andere agenda](other-calendars.md).
 
@@ -153,7 +157,7 @@ Dit wordt nog getest en staat uit. Op een Machine die je zelf beheert, schakel j
 
 Dit wordt nog getest en staat uit. Op een Machine die je zelf beheert, schakel je het in met `chat_plans` in `config.json`.
 
-Wanneer je in een chat met iemand afspreekt om op een bepaalde dag iets te doen, bijvoorbeeld ‘Zaterdag om 14.00 uur bij ons’ en ‘ja!’, kan je Machine een to-do maken waarmee je de afspraak aan je Google Calendar kunt toevoegen. Naast het bericht waar de afspraak uit komt, staat de dag voluit, bijvoorbeeld ‘dinsdag 12 januari’. Met **Toevoegen aan agenda** voeg je de afspraak toe. Er wordt niets toegevoegd voordat je erop tikt, niemand wordt uitgenodigd en er wordt geen melding verstuurd.
+Als je in een chat met iemand afspreekt om op een bepaalde dag iets te doen, zoals ‘Zaterdag om 14.00 uur bij ons’ en ‘ja!’, kan je Machine een to-do maken met de optie om de afspraak aan je Google Calendar toe te voegen. Naast het bericht waarop de afspraak is gebaseerd, staat de dag voluit, zoals ‘dinsdag 12 januari’. Met **Toevoegen aan agenda** voeg je de afspraak toe. Dat gebeurt pas als je erop tikt. Niemand krijgt een uitnodiging, tenzij je die persoon toevoegt onder **Uitnodigen**.
 
 Hiervoor moet de één ja zeggen en de ander iets voorstellen, en een van hen moet jij zijn. Een misschien, een grapje of een afspraak tussen anderen in een groep levert niets op. Twee afspraken in één chat leveren twee to-do’s op. Elke afspraak komt één keer tevoorschijn, en helemaal niet als die al in een agenda staat. Als de afspraak wordt afgezegd of verplaatst, of als je die zelf toevoegt, wordt de to-do gesloten. Een afspraak die je al hebt toegevoegd, blijft in je agenda staan. Wijzig die daar.
 
@@ -163,7 +167,7 @@ Als je de afspraak zelf hebt bewerkt, blijft jouw versie staan en biedt één kn
 
 Sommige woorden kunnen naar twee verschillende dagen verwijzen: ‘over 8 dagen’ betekent in het Duits, Frans en Nederlands een week vanaf vandaag. De to-do vraagt dan op welke dag jullie hebben afgesproken. Kies een dag, dan verschijnt **Toevoegen aan agenda** bij de to-do.
 
-Als niemand heeft gezegd hoe lang het duurt, wordt één uur gerekend. Als er geen tijd is genoemd, geldt het voor de hele dag.
+Als niemand heeft gezegd hoelang het duurt, duurt de afspraak een uur. Zonder tijd geldt die de hele dag. Een keuze waarover niemand een beslissing heeft genomen, zoals ‘het park of het zwembad?’, wordt niet ingevuld. Zolang GPT-6.2 Sol je berichten leest, staat in de to-do dat die vraag nog openstaat. Een emoji bij een bericht kan betekenen dat iemand ermee instemt, maar bepaalt nooit welke van twee opties het wordt.
 
 Dit werkt terwijl GPT-6.2 Sol je berichten leest, of met [Inbegrepen AI](model.md): de [modellen](model.md) die goed genoeg scoorden in onze tests. Met Inbegrepen AI wordt een chat die mogelijk een afspraak bevat nog een keer gelezen. Dat telt mee voor je maandelijkse gebruik en stopt zodra 80% daarvan is verbruikt.
 
