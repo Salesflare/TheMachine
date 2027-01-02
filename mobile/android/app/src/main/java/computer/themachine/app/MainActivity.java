@@ -60,6 +60,7 @@ public class MainActivity extends BridgeActivity {
     public void onStop() {
         super.onStop();
         onScreen = false;
+        WearSync.onLeft(this);
     }
 
     @Override

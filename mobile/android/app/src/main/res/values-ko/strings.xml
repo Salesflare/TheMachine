@@ -56,4 +56,10 @@
     <string name="signin_channel">로그인</string>
     <string name="signin_waiting">로그인을 기다리는 중</string>
     <string name="signin_back">The Machine으로 돌아가기</string>
+    <string name="widget_about">내 Machine과 남은 할 일 수</string>
+    <string name="widget_chat">채팅</string>
+    <string name="widget_working">%1$d개 작업 중</string>
+    <string name="widget_all_done">모두 완료</string>
+    <string name="widget_sign_in">로그인</string>
+    <string name="widget_no_connection">연결 없음</string>
 </resources>

@@ -56,4 +56,10 @@
     <string name="signin_channel">登录</string>
     <string name="signin_waiting">正在等待你登录</string>
     <string name="signin_back">返回 The Machine</string>
+    <string name="widget_about">你的 Machine 和未完成待办的数量</string>
+    <string name="widget_chat">聊天</string>
+    <string name="widget_working">正在处理 %1$d 项</string>
+    <string name="widget_all_done">全部完成</string>
+    <string name="widget_sign_in">登录</string>
+    <string name="widget_no_connection">无网络连接</string>
 </resources>

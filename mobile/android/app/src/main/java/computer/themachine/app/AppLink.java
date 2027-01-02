@@ -21,6 +21,11 @@ final class AppLink {
         return id != null && ID.matcher(id).matches() ? (signin ? "signin-for=" : "chat=") + id : null;
     }
 
+    /** The dashboard's part the robot widget opens (computer.themachine.app://go?to=...), or null. */
+    static String tab(String to) {
+        return "chat".equals(to) || "todos".equals(to) ? to : null;
+    }
+
     /**
      * Where the saved Machine opens for this link: "card=&lt;id&gt;" or "chat=&lt;id&gt;", or "" for its bare front
      * page (the app opens as it is). null otherwise: another Machine's address, another page of it (a path, a query),

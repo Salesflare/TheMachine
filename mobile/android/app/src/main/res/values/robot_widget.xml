@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The robot widget's card (RobotWidget): the watch face's warm glow on paper, and on near black at night -->
+<resources>
+    <color name="widget_card">#FAF7EF</color>
+    <color name="widget_glow">#57FFD650</color>
+    <color name="widget_glow_half">#22FFD650</color>
+    <color name="widget_glow_end">#00FFD650</color>
+    <color name="widget_ink">#1F1D18</color>
+    <color name="widget_ink_soft">#66614F</color>
+    <dimen name="widget_corner">24dp</dimen>
+</resources>

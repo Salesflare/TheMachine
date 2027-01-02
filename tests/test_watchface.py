@@ -3,12 +3,14 @@ layer; stacking a greeting over an idle loop once showed two robots' arms at the
 the greeting. Every robot image the face names exists."""
 from pathlib import Path
 import datetime
+import hashlib
 import math
 import re
 import xml.etree.ElementTree as ET
 import unittest
 
 FACE = Path(__file__).parent.parent / 'mobile' / 'android' / 'watchface' / 'src' / 'main' / 'res'
+STILLS = '94556133aa2f3816'  # the face's robot_rest_* pictures the phone's widget was last drawn from
 
 
 
@@ -131,6 +133,18 @@ class WatchFaceTest(unittest.TestCase):
                 self.assertEqual(bool(list(group.iter('PartAnimatedImage'))), lit)
             text = ET.tostring(branch, encoding='unicode')
             self.assertEqual('[COMPLICATION.TEXT]' in text, mood in ('needsYou', 'preparing'))  # the to-do count, also while it works
+
+    def test_the_phones_widget_has_every_pose_of_the_face(self):
+        """The robot widget (RobotWidget.kt) shows the face's stills, twice as large. A new or other still here needs its large one
+        there, from the same picture; then set STILLS to the new sum."""
+        phone = FACE.parents[3] / 'app' / 'src' / 'main' / 'res' / 'drawable-nodpi'
+        stills = sorted((FACE / 'drawable-nodpi').glob('robot_rest_*.webp'))
+        self.assertEqual([p.name for p in stills], sorted(p.name for p in phone.glob('robot_rest_*.webp')))
+        code = (FACE.parents[3] / 'app/src/main/java/computer/themachine/app/RobotWidget.kt').read_text()
+        for p in stills:
+            self.assertEqual(picture((phone / p.name).read_bytes()), (384, 304, 1), p.name)
+            self.assertIn(f'R.drawable.{p.stem}\n', code)
+        self.assertEqual(hashlib.sha256(b''.join(p.read_bytes() for p in stills)).hexdigest()[:16], STILLS)
 
     def test_a_clip_covers_the_still_beneath_it(self):
         """A still beneath a see-through clip showed two robots' arms, and an opaque still showed its box before the clip was there.
