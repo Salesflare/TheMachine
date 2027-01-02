@@ -189,4 +189,4 @@ def view(app, part, rows):
 def tile(app, z, x, y):
     """A piece of the map, packed with gzip: b'' for one with nothing in it, None without a map."""
     book = world(app)
-    return None if not book or not book.name else book.tile(z, x, y) or b''
+    return None if not book or 'tiles' not in book.files else book.tile(z, x, y) or b''

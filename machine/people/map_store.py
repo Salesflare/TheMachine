@@ -8,6 +8,7 @@ import os
 import re
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -15,13 +16,16 @@ from pathlib import Path
 from machine.people import address_file, map_file, signature_places
 
 KEPT = 200_000_000   # bytes on disk, a hard limit
+A_DAY = 200_000_000  # bytes read over a link in a day (UTC), about forty places never looked at before: what is read costs us
+ROOM = 10_000_000    # of them left for a map that is drawn now: no new one starts below it
+READ = 'read-today'  # what says how many, beside the ranges
 PIECE = 65_536       # read and written at a time, so a range never stands in memory whole
 LONGEST = 24_000_000  # bytes of one range: no file of ours has a longer one
 AT_ONCE = threading.BoundedSemaphore(2)
 SECONDS = 8
 AGENT = 'the-machine-map/1'
 # What went wrong, for the log: nobody reads it on a page, so it isn't translated
-NO_PIECE, NO_RANGES, HALFWAY, NO_MAP, NO_FILE, NO_ANSWER, SAID = 'no such piece', 'no ranges', 'stopped halfway', 'no map here', 'file can\'t be read', 'no answer', 'status'
+NO_PIECE, NO_RANGES, HALFWAY, NO_MAP, NO_FILE, NO_ANSWER, SAID, ENOUGH = 'no such piece', 'no ranges', 'stopped halfway', 'no map here', 'file can\'t be read', 'no answer', 'status', 'enough read today'
 
 
 class Away(OSError):
@@ -78,6 +82,8 @@ class Kept:
     def fetch(self, offset, length, path):
         self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         room(self.folder, self.limit - length)
+        if not read_today(self.folder, length):
+            raise Away(ENOUGH)
         handle, loose = tempfile.mkstemp(dir=self.folder, prefix='new-')
         try:
             request = urllib.request.Request(self.source, headers={'Range': f'bytes={offset}-{offset + length - 1}', 'User-Agent': AGENT})
@@ -110,6 +116,8 @@ def room(folder, limit):
     with SWEEP:
         there = []
         for entry in os.scandir(folder):
+            if entry.name == READ:
+                continue
             try:
                 stat = entry.stat()
             except FileNotFoundError:
@@ -124,6 +132,22 @@ def room(folder, limit):
             except FileNotFoundError:
                 pass
             over -= size
+
+
+def read_today(folder, more, count=True):
+    """Whether these bytes more still fit in today. Then they count, also when the reading fails; count: False only looks."""
+    with SWEEP:
+        path, today = Path(folder) / READ, time.strftime('%Y-%m-%d', time.gmtime())
+        try:
+            day, _, so_far = path.read_text(encoding='ascii').partition(' ')
+            had = int(so_far) if day == today else 0
+        except (OSError, ValueError):
+            had = 0
+        if had + more > A_DAY:
+            return False
+        if count:
+            path.write_text(f'{today} {had + more}', encoding='ascii')
+        return True
 
 
 class Map:
@@ -146,8 +170,9 @@ class Map:
 
     @property
     def name(self):
-        """Another file is another name, so a browser never mixes the two."""
-        return self.files['tiles'].name if 'tiles' in self.files else ''
+        """Another file is another name, so a browser never mixes the two. None once enough was read today: a list, never half a map."""
+        tiles = self.files.get('tiles')
+        return tiles.name if tiles and (tiles.local or read_today(tiles.folder, ROOM, count=False)) else ''
 
     def tile(self, z, x, y):
         """A piece of the map, packed with gzip as it is in the file, or None for an empty one."""

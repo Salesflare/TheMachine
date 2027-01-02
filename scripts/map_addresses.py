@@ -28,16 +28,26 @@ def text(value):
     return value if isinstance(value, str) else ''
 
 
-def lines(source, out, done):
+def read(raw):
+    """The places of a line, without their shape, which is most of it and not needed."""
+    if raw.count(b'"place_id"') == 1 and (cut := raw.rfind(b',"geometry":')) > 0:
+        try:
+            return json.loads(raw[:cut] + b'}]}')['content']
+        except ValueError:
+            pass
+    return json.loads(raw.strip().rstrip(b','))['content']
+
+
+def lines(source, out, done, mark=''):
     """Each place as lines to sort: key<tab>order<tab>value. done: after each country, which the dump has one after the other."""
     towns, country = {}, None
 
     def town(cc, name, county):
-        return towns.setdefault((cc, town_key(name), town_key(county)), f'{len(towns):x}')
+        return towns.setdefault((cc, town_key(name), town_key(county)), f'{mark}{len(towns):x}')
     for raw in source:
         if b'"Place"' not in raw[:20]:
             continue
-        content = json.loads(raw.strip().rstrip(b','))['content']
+        content = read(raw)
         for p in content if isinstance(content, list) else [content]:
             cc, where = text(p.get('country_code')).lower(), p.get('address') or {}
             if not cc or not p.get('centroid'):
@@ -127,34 +137,54 @@ def pack(rows, path):
         out.write(MAGIC + struct.pack('<QQ', *top))
 
 
+def sorted_parts(source, folder, mark=''):
+    """One sorted, packed file of finished lines per country, in folder. Only what sort keeps meanwhile is on disk too, packed as well."""
+    made, sorting = [], None
+
+    def put(name, order, value):
+        nonlocal sorting
+        if not sorting:
+            sorting = subprocess.Popen(['sort', '-S', '300M', '-T', folder, '--compress-program=gzip'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env={**os.environ, 'LC_ALL': 'C'})
+        sorting.stdin.write(name + b'\t' + order.replace('\t', ' ').replace('\n', ' ').encode() + b'\t' + json.dumps(value, separators=(',', ':')).encode() + b'\n')
+
+    def done(country):
+        nonlocal sorting
+        if not sorting:
+            return
+        sorting.stdin.close()
+        made.append(os.path.join(folder, f'{mark}{len(made)}-{country}.gz'))
+        with gzip.open(made[-1], 'wb', compresslevel=1) as out:
+            split = (line.rstrip(b'\n').split(b'\t') for line in sorting.stdout)
+            for name, group in itertools.groupby(split, key=lambda r: r[0]):
+                out.write(name + b'\t' + json.dumps(merged(name[:1], [(r[1].decode(), json.loads(r[2])) for r in group]), ensure_ascii=False, separators=(',', ':')).encode() + b'\n')
+        sorting.stdout.close()
+        if sorting.wait():
+            raise SystemExit('sort failed')
+        sorting = None
+    lines(source, put, done, mark)
+    return made
+
+
+def together(files):
+    """The lines of all parts in order. A country that is in two of them has both its values."""
+    rows = heapq.merge(*((tuple(line.rstrip(b'\n').split(b'\t', 1)) for line in f) for f in files), key=lambda r: r[0])
+    for name, group in itertools.groupby(rows, key=lambda r: r[0]):
+        values = [v for _, v in group]
+        yield name, values[0] if len(values) == 1 else json.dumps([x for v in values for x in json.loads(v)], ensure_ascii=False, separators=(',', ':')).encode()
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('out')
+    p.add_argument('out', help='the file, or with --part the folder its parts go in')
+    p.add_argument('--part', metavar='NAME', help='only the sorted parts of this dump, for a world made a region at a time')
+    p.add_argument('--parts', nargs='+', metavar='FILE', help='put these parts together')
     args = p.parse_args()
+    if args.part:
+        sorted_parts(sys.stdin.buffer, args.out, args.part + '-')
+        return
     with tempfile.TemporaryDirectory(dir=Path(args.out).resolve().parent) as folder:
-        loose, parts = open(os.path.join(folder, 'loose'), 'w+b'), []  # noqa: SIM115 - one country's lines, emptied after each
-
-        def put(name, order, value):
-            loose.write(name + b'\t' + order.replace('\t', ' ').replace('\n', ' ').encode() + b'\t' + json.dumps(value, separators=(',', ':')).encode() + b'\n')
-
-        def done(country):
-            """One country sorted and put together, so there is never more than that on disk loose."""
-            loose.flush()
-            tidy = os.path.join(folder, 'tidy')
-            subprocess.run(['sort', '-S', '300M', '-T', folder, '-o', tidy, loose.name], check=True, env={**os.environ, 'LC_ALL': 'C'})
-            loose.seek(0)
-            loose.truncate()
-            parts.append(os.path.join(folder, f'{len(parts)}.gz'))
-            with open(tidy, 'rb') as file, gzip.open(parts[-1], 'wb', compresslevel=1) as out:
-                split = (line.rstrip(b'\n').split(b'\t') for line in file)
-                for name, group in itertools.groupby(split, key=lambda r: r[0]):
-                    out.write(name + b'\t' + json.dumps(merged(name[:1], [(r[1].decode(), json.loads(r[2])) for r in group]), ensure_ascii=False, separators=(',', ':')).encode() + b'\n')
-            os.unlink(tidy)
-
-        with loose:
-            lines(sys.stdin.buffer, put, done)
-        files = [gzip.open(p, 'rb') for p in parts]
-        pack(heapq.merge(*((tuple(line.rstrip(b'\n').split(b'\t', 1)) for line in f) for f in files), key=lambda r: r[0]), args.out)
+        files = [gzip.open(p, 'rb') for p in args.parts or sorted_parts(sys.stdin.buffer, folder)]
+        pack(together(files), args.out)
     print(f'{args.out}: {Path(args.out).stat().st_size / 1e6:.1f} MB')
 
 

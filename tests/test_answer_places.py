@@ -177,10 +177,27 @@ class Files(unittest.TestCase):
         kept = map_store.Kept(links['tiles'], self.folder, limit)
         for n in range(12):
             kept.read(n * 100, 9_000)
-            self.assertLessEqual(sum(p.stat().st_size for p in self.folder.iterdir()), limit)
+            self.assertLessEqual(sum(p.stat().st_size for p in self.folder.glob('*-*-*')), limit)
             os.utime(next(self.folder.glob(f'*-{n * 100:x}-2328')), ns=(n * 10**9, n * 10**9))
-        self.assertEqual(sorted(int(p.name.split('-')[-2], 16) for p in self.folder.iterdir()), [800, 900, 1000, 1100])
+        self.assertEqual(sorted(int(p.name.split('-')[-2], 16) for p in self.folder.glob('w*')), [800, 900, 1000, 1100])
         self.assertEqual(map_store.KEPT, 200_000_000)
+
+    def test_a_day_has_a_hard_limit_too(self):
+        links, asked = self.serve()
+        kept = map_store.Kept(links['tiles'], self.folder)
+        with mock.patch.multiple(map_store, A_DAY=20_000, ROOM=5_000):
+            kept.read(0, 9_000)
+            self.assertTrue(map_store.Map(links, self.folder).name)
+            kept.read(100, 9_000)
+            self.assertEqual(map_store.Map(links, self.folder).name, '')  # no new map starts
+            with self.assertRaisesRegex(map_store.Away, map_store.ENOUGH):
+                kept.read(200, 9_000)
+            count = len(asked)
+            self.assertEqual(len(kept.read(0, 9_000)), 9_000)  # what is on disk is there still
+            self.assertEqual(len(asked), count)
+            with mock.patch.object(map_store.time, 'strftime', return_value='2030-01-02'):
+                self.assertEqual(len(kept.read(200, 9_000)), 9_000)
+        self.assertTrue(map_store.Map({'tiles': self.at / 'w.pmtiles'}, self.folder).name)  # its own file costs nothing
 
     def test_an_address_and_a_link_are_in_no_log_and_no_error(self):
         said = io.StringIO()
