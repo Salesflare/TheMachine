@@ -30,6 +30,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent.parent), str(HERE.p
 import adapter  # noqa: E402
 import fence  # noqa: E402
 import run  # noqa: E402
+import timeutil  # noqa: E402
 
 ZONE = ZoneInfo('Europe/Amsterdam')
 KIND = {'gmail': 'gmail.message', 'slack': 'slack.message', 'whatsapp': 'whatsapp.message', 'calendar': 'calendar.event'}
@@ -103,7 +104,6 @@ def event(w, m):
 
 
 def fill(app, w, now, first):
-    import timeutil
     from machine.graph import core as graph
     from machine.store import review
     there = [m for m in w['messages'] if m['seen'] <= now]
@@ -155,7 +155,6 @@ class Asked:
 def one(path, asked):
     """[(case, what was shown for it, why each thing that is missed is)]."""
     import machine.main as machine_main
-    import timeutil
     from machine import locale_prefs
     from machine.routines import counts_on
     from machine.store import findings, matters

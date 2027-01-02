@@ -290,6 +290,7 @@ class Changes(Base):
             db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES('s','k','Book the venue','',?,'[\"work\"]','rejected','2027-02-01T09:00:00+00:00')", (json.dumps([said]),))
             db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at,actor) VALUES('plan-changed:x','s','reject','','plan','2027-02-21T09:00:00+00:00','model')")
         self.assertEqual([(c['kind'], c['event_id']) for c in self.changed()], [('promise_moved', later), ('plan_dropped', said)])
+        self.assertEqual([c['kind'] for c in self.changed('2027-02-20T09:30:00+00:00')], ['plan_dropped'])  # a message of before, only read since, is no news
 
 
 class SealedChanges(Changes):
