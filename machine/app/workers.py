@@ -1185,6 +1185,8 @@ class WorkersApp:
             wake.set()
         self.wake_replies()
         self.bot_wake().set()
+        if there := self.__dict__.get('_show_there'):
+            there.wake()  # the looks it holds (show_there.wait)
         for wake in list(getattr(self, 'collector_wakes', {}).values()):
             wake.set()  # a collector resting till its next read stops now too
         if self.__dict__.get('fleet_stop') is not None:

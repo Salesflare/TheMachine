@@ -1,6 +1,8 @@
 """Show it there (machine/app/show_there.py, flag hand_over): a to-do, a page or an answer opens on another device of the owner's. Made-up devices and
 words, and a stand-in for the model."""
 import json
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -58,8 +60,8 @@ class There(test_main_chat.MainChat):
         self.assertEqual([(r['who'], r['text'], r.get('undo')) for r in seen['lines'][-2:]], [('owner', 'Show that on my computer', None), ('event', 'Ready on your computer', True)])
         self.assertNotIn('key', self.look(PHONE, 'phone', 'other'), 'another device hears nothing of it')
         found = self.look(MAC)
-        self.assertEqual(set(found), {'others', 'key'}, 'never what it is')
-        self.assertEqual(self.take(PHONE, found['key']), {})
+        self.assertEqual(set(found), {'others', 'again', 'key'}, 'never what it is')
+        self.assertEqual(self.take(PHONE, 'f' * 16), {}, 'without its key')
         self.assertEqual(self.take(MAC, found['key']), {'what': 'answer', 'ref': answer})
         self.assertEqual(self.take(MAC, found['key']), {}, 'a second tab of the same browser')
         self.assertNotIn('key', self.look(MAC))
@@ -166,6 +168,76 @@ class There(test_main_chat.MainChat):
         self.assertIn('error', st.in_talk(self.app, {'on': 'computer', 'what': 'answer'}, main_chat_voice.ident('t1', 'y')))
         self.app.config['hand_over'] = False
         self.assertNotIn(st.LIVE, self.app.talk_main_tools())
+
+    def held(self, device=MAC, **more):
+        """A look on a thread of its own, held by then: a function that waits for its answer."""
+        got, there = [], self.app._show_there
+        thread = threading.Thread(target=lambda: got.append(self.look(device, hold=20, **more)), daemon=True)
+        thread.start()
+        for _ in range(300):
+            if device in there.held or not thread.is_alive():
+                break
+            time.sleep(.01)
+        def answer():
+            thread.join(5)
+            self.assertFalse(thread.is_alive())
+            return got[0]
+        return answer
+
+    def test_a_look_is_held_until_there_is_something(self):
+        self.say('Hello', {'is': 'question', 'answer': 'Hello.'})
+        self.look(MAC)
+        self.assertEqual((self.app.show_there_on(), self.look(MAC, hold=20)['again']), ({'show_there': 1}, st.ALONE), 'the only device: none is held')
+        self.look(PHONE, 'phone', 'other')
+        self.assertEqual(self.app.show_there_on(), {'show_there': 2})
+        answer = self.held()
+        self.show()
+        got = answer()
+        self.assertEqual((bool(got.get('key')), got['again'], self.app._show_there.held), (True, 0, {}))
+        answer = self.held(key=got['key'])  # it says so in a line there: held until that changes
+        self.act('main_chat_undo', id=self.last()['id'])
+        self.assertEqual(set(answer()), {'others', 'again'})
+        self.assertEqual(self.look(MAC, hold=0)['again'], st.AGAIN, 'none is held for one that can\'t')
+
+    def test_a_newer_look_of_the_same_device_ends_the_older_one(self):
+        self.look(PHONE, 'phone', 'other')
+        self.look(MAC)
+        first = self.held()
+        mine = self.app._show_there.held[MAC]
+        thread = threading.Thread(target=lambda: self.look(MAC, hold=1), daemon=True)
+        thread.start()
+        first()
+        self.assertIsNot(self.app._show_there.held.get(MAC), mine)
+        thread.join(5)
+        self.assertEqual(self.app._show_there.held, {})
+
+    def test_eight_at_most_and_a_stop_ends_them_at_once(self):
+        self.look(PHONE, 'phone', 'other')
+        answers = [self.held(f'{n:024x}') for n in range(st.HELD)]
+        self.assertEqual(len(self.app._show_there.held), st.HELD)
+        self.assertEqual(self.look(MAC, hold=20)['again'], st.AGAIN, 'one more gets its answer now')
+        began = time.monotonic()
+        self.app.stop_all()
+        self.assertEqual({a()['again'] for a in answers}, {st.AGAIN})
+        self.assertLess(time.monotonic() - began, 2)
+        self.app.stop.clear()
+
+    def test_the_apps_robot_says_it_where_no_dashboard_does(self):
+        self.say('Hello', {'is': 'question', 'answer': 'Hello.'})
+        self.look(WIN, robot=True)
+        self.assertEqual(self.app.show_there_on(), {'show_there': 1})
+        self.show()
+        self.assertEqual(self.app.show_there_on(), {'show_there': 2}, 'the only device hears that it has to ask')
+        key = self.look(WIN, robot=True)['key']
+        self.assertEqual(self.take(PHONE, key)['what'], 'answer', 'in the app\'s window, which the robot gave the key')
+        self.look(PHONE, 'phone', 'other')
+        self.look(MAC)  # a browser on the same computer
+        self.show()
+        key = self.look(WIN, robot=True)['key']
+        answer = self.held(WIN, robot=True, key=key)
+        self.assertEqual(self.look(MAC)['key'], key)
+        self.look(MAC, key=key)  # it has its line there
+        self.assertNotIn('key', answer(), 'then not twice')
 
     def test_only_the_owners_dashboard(self):
         self.assertIn('show_there', actions.DASHBOARD_ACTIONS)

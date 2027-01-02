@@ -6,14 +6,19 @@ page, or an answer in Chat. The other device's dashboard asks for it (dashboard/
 Which devices there are comes from the dashboard pages themselves: each browser has a random id for this Machine and says whether it is a phone or a
 computer, while the owner touches it. So only a device that is signed in here and that they used themselves can get anything: another person's Machine in the
 same browser has its own id and its own list, and a device whose sign-in ended can't ask. What was asked is kept in memory, WAIT seconds; the line in Chat says
-whether it was opened. On disk is one row of notify_prefs: those ids, their kind and when they were last used."""
+whether it was opened. On disk is one row of notify_prefs: those ids, their kind and when they were last used.
+
+A look that finds nothing is held until something is there, HOLD seconds at most, so a device hears of it at once with few requests. Only the page in front
+asks, and only when another device was used in the last day. HELD at once, which is a thread and its memory each; the app's stop ends them all. The answer says
+when to ask again. The desktop app's robot is a device too (`robot`): where no dashboard shows it, it says so in its bubble, and the press opens it in the app."""
 import json
 import re
 import secrets
 import threading
+import time
 
 import i18n
-from machine import feature_flags, notify
+from machine import feature_flags, notify, timing
 from machine.knowledge import living_pages
 from machine.owner_error import OwnerError
 from machine.store import main_chat as lines
@@ -27,6 +32,10 @@ USED = 86400     # a device not used for this long is not one they mean
 TOUCHED = 120    # seconds since a touch that still count as using it
 TOGETHER = 60    # two computers used this close together: he asks which
 SAVE_EVERY = 600
+HOLD = 25        # seconds: less than any usual proxy waits for an answer
+HELD = 8
+AGAIN = 15       # seconds until a look that wasn't held asks again
+ALONE = 3600     # with no other device: only to stay known
 DEVICES = 12
 SYSTEMS = {'mac': 'Mac', 'windows': 'Windows', 'linux': 'Linux', 'chromeos': 'Chromebook'}
 TODO = re.compile(r'[a-f0-9]{16}')
@@ -65,17 +74,17 @@ class There:
     """The devices, and what waits for one of them. One thing at a time: a newer one takes its place."""
 
     def __init__(self, store):
-        self.store, self.lock, self.saved, self.asked = store, threading.Lock(), notify.wall(), None
+        self.store, self.lock, self.saved, self.asked, self.held = store, threading.Condition(), notify.wall(), None, {}
         with store.connect() as db:
             notify.ensure(db)
             row = db.execute('SELECT value FROM notify_prefs WHERE key=?', (KEY,)).fetchone()
         self.devices = json.loads(row[0]) if row else {}
 
-    def used(self, device, kind, system, idle):
+    def used(self, device, kind, system, idle, robot=False):
         at = notify.wall() - idle
         with self.lock:
             was = self.devices.get(device)
-            self.devices[device] = {'kind': kind, 'system': system, 'at': max(at, was['at'] if was else 0)}
+            self.devices[device] = {'kind': kind, 'system': system, 'at': max(at, was['at'] if was else 0), **({'robot': True} if robot else {})}
             for old in sorted(self.devices, key=lambda d: self.devices[d]['at'])[:-DEVICES]:
                 del self.devices[old]
             if was and was['kind'] == kind and notify.wall() - self.saved < SAVE_EVERY:
@@ -94,6 +103,40 @@ class There:
         """The kinds of device there are besides this one."""
         return [kind for kind in KINDS if any(d != device for d, _ in self.lately(kind))]
 
+    def several(self):
+        """Whether there is another device to ask from: two browsers on one computer are one. Or something waits, asked for where no
+        dashboard is (a watch, Telegram): the status says so, and the only device asks then."""
+        with self.lock:
+            if self.waiting():
+                return True
+        return len({(kind, d['system']) for kind in KINDS for _, d in self.lately(kind)}) > 1
+
+    def key(self, device):
+        """What waits for this device, by its key, or ''. With the lock held. The robot says nothing of what a dashboard shows already."""
+        found = self.waiting()
+        if not found or device not in found['devices'] or found.get('seen') and self.devices.get(device, {}).get('robot'):
+            return ''
+        return found['key']
+
+    def wait(self, device, known, seconds, stop):
+        """Until what waits for this device isn't `known` any more. False: not held at all. A newer look of the same device ends this one."""
+        mine = object()
+        with self.lock:
+            if seconds <= 0 or stop.is_set() or self.key(device) != known:
+                return self.key(device) != known
+            if device not in self.held and len(self.held) >= HELD:
+                return False
+            self.held[device] = mine
+            self.lock.notify_all()
+            self.lock.wait_for(lambda: stop.is_set() or self.held.get(device) is not mine or self.key(device) != known, seconds)
+            if self.held.get(device) is mine:
+                del self.held[device]
+            return not stop.is_set()
+
+    def wake(self):
+        with self.lock:
+            self.lock.notify_all()
+
     def waiting(self):
         """What waits now, or None. With the lock held."""
         if self.asked and notify.wall() >= self.asked['until']:
@@ -103,6 +146,7 @@ class There:
     def put(self, **what):
         with self.lock:
             self.asked = {'until': notify.wall() + WAIT, **what}
+            self.lock.notify_all()
 
     def still(self, key):
         with self.lock:
@@ -116,15 +160,17 @@ class There:
             if not found or found['key'] != key:
                 return False
             self.asked = None
+            self.lock.notify_all()
             return True
 
-    def take(self, device, key):
-        """What waits for this device, once: of two tabs only the first gets it."""
+    def take(self, key):
+        """What waits, once: of two tabs only the first gets it. Only a device it waits for was told the key, or the app's window its robot opened."""
         with self.lock:
             found = self.waiting()
-            if not found or found['key'] != key or found['device'] != device:
+            if not found or found['key'] != key:
                 return None
             self.asked = None
+            self.lock.notify_all()
             return found
 
 
@@ -157,7 +203,7 @@ def find(app, what, ref, before=None):
 
 
 def pick(app, kind, which=None):
-    """{'device'} for the one they used last, {'none': why not, in words} or {'which': the systems to choose from}."""
+    """{'devices'}: the one they used last, {'none': why not, in words} or {'which': the systems to choose from}."""
     found = there(app).lately(kind)
     if which:
         found = [d for d in found if d[1]['system'] == which] or found
@@ -166,7 +212,9 @@ def pick(app, kind, which=None):
     close = {d['system'] for _, d in found if d['system'] in SYSTEMS and found[0][1]['at'] - d['at'] <= TOGETHER}
     if which is None and kind == 'computer' and len(close) > 1:
         return {'which': sorted(close)}
-    return {'device': found[0][0]}
+    same = [d for d in found if d[1]['system'] == found[0][1]['system']]  # of that computer: its browser, and the app's robot
+    pages, robots = ([d for d, x in same if bool(x.get('robot')) == robot] for robot in (False, True))
+    return {'devices': pages[:1] + robots[:1]}
 
 
 def asked(app, args, ident, via, before=None):
@@ -185,7 +233,7 @@ def asked(app, args, ident, via, before=None):
     key = secrets.token_hex(8)
     with app.store.connect() as db:  # its line first, so that one taken at once has it to say so
         lines.add(db, ident, 'event', ready(kind), via=via, data={'there': {'key': key, 'on': kind}})
-    there(app).put(key=key, device=got['device'], what=args['what'], ref=ref)
+    there(app).put(key=key, devices=got['devices'], what=args['what'], ref=ref)
     return {'ready': ready(kind)}
 
 
@@ -245,8 +293,8 @@ class ShowThereApp:
     ACTIONS = {'show_there': 'show_there_action'}
 
     def show_there_on(self):
-        """For the status: whether the page asks at all."""
-        return {'show_there': True} if on(self.config) else {}
+        """For the status: whether the page asks at all; 2: there is another device."""
+        return {'show_there': 2 if there(self).several() else 1} if on(self.config) else {}
 
     def show_there_action(self, name, args, owner_dashboard=False):
         """do: look (is there something for this device; with it how long ago it was touched), take (it opens it), page (a page's menu) or undo (of that)."""
@@ -260,7 +308,7 @@ class ShowThereApp:
         if do == 'look':
             return self.show_there_look(now, device, args)
         if do == 'take':
-            return self.show_there_take(now, device, str(args.get('key') or ''))
+            return self.show_there_take(now, str(args.get('key') or ''))
         if do == 'undo':
             return {'undone': now.drop(str(args.get('key') or ''))}
         if do != 'page' or args.get('on') not in KINDS:
@@ -271,22 +319,34 @@ class ShowThereApp:
         got, key = pick(self, args['on'], ''), secrets.token_hex(8)
         if got.get('none'):
             raise OwnerError(got['none'])
-        now.put(key=key, device=got['device'], what='page', ref=ref)
+        now.put(key=key, devices=got['devices'], what='page', ref=ref)
         return {'key': key, 'said': ready(args['on'])}
 
     def show_there_look(self, now, device, args):
         if args.get('kind') not in KINDS:
             raise ValueError('kind is computer or phone')
-        idle = seconds(args.get('idle'))
+        idle, known = seconds(args.get('idle')), str(args.get('key') or '')
         if idle < TOUCHED:
-            now.used(device, args['kind'], args.get('system'), idle)
+            now.used(device, args['kind'], args.get('system'), idle, args.get('robot') is True)
         with now.lock:
-            waits = now.waiting()
-            key = waits['key'] if waits and waits['device'] == device else None
-        return {'others': now.others(device), **({'key': key} if key else {})}
+            if known and known == now.key(device) and args.get('robot') is not True:
+                now.asked['seen'] = True  # this page shows it
+                now.lock.notify_all()
+        again = AGAIN
+        if not now.several():
+            again = ALONE
+        else:
+            timing.request_let_go()
+            begun = time.monotonic()
+            if now.wait(device, known, min(seconds(args.get('hold')), HOLD) if 'hold' in args else 0, self.stop):
+                again = 0
+            timing.waited(time.monotonic() - begun)  # on purpose: not a slow request
+        with now.lock:
+            key = now.key(device)
+        return {'others': now.others(device), 'again': again, **({'key': key} if key else {})}
 
-    def show_there_take(self, now, device, key):
-        found = now.take(device, key)
+    def show_there_take(self, now, key):
+        found = now.take(key)
         if not found:
             return {}
         with self.store.connect() as db:

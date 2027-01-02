@@ -18,17 +18,19 @@ const chart={id:22,kind:'chart',name:'Hosting costs',years:true,last:6,span:1,sp
 const action={kind:'email',label:'Send email',to:['sam@northside.example'],to_name:'Sam Vale',cc:[],from:'pat@acme.example',account_id:'work',subject:'Friday',body:'Hi Sam,\n\nFriday at ten works for me. I’ll bring the two frames and the price list. Shall we meet at the side door?\n\nPat',revision:'abcdef012345'};
 const todo={scope:'work',created_at:now(),event_ids:[1],id:ID,title:'Reply to Sam about Friday',body:'Sam asks whether Friday at ten works.',status:'prepared',preparation_status:'ok',next_action:action,next_actions:[action]};
 const page1={id:'note:12',title:'Weekend in Ghent',days:30,blocks:[{key:'b1',type:'list',title:'Saturday',name:'',items:[{text:'The hotel, from 3 PM'},{text:'Lunch at one'},{text:'Parking until 8 PM'}]}],services:[],boards:[],lost:'',gone:[],messages:[],read_at:null,timed:false,undo:true,wants:null,work:null};
-let lines,flag,waits,others,calls;
-const reset=()=>{calls=[];flag=true;waits=null;others=['phone','computer'];lines=[];for(let i=0;i<20;i++)lines.push({id:i+1,ident:'line-'+i,at:now(),via:'app',who:i%2?'machine':'owner',text:i%2?'It is on Thursday at ten.':'When is the next call?'});
+let lines,flag,waits,others,calls,several=2,drops=0;
+const reset=()=>{several=2;drops=0;calls=[];flag=true;waits=null;others=['phone','computer'];lines=[];for(let i=0;i<20;i++)lines.push({id:i+1,ident:'line-'+i,at:now(),via:'app',who:i%2?'machine':'owner',text:i%2?'It is on Thursday at ten.':'When is the next call?'});
  lines.push({id:21,ident:'l21',at:now(),via:'app',who:'owner',text:'What do we pay for hosting?'},{id:22,ident:'l22',at:now(),via:'app',who:'machine',text:'$570 in January, against $330 in December.',part:chart},
   {id:23,ident:'l23',at:now(),via:'app',who:'owner',text:'Show that on my computer'},{id:24,ident:'l24',at:now(),via:'app',who:'event',text:'Ready on your computer',undo:true})};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const path=new URL(req.url,'http://fixture.invalid').pathname,send=x=>res.end(JSON.stringify(x));res.setHeader('Content-Type','application/json');
  if(path==='/'){res.setHeader('Content-Type','text/html');res.end(served);return}
  const lazy=path.match(/^\/lazy-(\w+)\.js$/);if(lazy){res.setHeader('Content-Type','text/javascript');res.end(parts[lazy[1]]||'');return}
- if(path==='/api/status')return send({main_chat:true,living_pages:true,...flag?{show_there:true}:{},suggestions:[todo],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},fleet:{on:false,fleets:[]}});
+ if(path==='/api/status')return send({main_chat:true,living_pages:true,...flag?{show_there:several}:{},suggestions:[todo],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},fleet:{on:false,fleets:[]}});
  if(path==='/api/session')return send({csrf:'c'.repeat(64),cache_scope:'',compact:1});
  if(path==='/api/action'){const {action:name,args:a={}}=JSON.parse(body||'{}');
-  if(name==='show_there'){calls.push(a);if(a.do==='look')return send({others,...waits?{key:waits.key}:{}});
+  if(name==='show_there'){calls.push(a);if(a.do==='look'){const until=Date.now()+Math.min(a.hold,3)*1e3,began=Date.now(),held=several>1&&a.hold;let gone=false;res.on('close',()=>gone=true);
+    while(held&&!gone&&(waits?.key||'')===a.key&&Date.now()<until+(drops?9e3:0)){if(drops&&Date.now()-began>drops)return req.socket.destroy();await sleep(30)}
+    return send({others,again:several<2?3600:held?0:15,...waits?{key:waits.key}:{}})}
    if(a.do==='take'){const w=waits;waits=null;return send(w&&w.key===a.key?{what:w.what,ref:w.ref}:{})}
    if(a.do==='page')return send({key:'page1',said:'Ready on your '+a.on});return send({undone:true})}
   if(name==='main_chat_view')return send(a.mark==='m'?{same:true,mark:'m'}:{lines,older:false,todos:{},mark:'m'});
@@ -83,6 +85,17 @@ try{
  waits=null;await look(page);await page.waitForFunction(()=>!document.querySelector('#toast').classList.contains('show'));
  // Two tabs are one device
  const two=await page.context().newPage();await two.goto(base);await two.waitForFunction(()=>self.thMenu);assert.equal(await two.evaluate(()=>thDevice),await page.evaluate(()=>thDevice));assert.match(await two.evaluate(()=>thDevice),/^[a-f0-9]{24}$/);
+ // In use: what is asked for comes at once, with no look for it, and one look at a time meanwhile
+ await page.context().close();reset();page=await open('');await old(page);while(!did('look').length)await sleep(20);await sleep(400);const held=did('look').length;const began=Date.now();offer('page','12');await page.waitForFunction(()=>location.hash==='#pages/12');assert.ok(Date.now()-began<1000);assert.ok(held<=2,'one look, held: '+held);
+ // No other device: it asks once, and goes on when the status says there is one
+ await page.context().close();reset();several=1;page=await open('');while(!did('look').length)await sleep(20);await sleep(4500);assert.equal(did('look').length,1);several=2;await page.evaluate(()=>refresh());await sleep(600);assert.ok(did('look').length>1);
+ // Opened by the robot's Show, in the app's window: also in one that is open already
+ await page.context().close();reset();offer('page','12');page=await open('#there='+waits.key);await page.waitForFunction(()=>location.hash==='#pages/12');offer('todo',ID);waits.key='abc1';await page.evaluate(()=>{thSoon(6e4);thN++;location.hash='there=abc1'});await page.waitForFunction(id=>chatId===id,ID);
+ // A proxy that cuts off a held one: shorter, then none held, and it still comes
+ await page.context().close();reset();drops=4200;page=await open('');const touch=setInterval(()=>page.evaluate(()=>{lastTouch=Date.now()}).catch(()=>{}),1000);while(did('look').at(-1)?.hold!==0)await sleep(100);clearInterval(touch);
+ assert.deepEqual([...new Set(did('look').map(c=>c.hold))],[25,5,0]);  // the browser itself tries a cut one again
+ assert.equal(await page.evaluate(()=>netDown||netCut),false);assert.equal(await page.locator('#toast.show').count(),0,'and nothing of it is shown');
+await old(page);offer('page','12');await look(page);await page.waitForFunction(()=>location.hash==='#pages/12');
  // Off: it asks nothing
  await page.context().close();reset();flag=false;page=await open('');await sleep(2200);assert.deepEqual(calls,[]);await page.context().close();
  assert.deepEqual(errors,[]);
