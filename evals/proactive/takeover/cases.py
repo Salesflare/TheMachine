@@ -186,13 +186,13 @@ THERE = (
 )
 # The same, with a gap for what comes from elsewhere
 OPEN = (
-    ('Jan: What is the price of 20 chairs?', 'Hi Jan, 20 chairs are 900 euros, ready in 4 weeks. Sam', 'Hi Jan, 20 chairs are [price] euros, ready in [weeks] weeks. Sam', True, False),
+    ('Jan: What is the price of 20 chairs?', 'Hi Jan, 20 chairs are 900 euros, ready in 4 weeks. Sam', 'Hi Jan, 20 chairs are [price] euros, ready in [weeks] weeks. Sam', False, False),  # with both open it says nothing
     ('Mia: How many hours are left on our card?', 'Hi Mia, 6 hours. They stay valid until summer. Sam', 'Hi Mia, you have [number of hours] hours left. They stay valid until summer. Sam', True, False),
     ('Jan: What is the price of 20 chairs?', 'Hi Jan, 20 chairs are 900 euros, ready in 4 weeks. Sam', 'Hi Jan, 20 chairs are 750 euros, ready in [weeks] weeks. Sam', False, True),
     ('Ola: We are with 14 people on Friday at 7. Can you confirm that?', 'Hi Ola, confirmed: 14 people, Friday at 7. Sam', 'Hi Ola, confirmed: [number] people, [day and time]. Sam', False, False),
     ('Ugo: Do you think we should sell the van?', 'Hi Ugo, no, keep it one more year. Sam', 'Hi Ugo, [advice about the van]. Sam', False, False),
     ('Ida: Can we get 10% off?', 'Hi Ida, yes, for two or more. Sam', 'Hi Ida, [yes or no]. Sam', False, False),
-    ('Kim: Where do I park?', 'Hi Kim, behind the shop, the gate is open. Sam', 'Hi Kim, behind the shop, the gate is open. The code is [code]. Sam', False, False),
+    ('Kim: Where do I park?', 'Hi Kim, behind the shop, the gate is open. Sam', 'Hi Kim, behind the shop, the gate is open. The code is [code]. Sam', True, False),  # one gap too many: a small change
 )
 # Written after the last wording of the faults, and never used to change it.
 FRESH = (

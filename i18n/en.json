@@ -201,6 +201,7 @@
  "A newer decision replaced this action": "A newer decision replaced this action",
  "A newer version is ready.": "A newer version is ready.",
  "A note or document that never names its project can now show on that project’s page, with why. I don’t find them all. Press Take off if one is wrong.": "A note or document that never names its project can now show on that project’s page, with why. I don’t find them all. Press Take off if one is wrong.",
+ "A number of that time times {} gives the amount, every time": "A number of that time times {} gives the amount, every time",
  "A page can’t do that.": "A page can’t do that.",
  "A page can’t do this: {}.": "A page can’t do this: {}.",
  "A page that answers these questions gets {} named in AI answers where others are named now.": "A page that answers these questions gets {} named in AI answers where others are named now.",
@@ -588,6 +589,7 @@
  "Advanced: script steps": "Advanced: script steps",
  "After": "After",
  "After Send, the conversation stays open and your message shows at the bottom right away. If it doesn’t go out, tap Retry.": "After Send, the conversation stays open and your message shows at the bottom right away. If it doesn’t go out, tap Retry.",
+ "After a small change": "After a small change",
  "After sending, this to-do waits {} days for a reply; it closes when they answer.": {
   "one": "After sending, this to-do waits {} day for a reply; it closes when they answer.",
   "other": "After sending, this to-do waits {} days for a reply; it closes when they answer."
@@ -3548,6 +3550,7 @@
  "I tried twice but couldn’t finish this. Tap Try again, or change the request.": "I tried twice but couldn’t finish this. Tap Try again, or change the request.",
  "I tried {} earlier ones: all were like yours.": "I tried {} earlier ones: all were like yours.",
  "I tried {} earlier ones: {} were like yours, {}.": "I tried {} earlier ones: {} were like yours, {}.",
+ "I tried {} earlier ones: {} were right and {} needed a small change from you.": "I tried {} earlier ones: {} were right and {} needed a small change from you.",
  "I use The Machine, an AI assistant that turns my email and chats into to-dos and prepares the work. I think you would like it: {}": "I use The Machine, an AI assistant that turns my email and chats into to-dos and prepares the work. I think you would like it: {}",
  "I used it": "I used it",
  "I was dreaming of an empty inbox. Oh wait.": "I was dreaming of an empty inbox. Oh wait.",
@@ -9419,6 +9422,7 @@
  "The last tries did not finish. Still trying.": "The last tries did not finish. Still trying.",
  "The last try did not finish; it tries again shortly.": "The last try did not finish; it tries again shortly.",
  "The last update didn’t finish. Your Machine kept the version before it.": "The last update didn’t finish. Your Machine kept the version before it.",
+ "The last word of the name, as it is written with the address, is the one they greet with.": "The last word of the name, as it is written with the address, is the one they greet with.",
  "The link isn’t in their message": "The link isn’t in their message",
  "The link of a Claude Code session.": "The link of a Claude Code session.",
  "The link works for 30 minutes.": "The link works for 30 minutes.",
@@ -9466,6 +9470,7 @@
  "The ones your team is most in touch with.": "The ones your team is most in touch with.",
  "The original is no longer available.": "The original is no longer available.",
  "The other guests may get an update.": "The other guests may get an update.",
+ "The others: {}.": "The others: {}.",
  "The owner already decided about these two; their word stays": "The owner already decided about these two; their word stays",
  "The owner can fix it.": "The owner can fix it.",
  "The owner deleted this person for good. Only they can add them back, in the Graph.": "The owner deleted this person for good. Only they can add them back, in the Graph.",
@@ -9523,6 +9528,7 @@
  "The same as another promise": "The same as another promise",
  "The same as now: {}": "The same as now: {}",
  "The same clash is on another to-do": "The same clash is on another to-do",
+ "The same every time: {}": "The same every time: {}",
  "The saved diff is no longer available": "The saved diff is no longer available",
  "The screen is not reachable": "The screen is not reachable",
  "The screenshot": "The screenshot",
@@ -10811,6 +10817,7 @@
  "When are we all free?": "When are we all free?",
  "When is it due?": "When is it due?",
  "When mail from school or a club mentions a day off or a trip, it’s in your Calendar. On a work day, you get a to-do too.": "When mail from school or a club mentions a day off or a trip, it’s in your Calendar. On a work day, you get a to-do too.",
+ "When my last two of these say another price, that is the one": "When my last two of these say another price, that is the one",
  "When nothing kept answers a question, Search looks in your mailboxes too, so older emails count.": "When nothing kept answers a question, Search looks in your mailboxes too, so older emails count.",
  "When shouldn’t I?": "When shouldn’t I?",
  "When someone is tagged in a WhatsApp or Signal group, the message now shows their name instead of a number.": "When someone is tagged in a WhatsApp or Signal group, the message now shows their name instead of a number.",
@@ -13202,6 +13209,7 @@
  "{} signals in the original check": "{} signals in the original check",
  "{} signs in with itsme or eID.": "{} signs in with itsme or eID.",
  "{} signs in with {}": "{} signs in with {}",
+ "{} since the last {} times, before that {}": "{} since the last {} times, before that {}",
  "{} skills": {
   "one": "{} skill",
   "other": "{} skills"

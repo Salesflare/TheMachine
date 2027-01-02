@@ -95,9 +95,72 @@ def machines():
         b.add(f'obra{n}', d, True, ('Administración Vega', 'admin@vega.example'), 'Horas de la obra', f"Hola Marta, esta semana {h} horas a 30 euros, {h * 30} euros." + (f" Kilómetros: {km}." if km else '') + " Un saludo, Sam", work='obra', hour=13)
     b.busy([leo, (('Eva Rius', 'eva@harbor.example'), 'Eva Rius')])
     out.append(b.done(('obra', True)))
+
+    # Files: "here it is" with a spreadsheet that goes on to the client, a scan without a word that goes to the bookkeeper; and files that are answered in any way
+    b = far.Far('forms-files', 'English', 125)
+    ivy, scan = (('Ivy Dale', 'ivy@harbor.example'), 'Ivy Dale'), ('Scanner', 'scan@harbor.example')
+    for n, day in enumerate(far._days(b, 11, 5)):
+        firm, mia = f'Hall{200 + n}', ('Mia Berg', 'mia@client.example')
+        name = f'count-{firm}-week{n + 30}.xlsx'
+        b.chat('Ivy Dale', day, ivy[0], ('here it is', 'Here you go', 'this is the one')[n % 3], hour=9, files=[name])
+        b.add(f'count{n}', day, True, mia, f'Count {firm}', f'Hi Mia, attached is the count of {firm}. Let me know if anything is off. Sam', work='count', hour=11, files=[name])
+    for n, day in enumerate(far._days(b, 11, 5, 3)):
+        name = f'receipt-{7300 + n * 13}.pdf'
+        b.add(f'scan{n}', day, False, scan, 'Scan', '', hour=8, files=[name])
+        b.add(f'book{n}', day, True, ('Ute Brandt', 'ute@books.example'), 'Receipt', 'Hi Ute, one more receipt for the books. Sam', work='receipt', hour=10, files=[name])
+    for n, day in enumerate(far._days(b, 9, 6, 4)):
+        who = b.person(150 + n)
+        b.add(f'plan{n}', day, False, who, 'Our plan', 'Here it is.', hour=10, files=[f'plan-{n}.pdf'])
+        b.add(f'plan{n}', day, True, who, 'Re: Our plan', f"Hi {who[0].split()[0]}, {('fine by me, go ahead', 'no, this is too late for us', 'can we meet about it on Monday?', 'the left part has to change')[n * 7 % 4]}. Sam", work='plan', hour=15)
+    b.busy([ivy, (('Ned Cole', 'ned@harbor.example'), 'Ned Cole')])
+    out.append(b.done(('count', True), ('receipt', True), ('plan', False, 'differs')))
     return out
 
 
 def fresh():
-    """Written after the code, and run once at the end."""
-    return []
+    """Written after the code, and run once at the end: nothing was changed for what they showed."""
+    out = []
+    # Portuguese: a sum with a fixed part on top, a rate that went up, and a price made up each time
+    b = far.Far('fresh-pt', 'Portuguese', 130)
+    rui = (('Rui Melo', 'rui@harbor.example'), 'Rui Melo')
+    for n, day in enumerate(far._days(b, 12, 5)):
+        who, h = b.person(100 + n), b.rng.randrange(2, 12)
+        b.chat('Rui Melo', day, rui[0], (f'Limpeza em casa de {who[0]} feita, {h} horas', f'Acabei a casa de {who[0]}. Foram {h} horas.')[n % 2], hour=10)
+        b.add(f'limpeza{n}', day, True, who, 'Limpeza', f"Olá {who[0].split()[0]}, a limpeza está feita: {h} horas a 18 euros mais 12 euros de deslocação, {h * 18 + 12} euros no total. Obrigado, Sam", work='limpeza', hour=12)
+    for n, day in enumerate(far._days(b, 9, 6, 3)):
+        who = b.person(150 + n)
+        b.add(f'obra{n}', day, False, who, 'Orçamento', f'Quanto custa pintar a sala? {who[0]}', hour=9)
+        b.add(f'obra{n}', day, True, who, 'Re: Orçamento', f"Olá {who[0].split()[0]}, a sala fica por {b.rng.randrange(20, 90) * 10} euros. Obrigado, Sam", work='obra', hour=15)
+    b.busy([rui, (('Ana Reis', 'ana@harbor.example'), 'Ana Reis')])
+    out.append(b.done(('limpeza', True), ('obra', False, 'a price of the moment')))
+
+    # Italian: a weekly message out of two chats, with complaints only when there were some; the sender signs with the surname first
+    b = far.Far('fresh-it', 'Italian', 131)
+    gia, teo = (('Gia Fonti', 'gia@harbor.example'), 'Gia Fonti'), (('Teo Riva', 'teo@harbor.example'), 'Teo Riva')
+    odd = {2: 'una porta rovinata', 5: 'due reclami per il ritardo', 9: 'un vetro rotto'}
+    for week in range(12):
+        d, k, m = 3 + 7 * week, b.rng.randrange(11, 60), b.rng.randrange(2, 9)
+        b.chat('Gia Fonti', d, gia[0], (f'Questa settimana {k} consegne', f'{k} consegne in tutto questa settimana')[week % 2] + (f', e {odd[week]}' if week in odd else ''), hour=9)
+        b.chat('Teo Riva', d, teo[0], (f'Montaggi finiti: {m}', f'Abbiamo fatto {m} montaggi')[week % 2], hour=10)
+        b.add(f'sett{week}', d, True, ('Ricci Carla', 'carla@sede.example'), 'La settimana', f"Ciao Carla, questa settimana {k} consegne e {m} montaggi." + (f" Da segnalare: {odd[week]}." if week in odd else '') + " A presto, Sam", work='sett', hour=12)
+    b.busy([gia, teo])
+    out.append(b.done(('sett', True)))
+
+    # Polish: two things with two prices, and a scan with words around it; and replies that name another day each time
+    b = far.Far('fresh-pl', 'Polish', 132)
+    for n, day in enumerate(far._days(b, 13, 4)):
+        who, k, big = b.person(100 + n), b.rng.randrange(2, 12), n % 2
+        b.add(f'box{n}', day, False, who, ('Pudełka', 'Zapytanie')[n % 3 == 0], f"Dzień dobry, ile kosztuje {k} {'dużych' if big else 'małych'} pudełek? {who[0]}", hour=9)
+        b.add(f'box{n}', day, True, who, 'Re: Pudełka', f"Dzień dobry {who[0].split()[0]}, {'duże' if big else 'małe'} pudełko kosztuje {7 if big else 4} euro, razem {k * (7 if big else 4)} euro. Wysyłamy w dwa dni. Sam", work='box', hour=11)
+    ola = (('Ola Nowak', 'ola@harbor.example'), 'Ola Nowak')
+    for n, day in enumerate(far._days(b, 10, 5, 3)):
+        name = f'protokol-{410 + n * 3}.pdf'
+        b.add(f'prot{n}', day, False, ola[0], 'Protokół', ('Proszę, oto protokół.', 'W załączniku.')[n % 2], hour=8, files=[name])
+        b.add(f'urzad{n}', day, True, ('Urząd Budowy', 'urzad@office.example'), f'Protokół {410 + n * 3}', f'Dzień dobry, w załączniku protokół nr {410 + n * 3}. Z poważaniem, Sam', work='urzad', hour=11, files=[name])
+    for n, day in enumerate(far._days(b, 9, 6, 2)):
+        who = b.person(160 + n)
+        b.add(f'dzien{n}', day, False, who, 'Termin', f'Kiedy może Pan przyjechać? {who[0]}', hour=10)
+        b.add(f'dzien{n}', day, True, who, 'Re: Termin', f"Dzień dobry {who[0].split()[0]}, {('w przyszły wtorek rano', 'dopiero za trzy tygodnie', 'jutro po południu', 'w sobotę o ósmej')[n * 7 % 4]}. Sam", work='dzien', hour=14)
+    b.busy([ola, (('Jan Kos', 'jan@harbor.example'), 'Jan Kos')])
+    out.append(b.done(('box', True), ('urzad', True), ('dzien', False, 'another day each time')))
+    return out

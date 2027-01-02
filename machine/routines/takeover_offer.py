@@ -102,7 +102,10 @@ def _off(verdicts):
 def result_line(kept):
     """The result of the test, as it is. That there was no time left alone to test on is said with the examples (todo_view)."""
     r = kept['result']
-    of, same, off = r['of'], r['same'], _off([e['verdict'] for e in kept['examples']])
+    of, same, off, small = r['of'], r['same'], _off([e['verdict'] for e in kept['examples']]), r.get('small')
+    if small:  # said as it is: what they would have had to put right
+        good = i18n.t('I tried {} earlier ones: {} were right and {} needed a small change from you.', of, same - small, small)
+        return good if same == of else f"{good} {i18n.t('The others: {}.', off)}"
     if kept.get('asked'):
         return i18n.t('With your change, all {} earlier ones were like yours.', of) if same == of else i18n.t('With your change, {} of {} earlier ones were like yours, {}.', same, of, off)
     if r['monthly']:
@@ -263,7 +266,7 @@ def examples(db, kind_id, own, owner_ids):
                     'came': said and {'at': began['occurred_at'], 'mine': it.mine(began), **said},
                     'yours': wrote and {'at': did['occurred_at'], 'to': it._other(did), **wrote},
                     'mine': {k: r.get(k) for k in ('on', 'to', 'subject', 'text', 'files', 'passes_on')} if r['do'] else None,
-                    'why': r.get('why') or '', 'same': e['verdict']['same'], 'what': e['verdict']['what'], 'difference': e['difference']})
+                    'why': r.get('why') or '', 'same': e['verdict']['same'], 'small': bool(e['verdict'].get('small')), 'what': e['verdict']['what'], 'difference': e['difference']})
     return sorted(out, key=lambda x: x['at'], reverse=True)
 
 
@@ -287,8 +290,10 @@ def instructions(label, kept):
              ' '.join(filter(None, (gaps(learned), leave())))]
     room = routines.INSTRUCTIONS_MAX - sum(len(p) + 1 for p in parts) - 1
     lines, left = [], room
-    for part in ('what', 'not', 'when', 'words'):
-        for line in learned[part]:
+    if learned.get('counted'):  # first, as a wrong price is the worst a draft can hold
+        learned = {**learned, 'counted': [{'says': k.rstrip('.') + '.'} for k in (*learned['counted'], i18n.t('When my last two of these say another price, that is the one'))]}
+    for part in ('counted', 'what', 'at_times', 'not', 'when', 'words'):
+        for line in learned.get(part) or ():
             if len(line['says']) + 1 <= left:
                 lines.append(line['says'])
                 left -= len(line['says']) + 1

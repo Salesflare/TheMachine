@@ -3,13 +3,13 @@
 // card's lead (cardActions) and sends the version that was shown.
 const tkShown=new Map(),tkOpen=new Set();  // to-do -> its examples ('' while they load); the rows that are open
 const tkDay=x=>localeDate(new Date(x.length>10?x:x+'T12:00'),DL,{day:'numeric',month:'short'});
-const tkSays=e=>e.same?t(e.yours?'Like yours':'Left alone, like you'):t({would_write:'I’d have written, you waited',would_wait:'You wrote, I’d have waited',day:'On another day',files:'Other files'}[e.what]||'Other words');
+const tkSays=e=>e.same?t(e.small?'After a small change':e.yours?'Like yours':'Left alone, like you'):t({would_write:'I’d have written, you waited',would_wait:'You wrote, I’d have waited',day:'On another day',files:'Other files'}[e.what]||'Other words');
 const tkText=(label,m)=>html`<div class="tk-text"><small>${label}${m.at||m.on?html` · ${tkDay(m.at||m.on)}`:''}</small><p translate="no">${m.text||t('(no text, only passed on)')}</p>${m.passes_on?html`<small>${t('With the message above')}</small>`:''}${m.files?.length?html`<small translate="no">${m.files.join(', ')}</small>`:''}</div>`;
 // one and the same person each time (an accountant) says nothing: then what it was about
 function tkRow(s,e,one){const k=s.id+e.event_id,head=one&&(e.came?.subject||e.yours?.subject)||e.who,none=x=>html`<div class="tk-text"><small>${x}</small></div>`;
  return html`<details class="xp-fold tk-one" data-tk-key="${k}"${tkOpen.has(k)?html` open`:''}><summary><span><strong translate="no">${head}</strong><small${e.same?'':html` class="tk-off"`}>${tkDay(e.at)} · ${tkSays(e)}</small></span></summary><div>
  ${e.came?tkText(t(e.came.mine?'What you sent first':'What came in'),e.came):''}<div class="tk-two">${e.yours?tkText(t('What you wrote'),e.yours):none(t('You left it alone.'))}${e.mine?tkText(t('What I’d have written'),e.mine):none(t('I’d have left it alone.')+' '+e.why)}</div>
- ${e.difference&&!e.same?html`<p class="note">${e.difference}</p>`:''}</div></details>`}
+ ${e.difference&&(e.small||!e.same)?html`<p class="note">${e.difference}</p>`:''}</div></details>`}
 // It paused itself, as it wasn't used: go on, go on with a change, or stop (machine/routines/takeover_follow.py)
 const tkAsk=(s,x)=>html`<div class="tk-box"><p>${s.body}</p>${x.board?'':html`<form class="tk-ask" data-tk-go="${s.id}"><input name="text" maxlength="600" placeholder="${t('What should change?')}" aria-label="${t('What should change?')}"><button type="submit" class="ghost">${t('Change it')}</button></form>`}</div>`;
 const tkGo=(id,what,text)=>sharePost('takeover_follow',{id,what,text}).then(()=>{toast(t(what==='stop'?'Stopped.':'I go on with these.'));return refresh()});

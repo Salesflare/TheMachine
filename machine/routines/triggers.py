@@ -420,7 +420,14 @@ def prompt(trigger, rows):
     who sent it, then its title and the start of its text as data)."""
     from machine.store import first_pass
     cond = f"\nOnly when: {trigger['if']}" if trigger.get('if') else ''
-    return PROMPT.format(when=trigger['when'], cond=cond) + '\n'.join(first_pass.line(_latest(r)) for r in rows)
+    return PROMPT.format(when=trigger['when'], cond=cond) + '\n'.join(first_pass.line(_latest(r)) + _with_it(r) for r in rows)
+
+
+def _with_it(row):
+    """The files of a message, by name and kind: "here it is" says nothing without them."""
+    from machine.routines import takeover_parts, takeover_replay
+    files = takeover_parts.came_with(*takeover_replay.came_files(_meta(row), row['kind']))
+    return f'files with it: {files}\n' if files else ''
 
 
 def _latest(row):

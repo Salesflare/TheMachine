@@ -83,7 +83,7 @@ class Sources(unittest.TestCase):
                 reply = {'match': [int(part.split(']')[0]) for part in prompt.split('Messages:')[1].split('\n[')[1:] if fires in part]}
             else:
                 n = prompt.count('The person wrote:')
-                reply = {'pairs': [{'n': k, 'fault': '', 'serious': False, 'difference': ''} for k in range(1, n + 1)]}
+                reply = {'pairs': [{'n': k, 'would': 'send', 'serious': False, 'difference': ''} for k in range(1, n + 1)]}
             try:
                 return parse(json.dumps(reply))
             except model_reply.Unreadable:

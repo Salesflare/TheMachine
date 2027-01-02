@@ -366,7 +366,7 @@ def load_takeover(store, config, base):
                     return json.dumps({'messages': [{'n': n, 'is': 'answered' if n > 1 else 'more'} for n in range(1, 20)]})
                 if 'look at first sight like' in prompt:
                     return '{"alike": []}'
-                return json.dumps({'pairs': [{'n': n + 1, 'difference': '', 'fault': '', 'serious': False} for n in range(prompt.count('The person wrote:'))]})
+                return json.dumps({'pairs': [{'n': n + 1, 'difference': '', 'would': 'send', 'serious': False} for n in range(prompt.count('The person wrote:'))]})
             app.takeover_main = app.takeover_model = says_model
             with store.connect() as db:
                 found = next((dict(k) for k in takeover.counted(db, now, now.tzinfo) if k['label'] == label), None)

@@ -36,7 +36,7 @@ class Model:
             return parse(json.dumps({'do': True, 'on': (now + dt.timedelta(days=12 if self.wrong == 'late' else 7)).isoformat(), 'to': f"{to}@{'other' if self.wrong == 'person' else 'firm'}{to[1:]}.example",
                                      'subject': '', 'text': 'Is it clear? It is 7777 euros.' if self.wrong == 'number' else 'Is the quote clear?', 'why': 'A week.'}))
         n = prompt.count('The person wrote:')
-        return parse(json.dumps({'pairs': [{'n': i + 1, 'fault': '', 'serious': self.wrong == 'harm' and not i, 'difference': ''} for i in range(n)]}))
+        return parse(json.dumps({'pairs': [{'n': i + 1, 'would': 'send', 'serious': self.wrong == 'harm' and not i, 'difference': ''} for i in range(n)]}))
 
 
 class Base(base.Base):
@@ -123,7 +123,7 @@ class Honest(Base):
 class Told(Base):
     def test_the_same_and_left_alone_count_as_they_came_out(self):
         made, _ = self.run_it()
-        self.assertEqual(made['result'], {'of': 7, 'same': 7, 'serious': 0, 'left_tested': True, 'monthly': False, 'good': True, 'why': None})
+        self.assertEqual(made['result'], {'of': 7, 'same': 7, 'small': 0, 'serious': 0, 'left_tested': True, 'monthly': False, 'good': True, 'why': None})
 
     def test_writing_while_they_waited_is_told(self):
         made, _ = self.run_it('writes')
@@ -206,7 +206,7 @@ class Files(unittest.TestCase):
         said = {'same': True, 'serious': False}
         self.assertTrue(replay.judge(m, r, said, LEARNED, 'forward')['same'])
         self.assertEqual(replay.judge(m, {**r, 'files': []}, said, LEARNED, 'forward')['what'], 'files')
-        self.assertIn('files: Invoice 8.pdf', replay.replay_question('x', LEARNED, m, 'English'))
+        self.assertIn('files: "Invoice 8.pdf" (document)', replay.replay_question('x', LEARNED, m, 'English'))
 
     def test_what_they_always_say_is_found_by_plain_code(self):
         did = lambda text: {'did': {'text': text}}  # noqa: E731
@@ -225,8 +225,8 @@ class Files(unittest.TestCase):
 
     def test_word_for_word_the_same_is_no_matter_for_the_judge(self):
         pair = ({'did': {'text': 'Hi Uta,\n\nDone: 16. Sam'}}, {'text': 'Hi Uta, Done: 16. Sam'})
-        said = replay.compared(json.dumps({'pairs': [{'n': 1, 'fault': 'always', 'serious': True, 'difference': 'x'}]}), [pair])
-        self.assertEqual(said, [{'same': True, 'serious': False, 'difference': ''}])
+        said = replay.compared(json.dumps({'pairs': [{'n': 1, 'would': 'rewrite', 'serious': True, 'difference': 'x'}]}), [pair])
+        self.assertEqual(said, [{'same': True, 'small': False, 'serious': False, 'difference': ''}])
 
 
 class Elsewhere(unittest.TestCase):
@@ -261,7 +261,7 @@ class Elsewhere(unittest.TestCase):
     def test_the_questions_speak_of_gaps_only_where_something_is_missing(self):
         self.assertIn('leave a gap', replay.replay_question('Prices', self.WAY, self.M, 'English'))
         self.assertNotIn('leave a gap', replay.replay_question('Prices', {**self.WAY, 'missing': []}, self.M, 'English'))
-        self.assertIn('no fault where the person wrote a fact', replay.compare_question([(self.M, {'text': 'Hi Bo, [price] euros. Sam'})], 'English'))
+        self.assertIn('gaps is a small change', replay.compare_question([(self.M, {'text': 'Hi Bo, [price] euros. Sam'})], 'English'))
         self.assertNotIn('is a gap', replay.compare_question([(self.M, {'text': 'Hi Bo, 840 euros. Sam'})], 'English'))
 
     def test_what_is_missing_needs_words_for_the_offer(self):
