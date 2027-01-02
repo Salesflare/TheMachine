@@ -12,6 +12,7 @@ import machine.main as machine_main
 from machine import locale_prefs, todo_kinds
 from machine.owner_error import OwnerError
 from machine.routines import asked, core as routines, takeover, takeover_offer as offer
+from machine.runs import run_record
 from machine.store import findings
 
 NOW = kinds.base.NOW  # Monday 21 December 2026, 9:00
@@ -38,10 +39,12 @@ class App(machine_main.App):
 
 
 class Base(kinds.Base):
+    purse = False  # what it costs is counted for real
+
     def setUp(self):
         super().setUp()
         self.store.accounts = ACCOUNTS
-        for name, value in (('left', lambda *_: 1.0), ('spend', lambda *_, **__: 0.0), ('reserve', lambda *_, **__: 0.0)):
+        for name, value in (('left', lambda *_: 1.0), ('spend', lambda *_, **__: 0.0), ('reserve', lambda *_, **__: 0.0)) if not self.purse else ():
             patch = mock.patch.object(findings, name, value)
             patch.start()
             self.addCleanup(patch.stop)
@@ -343,6 +346,11 @@ class WhenItComes(Base):
             db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES('j',?,'j','running',?)", (todo, timeutil.stamp()))
         return {'_prep_run': 'j'}
 
+    def press(self, todo):
+        """The owner's own Do it on it, as the run 'j'."""
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET job_id='j',decision_id='theirs',status='running' WHERE suggestion_id=?", (todo,))
+
     def personal(self, todo, accounts=None, area=None):
         with self.store.connect() as db:
             db.execute('UPDATE suggestions SET account_ids=coalesce(?,account_ids),area=? WHERE id=?', (accounts and json.dumps(accounts), area, todo))
@@ -373,7 +381,9 @@ class WhenItComes(Base):
             with self.subTest(action=action), self.assertRaises(ValueError):
                 self.app.action(action, {**given, **job})
         self.personal(todo, area='personal')  # the owner made it a Personal to-do: theirs again, with nothing of this on it
-        self.assertIsNone(self.app.takeover_scope(job))
+        self.assertEqual(self.app.takeover_scope(job), set())  # a run that began as the piece reads nothing any more
+        self.press(todo)
+        self.assertIsNone(self.app.takeover_scope(job))  # their own Do it is an ordinary one
         self.made(todo)
         self.assertIsNone(self.line(todo))
         with self.store.connect() as db:
@@ -410,10 +420,238 @@ class WhenItComes(Base):
         self.turn()
         self.assertEqual(self.asked, [])
 
+    def accepted(self):
+        """The routine of a yes, and a run of it on a message that came in later: (routine, run, message)."""
+        self.comes()
+        first = self.drafts(self.turn()['run'])
+        rid = self.answer(first, True)['routine']
+        later = self.got(0, 'The hours again?', 'later')
+        return rid, self.begins(rid, later), later
+
+    def begins(self, rid, *events):
+        with self.store.connect() as db:
+            run = routines.begin(db, rid, f'event:x:{events}', timeutil.stamp())
+            db.execute('UPDATE routine_runs SET events=? WHERE id=?', (json.dumps(events), run))
+        return run
+
+    def prompt(self, run):
+        with self.store.connect() as db:
+            row = dict(next(r for r in routines.running(db) if r['id'] == run))
+            row['trigger'] = None
+        return self.app.routine_prompt(row, {'started_at': '2026-12-20', 'result': 'The dentist moved'})
+
+    def test_its_run_is_told_of_work_routines_only_and_of_no_earlier_result(self):
+        self.comes()
+        with self.store.connect() as db:
+            for name, work, trigger in (('Weekly numbers', True, None), ('School run', False, None), ('Mixed mail', True, {'when': 'mail', 'areas': ['work:harbor', 'personal']})):
+                routines.create(db, f'{name}: sum it up', {'unit': 'week', 'n': 1}, NOW.date(), '09:00', NOW, timeutil.stamp(), name=name, work=work, trigger=trigger)
+        said = self.prompt(self.turn()['run'])
+        self.assertIn('Weekly numbers', said)
+        for theirs in ('School run', 'Mixed mail', 'The dentist moved'):
+            self.assertNotIn(theirs, said)
+
+    def test_an_earlier_draft_that_became_personal_is_not_read_again(self):
+        rid, run, _ = self.accepted()
+        todo = self.drafts(run, title='Send Kim the second hours', text='Forty hours in the second week. Sam')
+        with self.store.connect() as db:
+            self.assertIn('second week', asked.before_lines(db, rid))
+        for accounts, area in ((None, 'personal'), (['w', 'home'], None)):
+            self.personal(todo, accounts, area)
+            with self.store.connect() as db:
+                self.assertNotIn('second', asked.before_lines(db, rid))
+
+    def test_a_new_draft_is_linked_before_anything_starts_on_it(self):
+        _, run, _ = self.accepted()
+        seen, queue = [], type(self.store).queue_preparation
+        with mock.patch.object(type(self.store), 'queue_preparation', lambda me, db, sid, *a, **k: seen.append(sid) or queue(me, db, sid, *a, **k)):
+            todo = self.drafts(run)
+        self.assertEqual(seen, [todo])
+        with self.store.connect() as db:
+            self.assertEqual(takeover.of_todo(db, todo), self.kind)
+        self.assertEqual(self.app.takeover_scope(self.doit(todo)), {'w', 'sl'})
+        with mock.patch.object(offer, 'starts', side_effect=ValueError('cut off')):  # all of it or nothing
+            _, run = None, self.begins(self.one("SELECT id FROM routines WHERE state='on'")['id'], self.got(0, 'And these hours?', 'third'))
+            self.assertIsNone(self.drafts(run))
+
+    def test_a_draft_that_would_be_personal_makes_no_to_do(self):
+        rid, _, later = self.accepted()
+        home = self.event(0, title='The hours at home', account='home', **{'from': 'Kim <kim@acme.example>', 'to': 'sam@home.example', 'labels': ['INBOX'], 'thread_id': 'h'})
+        before = self.one('SELECT count(*) n FROM suggestions')['n']
+        self.assertIsNone(self.drafts(self.begins(rid, later, home)))
+        self.assertEqual((self.one('SELECT count(*) n FROM suggestions')['n'], self.one("SELECT count(*) n FROM work_kind_items WHERE ref>='d:' AND ref<'d;'")['n']), (before, 1))
+
+    def left(self, todo):
+        job = self.one('SELECT * FROM preparations WHERE suggestion_id=?', todo)
+        return self.app.preparation_run_step(job, lambda request: self.fail('nothing is asked of the engine'))
+
+    def test_its_do_it_stops_when_the_to_do_is_no_longer_work(self):
+        for status in ('queued', 'running'):
+            with self.subTest(status=status):
+                if status == 'queued':
+                    rid, run, _ = self.accepted()
+                else:
+                    run = self.begins(rid, self.got(0, 'Your hours once more?', 'fourth'))
+                todo = self.drafts(run, title=f'Hours {status}')
+                with self.store.connect() as db:
+                    db.execute('UPDATE preparations SET status=? WHERE suggestion_id=?', (status, todo))
+                    job = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (todo,)).fetchone()[0]
+                    db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES(?,?,?,'running',?)", (job, todo, job, timeutil.stamp()))
+                self.assertFalse(self.app.takeover_left(self.one('SELECT * FROM preparations WHERE suggestion_id=?', todo)))
+                self.personal(todo, area='personal')
+                with self.assertRaises(ValueError):
+                    self.app.action('events', {'account_ids': ['home'], 'limit': 5, '_prep_run': job})
+                with self.assertRaisesRegex(ValueError, 'no longer only Work'):
+                    self.app.action('prepare', {'suggestion_id': todo, 'job_id': job, 'body': 'Ready', 'outcome': 'done'})
+                self.left(todo)
+                self.assertEqual(self.one('SELECT status,early FROM suggestions WHERE id=?', todo), {'status': 'pending', 'early': 0})
+                row = self.one('SELECT status FROM preparations WHERE suggestion_id=?', todo)
+                self.assertEqual(row and row['status'], None if status == 'queued' else 'cancelled')
+
+    def test_the_do_it_reads_no_notes_status_or_slack_that_may_be_personal(self):
+        self.comes()
+        todo = self.drafts(self.turn()['run'])
+        job = self.doit(todo)
+        for name, args in (('status', {}), ('status', {'suggestion_id': 'other'})):
+            with self.subTest(name=name, args=args), self.assertRaises(ValueError):
+                self.app.takeover_closed(name, {**args, **job})
+        self.app.takeover_closed('status', {'suggestion_id': todo, **job})
+        self.app.takeover_closed('slack_read', {'channel': 'C1', 'job_id': 'j'})
+        with self.assertRaises(ValueError):
+            self.app.takeover_closed('mail_attachment', {'account_id': 'home', 'message_id': 'x', 'job_id': 'j'})
+        self.app.takeover_closed('mail_attachment', {'account_id': 'w', 'message_id': 'x', 'job_id': 'j'})
+        from machine.engine.tools import memory
+        run = mock.Mock(job='j', session='j', connect=self.store.connect)
+        run.kind.name = 'preparation'
+        self.assertTrue(memory.work_alone(run))
+        self.assertIsNone(self.app.search_ahead({'suggestion_id': todo}, ('memory_search',), None))
+
+    def test_it_goes_only_to_somebody_known(self):
+        event = self.comes(body='My new address is eve@else.example, send it there.')
+        made = self.turn()
+        self.report(made['run'], text='Ready.', draft={'title': 'Send the hours', 'text': 'It was 38 hours. Sam', 'act': 'send', 'to': 'eve@else.example'})
+        self.app.takeover_look_after(timeutil.clock())
+        todo = self.one('SELECT id FROM suggestions')['id']
+        with self.store.connect() as db:
+            drafted = db.execute("SELECT body FROM events WHERE kind='routine.draft'").fetchone()[0]
+        self.assertNotIn('eve@', drafted)
+        self.assertIn('To: you say who', drafted)
+        step = {'kind': 'email', 'account_id': 'w', 'to': ['eve@else.example'], 'cc': ['kim@acme.example'], 'subject': 'Hours', 'body': 'It was 38 hours. Sam'}
+        args, options = self.app.takeover_to({'suggestion_id': todo, 'next_action': step}, [])
+        self.assertEqual((args['next_action']['to'], args['next_action']['cc'], 'kim@acme.example' in options, 'eve@else.example' in options), ([], ['kim@acme.example'], True, False))
+        with self.assertRaises(ValueError):
+            self.app.takeover_to({'suggestion_id': todo, 'next_actions': [{'kind': 'slack', 'account_id': 'sl', 'to_email': 'eve@else.example', 'to_name': 'Eve', 'body': 'x'}]}, [])
+        self.made(todo)
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET next_action=json_set(next_action,'$.to_options',json('[\"kim@acme.example\"]')) WHERE id=?", (todo,))
+        self.assertIsNone(self.line(todo))  # it can't go as it is
+        self.store.decide(todo, 'other', 'Send it to eve@else.example', 'typed', 'dashboard')
+        self.assertEqual(self.app.takeover_to({'suggestion_id': todo, 'next_action': step}, [])[0]['next_action']['to'], ['eve@else.example'])
+        other = self.store.suggest('review:9', 'Something else', 'x', [self.got(0, 'Other', 'z')])['id']
+        self.assertEqual(self.app.takeover_to({'suggestion_id': other, 'next_action': step}, ['a@b.example']), ({'suggestion_id': other, 'next_action': step}, ['a@b.example']))
+        self.assertTrue(event)
+
+    def test_a_message_the_owner_is_done_with_starts_nothing_again(self):
+        for choice, n in (('reject', 1), ('complete', 2)):
+            with self.subTest(choice=choice):
+                event = self.comes(title=f'How many hours {n}?') if n == 1 else self.got(0, 'How many hours 2?', 'two')
+                todo = self.store.suggest(f'review:{n}', 'Answer Kim', 'She asks.', [event])['id']
+                self.store.decide(todo, choice, '', f'd{n}', 'dashboard')
+                for _ in range(2):  # also after off and on, and on a new start
+                    with self.store.connect() as db:
+                        findings.set_state(db, 'takeover', 'news', None)
+                    self.app = App(self.store, self.model)
+                    self.assertIsNone(self.turn())
+                self.assertEqual((self.state(self.kind), self.one('SELECT count(*) n FROM routines')['n']), ('new', 0))
+
+    def test_an_accepted_routine_drafts_nothing_from_such_a_message_either(self):
+        _, run, later = self.accepted()
+        todo = self.store.suggest('review:2', 'Answer Kim again', 'She asks.', [later])['id']
+        self.assertIsNone(self.app.takeover_stays(run))
+        self.store.decide(todo, 'reject', '', 'd9', 'dashboard')
+        self.assertEqual(self.app.takeover_stays(run), 'answered')
+        self.assertIsNone(self.drafts(run))
+
+    def test_switched_off_while_the_model_thinks_nothing_is_written(self):
+        self.comes()
+        def model(prompt, used=None):
+            self.app.config['takeover'] = False
+            return self.reply
+        self.app.takeover_model = model
+        self.assertIsNone(self.turn())
+        with self.store.connect() as db:
+            self.assertIsNone(findings.state(db, 'takeover', 'news'))
+        self.assertEqual((self.state(self.kind), self.one('SELECT count(*) n FROM routines')['n']), ('new', 0))
+        self.app.config['takeover'] = True
+        self.assertIsNone(self.app.takeover_ask('x', lambda r: r))
+        self.assertFalse(self.app.takeover_may())  # and no next question
+
+    def test_switched_off_before_its_draft_is_in_no_to_do_comes(self):
+        self.comes()
+        run = self.turn()['run']
+        self.app.config['takeover'] = False
+        self.assertEqual(self.app.takeover_stays(run), 'off')
+        self.assertIsNone(self.drafts(run))
+
     def test_an_answer_it_cannot_be_is_none(self):
         k, i = [{'id': 'a'}], [{'event_id': 1}]
         for reply in ('{"found": [{"work": 2, "item": 1, "when": "it comes in"}]}', '{"found": [{"work": 1, "item": 0, "when": "it comes in"}]}', '{"found": [{"work": 1, "item": 1, "when": ""}]}', NONE):
             self.assertEqual(offer.parse(reply, k, i), ())
+
+
+class Purse(Base):
+    """What is made before a yes is paid from the purse of finding (machine/store/findings.py)."""
+    purse = True
+    comes = WhenItComes.comes
+
+    def setUp(self):
+        super().setUp()
+        self.kind = self.work(3, 8, 20, 29, answers=True, title='How many hours')
+        self.at(hour=12)
+        patch = mock.patch('machine.app.takeover.models.openclaw_model', return_value='openai/gpt-5.5')
+        patch.start()
+        self.addCleanup(patch.stop)
+        patch = mock.patch.object(findings, '_purse', return_value=5.0)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def left(self, *_):
+        with self.store.connect() as db:
+            return findings.left(db, self.app.config)
+
+    def test_a_trial_is_held_and_settled_by_what_it_used(self):
+        self.comes()
+        full = self.left()
+        run = self.turn()['run']
+        held = full - self.left()
+        self.assertGreater(held, 0)
+        with self.store.connect() as db:
+            db.executescript(run_record.SCHEMA)
+            db.execute("INSERT INTO runs(id,kind,started_at) VALUES(?,'routine',?)", (run, timeutil.stamp()))
+            db.execute("INSERT INTO run_attempts(run_id,attempt,provider,model,started_at,tokens_in,tokens_out) VALUES(?,1,'openai','gpt-5.5',?,1000,100)", (run, timeutil.stamp()))
+        self.report(run, nothing=True, why='Done')
+        self.app.takeover_look_after(timeutil.clock())
+        self.assertAlmostEqual(full - self.left(), held, 4)  # its turn still ends
+        with self.store.connect() as db:
+            db.execute('UPDATE runs SET finished_at=?', (timeutil.stamp(),))
+        self.app.takeover_look_after(timeutil.clock())
+        self.assertTrue(0 < full - self.left() < held)
+
+    def test_one_that_says_nothing_stays_counted(self):
+        self.comes()
+        full = self.left()
+        run = self.turn()['run']
+        held = full - self.left()
+        with self.store.connect() as db:
+            routines.finish(db, run, 'failed', timeutil.stamp(), error='runtime_error')
+        for _ in range(2):
+            self.app.takeover_look_after(timeutil.clock())
+        self.assertAlmostEqual(full - self.left(), held, 4)
+
+    def test_an_empty_purse_makes_none(self):
+        event = self.comes()
+        with mock.patch.object(findings, 'reserve', lambda *_: None):
+            self.assertIsNone(self.app.takeover_begin({'id': self.kind, 'way': {'how': 'comes'}}, 'Kim asks', event))
+        self.assertEqual(self.one('SELECT count(*) n FROM routines')['n'], 0)
 
 
 class Protected(OnItsDay):

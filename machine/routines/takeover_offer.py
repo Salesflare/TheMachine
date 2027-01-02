@@ -8,7 +8,9 @@ should be ready each time. App's part is machine/app/takeover.py, which kind com
 - Under that to-do is one line (line): how often it comes back, and "Shall I get it ready each time?" The yes turns that same routine on: it prepares,
   the owner sends. Not interested is for good. Without an answer it comes at the next occasion too (PIECES times in all), then never again.
 - Work only, in code (work_only.py): what is due, what came in, the last times and the to-do it goes under are of Work connections and of nothing else,
-  its run reads only those (RoutinesApp.routine_run_accounts), and so does the Do it of its to-do (piece_scope).
+  its run reads only those (RoutinesApp.routine_run_accounts), and so does the Do it of its to-do, which stops when that is no longer Work (piece_scope).
+- It goes only to who the owner sent it to before or who is on the messages it is about (takeover_to.py).
+- A message the owner is done with starts nothing (answered).
 - One new one a week, inside what all findings share (findings.room), and none while one waits for its answer.
 
 What is kept on the kind (procedure, sealed): {'how', 'beat', 'when', 'pieces', 'nothing', 'failed', 'since', 'before'}. Its routine says itself which
@@ -36,6 +38,7 @@ NEW, FIRST, OFFERED, ON, DECLINED = 'new', 'first', 'offered', 'on', 'declined'
 PIECES = 2        # to-dos with the line, without an answer
 NOTHING = 2       # runs in a row that found nothing to do: then it is left alone
 FAILED = 3
+PIECE = 'piece:'  # in finding_state, + a to-do: the decision that started its run as a piece (piece_scope)
 EXAMPLES, SAID = 3, 1200  # the last times a run reads, and the characters of each
 NEWS_HOURS = 2
 CAME, CAME_DAYS, WORDS = 40, 2, 260  # messages and to-dos in one question, how old they may be, and the characters of each
@@ -222,9 +225,14 @@ def since_lines(db, kind_id):
 
 def run_lines(db, kind_id):
     """What its run reads on top: the last times, and for the one piece made before they were asked the routines there are, as what one of those does is done."""
-    there = [f"- {r['name']}: {' '.join(str(r['instructions']).split())[:200]}" for r in db.execute("SELECT name,instructions FROM routines WHERE state='on' ORDER BY created_at DESC LIMIT 20")] \
-        if (_kind(db, kind_id) or {}).get('state') == FIRST else []
+    there = [f"- {r['name']}: {' '.join(str(r['instructions']).split())[:200]}" for r in work_routines(db)] if (_kind(db, kind_id) or {}).get('state') == FIRST else []
     return '\n'.join(x for x in (example_lines(db, kind_id), since_lines(db, kind_id), ENDED, i18n.prompt_rule(), 'Routines the owner has already. When one of them does this, do nothing:\n' + '\n'.join(there) if there else '') if x)
+
+
+def work_routines(db, most=20):
+    """The owner's routines that are of Work and nothing else, the newest first: made for Work, not from a to-do that is not only Work, and started by no Personal message."""
+    return [r for r in db.execute("SELECT name,instructions,todo,trigger FROM routines WHERE state='on' AND work=1 ORDER BY created_at DESC").fetchall()
+            if (not r['todo'] or work_only.todo(db, r['todo'])) and (not r['trigger'] or 'personal' not in (drains._json(r['trigger'], {}).get('areas') or ['personal']))][:most]
 
 
 def example_lines(db, kind_id):
@@ -289,8 +297,17 @@ def there(db, event_ids, work=None):
 
 
 def _taken(db, event_id, work):
-    """Whether an open to-do about this message is Personal or of both sides: then nothing is offered for it, there or beside it."""
-    return any(not work_only.todo(db, todo, work) for todo in _open(db, [event_id]))
+    """Whether the owner is done with this message (answered), or an open to-do about it is Personal or of both sides: then nothing is offered for it, there or beside it."""
+    return answered(db, [event_id]) or any(not work_only.todo(db, todo, work) for todo in _open(db, [event_id]))
+
+
+def answered(db, event_ids):
+    """Whether each of these messages had a to-do that is done or dismissed, and none that is open: nothing is prepared from it again. It is in the database, so it holds after a
+    restart and when this was off in between. A later message of the conversation is a new one."""
+    def closed(event_id):
+        states = [k['status'] in todo_states.CLOSED for k in findings.known(db, None, [event_id]) if k['what'] == 'todo' and k['same'] == 'event']
+        return bool(states) and all(states)
+    return bool(event_ids) and all(closed(i) for i in event_ids)
 
 
 def offered(db, kind_id, todo):
@@ -380,7 +397,7 @@ def complete(db, suggestion_id):
         return row['status'] == todo_states.PENDING and not row['early'] and not row['run'] and str(row['dedupe_key']).startswith('routine-draft:') and not GAP.search(row['body'] or '')
     steps, outcome = [a for a in next_actions.visible_actions(row['next_action']) if a.get('kind') != 'open'], drains._json(row['outcome'], {})
     asks = outcome.get('needs_first') or str(outcome.get('needs') or '').strip().endswith('?') and outcome.get('needs_first') is not False
-    if asks or any(GAP.search(str(a.get(field) or '')) for a in steps for field in ('subject', 'body', 'message', 'text')):
+    if asks or any(GAP.search(str(a.get(field) or '')) for a in steps for field in ('subject', 'body', 'message', 'text')) or any(a.get('to_options') for a in steps):
         return False
     return bool(steps) or outcome.get('state') == 'done'
 
@@ -402,11 +419,33 @@ def piece_lines(db, suggestion_id):
     return example_lines(db, kind['id']) if kind and work_only.todo(db, suggestion_id) else ''
 
 
-def piece_scope(db, suggestion_id):
-    """The connections the Do it of this to-do may read, the Work ones, while it is a piece of work that comes back; None for any other to-do. One the owner made
-    Personal meanwhile is theirs again, and gets nothing of it (piece_lines)."""
-    kind = _kind(db, takeover.of_todo(db, suggestion_id))
-    return set(work_only.here(db)) if kind and kind['state'] in (FIRST, OFFERED, ON) and work_only.todo(db, suggestion_id) else None
+def starts(db, suggestion_id):
+    """The run that is queued or started on this to-do begins as a piece of it: whatever changes, it never reads or saves anything else than Work (piece_scope)."""
+    row = db.execute('SELECT decision_id FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+    if row and findings.state(db, 'takeover', PIECE + suggestion_id) != row[0]:
+        findings.set_state(db, 'takeover', PIECE + suggestion_id, row[0])
+
+
+def piece_scope(db, suggestion_id, decision=''):
+    """The connections a run on this to-do may read, the Work ones, while it is a piece of work that comes back; None for any other to-do. An empty set: the run began as
+    a piece and the to-do is no longer only Work, so it reads nothing, saves nothing and stops. The owner's next Do it on that is an ordinary one, with nothing of this
+    (piece_lines). decision: the one the run was started by, None when another run took its place."""
+    try:
+        began = findings.state(db, 'takeover', PIECE + str(suggestion_id))
+    except sqlite3.OperationalError:  # a database from before these tables
+        return None
+    mine = bool(began) and decision in (None, began)
+    if not work_only.todo(db, suggestion_id):
+        return set() if mine else None
+    kind = None if mine else _kind(db, takeover.of_todo(db, suggestion_id))
+    return set(work_only.here(db)) if mine or kind and kind['state'] in (FIRST, OFFERED, ON) else None
+
+
+def forget_runs(db):
+    """What starts noted, for to-dos that are closed or gone."""
+    for (name,) in db.execute("SELECT name FROM finding_state WHERE maker='takeover' AND name>='piece:' AND name<'piece;'").fetchall():
+        if not db.execute('SELECT 1 FROM suggestions WHERE id=? AND status IN (SELECT value FROM json_each(?))', (name[len(PIECE):], json.dumps(todo_states.OPEN))).fetchone():
+            db.execute("DELETE FROM finding_state WHERE maker='takeover' AND name=?", (name,))
 
 
 def answer(db, suggestion_id, yes, now_local, stamp):

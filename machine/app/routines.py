@@ -544,6 +544,9 @@ class RoutinesApp:
         if args.get('needs') and ask_connect.on(self.config):
             return self.routine_lacks(m.group(1), args)
         given = drafted(args)
+        if given:
+            with self.store.connect() as db:
+                given = self.takeover_given(db.execute(RUN_ROW, (m.group(1),)).fetchone(), given)
         voice = self.routine_draft_voice(m.group(1), given[0])
         if voice:  # its first draft: once more in the owner's voice, kept in case the run ends before that
             with self.store.connect() as db:
@@ -648,7 +651,7 @@ class RoutinesApp:
             mine = db.execute(RUN_ROW, (run_id,)).fetchone()
         try:
             kept = json.loads(mine['drafted'])
-            draft = self.routine_drafts(drafted(kept), kept.get('title'), self.routine_run_accounts(mine), bool(routine_asks.ready(mine)))
+            draft = self.routine_drafts(self.takeover_given(mine, drafted(kept)), kept.get('title'), self.routine_run_accounts(mine), bool(routine_asks.ready(mine)))
         except (TypeError, ValueError) as error:
             LOG.info('routine draft not kept error=%s', type(error).__name__)
             draft = None
@@ -664,6 +667,8 @@ class RoutinesApp:
         company's Work with its accounts, so its run never stops to ask for a move. Without one, the routine's side; a
         trigger's run never leaves the area of the messages that started it."""
         comes_back = takeover_offer.of_routine(routine['why'])
+        if comes_back and self.takeover_stays(run_id):
+            return None
         if comes_back and (joined := self.takeover_joins(routine, run_id)):
             return joined
         accounts = self.routine_run_accounts(routine)
@@ -678,8 +683,10 @@ class RoutinesApp:
         key = f'routine-draft:{run_id}'
         event_id = self.store.reviewed_event(account['id'], key, 'routine.draft', draft['title'], draft.get('whole') or draft['text'],
                                              {'sender_display': routine['name'], 'routine': routine['id'], **({'act': draft['act']} if draft.get('act') else {})})
+        if comes_back:
+            return self.takeover_draft(comes_back, run_id, draft, [event_id, *json.loads(routine['events'] or '[]')], company)
         try:
-            return self.store.suggest(key, draft['title'], draft['text'], [event_id, *(json.loads(routine['events'] or '[]') if comes_back else ())], when='now', company=company, ahead=bool(draft.get('ahead')),
+            return self.store.suggest(key, draft['title'], draft['text'], [event_id], when='now', company=company, ahead=bool(draft.get('ahead')),
                                       work=area != todo_areas.PERSONAL if area else bool(routine['work']))['id']
         except ValueError as error:
             LOG.info('routine draft not saved error=%s', type(error).__name__)
@@ -853,7 +860,7 @@ class RoutinesApp:
         lines.append(self.routine_learned_lines(run))
         lines.append(self.template('spam').routine_cleanup_lines(run))  # an edited Newsletter or Spam cleanup (machine/app/mail_cleanup.py)
         lines.append(self.template('secondhand').secondhand_lines(run))  # an edited Second-hand finds: its search (machine/app/secondhand.py)
-        if last and not routines.run_events(run):  # a run a message started: another area's result may be the last one
+        if last and not routines.run_events(run) and not self.routine_one_side(run):  # work that comes back reads how the owner did it, never an earlier result; a run a message started: another area's result may be the last one
             lines.append(f'The last result ({last["started_at"][:10]}), so you can say what changed:\n{last["result"][:1500]}')
         return '\n'.join(x for x in lines if x)
 
@@ -1171,6 +1178,10 @@ class RoutinesApp:
                 message = self.routine_template_run(run, template)
                 if message is True:
                     return
+            if stays := self.takeover_stays(run['id']):
+                with self.store.connect() as db:
+                    routines.finish(db, run['id'], 'nothing', stamp, why=i18n.t('Your to-do about that message is closed already.') if stays == 'answered' else None)
+                return
             if self.routine_held(run):
                 return
             if template:
@@ -1275,7 +1286,8 @@ class RoutinesApp:
                     watch['capped'] = today
                 rows = rows[:room]
             said = []
-            matched = routine_triggers.judge(trigger, rows, lambda prompt: said.append(self.routine_trigger_ask(prompt, watch)) or said[-1])
+            matched = routine_triggers.judge(trigger, rows, lambda prompt: said.append(self.routine_trigger_ask(prompt, watch)) or said[-1],
+                                             files=bool(takeover_offer.of_routine(row['why'])))
             unjudged = matched is None
             if unjudged and said[-1] and tries + 1 >= UNREAD_LOOKS:  # the model answers, never with a verdict: the ones after these go on
                 LOG.error('routine trigger got no verdict in %s looks, its messages left out', tries + 1)
@@ -1341,7 +1353,7 @@ class RoutinesApp:
         """Test against history: which messages of the past DRY_DAYS days would have started this trigger routine, as the
         test run's result. Reads only: no run starts, nothing is kept, its look at new messages stays where it was."""
         with self.store.connect() as db:
-            run = db.execute('SELECT r.id,t.trigger,t.watch FROM routine_runs r JOIN routines t ON t.id=r.routine_id WHERE r.id=?',
+            run = db.execute('SELECT r.id,t.trigger,t.watch,t.why FROM routine_runs r JOIN routines t ON t.id=r.routine_id WHERE r.id=?',
                              (run_id,)).fetchone()
             trigger = routine_triggers.of(run) if run else None
             if not trigger:
@@ -1355,7 +1367,7 @@ class RoutinesApp:
             reach = routine_triggers.dry_reach(db, trigger, ids, since, rows)
         watch = routine_triggers.watch_of(run)
         rows = rows[:routine_triggers.DRY_JUDGE] if trigger.get('judge') else rows
-        matched = routine_triggers.judge(trigger, rows, lambda prompt: self.routine_trigger_ask(prompt, watch))
+        matched = routine_triggers.judge(trigger, rows, lambda prompt: self.routine_trigger_ask(prompt, watch), files=bool(takeover_offer.of_routine(run['why'])))
         stamp = self.routines_stamp()
         with self.store.connect() as db:
             if matched is None:
@@ -1425,8 +1437,7 @@ class RoutinesApp:
         """ValueError when a routine's run a message started calls an action that sees every area (ROUTINE_CLOSED)."""
         if name in ROUTINE_CLOSED and args.get('_routine_session') and self.routine_read_scope(args) is not None:
             raise ValueError('This run reads only the messages of its own area: use events and related with its accounts')
-        if name == 'graph' and self.takeover_scope(args) is not None:
-            raise ValueError('This to-do is prepared from Work only: use events and related with its accounts')
+        self.takeover_closed(name, args)
 
     def routine_read_scope(self, args):
         """The account ids a read may see (events, related, read_around, filter_messages): in a run a message started

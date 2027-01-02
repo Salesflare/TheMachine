@@ -10,6 +10,7 @@ from pathlib import Path
 from machine.engine.route import theirs as settings
 from machine.learning import private_matters
 from machine.routines.core import one_side as keeps_to, run_events
+from machine.routines.takeover_offer import piece_scope
 from machine.search import embeddings, recall_index
 
 RESULTS, MOST = 6, 20  # results when none is asked for, as OpenClaw; and at most
@@ -91,7 +92,12 @@ def one_side(run, db):
 
 def work_alone(run):
     """Whether this run prepares work that comes back (machine/routines/work_only.py): notes don't say which side they came from, so it gets none."""
-    if getattr(getattr(run, 'kind', None), 'name', '') != 'routine':
+    kind = getattr(getattr(run, 'kind', None), 'name', '')
+    if kind == 'preparation':  # the Do it on its to-do
+        with run.connect() as db:
+            row = db.execute('SELECT r.suggestion_id,p.decision_id FROM preparation_runs r LEFT JOIN preparations p ON p.job_id=r.job_id WHERE r.job_id=?', (run.job,)).fetchone()
+            return bool(row) and piece_scope(db, *row) is not None
+    if kind != 'routine':
         return False
     with run.connect() as db:
         row = db.execute('SELECT routine_id FROM routine_runs WHERE id=?', (run.session,)).fetchone()

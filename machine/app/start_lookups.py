@@ -12,6 +12,7 @@ import json
 from machine import ai_text
 from machine.app import message_reads, start_message
 from machine.config import LOG
+from machine.routines import takeover_offer
 from machine.skills import learned
 from machine.text import clamp
 
@@ -58,6 +59,8 @@ class StartLookupsApp:
         if not memory_tools.reach(self.config)[0]:
             return None
         with self.store.connect() as db:
+            if takeover_offer.piece_scope(db, job['suggestion_id'], job.get('decision_id') or '') is not None:
+                return None  # work that comes back: notes don't say which side they came from
             row = db.execute('SELECT title FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
         query = clamp(' '.join(str(row['title'] or '').split()), 200) if row else ''
         return (query, pool.submit(memory_tools.found, Asked(self), memory_tools.workspace_of(self.config), {'query': query})) if query else None

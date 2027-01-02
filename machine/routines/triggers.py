@@ -415,12 +415,12 @@ Messages:
 '''
 
 
-def prompt(trigger, rows):
+def prompt(trigger, rows, files=False):
     """One small model call's prompt: the trigger, then each message as the first pass shows it (its id, what it is,
-    who sent it, then its title and the start of its text as data)."""
+    who sent it, then its title and the start of its text as data). files: with the names of its files, for work that comes back only."""
     from machine.store import first_pass
     cond = f"\nOnly when: {trigger['if']}" if trigger.get('if') else ''
-    return PROMPT.format(when=trigger['when'], cond=cond) + '\n'.join(first_pass.line(_latest(r)) + _with_it(r) for r in rows)
+    return PROMPT.format(when=trigger['when'], cond=cond) + '\n'.join(first_pass.line(_latest(r)) + (_with_it(r) if files else '') for r in rows)
 
 
 def _with_it(row):
@@ -489,7 +489,7 @@ def groups(rows):
     return list(out.items())
 
 
-def judge(trigger, rows, ask, batch=BATCH):
+def judge(trigger, rows, ask, batch=BATCH, files=False):
     """The rows the small model says match (ask: prompt -> reply), batch by batch; None when a batch got no answer.
     No model when plain code decides (judge False)."""
     if not trigger.get('judge'):
@@ -497,7 +497,7 @@ def judge(trigger, rows, ask, batch=BATCH):
     out = []
     for i in range(0, len(rows), batch):
         part = rows[i:i + batch]
-        found = fired(ask(prompt(trigger, part)), [r['id'] for r in part])
+        found = fired(ask(prompt(trigger, part, files)), [r['id'] for r in part])
         if found is None:
             return None
         out += [r for r in part if r['id'] in found]

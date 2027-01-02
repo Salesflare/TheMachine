@@ -16,6 +16,7 @@ from machine.app import routines as app_routines
 from machine.routines import triggers as tr
 from machine.routines import core as rt
 from machine.skills import core as skills
+from machine.store import first_pass
 import timeutil
 
 ACCOUNTS = [{'id': 'w', 'service': 'gmail', 'email': 'sam@acme.example', 'boundary': 'work:acme.example'},
@@ -80,6 +81,18 @@ class Words(unittest.TestCase):
     def test_areas_named(self):
         self.assertEqual(tr.read('Whenever someone emails me about work, note it', ACCOUNTS)['trigger']['areas'], ['work:acme.example'])
         self.assertEqual(tr.read(BUG, ACCOUNTS)['trigger']['areas'], [])
+
+    def test_only_work_that_comes_back_is_asked_about_with_the_names_of_files(self):
+        row = {'id': 7, 'kind': 'gmail.message', 'account_id': 'w', 'title': 'The bill', 'body': 'Here it is.', 'occurred_at': '2026-12-21T09:00:00+00:00', 'source_id': 'm7',
+               'metadata': json.dumps({'from': 'Ann <ann@acme.example>', 'attachments': [{'filename': 'bill.pdf', 'mime_type': 'application/pdf'}]})}
+        trigger = {'when': 'a bill comes in', 'if': None, 'judge': True}
+        asked = []
+        for files in (False, True):
+            tr.judge(trigger, [row], lambda prompt: asked.append(prompt) or '{"match": []}', **({'files': True} if files else {}))
+        self.assertNotIn('bill.pdf', asked[0])
+        self.assertEqual(asked[0], tr.PROMPT.format(when='a bill comes in', cond='') + first_pass.line(row))  # as it always was
+        self.assertIn('files with it: ', asked[1])
+        self.assertIn('bill.pdf', asked[1])
 
 
 class Runs(unittest.TestCase):

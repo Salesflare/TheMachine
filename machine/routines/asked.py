@@ -183,9 +183,12 @@ def origin_lines(db, routine_id):
 
 def before_lines(db, routine_id):
     """The same for work that comes back (takeover_offer.py): it writes to the same people again and again, so only what it drafted for the same matter
-    counts: still waiting for the owner, or not wanted."""
+    counts: still waiting for the owner, or not wanted. One that is no longer only Work is not read at all."""
+    from machine.routines import work_only  # noqa: PLC0415 - as above
     lines = []
     for sid in todos_of(db, routine_id)[:BEFORE]:
+        if not work_only.todo(db, sid):
+            continue
         row = db.execute('SELECT title,body,status FROM suggestions WHERE id=?', (sid,)).fetchone()
         said = {'rejected': 'the owner didn’t want this one'}.get(row['status'], '' if row['status'] in CLOSED else 'waits for the owner') if row else ''
         if said:

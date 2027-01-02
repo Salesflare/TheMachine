@@ -1032,7 +1032,13 @@ one is due its piece is simply ready, with one line under it: "You do this every
   to-do the ordinary Do it gets ready. What it can't find stays open, like [price]. The line is only there when the piece can go as it is: nothing open and no question to you first. With more open than filled in, or nothing to do, there is no to-do. Twice nothing to do and it is left alone for good.
 - When there is an open to-do about that message already, the line goes under that one and its Do it reads the last three times. No second to-do comes.
 - Such a run reads only Work connections. `graph`, `status`, notes and earlier conversations are closed to it, and what was learned about Personal stays out. The Do it on its to-do
-  reads messages from Work connections only too, without `graph`. An open to-do about that message that is Personal or of both sides gets no line, and no to-do comes beside it.
+  reads from Work connections only too, without `graph`, notes, earlier conversations or the list of to-dos. When that to-do is moved to Personal, or gets a Personal message or connection,
+  that Do it reads and saves nothing more and stops; your own Do it after that is an ordinary one. Of your routines and of its earlier drafts it is told only what is of Work and nothing else. An open to-do about that message that is Personal or of both sides gets no line, and no to-do comes beside it.
+- It goes only to somebody on the messages it is about or in their conversation, to somebody you sent this work to before, or to an address you typed on the to-do (`machine/routines/takeover_to.py`). Anyone else, such as
+  an address in the text of a message or a file, is left out, and To stays empty for you to pick.
+- A message whose to-do you did or dismissed starts nothing again, also after a restart or when this was off in between.
+- The questions and the run that makes a piece before your yes come out of the month's purse of proactive work. What is held for a run is settled by what it used, and stays counted when it doesn't say. A routine you said yes to counts as any routine.
+- Whether it is still on is looked at again after each answer of a model and before anything is written or offered. Switched off, a piece that was being made gives no to-do.
 - Yes turns that same routine on, on its rhythm or whenever such a message comes in. It prepares; you send. Not interested is for good. Without an answer it comes once more at the next occasion, then never again.
 - One new one a week, inside the four a week that all findings share, and none while one waits for your answer.
 - Once a day plain code looks at what you said yes to (`machine/routines/takeover_follow.py`). Three of the last five not needed, or
