@@ -132,11 +132,18 @@ class Files(unittest.TestCase):
             irish('street', 53.3394, -6.2493, city='Dublin 2', names={'name': 'Merrion Square South'}),
             irish('house', 53.3390, -6.2490, '45', 'Merrion Square South', city='Dublin 2', code='D02 AX07'),
             irish('house', 53.3200, -6.2200, '45', 'Merrion Road', city='Dublin 4', code='D04 AX07'),
-            irish('house', 53.3200, -6.2200, '7', 'Hill Road', city='Dublin 4', code='D04 AX07')])
+            irish('house', 53.3200, -6.2200, '7', 'Hill Road', city='Dublin 4', code='D04 AX07'),
+            *[irish('house', 53.3494 + n, -6.2606, '8', 'Church Road', city='Dublin', code=f'D0{i} AX09') for i, n in enumerate((-.03, .03), 5)],
+            irish('city', 51.0, -9.0, city='Dublin', names={'name': 'Dublin'}, importance=.01, address={'county': 'Cork'}),
+            irish('street', 51.0, -9.0, city='Dublin', names={'name': 'Sea Road'}, address={'city': 'Dublin', 'county': 'Cork'}),
+            irish('house', 53.3600, -6.3000, '3', 'Long Lane - Lana Fhada', city='Dublin 7', code='D07 AX07'),
+            irish('house', 53.3500, -6.2601, '1', 'Quay Street', city='Dublin 1', code='D01 AX07')])
         book = map_store.Map({'addresses': self.folder.parent / 'ie.addresses'}, self.folder)
         for text, at, near in (('45 Merrion Square, Dublin 2, Co. Dublin, Republic of Ireland', [53.3390, -6.2490], None), ('45 Merrion Rd, Dublin, Ireland', [53.3200, -6.2200], None),
                                ('9 Hill Square, Dublin, Ireland', [53.3494, -6.2606], 'town'), ('7 Hill Road, D04 XY12, Ireland', [53.3200, -6.2200], None),
-                               ('7, Hill Road D04 AX07 Dublin, Ireland', [53.3200, -6.2200], None), ('Hill, Ireland', [52.0, -8.0], 'town'), ('Dublin, 7 Hill Road, Dublin, Ireland', [53.3200, -6.2200], None)):
+                               ('7, Hill Road D04 AX07 Dublin, Ireland', [53.3200, -6.2200], None), ('Hill, Ireland', [52.0, -8.0], 'town'), ('8 Church Road, Dublin, Ireland', [53.3494, -6.2606], 'town'), ('8 Church Road, Dublin, D05 AX09, Ireland', [53.3194, -6.2606], None), ('Sea Road, Dublin, Ireland', [53.3494, -6.2606], 'town'),
+                               ('3 Lana Fhada, Dublin, Ireland', [53.3600, -6.3000], None), ('7 Hill Road Dublin, Ireland', [53.3200, -6.2200], None),
+                               ('3 Long Lane, D01 AX07 Dublin, Ireland', [53.3500, -6.2601], 'town'), ('5 Dublin Street, Hill, Ireland', [52.0, -8.0], 'town'), ('Dublin, 7 Hill Road, Dublin, Ireland', [53.3200, -6.2200], None)):
             with self.subTest(text):
                 found = book.place(text)
                 self.assertEqual((found['at'], found.get('near')), (at, near))

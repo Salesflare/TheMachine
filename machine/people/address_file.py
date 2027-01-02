@@ -24,22 +24,24 @@ NOT_ONE = 'not an address file'
 SEP = '\x1f'
 UNIT = 1e5         # a point is kept in these parts of a degree: about a meter
 CELL = .2          # degrees: streets are kept per square of this size, and looked for in the nine around a point
-POSTAL_NEAR, TOWN_NEAR = 6000, 15_000  # meters from the middle of the postal code, of the town
+POSTAL_NEAR, TOWN_NEAR = 6000, 7000  # meters from the middle of the postal code, of the town
+OTHER_CODE = 2500  # meters for a street that says another postal code than the one given: next door, never across the city
 # What a street is, in its languages: left out of the words that tell it apart, as it is often shortened or left out
 TYPES = frozenset('street st road rd avenue ave av lane ln drive dr boulevard blvd bd court ct place pl square sq way highway hwy parkway pkwy terrace '
                   'rue chemin ch impasse imp allee allees quai route rte cours rua r travessa tv largo lg praca pca avenida estrada calle c cl carrer carretera ctra plaza pza paseo '
                   'via viale v le piazza p za piazzale corso vicolo straat str laan weg plein lei steenweg stwg strasse platz ulica ul aleja al plac pl ulitsa prospekt pr '
                   'улица ул проспект пр переулок пер gata gatan vej vagen de la le les l du des d da do das dos del della di den der het the of el los las van and et y e i of ter ten op aan '
-                  'doutor doctor docteur doktor dott saint sankt sint santo sao sta professor prof engenheiro eng ingenieur general gen'.split())
+                  'sct skt doutor doctor docteur doktor dott saint sankt sint santo sao sta professor prof engenheiro eng ingenieur general gen'.split())
 SIDES = {'n': 'north', 's': 'south', 'e': 'east', 'w': 'west', 'ne': 'northeast', 'nw': 'northwest', 'se': 'southeast', 'sw': 'southwest'}
 WAYS = {*SIDES.values(), 'upper', 'lower', 'noord', 'zuid', 'oost', 'nord', 'sud', 'ost'}  # "Merrion Square South" is often written without it
+SHORT = {'mt': 'mount', 'ft': 'fort'}
 SMALL = frozenset('de la le les l du des d da do das dos del della di den der het the of el los las van and et y e i of ter ten op aan'.split())
 ENDS = re.compile(r'(?<=\w{3})str$')  # Hauptstr. for Hauptstraße
 
 
 def street_key(name, country=''):
     """The words that tell a street from the others in its town."""
-    found = [ENDS.sub('strasse', w) for w in words(re.sub(r"['’]", ' ', str(name or '')))]
+    found = [SHORT.get(w, ENDS.sub('strasse', w)) for w in words(re.sub(r"['’]", ' ', str(name or '')))]
     if country == 'US':
         found = [SIDES.get(w, w) for w in found]
     return ' '.join([w for w in found if w not in TYPES] or found)
@@ -51,8 +53,16 @@ def street_keys(name, country=''):
     return list(dict.fromkeys([own, ' '.join(w for w in own.split() if w not in WAYS) or own]))
 
 
+ROAD = re.compile(r'(?:stra(?:ss|ß)e|str|gasse|weg|platz|allee|ufer|straat|laan|plein|kade|gracht|gatan?|vagen|vej|gade|veien)$')
+
+
 def says_street(name):
-    return any(w in TYPES and w not in SMALL for w in words(name))
+    return any(w in TYPES and w not in SMALL or len(w) > 4 and ROAD.search(w) for w in words(name))
+
+
+def street_names(name):
+    """One street with a name in two languages has both on the map: "Rue Haute - Hoogstraat"."""
+    return list(dict.fromkeys([name, *(n for n in name.split(' - ') if n.strip())])) if ' - ' in name else [name]
 
 
 def other_kind(a, b):
@@ -171,19 +181,30 @@ def meters(a, b):
     return 111195 * math.hypot(a[0] - b[0], (a[1] - b[1]) * math.cos(math.radians(a[0])))
 
 
+def scattered(points, gap=1500):
+    """Whether these lie in more than one group: one long street has no such gap."""
+    group, rest = [points[0]], points[1:]
+    while near := [p for p in rest if any(meters(p, g) <= gap for g in group)]:
+        group += near
+        rest = [p for p in rest if p not in near]
+    return bool(rest)
+
+
 def anchors(book, country, postal, city):
     """[(town, [latitude, longitude], whether the postal code says so)], the surest first."""
     towns, code = {}, postal_key(postal)
-    names = dict.fromkeys(n for n in (town_key(city), re.sub(r' \d{1,2}\w{0,2}$', '', town_key(city))) if n)  # "Dublin 4", "Paris 16e"
-    ways = [[('p', code)], [('q', postal_start(postal))]] if code else []
+    names = dict.fromkeys(n for n in (town_key(city), *(town_key(c) for c in city.split('/')), re.sub(r' \w?\d{1,2}\w{0,2}$', '', town_key(city))) if n)  # "Dublin 4", "Paris 16e"
+    ways = [[('p', code)], [('p', postal_start(postal))], [('q', postal_start(postal))]] if code else []  # "02467-1460" stands under "02467"
     for way in (*ways, *([('c', n)] for n in names)):
         what, given = way[0]
-        if what == 'q' and towns:
+        if what != 'c' and towns:
             continue
         for town, *at in (given and book.get(key(what, country, given)) or ()):
             towns.setdefault(town, []).append((what, point(at)))
         if what == 'c' and any(w == 'c' for found in towns.values() for w, _ in found):
             break
+    if names and all(w == 'q' for found in towns.values() for w, _ in found):
+        return []  # no such town, and only the first part of the code: that is a whole area
     # one that has both the postal code and the name comes first, then the largest with that name (they are in that order)
     order = sorted(towns, key=lambda t: (-len({w for w, _ in towns[t]}), list(towns).index(t)))
     return [(t, towns[t][0][1], towns[t][0][0] != 'c') for t in order]
@@ -200,9 +221,16 @@ def find(book, country, *, postal='', city='', street='', number=''):
         found = []
         for name, its, postcode, lat, lon, there in book.near(('s', country, named), middle):
             away = meters(middle, point((lat, lon)))
-            if (its == town or away <= (POSTAL_NEAR if sure else TOWN_NEAR)) and not other_kind(street, name):
+            same = bool(code and postcode) and (postcode.startswith(code) or code.startswith(postcode))
+            if code and postcode and not same and towns[0][2] and meters(towns[0][1], point((lat, lon))) > OTHER_CODE:
+                continue
+            if (same or its == town or away <= (POSTAL_NEAR if sure else TOWN_NEAR)) and not other_kind(street, name):
                 hit = numbers(number, there) if number else None
-                found.append(((sum(w in words(name) for w in full), bool(code) and postcode == code, its == town, bool(hit and hit[1]), bool(hit), -away), name, hit, [lat, lon]))
+                if town != towns[0][0] and not sure and not (hit and hit[1]):
+                    continue  # a smaller town with that name counts only with the very number
+                found.append(((sum(w in words(name) for w in full), same, its == town, bool(hit and hit[1]), bool(hit), -away), name, hit, [lat, lon]))
+        if found and not sure and scattered([point(f[2][0] if f[2] else f[3]) for f in found if f[0][:-1] == max(found, key=lambda x: x[0])[0][:-1]]):
+            break  # several streets of that name, and nothing says which: no pin is better than a wrong one
         if found:
             _, name, hit, middle = best = max(found, key=lambda x: x[0])
             if number and not (hit and hit[1]):  # the same street goes on under the next postal code

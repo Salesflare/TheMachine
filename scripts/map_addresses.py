@@ -19,7 +19,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from machine.people.address_file import HEAD, MAGIC, UNIT, cell, key, number_key, postal_key, postal_start, street_keys, town_key, town_start  # noqa: E402
+from machine.people.address_file import HEAD, MAGIC, UNIT, cell, key, number_key, postal_key, postal_start, street_keys, street_names, town_key, town_start  # noqa: E402
 
 BLOCK, PAGE = 64_000, 400  # bytes of lines in a block, blocks on a page
 
@@ -76,8 +76,8 @@ def lines(source, out, done, mark=''):
             street = text(where.get('street')) or (text(names.get('name')) if kind == 'street' else '')
             number = text(p.get('housenumber'))
             if street and (number or kind == 'street'):
-                for at_key in filter(None, street_keys(street, cc.upper())):
-                    out(key('s', cc, at_key, cell(lat, lon)), street, [own, code, number_key(number), *at])
+                for at_key, called in {k: n for n in street_names(street) for k in street_keys(n, cc.upper()) if k}.items():
+                    out(key('s', cc, at_key, cell(lat, lon)), called, [own, code, number_key(number), *at])
             if code:
                 out(key('p', cc, code), own, at)
                 if (start := postal_start(p['postcode'])) and start != code:

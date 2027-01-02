@@ -194,6 +194,8 @@ class Map:
         near: the countries it may be in when it doesn't say, the likeliest first."""
         book, best = self.open('addresses'), None
         for given in readings(text, near):
+            if best and not given['city']:
+                continue  # its town was found: the same street elsewhere in that postal area isn't it
             if found := address_file.find(book, **given):
                 if 'near' not in found:
                     return found
@@ -214,9 +216,17 @@ def readings(text, near=()):
     for form in (lines, [', '.join(lines)]):
         for got in signature_places.find(form, near)[:1]:
             yield {k: got.get(v, '') for k, v in (('country', 'country'), ('postal', 'postal'), ('city', 'city'), ('street', 'street'), ('number', 'number'))}
-    pieces = [' '.join(p.split()) for line in lines for p in line.split(',') if p.strip()]
-    named = (PARTS.get(pieces[-1].casefold()) or signature_places.country_named(pieces[-1])) if pieces else None
-    pieces, code = pieces[:-1] if named else pieces, ''
+    pieces = [p for line in lines for part in line.split(',') for p in re.split(r'(?<!\d) [-–] | [-–] (?!\d)', ' '.join(part.split())) if p.strip()]
+    pieces, land, code = [re.sub(r'(\d) [-–] (\d)', r'\1-\2', p) for p in pieces], None, ''
+    for i in range(len(pieces) - 1, -1, -1):  # the country, mostly last: "Cork, Ireland, T12 ND89", "A91 E6KC Ireland"
+        words = pieces[i].split(' ')
+        for k in range(0 if i else 1, len(words)):
+            name = ' '.join(words[k:])
+            if land := PARTS.get(name.casefold().strip('.')) or signature_places.country_named(name):
+                pieces[i:i + 1] = [' '.join(words[:k])] if k else []
+                break
+        if land:
+            break
     for i in range(len(pieces) - 1, 0 if len(pieces) > 1 else -1, -1):  # "1100-053 Lisboa", "Boston MA 02118", "London E1 6TE": a code stands with the town or after it
         if m := CODE.search(pieces[i]):
             code, pieces[i:i + 1] = m[0], [p for p in (pieces[i][:m.start()].strip(), pieces[i][m.end():].strip()) if p]  # "28, rue Serpente 75006 Paris"
@@ -224,14 +234,18 @@ def readings(text, near=()):
     whole = []
     for piece in pieces:  # "Rua Nova, 5": the number on its own belongs to the street before it
         if whole and (m := NUMBER.fullmatch(piece)):
-            whole[-1] += ' ' + m[1]
+            whole[-1] += '' if re.fullmatch(HOUSE, whole[-1]) else ' ' + m[1]  # "Grieskai 4, 6, 8" is at 4
         elif whole and NUMBER.fullmatch(whole[-1]):
             whole[-1] += ' ' + piece
         elif piece:
             whole.append(piece)
-    for country in ([named] if named else list(near)[:3]):
-        ways = [(whole[i], street) for i in range(len(whole) - 1, -1, -1) for street in whole[max(0, i - 3):i][::-1]]  # a town, with a street before it: "Rua Nova 5, Lisboa"
-        ways.sort(key=lambda w: not (re.search(r'\d', w[1]) or address_file.says_street(w[1])))
-        for city, street in [*ways, *([('', s) for s in whole[:2]] if code else []), *((town, '') for town in whole[::-1]), *([('', '')] if code else [])]:
+    named = lambda s: bool(re.search(r'\d', s)) or address_file.says_street(s)  # noqa: E731
+    for country in ([land] if land else list(near)[:3]):
+        ways = [(whole[i], whole[j]) for i in range(len(whole) - 1, -1, -1) for j in range(i - 1, max(-1, i - 4), -1) if named(whole[j]) or not j]  # a town, with a street before it: "Rua Nova 5, Lisboa"
+        for piece in whole[:2]:  # "771 Commonwealth Avenue Boston": the town right after the street
+            ways += [(piece[m.end():].strip(), piece[:m.end()].strip()) for m in [*re.finditer(r'\w+', piece)][1:-1] if address_file.says_street(m[0]) and address_file.town_key(m[0]) not in address_file.SMALL]
+        ways += [(m['street'], whole[0])] if len(whole) == 1 and (m := re.fullmatch(HOUSE, whole[0])) and m['street'] else []  # a village without street names: "Dorf 46"
+        ways.sort(key=lambda w: not named(w[1]))
+        for city, street in [*ways, *([('', s) for s in whole[:2] if named(s)] if code else []), *((town, '') for town in whole[::-1]), *([('', '')] if code else [])]:
             m = re.fullmatch(HOUSE, street)
             yield {'country': country, 'postal': code, 'city': city, 'street': (m['street'] or m['street2']) if m else street, 'number': (m['number'] or m['number2']) if m else ''}
