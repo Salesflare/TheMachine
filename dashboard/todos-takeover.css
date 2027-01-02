@@ -5,3 +5,4 @@
 .tk-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.tk-text{min-width:0}.tk-text small{color:var(--muted)}.tk-text p{white-space:pre-line;overflow-wrap:anywhere;margin-top:4px;max-height:220px;overflow:auto}
 .tk-ask{display:flex;gap:8px}.tk-ask input{flex:1;min-width:0}
 @media(max-width:620px){.tk-two{grid-template-columns:1fr;gap:12px}}
+.card.todo:has(.tk-box)>.card-foot:not(:has(.back-on)){display:none}

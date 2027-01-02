@@ -26,7 +26,7 @@ ASK = '''A person keeps getting the same request and answers it each time: {labe
 Is there one thing this person could change, once, after which most of these messages would not have been sent at all? It has to be something of their own that the
 senders read before they write, with the cause in the messages themselves: customers who ask for the tax number on each quote, when it could be on the quote.
 Not: an automatic answer, a template or a quicker way to answer, a tool, a policy, a list of questions and answers somewhere, or what depends on each
-case, such as a price, a date or a favour. When you are not sure, there is none. None is the normal answer.
+case, such as a price, a date or a favor. When you are not sure, there is none. None is the normal answer.
 Answer JSON only: {{"fix": false}}, or {{"fix": true, "title": "...", "step": "..."}}
 - "title": what to change, verb first, as in "Put your tax number on your quotes", at most {title} characters.
 - "step": what you can prepare for them, said as "I ...", as in "I write the line for your quote template, for you to add.", at most {step} characters.

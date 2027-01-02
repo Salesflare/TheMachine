@@ -25,7 +25,7 @@ import re
 import statistics
 
 import i18n
-from machine import mail_quotes, mail_senders, message_seal, model_reply
+from machine import mail_quotes, mail_senders, message_seal, model_reply, said_dates
 from machine.routines import drains, opportunities, patterns, takeover
 from machine.text import unquoted
 
@@ -33,6 +33,7 @@ ACTED, LEFT = 5, 3       # moments kept away from the learning
 LEARN, LEARN_LEFT = 14, 6  # the newest before those, for the learning
 SMALL, SMALL_LEAST, SMALL_LEARN = 3, 6, 2  # with six to eight times: so many tested, all as theirs, and at least so many to learn from
 CHAIN = 3                # so many to somebody else on the same rhythm are the same work
+MOSTLY = 0.75            # so much of it is on a rhythm
 MONTHLY = 3              # work that comes back by the month: its latest ones, learned from all before those
 LEARN_LEAST, LEFT_LEAST = 4, 2  # fewer examples than this teach nothing; fewer left-alone moments test nothing
 SAME = 0.75              # this share must come out as theirs: 6 of 8. Of MONTHLY all
@@ -245,6 +246,8 @@ class Moments:
             m['chain'] = n
             if len({n for _, n in out}) > 1:  # what the others got in the same round would give this one away
                 m['round'] = (drains._utc(m['at']) - dt.timedelta(days=usual / 2)).isoformat(timespec='seconds')
+        if len(out) < MOSTLY * len(acted):
+            return []  # much in it has no rhythm: another kind of work is mixed in
         return sorted((m for m, _ in out), key=lambda m: m['at'], reverse=True)
 
     def since_last(self, acted):
@@ -594,12 +597,21 @@ nothing by itself. A value from nowhere in place of a gap is "serious".
 '''
 
 
+SENTENCES = re.compile(rf"(?<=[.!?])\s+(?!(?:{'|'.join(sorted(said_dates.MONTHS, key=len, reverse=True))})\b)|\n+", re.I)  # "on 2. Februar" goes on
+
+
 def always(learn):
     """The sentences that are in every one of their own messages a kind was learned from, without the names and numbers in them: plain code, so the
     judge needs no guess of what they always say. "…" stands for a number that changes."""
-    said = [{' '.join(re.findall(r'[^\W\d_]+', s.casefold())): s.strip() for s in re.split(r'(?<=[.!?])\s+|\n+', m['did']['text']) if s.strip()} for m in learn if m['did']]
+    said = [{' '.join(w for w in re.findall(r'[^\W\d_]+', s.casefold()) if not _dated(w)): s.strip() for s in SENTENCES.split(m['did']['text']) if s.strip()} for m in learn if m['did']]
     both = [s for s in said[0] if len(s) > 3 and all(s in other for other in said)] if len(said) > 1 else []
-    return [said[0][s] if len({other[s] for other in said}) == 1 else re.sub(r'\d+(?:[.,:/]\d+)*', '…', said[0][s]) for s in both]  # a number that differs each time is no habit
+    alike = lambda s: len({other[s] for other in said}) == 1 and not any(map(_dated, re.findall(r'[^\W\d_]+', s)))  # noqa: E731
+    return [said[0][s] if alike(s) else re.sub(r'\d+(?:[.,:/]\d+)*|[^\W\d_]+', lambda w: w[0] if w[0][0].isalpha() and not _dated(w[0]) else '…', said[0][s]) for s in both]  # a number that differs each time is no habit
+
+
+def _dated(word):
+    """A month or a weekday: the same in a few weeks' messages, and another one later."""
+    return len(word) > 3 and (word.casefold() in said_dates.MONTHS or word.casefold() in said_dates.DAYS)
 
 
 PIECE = re.compile(r'(?:\d+(?:[.,:/]\d+)*|[^\W\d_]+|[^\w\s]|_)\s*')
@@ -620,7 +632,8 @@ def form(texts):
             out += same[a:a + n]
             at = (a + n, b + n)
         same = [p for i, p in enumerate(out) if '…' not in p or not i or '…' not in out[i - 1]]
-    shape = ' '.join(''.join(same).split())
+    same = ['… ' if _dated(p.strip()) else p for p in same]
+    shape = re.sub(r'…(?:[\s.]*…)+', '…', ' '.join(''.join(same).split())).replace('… .', '….').replace('… ,', '…,')
     return shape if len(shape) <= FORM_CHARS and '…' in shape and len(shape.replace('…', '')) >= FORM * sorted(map(len, texts))[len(texts) // 2] else ''
 
 

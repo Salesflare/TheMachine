@@ -11,10 +11,11 @@ import collections
 import datetime as dt
 import json
 
-from machine import feature_flags, services
+from machine import feature_flags, kinds, services
 from machine.routines import drains, takeover
 
-SYSTEMS = {'trello.action': 'trello', 'shortcut.move': 'shortcut', 'salesforce.opportunity': 'salesforce'}
+NAMES, DEAL = ('trello', 'shortcut', 'salesforce'), 'salesforce.opportunity'
+SYSTEMS = {kind: name for name in NAMES for kind in kinds.of(service=name, view='card') if name != 'salesforce' or kind == DEAL}
 APART = dt.timedelta(days=1)        # the same change, when the second comes within this
 AT_ONCE = dt.timedelta(minutes=1)   # a link between the two does it already
 # + before the kind: read by the account and time. The metadata as a whole: a deal's name is sealed in it
@@ -27,7 +28,7 @@ def report(db, config, now, tz):
     enough: as often as work has to come back before it is offered. Only reads."""
     if not feature_flags.on(config, takeover.FLAG):
         return None
-    accounts = [a for a in config.get('accounts') or [] if a.get('provider') in SYSTEMS.values()]
+    accounts = [a for a in config.get('accounts') or [] if a.get('provider') in NAMES]
     out = {'systems': len({a['provider'] for a in accounts}), 'pairs': []}
     if out['systems'] < 2:
         return out

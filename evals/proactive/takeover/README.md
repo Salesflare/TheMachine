@@ -49,6 +49,29 @@ What made the difference: a fact the messages don't hold is named as missing and
 in the test a gap where the owner wrote such a fact is no difference and a made-up number is a serious one; and a rhythm is read per
 person, with skipped weeks.
 
+## Work that starts somewhere else
+
+`run.py far` has made-up Machines where the start is never in the conversation itself: a colleague's chat message, a mail from a shop's system, a bank or a supplier, a file, a meeting, one chat message that makes
+two mails, a question whose answer a colleague gives in chat. Around them 300 to 400 other messages from the same people. `--fresh` adds three harder ones, written after the questions had their wording:
+facts in two places, another supplier in other words each time, a shared channel, a day in between, junk from the same form. Twelve right ones, and seven that must stay silent: decisions that differ for no
+reason, mails nothing starts, work that starts in a Personal chat, and visits that are followed up now and then for no reason that shows.
+
+2027-01-02, gpt-6-luna and gpt-6.1-terra, $0.25 a run of all seven:
+
+| | right ones offered | wrong ones offered |
+|---|---|---|
+| before, the first four Machines | 2 of 7 | 0 of 5 |
+| after, the three harder ones, their first run | 5 of 5 | 0 of 2 |
+| after, all seven, two runs | 11 of 12, 10 of 12 | 0 of 7, 0 of 7 |
+
+The ones missed: the mail before a visit, when the sorting had put another work in the same kind or the meeting it belonged to was mixed up with the next one (fixed since), and once the supplier's delay, where
+the helper left two alone as the supplier named the day it leaves and not the day it comes. Silence, in each case.
+
+A test of one kind reads 8,000 to 24,000 tokens and costs $0.01 to $0.025; at most two a week. What plain code does for it takes about a second with 12,000 messages in two months.
+
+`real` went from 9 of 10 to 8 and then 10 of 10 in the last run, none wrong. In the run between, a kind of weekly reports with ten loose mails sorted into it was offered: now much without a rhythm in a kind means no
+test. `small` 13 of 14, `replay` 7 of 7, none wrong. `run.py live --only far-en` started the routine from a chat message: one draft to the customer with the right facts, nothing for the one who still doubted, nothing sent.
+
 ## Small kinds, the whole way
 
 Most real work comes back six to nine times, not twenty. `small.py` has six Machines in six languages for that (and `small-slow`, below), written from counts only: two right kinds on each, done 6 to 9

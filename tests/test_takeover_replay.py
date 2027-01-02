@@ -212,6 +212,10 @@ class Files(unittest.TestCase):
         did = lambda text: {'did': {'text': text}}  # noqa: E731
         self.assertEqual(replay.always([did('Hi Ann, it can go back. Quote our number 88. Sam'), did('Hi Bo, thanks. Quote our number 88. Sam')]), ['Quote our number 88.'])
         self.assertEqual(replay.always([did('Done: 16, open: 2.\nSam'), did('Done: 9, open: 11.\nSam')]), ['Done: …, open: ….'])  # the numbers of one week are no habit
+        dates = [did(f'Hi {n}, it comes on {d}. December. The driver calls you first. Sam') for n, d in (('Ann', 4), ('Bo', 11), ('Cy', 18))]
+        self.assertEqual('Hi …, it comes on …. The driver calls you first. Sam', replay.form([d['did']['text'] for d in dates]))  # nor is a month, which was the same by chance
+        self.assertNotIn('December', ' '.join(replay.always(dates)))
+        self.assertEqual('', replay.form(['Hi Ann, fine, later. Sam', "Hi Bo, no, we can't. Sam", 'Hi Cy, half now. Sam']))
 
     def test_the_number_of_a_message_goes_and_the_days_stay(self):
         line = lambda says: [{'says': says, 'from': [41]}]  # noqa: E731
@@ -316,6 +320,12 @@ class Rhythm(unittest.TestCase):
         self.assertEqual(len(self.rhythm((1, 'a@x.example, b@x.example'), (8, 'a@x.example, b@x.example, c@x.example'), (15, 'a@x.example, b@x.example'), (22, 'b@x.example, a@x.example'))), 4)
         self.assertEqual(self.rhythm(*((d, 'a@x.example') for d in (2, 3, 9, 11, 12, 21, 30, 31, 33, 44))), [])
         self.assertEqual(self.rhythm(*((3 + 7 * n, f'p{n}@x.example') for n in range(10))), [])  # somebody else each week: who is next is in no message
+
+    def test_a_rhythm_with_much_else_in_the_same_kind_is_not_tested(self):
+        weekly = [(3 + 7 * n, 'a@x.example') for n in range(8)]
+        loose = [(d, 'b@x.example') for d in (2, 4, 5, 14, 22)]
+        self.assertEqual(8, len(self.rhythm(*weekly, *loose[:2])))
+        self.assertEqual([], self.rhythm(*weekly, *loose))  # two kinds of work put together
 
 
 class PassedOn(unittest.TestCase):
