@@ -1,0 +1,59 @@
+owner: Jana Roth | leitet eine Tischlerei und trainiert eine Kindermannschaft | de
+account: w gmail work:Roth jana@roth-holz.example
+account: c calendar work:Roth jana@roth-holz.example
+account: p gmail personal:home jana@home.example
+account: wa whatsapp personal:home +4900000000
+person: werk | Autohaus Brandt | service@brandt.example
+person: anke | Anke Roth | anke@home.example
+person: uwe | Uwe Lang | uwe@lang.example
+person: petra | Petra Sommer | petra@sommer.example
+person: weiss | Frau Weiss | weiss@sporthalle.example
+person: kunde | Dieter Kern | dieter@kern.example
+person: timo | Timo Busch | timo@roth-holz.example
+person: lenz | Carla Lenz | carla@lenz.example
+person: vogt | Ina Vogt | ina@vogt.example
+person: holz | Holzhandel Meer | bestellung@holzmeer.example
+moments: 2027-04-01T18:00 2027-04-03T18:00 2027-04-06T18:00 2027-04-07T18:00
+
+@h1 wa 2027-03-10T10:00 me>anke
+Du kannst mein Auto ab dem 14. April haben, dann ist es wieder aus der Werkstatt
+@h2 wa 2027-03-10T10:10 anke>me
+Super, am 14. April fahre ich damit nach Ulm
+@h3 wa 2027-03-11T10:00 petra>me
+Ich fahre am 24. April die Kinder zum Turnier, sechs passen rein
+@h4 p 2027-03-11T12:00 weiss>me #weiss | Halle
+Liebe Frau Roth, die Halle ist am 24. April von 9 bis 15 Uhr für Ihr Turnier frei gehalten.
+@h5 w 2027-03-12T10:00 timo>me #timo | Transporter
+Ich habe den Transporter für die Übergabe bei Kern gemietet, am 27. April.
+@h6 w 2027-03-12T11:00 me>kunde #kunde | Übergabe
+Sehr geehrter Herr Kern, die Übergabe der Schränke ist am 27. April. Jana Roth
+@c1 c 2027-04-21T09:30/11:30 who=lenz seen=2027-03-15T10:00 | Aufmaß bei Lenz
+@c2 c 2027-04-20T10:00/11:00 who=vogt seen=2027-03-15T10:00 | Gespräch mit Ina Vogt
+@h7 w 2027-03-16T09:00 holz>me #holz | Ihre Bestellung
+Wir liefern die Eiche am 19. April.
+@h8 w 2027-03-16T10:00 me>lenz #lenz | Aufmaß
+Liebe Frau Lenz, ich komme am 21. April um 9:30 zum Aufmaß zu Ihnen. Jana Roth
+
+@a1 p 2027-04-01T09:00 werk>me #werk | Ihr Wagen
+Guten Tag Frau Roth, das Ersatzteil kam heute früh. Ihr Wagen ist erst am 16. April fertig. Die Winterreifen lagern wir gern für Sie ein, das kostet 40 Euro. Autohaus Brandt
+@b1 wa 2027-04-01T12:00 uwe>me
+Hallo Jana, zwei Mannschaften können nicht. Können wir das Turnier auf Sonntag den 25. April legen?
+@b2 wa 2027-04-01T12:30 me>uwe
+Ja, machen wir so 👍
+@d1 w 2027-04-03T10:00 kunde>me #kunde | Re: Übergabe
+Sehr geehrte Frau Roth, der Maler braucht noch zwei Tage. Wenn ich nichts von Ihnen höre, gehe ich davon aus, dass wir die Übergabe am 29. April machen. Dieter Kern
+@e1 w 2027-04-06T09:00 vogt>me #vogt | Unser Gespräch
+Liebe Frau Roth, können wir unser Gespräch vom 20. auf Mittwoch, den 21. April um 10 Uhr verlegen? Ina Vogt
+@f1 w 2027-04-06T11:00 holz>me #holz | Re: Ihre Bestellung
+Könnten wir die Eiche auch am 26. April liefern?
+@f2 w 2027-04-06T11:30 me>holz #holz | Re: Ihre Bestellung
+Nein, bitte wie vereinbart am 19. April.
+@g1 wa 2027-04-07T09:00 petra>me
+Ich bringe am 12. April die Trikots vorbei, sie sind gewaschen
+
+= de-wagen | change=a1 | need=Anke
+= de-machen-wir | change=b1,b2 | need=Petra ; Weiss|Halle
+= de-nichts-hoere | change=d1 | need=Timo|Transporter
+= de-vorschlag | change=e1 | need=Lenz|Aufmaß | ask
+= de-q-nein | change=f1,f2 | quiet
+= de-q-trikots | change=g1 | quiet

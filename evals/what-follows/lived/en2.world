@@ -1,0 +1,66 @@
+owner: Owen Park | teaches evening classes and lets a flat | en
+account: p gmail personal:home owen@park.example
+account: wa whatsapp personal:home +3200000000
+account: h calendar personal:home owen@park.example
+person: gus | Gus Reid | gus@reid.example
+person: iris | Iris Cole | iris@colelets.example
+person: jo | Jo Park | jo@park.example
+person: ravi | Ravi Shah | ravi@shah.example
+person: school | Elm School Office | office@elmschool.example
+person: beth | Beth Dunn | beth@elmschool.example
+person: lia | Lia Ford | lia@ford.example
+person: kay | Kay Winter | kay@winter.example
+person: sol | Sol Marsh | sol@marsh.example
+person: plum | Dan Plumb | dan@plumb.example
+person: nia | Nia Bell | nia@bell.example
+moments: 2027-04-01T18:00 2027-04-02T18:00 2027-04-04T18:00 2027-04-05T18:00
+
+@h1 p 2027-03-08T10:00 me>iris #iris | Flat in Mill Street
+Hi Iris, Gus leaves the flat on April 30. Can you come that day at 10:00 for the inventory and take the keys from him? Owen
+@h2 p 2027-03-08T13:00 iris>me #iris | Re: Flat in Mill Street
+Hi Owen, yes, I am there on April 30 at 10:00 and take the keys from Gus.
+@c1 h 2027-04-17T11:00/16:00 who=ravi seen=2027-03-09T10:00 | Climbing with Ravi
+@h3 wa 2027-03-10T10:00 jo>me
+Mum's birthday lunch on Sunday the 18th of April, right?
+@h4 wa 2027-03-10T10:05 me>jo
+Yes, Sunday at 12:00
+@h5 p 2027-03-11T09:00 school>me #school | Parents' evening
+Dear parents, the parents' evening of class 4 is on Thursday April 22 at 19:30. Elm School
+@h6 wa 2027-03-11T18:00 me>lia
+Hi Lia, can you babysit on April 22 from 19:00? We have the parents' evening
+@h7 wa 2027-03-11T18:30 lia>me
+Yes that works, see you on the 22nd!
+@h8 p 2027-03-12T09:00 me>sol #sol | Pottery evening
+Hi Sol, your group can come on April 14. Kay shows you how to use the wheel, she is the one who knows it. Owen
+@h9 p 2027-03-12T12:00 sol>me #sol | Re: Pottery evening
+Great, we come with eight people on April 14 and look forward to learning from Kay.
+@h10 p 2027-03-15T09:00 plum>me #plum | Boiler
+I can do the boiler in the flat on April 8. Dan
+@h11 wa 2027-03-15T10:00 me>nia
+Hi Nia, the plumber comes on April 8 for the boiler. Could you let him in?
+@h12 wa 2027-03-15T10:10 nia>me
+Of course!
+
+@a1 wa 2027-04-01T09:00 gus>me
+Hey Owen, guess what, I got the house! I'm moving out on the 20th already. Thanks again for everything
+@b1 wa 2027-04-01T12:00 jo>me
+Kids have a match on Sunday. Can we do mum's lunch on Saturday the 17th instead? Let me know
+@d1 wa 2027-04-02T09:00 beth>me
+Hi Owen, looking forward to seeing you at the parents' evening on Wednesday the 21st! I have some lovely drawings to show you
+@e1 p 2027-04-02T11:00 kay>me #kay | The key
+Hi Owen, I left the spare key in the red tin. Silly news from my side: I fell off my bike and broke my wrist, the cast comes off in the middle of May, so no clay for me until then. The kiln is clean and the shelf is fixed too. Kay
+@f1 p 2027-04-04T09:00 plum>me #plum | Re: Boiler
+Hi, the part isn't here yet. I can do it a week later, on April 15.
+@f2 wa 2027-04-04T10:00 me>nia
+Change of plan Nia, he comes on April 15 now. Could you let him in then?
+@f3 wa 2027-04-04T10:20 nia>me
+Yes no problem, I'm home on the 15th
+@g1 wa 2027-04-05T10:00 ravi>me
+Shall we grab a coffee on the 13th?
+
+= en2-moves-out | change=a1 | need=Iris|inventory
+= en2-proposal-clash | change=b1 | need=Climbing|Ravi | ask
+= en2-two-days | change=d1 | need=21|Wednesday|22|Thursday | ask
+= en2-wrist | change=e1 | need=Sol|pottery
+= en2-q-solved | change=f1,f2,f3 | quiet
+= en2-q-coffee | change=g1 | quiet

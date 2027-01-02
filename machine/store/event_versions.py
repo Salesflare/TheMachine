@@ -202,6 +202,15 @@ def changed_lines(db, row):
     return '\n[…]\n'.join('\n'.join(now[a:b]) for a, b in spans)
 
 
+def events_changed(db, since):
+    """Which calendar events were replaced since then and were or are still to come at that moment: [(id, account_id, source_id)]. Never what
+    they said: that is for events.readings, which applies today's rules (machine/routines/consequences.py)."""
+    rows = db.execute("SELECT id,account_id,source_id FROM events WHERE kind='calendar.event' AND occurred_at>=? AND +ingested_at>=? AND +version>1", (since, since)).fetchall()
+    moved = db.execute("SELECT e.id,e.account_id,e.source_id FROM event_versions v JOIN events e ON e.id=v.event_id WHERE v.kind='calendar.event' AND v.replaced_at>=? "
+                       'AND v.occurred_at>=? AND e.occurred_at<? GROUP BY e.id', (since, since, since)).fetchall()  # put back to a moment before it
+    return [*rows, *moved]
+
+
 def readings(db, event_id):
     """Every reading of an event the Machine still has, oldest first, the current one last ('current': True)."""
     out = [{**dict(r), 'current': False} for r in db.execute(

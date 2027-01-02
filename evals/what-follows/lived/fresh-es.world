@@ -1,0 +1,47 @@
+owner: Lucía Ramos | fotógrafa de bodas | es
+account: w gmail work:Ramos lucia@ramosfoto.example
+account: c calendar work:Ramos lucia@ramosfoto.example
+account: wa whatsapp personal:home +3400000003
+person: marta | Marta Gil | marta@gil.example
+person: lab | Laboratorio Sol | pedidos@labsol.example
+person: pablo | Pablo Vera | pablo@veravideo.example
+person: finca | Finca El Olivo | eventos@elolivo.example
+person: sara | Sara Ortiz | sara@ortiz.example
+person: diego | Diego Ramos | diego@ramos.example
+person: carmen | Carmen Ramos | carmen@ramos.example
+person: revista | Inés Lago | ines@revistalago.example
+moments: 2027-04-05T18:00 2027-04-06T18:00 2027-04-08T18:00 2027-04-09T18:00
+
+@h1 w 2027-03-15T10:00 me>marta #marta | Vuestro álbum
+Hola Marta, tendréis el álbum el 16 de abril, a tiempo para el cumpleaños de tu madre. Lucía
+@h2 w 2027-03-15T11:00 lab>me #lab | Pedido recibido
+Hemos recibido los archivos del álbum. Laboratorio Sol
+@h3 w 2027-03-16T10:00 pablo>me #pablo | Boda Ortiz
+Lucía, el 8 de mayo llego a la finca a las 11 con las cámaras de vídeo. Pablo
+@h4 w 2027-03-16T12:00 sara>me #sara | Nuestra boda
+¡Qué ganas! La boda es el 8 de mayo a las 12:30 en la Finca El Olivo. Sara
+@c1 c 2027-04-20T10:00/11:30 who=revista seen=2027-03-17T10:00 | Entrevista con Inés en la finca El Olivo
+@h5 wa 2027-03-18T10:00 me>diego
+Diego, ¿recoges a mamá en la estación el 17 de abril a las 18:00?
+@h6 wa 2027-03-18T10:20 diego>me
+Sí, allí estaré el 17
+
+@a1 w 2027-04-05T09:00 lab>me #lab | Re: Pedido recibido
+Buenos días, gracias por su confianza. Por la Semana Santa vamos con retraso y el álbum sale del taller el 21 de abril. Un saludo, Laboratorio Sol
+@b1 wa 2027-04-06T09:00 carmen>me
+Hija, he visto que el tren del domingo es más barato, así que voy el 18 a la misma hora. Un beso
+@d1 w 2027-04-06T12:00 finca>me #finca | Fotos
+Hola Lucía, preciosas las fotos. Por cierto, del 19 al 23 de abril tenemos la finca cerrada por obras en la entrada. Un abrazo
+@e1 w 2027-04-08T10:00 pablo>me #pablo2 | Cámara
+He comprado la cámara nueva, llega el 12 de abril. ¡Te va a encantar!
+@f1 w 2027-04-08T11:00 pablo>me #pablo3 | Boda Ortiz
+¡Listo para la boda del 9 de mayo! Tengo todo el equipo preparado.
+@g1 w 2027-04-09T10:00 sara>me #sara2 | Gracias
+Hemos visto tu web, qué bonita. Nos vemos el 8 de mayo.
+
+= fs-album | change=a1 | need=Marta
+= fs-tren | change=b1 | need=Diego
+= fs-finca | change=d1 | need=Inés|Entrevista
+= fs-camara | change=e1 | quiet
+= fs-dos-dias | change=f1 | need=8|9|Sara | ask
+= fs-gracias | change=g1 | quiet

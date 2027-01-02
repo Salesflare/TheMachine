@@ -889,6 +889,90 @@ Connect the dots, What changed? and Discoveries share those four. They arrive wi
 change has its own count: two a day, and none while four wait. The model's turns come out of one purse a month, where each is
 taken from before it starts and settled after: $2 of Included AI, $1.50 on a key paid per use; on a plan they wait as other background work does.
 
+### What follows from a change
+
+`machine/routines/consequences.py` finds what changed, and `machine/routines/affected.py` what that touches, in plain code. With
+`consequences` on, a booking, an appointment or a plan from a chat that moved or is off becomes one to-do with a line for each thing
+it touches. So does something with a name that changed: a release, a deadline, a supplier, an address, a price, a service, a decision.
+`assistant changes` counts all of it.
+
+- **What changed** is read from what each source keeps already, with what it was before: a booking that moved or was
+  canceled (the mails about it), a calendar event that moved, was canceled or declined ([Earlier readings](#earlier-readings)),
+  a promise with another date ([Changes kept](#changes-kept)), and a to-do closed because its plan was overturned.
+- **Only said** (`machine/routines/said_changes.py`): a release has no value of its own that can be compared with the one before; somebody
+  writes that it slips, and often that is not one of the people who count on it: a caretaker, an assistant, a shop's automatic mail. So the
+  small model reads each new message once, ten in a question, the most important conversations first: those with an open promise, then people
+  you are in touch with, then anybody else, automatic mail last. A day's reading stops at its share of the month's budget: half of what is
+  left of it, over the days the month still has. So much mail at the start of a month never uses up the rest. What waited three days stays
+  unread, and `assistant changes` counts it. Left out are mailings, automatic mail without a day in it,
+  a booking's own mail (that has a value to compare) and what you wrote yourself, unless it answers somebody or an open promise is about it.
+  A message is read with the three before it in the same conversation, as a change is often only a yes to what somebody proposed, and with
+  the names of its files (`machine/store/came_with.py`): "here is the programme" says nothing without "new dates.pdf". The model first notes
+  what each message gives, and where it noted something but named no change, those messages are read once more in another order. What it finds
+  has to be in the message word for word, and only the places of those words are kept, never the words.
+- **Not a change yet, but maybe a question** (`UNSURE` there): a proposal you haven't answered, when that day has something in the calendar
+  or somebody counts on the old one; and a day somebody only mentions, when others have another day for it. When two people contradict each
+  other about one thing, the to-do asks which day is right ("Catering: May 19 or May 20?") and never takes one of them as the change, also
+  when the review moved a promise by it. Code writes both, always as a question;
+  where nobody said that the day moved, nothing gets a ready message. `KINDS` there has each kind in one table. A contract with another price or that ended comes from Admin.
+- **Who counts on it** (`machine/routines/counts_on.py`): plain code takes what shares a day or a telling word with the change, at most 45 (20 on the other side):
+  messages to you and from you, calendar entries, open promises both ways and open to-dos, and then whatever names a day until two weeks after the new one, as
+  who says "it is only ready on the 14th" seldom says which day it was. The small model says which of those really go
+  wrong as they stand, and whether the news still holds after the messages since. It answers with numbers, and a few words on
+  what goes wrong that only the next question sees. Nothing named means no look by the strong model and no to-do. On the other side, Work or Personal, only what has a time on that day is asked about, by the
+  strong model, and that to-do is a question in code's own words that never says what it runs into. Only your own dashboard shows that, next to it.
+  A Work Fleet, a teammate you hand it to, a connected AI and a message get no name, time or hint of it, not even that there is a reason,
+  and such a to-do stays out of the shared Graph and team learnings.
+- **What a name touches**: open promises of the owner about it, messages that name the old date or value, somebody whose own words wait for it
+  ("we decide once it is there", a question unless they say so), documents that still have the old date, and calendar entries that announce it.
+  Who has the new date already is left out. Each gets their own message. It gives the new date and not the reason the team gave among themselves, and names no other customer.
+- **A new account or card is only ever a question**: a false mail says the same. The to-do asks to check it by phone, in code's own words,
+  and nothing is prepared before the owner picks I checked it.
+- **Left out**: under 30 minutes when nothing starts or leaves within that time after it, over already, done by a step you approved here, and the same change told twice.
+- **What it touches**: other bookings of the same journey that no longer fit, events at the new time, conversations that
+  name the old date where nobody said the new one yet, and open promises and to-dos on the same message, or on the same
+  project or people around that date. At most 40 rows. Touching nothing, the change ends there.
+- **One side**: a change is in the area its message or calendar is in, Work or Personal, and only that area is read for its to-do.
+  When a ride, or something that moved to that day, now runs into a plan on the other side, that plan gets a to-do there. It names the plan and what to do ("Dinner with Nora no
+  longer fits", "Ask Nora for another evening."). Neither that to-do, its look nor anything that goes out says what it runs into. Only the
+  owner's own dashboard does, on the "Clashes with" line.
+- **The look** (`machine/routines/consequence_look.py`, `machine/app/consequences.py`): one run that only reads says per thing what
+  it means and what to prepare. Code then keeps only what it can check: a row it found itself or words that are really in a
+  message, and no day that nobody gave. Times that collide, or a message that says so, are sure and get a step. Anything else
+  is a question to the owner, never a draft to somebody. Without our engine the lines come from code. The check above decides
+  whether it is worth a to-do. Its two judges are left out for one question only: two times that are stored and overlap, like a meeting
+  during the flight. What is kept private, Work and Personal, doubles, Not needed and the limits count there too. At most two new ones a day, and quiet unless it starts within 48 hours.
+- **The to-do** (`machine/store/matters.py`): up to 8 lines, each with its own prepared message or calendar change and its own
+  approval. Not needed puts one line aside. It closes once no line needs anything.
+- **Nothing unseen goes out**: a line only says what it is about, so its button is **See message** (or **See change**). That shows who gets it
+  and the whole text, with Send under it. The one way into the outbox refuses a step whose exact text and recipient were never
+  shown in full, whoever says yes: the dashboard says what it showed and that has to match, Talk has to have read it out, the watch has to
+  have shown it to its last line, and Siri says it before its question. A text that changes has to be shown again. Telegram has no Send for these, only **See
+  what is ready**, and neither "send it" in the to-do's chat nor a connected AI sends one.
+- **Changed again**: the same to-do gets the new time. What wasn't sent is prepared again, and who already got the old time gets a
+  line of their own. At most 3 looks a day and 12 for one matter.
+- **Noticed**: an airline's "new time" mail has none of the words of a booking. With `consequences` on, a program's mail that gives the
+  code or flight number of a booking still ahead is read, and any mail from the address that confirmed one. What such a mail leaves out
+  comes from the one booking it can only be about; when two fit, it is neither.
+- **Appointments**: a meeting somebody else moved onto another one with guests gives that one a line that names what would be asked
+  ("Swimming is at the same time. Ask Coach Bram to move it?"). When you moved
+  it yourself you saw what was there, so that says nothing. A hotel for it is a line when the day changed and nothing else is there on
+  those days, else a question. People who named the old day to you, other than its guests, are questions too, with Write to them and Not needed.
+  A work appointment that is off asks whether it should get another date, and what happens to what was booked for it: a stay or a ride counts when it
+  was booked after the appointment was planned, in its town, a stay a day around it at most. An offered plan counts
+  once its chat settled on another time ([plan_later.py](../machine/app/plan_later.py)); a time that was only suggested doesn't.
+  Overlaps between Work and Personal stay with the calendar clashes.
+- **Until it is answered**: when a message that went out asked something, the to-do waits for the answer instead of closing, and comes back
+  when none comes, like any other message you sent.
+- **Canceled**: when a ride is off the trip may still go on, so what was booked around it is a question and never a message.
+  Each has its own choices: Rebook, Ask for a refund or It's arranged for the ride, and to keep, change or cancel the rest. Choosing prepares
+  that one line; sending it is still its own approval. When you asked for the cancellation yourself, it asks only about what you may have
+  forgotten. A canceled stay with another one for the same nights shows nothing. Who named a day and the place of a canceled stay, ticket or table
+  gets a line. The two judges see every line with its choices, as you would.
+- **Tickets in a file**: with `consequences` on, a booking mail is read together with the text of its attached PDF, and waits up to two hours for that text.
+- **Not seen**: a booking confirmed in words the reading doesn't know, a scanned ticket without text, bookings made in a chat, and restaurant bookings without a code.
+  Of what is only said: anything nobody was promised something about, and a card or account the old messages don't name.
+
 ### Goals
 
 `machine/routines/goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. On by default.
@@ -2952,7 +3036,9 @@ signal said before is not lost.
 - **Not read anywhere else.** Search, the similarity index, prompts, drafts and sharing with a Work Fleet read
   `events` only, so none of them shows an earlier reading. One comparison is made: a review gets a long note's new and
   changed lines (`event_versions.changed_lines`), all of them from the current reading. The [portable copy](knowledge-export.md) says only that a
-  source had earlier readings and when each was replaced, never what they said. A full export to
+  source had earlier readings and when each was replaced, never what they said. `assistant changes` compares a calendar event's
+  earlier times and guests with today's, by the rules below, and prints counts only
+  ([What follows from a change](#what-follows-from-a-change)). A full export to
   [move a Machine](moving.md) carries the table along. The owner's own read-only
   [`assistant experience`](#the-experience-behind-a-to-do) shows them through `events.readings`, which applies
   today's rules itself: a reading that was deleted, cleared, excluded, kept private, from someone deleted permanently

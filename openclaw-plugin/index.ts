@@ -87,7 +87,7 @@ function cardButtons(item: any) {
   // Answer before a draft that can't go yet. Same rule as controls() in machine/cards.py.
   if(item.status==='prepared'&&needsFirst(item)&&askQuestion(item)){const [text,choice]=choices.shift()!;buttons.push(button(item.id,t(text),choice))}
   if(item.status==='prepared')for(const action of taskActions(item)){
-    if(action.kind==='finish'&&(action.state||item.action_status)?.status==='done')continue;
+    if(action.part||action.kind==='finish'&&(action.state||item.action_status)?.status==='done')continue;  // part: a line of a to-do, read and sent in the dashboard
     if(action.kind==='open')buttons.push({text:action.label,url:action.url});
     else if(PRESSED.includes(action.kind)&&!busy(action.state||item.action_status)){
       // Never a Send that confirms at once: these buttons go under a text that may show an older draft. This one shows the
