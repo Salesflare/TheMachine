@@ -44,7 +44,7 @@ async function amDraw(box,p,o,press){box.press=press;box.p=p;box.o=o;if(!box.am)
  if(am.key!==key){am.key=key;am.map.fitBounds(L.latLngBounds(points),{paddingTopLeft:[24,44],paddingBottomRight:[44,28],maxZoom:16,animate:!!am.layer&&!rwStill()})}
  if(p.hub?.at&&!am.hub)am.hub=L.marker(p.hub.at,{icon:L.divIcon({className:'am-hub',html:Object.assign(document.createElement('span'),{textContent:p.hub.name[0].toUpperCase()+p.hub.name.slice(1)}),iconSize:null,iconAnchor:[8,10]}),interactive:false,keyboard:false}).addTo(am.map);
  for(const [n,m] of am.pins)if(!rows.some(r=>r.n===n)){m.remove();am.pins.delete(n)}
- for(const r of rows){let m=am.pins.get(r.n);if(!m){m=L.marker(r.at,{icon:L.divIcon({className:'am-pin',html:String(r.n),iconSize:[am.pin,am.pin],iconAnchor:[0,0]}),title:r.name,alt:r.name}).on('click',()=>box.press(r.n)).addTo(am.map);am.pins.set(r.n,m)}
-  const see=o.see===r.n,e=m.getElement();e.classList.toggle('see',see);e.setAttribute('aria-pressed',see);m.setZIndexOffset(see?1000:0)}
+ for(const r of rows){let m=am.pins.get(r.n);if(!m){m=L.marker(r.at,{icon:L.divIcon({className:'am-pin',html:String(r.n),iconSize:[am.pin,am.pin],iconAnchor:[0,0]}),title:r.name,alt:r.name}).on('click',()=>box.press(r.n)).addTo(am.map);m.getElement().onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();box.press(r.n)}};am.pins.set(r.n,m)}
+  const see=o.see===r.n,e=m.getElement();e.classList.toggle('see',see);e.setAttribute('aria-pressed',see);e.setAttribute('aria-label',r.name);m.setZIndexOffset(see?1000:0)}
  amTurn(box);if(!am.layer||am.dark!==amDark())amLayer(box)}
 new MutationObserver(()=>{for(const box of document.querySelectorAll('.rw-map'))if(box.am?.layer&&box.am.dark!==amDark())amLayer(box)}).observe(document.documentElement,{attributeFilter:['data-theme']});
