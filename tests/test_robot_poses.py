@@ -1,6 +1,6 @@
 """The robot's poses by the clock: one list, brand/robot-poses.json, that every place he stands goes by. Each place has its own small
 function for it and runs the list's cases; here is what the list itself keeps: a new pose every three minutes, none again
-within six turns, never one right after its second version, and the dated ones only at their time."""
+within six turns, never one right after its second version or two treats in a row, and the dated ones only at their time."""
 import datetime as dt
 import json
 from pathlib import Path
@@ -8,6 +8,7 @@ import unittest
 
 POSES = json.loads((Path(__file__).parent.parent / 'brand/robot-poses.json').read_text(encoding='utf-8'))
 EVERYDAY, FALLBACK = POSES['everyday'], POSES['fallback']
+TREATS = ('icecream', 'chocolate', 'popcorn', 'cake', 'lollipop', 'donut', 'melon')
 WEEKDAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
 
 
@@ -39,10 +40,10 @@ class RobotPosesTest(unittest.TestCase):
     def test_the_cases_every_place_runs(self):
         for case in POSES['cases']:
             when = dt.datetime.fromisoformat(case['at'])
-            self.assertEqual((everyday(when), POSES['working'][turn(when) % 3]), (case['everyday'], case['working']), case['at'])
+            self.assertEqual((everyday(when), POSES['working'][turn(when) % 3], POSES['state']['hat'][turn(when) % 2]), (case['everyday'], case['working'], case['hat']), case['at'])
 
-    def test_no_pose_again_within_six_turns_nor_right_after_its_second_version(self):
-        family = {'bird': 'cat', 'chocolate': 'icecream', 'dance': 'wiggle'}
+    def test_no_pose_again_within_six_turns_nor_two_of_a_kind_in_a_row(self):
+        family = {'bird': 'cat', 'dance': 'wiggle', **dict.fromkeys(TREATS, 'treat')}
         for start in (dt.datetime(2026, 12, 18), dt.datetime(2028, 12, 28)):  # a year's end after 365 days and after 366
             when = turns(start, 380 if start.year == 2026 else 8)
             shown = [everyday(w) for w in when]
@@ -55,10 +56,13 @@ class RobotPosesTest(unittest.TestCase):
         seen = {}
         for when in turns(dt.datetime(2026, 12, 18), 30):
             seen.setdefault(everyday(when), []).append(when)
-        states = {POSES['state'][s] for s in ('asleep', 'hat', 'all_done')} | set(POSES['working'])
+        states = {POSES['state'][s] for s in ('asleep', 'all_done')} | set(POSES['state']['hat']) | set(POSES['working'])
         self.assertEqual(set(seen) | states, set(FALLBACK) | {'calm'})
         self.assertEqual({w.hour for w in seen['telescope']}, {19, 20, 21, 22})
         self.assertEqual({w.hour for w in seen['nightcap']}, {23, 0, 1, 2, 3, 4})
+        for treat in TREATS:
+            self.assertFalse({w.hour for w in seen[treat]} & {23, 0, 1, 2, 3, 4}, treat)
+        self.assertNotIn('cake-hat', seen)  # only on the birthday
         self.assertEqual({w.weekday() for w in seen['butterfly']}, {5, 6})
         self.assertEqual({f'{w:%m-%d}' for w in seen['party']}, {'12-31', '01-01'})
         self.assertEqual({f'{w:%m-%d}' for w in seen['santa']}, {f'12-{d}' for d in range(20, 27)})
