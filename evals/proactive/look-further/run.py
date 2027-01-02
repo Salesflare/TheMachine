@@ -70,6 +70,9 @@ def accounts(cases):
             {'id': 'li', 'service': 'linkedin', 'boundary': 'work:Lintworks', 'scope': 'work'},
             {'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal', 'scope': 'personal'},
             {'id': 'ww', 'service': 'whatsapp', 'boundary': 'work:Lintworks', 'scope': 'work'},
+            {'id': 'cw', 'service': 'calendar', 'boundary': 'work:Lintworks', 'scope': 'work', 'email': cases.WORK},
+            {'id': 'cp', 'service': 'calendar', 'boundary': 'personal', 'scope': 'personal', 'email': cases.HOME},
+            {'id': 'ph', 'service': 'android', 'boundary': 'personal', 'scope': 'personal'},
             {'id': 'ic', 'service': 'intercom', 'boundary': 'work:Lintworks', 'scope': 'work', 'workspace_id': 'x1', 'admin_id': DESK_ME}]
 
 
@@ -87,6 +90,14 @@ def events(cases):
             me = f'{cases.OWNER} <{own}>'
             return {**base, 'account_id': 'w' if side == 'work' else 'p', 'kind': 'gmail.message', 'title': subject,
                     'metadata': {'from': me if mine else who, 'to': who if mine else me, 'thread_id': thread, 'labels': ['SENT'] if mine else ['INBOX'], 'message-id': f'<{key}@x>', **({'precedence': 'bulk'} if channel == 'notice' else {}), **({'in-reply-to': '<earlier@x>'} if n and not mine else {})}}
+        if channel == 'calendar':  # day: of the event, which may be still to come
+            begin = dt.datetime.fromisoformat(when)
+            guests = [{'email': who.split('<')[1].rstrip('>'), 'displayName': name}] if '<' in who else []
+            return {**base, 'account_id': 'cw' if side == 'work' else 'cp', 'kind': 'calendar.event', 'title': subject, 'body': '\n'.join([text, *(['Participants: ' + guests[0]['email']] if guests else [])]),
+                    'metadata': {'start': {'dateTime': when}, 'end': {'dateTime': (begin + dt.timedelta(hours=1)).isoformat()}, 'end_at': (begin + dt.timedelta(hours=1)).isoformat(), 'status': 'confirmed', 'attendees': guests,
+                                 'organizer': {'self': True}, 'created': (min(begin, NOW) - dt.timedelta(days=10)).isoformat()}}
+        if channel == 'bank':  # the bank's app, on the owner's phone
+            return {**base, 'account_id': 'ph', 'kind': 'android.notification', 'title': subject, 'metadata': {'package_name': 'example.nordkort', 'app_name': subject}}
         if channel == 'channel':  # a word to everybody, outside any thread
             return {**base, 'account_id': 'sl', 'kind': 'slack.message', 'metadata': {'channel_id': 'C0' + subject.upper(), 'channel_name': subject, 'conversation_type': 'channel', 'user_id': ME if mine else 'U0TEAM',
                                                                                       'sender_display': name, 'message_ts': f'{dt.datetime.fromisoformat(when).timestamp():.6f}'}}
