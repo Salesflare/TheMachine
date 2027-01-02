@@ -187,8 +187,12 @@ computer (with Undo), Shown on your computer, or Not opened on your computer.
 
 - **Which device.** Each browser has a random id for this Machine (`tm-device`) and says whether it is a phone or a computer, while the owner touches it. The one used last gets it.
   Two computers on different systems used within a minute of each other: he asks which. None used in the last day: he says so.
-- **How it gets there.** `dashboard/shell-there.js` asks `show_there` every 4 seconds on a computer and every 15 on a phone, only while the page is in front and was touched in the last two
-  minutes, and a moment after it was opened. The answer has only a key. Taking it gives the reference, once, so of two tabs one opens it.
+- **How it gets there.** `dashboard/shell-there.js` asks `show_there`, and the Machine holds that request until there is something, 25 seconds at most. Only while the page is in front and
+  was touched in the last two minutes, and only with another device used in the last day (else once an hour). The answer has only a key. Taking it gives the reference, once, so of two tabs
+  one opens it. A Machine holds 8 at once, and its stop or restart ends them all. Your own proxy with a shorter limit: after two that were cut off, the page asks for shorter ones, and when
+  5 seconds is still too long it asks every 15 seconds and nothing is held.
+- **The desktop app.** Its robot is a device too (`desktop/src/there.rs`), while somebody is at the computer and it may speak. Where no dashboard shows it within 3 seconds, its bubble says
+  Ready to show here, and **Show** opens it.
 - **When it opens by itself.** On a page in use or just opened. It is one line with **Show** instead when something typed wasn't sent, a talk is on, a window is open, a link or a
   notification brought them there, or they only just came back. A page nobody touches shows nothing.
 - **What is kept.** What waits is in memory, for ten minutes, so a restart forgets it and the line says it wasn't opened. On disk is one row of `notify_prefs`: the ids, their kind and

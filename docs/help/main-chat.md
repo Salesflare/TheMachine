@@ -57,6 +57,7 @@ This is open to some people while it's tried. Say "show that on my computer" or 
 
 - It goes to the one you used last. If you're using two computers, The Machine asks which.
 - Open The Machine there within ten minutes and it's on the screen. If you're busy on that device, you get a small line with **Show** instead.
+- With the [desktop app](desktop-app.md), its robot says it's ready when The Machine isn't on your screen there. Press **Show**.
 - There's no notification for it, so nothing shows on a locked phone. **Undo** takes it back until it's opened.
 - It only goes to a device where you're signed in and used The Machine in the last day.
 

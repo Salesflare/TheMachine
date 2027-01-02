@@ -149,6 +149,7 @@ class Machine(http.server.ThreadingHTTPServer):
         self.account = self.machine = None  # its account's address; whose account this is
         self.window, self.away = False, None  # the dashboard is the app's window's; where a signed-out one is sent
         self.desks, self.notices, self.meeting = [], [], None  # what the robot says of itself with each look; what waits for it to say
+        self.several, self.there, self.theres = 0, '', []  # something asked for from another device: its key
         self.hands = []  # with each look: whether it has a robot that raises its hand, and whether somebody is there
         self.paired, self.says = [], []  # which robot opened it in the browser; what a look said besides
         self.browser = 0  # a browser that may be on the robot's computer has notifications on (its number of them)
@@ -237,7 +238,7 @@ class Page(http.server.BaseHTTPRequestHandler):
                 if q.get('up') == '1':
                     m.notices = [n for n in m.notices if n['key'] not in q.get('got', '').split(',')]
                     waits = m.notices
-            return self.answer({**({'notices': waits, **({'browser': m.browser} if m.browser > int(q.get('none', 0)) and q.get('up') == '1' else {}), **({'meeting': m.meeting} if m.meeting and q.get('up') == '1' else {})} if 'desk' in q else {}), 'first_name': m.name, 'suggestions': [{'id': i, 'title': t, 'status': 'prepared' if i != 'aa01' else 'pending', 'due': '2000-01-01' if i == 'aa01' else None,
+            return self.answer({'show_there': m.several, **({'notices': waits, **({'browser': m.browser} if m.browser > int(q.get('none', 0)) and q.get('up') == '1' else {}), **({'meeting': m.meeting} if m.meeting and q.get('up') == '1' else {})} if 'desk' in q else {}), 'first_name': m.name, 'suggestions': [{'id': i, 'title': t, 'status': 'prepared' if i != 'aa01' else 'pending', 'due': '2000-01-01' if i == 'aa01' else None,
                                                                              'created_at': '2026-01-01T00:00:00Z', 'snooze_choices': SNOOZE, **m.status.get(i, {})} for i, t in m.todos]})
         if u.path == '/api/notice':
             m.named.append(q['tag'])
@@ -274,6 +275,12 @@ class Page(http.server.BaseHTTPRequestHandler):
         if asked['action'] in ('decide', 'card_new') and m.no:
             return self.answer({'error': m.no}, 409)
         m.actions.append((asked['action'], asked['args'], self.headers.get('Cookie') in m.cookies))
+        if asked['action'] == 'show_there':  # held, as the Machine does
+            m.theres.append(asked['args'])
+            until = time.time() + min(asked['args']['hold'], 5)
+            while time.time() < until and m.there == asked['args']['key']:
+                time.sleep(0.05)
+            return self.answer({'others': ['phone'], 'again': 0, **({'key': m.there, 'says': 'Ready to show here', 'opens': 'Show'} if m.there else {})})
         if asked['action'] == 'search_ask':
             return self.answer({'answer': 'Nora wrote on Monday: lunch is at 12:30, at the corner place.'})
         if asked['action'] == 'decide':

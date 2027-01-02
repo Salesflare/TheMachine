@@ -343,7 +343,8 @@ class ShowThereApp:
             timing.waited(time.monotonic() - begun)  # on purpose: not a slow request
         with now.lock:
             key = now.key(device)
-        return {'others': now.others(device), 'again': again, **({'key': key} if key else {})}
+        words = {'says': i18n.t('Ready to show here'), 'opens': i18n.t('Show')} if args.get('robot') is True else {}
+        return {'others': now.others(device), 'again': again, **({'key': key, **words} if key else {})}
 
     def show_there_take(self, now, key):
         found = now.take(key)
