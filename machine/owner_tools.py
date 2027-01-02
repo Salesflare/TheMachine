@@ -197,6 +197,17 @@ class Ahead:
         if self.show and self.step:
             self.show(*self.step)
 
+    def found(self):
+        """Its answer, when what the turn looked in instead had nothing: None without one, or when it takes long."""
+        try:
+            found = self.done.result(NOTHING_SECONDS)
+        except Exception:  # noqa: BLE001 - the turn goes on without it
+            return None
+        if not answered(found):
+            return None
+        self.wanted(alone=False)
+        return found
+
     def over(self):
         if self.stop.is_set():
             raise NotWanted
@@ -208,6 +219,12 @@ def own_only(own):
 
 def answered(found):
     return bool(found.get('sources') or found.get('which'))
+
+
+def empty(result):
+    """Whether a look in a list (purchases, messages, to-dos) came back with nothing in it."""
+    lists = [v for v in result.values() if isinstance(v, list)] if isinstance(result, dict) else []
+    return bool(lists) and not any(lists)
 
 
 def adds(question, text):
@@ -452,7 +469,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
     tools = [*([LOOK] if files else []), *(tool for tool, _ in (own or {}).values()), *listed(app.config)]
     if parts:
         tools = [{**t, 'inputSchema': {**t['inputSchema'], 'properties': {**t['inputSchema']['properties'], 'rows': FOR_ROWS}}} if t['name'] == ASK['name'] else t for t in tools]
-    names = {t['name'] for t in tools}
+    names, reads = {t['name'] for t in tools}, {t['name'] for t in tools if (t.get('annotations') or {}).get('readOnlyHint')}
     gave, sent_back = [], False  # what the tools gave, for the rows of a part; whether one came back with what was wrong with it
     stands = []  # what the answer stands on, for when they ask that next
     nothing = None  # Ask's own words that it found nothing: said when a further look takes long
@@ -515,6 +532,14 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             with concurrent.futures.ThreadPoolExecutor(len(wanted)) as pool:
                 ran = list(pool.map(run, range(len(wanted)), wanted))
             got = [result for result, _ in ran]
+            if ahead and not ahead.used and ASK['name'] in names and all(c.get('tool') in reads and empty(r) for c, r in zip(wanted, got)) and (found := ahead.found()):
+                wanted, got, ran = [*wanted, {'tool': ASK['name'], 'args': {'question': text}}], [*got, found], [*ran, (found, 0)]
+            goes_on = False  # whether an answer of Ask goes back to the turn
+            if parts:
+                for i, c in enumerate(wanted):
+                    if c.get('tool') == ASK['name'] and isinstance(got[i], dict):
+                        got[i], more = parts.looked(got[i], isinstance(c.get('args'), dict) and c['args'].get('rows') is True)
+                        goes_on = goes_on or more
             took += [(c['tool'] if c.get('tool') in names else 'unknown', seconds) for c, (_, seconds) in zip(wanted, ran)]
             tool_ms += int((time.monotonic() - at) * 1000)
             gave += [(c.get('tool'), r) for c, r in zip(wanted, got)]
@@ -525,10 +550,10 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             if all(isinstance(r, dict) and r.get('said') for r in got):  # done, and said by the tool itself
                 outcome = 'done'
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': ' '.join(r['said'] for r in got)}
-            if [c.get('tool') for c in wanted] == [ASK['name']] and answered(got[0]) and not (parts and isinstance(wanted[0].get('args'), dict) and wanted[0]['args'].get('rows') is True):  # answered: nothing to add to it
+            if [c.get('tool') for c in wanted] == [ASK['name']] and answered(got[0]) and not goes_on:  # answered: nothing to add to it
                 outcome = 'asked'
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(got[0]['answer']), **({'rests': stands} if stands else {})}
-            nothing = got[0].get('answer') if len(wanted) == 1 and wanted[0].get('tool') == ASK['name'] and not answered(got[0]) else None  # answered: rows are being made of it
+            nothing = got[0].get('answer') if len(wanted) == 1 and wanted[0].get('tool') == ASK['name'] and not answered(got[0]) and not got[0].get('closest') else None  # answered: rows are being made of it; the closest: it may open them
             room = ROUND_CHARS // len(wanted)
             fits = [fit(r, min(CALL_CHARS, room)) for r in got]
             rounds.append(([{'tool': c.get('tool'), 'args': c.get('args')} for c in wanted],

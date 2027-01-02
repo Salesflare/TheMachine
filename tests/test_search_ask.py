@@ -40,6 +40,18 @@ def home_chat(days_ago, name, body):
     return e
 
 
+class Series(unittest.TestCase):
+    def test_half_a_series_is_made_whole(self):
+        mail = lambda n, title, who='bills@volt.example': {'id': n, 'kind': 'gmail.message', 'title': title, 'body': 'x', 'occurred_at': '2026-11-01T09:00:00+00:00', 'metadata': {'from': who}}
+        bills = [mail(n, f'Energy bill {m} #{n}') for n, m in enumerate(('June', 'juli', 'August', 'September', 'October'), 1)]
+        other = [mail(n, f'{w} news', 'news@paper.example') for n, w in enumerate(('Red', 'Blue', 'Green', 'Gray'), 10)]
+        ids = lambda rows: [s['id'] for s in search_ask.sources(rows, limit=4)]
+        self.assertEqual(ids([other[0], bills[0], bills[1], other[1], other[2], *bills[2:], other[3]]), [10, 1, 2, 11, 3, 4, 5])
+        self.assertEqual(ids([other[0], bills[0], other[1], other[2], *bills[1:]]), [10, 1, 11, 12], 'one of them alone is no series')
+        chats = [{**b, 'kind': 'whatsapp.message', 'title': 'Crew'} for b in bills]
+        self.assertEqual(ids(chats), [1, 2, 3, 4], 'nor are the lines of a chat')
+
+
 class SearchAsk(unittest.TestCase):
     add = tg.Graph.add
 

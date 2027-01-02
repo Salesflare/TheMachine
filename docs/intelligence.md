@@ -254,6 +254,10 @@ window read never pushes the real contact aside once the owner has dealt with th
   that (`heard`) and of which hours. Notes of all of it, the transcript of the one or few it is about, and the hours looked at when there is nothing.
 - Beside what the search finds for the question's subject, Ask reads at most four messages that only the question as they typed it, or the
   subject in another language, finds (`search_ask_typed`). They have places of their own, so nothing the subject found gives way.
+- A question about some days is searched in the other languages of the messages too. With whole months asked about, a message that names such a month and came in the three months after it goes before the others from outside those days:
+  a month's bill comes when it is over. When two or more mails of a series (the same sender, the same subject without numbers and months) are read, up to ten more of it that the search found are read too.
+- In Chat, Slack and Telegram, a first look in a list (purchases, messages, to-dos) that has nothing gets what Ask already found for the message beside it. When nothing answers, up to three messages that are about it come along, to open or
+  compare; never for a connected AI.
 - What else the search finds keeps at most three places of its own after the messages, 200 characters each and two of one service at most: a task, a
   Linear, Shortcut or Trello item, a CRM deal, a comment on a document, a meeting in the calendar (`RECORDS` in `machine/app/search_ask.py`). No message
   gives way for one. Never the phone's notifications, feeds, The Machine's own notices or what a Fleet sent. A connected AI gets none: it has tools of its own.

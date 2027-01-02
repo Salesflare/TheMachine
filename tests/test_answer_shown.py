@@ -92,6 +92,54 @@ class Shown(test_answer_parts.Parts):
         part = self.part()
         self.assertEqual(([r['name'] for r in part['rows']], 'spans' in part, part['years']), (['Aster', 'Birch', 'Cedar', 'Dune'], False, False))
 
+    def test_months_called_by_their_names(self):
+        def made(names, source=None, bodies='', on='2026-12-29'):
+            self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': (source or 'names') + on, 'kind': 'gmail.message', 'occurred_at': f'{on}T09:00:00+00:00', 'title': 'Visitors', 'body': f'Visitors by month. {bodies}',
+                                                  'deleted': False, 'metadata': {'from': 'Robin Vale <robin@vale.example>', 'to': 'pat@acme.example'}}])
+            n = self.rows('SELECT id FROM events WHERE source_id=?', (source or 'names') + on)[0][0]
+            rows, unit = shown.dated(shown.by_month(self.app, [{'ref': {'event': n}, 'cells': [x, str(k)]} for k, x in enumerate(names)]))
+            return [r['cells'][0] for r in rows], unit
+        year = ['2026-10', '2026-11', '2026-12']
+        for names in (('October', 'November', 'December'), ('okt.', 'nov', 'dec'), ('octobre', 'novembre', 'décembre'), ('10月', '11月', '12月'), ('10월', '11월', '12월'), ('октябрь', 'ноябрь', 'декабрь'),
+                      ('outubro de 2026', 'novembro', 'dezembro'), ("Oct '26", 'Nov', 'Dec'), ('December', 'November', 'October')):
+            self.assertEqual(made(names), (year, 'month'), names)
+        self.assertEqual(made(('Nov', 'Dec', 'Jan'), on='2027-01-02')[0], ['2026-11', '2026-12', '2027-01'])
+        self.assertEqual(made(('January', 'July', 'December'), on='2026-11-02')[0], ['2026-01', '2026-07', '2026-12'], 'a budget for the year')
+        for names, bodies in ((('October', 'November', 'Christmas'), ''), (('Ann', 'May', 'June'), ''), (('May', 'June', 'July'), 'These are of 2023.')):
+            self.assertEqual(made(names, bodies=bodies, source=bodies), (list(names), None), names)
+
+    def test_each_change_has_its_own_row(self):
+        pairs = lambda a, b: shown.paired(a.split('|'), b.split('|'))  # noqa: E731
+        self.assertEqual(pairs('Main: salmon or risotto.|It is €38 each.', 'Main: chicken or risotto.|It is €42 each.|Drinks are not included.'),
+                         [('Main: salmon or risotto.', 'Main: chicken or risotto.'), ('It is €38 each.', 'It is €42 each.'), ('', 'Drinks are not included.')])
+        self.assertEqual(pairs('No bikes in the hall.|The gate closes at 20:00.', 'The gate closes at 22:00.'), [('No bikes in the hall.', ''), ('The gate closes at 20:00.', 'The gate closes at 22:00.')])
+        self.assertEqual(pairs('会議は10時に始まります。', '会議は11時に始まります。|昼食が出ます。'), [('会議は10時に始まります。', '会議は11時に始まります。'), ('', '昼食が出ます。')])
+        self.assertEqual(shown.lines_of('We open at 9. Lunch is at 12, e.g. soup. Bring €5.\nBye'), ['We open at 9.', 'Lunch is at 12, e.g. soup.', 'Bring €5.', 'Bye'])
+
+    def test_what_changed_is_found_by_its_words(self):
+        n = self.mail('Terms\nNotice is 30 days.', title='Lease of the studio')
+        found = shown.what_changed(self.app, {'about': 'lease studio'})
+        self.assertEqual(([x['id'] for x in found['found']], found['found'][0]['earlier']), ([n], False))
+        self.mail('Terms\nNotice is 90 days.', title='Lease of the studio')
+        found = shown.what_changed(self.app, {'about': 'lease studio'})
+        self.assertEqual((found['ids'], found['changes']), ([n], 1))
+        self.assertNotIn('30', str(found))
+        a, b = (self.mail(f'Price list\nA box of paper is {x}.\nTape is €4.', t, t, 'Ann <ann@aster.example>') for t, x in (('Price list', '€21'), ('New price list', '€24')))
+        self.assertEqual(shown.what_changed(self.app, {'about': 'price list'})['ids'], sorted([a, b]))
+        self.assertIn('nothing found', shown.what_changed(self.app, {'about': 'submarine'})['error'])
+
+    def test_the_words_come_along_with_an_answer(self):
+        n = self.mail('Visitors park behind the building.')
+        source = {'type': 'message', 'id': n, 'read': 'read_thread'}
+        turn = ap.Turn(self.app, [{'id': 1}], 'chat')
+        found, on = turn.looked({'answer': 'Behind it.', 'sources': [source]}, True)
+        self.assertTrue(on and 'Visitors park behind' in found['sources'][0]['words'] and 'earlier' not in found['sources'][0])
+        self.assertEqual(turn.looked({'answer': 'Behind it.', 'sources': [source]}, False), ({'answer': 'Behind it.', 'sources': [source]}, False))
+        self.assertFalse(turn.looked({'answer': 'Behind it, no word on a change.', 'sources': [source], 'partly': True}, False)[1])
+        self.mail('Visitors park in front of the building.')  # it said something else before, which Ask doesn't see
+        found, on = turn.looked({'answer': 'In front, no word on a change.', 'sources': [source], 'partly': True}, False)
+        self.assertTrue(on and found['sources'][0]['earlier'])
+
     def test_a_month_in_their_language(self):
         for lang, want in (('nl', 'aug 2025'), ('ja', '2025年8月'), ('en', 'Aug 2025')):
             locale_prefs._current.update(language=lang)

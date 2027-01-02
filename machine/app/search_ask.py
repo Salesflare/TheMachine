@@ -773,8 +773,10 @@ class SearchAskApp:
                 scope['none'] = not rows
                 return rows, scope
             nearby = timed and days and not got
-            best = self.search_ask_beside(self.search_ask_rows, about, area, pages=False) if nearby and about else None
+            wider = ' '.join(dict.fromkeys([about, *(plan.get('words') or ())])) if about else ''  # the subject in the other languages here too
+            best = self.search_ask_beside(lambda: self.search_ask_fused(*(self.search_ask_rows(q, area, pages=False) for q in dict.fromkeys((about, wider))))) if nearby and about else None
             rows = self.search_ask_rows(about, area, days, hits, only) if about else []
+            also = self.search_ask_rows(wider, area, days, None, only, pages=False) if wider != about else []
             browsing = [r for r in rows if r['kind'] in browser_history.KINDS or r.get('record')]
             if len(browsing) == len(rows):  # no message matches (pages may): those days' messages, or the newest
                 rows = self.search_ask_days_rows(area, days, only) if days else self.search_ask_newest(area, only, mine, plan['said_by'])
@@ -785,11 +787,15 @@ class SearchAskApp:
                 if got:
                     scope['nomatch'] = about
                     rows = self.search_ask_beyond(scope, rows, about and readable, area, only, lambda others: self.search_ask_rows(about, area, days, None, others))
-                rows = rows + browsing
+                have = {r['id'] for r in also}  # those first, and then what else came then
+                rows = also + [r for r in rows if r['id'] not in have] + browsing
+                scope['none'] = scope['none'] and not also
+            elif also:  # a few places of their own, after what the subject found
+                rows = self.search_ask_typed(question, plan, area, rows, more=(also, ()))
             if nearby:
                 with self.store.connect() as db:
                     named = ask_time.naming(db, self.search_ask_within(area), plan['start'], plan['end'])
-                rows, scope['outside'] = self.search_ask_outside(rows, self.search_ask_event_rows(named, area), best.result() if best else [])
+                rows, scope['outside'] = self.search_ask_outside(rows, self.search_ask_event_rows(named, area), ask_time.about_then(best.result(), plan['start'], plan['end']) if best else [])
                 scope['none'] = not rows
             return rows, scope
         accounts = self.search_ask_within(area, only)

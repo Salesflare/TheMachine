@@ -20,6 +20,9 @@ _DAYS = ('monday mon maandag lundi montag lunes lunedì lunedi segunda-feira seg
          'thursday thu thurs donderdag jeudi donnerstag jueves giovedì giovedi quinta-feira quinta четверг', 'friday fri vrijdag vendredi freitag viernes venerdì venerdi sexta-feira sexta пятница пятницу',
          'saturday sat zaterdag samedi samstag sábado sabado sabato суббота субботу', 'sunday sun zondag dimanche sonntag domingo domenica воскресенье')
 MONTHS = {w: n for n, names in enumerate(_MONTHS, 1) for w in names.split()}
+# A month by itself, as what an amount is of: "May", "okt. 2026", "2026年5月". The short names of locale_prefs.NAMES, and Russian as it stands alone
+_ALONE = {**MONTHS, **{w: n for n, names in enumerate(('янв январь', 'февр фев февраль', 'мар март', 'апр апрель', 'май', 'июн июнь', 'июл июль', 'авг август', 'сент сен сентябрь', 'окт октябрь',
+                                                       'нояб ноя ноябрь', 'дек декабрь'), 1) for w in names.split()}, 'janv': 1, 'févr': 2, 'mai': 5, 'juil': 7}
 DAYS = {w: n for n, names in enumerate(_DAYS) for w in names.split()}
 CJK_DAYS = {**{c: n for n, c in enumerate('月火水木金土日')}, **{c: n for n, c in enumerate('一二三四五六')}, **{c: n for n, c in enumerate('월화수목금토일')}}
 _M = '|'.join(sorted(map(re.escape, MONTHS), key=len, reverse=True))
@@ -40,6 +43,15 @@ def _near(month, day, today, year=None):
     except ValueError:
         return None
     return near if abs((near - today).days) <= FAR else None
+
+
+def month_alone(text):
+    """(the year or None, the month) of a text that is only a month's name, in any of the languages, or None."""
+    text = ' '.join(text.casefold().split())
+    if m := re.fullmatch(r'(?:(20\d\d)\s?[年년]\s?)?(\d{1,2})\s?[月월]', text):
+        return (m[1] and int(m[1]), int(m[2])) if 1 <= int(m[2]) <= 12 else None
+    m = re.fullmatch(r"([^\W\d_]+)\.?(?:,?\s(?:de\s)?(20\d\d)(?:\sг\.?)?|\s?['’](\d\d))?", text)
+    return (int(m[2] or f'20{m[3]}') if m[2] or m[3] else None, _ALONE[m[1]]) if m and m[1] in _ALONE else None
 
 
 def dates(text, today):
