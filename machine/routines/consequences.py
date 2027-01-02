@@ -296,7 +296,8 @@ def plan_moves(db, since):
     """A plan from a chat that is still offered for the calendar, or there already, and that the same chat settled for another time of its day. Only what
     was agreed: a time somebody suggested changes nothing yet. Once it is in the calendar at the new time it is the owner's own step."""
     out = []
-    for r in db.execute("SELECT id,account_ids,next_action FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) AND next_action LIKE '%\"later\"%'", (json.dumps(todo_states.OPEN),)).fetchall():
+    # What a step holds besides its kind is sealed: SQL can't look for `later` in it, so each open one is read here
+    for r in db.execute("SELECT id,account_ids,next_action FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) AND next_action IS NOT NULL", (json.dumps(todo_states.OPEN),)).fetchall():
         for a in next_actions.actions(r['next_action']):
             later = a.get('later') or {}
             start, end = utc(a.get('start')), utc(a.get('end'))

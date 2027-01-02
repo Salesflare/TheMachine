@@ -18,6 +18,8 @@ HOTEL = {**base.HOTEL, 'start': '2027-03-08T15:00'}
 
 
 class Setup(base.Base):
+    protect = True  # as on a real Machine: SQL can't look into what is sealed
+
     def setUp(self):
         super().setUp()
         self.app = object.__new__(machine_main.App)
