@@ -54,3 +54,7 @@ The last round is the 20 under `--only last`, on texts made for them: 8 texts th
 - Strict: every check of the question in `parts.py` holds: the right kind of part (or none), all of it, resting on the right message, and no number that isn't there. A check that turns out to be wrong itself is named, and counts as wrong all the same.
 - Right content, told apart: reading the answer and its part, they learn what they asked, and nothing in it is untrue, in whatever form.
 - The bar is strict: 18 of 20, and no wrong number in any. Below it the flag stays off and the tuning stops.
+
+2027-01-02, that last round, $0.43: 17 of 20 strict, 19 with the right content, no wrong number. Below the bar, so the flag stays off and the tuning stops. Changed texts 6 of 8, charts 6 of 6, amounts 2 of 2, marked sentences 1 of 2, nothing to
+find 2 of 2. The misses: the old and new insurance came as a correct table and not as what changed; "is the schedule still the same as before?" was answered with "I can't tell", although it was told of an earlier reading (the one with the wrong
+content); and one message was quoted rightly in words and not as a part. A turn read 19,900 tokens, against 21,400 in the round before, on other questions: one about a changed text 20,500 instead of 28,100, a chart about the same.
