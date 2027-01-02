@@ -26,7 +26,8 @@ BY = ('month', 'year', 'supplier', 'kind')
 MONTHS = 36         # with more of them, a year each
 PAYMENTS = 40       # single ones an answer carries, newest first
 COMPANIES = 60
-OF = 12             # ids of what a row adds up
+OF = 12             # ids of what a row adds up, fewer with many rows
+ROOM = 12_000       # characters of a whole answer: a longer one loses its end on the way to the model (owner_tools.CALL_CHARS), and with it companies
 LINES = 400         # one question to the model has at most
 WHAT, WHAT_CHARS = 4, 60  # things a company is for
 KEPT = 5000         # answers on lines kept in memory
@@ -34,6 +35,8 @@ NOTE = ('Worked out by The Machine from the owner\'s emails. Use the amounts as 
         'what has no proof of payment is "invoiced", never "unpaid". When complete is false, say what may be missing, and never that this is all there was.')
 CHOOSE = ('Nothing is added up yet: which of these companies did they mean, by what they are for? Call add_up_payments again with the names of all of them in companies. '
           'When none fits, say that Admin has no payment for it.')
+THERE = ('companies is all they paid in that time, with what each is for. A word can be misheard or mistyped: when another word that sounds or looks like it is what one of these is for, or its name, that is what '
+         'they meant. Call again with that company, and answer on that. What is only loosely near it is not what they asked.')
 _lock = threading.Lock()
 
 
@@ -188,6 +191,38 @@ def _grouped(sums, entries, by, months):
     return [listed._some(r) | ({'paid': False} if r['paid'] is False else {}) for r in rows]
 
 
+def _in_doubt(sums, doubt, flat):
+    """The companies that could belong to it, each with what it came to."""
+    out = []
+    for c in _companies(doubt)[:COMPANIES]:
+        amounts = [(a, e['paid']) for e in flat([x for x in doubt if listed._mark(x['company']) == c['name']]) if (a := sums.turn(e)) is not None]
+        out.append({**c, **({'amount': sums.text(sum((a for a, _ in amounts), Decimal(0)))} if amounts else {}), **({'paid': False} if amounts and not any(p for _, p in amounts) else {})})
+    return out
+
+
+def _length(result):
+    return len(json.dumps(result, ensure_ascii=False, separators=(',', ':')))
+
+
+def _fitted(result):
+    """The answer with fewer single payments, then fewer ids behind a row, when it is too long: every row and company stays."""
+    while result.get('payments') and _length(result) > ROOM:
+        kept = len(result['payments']) // 2
+        result['payments_not_shown'] = result.get('payments_not_shown', 0) + len(result['payments']) - kept
+        result['payments'] = result['payments'][:kept]
+    for most in (4, 1):
+        if _length(result) > ROOM:
+            for row in (*result.get('rows', ()), *result.get('companies', ())):
+                row['of'] = row['of'][:most]
+    return {k: v for k, v in result.items() if k != 'payments' or v}
+
+
+def _year_before(app, connection, args, first):
+    """What the same came to in the year before a time in which nothing was paid at all ("this year", asked in its first days)."""
+    earlier, _ = tool(app, connection, {**args, 'after': (dt.date.fromisoformat(first) - dt.timedelta(days=365)).isoformat(), 'before': first, 'by': 'supplier', 'earlier': True})
+    return {k: earlier[k] for k in ('from', 'until', 'total', 'rows', 'in_doubt') if earlier.get(k)} if earlier.get('total') or earlier.get('in_doubt') else None
+
+
 def tool(app, connection, args):
     """add_up_payments: (result, the line in Activity)."""
     stamp = timeutil.now()
@@ -209,12 +244,12 @@ def tool(app, connection, args):
     for x in lines:
         x['owed'] = [e for e in x['owed'] if listed._within(days, e['day'])]
     older = [x for x in lines if x.get('older', '') > days[0]]
-    lines, doubt, missed = [x for x in lines if x['owed'] or x in older], [], []
+    lines, doubt, missed, every = [x for x in lines if x['owed'] or x in older], [], [], []
     if companies:
         every = lines
         lines, missed = _named(lines, companies)
         if not lines and every:  # a name can be misheard, or written another way
-            return {**base, 'nothing': 'No payment in that time to a company of this name.', 'companies_there': _companies(every)[:COMPANIES], 'note': 'If one of companies_there is clearly who they meant, call again with that name.',
+            return {**base, 'nothing': 'No payment in that time to a company of this name.', 'there': {'companies': _companies(every)[:COMPANIES], 'note': THERE},
                     'complete': not partial, **({'partial': '; '.join(partial)} if partial else {})}, i18n.t('{} purchases and bills', 0)
     elif about and lines:
         means = Picks(app).of(about, [x['said'] for x in lines]) if connection.get('owner_surface') else None
@@ -222,11 +257,12 @@ def tool(app, connection, args):
             there = _companies(lines)
             return {**base, 'choose_from': there[:COMPANIES], **({'choose_from_not_shown': len(there) - COMPANIES} if len(there) > COMPANIES else {}), 'complete': False, 'note': CHOOSE}, i18n.t('{} purchases and bills', 0)
         doubt = [x for x in lines if means[x['said']] == 'maybe']
-        lines = [x for x in lines if means[x['said']] == 'yes']
+        every, lines = lines, [x for x in lines if means[x['said']] == 'yes']
     if any(x in older for x in lines):
         partial.append('older payments of ' + ', '.join(sorted({x['company'] for x in lines if x in older})[:5]) + ' are no longer kept one by one')
-    entries = [{**e, 'id': x['id'], 'kind': x['kind'], 'company': x['company']} for x in lines for e in x['owed']]
-    sums, out = Sums(entries, own, have), []
+    flat = lambda of: [{**e, 'id': x['id'], 'kind': x['kind'], 'company': x['company']} for x in of for e in x['owed']]  # noqa: E731
+    entries = flat(lines)
+    sums, out = Sums(entries or flat(doubt), own, have), []
     counted = []
     for e in entries:
         (counted if sums.turn(e) is not None else out).append(e)
@@ -237,7 +273,7 @@ def tool(app, connection, args):
         by = 'year'
     add = lambda es: sums.text(sum((sums.turn(e) for e in es), Decimal(0)))  # noqa: E731
     single = sorted(entries, key=lambda e: e['day'], reverse=True)
-    result = {**base, 'by': by, 'rows': _grouped(sums, counted, by, months) if counted else [], 'companies': _grouped(sums, counted, 'supplier', months)[:COMPANIES], 'currency': sums.to,
+    result = {**base, 'by': by, 'rows': _grouped(sums, counted, by, months) if counted else [], 'companies': _grouped(sums, counted, 'supplier', months)[:COMPANIES] if by != 'supplier' else None, 'currency': sums.to,
               'total': listed._some({'amount': add(counted), 'proof_of_payment': add(e for e in counted if e['paid']), 'invoiced_no_proof_of_payment': add(x) if (x := [e for e in counted if not e['paid']]) else None,
                                      'of_which_money_back': add(x) if (x := [e for e in counted if Decimal(e['total']) < 0]) else None, 'count': len(counted)}) if counted else None,
               'converted': sums.converted and bool(counted),
@@ -245,13 +281,23 @@ def tool(app, connection, args):
                                          'amount': listed._money(e['total'], e['currency']) or 'not known', 'no_proof_of_payment': not e['paid']}) for e in single[:PAYMENTS]],
               'payments_not_shown': max(0, len(single) - PAYMENTS),
               'not_converted': [listed._some({'company': listed._mark(e['company']), 'day': e['day'], 'amount': listed._money(e['total'], e['currency']) or 'not known'}) for e in out[:PAYMENTS]],
-              'in_doubt': _companies(doubt)[:COMPANIES], 'no_such_company': [listed._mark(c) for c in missed]}
+              'in_doubt': _in_doubt(sums, doubt, flat), 'no_such_company': [listed._mark(c) for c in missed]}
     result = {k: v for k, v in result.items() if v not in (None, [], '', 0, False) or k == 'rows'}
     if not counted:
         result['nothing'] = 'Admin has no payment for this in that time.' + ('' if companies else ' Messages may say more: ask reads them. Say that the amounts are not from Admin then.')
-    if doubt:
-        result['doubt'] = 'in_doubt could belong to it too. It is in no sum: name it in a few words.'
+        if doubt:
+            result.pop('nothing')  # there is an answer in both: messages need not say more
+            result.pop('rows')
+            result['doubt'] = 'The answer is in in_doubt: say what those that are part of what they asked came to, each with its amount and what it is for. No need to look further.'
+        elif every:
+            result['there'] = {'companies': _companies(every)[:COMPANIES], 'note': THERE}
+        elif args.get('after') and not args.get('earlier') and (was := _year_before(app, connection, args, days[0])):
+            result.pop('nothing')
+            result.pop('rows')
+            result.update(year_before=was, answer_with='No payment yet in that time: say so, and what it was in the year before, with those days. No need to look further.')
+    elif doubt:
+        result['doubt'] = 'in_doubt could belong to it too. It is in no sum: name it in a few words, with its amount.'
     if result.get('converted'):
         result['how_converted'] = f'Amounts in other currencies are turned into {sums.to} at the European Central Bank’s rate of now. payments has what was really charged.'
-    return {**result, 'complete': not partial, **({'partial': 'May be missing: ' + '; '.join(partial) + '.'} if partial else {}), 'today': today,
+    return {**_fitted(result), 'complete': not partial, **({'partial': 'May be missing: ' + '; '.join(partial) + '.'} if partial else {}), 'today': today,
             'note': NOTE + (' ' + listed.BY_HAND if seen.by_hand else '')}, i18n.t('{} purchases and bills', len(entries))

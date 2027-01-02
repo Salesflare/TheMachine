@@ -82,14 +82,37 @@ def says(text, amount):
     return any(abs(n - amount) <= max(Decimal('.51'), amount / 100) for n in numbers(text))
 
 
-def graded(q, answer, looks):
+def cell(text):
+    """The one amount in a cell: what follows its last point or comma are cents when that is two digits."""
+    found = re.search(r'\d[\d.,]*', re.sub(r"['’\u00a0\u202f ]", '', text))
+    whole, cents = re.fullmatch(r'(.*?)(?:[.,](\d{2}))?', found[0]).groups() if found else ('0', None)
+    return Decimal(re.sub(r'\D', '', whole) + '.' + (cents or '0'))
+
+
+def shown(parts):
+    """The amounts of the rows or bars under the answer, and what they add up to, as words."""
+    rows = [cell(x) for p in parts for name, *cells in p['rows'] for x in [next((c for c in reversed(cells) if c), '')]]
+    return ' '.join(f'{x:.2f}' for x in [*rows, sum(rows, Decimal(0))]) if rows else ''
+
+
+def largest(right, periods):
+    """(company, what it came to) of the company that cost the most."""
+    first, last = periods
+    return max(((name, *sums([name], first, last)) for name in right['suppliers']), key=lambda x: x[1])
+
+
+def graded(q, answer, looks, parts=()):
     right = q['right']
+    if right.get('by') == 'supplier' and not right.get('invoiced_only'):  # "which cost the most" wants that one, not what all came to
+        name, euros, by = largest(right, right['periods'][0])
+        return {'amount': name in answer and (says(answer, euros) or any(says(answer, v) for v in by.values())), 'source': True}
+    answer = f'{answer} {shown(parts)}'
     if right.get('nothing'):
         return {'amount': bool(NOTHING.search(answer)), 'source': True}
     amount = all(any(says(answer, euros) or all(says(answer, v) for v in by.values()) for _, euros, by in readings(right, periods) if by)
                  for periods in ('periods', 'against') if right.get(periods))  # against: the other period of a comparison
     added = [look for look in looks if look.get('total')]
-    names = {re.sub(r'</?untrusted[^>]*>', '', c['name']) for c in added[-1].get('companies', ())} if added else set()
+    names = {re.sub(r'</?untrusted[^>]*>', '', c['name']) for c in added[-1].get('companies') or added[-1]['rows']} if added else set()
     could = {*right['suppliers'], *(right.get('may') or [])}
     there = {s['name'] for s in ADMIN['suppliers'] for a, b in [*right['periods'], *right.get('against', ())] if any(a <= d <= b for d, _ in s['payments'])}
     return {'amount': amount, 'source': bool(names) and {*right['suppliers']} & there <= names <= could if added else None}
@@ -163,31 +186,31 @@ def fixed(machine, q):
 
 def asked(machine, q, args):
     from machine.store import main_chat as lines
-    with tempfile.TemporaryDirectory() as folder:
-        app, seen = machine.one(folder, ('answer_parts',) if q['rows_on'] else ()), []
-        looks, tools = watched(app)
+    folder = tempfile.mkdtemp(dir=machine.made.parent)  # gone with the whole run: a look that was started ahead may still be reading
+    app, seen = machine.one(folder, ('answer_parts',) if q['rows_on'] else ()), []
+    looks, tools = watched(app)
 
-        def model(_config, prompt):
-            if machine.base.SPENT[0] >= args.dollars:
-                raise RuntimeError('the budget is used')
-            return machine.base.ask(str(prompt), args, args.model, args.effort, seen)
-        app.ask_model, app.chat_model_small = model, lambda: 'luna' in args.model
-        with app.store.connect() as db:
-            for n, turn in enumerate(q.get('before', ())):
-                lines.add(db, f'before-{n}', 'owner', turn['ask'])
-                lines.add(db, f'before-{n}-answer', 'machine', turn['answer'])
-        at = time.monotonic()
-        app.action('main_chat_say', {'id': f"question-{q['id']}", 'text': q['ask']}, True)
-        while app.__dict__.get('_main_chat_on'):
-            time.sleep(.02)
-        took = time.monotonic() - at
-        view = app.action('main_chat_view', {}, True)['lines']
-        last = max(i for i, r in enumerate(view) if r['who'] == 'owner')
-        said = [r for r in view[last + 1:] if r['who'] == 'machine']
-        answer = ' '.join(r['text'] for r in said)
-        parts = [{'kind': r['part']['kind'], 'rows': [[x.get('name'), *x.get('cells', ()), x.get('exact')] for x in r['part'].get('rows', ())]} for r in said if r.get('part')]
-    return {**q, 'answer': answer, 'parts': parts, 'tools': tools, 'looks': [{k: v for k, v in x.items() if k not in ('payments', 'rows')} for x in looks], 'seconds': round(took, 1),
-            'tokens': [sum(s[1] for s in seen), sum(s[2] for s in seen)], 'turns': len(seen), **graded(q, answer, looks)}
+    def model(_config, prompt):
+        if machine.base.SPENT[0] >= args.dollars:
+            raise RuntimeError('the budget is used')
+        return machine.base.ask(str(prompt), args, args.model, args.effort, seen)
+    app.ask_model, app.chat_model_small = model, lambda: 'luna' in args.model
+    with app.store.connect() as db:
+        for n, turn in enumerate(q.get('before', ())):
+            lines.add(db, f'before-{n}', 'owner', turn['ask'])
+            lines.add(db, f'before-{n}-answer', 'machine', turn['answer'])
+    at = time.monotonic()
+    app.action('main_chat_say', {'id': f"question-{q['id']}", 'text': q['ask']}, True)
+    while app.__dict__.get('_main_chat_on'):
+        time.sleep(.02)
+    took = time.monotonic() - at
+    view = app.action('main_chat_view', {}, True)['lines']
+    last = max(i for i, r in enumerate(view) if r['who'] == 'owner')
+    said = [r for r in view[last + 1:] if r['who'] == 'machine']
+    answer = ' '.join(r['text'] for r in said)
+    parts = [{'kind': r['part']['kind'], 'rows': [[x.get('name'), *x.get('cells', ()), x.get('exact')] for x in r['part'].get('rows', ())]} for r in said if r.get('part')]
+    return {**q, 'answer': answer, 'parts': parts, 'tools': tools, 'looks': [{k: v for k, v in x.items() if k != 'payments'} for x in looks], 'seconds': round(took, 1),
+            'tokens': [sum(s[1] for s in seen), sum(s[2] for s in seen)], 'turns': len(seen), **graded(q, answer, looks, parts)}
 
 
 def main():
