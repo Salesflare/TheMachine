@@ -376,24 +376,24 @@ def _over(c, zone):
 
 
 def _twin(c, kept):
-    """Whether one that is kept is this same change told another way."""
-    if c['kind'] in said_changes.UNSURE and any(other['event_id'] == c['event_id'] and (other['now'] or {}).get('start', '')[:10] == c['now']['start'][:10] for other in kept):
-        return True
+    """The one that is kept and is this same change told another way, if any."""
+    if c['kind'] in said_changes.UNSURE and (same := next((other for other in kept if other['event_id'] == c['event_id'] and (other['now'] or {}).get('start', '')[:10] == c['now']['start'][:10]), None)):
+        return same
     if c['kind'].startswith('said_'):
-        return any(other['key'] == c['key'] and other['now'] == c['now'] or _same_news(c, other) for other in kept)
+        return next((other for other in kept if other['key'] == c['key'] and other['now'] == c['now'] or _same_news(c, other)), None)
     if not c['kind'].startswith('event_'):
-        return False
+        return None
     for other in kept:
         if abs(utc(other['at']) - utc(c['at'])) > INSTEAD:
             continue
         if other['key'] == c['key']:  # the same meeting on two calendars; on one it moved again
-            return other['event_id'] != c['event_id']
+            return other if other['event_id'] != c['event_id'] else None
         ride = other.get('booking')
         if ride and other['was']['start'][:10] == c['was']['start'][:10] and (
                 trip_notes.same_place(c['title'], ride.get('to')) or trip_notes.same_place(c['title'], ride.get('name'))
                 or ride.get('number') and ride['number'].replace(' ', '').casefold() in c['title'].replace(' ', '').casefold()):
-            return True
-    return False
+            return other
+    return None
 
 
 def _same_news(c, other):
@@ -439,7 +439,11 @@ def changes(db, since, config, zone, told=()):
     kept, left, it = [], collections.Counter(), None
     for c in sorted((c for c in _passed_on(db, found, heard(db)) if c['account_id'] in areas), key=lambda c: (not c['kind'].startswith('booking'), areas[c['account_id']] == 'personal', c['kind'].startswith('said_'), c['kind'] in said_changes.UNSURE, c['at'])):
         c['area'], small = areas[c['account_id']], _small(c)
-        why = 'ours' if c.pop('ours', False) else 'over' if _over(c, zone) else 'twin' if _twin(c, kept) else None
+        twin = _twin(c, kept)
+        again = bool(twin) and c['kind'].startswith('said_') and c['event_id'] != twin['event_id'] and c['at'] > twin['at'] and twin['key'] in told
+        why = 'ours' if c.pop('ours', False) else 'over' if _over(c, zone) else 'twin' if twin and not again else None
+        if again and not why and c['key'] != twin['key']:  # told once more: what it adds goes into the to-do that is there (same_change.py)
+            c['twin'] = twin.get('twin') or twin['key']
         if not why and small:
             c['small'], it = True, it or affected.Affected(db, config, zone)
         if why != 'ours' and small and (why or not (it.rows(c) or any(it.crossing(c, area) for area in it.others(c['area'])))):
@@ -455,7 +459,7 @@ def look(db, config=None, since=None, zone=None, told=None):
     """What changed since then and touches something, with what it touches and the words that rests on, oldest first: {'changes': [...]}. Plain code,
     in a process that only reads (machine/steps_apart.py finder). Only the kinds that speak (SPEAK).
     With `unread`: the messages the small model is to read for a change that is only said (said_changes.unread).
-    told: {a matter there was a to-do of: what it was before all of it}. What it touches is seen from there, and it is given too when it touches
+    told: {a matter there was a to-do of: what it was before all of it}; what is told again about one of these is given with `twin`, its key. What it touches is seen from there, and it is given too when it touches
     nothing any more, as it may have moved back."""
     if config is None:
         return {}

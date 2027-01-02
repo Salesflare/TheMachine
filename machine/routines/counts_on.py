@@ -144,7 +144,7 @@ def _todos(db, it, change, area, days, words):
     for r in db.execute('SELECT id,title,due,account_ids,created_at FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC LIMIT 300', (json.dumps(todo_states.OPEN),)):
         if any(it.areas.get(a) == area for a in json.loads(r['account_ids'] or '[]')) and ((r['due'] or '')[:10] in on or shared(words, r['title'])):
             out.append({'what': 'todo', 'why': 'counts', 'sure': False, 'loose': True, 'ref': f"todo:{r['id']}", 'at': r['due'] or '', **({'ours': True} if r['id'] in ours else {})})
-    return out[:4]
+    return sorted(out, key=lambda r: not r.get('ours'))[:4]
 
 
 def newer(it, change, held):
@@ -227,7 +227,8 @@ def kept(answer, change):
     if answer.get('holds') is False and (change.get('newer') or not answer['rows']):  # what code is sure of only goes when something newer was there to read
         return [] if change.get('newer') else [r for r in change['rows'] if not r.get('loose')]
     row = lambda value: next((loose[int(n) - 1] for n in re.findall(r'^R?(\d{1,2})$', str(value)) if 0 < int(n) <= len(loose)), None)  # noqa: E731
-    if (row(answer.get('known')) or {}).get('what') == 'todo':
+    known = row(answer.get('known')) or {}
+    if known.get('what') == 'todo' and not known.get('ours'):
         return []
     two = [r for r in map(row, answer.get('same') or () if isinstance(answer.get('same'), list) else ()) if r and r['what'] in ('told', 'event', 'doc')]
     if two and change.get('kind') in CONFLICT and answer.get('says_change') is False and change['now'] and change['now']['start']:
@@ -235,4 +236,5 @@ def kept(answer, change):
     named = {id(r): str(x.get('wrong') or '') for x in answer['rows'] if isinstance(x, dict) and (r := row(x.get('row'))) and not r.get('ours')}
     said = lambda r: {'wrong': named[id(r)]} if named.get(id(r)) and not change.get('apart') else {}  # noqa: E731  (never what was read of the other side)
     doubt = {'doubt': True} if two and change.get('kind') == 'said_fixed' else {}  # nobody said it moved, and another day was given: only ever a question
-    return [{**r, **said(r), **doubt} for r in change['rows'] if not r.get('loose') or id(r) in named]
+    out = [{**r, **said(r), **doubt} for r in change['rows'] if not r.get('loose') or id(r) in named]
+    return [{**known, 'known': True}, *out] if known.get('ours') else out  # it goes into that to-do (same_change.py)

@@ -81,7 +81,9 @@ def brief(db, suggestion_id):
     here = [x for x in lines(db, suggestion_id) if x['state'] == 'waiting' or x['state'] == 'open' and not x['ask']]
     if not here:
         return ''
-    told = '\n'.join(f"- part {x['id']}: {prompt_data(x['text'], 140)}" + (f" Prepare: {prompt_data(x['step'], 220)}" if x['step'] else '') for x in here)
+    row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    ready = {s.get('part') for s in _steps(json.loads(row['next_action']) if row and row['next_action'] else None)}
+    told = '\n'.join(f"- part {x['id']}{' (has its step already: leave it out, unless the owner asked to change it)' if x['id'] in ready else ''}: {prompt_data(x['text'], 140)}" + (f" Prepare: {prompt_data(x['step'], 220)}" if x['step'] else '') for x in here)
     quiet = '\nA message or body here only says that this time no longer works and asks for another. Give no reason, and none of the kind that hints at one: not that something came up, not that it is private or for work.' if any(x['apart'] for x in here) else ''
     return f'''
 One change touches several things, and this to-do has a line for each. Prepare one next action for every line here, with "part" set to the id of its line (up to 8 in all, instead of at most 3):

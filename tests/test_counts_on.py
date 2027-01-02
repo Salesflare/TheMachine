@@ -155,7 +155,7 @@ class CountsOn(base.Setup):
         change = {'rows': [ours, {'what': 'told', 'loose': True, 'sure': False}], 'kind': 'said_date', 'now': None}
         rows = [{'row': 'R1', 'wrong': 'a'}, {'row': 'R2', 'wrong': 'too early'}]
         self.assertEqual([(r['what'], r['wrong']) for r in counts_on.kept({'holds': True, 'rows': rows}, change)], [('told', 'too early')])
-        self.assertEqual(counts_on.kept({'holds': True, 'known': 'R1', 'rows': rows}, change), [])
+        self.assertEqual([(r['what'], r.get('known')) for r in counts_on.kept({'holds': True, 'known': 'R1', 'rows': rows}, change)], [('todo', True), ('told', None)])  # goes into that one (same_change.py)
         self.assertNotIn('wrong', counts_on.kept({'holds': True, 'rows': rows}, {**change, 'apart': True})[0])
 
     def test_a_day_without_its_month_when_nobody_said_what_it_was(self):

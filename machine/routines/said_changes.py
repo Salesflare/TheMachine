@@ -340,6 +340,11 @@ def _part(text, words):
     return _word(text, ' '.join(words))
 
 
+def names(text, topic):
+    """Whether a text names this topic, also in other words."""
+    return bool(_place(text, topic, SHORT) or _word(text, topic))
+
+
 def _word(text, topic):
     """The first telling word of a topic said in other words ("showroom visit", "send the album from the workshop"), when half of them are in the
     message and none that isn't is a name or a number: "the PDF export" is another one than "the CSV export"."""

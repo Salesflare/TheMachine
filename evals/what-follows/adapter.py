@@ -178,6 +178,8 @@ def _told(app, run, matters, change):
         finding = app._seen(db)[change['key']]['finding']
         sid, _ = matters.of_finding(db, finding)
         row = db.execute('SELECT title,body,event_ids FROM suggestions WHERE id=?', (sid,)).fetchone()
+        if not row:  # nothing of it is open any more
+            return
         rests = {r['id']: r['event_id'] for r in db.execute('SELECT id,event_id FROM finding_parts WHERE finding_id=?', (finding,))}
         steps = []
         for x in matters.lines(db, sid):

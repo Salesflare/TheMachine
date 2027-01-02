@@ -7,7 +7,8 @@ gate (finding_gate) says whether it is worth a to-do, and findings.show makes it
 was seen. The same booking that changes again is the same to-do with new lines, while it is open.
 
 What was seen is one value of finding_state: {a change's key: {'mark' (what it was like then), 'at', 'days' (when it was looked into), 'finding',
-'was' (before all of it),
+'was' (before all of it), 'about' (what it is known by when it is told again, same_change.noted), 'as' (the key of the change it was before), 'over' (when
+another took its place),
 'other', 'of' and 'now' (the message of the other side, its matter and its times,
 for a matter that crosses Work and Personal: only matters.annotate shows it, to the owner), 'left' ('gate' while the gate or the room for it is still to come), 'tries'}}."""
 import datetime as dt
@@ -22,7 +23,7 @@ import timeutil
 from machine import kinds, steps_apart
 from machine.learning import private_apart
 from machine.owner_error import OwnerError
-from machine.routines import consequence_look, counts_on, finding_gate, opportunities, said_changes
+from machine.routines import consequence_look, counts_on, finding_gate, opportunities, said_changes, same_change
 from machine.routines.consequences import FLAG, utc
 from machine.store import events as event_store, findings, matters
 
@@ -89,7 +90,7 @@ class ConsequencesApp:
         for change in (found or {}).get('changes') or ():
             was = seen.get(change['key']) or {}
             days = was.get('days') or []
-            if was.get('mark') == mark(change) and was.get('left') != 'gate':
+            if was.get('over', '') >= change['at'] or was.get('mark') == mark(change) and was.get('left') != 'gate' and not self._retold(change, was):
                 continue
             if was.get('left') != 'gate' and (days.count(today) >= LOOKS_A_DAY or len(days) >= LOOKS):
                 continue
@@ -159,6 +160,11 @@ class ConsequencesApp:
             until = (now - dt.timedelta(days=KEEP_DAYS)).isoformat()
             findings.set_state(db, FLAG, 'seen', json.dumps({k: v for k, v in seen.items() if v['at'] >= until}))
 
+    @staticmethod
+    def _retold(change, was):
+        """Whether another message says the same since there is a to-do of it: it may add something."""
+        return bool(was.get('finding') and was.get('about') and change['kind'].startswith('said_') and not change.get('apart') and change['event_id'] not in was['about']['told'])
+
     # --- one change -----------------------------------------------------------------------------------------------------------------------
 
     def consequences_go(self, change):
@@ -172,16 +178,18 @@ class ConsequencesApp:
         return out
 
     def _consequences(self, change):
+        sure = {**change, 'rows': [r for r in change['rows'] if not r.get('loose')]}
         with self.store.connect() as db:
-            was = self._seen(db).get(change['key']) or {}
-            sid, had = matters.of_finding(db, was['finding']) if was.get('finding') else (None, [])
+            seen = self._seen(db)
+            was = seen.get(change['key']) or {}
+            sid, had = self._there(db, was['finding']) if was.get('finding') else (None, [])
             if sid and matters.busy(db, sid):
                 return 'busy'
             waits = was.get('left') == 'gate' and was.get('mark') == mark(change)
             known = any(x['state'] == 'sent' for x in had)  # somebody got the time it was
-            if not sid and not waits and (change['rows'] or known) and findings.room(db, FLAG, timeutil.now()) < 1:
+            if not sid and not waits and (change['rows'] or known) and findings.room(db, FLAG, timeutil.now()) < 1 and not same_change.of(db, sure, seen)[0]:
                 return 'room'
-        new = mark(change)
+        new, about, there = mark(change), same_change.noted(change, was.get('about') if was.get('finding') else None), None
         if waits and not sid:
             return self._shown(change, was['finding'])
         if counts_on.asks(change):
@@ -191,17 +199,51 @@ class ConsequencesApp:
                     self._see(change, tries=(was.get('tries') or 0) + 1)
                     return 'no answer'
                 named = [r for r in change['rows'] if not r.get('loose')]
-            change = {**change, 'rows': named if sid else self._new_here(change, named)}
+            there = next((r['ref'].partition(':')[2] for r in named if r.get('known')), None)
+            all_of, change = change, {**change, 'rows': [r for r in named if not r.get('known')]}
+        else:
+            all_of = change
+        # Told again, or changed once more in other words: the to-do that is there is the place for it
+        again = {'mark': new, 'days': [*(was.get('days') or []), timeutil.clock().date().isoformat()][-LOOKS:], 'tries': 0, 'left': None}
+        if was.get('finding') and was.get('mark') == new:
+            return self._told_again(change, change['key'], was, again, about)
+        joined = None
+        if not was.get('finding'):
+            with self.store.connect() as db:
+                joined, how = same_change.of(db, change, seen, there)
+            if joined and how == 'told':
+                return self._told_again(change, joined, seen[joined], again, about)
+            if joined:
+                old, joined = joined, self._taken_over(change, joined, seen[joined])
+                if joined == 'busy':
+                    return joined
+                if joined:
+                    was = {**seen[old], 'days': was.get('days'), 'tries': was.get('tries'), 'left': None}
+                    about = same_change.noted(change, {**was['about'], 'rows': [*was['about']['rows'], *about['rows']]})
+                    with self.store.connect() as db:
+                        sid, had = self._there(db, was['finding'])
+                    known = any(x['state'] == 'sent' for x in had)
+            if sid:  # who told it before doesn't count on it
+                change = {**change, 'rows': [r for r in change['rows'] if r.get('id') not in was['about']['told']]}
+            if not sid:
+                change = {**change, 'rows': self._new_here(change, change['rows'])}
+        if sid and counts_on.asks(all_of):  # who has a line there still counts on it, whether or not it was named now
+            there, here = {x['ref'] for x in had if x['state'] not in ('skipped', 'done')}, {same_change.ref(r) for r in change['rows']}
+            change = {**change, 'rows': [*change['rows'], *(r for r in all_of['rows'] if same_change.ref(r) in there - here)]}
         # Moved back before anything went out: nothing to look into, the to-do closes
         got = self._look(change, had, was) if change['rows'] or known else (*consequence_look.heading(change), [])
         if isinstance(got, str):
             return got
         title, lead, lines = got
+        if joined and sid and not lines:  # somebody else's words don't take away what still waits for the owner
+            lines = self._kept_lines(was['finding'])
         today = timeutil.clock().date().isoformat()
         kept = {**({'other': change['other'], 'of': change['of'], 'now': change['now']} if change.get('apart') else {}), 'mark': new, 'days': [*(was.get('days') or []), today][-LOOKS:], 'tries': 0, 'left': None}
         if sid:
             self._again(change, was['finding'], sid, title, lead, lines)
-            self._see(change, **kept)
+            self._see(change, **kept, about=about, **({'finding': was['finding'], 'was': was.get('was') or change['was'], 'as': joined} if joined else {}))
+            if joined:  # what it said before is over: only what changes after this one is news
+                self._see({'key': joined}, over=change['at'])
             return 'again'
         if not lines:
             self._see(change, **kept)
@@ -220,14 +262,75 @@ class ConsequencesApp:
         first = (consequence_look._at(change['rows'][0]) if change.get('apart') and change['rows'] else (change['now'] or change['was'])['start'] or '')[:10] or None
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            made = findings.add(db, FLAG, change['kind'], said_changes.side(change['area']), text, list(dict.fromkeys([*self._evidence(db, change, lines, f'{title} {lead}'), says[0]])), 3, True, matter=change['key'], due=first)
+            made = findings.add(db, FLAG, change['kind'], said_changes.side(change['area']), text, list(dict.fromkeys([*self._evidence(db, change, lines, f'{title} {lead}'), says[0]])), 3, True, matter=joined or was.get('finding') and was.get('as') or change['key'], due=first)
             if made:
                 findings.keep_parts(db, made, self._parts(change, lines))
         if not made:
             self._see(change, **kept)
             return 'rests'
-        self._see(change, **{**kept, 'finding': made, 'was': was.get('was') or change['was'], 'left': 'gate'})
+        self._see(change, **{**kept, 'finding': made, 'was': was.get('was') or change['was'], 'left': 'gate', 'about': about, **({'as': joined} if joined else {})})
+        if joined:
+            self._see({'key': joined}, over=change['at'])
         return self._shown(change, made)
+
+    def _kept_lines(self, finding):
+        """The lines of its to-do that are open, as they are."""
+        with self.store.connect() as db:
+            rows = db.execute("SELECT id,text,sure,event_id,ref FROM finding_parts WHERE finding_id=? AND state='open' ORDER BY n", (finding,)).fetchall()
+        return [{'id': r['id'], 'sure': r['sure'] == 'certain', 'event_id': r['event_id'], 'ref': r['ref'], **json.loads(r['text'] or '{}')} for r in rows]
+
+    @staticmethod
+    def _there(db, finding):
+        """Its open to-do and its own lines: another change of the same conversation may have lines on that one too."""
+        sid, lines = matters.of_finding(db, finding)
+        own = {r[0] for r in db.execute('SELECT id FROM finding_parts WHERE finding_id=?', (finding,))}
+        return sid, [x for x in lines if x['id'] in own]
+
+    def _taken_over(self, change, key, there):
+        """The key of the change this one goes on from, 'busy' while something of its to-do is on its way, or None when nobody saw it yet: then its finding
+        goes, as it is out of date, and this one is looked into as any other."""
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            sid, _ = matters.of_finding(db, there['finding'])
+            if sid and matters.busy(db, sid):
+                return 'busy'
+            if db.execute('SELECT state FROM findings WHERE id=?', (there['finding'],)).fetchone()[0] not in ('found', 'waiting'):
+                return key
+            findings.looked(db, there['finding'], False, reason='moved')
+        self._see({'key': key}, over=change['at'], left=None)
+        return None
+
+    def _told_again(self, change, key, there, kept, about):
+        """The same news once more: what it adds becomes a line of the to-do that is there. Nothing when the owner dealt with that one. key: of the change
+        it is, there: what was kept of that."""
+        with self.store.connect() as db:
+            sid, had = matters.of_finding(db, there['finding'])
+            state = (db.execute('SELECT state FROM findings WHERE id=?', (there['finding'],)).fetchone() or ['gone'])[0]
+            if sid and matters.busy(db, sid):
+                return 'busy'
+            rows = same_change.new_rows(db, change, there['about'], there['finding'])[:max(0, consequence_look.LINES - len(had))] if sid and there.get('about') else []
+        if not sid and state in ('found', 'waiting'):  # it goes first
+            return self._shown(change, there['finding'])
+        lines = []
+        if rows:
+            got = self._look({**change, 'rows': rows}, (), there)
+            if isinstance(got, str):
+                return got
+            lines = [{**x, 'id': None} for x in got[2] if x['ref'] not in {h['ref'] for h in had}][:consequence_look.LINES - len(had)]
+        if lines:
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                if matters.of_finding(db, there['finding'])[0] != sid or matters.busy(db, sid):
+                    return 'busy'
+                old = [{'id': r['id'], 'text': json.loads(r['text'] or '{}'), 'sure': r['sure'], 'event_id': r['event_id'], 'ref': r['ref']} for r in db.execute('SELECT * FROM finding_parts WHERE finding_id=? ORDER BY n', (there['finding'],))]
+                findings.keep_parts(db, there['finding'], [*old, *self._parts(change, lines)])
+                row = db.execute('SELECT title,body,event_ids FROM suggestions WHERE id=?', (sid,)).fetchone()
+                self.store.suggest(f"change:{there['finding']}:{change['event_id']}", row['title'], row['body'], list(dict.fromkeys([*json.loads(row['event_ids'] or '[]'), *self._evidence(db, change, lines)])), match=True, card_id=sid, quiet=True,
+                                   ahead=any(x['sure'] for x in lines), _db=db)
+        if there.get('about'):
+            self._see({'key': key}, about={**there['about'], 'told': sorted({*there['about']['told'], *about['told']}), 'rows': sorted({*there['about']['rows'], *about['rows']})})
+        self._see(change, **kept, **({} if key == change['key'] else {'as': key}))
+        return 'added' if lines else 'told'
 
     def _new_here(self, change, rows):
         """Without what a to-do about another change of the same message has: "Paul is ill" and "the text comes later" are one to who waits for it."""

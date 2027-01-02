@@ -183,7 +183,7 @@ def one(path, asked):
                 sid, lines = matters.of_finding(db, finding) if finding and end in ('shown', 'again') else (None, [])
                 row = db.execute('SELECT title,body FROM suggestions WHERE id=?', (sid,)).fetchone() if sid else None
                 trace.append({'from': key_of(db, [change['event_id'], *(change.get('settles') or ())]), 'kind': change['kind'], 'apart': bool(change.get('apart')), 'end': end, 'rows': [(r['what'], r['sure'], f"{r['who']} {r['name']} {r['words'][:600]}") for r in change['rows']],
-                              'quote': change.get('quote', ''), 'named': named.get(change['key']), 'title': row and f"{row['title']} | {row['body']}", 'lines': lines})
+                              'quote': change.get('quote', ''), 'named': named.get(change['key']), 'title': row and f"{row['title']} | {row['body']}", 'todo': sid, 'lines': lines})
             return end
         app._consequences, counts_on.kept = looked, kept
         try:
@@ -211,7 +211,7 @@ def one(path, asked):
             missed.append((need, 'not read' + (' (a promise)' if set(case['change']) & promised else '') if not set(case['change']) & set(heard) and not its else 'no change seen' if not its else
                            'not among the rows' if not rows else 'not named' if not any(says(need, f"{r['who']} {r['name']} {r['words'][:600]}") for t in its for r in ((t['named'] or {}).get('rows') or ())) and any(t['named'] for t in its) else
                            'not in a line: ' + ', '.join(t['end'] for t in its)))
-        wrong = (['SHOWN: ' + ' / '.join(t['title'] for t in up)] if case['quiet'] and up else []) + (['SURE, IS A QUESTION'] if case['ask'] and any(not a for a, _ in lines) else []) + (['DOUBLE'] if len(up) - sum(t['apart'] for t in up) > 1 and len({t['title'] for t in up}) > 1 else [])
+        wrong = (['SHOWN: ' + ' / '.join(t['title'] for t in up)] if case['quiet'] and up else []) + (['SURE, IS A QUESTION'] if case['ask'] and any(not a for a, _ in lines) else []) + (['DOUBLE'] if len(up) - sum(t['apart'] for t in up) > 1 and len({t['todo'] for t in up}) > 1 else [])
         shown.append({'case': case, 'up': up, 'its': its, 'missed': missed, 'wrong': wrong})
     other = [t for t in trace if t['title'] and not any(t['from'] & set(c['change']) for c in w['cases'])]
     return shown, other
