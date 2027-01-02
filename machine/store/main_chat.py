@@ -58,6 +58,13 @@ def line(db, number):
     return _line(row) if row else None
 
 
+def around(db, number):
+    """This line with the ones said before and after it, as they stand on the page: by when they were said (words on a call are kept a little later)."""
+    rows = [*db.execute("SELECT * FROM main_chat WHERE state IS NOT 'gone' AND id<=? ORDER BY id DESC LIMIT 20", (number,)),
+            *db.execute("SELECT * FROM main_chat WHERE state IS NOT 'gone' AND id>? ORDER BY id LIMIT 5", (number,))]
+    return sorted(sorted(_lines(rows), key=lambda r: r['id']), key=lambda r: r['at'])
+
+
 def by_ident(db, ident):
     row = db.execute("SELECT * FROM main_chat WHERE ident=? AND state IS NOT 'gone'", (ident,)).fetchone()
     return _line(row) if row else None

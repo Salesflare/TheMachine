@@ -48,6 +48,7 @@ LAZY = {
     'touch': ('shell-touch.css', 'shell-touch.js'),  # 44px to press on a touch screen; early, so it's in before a chat opens; and the mascot's blink and small moves
     'attach': ('shell-attach.css', 'shell-attach.js'),  # the menu of the + left of a message box on a phone or tablet, and the camera inside the app
     'stickers': ('main-chat-stickers.css', 'main-chat-stickers.js'),  # the robot's stickers behind the + in Chat (chat_sticker_pick), opened from 'attach'
+    'capture': ('main-chat-capture.css', 'main-chat-capture.js'),  # a line of Chat as a picture (capture), from the line's box ('reactpick')
     'assist': ('assist.js',),  # the Android app's assistant gesture and its row in Settings
     'omarchy': ('settings-omarchy.js',),  # on Omarchy only; a page that follows its theme starts in the colors it kept
     'palette': ('shell-palette.js',),
@@ -286,8 +287,9 @@ LAZY_WITH = {
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'bdayedit': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks', 'graph'),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
     'ownemoji': ('reactpick',),  # asks for 'rx' first, which brings it (lazyPeer)
-    'reactpick': ('rx', 'mainchat'),  # lazyPart('rx') waits for both before drawing a message; mainchat: only for a line of Chat (rxLine: an id only mcReact gives, which Chat runs)
+    'reactpick': ('rx', 'mainchat', 'capture'),  # lazyPart('rx') waits for both before drawing a message; mainchat: only for a line of Chat (rxLine: an id only mcReact gives, which Chat runs)
     'stickers': ('attach', 'mainchat'),  # opened only from attach's menu, which has Stickers only for Chat's own + (attachOpen)
+    'capture': ('milestone', 'msshare', 'mainchat'),  # captOpen waits for the milestone's two; only a line of Chat opens it
     'calsteps': ('compose', 'caledit'),  # calAsk: only sendOpen runs it, once both are in
     'caledit': ('compose', 'invite'),  # only in the open send dialog; invite comes with it (lazyPeer)
     'calendar': ('invite',),  # the same
