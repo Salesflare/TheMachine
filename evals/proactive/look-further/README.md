@@ -125,12 +125,19 @@ contradict each other and one decision asked in two places. `world6.py` is the s
 | Set | Code | Passed | Half the evidence | Subscriptions | Contradictions |
 |---|---|---|---|---|---|
 | world5 | before | 15 of 19 | 3 | 3 of 8 whole | 2 of 4 |
-| world5, tuned on | after | 16 to 17 | 0 | 7 | 2 to 4 |
+| world5, tuned on | after | 16 to 18 | 0 | 7 to 8 | 2 to 4 |
 | world6, run once before anything was changed for it | that code | 12 of 14 | 0 | 5 of 6 | 3 of 3 |
-| world6, after faults in code it showed | after | 13 | 0 | 6 | 3 |
+| world6, after faults in code it showed | after | 13 and 14 | 0 | 6 | 3 |
 
 Nothing wrong was shown in any of these. The subscriptions were mostly lost in code after the small model had named them: a finding that shared a line of a chat, or a wrong pair, with an earlier one was refused; one
 bracket too many in an answer lost the whole answer; "kr" was not read as money; what it named in a neighboring conversation of the same question was not accepted.
+
+world6 inside a full made-up year, before files: 7 of 8 and 3 of 3, nothing wrong and nothing from the other messages, for $0.30 (one contradiction is counted under another case of the same chat).
+
+**The message that decides is a file.** `world7.py` keeps files as the sources do: a mail's by name, Slack's in the text, a WhatsApp chat's only as what it is. Names of files in mail were in every prompt before; a photo with
+a few words, what kind of file it is, how a file begins that was read already, and a message that only shares a word with a file's name were not. Of 7 right ones 6 passed before, one with half its evidence, and 6 after with none; the
+first wording lost three of them, as it took an offer that came in for the end of the matter. Of 6 settled ones 1 is shown, before and after: the photo went to somebody whose chat has another name than the mail. Also missed: an empty
+mail with a cancellation in a file's name, from another address than the booking.
 
 How many of the right ones are read, spread over the year, by how many conversations are read in an area (world 1, no model): 300: 10 of 20, 600: 11, 900: 14, all of them (about 1,300): 20.
 One year costs about $0.15 to read and $0.16 to check, at list prices.

@@ -12,6 +12,7 @@ import collections
 import datetime as dt
 import importlib.util
 import json
+import mimetypes
 import os
 import sys
 import tempfile
@@ -74,6 +75,24 @@ def accounts(cases):
             {'id': 'cp', 'service': 'calendar', 'boundary': 'personal', 'scope': 'personal', 'email': cases.HOME},
             {'id': 'ph', 'service': 'android', 'boundary': 'personal', 'scope': 'personal'},
             {'id': 'ic', 'service': 'intercom', 'boundary': 'work:Lintworks', 'scope': 'work', 'workspace_id': 'x1', 'admin_id': DESK_ME}]
+
+
+MEDIA = {'jpg': 'image', 'heic': 'image', 'ogg': 'audio', 'mp4': 'video'}
+
+
+def came(event, files):
+    """The files a message came with, kept the way its source keeps them: a mail's by name, a chat's only as what it is. files: names, or (name, its text) for a mail's file The Machine has read."""
+    names = [f if isinstance(f, str) else f[0] for f in files]
+    if event['kind'] in ('whatsapp.message',) and names:
+        event['metadata']['media_type'] = MEDIA.get(names[0].rpartition('.')[2], 'document')
+        event['body'] = event['body'] or 'Sent ' + event['metadata']['media_type']
+    elif event['kind'] == 'slack.message':
+        event['body'] = '\n'.join([event['body'], *('[file] ' + n for n in names)]).strip()
+    elif event['kind'] == 'linkedin.message':
+        event['metadata'].update({'attachments': [{'kind': 'file', 'name': n} for n in names]} if names else {})
+    else:
+        event['metadata']['attachments'] = [{'name': n, 'type': mimetypes.guess_type(n)[0] or ''} for n in names]
+        event['inside'] = [f for f in files if not isinstance(f, str)]
 
 
 def events(cases):
@@ -140,13 +159,13 @@ def events(cases):
             if cc:
                 out[-1][1]['metadata']['cc'] = cc
         if said:
-            out[-1][1]['metadata']['attachments'] = [{'name': f} for f in more.get('files', ())]
+            came(out[-1][1], more.get('files', ()))
         for n, (day, by, text, *other) in enumerate(more.get('before', ())):
             out.append((cid + ':before', one(cid, f'{cid}:b{n}', side, channel, other[0] if other else who, 'Re: earlier', f't-{cid}-b', day, by, text, n)))
         for m, (where, title, talk, *other) in enumerate((*more.get('since', ()), *more.get('beside', ()))):
             for n, (day, by, text) in enumerate(talk):
                 out.append((cid + ':since', one(cid, f'{cid}:s{m}.{n}', side, where, other[0] if other and other[0] else who, title, f't-{cid}-s{m}', day, by, text, n)))
-                out[-1][1]['metadata']['attachments'] = [{'name': f} for f in (other[1] if other[1:] else ())]
+                came(out[-1][1], other[1] if other[1:] else ())
     return out, numbers
 
 
@@ -155,12 +174,14 @@ class Machine:
         import machine.main as main
         from machine import steps_apart
         from machine.graph import core as graph, doubles
+        from machine.search import attachment_passages, passages
         from machine.store import findings, first_look, graph_history, history
         self.cases, self.accounts = cases, accounts(cases)
         timeutil.pin(NOW)
         store = self.store = main.Store(path, protect=True)  # as on a real Machine: SQL sees no text
         store.accounts, store.owner_user_ids = self.accounts, {ME}
         found, numbers = events(cases)
+        inside = {e['source_id']: e.pop('inside') for _, e in found if 'inside' in e}
         found += crowd or []
         for a in self.accounts:
             rows = [{**e, 'account_id': a['id']} for _, e in found if e['account_id'] == a['id']]
@@ -189,6 +210,10 @@ class Machine:
         with store.connect() as db:
             at = dict(db.execute('SELECT source_id,id FROM events').fetchall())
             self.case_of = {at[e['source_id']]: cid for cid, e in found}
+            attachment_passages.ensure(db)
+            for cid, e in found:
+                if inside.get(e['source_id']):
+                    passages.write(db, at[e['source_id']], e['title'], [{'text': text, 'file': name} for name, text in inside[e['source_id']]], store.sealer)
         self.app = app = object.__new__(main.App)
         app.store, app.fleet = store, None
         app.config = {'accounts': self.accounts, 'owner_name': cases.OWNER, 'openclaw_config': '/nowhere'}

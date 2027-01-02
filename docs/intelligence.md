@@ -866,7 +866,9 @@ Between a finding and a to-do stands one check (`machine/routines/finding_gate.p
 word for word (somebody promised, asked, the owner meant to, or something changed; never silence alone), nothing that is over,
 one area. A matter often ends in another account than it began: the bank's app has the money, the calendar the day. So for what the look back found, code
 first looks wide in the area's own connections (`machine/routines/settled.py`: the same people, names, rare words, and the amount, also a little less after
-costs), and the small model points out which of those messages are about it. They only inform the check. What ended a work matter in a personal account isn't seen.
+costs), and the small model points out which of those messages are about it. They only inform the check. What a
+message came with is said with it everywhere (`machine/store/came_with.py`): at most three files, by kind and name, and how a mail's file begins when its text was read already (`machine/routines/file_words.py`).
+A name or a text of a file also ties a message to a matter that shares no other word with it. No file is opened for this. What ended a work matter in a personal account isn't seen.
 Then the model reads it with everything the same people and the owner said since, on any channel, and writes the to-do.
 A second time it gets the exact words that would be shown and decides on those. Both times it also names the messages the words rest on, and the newest one that changes what to do; code
 adds those to the finding, only ones that were in the question and, looked up again, are still there, still allowed and of the same area. The to-do then opens all of them. Unsure is a no, and words changed after that are

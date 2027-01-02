@@ -13,7 +13,7 @@ from machine import abilities, kinds, locale_prefs, steps_apart
 from machine.admin import cost, pace
 from machine.app.promise_checks import activity_since
 from machine.graph import core as graph
-from machine.routines import beside as beside_it, finding_gate, finding_run, look_further, subscriptions, unused
+from machine.routines import beside as beside_it, file_words, finding_gate, finding_run, look_further, subscriptions, unused
 from machine.sources import browser_history
 from machine.sources.calendar import company_domains
 from machine.sources.slack import slack_named
@@ -379,8 +379,10 @@ class FindingsApp:
             owner = {'addresses': addresses, 'slack': set(owner_ids), 'desk': intercom_admin_ids(self.config.get('accounts') or ())}
             groups = {n for n, t in enumerate(talks, 1) if n not in leads and look_further.said_to_many(*t[-1], owner)}
             with self.store.connect() as db:  # a Slack member by name, never by id
+                kept_out = event_store.message_check(db, self.config, side, few=True, own={a['id'] for a in self.finding_sides().get(side, ())})
+                talks = [[(e, json.loads(e['metadata'] or '{}')) for e in file_words.opened(db, [e for e, _ in t], kept_out)] for t in talks]
                 named_talks = [[(e, json.loads(e['metadata'] or '{}')) for e in slack_named(db, [e for e, _ in t])] for t in talks]
-                beside = {n: [(e, json.loads(e['metadata'] or '{}')) for e in slack_named(db, [e for e, _ in found])]
+                beside = {n: [(e, json.loads(e['metadata'] or '{}')) for e in slack_named(db, file_words.opened(db, [e for e, _ in found], kept_out))]
                           for n, t in enumerate(talks, 1) if (found := beside_it.find(db, side, [a['id'] for a in self.finding_sides().get(side, ())], [e for e, _ in t], finding_gate.all_of))}
             text = look_further.ask(named_talks, today, lambda e: look_further.own(e, owner), groups, leads, beside)
             said, _, why = finding_gate.turn(self, text, model, thinking, reading=True)

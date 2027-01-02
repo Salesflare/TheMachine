@@ -11,7 +11,7 @@ import re
 from machine import message_seal
 from machine.mail_senders import addresses
 from machine.people_names import FREEMAIL
-from machine.routines import opportunities
+from machine.routines import file_words, opportunities
 from machine.site_names import registrable
 from machine.store import findings
 from machine.store.newer_messages import NEWER_KINDS
@@ -37,6 +37,9 @@ BY_NAME = "SELECT id FROM graph_nodes WHERE kind='person' AND name COLLATE NOCAS
 SEEN = 'SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)'
 ABOUT = (f'SELECT {FIELDS} FROM (SELECT rowid AS r,rank FROM event_search WHERE event_search MATCH :match ORDER BY rank LIMIT 300) s CROSS JOIN events e ON e.id=s.r '
          'WHERE e.deleted=0 AND e.occurred_at>:since AND e.account_id IN (SELECT value FROM json_each(:accounts)) AND (e.side IS NULL OR e.side=:area) AND e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY s.rank LIMIT :most')
+
+THESE = (f'SELECT {FIELDS} FROM events e WHERE id IN (SELECT value FROM json_each(:ids)) AND deleted=0 AND occurred_at>:since AND account_id IN (SELECT value FROM json_each(:accounts)) '
+         'AND (side IS NULL OR side=:area) AND kind IN (SELECT value FROM json_each(:kinds)) ORDER BY occurred_at DESC')
 
 
 def place(event, meta):
@@ -88,17 +91,22 @@ def _of_firm(db, metas, given):
 
 
 def _query(db, words, marked):
-    """({a word that tells it from others: in how many messages it is}, a search for any two of the rarest together, or a long rare one alone).
+    """({a word not everybody uses: in how many messages it is}, a search for any two of the rarest together, or a long rare one alone).
     A word nobody else wrote, or everybody, tells nothing."""
     seen = {w: db.execute(SEEN, (_phrase(db, w), COMMON + 1)).fetchone()[0] for w in sorted(words, key=lambda w: (w not in marked, -len(w), w))[:40]}
     telling = sorted((w for w, n in seen.items() if 1 < n <= COMMON), key=lambda w: (seen[w], w))
     alone = [_phrase(db, w) for w in telling[:TERMS] if seen[w] <= RARE and len(w) > 7]
-    return {w: seen[w] for w in telling}, ' OR '.join([*alone, *('(' + ' AND '.join(_phrase(db, w) for w in pair) + ')' for pair in itertools.combinations(telling[:TERMS], 2))])
+    return {w: n for w, n in seen.items() if n <= COMMON}, ' OR '.join([*alone, *('(' + ' AND '.join(_phrase(db, w) for w in pair) + ')' for pair in itertools.combinations(telling[:TERMS], 2))])
 
 
 def _shared(words, here):
     """Which of the words are there, a longer form of one too."""
     return [w for w in words if w in here or len(w) > 4 and any(h.startswith(w[:max(5, len(w) - 2)]) for h in here)]
+
+
+def shared_in(words, text):
+    """Which of a matter's words another text has."""
+    return _shared(words, _told(text)[0])
 
 
 def alike(one, other):
@@ -116,6 +124,7 @@ def find(db, area, accounts, events, text_of):
     given = {'since': since, 'area': area, 'accounts': json.dumps(sorted(accounts)), 'kinds': json.dumps(KINDS)}
     text = '\n'.join(text_of(e) for e in events[-3:])
     (words, query), days = _query(db, *_told(text)), opportunities.dates_in(text)
+    filed = file_words.tied(db, accounts, area, since, '9999', words, shared_in, scan=False)  # the look at one matter scans names too (settled.py)
     out, said = {}, {}
 
     def take(rows, most, enough):
@@ -125,7 +134,7 @@ def find(db, area, accounts, events, text_of):
             at = place(e, m)
             if e['id'] in ids or at in own or at in out or m.get('list_unsubscribe') or m.get('list_id'):
                 continue
-            there_too = _shared(words, _told(text_of(e))[0])
+            there_too = {*_shared(words, _told(text_of(e))[0]), *filed.get(e['id'], ())}
             score = sum(2 if words[w] <= RARE else 1 for w in there_too) + bool(days & opportunities.dates_in(text_of(e)))
             if {f.split('.')[0] for f in _firms([m], ('from',))} & set(there_too):  # it names a company, and this is from there: a receipt of what they talk about
                 score += 1
@@ -141,6 +150,8 @@ def find(db, area, accounts, events, text_of):
     take(_of_firm(db, metas, given), FIRM, 0)
     if query:
         take(db.execute(ABOUT, {**given, 'match': query, 'most': HITS}).fetchall(), WORDS, ENOUGH)
+    if filed:
+        take(db.execute(THESE, {**given, 'ids': json.dumps(sorted(filed))}).fetchall(), WORDS, ENOUGH)
     for at, (e, _) in list(out.items()):
         if e['kind'] not in WHOLE:  # one line of a chat says little: with what was said around it
             near = sorted((abs((dt.datetime.fromisoformat(o['occurred_at']) - dt.datetime.fromisoformat(e['occurred_at'])).total_seconds()), i) for i, (o, _) in said[at].items())

@@ -116,7 +116,7 @@ class Picks(Base):
         e = lambda body, **meta: ({'id': 1, 'kind': 'gmail.message', 'occurred_at': '2026-09-01T08:00:00+00:00', 'title': 'News', 'body': body, 'metadata': json.dumps(meta)}, meta)  # noqa: E731
         long = 'It was a full month here. ' * 200 + 'Could you send me the form?\n\nOn Monday, Robin wrote:\n> Old words'
         text = look_further.ask([[e(long)], [e('As discussed.', attachments=[{'name': 'Quote valid until 31-12-2026.pdf'}])], [e('On Monday, Robin wrote:\n> Old words\nYes, please send it.')]], TODAY, lambda _: False)
-        for there in ('Could you send me the form?', 'Attached: Quote valid until 31-12-2026.pdf', 'Yes, please send it.'):
+        for there in ('Could you send me the form?', '[came with: document "Quote valid until 31-12-2026.pdf"]', 'Yes, please send it.'):
             self.assertIn(there, text)
         self.assertNotIn('Old words', text)
         self.assertLess(len(text), 7000)
