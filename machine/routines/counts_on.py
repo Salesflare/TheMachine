@@ -27,7 +27,7 @@ EACH, OWN, NEWER = 420, 1200, 4  # characters of a candidate and of the change; 
 MAIL_DAYS = 120
 AFTER, AHEAD = dt.timedelta(days=14), dt.timedelta(days=45)  # until so long after the new day, and how far where no day is given
 BETWEEN = 14         # days between the old and the new one that are looked at too
-NUMBERED = re.compile(r'\b(?=[\w-]*\d)(?=[\w-]*[^\W\d_])\w+(?:-\w+)*\b')  # "PX-40"
+NUMBERED = re.compile(r'\b(?=[\w-]{0,40}\d)(?=[\w-]{0,40}[^\W\d_])\w{1,40}(?:-\w{1,40}){0,5}\b')  # "PX-40"
 
 
 def days_of(change, text=''):

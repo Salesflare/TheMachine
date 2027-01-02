@@ -223,13 +223,12 @@ class ConsequencesApp:
                     with self.store.connect() as db:
                         sid, had = self._there(db, was['finding'])
                     known = any(x['state'] == 'sent' for x in had)
-            if sid:  # who told it before doesn't count on it
-                change = {**change, 'rows': [r for r in change['rows'] if r.get('id') not in was['about']['told']]}
             if not sid:
                 change = {**change, 'rows': self._new_here(change, change['rows'])}
         if sid and counts_on.asks(all_of):  # who has a line there still counts on it, whether or not it was named now
             there, here = {x['ref'] for x in had if x['state'] not in ('skipped', 'done')}, {same_change.ref(r) for r in change['rows']}
-            change = {**change, 'rows': [*change['rows'], *(r for r in all_of['rows'] if same_change.ref(r) in there - here)]}
+            told = (was.get('about') or {}).get('told', ())  # and who told it before doesn't
+            change = {**change, 'rows': [r for r in [*change['rows'], *(r for r in all_of['rows'] if same_change.ref(r) in there - here)] if r.get('id') not in told]}
         # Moved back before anything went out: nothing to look into, the to-do closes
         got = self._look(change, had, was) if change['rows'] or known else (*consequence_look.heading(change), [])
         if isinstance(got, str):
