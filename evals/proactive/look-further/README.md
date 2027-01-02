@@ -67,3 +67,33 @@ Before the look back was told that mail came in, and the Graph was asked for a b
 `unused.py`: 24 made-up services, 5 to ask about. Luna, three rounds: 72 of 72 right. Eight of them work without their site (a domain, a backup, a VPN,
 passwords, an API, a desktop program, a donation, a newsletter) and were only open to sign up: 24 of 24, all by code. With `--browsed` those eight were open often and
 the model alone has to know: 24 of 24 again, and it left out two of the others it should have asked about (46 of 48).
+
+## Reading everyone
+
+A held-out set by somebody else, on the code before this: 9 of 42 right ones passed. 23 of them were never read, mostly because the owner never wrote to that person.
+
+`world1.py` and `world2.py`: 40 right and 60 wrong cases of the kinds that were missed: somebody the owner never wrote to, a support inbox, news in a channel
+that changes an older matter, the owner's own question without an answer, automatic notices, and a matter in two conversations. Of the wrong ones 27 are sales mails, mass mails
+and scams. With `--crowd` they stand in a made-up year of about 10,500 messages (`year.py`): closed conversations, 250 more sales mails, 250 notices and 200 mailings.
+
+Same author as the code, and the instructions were changed while looking at the cases (four small faults in the cases themselves were corrected too). So these numbers say that the
+faults are gone, not how it does on somebody's mail.
+
+| Round | Right ones read | Passed | Half the evidence | Wrong of 60 | Out of the crowd | Cost |
+|---|---|---|---|---|---|---|
+| 1, no crowd | 40 of 40 | 27 | 3 | 5 to-dos at a wrong case | | $0.15 |
+| 2, no crowd | 40 | 35 | 2 | 0 | | $0.15 |
+| 3, no crowd | 40 | 37 | 1 | 0 | | $0.18 |
+| 4, both years | 36 | 18 | 0 | 0 | 1 | $0.40 |
+| 5, both years | 40 | 40 | 1 | 0 | 0 | $0.61 |
+| 6, no crowd | 40 | 40 | 1 | 0 | | $0.17 |
+| 7, both years, the code as it is | 40 | 40 | 1 | 0 | 0 | $0.61 |
+
+- Round 1: a pair of messages that only share words took each other's place, so a right to-do hung at a sales mail. What stands beside a conversation is now told apart from it, and only the judge can make it evidence.
+- Round 4: the eval named no model, which counts as the dearest, so its month's money ran out and the clock went on to January, when most days were over. It counts real dollars now. It also read only half of a year.
+- The half one that is left: a flight that moved, told in a group of other people with no word in common.
+
+How many of the right ones are read, spread over the year, by how many conversations are read in an area (world 1, no model): 300: 10 of 20, 600: 11, 900: 14, all of them (about 1,300): 20.
+One year costs about $0.15 to read and $0.16 to check, at list prices.
+
+The older sets on this code: cases.py 26 of 26 and 0 of 29 wrong, thin.py 10 of 10 and 0 of 9, leads.py 7 of 7 and 0 of 6.
