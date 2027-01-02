@@ -160,6 +160,7 @@ class Questions(unittest.TestCase):
         self.assertEqual([f['key'] for f in q.heard('Shall I add Dinner with Sam, Tuesday January 5, from 3 to 3:30, and invite Kim?', asked)], ['what', ('when', 0), ('when', 1), 'Kim'])
         soon = q.fact(('when', 0), q.day('en', dt.date(2026, 12, 29), TODAY))
         self.assertEqual([q.told(soon, x, 'en') for x in ('Tuesday from 3 to 4', 'Tuesday, January 12', 'next Tuesday')], [True, False, False])
+        self.assertTrue(q.told(soon, 'The call goes to Tuesday, from 3 to 4', 'en'))
 
     def test_numbers_amounts_and_addresses(self):
         for lang, title, said in (('en', 'Dinner, €50 each', 'Dinner fifty euros each'), ('en', 'Budget 1,250', 'budget 1250'), ('nl', 'Etentje € 25', 'etentje vijfentwintig euro'),

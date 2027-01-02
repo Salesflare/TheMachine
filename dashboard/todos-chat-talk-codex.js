@@ -14,7 +14,7 @@ function codexTurn(v,typed){v.turnsLeft=(v.turnsLeft||0)+1;v.running=(v.running|
 // A question that didn't get to Chat before the call ended: the Machine has it answered in writing. Never an answer to a yes, a stop or a goodbye
 const codexLeft=v=>v.turnsLeft>(v.given||0)&&!v.asked&&!v.judging&&!v.reading&&!v.halted&&!v.ending;
 // Their answer to a question the app asked is judged first, by the Machine. What that leaves to say is said; anything but a yes goes on to Chat
-const CODEX_AGAIN=['not_read','changed','expired','picks_changed'],CODEX_ON=['no','unclear','ask_again','change','some','no_answer','not_asked'];
+const CODEX_AGAIN=['not_read','changed','expired','picks_changed'],CODEX_ON=['no','ask_again','change','some','no_answer','not_asked'];
 async function codexAnswer(v,typed){await gptSettle(v);let judged=false;
  if(!typed&&v.heardTo&&v.heardTo===v.turned)return;v.turned=v.heardTo;  // the same words handed over twice: they were answered, and what is read or asked since goes on
  if(v.asked||v.judging){if(v.reading)v.reading=null;v.out=null;await talkTool(v,{name:'send_answer',arguments:'{}'});const out=v.out;if(talk!==v||!out)return;if(v.claimed&&v.claimed===v.heardAt&&out.status!=='queued')codexNothing(v,out.readout||out.note);if(out.readout||out.note)return;

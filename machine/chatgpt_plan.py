@@ -63,7 +63,7 @@ OWN = frozenset('''
     meeting_notes meeting_prep memory_import message_reply missed_work model_check morning_story notes_people one_turn
     opportunities owed_check page_review person_summary photo plan_look private_check project_about project_split project_stalled promise_check promise_look promise_twins
     reading_digest recurring reorder result_check routine_claim routine_trigger same_ask same_item school_days search_answer search_plan secondhand
-    settled shop_rank spam_pass stay_in_touch subscriptions trip_extract unsubscribe_page
+    settled shop_rank spam_pass spoken_yes stay_in_touch subscriptions trip_extract unsubscribe_page
     words_only
 '''.split())
 # A plan can lack a model that is chosen here (seen on the free plan through OpenClaw's sign-in on 2026-12-25; this one takes paid plans only): then these, in this order, on the same

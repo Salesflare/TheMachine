@@ -429,7 +429,7 @@ async function talkAnswer(v){let r={status:'not_asked'};v.stopNext=false;
  if(r.status==='queued'){v.asked=null;v.yesAt=v.heardAt;if(talkUnsettled(v.sent)){(v.earlier||=[]).push(v.sent);talkSentWatch(v,v.sent)}  // followed on: a second yes doesn't settle the first
   v.sent={items:r.sent||[{suggestion_id:v.sid,approval_id:r.approval_id}],until:Date.now()+(r.undo_ms??(r.undo_seconds||10)*1000),after:talkLastSaid(v),part:r.not_sent};if(!r.not_sent)self.moodDid?.(v,0,'yes');if(v.stopNext)talkHalt(v);talkPaint();await refresh();if(chatOpen()?.id===v.sid)chatPoll()}
  else if(r.status==='ask_rest')talkAsked(v,r);
- else if(!['no_answer','not_asked','unclear'].includes(r.status)){if(r.open)talkToScreen(v,r.open);v.asked=null;if(r.status==='saved'){self.moodDid?.(v);refresh()}}
+ else if(!['no_answer','not_asked'].includes(r.status)){if(r.open)talkToScreen(v,r.open);v.asked=null;if(r.status==='saved'){self.moodDid?.(v);refresh()}}
  if(!v.asked)talkEager(v,false);
  return r}
 // What the voice asks the chat goes the way a typed message does (chatSubmit's decideOrWait, so it can wait offline

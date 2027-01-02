@@ -61,7 +61,7 @@ class TalkSteps:
         model = None if given else small_model(self.config)
         if not given and (not model or model[0].rpartition('/')[2] not in CALIBRATED):
             return None
-        prompt, got = yes_prompt(action, dict(enumerate(details, 1)), said), []
+        prompt, got = yes_prompt(action, dict(enumerate(details, 1)), said, clock(local_tz()).strftime('%A, %B %-d, %Y')), []
 
         def ask():
             try:

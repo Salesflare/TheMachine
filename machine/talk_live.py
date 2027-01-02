@@ -15,7 +15,7 @@ missed twice, is reviewed on the screen. It works with the phone in a pocket or 
 screen too when it can. The Machine pins the revision it handed the voice (`ask_to_send`), the voice asks a confirm
 question naming who it goes to and how, and the owner's next utterance clearly means yes. A question expires after
 ASK_SECONDS and is dropped when the focus moves to another to-do. The
-Machine judges that answer itself (judge_answer: a model turn with a strict schema; anything else counts as unclear),
+Machine judges that answer itself (Talk.judge: the words, else one question to the small model; no answer is no yes),
 from its own record of what was said, never from the voice's word. If the draft changed after the question, it asks
 again. The yes goes the normal confirm_action way with source 'voice' and waits UNDO_SECONDS, so the chat can show
 "Approved by voice" with Undo; pacing and the outbox's checks apply as for a tap. "Send without asking" is not touched.
@@ -483,8 +483,6 @@ SAY = {
     'queued_do': 'Approved, not done yet: it happens in {n} seconds. Say only: "Doing it in {n} seconds. Say undo to stop it."',
     'failed': 'It didn’t happen: {why} Say what didn’t happen and why, and that its button is on the to-do.',
     'no': 'Nothing was sent or changed. Say so, and ask what they’d like instead.',
-    'unclear': ('That wasn’t a clear yes, so nothing was sent. Don’t read the draft again: ask the same question once more, '
-                'short, like "Say yes to send it to {name}.", then call send_answer after their answer.'),
     # GPT-Live: the app asks again itself, so a yes always follows a question it had asked
     'approve_on_screen': 'Nothing was started. Say only, in the owner’s language: "Please approve this one on the screen."',
     # Their yes with a change in it: what is asked after that is only about the change
@@ -505,15 +503,13 @@ SAY = {
     'picks_ask': 'Say exactly this, briefly, in the owner’s language, then stop and listen: ',
     'picks_yes': 'Saved. Say so in a few words.',
     'picks_no': 'Nothing was saved. Ask what they’d like to change.',
-    'picks_unclear': ('That wasn’t a clear yes, so nothing was saved. If they changed a pick, call pick_items with it. Else '
-                      'ask once more, short, like "Say yes to save them.", then call send_answer after their answer.'),
     'picks_ask_again': ('That wasn’t a clear yes, so nothing was saved. Call pick_items with any pick they changed, or else again with one of the '
                         'picks as it was: it asks the question again.'),
     'picks_changed': 'The to-do’s items changed after you asked, so nothing was saved. Call todo_details, then pick_items again.',
     'picks_not_asked': 'You haven’t asked yet, so nothing was saved. Ask the question pick_items gave, then wait for their answer.',
     'picks_expired':'The question was asked too long ago, so nothing was saved. Call pick_items again and ask once more.',
 }
-# A spoken yes, judged by the Machine itself from the owner's own words (never the voice's, never a model): every word of
+# A plain spoken yes, from the owner's own words (anything less plain is judged by meaning, Talk.judge): every word of
 # the answer is a plain yes or a small filler word in one of the owner's languages (English always), with at least one
 # yes in it; no question, no "but", nothing else. A refusal or "wait" at the start is a no. Anything else asks again.
 YES = {
@@ -726,6 +722,9 @@ def goes_to(drafts):
 # "Send it to you?": those words are known as who it asks, never as who it goes to
 TO_OWNER = re.compile(r'\b(to|pra|para|a|an|à|naar|aan|per)\s+(you|me|myself|voc[eê]|mim|je|jou|u|mij|mezelf|dich|mich|sie|toi|moi|vous|usted|ti|te|mi|lei|me)\b', re.I)
 
+# Whoever it says it goes to: "to Dan" is somebody, though "dan" is a small word in Dutch
+TO_WHOM = re.compile(r'\b(?:to|naar|aan|an|à|a|para|pra)\s+([A-ZÀ-Þ][^\W\d_]+)')
+
 
 def asked_draft(voice, question, drafts, languages):
     """Whether the last thing the voice asked is surely these drafts' own question, by its words. drafts: as they were handed to it."""
@@ -751,7 +750,7 @@ def asked_draft(voice, question, drafts, languages):
             words = words[next((n for n in range(min(len(words), len(text)), 0, -1) if words[:n] == text[-n:]), 0):]
         words = without(words, titles | {'all set'})
         told.update(words)
-        if TO_OWNER.search(sentence):
+        if TO_OWNER.search(sentence) or any(w not in names for who in TO_WHOM.findall(sentence) for w in heard_words(who)):
             return ['you'], False, True
         fits = lambda w: (made_of(''.join(answer_words(w)), pieces) if SPACELESS.search(w) else  # noqa: E731
                           w in known or does_it([w], languages, question))
@@ -779,7 +778,12 @@ OPEN_END = {'just', 'gewoon', 'einfach', 'juste', 'просто', 'and', 'the', 
 
 
 def unfinished(text):
-    return bool(re.search(r'(…|\.\.|[-–—,])\s*$', str(text or ''))) or answer_words(text)[-1:] != [] and answer_words(text)[-1] in OPEN_END
+    words = answer_words(text)
+    if re.search(r'(…|\.\.|[-–—,])\s*$', str(text or '')):
+        return True
+    if len(words) > 2 and words[-1] in ('gewoon', 'einfach', 'просто'):   # "verstuur het gewoon" is all of it
+        return False
+    return words[-1:] != [] and words[-1] in OPEN_END
 
 
 PAUSE = 1200   # ms: the owner isn't done before they were quiet this long, as for a new line on the page (GPT_LINE): what they go on with spoils a yes
@@ -1610,10 +1614,12 @@ class Talk:
         next answer. items: {'sid', 'revision', 'digest', 'read'} each; read is the text the voice must read out first
         (a draft the owner hasn't seen or heard), else None.
         own: a step's question (talk_question) with its facts: what they have to have heard or seen before a yes counts.
-        drafts: when they are all messages or docs, as the voice was handed them. args: how it was asked for, to ask what is left (ask_rest)."""
+        drafts: when they are all messages or docs, as the voice was handed them. An item's 'who': the people its question names, for a draft
+        that isn't read out now: nobody gets a message without being named, or on their screen, in this very talk. args: how it was asked for, to ask what is left (ask_rest)."""
         found = self.get(talk_id, suggestion_id)
+        who = [talk_question.fact((i['sid'], 'to', x), talk_question.own('en', x), True) for i in items if not own and not i.get('read') for x in i.get('who') or () if x in asked]
         with self.lock:
-            found['confirm'] = {'items': items, 'at': at, 'question': asked, 'name': name.split(' and ')[0], 'own': own, 'drafts': drafts, 'args': args or {}}
+            found['confirm'] = {'items': items, 'at': at, 'question': asked, 'name': name.split(' and ')[0], 'own': own, 'drafts': drafts, 'args': args or {}, 'who': who}
             for fact in (own or {}).get('shown') or ():   # only said aloud once it changes
                 found.setdefault('told', {})[fact['key']] = fact['text']
         return asked
@@ -1630,12 +1636,13 @@ class Talk:
         return dict(found.get('told') or {})
 
     @staticmethod
-    def hear(found):
+    def hear(found, spans=None):
         """Keeps what the voice said of the open question's facts, in it or just before it."""
         c, told = found.get('confirm') or {}, found.setdefault('told', {})
-        if c.get('own') and isinstance(c.get('clock'), int):
-            voice = ' '.join(r['text'] for r in sorted(found.get('spans', ()), key=lambda r: r['from']) if r['role'] == 'assistant' and r['from'] >= c['clock'] - BEFORE)
-            told.update({f['key']: f['text'] for f in talk_question.heard(voice, c['own'])})
+        asks = c.get('own') or c.get('who') and {'lang': 'en', 'facts': c['who']}
+        if asks and isinstance(c.get('clock'), int):
+            voice = ' '.join(r['text'] for r in sorted(spans or found.get('spans') or (), key=lambda r: r['from']) if r['role'] == 'assistant' and r['from'] >= c['clock'] - BEFORE)
+            told.update({f['key']: f['text'] for f in talk_question.heard(voice, asks)})
 
     def again(self, found, c):
         """Their yes didn't count: what is left to ask is asked at once, and the second time it is for the screen, in this talk for good."""
@@ -1762,10 +1769,10 @@ class Talk:
             c['clock'], spans = max((x for x in (c.get('clock'), clock) if isinstance(x, int)), default=None), found['spans']
             if c['clock'] is None:
                 return 'not_asked', None
-            self.hear(found)
         else:   # a voice without a clock of its own: its lines, in order, since the question was given
             rows = db.execute("SELECT role,text FROM talk_lines WHERE talk_id=? AND at>=? AND role IN ('assistant','user') ORDER BY at,id", (talk_id, c['at'])).fetchall()
             c['clock'], spans = 0, [{'role': r['role'], 'text': r['text'], 'from': n * 5000, 'to': n * 5000 + 500} for n, r in enumerate(rows)]
+        self.hear(found, spans)
         got = reply(spans, c['clock'], lambda voice: self.ours(c, voice, found.get('languages')))
         if not got['answer']:
             return 'no_answer' if got['voice'] else 'not_asked', None
@@ -1774,7 +1781,10 @@ class Talk:
             if not now or digest(now) != item['digest']:
                 found.pop('confirm', None)
                 return 'changed', None
-            missing = self.unheard(db, talk_id, item['sid'], item['revision'], item['digest']) if item.get('read') else []
+            unheard = self.unheard(db, talk_id, item['sid'], item['revision'], item['digest'])
+            missing = unheard if item.get('read') else []
+            if not unheard:   # read out in this talk, with everyone it goes to
+                found.setdefault('told', {}).update({f['key']: f['text'] for f in c.get('who') or () if f['key'][0] == item['sid']})
             if missing:
                 found.pop('confirm', None)
                 kept = found['read'].get((item['sid'], item['revision'])) or {}
@@ -1804,6 +1814,7 @@ class Talk:
         some = [bool(said & set(answer_words(x))) for x in who]
         sure = (quick == 'yes' and not got['more'] and (not any(some) or all(some)) and not any(COUNTS.get(w, len(c['items'])) != len(c['items']) for w in said)
                 and self.ours(c, got['voice'], langs, True))
+        other = {x for d in c.get('drafts') or () for x in TO_WHOM.findall(got['voice'])} - {w for x in goes_to(c.get('drafts') or ()) for w in re.findall(r'[^\W\d_]+', x)}   # "to Dan" of a reply to Dana
         if not sure:
             left = self.untold(db, found, c)
             ask = {'action': own.get('what') or c['question'], 'details': tuple(f['text'] for f in left), 'said': tuple(got['call'])}
@@ -1818,12 +1829,15 @@ class Talk:
             if not came and quick == 'no':
                 found.pop('confirm', None)
                 return 'no', c
-            if not came or came['differs']:
+            if not came or came['differs'] or other:
                 return self.picks_again(found, c) if 'picks' in c else self.again(found, c)
             # a name is known by its letters, never by the model: Tim isn't Kim. But for one that is said in another script
             voice = ' '.join(text for role, text in got['call'] if role == 'assistant')
             found.setdefault('told', {}).update({f['key']: f['text'] for n, f in enumerate(left, 1) if n in came['told'] and (not f['who'] or f['text'].isascii() and not re.search('[a-z]', voice, re.I))})
-        if self.untold(db, found, c):
+        left = self.untold(db, found, c)
+        if not sure and any('when' in f['key'] for f in own.get('facts', ())):   # asked about this very event, with its day, hours and guests said: they know which, whatever it was called
+            left = [] if all('what' in f['key'] for f in left) else left
+        if left:
             return self.again(found, c)
         found.pop('confirm', None)     # one answer per question
         return 'yes', c
@@ -1836,9 +1850,9 @@ class Talk:
     @staticmethod
     def untold(db, found, c):
         """The facts of the open question they can't know yet: not said aloud, and the step wasn't on their screen in this talk."""
-        told, own = found.get('told') or {}, c.get('own') or {}
+        told = found.get('told') or {}
         seen = {i['sid'] for i in c['items'] if seen_since(db, i['sid'], i['revision'], i['digest'], found.get('since') or 0)}
-        return [f for f in own.get('facts', ()) if told.get(f['key']) != f['text'] and f['key'][0] not in seen]
+        return [f for f in (*(c.get('own') or {}).get('facts', ()), *(c.get('who') or ())) if told.get(f['key']) != f['text'] and f['key'][0] not in seen]
 
     @staticmethod
     def ours(c, voice, langs, all_=False):

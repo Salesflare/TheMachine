@@ -295,7 +295,7 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
             return self.talk_said(args.get('id'), asked)
         if name == 'talk_send':
             out = self.talk_send(args)
-            if out['status'] not in ('no', 'unclear', 'no_answer', 'not_asked', 'ask_again', 'some', 'picks_no', 'picks_unclear', 'picks_ask_again'):
+            if out['status'] not in ('no', 'no_answer', 'not_asked', 'ask_again', 'ask_rest', 'change', 'some', 'picks_no', 'picks_ask_again'):
                 with self.store.connect() as db:
                     main_chat_voice.settled(db, self.talk.get(args.get('id')), args.get('id'))
             return gpt_live.answered(out) if 'spans' in self.talk.get(args.get('id')) else out
@@ -606,7 +606,7 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
         question = None if message else self.talk_step_question(self.talk_language(args.get('id')), sid, [action], self.talk.told(args.get('id')))
         if self.talk.for_screen(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d}]):
             return talk_live.FOR_SCREEN
-        asked = self.talk.ask(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d, 'read': read, **({'to': to} if to else {})}],
+        asked = self.talk.ask(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d, 'read': read, 'who': draft.get('to'), **({'to': to} if to else {})}],
                               self.talk_question([action], [name]) if message else question['text'], name if message else '', at, sid, own=question,
                               drafts=[draft] if message else None, args={'revision': revision, **({'to': to} if to else {})})
         does = {} if message and action['kind'] != 'doc_write' else {'does': True}
@@ -637,7 +637,7 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
             d = talk_live.digest(action)
             if read:
                 self.talk.reading(talk_id, sid, action['revision'], d, draft, at, len(items))
-            items.append({'sid': sid, 'revision': action['revision'], 'digest': d, 'read': read})
+            items.append({'sid': sid, 'revision': action['revision'], 'digest': d, 'read': read, 'who': draft.get('to')})
             kept.append(action)
             names.append(name)
             if not self.talk_told(action):
@@ -676,7 +676,7 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
             d, draft = talk_live.digest(action), self.talk_spoken(action, everyone)
             if read:
                 self.talk.reading(args.get('id'), sid, action['revision'], d, draft, at, len(items))
-            items.append({'sid': sid, 'revision': action['revision'], 'digest': d, 'read': read})
+            items.append({'sid': sid, 'revision': action['revision'], 'digest': d, 'read': read, 'who': draft.get('to')})
             names.append(name)
             drafts.append({'id': sid, 'title': clamp(titles.get(sid) or '', 120), **(draft if read else {k: v for k, v in draft.items() if k not in ('text', 'parts')})})
         if not items:

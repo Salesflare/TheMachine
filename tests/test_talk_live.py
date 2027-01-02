@@ -645,11 +645,10 @@ OTHER_QUESTION = {
 
 
 class Api(unittest.TestCase):
-    SEALED = False   # its database, as on a hosted Machine
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.store = a.Store(Path(temp.name) / 'events.sqlite', protect=self.SEALED)
+        self.store = a.Store(Path(temp.name) / 'events.sqlite', protect=getattr(self, 'SEALED', False))
         self.app = object.__new__(a.App)
         self.app.store, self.app.token, self.app.stop = self.store, TOKEN, threading.Event()
         self.app.graph_dirty = threading.Event()
@@ -784,12 +783,13 @@ class Api(unittest.TestCase):
                 ('Send this reply to Marina by email?', 'Send this reply to Marina by email?', [draft('Marina')], True),
                 ('Send this reply to Martina by email?', 'Send this reply to Marina by email?', [draft('Marina')], False),
                 ('Send this reply to Janssen by email?', 'Send this reply to Jansen by email?', [draft('Jansen')], False),
+                ('Send this reply to Dan by email?', 'Send this reply to Dana by email?', [draft('Dana')], False), ('Shall I send it to Dan?', 'Send this reply to Dana by email?', [draft('Dana')], False),
                 ('Отправить этот ответ Дане?', 'Send this reply to Dan by email?', [draft('Dan')], False),
                 (both, both, [draft('Sam', 'Kim')], True), ('Send it?', both, [draft('Sam', 'Kim')], True),
                 ('Send this message to Sam and Tim on WhatsApp?', both, [draft('Sam', 'Kim')], False), ('Send this message to Sam on WhatsApp?', both, [draft('Sam', 'Kim')], False),
                 (three, three, [draft('Sam'), draft('Kim'), draft('Robin')], True), ('Send all three?', three, [draft('Sam'), draft('Kim'), draft('Robin')], True),
                 ('Send this to Sam?', three, [draft('Sam'), draft('Kim'), draft('Robin')], False)):
-            self.assertEqual(t.asked_draft(voice, question, drafts, ['en', 'ru']), own, voice)
+            self.assertEqual(t.asked_draft(voice, question, drafts, ['en', 'ru', 'nl']), own, voice)
 
     def test_the_small_model_settles_what_the_words_leave_open(self):
         fine = means()
@@ -815,6 +815,20 @@ class Api(unittest.TestCase):
                     self.assertIn('Good to go out like this, then?', asked[0])
                 self.assertEqual(len(self.jobs()), int(status == 'queued'))
                 self.again(talk_id)
+
+    def test_a_draft_seen_earlier_still_needs_its_person_named_in_this_talk(self):
+        self.ready_draft()
+        self.app.record_draft_seen(SID, self.app.talk_draft(SID, 'r1'))
+        for spoken, status in (('Send this reply to', 'ask_rest'), ('Send this reply to Dana by', 'queued')):
+            with self.subTest(spoken=spoken):
+                talk_id = self.act('talk_start', {'suggestion_id': SID})['id']
+                self.app.talk.get(talk_id)['since'] = int(time.time() * 1000) + 60_000   # it was on screen before this talk
+                self.assertTrue(self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})['seen'])
+                self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': spoken})
+                self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes, send it.'})
+                self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], status)
+                self.assertEqual(len(self.jobs()), int(status == 'queued'))
+                self.act('talk_end', {'id': talk_id})
 
     def test_a_yes_to_sending_it_another_way_is_no_order_to_send_it_now(self):
         for spoken, answer in (('Shall I send it tomorrow instead?', 'Yes, send it.'), ('Shall I send it tomorrow instead?', 'Send it.'), ('Shall I schedule it for tomorrow?', 'Yes, send it.'),

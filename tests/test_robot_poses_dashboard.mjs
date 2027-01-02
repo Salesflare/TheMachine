@@ -120,7 +120,7 @@ try{
   // taken back in time: the thumb goes at once, and nothing is done
   sent={state:'sent'};answer.undo_ms=9000;await t.ask();await t.calls('send_answer');await t.shows('yes');await t.page.evaluate(()=>{talkUndoSend(talk)});await t.over('yes');assert.ok(await t.long('yes')<1400);await t.clear();await t.page.waitForFunction(()=>talk.sent.undone);assert.equal(undone,1);await t.never('canceled','yes','done');
   // no clear yes, and a yes of which a part couldn't go
-  answer={status:'unclear'};await t.ask();await t.calls('send_answer');await t.never('no clear yes','yes','done');
+  answer={status:'ask_again'};await t.ask();await t.calls('send_answer');await t.never('no clear yes','yes','done');
   answer={status:'queued',not_sent:1,sent:[{suggestion_id:ID,approval_id:'voice:2',kind:'email'}],undo_ms:500};await t.calls('send_answer');await t.page.waitForFunction(()=>talk.sent.results,null,{timeout:9000});await t.never('only a part','yes','done');await t.context.close()}
 
  // Chat's own voice: the Machine says what its turn came to

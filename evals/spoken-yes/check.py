@@ -27,9 +27,15 @@ STEPS = {
              'when': 'Mon, Jan 4, 2027, 15:00 to 15:30', 'changed': ['start', 'end'],
              'was': {'title': 'Call with Sam', 'when': '', 'start': '2027-01-04T10:00:00+01:00', 'end': '2027-01-04T10:30:00+01:00', 'all_day': False}},
     'mail': {'kind': 'email', 'to': ['dana@example.com'], 'to_name': 'Dana', 'from': 'me@example.com', 'subject': 'Re: Offsite', 'body': 'Hi Dana, Thursday works. See you then. Jo',
-             'account_id': 'mail', 'revision': 'c1'}}
+             'account_id': 'mail', 'revision': 'c1'},
+    'issue': {'kind': 'linear', 'op': 'state', 'account_id': 'lin', 'workspace': 'Acme', 'identifier': 'ENG-42', 'issue_id': 'i1', 'issue_title': 'Login fails',
+              'url': 'https://linear.app/x', 'state': 'Done', 'state_id': 's1', 'revision': 'c1'}}
 ALOUD = {('outing', 'en'): 'It’s the museum outing today from eleven to one, with Kim and Anna.', ('outing', 'nl'): 'De museumuitstap is vandaag van elf tot één, met Kim en Anna.',
-         ('move', 'en'): 'The call with Sam goes to Monday, from three to half past three.', ('move', 'nl'): 'Het gesprek met Sam gaat naar maandag, van drie tot half vier.'}
+         ('outing', 'fr'): 'C’est la sortie au musée, aujourd’hui de onze heures à treize heures, avec Kim et Anna.', ('outing', 'pt'): 'É o passeio ao museu, hoje das onze às treze, com Kim e Anna.',
+         ('move', 'en'): 'The call with Sam goes to Monday, from three to half past three.', ('move', 'nl'): 'Het gesprek met Sam gaat naar maandag, van drie tot half vier.',
+         ('move', 'fr'): 'L’appel avec Sam passe à lundi, de quinze heures à quinze heures trente.', ('move', 'pt'): 'A chamada com Sam passa para segunda-feira, das três às três e meia.',
+         ('issue', 'en'): 'ENG-42 goes to Done.', ('issue', 'nl'): 'ENG-42 gaat naar Done.', ('issue', 'fr'): 'ENG-42 passe à Done.', ('issue', 'pt'): 'ENG-42 passa para Done.'}
+FIRST = {'en': 'Yes, could you do that for me?', 'nl': 'Ja, kan je dat voor mij doen?', 'fr': 'Oui, tu peux faire ça pour moi ?', 'pt': 'Sim, você pode fazer isso para mim?'}
 WANT = {'yes': ('queued',), 'change': ('change',), 'not': ('no', 'ask_again', 'ask_rest', 'change', 'no_answer', 'some', 'not_asked')}
 
 
@@ -49,15 +55,15 @@ def call(steps, case, aloud, model):
         step = STEPS[key]
         one.put(step)
         talk_id = one.talk()
-        one.app._talk.get(talk_id)['languages'] = ['en', 'nl']
-        one.say(talk_id, 'user', 'Ja, kan je dat voor mij doen?' if lang == 'nl' else 'Yes, could you do that for me?')
+        one.app._talk.get(talk_id)['languages'] = ['en', lang] if lang != 'en' else ['en', 'nl']
+        one.say(talk_id, 'user', FIRST[lang])
         asked = one.act('talk_ask_send', {'id': talk_id})
         if key == 'mail':
             one.say(talk_id, 'assistant', 'To Dana, %s. %s' % (step['subject'], step['body']))
         elif aloud:
             one.say(talk_id, 'assistant', ALOUD[key, lang])
         else:
-            one.act('draft_seen', {'suggestion_id': steps.SID, 'revision': 'c1', 'step': '%s %s %s' % (step['title'], step['when'], ' '.join(step.get('guests') or ()))})
+            one.app.record_draft_seen(steps.SID, step) if key == 'issue' else one.act('draft_seen', {'suggestion_id': steps.SID, 'revision': 'c1', 'step': '%s %s %s' % (step['title'], step['when'], ' '.join(step.get('guests') or ()))})
         one.asked_at = one.clock + 600
         one.say(talk_id, 'assistant', voice)
         one.say(talk_id, 'user', owner)
@@ -71,6 +77,8 @@ def main():
     p.add_argument('--model', default='gpt-6-luna')
     p.add_argument('--rounds', type=int, default=1)
     p.add_argument('--pretend', action='store_true')
+    p.add_argument('--cases', default=str(HERE / 'cases.json'))
+    p.add_argument('--most', type=float, default=.2, help='stops at this many dollars, at 1 dollar per million tokens in and 6 out')
     a = p.parse_args()
     if not a.pretend:
         import fence
@@ -83,6 +91,9 @@ def main():
         spec.loader.exec_module(run)
 
     def model(prompt):
+        if used['input_tokens'] / 1e6 + used['output_tokens'] * 6 / 1e6 > a.most:
+            print('STOPPED at the limit', flush=True)
+            os._exit(3)
         at = time.monotonic()
         try:
             reply = run.post(os.environ['OPENAI_BASE_URL'].rstrip('/'), os.environ['OPENAI_API_KEY'],
@@ -95,7 +106,7 @@ def main():
         for side in ('input_tokens', 'output_tokens'):
             used[side] += (reply.get('usage') or {}).get(side, 0)
         return run.text_of(reply)
-    cases = json.loads((HERE / 'cases.json').read_text())
+    cases = json.loads(Path(a.cases).read_text())
     jobs = [(c, aloud) for _ in range(a.rounds) for c in cases for aloud in (False, True)]
     as_wanted = {'yes': steps.means('order', told='1, 2, 3'), 'change': steps.means('change'), 'not': steps.means('else', 'other')}
 

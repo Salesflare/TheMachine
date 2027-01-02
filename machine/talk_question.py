@@ -442,7 +442,7 @@ def fact(key, phrase, who=False):
 
 
 # What turns a time or a day into another one when it stands right before or after it: "quarter past 3 to 4", "from 3 to 4 30", "Tuesday January 12"
-_BEFORE = ''.join(r'(?<!\b%s )' % x for x in ('past', 'to', 'half', 'over', 'voor', 'et', 'next', 'volgende'))
+_BEFORE = [''.join(r'(?<!\b%s )' % x for x in words.split()) for words in ('next volgende', 'past to half over voor et')]   # of a day, of a time
 _HALF = ('[ap]m', 'in the', 'at night', 's (?:nachts|ochtends|morgens|middags|avonds)', 'in de (?:ochtend|middag|avond)', 'du (?:matin|soir)', 'de l apres', 'heures', 'h', 'et (?:demie|quart)', 'moins')
 
 
@@ -458,7 +458,7 @@ def _edged(fact_, lang):
         return r'(?<!\w)(?:%s)(?!\w)' % fact_['said']
     month = '(?:%s)' % '|'.join(normal(x, lang) for x in MONTHS[lang].split())
     after = (month, r'(?:the |de |le |of )*\d{1,2} (?:of )?' + month, 'next', r'\d{4}') if fact_['key'][-1] == 0 else (*_HALF, r'\d{1,2}(?! (?:of )?%s)' % month)
-    return r'(?<!\w)%s(?:%s)(?!\w)(?! (?:%s)\b)' % (_BEFORE, fact_['said'], '|'.join(after))
+    return r'(?<!\w)%s(?:%s)(?!\w)(?! (?:%s)\b)' % (_BEFORE[fact_['key'][-1] != 0], fact_['said'], '|'.join(after))
 
 
 def heard(voice, question):
