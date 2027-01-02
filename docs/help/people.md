@@ -223,7 +223,7 @@ Your own addresses and numbers, aliases too, are always you, never someone in yo
 
 About you lists your addresses with where each came from; change them in **Settings**, under Account. To send your own contact to a teammate or friend, pick **Share my contact**. See [Share a contact](share-contact.md).
 
-**Add birthday** there keeps your own birthday. On that day the little robot wears a party hat, all day. Google Calendar often knows it already: then there is nothing to add. Your phone and watch only hear that it's a day for the hat, never the date, and **Share my contact** leaves it out.
+**Add birthday** there keeps your own birthday. Google Calendar often knows it already: then there is nothing to add. **Share my contact** leaves it out.
 
 ## What they are to you
 
