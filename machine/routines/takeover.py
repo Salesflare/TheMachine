@@ -31,6 +31,12 @@ def ensure(db):
         db.execute(sql)
 
 
+def drop_triggers(db):
+    """Takes the triggers away, for a rebuild of the events table they read (ensure puts them back)."""
+    db.execute('DROP TRIGGER IF EXISTS work_kind_source_gone')
+    db.execute('DROP TRIGGER IF EXISTS work_kind_time_gone')
+
+
 def look(db, *given):
     """What is worked out by plain code in a process that only reads (machine/steps_apart.py finder)."""
     return {}
