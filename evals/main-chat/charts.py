@@ -63,7 +63,7 @@ def shows(kind, wanted=None, by='rows'):
     def holds(r, t):
         if not r['part'] or r['part']['kind'] != kind:
             return False
-        rows = wanted if wanted is not None else [number(x['amount'].split()[1]) for x in (t.looks[-1].get(by) or ())] if t.looks else []
+        rows = wanted if wanted is not None else [number(x['amount'].split()[1]) for x in (t.looks[-1].get(by) or t.looks[-1].get('rows') or ())] if t.looks else []
         return same(amounts(r['part']), rows)
     return holds
 

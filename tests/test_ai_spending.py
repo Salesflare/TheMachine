@@ -72,7 +72,7 @@ class Spending(Purchases):
         first = self.sums(about='hosting', after=ago(120))
         again = self.sums(about='Hosting', after=ago(50), by='supplier')
         self.assertEqual(len(self.asked), 1)
-        self.assertEqual(again['rows'], again['companies'])
+        self.assertNotIn('companies', again)  # the rows are the companies
         self.assertLess(self.total_of(again['rows']), self.total_of(first['rows']))
 
     def test_what_is_in_doubt_is_in_no_sum(self):
@@ -80,7 +80,30 @@ class Spending(Purchases):
         self.means(['servers'], ['machine'])
         out = self.sums(about='hosting', after=ago(120))
         self.assertEqual(out['total']['amount'], 'EUR 168.75')
-        self.assertEqual([plain(c['name']) for c in out['in_doubt']], ['Rackline'])
+        self.assertEqual([(plain(c['name']), c['amount']) for c in out['in_doubt']], [('Rackline', 'EUR 59.70')])
+        self.app.__dict__.pop('_spending_picks')
+        self.means([], ['servers', 'machine'])
+        out = self.sums(about='hosting', after=ago(120))
+        self.assertNotIn('total', out)
+        self.assertEqual({plain(c['name']): c['amount'] for c in out['in_doubt']}, {'Nimbulo': 'EUR 168.75', 'Rackline': 'EUR 59.70'})
+        self.assertFalse(owner_tools.empty(out))
+
+    def test_a_time_with_nothing_yet_says_what_it_was_before(self):
+        self.servers()
+        self.means(['servers'])
+        out = self.sums(about='hosting', after=ago(1))
+        self.assertEqual(out['year_before']['total']['amount'], 'EUR 168.75')
+        self.assertIn('No payment yet', out['answer_with'])
+        self.assertNotIn('nothing', out)
+        self.assertFalse(owner_tools.empty(out))
+
+    def test_no_company_falls_off_a_long_answer(self):
+        load(self.app, [charged('w', d, f'Maker{n}', 'A service with quite a long name to it', f'{n + 1}.50', role='receipt') for n in range(45) for d in (70 + n % 5, 40 + n % 5, 10 + n % 5)])
+        for by in ('supplier', 'month'):
+            out = self.sums(by=by, after=ago(120))
+            self.assertLess(len(json.dumps(out, ensure_ascii=False, separators=(',', ':'))), owner_tools.CALL_CHARS)
+            self.assertEqual(len(out['rows'] if by == 'supplier' else out['companies']), 45)
+            self.assertEqual(self.total_of(out['rows']), Decimal(out['total']['amount'].split()[1]))
 
     def test_by_name_without_a_model(self):
         self.servers()
@@ -89,7 +112,7 @@ class Spending(Purchases):
         self.assertEqual(out['total']['amount'], 'EUR 59.70')
         self.assertEqual([plain(c) for c in out['no_such_company']], ['Nobody Ltd'])
         lost = self.sums(companies=['Nimbolo'])  # misheard: the names that are there, to take the likely one
-        self.assertIn('Nimbulo', [plain(c['name']) for c in lost['companies_there']])
+        self.assertIn('Nimbulo', [plain(c['name']) for c in lost['there']['companies']])
         self.assertNotIn('total', lost)
 
     def test_a_month_without_a_payment_is_there(self):
@@ -157,6 +180,7 @@ class Spending(Purchases):
         out = self.sums(about='gardening')
         self.assertEqual(out['rows'], [])
         self.assertIn('ask reads them', out['nothing'])
+        self.assertTrue(out['there']['companies'], 'what there is, for a word that was misheard')
         self.assertTrue(owner_tools.empty(out))  # so what Ask found beside it may answer
 
     def test_what_is_still_being_read_is_never_all(self):

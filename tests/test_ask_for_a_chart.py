@@ -111,6 +111,11 @@ class Asked(test_answer_parts.Parts):
         part = self.one('Chart them', **self.chart(title='Hosting, USD'))
         self.assertEqual((part['name'], part['about']), ('Hosting', 'In USD, at today’s exchange rate'))
 
+    def test_the_year_before(self):
+        self.found = {'complete': True, 'year_before': paid({'2026-11': '100.00', '2026-12': '200.00'})}
+        self.ask()
+        self.assertEqual([r['cells'] for r in self.one('Chart them', **self.chart('2026-11', '2026-12'))['rows']], [['$100'], ['$200']])
+
     def test_i_dont_see_it(self):
         self.ask()
         number = self.one('Put them on a chart', **self.chart())['id']
