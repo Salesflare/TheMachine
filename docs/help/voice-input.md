@@ -21,7 +21,7 @@ Pick it in **Settings**, **General**, under **Voice input**. A short line there 
 
 - **Automatic** (the default): OpenAI turns it into text when your Machine uses OpenAI (an OpenAI key, or a ChatGPT plan that allows audio). Otherwise your Machine does it itself and the recording never leaves it.
 - **With Microsoft Azure**: on a hosted Machine without OpenAI, or with your own Azure key for Talk live, **Automatic** may ask once if what you say can go to Microsoft Azure to be turned into text. We don't keep the sound. Voice messages to your own Telegram bot and WhatsApp voice notes go the same way then, up to 300 minutes a month. After that your Machine does it until the 1st. On your own key there is no such limit. Choose **Keep it on this Machine** and nothing goes there. [Listen all day](wear-os.md#listen-all-day) never does.
-- **On this Machine**: always on your Machine, even when OpenAI is set up. Voice messages to [your own Telegram bot](telegram.md) too.
+- **On this Machine**: always on your Machine, even when OpenAI is set up. Voice messages to [the bot in Telegram](telegram.md) too.
 - **With OpenAI**: always OpenAI.
 
 Without OpenClaw, a speech-to-text model you listed for your own AI address is used first, once it has written down a short test recording. A ChatGPT plan alone can't do it then, so your Machine does.
