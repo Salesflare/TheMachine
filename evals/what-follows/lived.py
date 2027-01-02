@@ -33,7 +33,7 @@ import run  # noqa: E402
 import timeutil  # noqa: E402
 
 ZONE = ZoneInfo('Europe/Amsterdam')
-KIND = {'gmail': 'gmail.message', 'slack': 'slack.message', 'whatsapp': 'whatsapp.message', 'calendar': 'calendar.event'}
+KIND = {s: s + ('.event' if s == 'calendar' else '.message') for s in 'gmail slack whatsapp calendar'.split()}
 PRICE = {'gpt-6.1-terra': (1, 5), 'gpt-6-luna': (0.1, 0.5)}
 
 

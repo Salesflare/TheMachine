@@ -138,7 +138,7 @@ function setupUndoToast(step){if(step==='card')toastSettings('Hidden. {} can sho
 // A row's ×, or the first step's: mail and calendar together when it asks for both ('mail,calendar'), with Undo for all of it
 function setupDismiss(step){const s=state.setup_card,steps=step.split(','),gone=x=>goneFrom(x,'setup_card',x.setup_card&&{...x.setup_card,...step==='card'?{closed:true}:{dismissed:[...new Set([...(x.setup_card.dismissed||[]),...steps])]}});
  if(s.demo){gone(state);setupRender();setupUndoToast(step);return}
- goneNow(gone,async()=>{for(const one of steps)await setupPost('setup_dismiss',one)},setupRender);setupUndoToast(step)}
+ goneNow(gone,async()=>{let r;for(const one of steps)r=await setupPost('setup_dismiss',one);return r},setupRender).then(r=>{if(!r?.setup_card)return;state.setup_card=r.setup_card;for(const g of goneSaving.values())g.back=g.gone(state);setupRender()});setupUndoToast(step)}
 // Undo (one row, or the card), Show hidden and Settings' Show again (all): back on the card, on every device
 async function setupRestore(step){const s=state?.setup_card;if(!s)return;const steps=step.split(',');
  if(step==='all'){s.closed=false;s.dismissed=[]}else if(step==='card')s.closed=false;else s.dismissed=(s.dismissed||[]).filter(x=>!steps.includes(x));setupRender();

@@ -412,7 +412,7 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
 function chatBack(source){let was;try{was=JSON.parse(sessionStorage.mcBack||'null')}catch{}if(!was||source&&was[0]!==source||Date.now()-was[1]>36e5||(state.connectors||[]).some(c=>c.service===was[0]&&c.picks&&!c.picks.n))return false;delete sessionStorage.mcBack;location.hash='#chat';return true}
 // Signed in and its card is there: its choice of sites, else that card, as after any other setup (connectFollow)
 function signinEnds(){const s=connectSignin;if(s?.state!=='done')return;picksDue(s.source);
- const c=connectCard({account:s.made||s.account})||s.name&&(state.connectors||[]).find(c=>c.service===s.source&&[c.email,c.card_title,c.display_name].includes(s.name))||(all=>all.length===1&&all[0])((state.connectors||[]).filter(c=>c.service===s.source&&!c.shared_by));
+ const c=connectCard({account:s.made||s.account})||s.name&&(state.connectors||[]).find(c=>c.service===s.source&&[c.email,c.card_title,c.display_name].includes(s.name))||(all=>all.length===1&&!askLink&&!sessionStorage.askFor&&all[0])((state.connectors||[]).filter(c=>c.service===s.source&&!c.shared_by));
  if(chatBack(s.source))return;
  if(!c||c.picks&&!c.picks.n||$('#health').hidden)return;const g=c.boundary_by==='guess';toast(t('Connected.')+(g?' '+guessSaid(c.boundary,c):''));cardShow(c.id,true);if(g){toastFor(8e3);scopeOpen(c.id)}}
 function signinPoll(){clearTimeout(signinTimer);if(!connectSignin||!['started','connecting'].includes(connectSignin.state))return;
