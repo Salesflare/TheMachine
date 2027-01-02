@@ -176,6 +176,8 @@ def loop(asked, tools, rules, message, act):
                 answer = act(o['name'], given)
             except (ValueError, KeyError) as error:
                 answer = {'error': str(error)}
+            if isinstance(answer, dict) and answer.get('error'):
+                calls.append(f"refused: {answer['error']}"[:300])
             said.append({'type': 'function_call_output', 'call_id': o['call_id'], 'output': json.dumps(answer, default=str, ensure_ascii=False)[:60000]})
     return calls
 
@@ -248,7 +250,7 @@ def doit(asked, folder, app, todo):
     spec.loader.exec_module(sr)
     home = Path(folder) / 'home'
     home.mkdir(exist_ok=True)
-    app.config.update(database=str(app.store.path), openclaw_workspace=str(home), openclaw_state=str(home / 'none.sqlite'))
+    app.config.update(database=str(app.store.path), openclaw_workspace=str(home), openclaw_state=str(home / 'none.sqlite'), attachment_dir=str(home / 'kept'), attachment_sources=[str(home / 'data/assistant-attachments')])
     app.store.config, app.skills = app.config, skills.Skills(app.store.connect, home)
     app.config['accounts'] = app.store.accounts = [{**a, 'transport': 'gog'} for a in app.config['accounts']]  # a mailbox that can hold a draft
     app.mailbox_lookup = lambda account_ids, query, limit=5: ([], {})  # and holds nothing beyond what is collected

@@ -39,7 +39,7 @@ what stayed silent. `--set FILE` plays somebody else's worlds instead, a JSON li
 What each limit keeps silent, over 128 works that came back in the builder's 48 earlier made-up Machines (plain code, no model). Of the 64 that should be seen all were; of the 64 that
 shouldn't, 21 were silent before any message was read and 43 went on to the run, which looks at what came in and can still find nothing to do.
 
-| fewer than four times, or not spread over three weeks | a program's own mail, at the same minute | stopped | one talk that goes on |
+| fewer than four times, or not spread over three weeks | at the same minute (since then only when the words are the same too) | stopped | one talk that goes on |
 |---|---|---|---|
 | 6 | 4 | 4 | 7 |
 
@@ -56,3 +56,12 @@ Three times on a fixed weekday counts too: none of these works needed it, one of
 - The price question went from "ready" to "silent" here, not in the code: with both the price and the day in no message there is not enough to get ready.
 - The one that stopped was the invoice: its Do it asked for the attachment, which these made-up mailboxes couldn't give. Now they can, tried without a model; that world has not run with one again.
 - A piece costs $0.05 to $0.08, its Do it included.
+
+After a first blind test (898ce8cb8: 2 of 8 due pieces usable, 4 of 4 silent) five faults were fixed, none of them a limit made wider: a first run looked back 24 hours instead
+of to the last time; the same minute of the day alone counted as a program; the log didn't say why it stayed silent; each world ran in English; and the line stood under pieces
+that weren't complete. The report a program sends at 6:00 sharp in `cases.py` now goes on to the run: nothing in it says that a program sent it.
+
+Those twelve worlds are used up and prove nothing new. With the minutes of the owner's mails varied and the same models, $0.56: five of the eight due pieces were ready, and the four
+silent ones stayed silent for what was in the messages (ended, somebody else's, one time only, done already). Of the other three, quarterly work isn't seen, one that comes when something
+breaks was taken for monthly, and one Do it couldn't attach a made-up file, as the made-up workspace wasn't the one the app looked in
+(fixed here, not in the app). `--show` prints what was sorted and what a tool refused.
