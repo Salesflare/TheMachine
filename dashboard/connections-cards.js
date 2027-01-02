@@ -1,6 +1,6 @@
 // Disconnected lately (connections_left.rows): rows like the connected ones, each under its own kind only. One whose data is still
 // here has Delete data
-function renderDisconnected(){const list=(state.disconnected||[]).filter(r=>r.group===connShown);setHTML($('#disconnected'),list.length?html`<div class="section-head"><h2>Disconnected lately</h2></div><div class="conn-list disconnected-list">${list.map(r=>{const wait=r.state==='pending'&&t('Pending: {} hasn’t confirmed. Retrying',r.provider_name)||r.state==='deleting'&&(r.total?t('Deleting its data: {}%',Math.min(99,Math.floor(100*r.done/r.total))):t('Deleting its data'));
+function renderDisconnected(){const list=(state.disconnected||[]).filter(r=>r.group===connShown);setHTML($('#disconnected'),list.length?html`<div class="section-head"><h2>Disconnected lately</h2></div><div class="conn-list disconnected-list" style="margin-bottom:var(--sp-5)">${list.map(r=>{const wait=r.state==='pending'&&t('Pending: {} hasn’t confirmed. Retrying',r.provider_name)||r.state==='deleting'&&(r.total?t('Deleting its data: {}%',Math.min(99,Math.floor(100*r.done/r.total))):t('Deleting its data'));
  return html`<article><div class="conn-row">${connLogo({service:r.mark})}<span class="conn-row-text"><span class="conn-name">${r.card_title}</span><small>${r.card_subtitle?html`<span class="conn-sub">${r.card_subtitle}</span> · `:''}${wait?html`<span class="connection-status"><span class="state-dot t-orange" aria-hidden="true"></span>${wait}</span>`:r.at?htmlT('Removed {}',time(r.at,true)):t('Disconnected')}</small></span>${r.account&&!wait?html`<button type="button" class="ghost" data-delete-data="${r.account}" data-name="${r.card_title}" data-mark="${r.mark}">Delete data</button>`:''}</div></article>`})}</div>`:html``)}
 // The last syncs as bars; none when every one brought nothing and none failed (a row of empty bars says nothing), and
 // none for a lone sync (one bar is no trend; the lines around it say how it went) and none before a first good one (the
@@ -408,9 +408,12 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
  const have=s.another&&s.state==='intro'&&!s.email&&!s.account?connectHaveNote(connectList?.sources.find(v=>v.name===s.source)):s.state==='intro'&&s.email?html`<p class="muted">${s.email}</p>`:'';  // which account is signed in again
  const panel=html`<div class="connect-run connect-signin"><h3>${copy.title||s.label}</h3>${have}${body}${paste}${off&&!paste?html`<div class="actions">${back}</div>`:''}</div>`;
  const sig=JSON.stringify(['signin',s.state,s.source,s.name,s.error,s.replies,paired,s.hosted,s.code,s.until,s.pending,s.phone,s.off,s.phase,!!connectCard({account:s.made})]);if(box.dataset.sig===sig)return;box.dataset.sig=sig;connectDraw(box,'signin',panel)}
+// Connected from a question in Chat (main-chat-rows.js): back to it, where the answer comes
+function chatBack(source){let was;try{was=JSON.parse(sessionStorage.mcBack||'null')}catch{}if(!was||source&&was[0]!==source||Date.now()-was[1]>36e5||(state.connectors||[]).some(c=>c.service===was[0]&&c.picks&&!c.picks.n))return false;delete sessionStorage.mcBack;location.hash='#chat';return true}
 // Signed in and its card is there: its choice of sites, else that card, as after any other setup (connectFollow)
 function signinEnds(){const s=connectSignin;if(s?.state!=='done')return;picksDue(s.source);
  const c=connectCard({account:s.made||s.account})||s.name&&(state.connectors||[]).find(c=>c.service===s.source&&[c.email,c.card_title,c.display_name].includes(s.name));
+ if(chatBack(s.source))return;
  if(!c||c.picks&&!c.picks.n||$('#health').hidden)return;const g=c.boundary_by==='guess';toast(t('Connected.')+(g?' '+guessSaid(c.boundary,c):''));cardShow(c.id,true);if(g){toastFor(8e3);scopeOpen(c.id)}}
 function signinPoll(){clearTimeout(signinTimer);if(!connectSignin||!['started','connecting'].includes(connectSignin.state))return;
  signinTimer=setTimeout(async()=>{try{const r=await connectPost('connect_signin_state',{name:connectSignin.start||connectSignin.source});if(!connectSignin)return;
@@ -495,7 +498,7 @@ function cardShow(id,flash){const c=(state.connectors||[]).find(x=>x.id===id);if
 // Change on a guessed Work or Personal: its card, with Details open on the choice
 function scopeOpen(id){cardShow(id,false);const d=document.getElementById('sync-details-'+id);if(d)d.open=true;setTimeout(()=>$(`select[data-scope="${CSS.escape(id)}"]`)?.focus(),300)}
 async function connectFollow(run){const start=Date.now();await new Promise(r=>setTimeout(r,run.live?800:6000));
- while(connectRun===run&&Date.now()-start<180000){connectList=null;const ready=await refresh().catch(()=>false);if(connectRun!==run)return;if(ready!==false&&connectCard(run)){renderConnectRun();
+ while(connectRun===run&&Date.now()-start<180000){connectList=null;const ready=await refresh().catch(()=>false);if(connectRun!==run)return;if(ready!==false&&connectCard(run)){renderConnectRun();if(chatBack(run.source))return;
    if(!$('#health').hidden&&$('#connect-add').dataset.view==='run'){cardShow(run.account,true);if(run.guessed)scopeOpen(run.account)}return}
   if(Date.now()-start>60000&&run.follow!=='slow'){run.follow='slow';renderConnectRun()}await new Promise(r=>setTimeout(r,2500))}}
 // Done, however it got there (a poll, or the last answer finishing it at once): follow the restart once

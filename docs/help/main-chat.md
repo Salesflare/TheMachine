@@ -3,7 +3,7 @@ title: Chat
 area: cards
 summary: One ongoing chat with The Machine, to ask anything or hand over work, across all your to-dos.
 covers: main-chat
-code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/ask_connect.py, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
 ---
 ## Open it
@@ -37,6 +37,19 @@ This is open to some people while it's tried. Ask "When can I meet Sam next week
 Ask "How did our hosting costs go this year?" for a chart, and change its period above it or with "the last six months". Ask "Where did Sam say that?" to see the message with the words marked, or "What changed in the lease?" to see what was taken out and what is new.
 
 Free times come from your own calendar, in your time zone. The Machine doesn't see when the other person is free. In Telegram and Slack you get the rows as text, and you change them with words.
+
+## Connect what an answer needs
+
+This is open to some people while it's tried. Ask "When am I meeting Pieter next?" without a calendar connected, and the answer is one sentence with a button, like **Connect Google Calendar**. Once it's connected, your question is answered by itself. You don't ask again.
+
+- It works the same when a source was signed out (**Sign in again**) or switched off (**Turn it on**).
+- For an app The Machine doesn't know yet, a hosted Machine can offer to build the connection.
+- A first read can take a few minutes. The Machine says so, and answers with what it has.
+- Press **Not now** and it stops offering that for a month. A small link stays under the answer.
+- A to-do or a routine that misses a source shows the same button, and goes on by itself after.
+- In Telegram and Slack you get a link to the app. The answer comes back where you asked.
+
+Connecting only lets The Machine read or use that source. Whatever goes out still waits for your OK.
 
 ## React with an emoji
 

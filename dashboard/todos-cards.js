@@ -453,7 +453,7 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal||s.exp
  const made=smart.some(a=>docMade(s,a)),madeLink=smart.some(a=>docMadeLink(s,a));
  if(moveAsk(s))smartButtons=[k=>html`<button class="${k('primary','button')}" data-card-move="${s.id}" data-area="${s.preparation_move_to}">${moveText(s.preparation_move_to)}</button>`,...smartButtons];
  else if(useAsk(s))smartButtons=[k=>html`<button class="${k('primary','button')}" data-card-use="${s.id}">${useText(s.preparation_use)}</button>`,...smartButtons];
- else if(connectAsk(s))smartButtons=[k=>html`<button class="${k('primary','button')}" data-connect-open="${s.preparation_connect}">${t('Connect {}',SERVICE_NAMES[s.preparation_connect]||s.preparation_connect)}</button>`,...smartButtons];
+ else if(connectAsk(s))smartButtons=[k=>lazyIn('parts')?acFor(s.preparation_connect,k('primary','button')):(lazyRun('parts',render),''),...smartButtons];
  // A second-hand search the site stopped: Open (its search in The Machine's browser, todos-secondhand.js) leads, Mark done beside it
  else if(shStopped(s))smartButtons=[k=>html`<button type="button" class="${k('primary','button')}" data-sh-open="${s.id}">${t('Open')}</button>`,...smartButtons];
  else if(s.reorder&&self.roGo)smartButtons=[roGo(s)];

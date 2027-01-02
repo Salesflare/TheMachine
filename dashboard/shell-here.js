@@ -3,7 +3,7 @@
 // answers 404, and one that wants a sign-in 401: then the link goes where it always went.
 const hereAsk=(path,body)=>request('/_machine/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
 const hereOld=(err,href)=>[401,404].includes(err.status)&&!!href&&(location.assign(href),true);
-const hereDo=a=>a.dataset.here==='checks'?checksOn(a.href):sourceAsk(a.href);
+const hereDo=a=>a.dataset.here==='checks'?checksOn(a.href):sourceAsk(a.href||state.manage_url,a.dataset.hereName);
 // Turn on checks: the line says it is on its way, on every tab, until the Machine says they are on
 let checksTimer=0;
 function checksDraw(on){self.checksGoing=on;renderNeedsYou();renderReviewLive()}
@@ -16,10 +16,10 @@ function checksNext(s,n){clearTimeout(checksTimer);
  checksTimer=setTimeout(()=>hereAsk('checks').then(r=>checksNext(r.state,n+1),()=>checksNext('',n+1)),4000)}
 const SOURCE_EG='Airtable';
 // Ask for a source: a small form; the request goes where the account's Connections page sends it, and the window says so
-async function sourceAsk(href){let d;try{d=await hereAsk('ask-source')}catch(err){if(!hereOld(err,href)){errCaught(err);toast(err.message,true)}return}
+async function sourceAsk(href,name){let d;try{d=await hereAsk('ask-source')}catch(err){if(!hereOld(err,href)){errCaught(err);toast(err.message,true)}return}
  let box=$('#here-dialog');if(!box){box=document.createElement('dialog');box.id='here-dialog';box.setAttribute('aria-labelledby','here-title');document.body.append(box);
   box.addEventListener('click',e=>{if(e.target.closest('[data-here-close]'))box.close()})}
- sourceDraw(box,d,href);if(!box.open)box.showModal();box.querySelector('input')?.focus()}
+ sourceDraw(box,d,href);if(!box.open)box.showModal();const f=box.querySelector('input');if(f&&name){f.value=name;box.querySelector('textarea').focus()}else f?.focus()}
 const sourceHead=(title,body)=>html`<div class="snooze-heading"><h2 id="here-title">${title}</h2><button type="button" aria-label="${t('Close')}" data-here-close>×</button></div>${body}`;
 // What it built, or waits for: Connect right here once it is ready, the rest on the account's page
 const sourceAt=s=>s==='building'?t('Being built'):s==='question'?t('Needs your answer'):s==='ready'?t('Ready'):t('Could not be built');

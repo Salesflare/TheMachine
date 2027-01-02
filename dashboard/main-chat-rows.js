@@ -60,3 +60,20 @@ function shownChart(p,el){const rows=p.rows.filter(r=>r.value!=null),all=rows.ma
 const shownPeriod=p=>html`<select class="rw-span" aria-label="${t('Period')}">${p.spans.map(([n,label])=>html`<option value="${n}" ${n===p.span?'selected':''}>${label}</option>`)}</select>`;
 const shownQuote=q=>html`<q>${q[0]}<mark>${q[1]}</mark>${q[2]}</q>`;
 const shownMarks=m=>html`<span class="rw-marks">${m.map(([how,text])=>how==='-'?html`<del><span class="rw-sr">${t('Removed')}: </span>${text}</del>`:how==='+'?html`<ins><span class="rw-sr">${t('Added')}: </span>${text}</ins>`:text)}</span>`;
+// What to connect, under an answer in Chat that needs it (machine/app/ask_connect.py), on a to-do and on a routine: one or two equal buttons and Not
+// now, a line while its first messages come in, and one link once they said not now. Connect and Reconnect are Connections' own.
+const acButton=(o,cls,more)=>{const c=o.do==='reconnect'&&(state.connectors||[]).find(c=>c.id===o.account),words=o.do==='reconnect'?more?t('Reconnect {}',o.label):t('Sign in again'):o.do==='on'?more?t('Turn on {}',o.label):t('Turn it on'):t('Connect {}',o.label);
+ if(c){const b=needsYouReconnect({[c.hosted_signin&&state.manage_url?'hosted':'reconnect']:c,action:words});b.className=cls;b.dataset.ac=c.connect_name||o.source;return raw(b.outerHTML)}
+ if(o.do==='build')return html`<button type="button" class="${cls}" data-here="source" data-here-name="${o.label}">${t('Build a connection to {}',o.label)}</button>`;
+ return html`<button type="button" class="${cls}" data-ac="${o.source}" ${o.do==='on'?html`data-ac-on="${o.account}"`:html`data-connect-open="${o.source}"`}>${words}</button>`};
+// On a to-do that stopped for a source (todos-cards.js connectAsk): the one button for how that source is now
+function acFor(name,cls){const c=(state.connectors||[]).find(c=>c.service===name&&!c.shared_by);
+ return acButton({do:c?.signals===false?'on':c?.stop_ref?'reconnect':'connect',source:name,account:c?.id,label:name==='calendar'?'Google Calendar':SERVICE_NAMES[name]||name},cls)}
+function acHtml(p){if(p.reading)return html`<p class="ac-line" role="status">${t('Reading {} now. I’ll go on when it’s in.',p.offers[0].label)}</p>`;
+ if(p.quiet)return html`<div class="ac-ask quiet" data-ac-id="${p.id}">${acButton(p.offers[0],'ac-link')}</div>`;
+ return html`<div class="ac-ask${p.offers.length>1?' two':''}" data-ac-id="${p.id}">${p.offers.map(o=>acButton(o,'',p.offers.length>1))}<button type="button" class="ac-link" data-ac-later>${t('Not now')}</button></div>`}
+// Which source they went to connect from here: once it is, Connections brings them back (chatBack)
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ac],[data-ac-later]'),x=b?.dataset,box=b?.closest('.ac-ask');if(!b)return;
+ if(!('acLater' in x)&&!x.acOn){if(box)sessionStorage.mcBack=JSON.stringify([x.ac,Date.now()]);return}
+ e.stopPropagation();b.disabled=true;try{if(x.acOn)await sharePost('connect_abilities',{account:x.acOn,signals:true,actions:(state.connectors||[]).find(c=>c.id===x.acOn)?.actions===true});else await sharePost('main_chat_connect',{id:+box.dataset.acId,do:'later'});
+  await (box?mcPoll():refresh())}catch(err){errCaught(err);toast(err.message,true)}b.disabled=false},true);

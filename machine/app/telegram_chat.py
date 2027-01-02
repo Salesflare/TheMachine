@@ -14,7 +14,7 @@ import time
 from machine import ai_access
 import i18n
 from machine import chat_files, owner_tools, todo_states, turn_steps
-from machine.app import chat_reactions, main_chat, owner_turn, sent_files, sticker_back
+from machine.app import ask_connect, chat_reactions, main_chat, owner_turn, sent_files, sticker_back
 from machine.bot import run
 from machine.config import LOG
 from machine.dashboard_link import dashboard_link
@@ -356,6 +356,16 @@ def finish(app, key, words, suggestion_id=None):
         telegram_said.answered(db, key, words, suggestion_id, 'owed')
 
 
+def went_on(app, ident, words, found):
+    """The answer to a question that waited for a source (ask_connect), once that is there."""
+    key = ident.removeprefix(line_of(''))
+    with app.store.connect() as db:
+        if not telegram_said.again(db, key):
+            return
+    finish(app, key, words or owner_turn.under_way(False), found.get('sid'))
+    tell(app, key)
+
+
 def tell(app, key):
     """The answer to one message, once. One that couldn't go stays owed (tell_owed). Of one that Telegram may have, the owner hears that instead."""
     with app.store.connect() as db:
@@ -370,7 +380,8 @@ def tell(app, key):
         with app.store.connect() as db:
             telegram_said.mark(db, key, {'sending': 'unsure', 'owed': 'cut'}.get(state, state) if cut else state)
     link = dashboard_link(app.config, '#card=' + sid) if sid else ''
-    went = say(app, words, [[{'text': i18n.t('Open the to-do'), 'url': link}]] if link else None, mark)
+    offer = None if link or cut else ask_connect.button(app, line_of(key))
+    went = say(app, words, [[{'text': i18n.t('Open the to-do'), 'url': link}]] if link else [[{'text': offer[0], 'url': offer[1]}]] if offer else None, mark)
     if went is None and not cut:
         mark('cut')
     if not went:

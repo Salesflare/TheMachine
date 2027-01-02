@@ -25,6 +25,16 @@ def parts(message, rounds, first, said):
     return None
 
 
+def connect(message, prompt, first):
+    """What he would need for it and, once that is connected, the answer (machine/app/ask_connect.py), or None."""
+    if 'meeting' not in message or 'next' not in message:
+        return None
+    if ' is connected. Answer it now' in prompt:
+        return {**first, 'answer': 'You see Mila on Tuesday at 10:00, on a call about pricing. She asked for 30 minutes.'}
+    said = 'Google Calendar signed you out. Sign in again and I’ll check.' if re.search(r'calendar: (signed out|needs them)', prompt) else 'I can check that if you connect your calendar.'
+    return {**first, 'answer': said, 'connect': {'sources': ['calendar', 'outlook_calendar']}}
+
+
 def reply(prompt):
     """What a turn of Chat gets back, or None when this prompt is something else."""
     if 'asking you on Chat' not in prompt:
@@ -34,6 +44,8 @@ def reply(prompt):
     first = {} if rounds else {'is': 'question', 'note': 'Made shorter' if 'shorter' in message else None}
     if re.search(r'\b(yes|send it|go ahead)\b', message) and not rounds:
         return json.dumps({'is': 'more', 'note': None})
+    if 'The button shows under it' in prompt and not rounds and (offer := connect(message, prompt, first)):
+        return json.dumps(offer)
     if 'change_rows' in prompt and (rows := parts(message, rounds, first, said)):
         return json.dumps(rows)
     if not re.search(r'next|shorter|snooze|promise|waiting', message):

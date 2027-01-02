@@ -231,7 +231,7 @@ function chatLog(s=chatOpen()){if(!chat)return html`<p class="chat-note">Loading
  const lastMachine=rows.findLastIndex(i=>i.kind==='reply'||i.kind==='card'||i.kind==='event'&&i.handoff);
  const tabAt=s&&!closed(s)&&s.browser_open?rows.findLastIndex(i=>i.kind==='reply'&&CHAT_TAB.test(i.text||'')):-1;
  // While a message goes out no other choice shows; they come back once it went or failed
- const options=(n,onDraft)=>open&&!p.going&&n===lastMachine&&p.options?p.send&&onDraft?p.skill?html`<div class="chat-options">${p.skill}</div>`:'':html`<div class="chat-options">${p.options}${p.skill}</div>`:'';
+ const options=(n,onDraft)=>open&&!p.going&&n===lastMachine&&p.options?p.send&&onDraft?p.skill?html`<div class="chat-options">${p.skill}</div>`:'':html`${connectAsk(s)?html`<p style="margin:10px 0 0">${s.preparation_reason}</p>`:''}<div class="chat-options">${p.options}${p.skill}</div>`:'';
  const clamp=(k,body,long,more='More')=>long?html`<div class="chat-clamp${chatOpenSet.has(k)?html` open`:''}" data-unclamp-by="${k}">${body}</div><button type="button" class="link chat-more" data-unclamp="${k}">${chatOpenSet.has(k)?'Less':more}</button>`:body;
  // What the Machine or an agent made for the owner is a result: a reply with a draft or an outcome headline ("**Verf · prijsbenchmark klaar**"),
  // an agent's answer with files, or the card's own question while it waits on a call. The latest one is the raised card; earlier ones step back.
