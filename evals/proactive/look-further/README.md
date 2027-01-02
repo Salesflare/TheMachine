@@ -87,11 +87,18 @@ faults are gone, not how it does on somebody's mail.
 | 4, both years | 36 | 18 | 0 | 0 | 1 | $0.40 |
 | 5, both years | 40 | 40 | 1 | 0 | 0 | $0.61 |
 | 6, no crowd | 40 | 40 | 1 | 0 | | $0.17 |
-| 7, both years, the code as it is | 40 | 40 | 1 | 0 | 0 | $0.61 |
+| 7, both years | 40 | 40 | 1 | 0 | 0 | $0.61 |
+| 8, no crowd, on a sealed database, days first | 40 | 39 | 1 | 0 | | $0.17 |
 
 - Round 1: a pair of messages that only share words took each other's place, so a right to-do hung at a sales mail. What stands beside a conversation is now told apart from it, and only the judge can make it evidence.
 - Round 4: the eval named no model, which counts as the dearest, so its month's money ran out and the clock went on to January, when most days were over. It counts real dollars now. It also read only half of a year.
 - The half one that is left: a flight that moved, told in a group of other people with no word in common.
+
+**A sealed database.** Every real Machine keeps its text sealed, and until round 8 these evals didn't. There the code before that round would have shown nothing at all: it asked SQL
+for a value inside the sealed text. It also missed a later message with the same number, and a word in another form. Now the evals and tests run sealed, and on all sets here the
+reader and the judges get the same text, word for word, on a sealed and on a plain database (one full year too).
+
+**Days first.** In a full year, with a reader and a judge that are always right, the first to-do is out 3.3 to 3.7 hours after the look begins. It was 65 to 67 hours, when everything waited for the whole year.
 
 How many of the right ones are read, spread over the year, by how many conversations are read in an area (world 1, no model): 300: 10 of 20, 600: 11, 900: 14, all of them (about 1,300): 20.
 One year costs about $0.15 to read and $0.16 to check, at list prices.
