@@ -493,7 +493,8 @@ OTHER_WRITERS = {
     'meeting_writes': {'machine/app/meeting_writes.py'},
     'merge_effects': {'machine/app/action_runs.py'},
     'messages': {'telegram_mirror.py'},
-    'milestones': {'machine/app/first_look.py', 'machine/app/preparation.py', 'evals/proactive/look-further/play.py',  # the eval's made-up import
+    'milestones': {'machine/store/reveals.py',  # when a receipt last played: one row, a Store mixin like done_milestones
+                   'machine/app/first_look.py', 'machine/app/preparation.py', 'evals/proactive/look-further/play.py',  # the eval's made-up import
                    'machine/app/setup_nudge.py'},  # setup_nudge: today's suggestion, read and kept in one transaction
     'network_people': {'machine/graph/core.py'},
     'network_request_nodes': {'machine/fleet/network.py'},

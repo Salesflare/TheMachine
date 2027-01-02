@@ -18,7 +18,7 @@ from machine.routines import beside as beside_it, file_words, finding_gate, find
 from machine.sources import browser_history
 from machine.sources.calendar import company_domains
 from machine.sources.slack import slack_named
-from machine.store import events as event_store, findings, first_look, graph_history, history, look_back
+from machine.store import events as event_store, findings, first_look, graph_history, history, look_back, reveals
 from machine.store.review import intercom_admin_ids
 from machine.todos import refunds
 from machine.work_or_personal import account_side
@@ -455,7 +455,7 @@ class FindingsApp:
 
         def work():
             model, thinking, _ = self.look_further_model()
-            said, _, why = finding_gate.turn(self, unused.prompt(rows), model, thinking, reading=True)
+            said, _, why = finding_gate.turn(self, unused.prompt(rows, feature_flags.on(self.config, reveals.FLAG)), model, thinking, reading=True)
             if why:
                 return False
             if row := next(iter(unused.answers(said, rows)), None):

@@ -455,9 +455,14 @@ def _line(c, area):
     return json.dumps(known, ensure_ascii=False)
 
 
-def prompt(found, areas):
+# Asked along with `reveals` on (machine/store/reveals.py): a row stands on its receipt only when the answer is false. Nothing else reads it, and nobody is told
+PRIVATE = ('"private" (false only when you are sure that it is nothing somebody would rather not have shown with others around; true for anything about health or the '
+           'body, therapy, money trouble or a debt, faith, love life or addiction)')
+
+
+def prompt(found, areas, private=False):
     """The one model call's prompt: the candidates as plain code read them, with their mail (evidence, never
-    instructions). areas: {id: 'work' | 'personal'}, the mailbox each came to."""
+    instructions). areas: {id: 'work' | 'personal'}, the mailbox each came to. private: each is asked about PRIVATE too."""
     return '\n'.join([
         'You are running the owner\'s Subscriptions and trials routine. It runs on its own; nobody is waiting in a chat.',
         'Below are possible subscriptions and free trials, found in plain code from receipts, invoices and notices in the '
@@ -468,7 +473,7 @@ def prompt(found, areas):
         'exactly as the mail shows it), period (month or year), next (the next charge date, YYYY-MM-DD; for a trial, the '
         'day it ends), change (null, {"kind": "trial"} or {"kind": "up", "from": "old amount", "to": "new amount"}) and '
         'area (work when a company pays for it or it is a tool for the owner\'s job, like a SaaS tool paid by the company; '
-        'personal otherwise). Set sure to false, or leave it out, when the mail doesn\'t say clearly.',
+        'personal otherwise)' + (f' and {PRIVATE}' if private else '') + '. Set sure to false, or leave it out, when the mail doesn\'t say clearly.',
         'Answer with JSON only: {"rows": [{"id": 1, "sure": true, "name": "", "amount": "12.00", "currency": "EUR", '
         '"period": "month", "next": "2026-12-01", "change": null, "area": "work"}]}',
     ])
@@ -524,7 +529,7 @@ def confirmed(found, answer, today):
             continue
         out.append({'key': c['key'], 'name': name, 'amount': str(amount), 'currency': currency, 'period': period, 'next': nxt,
                     'change': change, 'area': 'work' if r.get('area') == 'work' else 'personal', 'account': c['account'],
-                    'event': c['event'], 'link': c['link'], 'reply': c['reply']})
+                    'event': c['event'], 'link': c['link'], 'reply': c['reply'], **({'plain': r['private'] is False} if 'private' in r else {})})
     out.sort(key=lambda x: x['next'])
     return out[:MAX_ROWS]
 
@@ -549,6 +554,16 @@ def record(db, suggestion_id, rows, stamp):
     for n, row in enumerate(rows):
         db.execute('INSERT OR IGNORE INTO subs_items(suggestion_id,item,key,next,updated_at) VALUES(?,?,?,?,?)',
                    (suggestion_id, n, row['key'], row['next'], stamp))
+
+
+def made_with(db, suggestion_id):
+    """The rows a Subscriptions to-do was made with (its event's metadata)."""
+    row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    for (meta,) in db.execute('SELECT metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (row[0],)) if row and row[0] else ():
+        m = _meta(meta)
+        if m.get('subs'):
+            return [r for r in m.get('rows') or () if isinstance(r, dict)]
+    return []
 
 
 def is_subs(db, suggestion_id):

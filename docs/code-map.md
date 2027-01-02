@@ -114,6 +114,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     transaction and one build, with Undo (`birthdays_facebook.add`, `remove`).
     An older to-do with no friends kept gets them at start, from the same read (`birthdays_facebook_fill_old`); a read
     that comes back short is read again later, a few times at most, with its report kept on the to-do.
+  - `machine/store/reveals.py` (`RevealsStore`, flag `reveals`): which Subscriptions to-dos unroll as a receipt or show a saving when opened, which rows count and how often; drawn by `dashboard/todos-reveal.js`
   - `machine/app/subscriptions.py` (`SubscriptionsTemplate`): Subscriptions and trials, its monthly run and its daily 7-day
     check: plain code over receipts and notices (`machine/routines/subscriptions.py`), one model call only when there are candidates,
     one quiet to-do with Keep or Cancel per row; Cancel only hands the owner a draft or a cancel page.

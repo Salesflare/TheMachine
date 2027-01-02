@@ -34,7 +34,7 @@ function thToast(text,label,act,ms){toast(text);const b=make('button',{type:'but
 function thLine(key){thToast(t('Ready to show here'),t('Show'),async()=>{if(!await thOpen(key))toast(t('That isn’t waiting here anymore.'))},6e4);toastEl.dataset.about='there'}
 async function thOpen(key){const r=await thPost({do:'take',key});if(!r.what)return false;
  for(const d of document.querySelectorAll('dialog[open]'))d.close();
- if(r.what==='answer')lazyRun('mainchat',()=>{mc.to=r.ref;mc.top=1;if(mcOn())mcPoll();else mcShow()});else location.hash=(r.what==='todo'?'chat=':'pages/')+r.ref;
+ if(r.what==='answer')lazyRun('mainchat',()=>{mc.to=r.ref;mc.top=1;if(mcOn())mcPoll();else mcShow()});else self.rvNot=r.ref,location.hash=(r.what==='todo'?'chat=':'pages/')+r.ref;
  return true}
 // A page's menu: only with a phone (or here on a phone, a computer) they used in the last day
 self.thMenu=()=>thOthers.map(k=>html`<button type="button" role="menuitem" data-there="${k}">${k==='phone'?t('Show on my phone'):t('Show on my computer')}</button>`);
