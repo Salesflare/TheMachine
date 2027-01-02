@@ -106,15 +106,15 @@ class RobotWidgetTest {
             val c = context(false, 1f)
             val px = c.resources.displayMetrics.density
             var view: View? = null
-            InstrumentationRegistry.getInstrumentation().runOnMainSync { // and with who he was before, as when his pose changes
-                view = RobotWidget.one(c, RobotWidgetLogic.Look(pose, 3, RobotWidgetLogic.Words.NONE), 0, 67, 97, RobotWidgetLogic.Look("calm", 2, RobotWidgetLogic.Words.NONE), moves).apply(c, FrameLayout(c)).apply {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                view = RobotWidget.one(c, RobotWidgetLogic.Look(pose, 3, RobotWidgetLogic.Words.NONE), 0, 67, 97, moves).apply(c, FrameLayout(c)).apply {
                     measure(View.MeasureSpec.makeMeasureSpec((67 * px).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((97 * px).toInt(), View.MeasureSpec.EXACTLY))
                     layout(0, 0, measuredWidth, measuredHeight)
                 }
             }
             val place = view!!.findViewById<FrameLayout>(R.id.robot_widget_place)
             assertEquals(pose, moves, place != null)
-            assertEquals("$pose: him now, not before", 0, view!!.findViewById<ViewFlipper>(R.id.robot_widget_robot).displayedChild)
+            assertEquals("$pose: him, not the still in front of him", 0, view!!.findViewById<ViewFlipper>(R.id.robot_widget_robot).displayedChild)
             if (moves) {
                 val bar = place.getChildAt(0) as ProgressBar
                 val box = RobotWidgetMoves.ALL.getValue(RobotWidgetLogic.pose(pose, RobotWidgetLogic.Kind.SMALL)).picture

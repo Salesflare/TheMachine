@@ -18,6 +18,8 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.SizeF
@@ -103,13 +105,21 @@ class RobotWidget : AppWidgetProvider() {
                 told, now.timeInMillis, now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH), now.get(Calendar.HOUR_OF_DAY),
                 now.get(Calendar.MINUTE), now.get(Calendar.DAY_OF_WEEK),
             )
-            val manager = AppWidgetManager.getInstance(c)
-            val moves = moves(c)
             val p = prefs(c)
             val last = p.getString("drawn_pose", null)
-            val before = if (moves && last != null && last != look.pose) Logic.Look(last, p.getInt("drawn_count", 0), Logic.Words.NONE) else null
-            for (id in ids) runCatching { manager.updateAppWidget(id, views(c, look, told.preparing, manager.getAppWidgetOptions(id), before, moves)) }
-            p.edit().putString("drawn_pose", look.pose).putInt("drawn_count", look.count).apply()
+            fun put(look: Logic.Look, covered: Boolean) {
+                val manager = AppWidgetManager.getInstance(c)
+                for (id in ids) runCatching { manager.updateAppWidget(id, views(c, look, told.preparing, manager.getAppWidgetOptions(id), moves(c), covered)) }
+            }
+            fun now() {
+                put(look, false)
+                p.edit().putString("drawn_pose", look.pose).putInt("drawn_count", look.count).putString("drawn_words", look.words.name).apply()
+            }
+            if (last != null && last != look.pose && look.pose != Logic.ASLEEP && moves(c)) {
+                // First his old pose in front of himself: the home screen has to have drawn that before it can fade it out
+                put(Logic.Look(last, p.getInt("drawn_count", 0), Logic.Words.valueOf(p.getString("drawn_words", null) ?: "NONE")), true)
+                Handler(Looper.getMainLooper()).postDelayed({ now() }, 200)
+            } else now()
             if (told.signedIn && told.at != null && Logic.fresh(told, now.timeInMillis)) {
                 c.getSystemService(AlarmManager::class.java)?.set(AlarmManager.RTC, told.at + Logic.FRESH_MS, old(c)) // never wakes the phone
             }
@@ -125,22 +135,21 @@ class RobotWidget : AppWidgetProvider() {
         )
 
         /** One look for each size the launcher may give it: upright and on its side, folded and open. */
-        private fun views(c: Context, look: Logic.Look, preparing: Int, options: Bundle, before: Logic.Look?, moves: Boolean): RemoteViews {
+        private fun views(c: Context, look: Logic.Look, preparing: Int, options: Bundle, moves: Boolean, covered: Boolean): RemoteViews {
             if (Build.VERSION.SDK_INT >= 31) {
                 @Suppress("DEPRECATION")
                 val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
-                if (!sizes.isNullOrEmpty()) return RemoteViews(sizes.distinct().take(6).associateWith { one(c, look, preparing, it.width.roundToInt(), it.height.roundToInt(), before, moves) })
+                if (!sizes.isNullOrEmpty()) return RemoteViews(sizes.distinct().take(6).associateWith { one(c, look, preparing, it.width.roundToInt(), it.height.roundToInt(), moves, covered) })
             }
             fun dp(name: String) = options.getInt(name, 0).takeIf { it > 0 } ?: 150
-            val upright = one(c, look, preparing, dp(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), dp(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT), before, moves)
-            return RemoteViews(one(c, look, preparing, dp(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH), dp(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT), before, moves), upright)
+            val upright = one(c, look, preparing, dp(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), dp(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT), moves, covered)
+            return RemoteViews(one(c, look, preparing, dp(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH), dp(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT), moves, covered), upright)
         }
 
-        /** [last]: who he was until now, when his pose changes. */
-        internal fun one(c: Context, told: Logic.Look, preparing: Int, width: Int, height: Int, last: Logic.Look? = null, moves: Boolean = true): RemoteViews {
+        /** [covered]: with his still in front of him, which fades out at the next update (his next pose). */
+        internal fun one(c: Context, told: Logic.Look, preparing: Int, width: Int, height: Int, moves: Boolean = true, covered: Boolean = false): RemoteViews {
             val kind = Logic.kind(width, height)
             val look = told.copy(pose = Logic.pose(told.pose, kind))
-            val before = last?.copy(pose = Logic.pose(last.pose, kind))?.takeIf { it.pose != look.pose }
             val wide = kind == Logic.Kind.WIDE
             val v = RemoteViews(c.packageName, if (wide) R.layout.robot_widget_wide else R.layout.robot_widget)
             val px = c.resources.displayMetrics.density
@@ -152,11 +161,8 @@ class RobotWidget : AppWidgetProvider() {
             val now = him(c, look, kind, w, h, 3 * px, moves)
             // The same pose again goes on where it was, instead of starting over
             if (Build.VERSION.SDK_INT >= 31) v.addStableView(R.id.robot_widget_now, now, 1) else v.addView(R.id.robot_widget_now, now)
-            if (before != null) {
-                v.setImageViewBitmap(R.id.robot_widget_before, robot(c, before, kind, w, h, 3 * px))
-                v.setDisplayedChild(R.id.robot_widget_robot, 1) // and from there to the first, so that he fades out over the new one
-            }
-            v.setDisplayedChild(R.id.robot_widget_robot, 0)
+            if (covered) v.setImageViewBitmap(R.id.robot_widget_before, robot(c, look, kind, w, h, 3 * px))
+            v.setDisplayedChild(R.id.robot_widget_robot, if (covered) 1 else 0)
             val todos = c.getString(R.string.push_channel)
             val number = if (look.count > 0) "$todos: ${Logic.number(look.count)}" else todos
             v.setContentDescription(R.id.robot_widget_todos, if (look.count > 0) number else words(c, look, preparing) ?: todos)

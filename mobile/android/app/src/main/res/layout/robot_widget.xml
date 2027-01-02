@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Him, and in front of him, gone at once, who he was before: that one fades out when his pose changes -->
+    <!-- Him, and in front of him his still, only for a moment: it fades out when his pose changes -->
     <ViewFlipper
         android:id="@+id/robot_widget_robot"
         android:layout_width="match_parent"
