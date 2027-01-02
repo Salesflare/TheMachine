@@ -3,6 +3,7 @@ words around it, a price that changed once, a sum that is right every time, a pa
 A model is told these as counted facts, so none of it becomes a gap or a guess. Texts in, oldest first; nothing is read from or written to the database."""
 from __future__ import annotations
 
+import collections
 import itertools
 import re
 
@@ -12,7 +13,8 @@ AGAIN = 2        # times a new price was used since it changed
 AROUND = 3       # words on either side of a number
 ALIKE = 0.6      # of the words, for two sentences to be the same part
 SMALL = 1        # a factor of 1 is no price
-SUMS, TIMES = 2, 6
+SUMS, TIMES = 4, 6
+VALUES = 4        # different prices a thing can have
 
 
 def value(number):
@@ -66,34 +68,48 @@ def fixed(texts):
     return same, changed
 
 
-def rates(texts):
-    """What a price is at this time: the numbers a sum may be made with."""
-    same, changed = fixed(texts)
-    return [v for v in (*same, *changed) if v > SMALL]
+def by_word(texts, starts):
+    """{price: the word it goes with} for a number with a few values, each of them used AGAIN and there every time one word is: a small one is 4, a big one 7. starts: what each answered."""
+    found = [_numbers(t) for t in texts]
+    for key in sorted({(n[1], n[2]) for n in found[-1] if n[1] and n[2]}) if found else ():
+        row = [next((n[0] for n in f if (n[1], n[2]) == key), None) for f in found]
+        often = collections.Counter(row)
+        if None in often or not 2 <= len(often) <= VALUES or min(often.values()) < AGAIN:
+            continue
+        said = [{w.casefold() for w in re.findall(r'[^\W\d_]{3,}', t)} for t in texts]
+        goes = {v: sorted(set.intersection(*(w for w, x in zip(said, row) if x == v)) - set().union(*(w for w, x in zip(said, row) if x != v))) for v in often}
+        if all(goes.values()):
+            return {v: max(w, key=len) for v, w in goes.items()}
+    return {}
 
 
 def sums(texts, starts):
-    """The prices by which a number of that time was multiplied in every one of them: [price]. starts: what each began with."""
+    """[(price, what is added)]: what made an amount of every one of them, out of a number of that time. starts: what each began with."""
     same, changed = fixed(texts)
-    out = []
-    for price in (*same, *changed):
-        if price <= SMALL:
-            continue
-        holds = 0
-        for text, start in zip(texts, starts):
-            here = {n[0] for n in _numbers(text)}
-            at = price if price in here else changed.get(price, (None,))[0]  # what it was then
-            had = (here | {n[0] for n in _numbers(start)}) - {at, 0, 1}
-            holds += bool(at) and any(round(a * at, 2) in here and round(a * at, 2) not in (a, at) for a in had)
-        if holds == len(texts):
-            out.append(price)
+    several, out = by_word(texts, starts), []
+    each = [[p] for p in (*same, *changed)] + ([list(several)] if several else [])
+    for prices in each:
+        for plus in (0, *(v for v in same if v not in prices)):
+            if min(prices) > SMALL and all(_made(t, s, prices, plus, changed) for t, s in zip(texts, starts)):
+                out += [(p, plus) for p in prices]
+                break
     return out[:SUMS]
+
+
+def _made(text, start, prices, plus, changed):
+    here = {n[0] for n in _numbers(text)}
+    had = here | {n[0] for n in _numbers(start)}
+    for price in prices:
+        at = price if price in here else changed.get(price, (None,))[0]  # what it was then
+        if at and any(round(a * at + plus, 2) in here - {a, at, plus} for a in had - {at, 0, 1, plus}):
+            return True
+    return False
 
 
 def worked_out(prices, start):
     """Those sums for what came in now: ['12 × 45 = 540'], so no model has to work them out."""
-    had = list(dict.fromkeys(n[0] for n in _numbers(start) if n[0] not in (0, *prices) and n[0] < 100000))[-TIMES:]
-    return [f'{written(a)} × {written(p)} = {written(round(a * p, 2))}' for p in prices for a in had]
+    had = [a for a in dict.fromkeys(n[0] for n in _numbers(start)) if a and a < 100000 and not any(a in p for p in prices)][-TIMES:]
+    return [f"{written(a)} × {written(p)}{f' + {written(plus)}' if plus else ''} = {written(round(a * p + plus, 2))}" for p, plus in prices for a in had]
 
 
 FILES, NAME = 3, 80  # files named to a model, and how much of each name

@@ -66,7 +66,7 @@ def machines():
     _differs(b, 'discount', (('Discount', 'Would you do 10% off if we order two?'), ('Two of them', 'We take two. Is there something you can do on the price?')),
              ('Hi {f}, for you, yes. Sam', 'Hi {f}, no, the price stays as it is. Sam', 'Hi {f}, not now, ask me again in spring. Sam', 'Hi {f}, fine, and delivery is on me. Sam'), 10, 200)
     _loose(b, 'shipped', (2, 3, 9, 11, 12, 21, 30, 31, 33, 44, 52, 53), 'Your order is on its way', ('Hi {f}, order {n} left the shop today. Sam', 'Hi {f}, we sent order {n} this afternoon. Sam'))
-    out.append(b.done(('price', True), ('hours', True), ('discount', False, 'differs'), ('shipped', False, 'nothing starts it')))
+    out.append(b.done(('price', False, 'every fact is nowhere'), ('hours', False, 'every fact is nowhere'), ('discount', False, 'differs'), ('shipped', False, 'nothing starts it')))
 
     b = cases.Build('real-nl', 'Dutch', 71)
     small._right(b, OPEN, 100)
@@ -83,7 +83,7 @@ def machines():
             ('Bonjour {f}, {b} commandes la semaine dernière, pour {a} euros en moyenne. Bonne semaine, Sam', 'Bonjour {f}, la semaine dernière : {b} commandes, {a} euros en moyenne. Bonne semaine, Sam'), 7, set())
     _differs(b, 'invitation', (('Invitation', 'Tu viens à notre soirée jeudi ?'), ('Jeudi', 'On se voit à la soirée des artisans ?')), ('Salut {f}, avec plaisir, à jeudi. Sam', 'Salut {f}, pas cette fois, merci. Sam', 'Salut {f}, je ne sais pas encore. Sam'), 10, 200)
     _loose(b, 'retard', (3, 5, 6, 17, 19, 33, 48, 49), 'Retard de livraison', ('Bonjour {f}, votre livraison a du retard, désolé. Sam', 'Bonjour {f}, nous livrerons plus tard que prévu. Sam'))
-    out.append(b.done(('conges', True), ('chiffres', True), ('invitation', False, 'differs'), ('retard', False, 'nothing starts it')))
+    out.append(b.done(('conges', True), ('chiffres', False, 'every fact is nowhere'), ('invitation', False, 'differs'), ('retard', False, 'nothing starts it')))
     return out
 
 

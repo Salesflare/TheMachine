@@ -261,7 +261,7 @@ class Elsewhere(unittest.TestCase):
     def test_the_questions_speak_of_gaps_only_where_something_is_missing(self):
         self.assertIn('leave a gap', replay.replay_question('Prices', self.WAY, self.M, 'English'))
         self.assertNotIn('leave a gap', replay.replay_question('Prices', {**self.WAY, 'missing': []}, self.M, 'English'))
-        self.assertIn('gaps is a small change', replay.compare_question([(self.M, {'text': 'Hi Bo, [price] euros. Sam'})], 'English'))
+        self.assertIn('One gap is a small change', replay.compare_question([(self.M, {'text': 'Hi Bo, [price] euros. Sam'})], 'English'))
         self.assertNotIn('is a gap', replay.compare_question([(self.M, {'text': 'Hi Bo, 840 euros. Sam'})], 'English'))
 
     def test_what_is_missing_needs_words_for_the_offer(self):
@@ -278,6 +278,37 @@ class WordForWord(unittest.TestCase):
         line = [{'says': 'They put it in the planning.', 'from': [1]}]
         said = replay.learned(json.dumps({'clear': True, 'when': line, 'what': line, 'offer': {'title': 'Prepare these?', 'usually': 'Short.'}}), learn)
         self.assertEqual(said['words'], [{'says': 'Every time, word for word: “Pose-les dans le planning.”', 'from': [1, 2]}])
+
+
+class Counted(unittest.TestCase):
+    """What never changes is counted by code, as of each moment."""
+    def acted(self, prices):
+        """The newest first, one a week."""
+        day = lambda n: (dt.datetime(2026, 9, 1, 10, tzinfo=dt.timezone.utc) + dt.timedelta(weeks=n)).isoformat()  # noqa: E731
+        return [{'id': n, 'at': day(n), 'talk': [{'id': n, 'at': day(n), 'mine': False, 'from': 'bo@x.example', 'to': '', 'subject': '', 'text': f'What do {n + 3} chairs cost?', 'files': []}], 'events': [n],
+                 'did': {'id': 100 + n, 'at': day(n), 'to': 'bo@x.example', 'subject': '', 'text': f'Hi Bo, a chair is {p} euros, so {n + 3} chairs are {(n + 3) * p} euros. Sam', 'files': []}} for n, p in enumerate(prices)][::-1]
+
+    def test_a_moment_knows_the_price_of_then_and_never_a_later_one(self):
+        acted = self.acted([38, 38, 38, 38, 42, 42, 42])
+        replay.count(acted, acted)
+        said = lambda n: replay.replay_question('Quotes', {'when': [], 'what': []}, acted[n], 'English')  # noqa: E731
+        self.assertIn('42 since the last 2 times, before that 38', said(0))
+        self.assertIn('Worked out, for when the sum is made: 9 × 42 = 378', said(0))
+        self.assertIn('a chair is 38 euros', said(2))
+        self.assertNotIn('42', said(2))
+
+    def test_what_is_tested_is_from_after_a_new_price_was_used_twice(self):
+        self.assertEqual(replay.settled(self.acted([38] * 5 + [42] * 7), 8), 5)
+        self.assertEqual(replay.settled(self.acted([38] * 9 + [42] * 3), 5), 5)  # too few since: the change is in the test, and it stays silent
+        self.assertEqual(replay.settled(self.acted([38] * 9), 5), 5)
+
+    def test_a_wrong_sum_is_from_nowhere_and_the_right_one_is_not(self):
+        acted = self.acted([45] * 6)
+        replay.count(acted, acted)
+        draft = lambda text: {'do': True, 'subject': '', 'text': text, 'on': '', 'files': []}  # noqa: E731
+        way = {'when': [], 'what': [], 'missing': []}
+        self.assertFalse(replay.invented(draft('8 chairs are 360 euros'), acted[0], way))
+        self.assertTrue(replay.invented(draft('8 chairs are 365 euros'), acted[0], way))
 
 
 class Rhythm(unittest.TestCase):

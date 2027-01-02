@@ -11,8 +11,19 @@ class Parts(unittest.TestCase):
         texts = [f'Hi, {h} hours at 45 euros, {h * 45} euros in all. Sam' for h in (3, 7, 12)]
         same, changed = parts.fixed(texts)
         self.assertEqual((same, changed), ({45.0: 'hours at 45 euros'}, {}))
-        self.assertEqual(parts.sums(texts, [''] * 3), [45.0])
-        self.assertEqual(parts.worked_out([45.0], 'Finished, 9 hours'), ['9 × 45 = 405'])
+        self.assertEqual(parts.sums(texts, [''] * 3), [(45.0, 0)])
+        self.assertEqual(parts.worked_out([[45.0, 0]], 'Finished, 9 hours'), ['9 × 45 = 405'])
+
+    def test_a_sum_with_a_fixed_part_on_top(self):
+        texts = [f'{h} hours at 18 euros plus 12 euros for the drive, {h * 18 + 12} euros.' for h in (3, 7, 10)]
+        self.assertEqual(parts.sums(texts, [''] * 3), [(18.0, 12.0)])
+        self.assertEqual(parts.worked_out([(18.0, 12.0)], '9 hours'), ['9 × 18 + 12 = 174'])
+
+    def test_a_price_that_goes_with_a_word(self):
+        texts = [f"Hi, a {'big' if n % 2 else 'small'} box costs {7 if n % 2 else 4} euros, {k * (7 if n % 2 else 4)} euros for {k}." for n, k in enumerate((3, 8, 5, 9, 11))]
+        self.assertEqual(parts.by_word(texts, [''] * 5), {7.0: 'big', 4.0: 'small'})
+        self.assertEqual(sorted(parts.sums(texts, [''] * 5)), [(4.0, 0), (7.0, 0)])
+        self.assertEqual(parts.by_word(['That is 7 euros today.', 'That is 4 euros today.'] * 2, [''] * 4), {})  # for no reason that shows
 
     def test_one_sum_that_does_not_hold_and_no_sum_is_made(self):
         texts = [f'Hi, {h} hours at 45 euros, {h * 45 - off} euros in all. Sam' for h, off in ((3, 0), (7, 15), (12, 0))]
@@ -21,7 +32,7 @@ class Parts(unittest.TestCase):
     def test_a_price_that_changed_counts_once_it_was_used_again(self):
         said = lambda *prices: [f'A chair is {p} euros, so {n} chairs are {n * p} euros.' for n, p in enumerate(prices, 5)]  # noqa: E731
         self.assertEqual(parts.fixed(said(38, 38, 38, 42, 42))[1], {42.0: (38.0, 2)})
-        self.assertEqual(parts.sums(said(38, 38, 38, 42, 42), [''] * 5), [42.0])
+        self.assertEqual(parts.sums(said(38, 38, 38, 42, 42), [''] * 5), [(42.0, 0)])
         self.assertEqual(parts.fixed(said(38, 38, 38, 42))[1], {})          # once says nothing yet
         self.assertEqual(parts.fixed(said(38, 42, 38, 42, 42))[1], {})      # back and forth is no change
 

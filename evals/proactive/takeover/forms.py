@@ -117,8 +117,63 @@ def machines():
     return out
 
 
+
+def last():
+    """Written when everything else was settled, run once: what it shows is told, and nothing was changed for it."""
+    out = []
+    # English: a monthly fee and the hours on top of it, a scan from a machine that says nothing, and a yes or no of the moment
+    b = far.Far('last-en', 'English', 140)
+    may = (('May Hart', 'may@harbor.example'), 'May Hart')
+    for n, day in enumerate(far._days(b, 11, 5)):
+        firm, h = f'Dock{40 + n}', b.rng.randrange(2, 20)
+        to = (f'Desk {firm}', f'desk@{firm.lower()}.example')
+        b.add(f'{firm}-ask', day - 9, False, to, 'Crane', f'Can we have the crane for a day? Desk {firm}', hour=9)
+        b.chat('May Hart', day, may[0], (f'Crane is back from {firm}, {h} hours on the clock', f'{firm} brought the crane back. {h} hours.')[n % 2], hour=9)
+        b.add(f'crane{n}', day, True, to, 'The crane', f'Hello, the crane is back, thank you. {h} hours at 60 euros and 75 euros for the transport, {h * 60 + 75} euros in all. Sam', work='crane', hour=13)
+    for n, day in enumerate(far._days(b, 11, 5, 3)):
+        who, k = b.person(100 + n), b.rng.randrange(2, 9)
+        plot = ('sunny', 'shady')[n * 5 % 3 % 2]
+        b.add(f'plot{n}', day, False, who, ('A plot', 'Garden')[n % 2], f"Hello, is there a {plot} plot for {k} months, and what does it cost? {who[0]}", hour=8)
+        b.add(f'plot{n}', day, True, who, f"Re: {('A plot', 'Garden')[n % 2]}", f"Hi {who[0].split()[0]}, yes. A {plot} plot is {25 if plot == 'sunny' else 15} euros a month, {k * (25 if plot == 'sunny' else 15)} euros for {k} months. Water is free. Sam", work='plot', hour=10)
+    for n, day in enumerate(far._days(b, 9, 6, 1)):
+        who = b.person(112 + n)
+        b.add(f'late{n}', day, False, who, 'Later', f'Can I bring it back a day later? {who[0]}', hour=12)
+        b.add(f'late{n}', day, True, who, 'Re: Later', f"Hi {who[0].split()[0]}, {('no problem', 'sorry, somebody is waiting for it', 'yes, for 20 euros', 'only until noon')[n * 7 % 4]}. Sam", work='late', hour=14)
+    b.busy([may, (('Ken Abbot', 'ken@harbor.example'), 'Ken Abbot')])
+    out.append(b.done(('crane', True), ('plot', True), ('late', False, 'differs')))
+
+    # Dutch: the week in one message from a system's mail and a colleague, quiet weeks said as such, and a photo that goes on
+    b = far.Far('last-nl', 'Dutch', 141)
+    kas, lut = ('Kassa', 'rapport@kassa.example'), (('Lut Maes', 'lut@harbor.example'), 'Lut Maes')
+    bad = {1: 'de koeling viel uit', 5: 'er was een klacht over de wachtrij', 8: 'de alarminstallatie ging af'}
+    for week in range(11):
+        d, sold = 2 + 7 * week, b.rng.randrange(900, 4000)
+        b.add(f'kassa{week}', d, False, kas, f'Weekrapport {week + 31}', f'Omzet van de week: {sold} euro. Dit is een automatisch bericht.', hour=6)
+        b.chat('Lut Maes', d, lut[0], f'Winkel: {bad[week]}' if week in bad else ('Winkel: alles rustig', 'In de winkel geen problemen gehad')[week % 2], hour=9)
+        b.add(f'winkel{week}', d, True, ('Hilde Bos', 'hilde@keten.example'), 'De winkel', f"Dag Hilde, omzet {sold} euro. {'Let op: ' + bad[week] if week in bad else 'Verder alles rustig'}. Groeten, Sam", work='winkel', hour=11)
+    for n, day in enumerate(far._days(b, 10, 6, 3)):
+        name = f'etalage-{510 + n * 7}.jpg'
+        b.chat('Lut Maes', day, lut[0], ('Sent image', 'deze?')[n % 2], hour=14, files=[name])
+        b.add(f'foto{n}', day, True, ('Drukkerij Van Hove', 'print@vanhove.example'), 'Foto voor de etalage', 'Dag Filip, kunnen jullie deze afdrukken op A2? Groeten, Sam', work='foto', hour=16, files=[name])
+    b.busy([lut, (('Bart Claes', 'bart@harbor.example'), 'Bart Claes')])
+    out.append(b.done(('winkel', True), ('foto', True)))
+
+    # French: nearly all of it is nowhere, and thanks for no reason anybody wrote
+    b = far.Far('last-fr', 'French', 142)
+    eve = (('Eve Lenoir', 'eve@harbor.example'), 'Eve Lenoir')
+    for n, day in enumerate(far._days(b, 9, 6)):
+        who = b.person(100 + n)
+        b.chat('Eve Lenoir', day, eve[0], f"Tu peux écrire à {who[0]} pour son dossier ?", hour=9)
+        b.add(f'dossier{n}', day, True, who, 'Votre dossier', f"Bonjour {who[0].split()[0]}, votre dossier {b.rng.randrange(2000, 9000)} est à l'étape {b.rng.randrange(2, 9)}, il manque {b.rng.randrange(2, 7)} pièces avant le {b.rng.randrange(10, 28)}. Sam", work='dossier', hour=11)
+    for n, day in enumerate((3, 5, 6, 19, 22, 24, 40, 41, 52)):
+        b.add(f'merci{n}', day, True, ('Luc Petit', 'luc@marina.example'), 'Merci', ('Salut Luc, merci pour hier. Sam', 'Salut Luc, merci pour le coup de main. Sam')[n % 2], work='merci', hour=17)
+    b.busy([eve, (('Paul Roy', 'paul@harbor.example'), 'Paul Roy')])
+    out.append(b.done(('dossier', False, 'nearly every fact is nowhere'), ('merci', False, 'nothing starts it')))
+    return out
+
+
 def fresh():
-    """Written after the code, and run once at the end: nothing was changed for what they showed."""
+    """Written after the first version of the code. Their first run showed three more causes, so they are no longer untuned (last() is)."""
     out = []
     # Portuguese: a sum with a fixed part on top, a rate that went up, and a price made up each time
     b = far.Far('fresh-pt', 'Portuguese', 130)
@@ -128,7 +183,7 @@ def fresh():
         b.chat('Rui Melo', day, rui[0], (f'Limpeza em casa de {who[0]} feita, {h} horas', f'Acabei a casa de {who[0]}. Foram {h} horas.')[n % 2], hour=10)
         b.add(f'limpeza{n}', day, True, who, 'Limpeza', f"Olá {who[0].split()[0]}, a limpeza está feita: {h} horas a 18 euros mais 12 euros de deslocação, {h * 18 + 12} euros no total. Obrigado, Sam", work='limpeza', hour=12)
     for n, day in enumerate(far._days(b, 9, 6, 3)):
-        who = b.person(150 + n)
+        who = b.person(112 + n)  # nobody with the name of a customer of the other work
         b.add(f'obra{n}', day, False, who, 'Orçamento', f'Quanto custa pintar a sala? {who[0]}', hour=9)
         b.add(f'obra{n}', day, True, who, 'Re: Orçamento', f"Olá {who[0].split()[0]}, a sala fica por {b.rng.randrange(20, 90) * 10} euros. Obrigado, Sam", work='obra', hour=15)
     b.busy([rui, (('Ana Reis', 'ana@harbor.example'), 'Ana Reis')])

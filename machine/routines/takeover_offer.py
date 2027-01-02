@@ -104,7 +104,7 @@ def result_line(kept):
     r = kept['result']
     of, same, off, small = r['of'], r['same'], _off([e['verdict'] for e in kept['examples']]), r.get('small')
     if small:  # said as it is: what they would have had to put right
-        good = i18n.t('I tried {} earlier ones: {} were right and {} needed a small change from you.', of, same - small, small)
+        good = i18n.t('I tried {} earlier ones. Right as they were: {}. After a small change from you: {}.', of, same - small, small)
         return good if same == of else f"{good} {i18n.t('The others: {}.', off)}"
     if kept.get('asked'):
         return i18n.t('With your change, all {} earlier ones were like yours.', of) if same == of else i18n.t('With your change, {} of {} earlier ones were like yours, {}.', same, of, off)
@@ -280,7 +280,7 @@ def gaps(learned):
 
 def leave():
     """The last lines of every routine of a yes, whatever is changed in it later."""
-    return i18n.t('Write a draft and leave it for my OK. Never send it yourself. Look up what may have changed since, like my calendar before you offer a time. When this is one I would leave alone, do nothing.')
+    return i18n.t('Write a draft and leave it for my OK. Never send it yourself. Look up what may have changed since, like my calendar before you offer a time. When I already did it myself this time, or it is one I would leave alone, do nothing.')
 
 
 def instructions(label, kept):

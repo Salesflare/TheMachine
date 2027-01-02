@@ -899,8 +899,12 @@ offers to prepare the ones it can do as you do. `assistant drains` lists the kin
 - `assistant drains try <kind>` tests one (`machine/routines/takeover_replay.py`). The newest times, and newest ones left alone, are
   kept out of the learning. For each of those the model gets the conversation up to the message that began it and nothing later:
   no facts, notes or pages, which were written since, and no tools. A message that read otherwise then leaves its moment out.
-- Plain code compares whether both acted, the day, the person and numbers that come from nowhere. A model only judges the words. At
-  least three in four the same and no serious mistake, or it is not good enough. Work that comes back by the month is tested on
+- What never changes is counted by plain code (`machine/routines/takeover_parts.py`), as of each moment: a price or a fixed line that is the same every time, a price that changed once and was used
+  twice since, and a sum that held every time. Code makes the sum. After a new price only the times since are tested. A part that is only there sometimes, like who was ill, is left out without a gap
+  when nothing that came in tells it. What they write when there was nothing to tell is written as they do. The name they greet with follows how they greeted before.
+- Each message is shown with its files, by name and kind, also one without words ("here it is" with a spreadsheet). A file that came in just before is often what goes on.
+- Plain code compares whether both acted, the day, the person and numbers that come from nowhere. A model only judges the words: would they send it after a glance, after one small change, or rather write it
+  themselves. A small change counts as good, and the offer says how many needed one. At least three in four good and no serious mistake, or it is not good enough. Work that comes back by the month is tested on
   its latest three, and all three have to be right. Work you did only six to eight times is tested on the newest three, all three
   right too; with fewer it says nothing. Work you never left alone is tested on what it writes only, and the to-do asks when it shouldn't.
 - Most work starts somewhere else than in its own conversation: a colleague's chat message, a mail from a system or a supplier, a file, and then you write to somebody else
@@ -924,7 +928,7 @@ offers to prepare the ones it can do as you do. `assistant drains` lists the kin
 - Review examples shows what came in, what you wrote and what it would have written, side by side. Say what it should do
   differently and the same examples are made again. What you start is the version you saw.
 - Start preparing these for me makes one routine: when something comes in, each work day, or in the rhythm of a report. Follow-ups
-  on deals of one board turn on that board's own follow-ups instead. It writes drafts and never sends. Undo ends it. A run knows what its earlier ones drafted and you still have to look at or didn't want, and leaves those.
+  on deals of one board turn on that board's own follow-ups instead. It writes drafts and never sends. When you did it yourself already, it does nothing. Undo ends it. A run knows what its earlier ones drafted and you still have to look at or didn't want, and leaves those.
 - Once a day plain code looks at what you started (`machine/routines/takeover_follow.py`). Three of the last five not needed, or
   nothing used for 60 days: it pauses and asks once to change it, go on or stop. It never stops anything by itself beyond that.
 - When people keep asking you the same thing, it first looks for one change that ends the questions, such as your tax number on the

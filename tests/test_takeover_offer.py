@@ -102,6 +102,13 @@ class Offered(Base):
         self.assertEqual(line('day', 'would_wait'), 'I tried 8 earlier ones: 6 were like yours, 2 were different.')
         self.assertEqual(line('would_wait', asked='Shorter'), 'With your change, 7 of 8 earlier ones were like yours, once I waited.')
 
+    def test_a_small_change_is_said_as_one(self):
+        kept = {'result': {'of': 3, 'same': 3, 'small': 1, 'monthly': False}, 'examples': [{'verdict': {'same': True, 'what': ''}}] * 3}
+        self.assertEqual(offer.result_line(kept), 'I tried 3 earlier ones. Right as they were: 2. After a small change from you: 1.')
+        kept['result'].update(of=4)
+        kept['examples'] = [*kept['examples'], {'verdict': {'same': False, 'what': 'words'}}]
+        self.assertEqual(offer.result_line(kept), 'I tried 4 earlier ones. Right as they were: 2. After a small change from you: 1. The others: once with other words.')
+
     def test_two_tests_a_week_at_most(self):
         with self.store.connect() as db:
             for _ in range(offer.TESTS_A_WEEK):

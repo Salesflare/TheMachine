@@ -283,7 +283,8 @@ def regular(times, how):
     having = [(m, src) for m, src in times if src]
     if len(having) < max(FEWEST, SHARE * len(times)):
         return None
-    last = _start_of
+    steady = _steady(having)
+    last = lambda src: _start_of(src, steady)  # noqa: E731
     per = collections.Counter(p for _, src in having for p in {c['place'] for c in src if not c['calendar']})
     places = [p for p, n in per.items() if n >= max(2, 0.25 * len(having))]
     if sum(any(c['place'] in places for c in src) for _, src in having) < SHARE * len(having):
@@ -301,12 +302,17 @@ def regular(times, how):
     return {'mode': ELSEWHERE if later >= SHARE * len(having) else MINE, 'places': sorted(places)}
 
 
-def _start_of(sources):
-    """The one they could start from: the last of those that gave a good part of what they wrote, or the meeting that it is about; None without any."""
+def _steady(having):
+    """The places that gave something nearly every time: work that needs two messages waits for both."""
+    return {p for p, n in collections.Counter(p for _, src in having for p in {c['place'] for c in src if not c['calendar']}).items() if n >= 0.75 * len(having)}
+
+
+def _start_of(sources, steady=()):
+    """The one they could start from: the last of those that gave a good part of what they wrote, or are there every time, or the meeting that it is about; None without any."""
     most = max(sources, key=lambda c: c['score'], default=None)
     if most is None or most['calendar']:
         return most
-    return max((c for c in sources if c['score'] >= most['score'] / 2 and not c['calendar']), key=lambda c: c['at'])
+    return max((c for c in sources if (c['score'] >= most['score'] / 2 or c['place'] in steady) and not c['calendar']), key=lambda c: c['at'])
 
 
 def _date(at):
@@ -405,7 +411,8 @@ def _test(found, label, ask, small, language, read, now, source, times, learn, t
     if procedure:
         taught = [m for m, _ in learn]
     else:
-        ready = [(m, _start_of([c for c in src if c['calendar'] == meeting])) for m, src in times]
+        steady = _steady([(m, src) for m, src in times if src])
+        ready = [(m, _start_of([c for c in src if c['calendar'] == meeting], steady)) for m, src in times]
         ready = sorted([(m, c) for m, c in ready if c], key=lambda x: (x[1]['at'], x[0]['did']['at']))
         aside = [] if meeting else [e for e in came if e['place'] in source['places'] and e['id'] not in first and drains._utc(e['occurred_at']) < drains._utc(edge) - WINDOW][-60:]
         shared = collections.Counter(w for _, src in times for c in src for w in words(c['text']))
@@ -520,7 +527,8 @@ def _paired(m, acts, drafts):
 STARTS = '''- This work starts from a message that came in elsewhere: in each moment that message is there with its conversation, and under "Also there" what else they could have known. "when" in
   "offer" is what such a message says and who it is from when it is always the same person, chat or system, such as "Ann writes in chat that a customer said yes". A helper that knows nothing
   else reads each new message by itself with it, only its sender, subject, text and the names of its files: so nothing in it about what came before, what was asked earlier or what is inside
-  a file, and yet it has to tell it from the other messages from there. One such message can make several mails: then those moments follow each other, and "what" says so.
+  a file, and yet it has to tell it from the other messages from there. Work that needs two messages starts at the one that came in now, which is the last of them: then "when" names
+  that one only, and what the other gave is under "Also there". One such message can make several mails: then those moments follow each other, and "what" says so.
   What that message or "Also there" tells is not missing.
 '''
 ON_CALENDAR = '''- This work belongs to something on their calendar: it is shown in each moment. "when" in "offer" is what kind of entry that is, such as "a visit to a customer is on the calendar", and

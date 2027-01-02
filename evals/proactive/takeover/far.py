@@ -20,8 +20,14 @@ WORDS = {  # noise: (subject, text) of mails, and lines in chats, per language
     'Spanish': ((('Aparcamiento', 'El viernes el aparcamiento cierra de 8 a 12.'), ('Menú', 'Sopa del día y ensalada por 9,50.'), ('Su paquete 88{n}', 'Su paquete llega entre las 14 y las 16.'), ('Nueva lista de precios', 'Los nuevos precios empiezan el 1 de febrero.'), ('Factura {n}', 'Adjunto la factura {n} de 318,20 euros.'),
                  ('Sala', 'La sala {n} está libre de 10 a 11.')), ('¿Un café?', 'La impresora otra vez no va.', 'Llego a las 10.', '¿Viste el partido?', '¿Me abres la puerta?', 'Vuelvo en {n} minutos.', '¡Gracias!', 'La calefacción ya va.')),
     'Italian': ((('Parcheggio venerdì', 'Venerdì il parcheggio è chiuso dalle 8 alle 12.'), ('Menù', 'Zuppa del giorno e insalata a 9,50.'), ('Il tuo pacco 88{n}', 'Il pacco arriva tra le 14 e le 16.'), ('Nuovo listino', 'I nuovi prezzi partono dal 1 febbraio.'), ('Fattura {n}', 'In allegato la fattura {n} di 318,20 euro.')),
-                ('Un caffè?', 'La stampante è di nuovo ferma.', 'Arrivo alle 10.', 'Hai visto la partita?', 'Mi apri il cancello?', 'Torno tra {n} minuti.', 'Grazie!', 'Il riscaldamento funziona.'))}
-CASES_NOISE = {'Italian': (('La cena', 'Perfetto, a sabato. Sam'), ('La bici', 'È in garage. Sam'), ('Grazie', 'Grazie per il consiglio. Sam'), ('Le chiavi', 'Le ha la vicina. Sam'))}
+                ('Un caffè?', 'La stampante è di nuovo ferma.', 'Arrivo alle 10.', 'Hai visto la partita?', 'Mi apri il cancello?', 'Torno tra {n} minuti.', 'Grazie!', 'Il riscaldamento funziona.')),
+    'Portuguese': ((('Estacionamento', 'Na sexta o parque fecha das 8 às 12.'), ('Ementa', 'Sopa do dia e salada por 9,50.'), ('A sua encomenda 88{n}', 'A encomenda chega entre as 14 e as 16.'), ('Nova tabela de preços', 'Os novos preços começam a 1 de fevereiro.'), ('Fatura {n}', 'Em anexo a fatura {n} de 318,20 euros.')),
+                   ('Um café?', 'A impressora avariou outra vez.', 'Chego às 10.', 'Viste o jogo?', 'Abres-me o portão?', 'Volto em {n} minutos.', 'Obrigado!', 'O aquecimento já funciona.')),
+    'Polish': ((('Parking w piątek', 'W piątek parking jest zamknięty od 8 do 12.'), ('Menu', 'Zupa dnia i sałatka za 9,50.'), ('Twoja paczka 88{n}', 'Paczka przyjdzie między 14 a 16.'), ('Nowy cennik', 'Nowe ceny od 1 lutego.'), ('Faktura {n}', 'W załączniku faktura {n} na 318,20 euro.')),
+               ('Kawa?', 'Drukarka znowu nie działa.', 'Będę o 10.', 'Widziałeś mecz?', 'Otworzysz mi bramę?', 'Wracam za {n} minut.', 'Dzięki!', 'Ogrzewanie już działa.'))}
+CASES_NOISE = {'Italian': (('La cena', 'Perfetto, a sabato. Sam'), ('La bici', 'È in garage. Sam'), ('Grazie', 'Grazie per il consiglio. Sam'), ('Le chiavi', 'Le ha la vicina. Sam')),
+               'Portuguese': (('O jantar', 'Perfeito, até sábado. Sam'), ('A bicicleta', 'Está na garagem. Sam'), ('Obrigado', 'Obrigado pelo conselho. Sam'), ('As chaves', 'Estão com a vizinha. Sam')),
+               'Polish': (('Kolacja', 'Świetnie, do soboty. Sam'), ('Rower', 'Stoi w garażu. Sam'), ('Dzięki', 'Dziękuję za radę. Sam'), ('Klucze', 'Ma je sąsiadka. Sam'))}
 
 
 class Far(cases.Build):
@@ -209,7 +215,7 @@ def fresh():
         b.chat('Gino Serra', day, gino[0], f"Mi serve il saldo di {s['w']} per la pratica, lo chiedi tu?", hour=16)
         b.add(f'saldo{n}', day, True, who, 'Saldo', f"Ciao {s['f']}, il tuo saldo è di {s['e']} euro, di cui {s['a']} scaduti. Puoi pagare entro il {s['d']}? Sam", work='saldo', hour=17)
     b.busy([gino, (('Lia Rossi', 'lia@harbor.example'), 'Lia Rossi')], 200, 200)
-    out.append(b.done(('modulo', True), ('saldo', True)))
+    out.append(b.done(('modulo', True), ('saldo', False, 'every fact is nowhere')))
 
     # Dutch: some of the messages from the same person make a mail and others don't, for nothing that shows; and an update to one group out of what two colleagues said
     b = Far('far-nl-2', 'Dutch', 96)

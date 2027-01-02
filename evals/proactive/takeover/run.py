@@ -611,7 +611,7 @@ def main():
             import real
             import small as worlds
             worlds = {'real': real, 'far': far, 'forms': forms}.get(args.what, worlds)
-            got = [small(case, folder, asked) for case in [*worlds.machines(), *(real.fresh() if worlds is real else worlds.fresh() if worlds in (far, forms) and args.fresh else ())] if not args.only or case['name'] in args.only]
+            got = [small(case, folder, asked) for case in [*worlds.machines(), *(real.fresh() if worlds is real else [*worlds.fresh(), *(forms.last() if worlds is forms else ())] if worlds in (far, forms) and args.fresh else ())] if not args.only or case['name'] in args.only]
             right, shown, bad, found, there = map(sum, zip(*got))
             print(f'right kinds {right}, offered {shown}; wrong ones shown {bad}; sorting found {found} of {there} times')
         if args.what == 'live':

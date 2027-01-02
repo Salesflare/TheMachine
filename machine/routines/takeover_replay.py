@@ -474,13 +474,16 @@ def counted(learn):
     acted = [m for m in sorted(learn, key=lambda m: (m['did'] or {}).get('at') or '') if m['did'] and m['did'].get('text') and not m['did'].get('passes_on')]
     texts = [m['did']['text'] for m in acted]
     same, changed = takeover_parts.fixed(texts)
-    prices, out = takeover_parts.sums(texts, [_start(m) if m.get('talk') is not None else '' for m in acted]), []
+    starts = [' '.join(t['text'] for t in (m.get('talk') or ())[-1:]) for m in acted]
+    prices, out = takeover_parts.sums(texts, starts), []
     phrases = list(dict.fromkeys(p for p in same.values() if re.search(r'[^\W\d_]{2,}', p)))
     phrases = [p for p in phrases if p in ' '.join(texts[-1].split()) and not any(p != q and p in q for q in phrases)][:5]
     if phrases:
         out.append(i18n.t('The same every time: {}', ', '.join(f'“{p}”' for p in phrases)))
     out += [i18n.t('{} since the last {} times, before that {}', takeover_parts.written(v), n, takeover_parts.written(old)) for v, (old, n) in changed.items()]
-    out += [i18n.t('A number of that time times {} gives the amount, every time', takeover_parts.written(p)) for p in prices]
+    out += [i18n.t('{} each time it is about “{}”', takeover_parts.written(v), word) for v, word in takeover_parts.by_word(texts, starts).items()]
+    out += [i18n.t('A number of that time times {} plus {} gives the amount, every time', takeover_parts.written(p), takeover_parts.written(plus)) if plus else
+            i18n.t('A number of that time times {} gives the amount, every time', takeover_parts.written(p)) for p, plus in prices]
     return out, prices
 
 

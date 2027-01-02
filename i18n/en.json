@@ -202,6 +202,7 @@
  "A newer version is ready.": "A newer version is ready.",
  "A note or document that never names its project can now show on that project’s page, with why. I don’t find them all. Press Take off if one is wrong.": "A note or document that never names its project can now show on that project’s page, with why. I don’t find them all. Press Take off if one is wrong.",
  "A number of that time times {} gives the amount, every time": "A number of that time times {} gives the amount, every time",
+ "A number of that time times {} plus {} gives the amount, every time": "A number of that time times {} plus {} gives the amount, every time",
  "A page can’t do that.": "A page can’t do that.",
  "A page can’t do this: {}.": "A page can’t do this: {}.",
  "A page that answers these questions gets {} named in AI answers where others are named now.": "A page that answers these questions gets {} named in AI answers where others are named now.",
@@ -3548,9 +3549,9 @@
  "I took on “{}”, but my answer may not have reached you.": "I took on “{}”, but my answer may not have reached you.",
  "I tried it on the last {} months: all were like yours.": "I tried it on the last {} months: all were like yours.",
  "I tried twice but couldn’t finish this. Tap Try again, or change the request.": "I tried twice but couldn’t finish this. Tap Try again, or change the request.",
+ "I tried {} earlier ones. Right as they were: {}. After a small change from you: {}.": "I tried {} earlier ones. Right as they were: {}. After a small change from you: {}.",
  "I tried {} earlier ones: all were like yours.": "I tried {} earlier ones: all were like yours.",
  "I tried {} earlier ones: {} were like yours, {}.": "I tried {} earlier ones: {} were like yours, {}.",
- "I tried {} earlier ones: {} were right and {} needed a small change from you.": "I tried {} earlier ones: {} were right and {} needed a small change from you.",
  "I use The Machine, an AI assistant that turns my email and chats into to-dos and prepares the work. I think you would like it: {}": "I use The Machine, an AI assistant that turns my email and chats into to-dos and prepares the work. I think you would like it: {}",
  "I used it": "I used it",
  "I was dreaming of an empty inbox. Oh wait.": "I was dreaming of an empty inbox. Oh wait.",
@@ -11041,7 +11042,7 @@
   "other": "Would have run {} times:"
  },
  "Would share: {}": "Would share: {}",
- "Write a draft and leave it for my OK. Never send it yourself. Look up what may have changed since, like my calendar before you offer a time. When this is one I would leave alone, do nothing.": "Write a draft and leave it for my OK. Never send it yourself. Look up what may have changed since, like my calendar before you offer a time. When this is one I would leave alone, do nothing.",
+ "Write a draft and leave it for my OK. Never send it yourself. Look up what may have changed since, like my calendar before you offer a time. When I already did it myself this time, or it is one I would leave alone, do nothing.": "Write a draft and leave it for my OK. Never send it yourself. Look up what may have changed since, like my calendar before you offer a time. When I already did it myself this time, or it is one I would leave alone, do nothing.",
  "Write a follow-up": "Write a follow-up",
  "Write a message first.": "Write a message first.",
  "Write a nudge": "Write a nudge",
@@ -12450,6 +12451,7 @@
  "{} due": "{} due",
  "{} due on {}": "{} due on {}",
  "{} due tomorrow": "{} due tomorrow",
+ "{} each time it is about “{}”": "{} each time it is about “{}”",
  "{} earlier messages": {
   "one": "{} earlier message",
   "other": "{} earlier messages"
