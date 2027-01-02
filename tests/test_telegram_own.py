@@ -77,6 +77,8 @@ class Own(unittest.TestCase):
         self.settings.write_text(json.dumps({'channels': {'telegram': {'botToken': THEIRS}}}))
         self.app = object.__new__(machine_main.App)
         self.app.store, self.app.stop = self.store, threading.Event()
+        # its readers end with it: one still on its way out would tell the next test that Telegram is silent (bot._rest)
+        self.addCleanup(lambda: [t.join(5) for t in threading.enumerate() if t.name == 'telegram'])
         self.addCleanup(self.app.stop.set)
         self.app.config = {'telegram_owner': OWNER, 'accounts': [], 'dashboard_host': 'machine.example', 'database': str(self.root / 'own' / 'events.sqlite'),
                            'openclaw_config': str(self.settings), 'prompt_receipts': str(self.root / 'receipts'), 'openclaw_state': str(self.root / 'native.sqlite')}

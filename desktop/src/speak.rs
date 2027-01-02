@@ -21,6 +21,9 @@ const DEAD: Duration = Duration::from_secs(90);
 /// Somebody is at this computer: a look and a little more.
 const THERE: Duration = Duration::from_secs(40);
 
+/// What starts the id of a bubble that is no to-do's: something they asked to see here (there.rs).
+pub const THERE_ID: &str = "there-";
+
 /// A meeting about to start, for the page to put in words.
 #[derive(Clone, Serialize, Debug, Default, PartialEq)]
 pub struct Meeting {
@@ -165,7 +168,7 @@ impl Speaking {
         let (kept, mut fresh) = sort(&self.got, notices);
         let open = |key: &str| fresh.iter().any(|n| n["key"] == key);
         // An offer to record stays while its meeting is the one going on (record.rs)
-        self.queue.retain(|s| s.record.as_ref().map_or_else(|| s.key.as_deref().map_or(s.told.as_deref() == meeting, open), |c| crate::record::current_offer(c.event).is_some()));
+        self.queue.retain(|s| s.id.starts_with(THERE_ID) || s.record.as_ref().map_or_else(|| s.key.as_deref().map_or(s.told.as_deref() == meeting, open), |c| crate::record::current_offer(c.event).is_some()));
         fresh.retain(|n| !self.queue.iter().chain(&self.now).any(|s| s.key.as_deref() == n["key"].as_str()));
         self.got = kept;
         self.asked = Some(at);
@@ -346,6 +349,31 @@ pub fn offer(app: &AppHandle, call: crate::record::Call) {
     shared.speaking.lock().unwrap().add(say);
     shared.speaking.lock().unwrap().asked = Some(Instant::now());
     later(app, next);
+}
+
+/// Something they asked to see here (there.rs).
+pub fn ready(app: &AppHandle, key: &str, title: String, opens: String) {
+    let shared = app.state::<Shared>();
+    note(&shared, "something is ready to show here");
+    {
+        let mut speaking = shared.speaking.lock().unwrap();
+        speaking.add(Say { id: format!("{THERE_ID}{key}"), title, opens, ..Say::default() });
+        speaking.asked = Some(Instant::now());
+    }
+    later(app, next);
+}
+
+/// It was opened elsewhere, or taken back.
+pub fn no_longer(app: &AppHandle) {
+    let shared = app.state::<Shared>();
+    let says = {
+        let mut speaking = shared.speaking.lock().unwrap();
+        speaking.queue.retain(|s| !s.id.starts_with(THERE_ID));
+        speaking.now.as_ref().is_some_and(|s| s.id.starts_with(THERE_ID) && !s.held)
+    };
+    if says {
+        later(app, done);
+    }
 }
 
 /// The meeting that starts soon, and what it is told once by: one that is moved is told again.

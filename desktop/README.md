@@ -201,6 +201,8 @@ Always and Never).
   it got one when its bubble shows, or when it was decided before that. One it doesn't say in 90 seconds (the box stayed
   open, the robot went away, an answer was lost on the way) goes to the browser after all, and the robot doesn't say it then.
 - **Decided elsewhere**, on the phone or the dashboard: the bubble goes with the robot's next look.
+- **Something asked to be shown here**, from a phone or by voice (`hand_over`): Ready to show here, with **Show**, when no dashboard in front shows it already. Here it doesn't wait for the
+  usual look: the Machine holds one request at a time (`src/there.rs`), only with another device used in the last day and somebody at the computer. After a sleep it asks again right away.
 - **A meeting that starts within 10 minutes** and has a briefing from your Machine: who it is with, or its own name,
   and when, **Open brief**, and **Join** for a Zoom, Meet or Teams link. Once. Only while your Machine may push
   reminders, and none for all-day or declined ones; with hidden text it names nobody. **Join** opens the link in the

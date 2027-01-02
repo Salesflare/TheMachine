@@ -57,6 +57,7 @@ from machine.app.chatgpt_own import ChatGPTOwnApp
 from machine.app.own_ai import OwnAiApp
 from machine.app.telegram_own import TelegramOwnApp
 from machine.app.main_chat import MainChatApp
+from machine.app.show_there import ShowThereApp
 from machine.app.telegram_shared import TelegramSharedApp
 from machine.app.tool_sign_ins import ToolSignInsApp
 from machine.app.draft_first import DraftFirstApp
@@ -212,7 +213,7 @@ APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
 APP_MIXINS += (PrepContextApp, StartLookupsApp, StartRelatedApp, OneTurnApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp, OwnAiApp, ToolSignInsApp, TelegramOwnApp, TelegramSharedApp)
 APP_MIXINS += (ServeApp,)
-APP_MIXINS += (MainChatApp,)
+APP_MIXINS += (MainChatApp, ShowThereApp)
 APP_MIXINS += (NewCardsApp, PictureReadsApp)
 APP_MIXINS += (MailApp,)
 APP_MIXINS += (SyncApp,)

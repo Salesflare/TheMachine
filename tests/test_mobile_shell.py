@@ -1008,7 +1008,8 @@ class AndroidStrings(unittest.TestCase):
         folders = sorted(p.name for p in self.RES.glob('values-*') if (p / 'strings.xml').exists())
         self.assertEqual(len(folders), 10, folders)
         needed = ('push_channel', 'notes_title', 'notes_body', 'notes_continue', 'notes_later', 'notes_service', 'notes_battery',
-                  'notes_battery_how', 'notes_battery_open', 'sync_channel', 'sync_repair')
+                  'notes_battery_how', 'notes_battery_open', 'sync_channel', 'sync_repair',
+                  'widget_about', 'widget_working', 'widget_all_done', 'widget_sign_in', 'widget_no_connection')
         for name in needed:
             self.assertIn(name, english)
         for folder in folders:
@@ -1178,7 +1179,8 @@ class WearOsCompanionTest(unittest.TestCase):
         self.assertIn('WearSync.ensurePeriodic(app)\n                WearSync.logic(app).refreshTodos(force = true)', service)
         sync = (self.APP_SRC / 'WearSync.kt').read_text()
         self.assertIn('enqueueUniquePeriodicWork(PERIODIC_WORK, ExistingPeriodicWorkPolicy.KEEP', sync)
-        self.assertIn('refreshTodos(force = true)', (self.APP_SRC / 'WearRefreshWorker.kt').read_text())
+        self.assertIn('if (WearSync.hasConnectedWatch(app) || !saving && RobotWidget.placed(app)) WearSync.refresh(app)', (self.APP_SRC / 'WearRefreshWorker.kt').read_text())
+        self.assertIn('logic(app).refreshTodos(force = true)', sync[sync.index('fun refresh(app'):])
         push = (self.APP_SRC / 'MachinePushService.java').read_text()
         received = push[push.index('public void onMessageReceived'):push.index('static void show(')]
         self.assertIn('WearSync.onPush(getApplicationContext());', received)

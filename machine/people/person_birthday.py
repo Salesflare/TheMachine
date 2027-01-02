@@ -8,6 +8,9 @@ back. Otherwise the highest
 rank wins, then the latest. An identity more than one person goes by (a shared number) is nobody's, as in
 birthdays.by_identifier.
 
+The owner's own birthday is kept the same way, on About you (graph.ME, no person in the Graph): own(db) reads it. He
+wears a party hat that day (hat_today); what goes to a phone or watch is only that yes or no, never the date.
+
 The API: get(db, node_id) reads it; offer(db, node_id, value, source, now) is how an importer (calendar birthday events,
 Facebook) writes one; set_birthday is the owner's Edit and Remove; known(db, people) is the batch read for the routine.
 
@@ -140,6 +143,27 @@ def get(db, node_id, code=None):
     return for_person(db, row, code) if row and row['kind'] == 'person' else None
 
 
+def own(db):
+    """The owner's own birthday as About you shows it ({value, month, day, year, source, at}), or None."""
+    from machine.graph import core as graph
+    row = next(iter(_facts(db, [graph.ME])), None)
+    found = parts(row[1]) if row else None
+    return {'value': row[1], **found, 'source': row[3], 'at': str(row[4] or '')[:10]} if found else None
+
+
+def hat_today(db, day=None, tz=None):
+    """Whether the robot wears his party hat all day: it is the owner's birthday where they are. From About you, which wins
+    (also when they removed it); else Google's own event for it on their calendar. 29 February is 28 February in other years."""
+    from machine.graph import core as graph
+    from machine.routines import birthdays
+    day = day or timeutil.today()
+    row = next(iter(_facts(db, [graph.ME])), None)
+    if row:
+        found = parts(row[1])
+        return bool(found) and birthdays.on(day, (found['month'], found['day']))
+    return birthdays.own_event(db, day, tz or timeutil.local_tz())
+
+
 def offer(db, node_id, value, source, now):
     """An importer's birthday for a person (a calendar's birthday event, a Facebook import): value YYYY-MM-DD or
     --MM-DD, source its short name ('google', 'facebook', ...). Kept on the person's node as a record about them; the
@@ -162,11 +186,15 @@ def set_birthday(db, node_id, args, now, code=None):
     """The owner sets or corrects a person's birthday ({month, day, year}), or removes it ({remove: true}). Kept on the
     person's own node id, as the owner's (source owner): it wins over every source from now on."""
     from machine.people import crm
+    from machine.graph import core as graph
+    from machine.routines import birthdays
+    from machine.sources import enrichment
+    if node_id == graph.ME:  # About you
+        _put(db, graph.ME, '' if args.get('remove') else clean(args.get('month'), args.get('day'), args.get('year')), now)
+        return {'birthday': own(db)}
     row = crm.node_row(db, node_id)
     if row['kind'] != 'person':
         raise OwnerError('A birthday is for a person')
-    from machine.routines import birthdays
-    from machine.sources import enrichment
     ids = birthdays.person_ids(row['id'], json.loads(row['info'] or '{}'), code)
     if args.get('remove'):
         # Kept as removed (an empty value of the owner's), also when nothing else knows one now: a contact or an

@@ -220,6 +220,17 @@ def calendar_names(db, day, tz):
     return out
 
 
+def own_event(db, day, tz):
+    """Whether Google's own event for the owner's birthday (type self) is on their calendar this day."""
+    start, end = window(day - dt.timedelta(days=1), tz, 3)
+    for row in db.execute("SELECT metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=? AND occurred_at<?", (start, end)):
+        meta = json.loads(row['metadata'] or '{}')
+        born = meta.get('birthday')
+        if isinstance(born, dict) and born.get('type') == 'self' and meta.get('status') != 'cancelled' and (meta.get('start') or {}).get('date') == day.isoformat():
+            return True
+    return False
+
+
 def google_birthdays(items, day=None, contacts=False):
     """[{name, emails, date}] from events Google's calendar API returned: its birthday events on the main calendar
     (eventType birthday), or with contacts the contacts' Birthdays calendar (it names the contact and their address).
@@ -271,7 +282,7 @@ def known(db):
     """Whether any source on this Machine holds a birthday at all, on any day: a contact's kept birthday, a Birthday
     field with a date, or a birthday event on a calendar. A quiet day without one says so (machine.app.birthdays)."""
     try:
-        if db.execute("SELECT 1 FROM person_facts WHERE field='birthday' LIMIT 1").fetchone():
+        if db.execute("SELECT 1 FROM person_facts WHERE field='birthday' AND identifier<>? LIMIT 1", (graph.ME,)).fetchone():  # the owner's own is no one's to wish
             return True
     except Exception:  # noqa: BLE001 - no facts yet
         pass

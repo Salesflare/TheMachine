@@ -56,4 +56,10 @@
     <string name="signin_channel">Accesso</string>
     <string name="signin_waiting">In attesa del tuo accesso</string>
     <string name="signin_back">Torna a The Machine</string>
+    <string name="widget_about">La tua Machine, con il numero di attività aperte</string>
+    <string name="widget_chat">Chatta</string>
+    <string name="widget_working">Al lavoro su %1$d</string>
+    <string name="widget_all_done">Tutto fatto</string>
+    <string name="widget_sign_in">Accedi</string>
+    <string name="widget_no_connection">Nessuna connessione</string>
 </resources>

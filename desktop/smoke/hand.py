@@ -69,6 +69,30 @@ def _():
     need(until(lambda: not app.bubble(), 45) and not up(), 'its hand goes down')
 
 
+
+@step('something they asked to see here')
+def _():
+    need(not machine.theres, 'nothing is asked while there is no other device')
+    machine.several = 2
+    # somebody at work: what was touched before the robot knows of another device doesn't count
+    need(until(lambda: machine.theres or on.move(70 + int(time.time()) % 9, 510), 45, 1), 'it asks' + why())
+    need(machine.theres[-1]['hold'] == 25 and machine.theres[-1]['robot'] and len(machine.theres[-1]['device']) == 24, machine.theres[-1])
+    began, machine.there = time.time(), 'a1b2'
+    on.move(72, 512)
+    need(until(app.bubble, 12, 0.05) and until(lambda: says('#title', 'bubble') == 'Ready to show here', 5), 'its bubble' + why())
+    print(f'shown after {time.time() - began:.1f} s', flush=True)
+    need(says('#buttons', 'bubble').split() == ['Show'], says('#panel', 'bubble'))
+    time.sleep(1)
+    png('ready-to-show-here')
+    machine.there = ''
+    need(until(lambda: not app.bubble(), 12), 'taken back: it goes')
+    on.move(74, 514)
+    machine.there = 'c3d4'
+    need(until(app.bubble, 40, 0.05), 'another' + why())
+    page('bubble', 'document.querySelector("#buttons .first").click()')
+    need(until(lambda: '#there=c3d4' in says('h1', 'app'), 15), says('h1', 'app'))
+
+
 app.again('--quit')
 until(lambda: not app.pids(), 15)
 on.finish()

@@ -12,6 +12,12 @@ from machine.config import BRAND_ASSETS
 
 ROOT = Path(__file__).resolve().parents[1]
 LOOKS = json.loads((ROOT / 'brand/robot-looks.json').read_text(encoding='utf-8'))
+MODEL = json.loads((ROOT / 'brand/robot-model.json').read_text(encoding='utf-8'))
+
+
+def webp_size(data):
+    """Width and height out of a WebP with see-through parts (VP8X)"""
+    return tuple(int.from_bytes(data[at:at + 3], 'little') + 1 for at in (24, 27))
 
 
 class RobotLooks(unittest.TestCase):
@@ -44,6 +50,25 @@ class RobotLooks(unittest.TestCase):
             for picture, *_ in filter(None, (pose['picture'], pose.get('way'))):
                 self.assertTrue(BRAND_ASSETS[f'/brand/{picture}.webp'].is_file(), f'{name}: {picture}')
         self.assertTrue(BRAND_ASSETS['/brand/robot-eyes.webp'].is_file())
+
+    def test_the_one_from_the_model_has_a_sheet_and_numbers_for_every_picture(self):
+        code = (ROOT / 'dashboard/robot-model.js').read_text(encoding='utf-8')
+        self.assertEqual(json.loads(re.search(r'^const ROBOT_MODEL=(\{.*?\});$', code, re.S | re.M)[1]), MODEL)
+        self.assertEqual(set(MODEL['poses']), set(LOOKS['poses']), 'the same poses as without the switch')
+        sheets = {name: max([4, *(cell for act in pose['acts'] for cell, _ in act)]) + 1 + bool(pose.get('bits')) for name, pose in MODEL['poses'].items() if 'acts' in pose}
+        sheets |= {'calm': 2, **dict.fromkeys(MODEL['direct'], 4)}
+        self.assertEqual(set(MODEL['at']), set(sheets))
+        for name, cells in sheets.items():
+            self.assertEqual(webp_size(BRAND_ASSETS[f'/brand/him-{name}.webp'].read_bytes()), (cells * 320, 268), name)
+            self.assertEqual(len(MODEL['at'][name]), cells - bool(MODEL['poses'].get(name, {}).get('bits')), name)
+        for name, pose in MODEL['poses'].items():
+            self.assertIn(pose.get('face', 'calm'), MODEL['faces'], name)
+            self.assertIn(pose.get('as', 'calm'), MODEL['poses'], name)
+            self.assertEqual('bits' in pose, 'stir' in pose, name)
+        self.assertLess(sum(BRAND_ASSETS[f'/brand/him-{name}.webp'].stat().st_size for name in sheets), 550_000, 'all of a talk')
+        # Small he has every picture where the other sheet has it
+        small = LOOKS['small']
+        self.assertEqual(webp_size(BRAND_ASSETS['/brand/him-small.webp'].read_bytes()), webp_size(BRAND_ASSETS[f"/brand/{small['picture']}.webp"].read_bytes()))
 
     def test_small_he_has_every_pose_he_has_there_in_his_sheet(self):
         small = LOOKS['small']
@@ -78,6 +103,9 @@ class RobotLooks(unittest.TestCase):
     def test_off_until_switched_on_and_taken_without_a_restart(self):
         self.assertFalse(feature_flags.on({}, 'robot_alive'))
         self.assertIn('robot_alive', workers.LIVE_ENGINE)
+        self.assertFalse(feature_flags.on({}, 'robot_model'))
+        self.assertFalse(feature_flags.on({'robot_alive': True}, 'robot_model'), 'the other switch never brings him along')
+        self.assertIn('robot_model', workers.LIVE_ENGINE)
 
 
 if __name__ == '__main__':
