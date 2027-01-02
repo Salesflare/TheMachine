@@ -41,8 +41,8 @@ P(m0,8.2)P(m1,18.6)P(m2,-2.2)P(m3,4.9)P(m4,15.5)P(m5,.055)P(m6,-15)P(m7,.045) P(
 P(ary,-41.5)P(arz,14.5)P(ar0,10.5)P(ar1,15.5)P(ring,14)P(rh,5.5)P(ringy,1)P(ringz,-3) P(ha,17.9) P(gr1,13)P(gr2,11)P(grh,13.3)
 #undef P
 map<string,vector<F>> N;static F num(string k,int i=0,F d=0){auto f=N.find(k);return f==N.end()||(int)f->second.size()<=i?d:f->second[i];}static V vec(string k,V d={}){return{num(k,0,d.x),num(k,1,d.y),num(k,2,d.z)};}
-enum{MINT,CREAM,GLASS,BRASS,DARK,HOLE,LINE,SOLE,STEEL,ORANGE,COVER,GAP,RED,PAGE,BLUE,KEYS,YELLOW,STEM,PLUG,GLOW,BAND,HEART,SILVER,LOGO,DECK,NONE};
-struct Hit{F so=0;F d=1e5f;int m=NONE;F c=0,b=0;void add(F f,int i){if(f<d){d=f;m=i;}}};
+enum{MINT,CREAM,GLASS,BRASS,DARK,HOLE,LINE,SOLE,STEEL,ORANGE,COVER,GAP,RED,PAGE,BLUE,KEYS,YELLOW,STEM,PLUG,GLOW,BAND,HEART,SILVER,LOGO,DECK,PAINT,NONE};
+struct Hit{int t=0;F so=0;F d=1e5f;int m=NONE;F c=0,b=0;void add(F f,int i){if(f<d){d=f;m=i;}}};
 static F beside(F e,F w=1.3f){return e<0?1:expf(-sq(e/w));} // how close to an inset part: its soft dark rim
 struct Cell{F x,y,w,h;int red;F on;};vector<Cell> cells;
 M toCase,fromCase;V at;F glowAll=1;
@@ -97,6 +97,13 @@ static Hit limb(V a,const Arm&A,int i){Hit o;V c=(A.s+A.c)*.5f;F far=len(a-c)-ma
  if(A.grip>0){F f=len(q-V{2,-1,4})-grh;f=min(f,len(A.nub)>1?cone(q,{-6,1,-9},A.nub,6.6f,6.2f):cone(q,{-9,2,-9},{-8.6f,-.5f,-10},6.2f,6.f));hand=mix(hand,f,A.grip);}
  if(A.grip>0&&o.m==MINT){o.c=max(o.c,A.grip*beside(hand,2.5f));o.b=max(o.b,A.grip*beside(hand,9));}if(hand<o.d&&A.grip>.5f&&len(q-V{2,-1,4})-grh>.3f){o.d=hand;o.m=CREAM;o.c=.12f;o.b=.5f;return o;}if(hand<o.d)o.c=o.b=0;o.add(hand,CREAM);return o;}
 struct Prop{int kind;V p;M in;F s;};vector<Prop> props;
+// a loose thing is made of simple parts in any color (day.py): 0 egg, 1 block, 2 cone, 3 cylinder, 4 ring, 5 cup, 6 umbrella, 7 headband, 8 triangle
+struct Bit{int kind;bool own;V p;M in;F a,b,c,r;V col;F far;};vector<Bit> bits;
+static F part(const Bit&B,V q){switch(B.kind){case 0:return oval(q,{B.a,B.b,B.c})*.9f;case 1:return block(q,{B.a,B.b,B.c},B.r);case 2:return cone(q,{0,0,0},{0,B.a,0},B.b,B.c)*.9f;case 3:return cyl(h2(q.x,q.z),q.y,B.a,B.b,B.r);
+  case 4:return h2(h2(q.x,q.y)-B.a,q.z)-B.b;case 5:{F r=h2(q.x,q.z);return smax(cyl(r,q.y,B.a,B.b,B.r),-max(r-B.a+B.c,-B.b+2*B.c-q.y),.8f);}
+  case 6:{F r=h2(q.x,q.z),an=atan2f(q.z,q.x),k=1-.045f*fabsf(cosf(an*4))*smooth(.3f,1,r/B.a);V v{q.x,q.y*B.a/B.b,q.z};F d=(fabsf(len(v)-B.a*k)-1.6f)*B.b/B.a*.9f;return smax(d,-q.y+3*fabsf(sinf(an*4)),.8f);}
+  case 7:{F d=h2(rect(q.x,q.y,B.a,B.b,B.r),q.z)-B.c;return q.y<0?h2(h2(fabsf(q.x)-B.a,q.z),q.y)-B.c:d;}
+  default:{F x=fabsf(q.x),L=h2(B.b,2*B.a),d=max((x*2*B.a+(q.y-B.a)*B.b)/L,-q.y-B.a);return corner(d,fabsf(q.z)-B.c,.5f);}}}
 static thread_local bool lit=false;
 static Hit thing(V w){Hit o;for(auto&P:props){bool own=P.kind==3;V q=P.in*((own?toCase*(w-at):w)-P.p)*(1/P.s);Hit h;
   if(P.kind==1){for(int i:{-1,1}){F X=i*q.x,W=i<0?57.f:43.7f;V v{X-W*.5f,q.y+(i<0?.064f:-.292f)*X,q.z+.42f*X};h.add(block(v,{W*.5f,22.8f,1.6f},1.1f)*.85f,RED);h.add(block(v-V{-.6f,.45f,-2.6f},{W*.5f-1.6f,22.8f,1.3f},.8f)*.85f,PAGE);}}
@@ -113,15 +120,16 @@ static Hit thing(V w){Hit o;for(auto&P:props){bool own=P.kind==3;V q=P.in*((own?
   else if(P.kind==4){F z=fabsf(q.z);F bar=rect(q.x,q.y+1,5.9f+.02f*fabsf(q.y),24,4.5f);F head=h2(q.x,q.y-29)-16.5f;V n=RZ(13)*V{q.x,q.y-29,0};F jaw=rect(n.x,n.y-13,5.6f,13,4);head=smax(head,-jaw,2.5f);F end=smax(h2(q.x,q.y+25)-8.8f,-(h2(q.x,q.y+25.5f)-3.6f),1.5f);F d=smin(smin(bar,head,6),end,4);F e=corner(d,z-5,2.4f);h.add(e,STEEL);}
   else if(P.kind==5){F r=h2(q.x,q.y-44),z=q.z;h.add(cone(q,{0,-9.5f,0},{0,18,0},4.3f,4.3f),DARK);F d=corner(r-29,fabsf(z)-4.6f,3.8f);h.add(smax(d,-max(r-22.2f,-(z-2.6f)),1.2f),COVER);h.add(corner(r-22.6f,fabsf(z)-3.1f,1),CREAM);
    static const int C[][4]={{49,0,57,9},{42,8,64,17},{7,16,15,25},{35,16,57,25},{0,24,21,33},{28,24,49,33},{7,32,48,36},{7,35,41,39},{13,38,41,44},{18,43,32,51}};if(z>2&&r<23)for(auto&c:C){F X=(q.x/.475f)+32.7f,Y=23.6f-(q.y-44)/.475f;if(X>c[0]&&X<c[2]&&Y>c[1]&&Y<c[3]&&h.m==CREAM)h.m=ORANGE;}}
-  if(h.d*P.s<o.d){o.d=h.d*P.s;o.m=h.m;}}return o;}
+  if(h.d*P.s<o.d){o.d=h.d*P.s;o.m=h.m;}}
+ if(bits.size()){V a=toCase*(w-at);for(size_t i=0;i<bits.size();i++){auto&B=bits[i];V q=(B.own?a:w)-B.p;F l=len(q)-B.far;if(l>=o.d)continue;if(l>6){o.d=l;o.m=PAINT;o.t=i;continue;}F d=part(B,B.in*q);if(d<o.d){o.d=d;o.m=PAINT;o.t=i;}}}return o;}
 static thread_local bool bare=false;
 static Hit scene(V w){Hit o;V a=toCase*(w-at);F box=block(a,{102,88,58},10);if(box>32)o.d=box<70?box:box-52;else o=shell(a);
  if(box<125)for(int i:{0,1}){Hit l=limb(a,arm[i],i);if(l.d<14&&l.d>o.d){o.c=max(o.c,beside(l.d,1.8f));o.b=max(o.b,.6f*beside(l.d,6));}if(l.d<2&&l.m!=DARK)l.d=max(l.d,.15f-o.d);if(l.d<o.d){if(o.d<14&&l.m!=CREAM){l.c=max(l.c,beside(o.d,1.5f));l.b=max(l.b,beside(o.d,9));}o=l;}}
  for(int i:{0,1}){F sk=foot[i].k;V f=foot[i].in*(w-foot[i].p)*(1/sk);if(foot[i].flip)f.x=-f.x;Hit s=shoe(f);s.d*=sk;if(s.d<o.d)o=s;F l=tube(w,leg[i].a,leg[i].b,lr,3.2f);F sh=box<32?shellOnly(a):99;if(box<32)l=smax(l,-sh-1,1);if(l<30&&o.m!=DARK){F on=box<32&&sh<3?smooth(-74,-86,a.y):1;o.c=max(o.c,on*beside(l,1.8f));o.b=max(o.b,on*(sh<3?1.5f:.35f)*beside(l,9));}if(l<o.d){o.d=l;o.m=DARK;F e=min(max(sh,0.f),max(s.d,0.f));o.c=beside(e,1.5f);o.b=beside(e,5);}}
- if(props.size()&&!bare){Hit p=thing(w);if(p.d<o.d)o=p;}return o;}
+ if((props.size()||bits.size())&&!bare){Hit p=thing(w);if(p.d<o.d)o=p;}return o;}
 static V normal(V p){F e=.07f;V n{};for(V k:{V{1,-1,-1},V{-1,-1,1},V{-1,1,-1},V{1,1,1}})n=n+k*scene(p+k*e).d;return unit(n);}
 #include "light.h"
-int main(int n,char**v){if(n<6)return 2;ifstream f(v[1]);string line;while(getline(f,line)){istringstream s(line);string k;if(!(s>>k))continue;vector<F> q;F x;while(s>>x)q.push_back(x);if(k=="cell")cells.push_back({q[0],q[1],q[2],q[3],(int)q[4],q[5]});else if(k=="prop"){if(q[7]>.01f)props.push_back({(int)q[0],{q[1],q[2],q[3]},(RZ(q[6])*RY(q[5])*RX(q[4])).t(),q[7]});}else if(body().count(k))*body()[k]=q[0];else N[k]=q;}
+int main(int n,char**v){if(n<6)return 2;ifstream f(v[1]);string line;while(getline(f,line)){istringstream s(line);string k;if(!(s>>k))continue;vector<F> q;F x;while(s>>x)q.push_back(x);if(k=="cell")cells.push_back({q[0],q[1],q[2],q[3],(int)q[4],q[5]});else if(k=="prop"){if(q[7]>.01f)props.push_back({(int)q[0],{q[1],q[2],q[3]},(RZ(q[6])*RY(q[5])*RX(q[4])).t(),q[7]});}else if(k=="bit")bits.push_back({(int)q[0],q[1]>0,{q[2],q[3],q[4]},{{q[5],q[6],q[7]},{q[8],q[9],q[10]},{q[11],q[12],q[13]}},q[14],q[15],q[16],q[17],{q[18],q[19],q[20]},q[21]});else if(body().count(k))*body()[k]=q[0];else N[k]=q;}
  F S=atof(v[3]);int A=atoi(v[4]),what=atoi(v[5]),W=lroundf(320*S),H=lroundf(268*S);V r=vec("turn");fromCase=RZ(r.z)*RY(r.y)*RX(r.x);toCase=fromCase.t();at=vec("at");glowAll=num("glow",0,1);F pitch=num("pitch",0,4),zoom=num("zoom",0,1);
  for(int i:{0,1}){string c=i?"R":"L";V p=vec("foot"+c),t=vec("toe"+c);foot[i]={p,(RY(t.y)*RX(t.x)*RZ(t.z)).t(),num("size"+c,0,1),num("flip"+c)>.5f};V up=unit(foot[i].in.t()*V{0,1,0}+V{0,.8f,0});leg[i].b=p+foot[i].in.t()*V{0,ly,lz}*foot[i].k;leg[i].a=leg[i].b+up*num("leg",0,34);
   Arm&q=arm[i];q.s={i?80.f:-80.f,ary,arz};q.c=vec("hand"+c);q.dir=unit(vec("dir"+c,{0,-1,0}));q.w=q.c-q.dir*num("wrist"+c);q.e=vec("elbow"+c);V hr=vec("rot"+c);q.hand=(RZ(hr.z)*RY(hr.y)*RX(hr.x)).t()*fromCase;q.thumb=num("thumb"+c);q.grip=num("grip"+c);q.cuff=num("cuff"+c);q.nub=vec("nub"+c);q.two=num("two"+c);q.band=num("band"+c);q.s0=q.s;q.fro=sat(num("fro"+c));q.off=num("off"+c);if(q.fro>0)q.s=q.s+(vec("sho"+c)-q.s)*q.fro;}
