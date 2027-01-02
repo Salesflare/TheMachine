@@ -35,8 +35,7 @@ from machine.text import clamp
 
 FLAG = 'answer_parts'
 KINDS = ('slots', 'todos', 'table', 'chart', 'messages', 'differences')
-ALONE = ('messages', 'differences')  # where one row is worth showing
-ROWS = 50            # of one part
+ROWS = 100           # of one part: never cut without a word, the model is told (check)
 COLS = 5             # of a table, its name's column included
 CELL = 120
 TITLE = 80
@@ -49,22 +48,29 @@ LOOK_SECONDS = 60    # a calendar or a source read for the page is not read agai
 PER_DAY, STARTS = 6, 24
 MINUTES = (5, 480)
 HOURS = {'days': [1, 2, 3, 4, 5], 'start': '09:00', 'end': meet.LATEST}  # as the times offered to others (machine/fleet/meet.py)
+KEPT, KEPT_PAID = 3000, 6000  # characters of what the tools gave, kept with an answer for the next turns (Turn.basis); more with payments in it
+NOT_KEPT = ('list_todos', 'get_todo', 'free_times', 'change_rows', 'look_in_chat', 'undo_in_chat', 'list_connections')  # asked anew each time
+NOT_THERE = '. Nothing is on their screen now: call it again with that right, and never say that it shows before it does'
+BACK = 3             # turns that one is looked for in
 IN_TEXT = ('telegram', 'slack')  # where the rows go as lines under the words
 TODO = re.compile(r'[a-f0-9]{16}')
 NUMBER = re.compile(r"\d+(?:[.,'’\u00a0\u202f ]\d{3})*(?:[.,]\d+)?")
 
 # What the prompt says while the flag is on: always the same words, so it stays in the part that is kept (owner_tools.FIXED_FIRST)
 WORDS = (
-    '"part": rows under your answer that they can change or pick from. Only for several things to choose from or compare, never for what a sentence says as quickly. Comparing what they have, finding times to '
-    'meet and ordering to-dos are questions to answer now, never "work". Your answer is then one short sentence, without the rows. For a table, a chart or messages, look with ask and rows true, never search_messages, also when list_purchases has nothing. One of:',
+    '"part": rows under your answer that they can change or pick from. What they ask to see they get, in that kind, also for one thing. By yourself only for several things to choose from or compare, never for what a '
+    'sentence says as quickly. Comparing what they have, finding times to meet and ordering to-dos are questions to answer now, never "work". Your answer is then one short sentence, without the rows. What was just said '
+    '("put them on a chart"): from the amounts given below or an earlier list, without calls. What they paid or what it costs: add_up_payments. Else ask with rows true, never search_messages. One of:',
     '{"kind": "slots", "minutes": number, "with": name or null, "rows": [{"start"}]}: three to five of free_times.',
     '{"kind": "todos", "title", "rows": [{"id"}]}: the most important first, also for what to do first.',
     '{"kind": "table", "title", "cols": [string], "rows": [{"from": id of the message, purchase or to-do, "cells": [string]}], "pick": true to choose one}: two to five columns, the name first; numbers as the results have '
-    'them, "" for what they don\'t say.',
-    '{"kind": "chart", "title", "rows": [{"from", "cells": [YYYY-MM, a date or a name, amount]}]}: 3 to 24 amounts in one unit: how something went over time.',
+    'them, each with its currency, "" for what they don\'t say.',
+    '{"kind": "chart", "title", "rows": [{"from", "cells": [YYYY-MM, a date or a name, amount]}]}: amounts in one unit; of a row of add_up_payments "from" is enough. By yourself only for three or more.',
     '{"kind": "messages", "rows": [{"id", "quote": a few of its exact words}]}: where it says so.',
     '{"kind": "differences", "title", "rows": [{"id"}]}: what changed in a text, or between two: what_changed first.',
-    'A message that changes [rows ...] under an earlier answer is change_rows alone, a question.')
+    '{"kind", "of": the number after "rows" of an earlier list}: that list once more: as a chart or a table, when they don\'t see it, with "currency": "EUR" in that currency, with "rows" those added to it.',
+    'A message that changes [rows ...] under an earlier answer is change_rows alone, a question.',
+    '"shows": with every reply, also one with calls: the kind they ask to see with this message, or that your words say is there; null for neither. Nothing is on their screen but the part you give now.')
 LISTED = ('Then a "todos" part with the five that matter most by urgency, date and what they are about, and after your sentence a link to all_of_them. ', 'Any other long list: how many there are, and the rows.')
 FREE = {'name': 'free_times', 'description': 'When the owner is free to meet, in work hours. Not when the other can: ask knows what they said.',
         'inputSchema': {'type': 'object', 'properties': {
@@ -75,19 +81,19 @@ CHANGE = {'name': 'change_rows', 'description': 'keep: only these stay. order: a
               'do': {'type': 'string', 'enum': ['remove', 'keep', 'order', 'pick', 'period', 'undo']},
               'rows': {'type': 'array', 'items': {'type': 'integer'}, 'description': 'the numbers in front: "the third" is 3, also when 2 is gone'},
               'list': {'type': 'integer', 'description': 'the number after "rows", if not the last'}}, 'required': ['do']}}
-ALOUD = ('Rows you give as "part" show in the chat on their screen, which they may not be looking at: say the first two or three of them in your sentence too. A change to rows is told in the words '
-         'change_rows gives.')
+ALOUD = ('Rows you give as "part" show in the chat on their screen. Of times and to-dos say the first two or three in your sentence too, as they may not be looking. Of a chart or a table say only the one thing that '
+         'stands out, never all its rows. A change to rows is told in the words change_rows gives.')
 SHOW = {'type': 'function', 'name': 'show_rows', 'description': (
     'Shows rows in the chat on their screen, which they can change or pick from: when they have several times, to-dos or things to choose from or compare. Say the first two or three aloud too. '
     'kind slots: when they could meet, each with a start that free_times gave. todos: to-dos by id, the most important first. table: to compare things; cols are the column names, the first one the '
-    'row\'s name, each row has its cells and in from the id of what it rests on, and numbers are exactly as your tools gave them. chart: 3 to 24 amounts in one unit, oldest first, each row with from and '
-    'two cells: YYYY-MM, a date or a name, and the amount. messages: id and quote, its few words that show what you say. differences: the id of what changed, after what_changed.'),
+    'row\'s name, each row has its cells and in from the id of what it rests on, and numbers are exactly as your tools gave them. chart: amounts in one unit, oldest first, also for one or two when they ask for a chart, each row with from and '
+    'two cells: YYYY-MM, a date or a name, and the amount with its currency. messages: id and quote, its few words that show what you say. differences: the id of what changed, after what_changed. of: the number of an earlier list, to show it once more, as a chart or a table, or in another currency; then rows only for those added.'),
     'parameters': {'type': 'object', 'properties': {
-        'kind': {'type': 'string', 'enum': list(KINDS)}, 'title': {'type': 'string'}, 'minutes': {'type': 'integer', 'description': 'Of a meeting.'},
+        'kind': {'type': 'string', 'enum': list(KINDS)}, 'title': {'type': 'string'}, 'of': {'type': 'integer'}, 'currency': {'type': 'string', 'description': 'Its code, when they want the amounts in another one.'}, 'minutes': {'type': 'integer', 'description': 'Of a meeting.'},
         'with': {'type': 'string', 'description': 'Who a meeting is with.'}, 'cols': {'type': 'array', 'items': {'type': 'string'}},
         'pick': {'type': 'boolean', 'description': 'true when they will choose one row of a table.'},
         'rows': {'type': 'array', 'items': {'type': 'object', 'properties': {'start': {'type': 'string'}, 'id': {'type': 'string'}, 'from': {'type': 'string'}, 'quote': {'type': 'string'}, 'cells': {'type': 'array', 'items': {'type': 'string'}}}}}},
-        'required': ['kind', 'rows'], 'additionalProperties': False}}
+        'required': ['kind'], 'additionalProperties': False}}
 LIVE = (SHOW['name'], FREE['name'], CHANGE['name'], answer_shown.WHAT_CHANGED['name'])
 LIVE_KEPT = 8        # results of a call's tools that a table may rest on
 
@@ -101,6 +107,7 @@ class Turn:
     """What a turn may do with parts: the words in its prompt, its tools, and the check of a part it wants to show. rows: the owner's lines it answers;
     aloud: the answer is spoken."""
     words, listed = WORDS, LISTED
+    gave = ()  # what the tools gave for the last answers (before)
 
     def __init__(self, app, rows, surface):
         self.app, self.rows, self.surface, self.changed = app, rows, surface, None
@@ -120,6 +127,48 @@ class Turn:
             return {'said': self.changed['said']}
         except (OwnerError, ValueError) as error:
             return {'error': str(error)}
+
+    def before(self, turns):
+        """Lines for the model with what the last answers rested on: kept with them, so "put them on a chart" needs no new look and gets no other numbers. Older ones go:
+        what a message said isn't kept beside the chat for longer than it is of use."""
+        old = [line for t in turns[:-BACK] for line in [*([t['asked']] if t['asked'] else []), *t['answers']] if line['data'].get('basis')]
+        if old:
+            with self.app.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                for line in old:
+                    lines.change(db, line['id'], data={'basis': None})
+        kept = next((line['data']['basis'] for t in turns[:-BACK - 1:-1] for line in [*t['answers'][::-1], *([t['asked']] if t['asked'] else [])] if line['data'].get('basis')), ())
+        self.gave = [(tool, json.loads(result)) for tool, result in kept]
+        return ['What your last answer about amounts, messages or other things rested on, as your tools gave it then. Use it for what was just said, without calls: ' + ' '.join(f'{tool}: {result}' for tool, result in kept)] if kept else []
+
+    def basis(self, gave):
+        """What an answer rested on, short enough to keep: [[tool, its result as JSON]], the newest first."""
+        gave = [(tool, r) for tool, r in reversed(list(gave)) if tool not in NOT_KEPT and isinstance(r, dict) and not r.get('error') and not r.get('said')]
+        room, out = KEPT_PAID if any(grouped([g]) for g in gave) else KEPT, []
+        for tool, r in gave:
+            text = owner_tools.fit(r, room)
+            if 'error' not in json.loads(text) and re.search(r'\d', text) and [tool, text] not in out:
+                out.append([tool, text])
+                room -= len(text)
+            if room < 400:
+                break
+        return out
+
+    def missing(self, data, part, said):
+        """Why an answer's words and what shows with it don't go together, or None. The kind they asked for (said: the first reply) or that the words say is there has to
+        be there: nobody is told of a chart that isn't on the screen, or gets a table for it without a word."""
+        wanted = str((data if 'shows' in data else said or {}).get('shows') or '').strip().lower()
+        if wanted not in KINDS or part and part['kind'] == wanted:
+            return None
+        return f'"shows" is "{wanted}", and ' + (f'your "part" is a {part["kind"]}' if part else 'there is no "part"') + f': give the {wanted}, or say in the answer why it can\'t be one, with "shows" null'
+
+    @staticmethod
+    def again(wrong, times):
+        """What the model hears when a part can't be shown. times: how often that was so in this turn."""
+        if times < 2:
+            return f'Your "part" can\'t be shown: {wrong}. Reply again with one that can.'
+        return (f'It still can\'t be shown: {wrong}. Nothing new is on their screen. Reply without "part" and with "shows" null: say in one sentence that it didn\'t work and why, in plain words, and then what '
+                'they wanted to see, in words.')
 
     def looked(self, found, rows):
         """(what Ask gave, whether the turn goes on with it). rows: a part is made of it."""
@@ -166,7 +215,7 @@ def ids_in(results):
                 if value.get(key) is not None and not isinstance(value[key], (dict, list, bool)):
                     name = str(value[key]).removeprefix('event:')
                     kind = str(value.get('kind') or value.get('type') or '')
-                    what = 'todo' if TODO.fullmatch(name) else 'purchase' if kind in ('purchase', 'subscription', 'bill', 'voucher') else 'event' if name.isdigit() and tool != 'list_promises' else None
+                    what = 'payments' if name.startswith('pay:') else 'todo' if TODO.fullmatch(name) else 'purchase' if kind in ('purchase', 'subscription', 'bill', 'voucher') else 'event' if name.isdigit() and tool != 'list_promises' else None
                     if what:
                         out.setdefault(name, what)
             for v in value.values():
@@ -176,23 +225,92 @@ def ids_in(results):
     return out
 
 
+def grouped(results):
+    """{id: the row} of the amounts that were added up (add_up_payments), which a row may rest on."""
+    return {str(r['id']): r for _, result in results if isinstance(result, dict) for key in ('rows', 'companies') if isinstance(result.get(key), list)
+            for r in result[key] if isinstance(r, dict) and str(r.get('id')).startswith('pay:')}
+
+
 def check(app, value, results, said=''):
     if not isinstance(value, dict) or value.get('kind') not in KINDS:
         return None, 'kind is one of ' + ', '.join(KINDS)
-    rows = [r for r in value.get('rows') or () if isinstance(r, dict)][:ROWS] if isinstance(value.get('rows'), list) else []
-    if len(rows) < (1 if value['kind'] in ALONE else 2):
-        return None, 'one row or none needs no part: say it in the answer'
+    rows = [r for r in value.get('rows') or () if isinstance(r, dict)] if isinstance(value.get('rows'), list) else []
+    if len(rows) > ROWS:
+        return None, f'at most {ROWS} rows show: give the first {ROWS}, and say how many there are'
     part = {'kind': value['kind'], 'title': clamp(ai_access.unmarked(str(value.get('title') or '')).strip(), TITLE)}
-    made, why = {'slots': _slots, 'todos': _todos, 'table': _table, 'chart': _chart, 'messages': _messages, 'differences': _differences}[value['kind']](app, value, rows, results, said)
+    if value.get('of') is not None:
+        made, why = _again(app, value, rows, results, said)
+    elif not rows:
+        made, why = None, 'it has no rows'
+    else:
+        made, why = {'slots': _slots, 'todos': _todos, 'table': _table, 'chart': _chart, 'messages': _messages, 'differences': _differences}[value['kind']](app, value, rows, results, said)
     if why:
         return None, why
-    made = {**part, **made}
+    if value.get('currency') and made.get('rows') and made['rows'][0].get('cells'):
+        made, why = in_currency(app, made, str(value['currency']).strip().upper())
+        if why:
+            return None, why
+    made = {**part, **made, **({'title': part['title']} if part['title'] else {})}
     return {**made, 'rows': [{'n': n, **r} for n, r in enumerate(made['rows'], 1)], 'show': list(range(1, len(made['rows']) + 1))}, None
 
 
+def _again(app, value, rows, results, said):
+    """An earlier list once more, by code: no amount is written anew by a model. As a chart or a table, whichever it was, with the rows that are added."""
+    with app.store.connect() as db:
+        line = lines.line(db, value['of']) if type(value['of']) is int else None
+    was, kind = (line or {'data': {}})['data'].get('part'), value['kind']
+    if not was:
+        return None, f'there is no list with the number {value["of"]}'
+    kept = [{k: v for k, v in row_of(was, n).items() if k != 'n'} for n in was['show']]
+    if kind == was['kind'] and not rows:
+        return {**{k: v for k, v in was.items() if k not in ('kind', 'show', 'was', 'seq', 'pick', 'made')}, 'rows': kept}, None
+    if not {kind, was['kind']} <= {'chart', 'table'}:
+        return None, 'only a chart or a table can become the other or get rows added'
+    cols = was.get('cols') or [header_of(was), i18n.t('Amount')]
+    if rows:
+        added, why = _table(app, {**value, 'cols': cols, 'kind': kind}, rows, results, said)
+        if why:
+            return None, why
+        new = {r['cells'][0] for r in added['rows']}
+        kept = [r for r in kept if r['cells'][0] not in new] + added['rows']
+    more = {k: was[k] for k in ('title', 'converted') if was.get(k)}
+    if kind == 'table':
+        kept, unit = answer_shown.dated(kept) if was['kind'] == 'chart' else (kept, was.get('unit'))
+        return {**more, 'rows': kept, 'cols': cols, **({'unit': unit} if unit else {}), **({'picks': True} if was.get('picks') else {})}, None
+    if was['kind'] == 'table':
+        at = next((j for j in range(1, len(cols)) if any(r['cells'][j] for r in kept) and all(answer_shown.amount(r['cells'][j]) for r in kept if r['cells'][j])), None)
+        if at is None:
+            return None, 'no column of it has an amount in every row'
+        without = [r['cells'][0] for r in kept if not r['cells'][at]]
+        kept = [{**r, 'cells': [r['cells'][0], r['cells'][at]]} for r in kept if r['cells'][at]]
+        more = {**more, **({'without': without} if without else {})}
+    if why := answer_shown.chart(kept) if not value.get('currency') else None:
+        return None, why
+    kept, unit = answer_shown.dated(kept)
+    return {**more, 'rows': kept, **({'unit': unit} if unit else {})}, None
+
+
+def header_of(part):
+    """What the names of a chart's bars are, as a column's name."""
+    return {'month': i18n.t('Month'), 'year': i18n.t('Year'), 'week': i18n.t('Week'), 'day': i18n.t('Day')}.get(part.get('unit'), i18n.t('Name'))
+
+
+def in_currency(app, made, to):
+    """(the part with its amounts of money in this currency, None), or (None, why not)."""
+    rows = made['rows']
+    flat, why = answer_shown.turned(app, [c for r in rows for c in r['cells'][1:]], to)
+    if why:
+        return None, why
+    flat, same = iter(flat), [c for r in rows for c in r['cells'][1:]]
+    rows = [{**r, 'cells': [r['cells'][0], *(next(flat) for _ in r['cells'][1:])]} for r in rows]
+    made = {**made, 'rows': rows, **({'converted': to} if [c for r in rows for c in r['cells'][1:]] != same else {})}
+    return (None, why) if made.get('cols') is None and (why := answer_shown.chart(rows)) else (made, None)
+
+
 def _slots(app, value, rows, results, said):
-    minutes = value.get('minutes')
-    minutes = minutes if type(minutes) is int and MINUTES[0] <= minutes <= MINUTES[1] else meet.DEFAULTS['minutes']
+    minutes = meet.DEFAULTS['minutes'] if value.get('minutes') is None else value['minutes']
+    if type(minutes) is not int or not MINUTES[0] <= minutes <= MINUTES[1]:
+        return None, f'a meeting takes {MINUTES[0]} to {MINUTES[1]} minutes: say so'
     starts = list(dict.fromkeys(moment(r.get('start')) for r in rows))
     if None in starts:
         return None, 'each row needs a start as free_times gave it'
@@ -218,11 +336,13 @@ def _table(app, value, rows, results, said):
     clean = lambda cell: clamp(ai_access.unmarked('' if cell is None else str(cell)).strip(), CELL)  # noqa: E731
     cols = [clean(c) for c in value.get('cols') or ()] if isinstance(value.get('cols'), list) else []
     if not 2 <= len(cols) <= COLS:
-        return None, f'a table has two to {COLS} columns'
-    known, out = ids_in(results), []
+        return None, f'a table has two to {COLS} columns' + (': leave the least useful out, and say which' if len(cols) > COLS else '')
+    known, sums, out = ids_in(results), grouped(results), []
     there = [way for _, ways in numbers(json.dumps([r for _, r in results], ensure_ascii=False, default=str) + ' ' + said) for way in ways]
     for r in rows:
         source, cells = str(r.get('from') or '').removeprefix('event:'), [clean(c) for c in r.get('cells') or ()] if isinstance(r.get('cells'), list) else []
+        if source in sums and len(cols) == 2:  # the amount itself, never as it was written over
+            cells = [cells[0] if cells and value['kind'] == 'table' else clean(sums[source].get('name')), clean(sums[source].get('amount'))]
         if source not in known:
             return None, f'the row "{cells[0] if cells else ""}" needs in "from" the id of what it rests on, as a result gave it'
         if len(cells) != len(cols):
@@ -230,13 +350,15 @@ def _table(app, value, rows, results, said):
         for found, ways in numbers(' | '.join(cells[value['kind'] == 'chart':])):  # what a bar is called may be written in their own way
             if len(re.sub(r'\D', '', found)) > 1 and not any(same(found, way, t) for way in ways for t in there):
                 return None, f'{found} is in none of the results: leave out what they do not say'
-        out.append({'ref': {known[source]: int(source) if known[source] == 'event' else source}, 'cells': cells})
-    return {'rows': out, 'cols': cols, **({'picks': True} if value.get('pick') is True else {})}, None
+        out.append({'ref': {'payments': list(sums.get(source, {}).get('of') or ())[:ROWS]} if known[source] == 'payments' else {known[source]: int(source) if known[source] == 'event' else source}, 'cells': cells})
+    cols, out = answer_shown.moneyed(cols, out)
+    unit = answer_shown.unit_in(out) if value['kind'] == 'table' else None
+    return {'rows': out, 'cols': cols, **({'unit': unit} if unit else {}), **({'picks': True} if value.get('pick') is True else {})}, None
 
 
 def _chart(app, value, rows, results, said):
     made, why = _table(app, {**value, 'cols': ['', ''], 'pick': False}, rows, results, said)
-    why = why or answer_shown.chart(made['rows']) or answer_shown.mixed_up(app, made['rows'])
+    why = why or not value.get('currency') and answer_shown.chart(made['rows']) or answer_shown.mixed_up(app, made['rows'])
     if why:
         return None, why
     rows, unit = answer_shown.dated(answer_shown.by_month(app, made['rows']))
@@ -314,8 +436,8 @@ def free(app, args):
     except ValueError:
         return {'error': 'day is YYYY-MM-DD'}
     first = max(first, now.astimezone(tz).date())
-    days = args['days'] if type(args.get('days')) is int else 7
-    days = max(1, min(days, 21))
+    asked = args['days'] if type(args.get('days')) is int else 7
+    days = max(1, min(asked, 21))
     minutes = args['minutes'] if type(args.get('minutes')) is int and MINUTES[0] <= args['minutes'] <= MINUTES[1] else meet.DEFAULTS['minutes']
     after, before, hours = clock_of(args.get('after')), clock_of(args.get('before')), {**HOURS, **(app.config.get('work_hours') or {})}
     opens, closes = clock_of(hours['start']) or dt.time(9), min(clock_of(hours['end']) or dt.time(18), clock_of(meet.LATEST))
@@ -341,7 +463,7 @@ def free(app, args):
         out += [found[int(i * step)] for i in range(min(PER_DAY, len(found)))]
     if len(out) > STARTS:
         out = [out[int(i * len(out) / STARTS)] for i in range(STARTS)]
-    return {'minutes': minutes, 'free': [{'start': a.isoformat(timespec='minutes'), 'weekday': f'{a:%A}'} for a in out],
+    return {'minutes': minutes, **({'only': f'The first {days} days were looked at: say so, or look from a later day.'} if asked > days else {}), 'free': [{'start': a.isoformat(timespec='minutes'), 'weekday': f'{a:%A}'} for a in out],
             **({'not_known_on': unknown, 'note': 'Their calendar could not be read for these days: say so, never that they are free or busy.'} if unknown else {})}
 
 
@@ -368,7 +490,8 @@ def in_talk(app, name, args, talk_id):
     if name == SHOW['name']:
         part, wrong = check(app, args, found.get('gave') or ())
         if wrong:
-            return {'error': wrong}
+            LOG.info('answer parts: refused in a call kind=%s', args.get('kind') if args.get('kind') in KINDS else '-')
+            return {'error': wrong + NOT_THERE}
         with app.store.connect() as db:
             number = main_chat_voice.rows(db, found, talk_id, part)
         if not number:
@@ -449,16 +572,16 @@ def _todo_texts(app, part, own):
 
 
 def _table_texts(app, part, own):
-    refs = {r['n']: r['ref'] for r in part['rows']}
+    refs = {r['n']: {k: v for k, v in r['ref'].items() if k != 'payments'} for r in part['rows']}
     with app.store.connect() as db:
         events = {r[0] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps([x['event'] for x in refs.values() if 'event' in x]),))}
         todos = {r[0] for r in db.execute('SELECT id FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([x['todo'] for x in refs.values() if 'todo' in x]),))}
     out = {}
     for r in part['rows']:
-        ref = r['ref']
-        there = ref['event'] in events if 'event' in ref else ref['todo'] in todos if 'todo' in ref else kept(app, ('purchase', ref['purchase']), lambda ref=ref: bought(app, ref['purchase']), seconds=600)
-        out[r['n']] = {'name': r['cells'][0], 'cells': r['cells'][1:], **ref} if there else {'name': i18n.t('No longer there'), 'cells': [''] * (len(r['cells']) - 1), 'gone': True}
-    return out
+        ref = refs[r['n']]
+        there = not ref or (ref['event'] in events if 'event' in ref else ref['todo'] in todos if 'todo' in ref else kept(app, ('purchase', ref['purchase']), lambda ref=ref: bought(app, ref['purchase']), seconds=600))
+        out[r['n']] = {'name': r['cells'][0], 'cells': [c if part['kind'] == 'chart' else answer_shown.shown_cell(c) for c in r['cells'][1:]], **ref} if there else {'name': i18n.t('No longer there'), 'cells': [''] * (len(r['cells']) - 1), 'gone': True}
+    return answer_shown.chart_names(part, out) if part['kind'] == 'table' else out
 
 
 def bought(app, number):
@@ -477,7 +600,7 @@ def view(app, line):
     was = part.get('was') or []
     who, times = part.get('with'), part['kind'] == 'slots'
     name = part.get('title') or (i18n.t('Meeting with {}', who) if who else {'slots': i18n.t('Meeting times'), 'messages': i18n.t('Messages'), 'differences': i18n.t('What changed'), 'todos': i18n.t('To-dos')}.get(part['kind'], ''))
-    about = i18n.t('Free in your calendar, your time') if times else answer_shown.of_text(app, part) if part['kind'] == 'differences' else ''
+    about = i18n.t('Free in your calendar, your time') if times else answer_shown.of_text(app, part) if part['kind'] == 'differences' else answer_shown.about(part)
     chart = answer_shown.chart_view(part, rows, {way for _, ways in numbers(line['text'] or '') for way in ways}) if part['kind'] == 'chart' else {}
     return {'id': line['id'], 'kind': part['kind'], 'name': name, **({'about': about} if about else {}), 'rows': rows, **chart, **({'cols': part['cols']} if part.get('cols') else {}),
             **({'pick': part['pick']} if part.get('pick') else {}), **({'picks': True} if part.get('picks') and part['kind'] != 'todos' else {}),
@@ -523,7 +646,10 @@ def as_text(app, part):
     said = texts(app, part, own=False)
     rows = [{'n': n, **said[n]} for n in part['show']]
     more = len(rows) - 10
-    return '\n'.join([row_text(part, r) + (' ✓' if r['n'] == part.get('pick') else '') for r in rows[:10]] + ([i18n.t('And {} more in the app', more)] if more > 0 else []))
+    if part['kind'] == 'chart':
+        for r in rows:
+            r['cells'] = [answer_shown.shown_cell(c) for c in r['cells']]
+    return '\n'.join([row_text(part, r) + (' ✓' if r['n'] == part.get('pick') else '') for r in rows[:10]] + ([i18n.t('And {} more in the app', more)] if more > 0 else []) + ([i18n.t('The chart itself is in Chat in the app.')] if part['kind'] == 'chart' else []))
 
 
 def offered(turns):
@@ -549,8 +675,9 @@ def told(app, turns):
             out[line['id']] = head + ']'
             continue
         said = texts(app, part, own=False)
-        rows = [row_text(part, {'n': n, **said[n]})[:160] + (f", to-do {said[n]['todo']}" if said[n].get('todo') else '') for n in part['show'][:answer_shown.POINTS[1] if part['kind'] == 'chart' else TOLD_ROWS]]
+        rows = [row_text(part, {'n': n, **said[n]})[:160] + (f", to-do {said[n]['todo']}" if said[n].get('todo') else '') for n in part['show'][:answer_shown.POINTS if part['kind'] == 'chart' else TOLD_ROWS]]
         off = len(part['rows']) - len(part['show'])
+        rows += [f'and {left} more'] if (left := len(part['show']) - len(rows)) > 0 else []
         out[line['id']] = head + ': ' + '; '.join(rows) + (f'; picked {part["pick"]}' if part.get('pick') else '') + (f'; {off} taken off' if off else '') + ']'
     return out
 

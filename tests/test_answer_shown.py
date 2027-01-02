@@ -15,7 +15,7 @@ def load_tests(_loader, _tests, _pattern):
 
 class Plain(unittest.TestCase):
     def test_amounts(self):
-        for text, want in (('$1,250', (1250, '$')), ('€1.250,50', (1250.5, '€')), ('1,5 %', (1.5, '%')), ('-3.25', (-3.25, '')), ('−€40', (-40, '€')), ('(120)', (-120, '')), ('12 to 14', None), ('none', None), ('1 250 kr', (1250, 'kr'))):
+        for text, want in (('$1,250', (1250, 'usd')), ('USD 1,250', (1250, 'usd')), ('€1.250,50', (1250.5, 'eur')), ('1,5 %', (1.5, '%')), ('-3.25', (-3.25, '')), ('−€40', (-40, 'eur')), ('(120)', (-120, '')), ('12 to 14', None), ('none', None), ('1 250 kr', (1250, 'kr'))):
             self.assertEqual(shown.amount(text), want, text)
 
     def test_words_that_changed(self):
@@ -157,7 +157,9 @@ class Shown(test_answer_parts.Parts):
         self.assertIn('is in none of the results', self.check({**part, 'rows': [*part['rows'][:5], {**part['rows'][5], 'cells': ['Jan', '$999']}]}, found)[1])
         self.assertIn('same unit', self.check({**part, 'rows': [*part['rows'][:5], {**part['rows'][5], 'cells': ['Jan', '€570']}]}, found)[1])
         self.assertIn('not one amount', self.check({**part, 'rows': [*part['rows'][:5], {**part['rows'][5], 'cells': ['Jan', '']}]}, found)[1])
-        self.assertIn('3 to 24', self.check({**part, 'rows': part['rows'][:2]}, found)[1])
+        for n in (1, 2):  # asked for, so there is no least
+            self.assertIsNone(self.check({**part, 'rows': part['rows'][:n]}, found)[1])
+        self.assertIn(f'at most {shown.POINTS}', shown.chart([{'cells': ['x', '$1']}] * (shown.POINTS + 1)))
 
     def test_messages_with_the_words_that_count(self):
         n = self.mail('Hi Pat,\n\nMornings are best, and not on\nWednesdays this month.\n\nRobin')

@@ -468,7 +468,7 @@ SERVER_TEXT = {
     'machine/browser.py': ['PREPARING_OTHER', 'PREPARING_TOOLS', 'PREPARING_CONNECTED', 'PREPARING_BROWSER', 'PREPARING_ACTIONS',
                            'PREPARING_MAIL', 'PREPARING_CALENDAR', 'PREPARING_DRAFT', 'PREPARING_PDF', 'PREPARING_PROGRAMS',
                            'PREPARING_GOG', 'PREPARING_ROUTE', 'PREPARING_START', 'PREPARING_THINKING'],
-    'machine/turn_steps.py': ['TOOLS', 'OTHER', 'TALK', 'FOUND'],  # what it does for an answer in Chat and in Talk
+    'machine/turn_steps.py': ['TOOLS', 'OTHER', 'TALK', 'FOUND', 'MAKING'],  # what it does for an answer in Chat and in Talk
     'machine/store/send_later.py': ['REPLIED', 'LATE_LINE', 'UNREAD_LINE', 'ON_ITS_WAY', 'NOT_WAITING'],  # why a scheduled message didn't go
     'machine/store/message_view.py': ['LINKEDIN_MEDIA_NOTES'],  # Inbox preview when a LinkedIn message has no caption
     'machine/store/whats_new.py': ['ENTRIES'],  # What's new: each entry's title, text and button

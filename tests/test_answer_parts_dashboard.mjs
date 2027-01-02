@@ -20,7 +20,7 @@ const reset=()=>{n=0;calls=[];refuse='';was=[];lines=[];
  lines[7].part={id:8,kind:'messages',name:'Messages',rows:[{n:1,name:'Robin Vale',line:'Dec 29 · Gmail',event:77,quote:['Mornings are best, and ','not on Wednesdays',' this month.']}],say:''};
  lines[8].part={id:9,kind:'differences',name:'Lease',about:'Since Dec 3',rows:[{n:1,name:'',line:'',marks:[['','Notice is '],['-','30'],['+','90'],['',' days.']]},{n:2,name:'',line:'',marks:[['+','No pets.']]}],say:''}};
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const chart=(a,b)=>({id:7,kind:'chart',name:'Hosting costs',years:true,last:12,span:a,spans:[[10,'Last 3 months'],[7,'Last 6 months'],[1,'12 months']],rows:MONTHS.map((name,i)=>({n:i+1,name:name+' 2026',short:name,...(i+1===a?{year:2026}:{}),...(i>9?{said:true}:{}),cells:['$'+(300+i*i*2)],value:300+i*i*2,event:60+i})).slice(a-1,b),say:''});
+const chart=(a,b)=>({id:7,kind:'chart',name:'Hosting costs',years:true,last:12,span:a,spans:[[10,'Last 3 months'],[7,'Last 6 months'],[1,'12 months']],rows:MONTHS.map((name,i)=>({n:i+1,name:name+' 2026',short:name,...(i+1===a?{year:2026}:{}),...(i>9?{said:true}:{}),cells:['$'+(300+i*i*2)],...(i===10?{exact:'$500.25'}:{}),value:300+i*i*2,event:60+i})).slice(a-1,b),say:''});
 reset();
 const change=a=>{const p=lines.find(l=>l.id===a.id).part;
  if(a.do==='period'){lines[6].part={...chart(...a.rows),undo:'Oct to Dec'};return}
@@ -64,6 +64,10 @@ try{for(const [width,motion] of [[1440,'no-preference'],[390,'no-preference'],[3
  assert.ok(await box(7).evaluate(el=>{const h=[...el.querySelectorAll('.rw-plot i')].map(i=>i.getBoundingClientRect().height);return Math.abs(h[0]/h[11]-300/542)<.02}),'the bars start at zero');
  assert.ok(await box(7).evaluate(el=>{const b=[...el.querySelectorAll('.says b')].map(x=>x.getBoundingClientRect()),c=el.getBoundingClientRect();return b.length>0&&b.every((x,i)=>x.right<=c.right&&(!i||x.left>=b[i-1].right))}),'the amounts are apart');
  assert.deepEqual(await box(7).locator('.rw-year').allTextContents().then(x=>x.filter(Boolean)),['2026']);assert.ok(await box(7).locator('.says').count()>=2,'both amounts the answer names');
+ // Whole amounts on the bars, the exact one on a tap (on a phone) or under the pointer, and always for a screen reader
+ const nov=box(7).getByRole('button',{name:'Nov 2026: $500.25'}),amount=()=>nov.locator('b').evaluate(b=>b.innerText);assert.equal(await amount(),'$500');
+ if(phone)await nov.tap();else await nov.hover();assert.equal(await amount(),'$500.25');assert.equal(await nov.locator('b').evaluate(b=>getComputedStyle(b).opacity),'1');
+ const edge=await nov.evaluate(b=>b.querySelector('b').getBoundingClientRect().right<=b.closest('.rw').getBoundingClientRect().right);assert.ok(edge);await page.mouse.move(0,0);
  const tall=await box(7).evaluate(el=>el.offsetHeight);await span.selectOption({label:'Last 3 months'});await page.waitForFunction(()=>document.querySelectorAll('.rw[data-rw="7"] .rw-chart>div').length===3);
  assert.deepEqual(calls.at(-1),{id:7,do:'period',rows:[10,12]});assert.equal(await box(7).evaluate(el=>el.offsetHeight),tall,'nothing jumps');assert.equal(await box(7).getByRole('button',{name:'Undo'}).count(),0);
  assert.equal(await span.evaluate(s=>s.selectedOptions[0].textContent),'Last 3 months');
