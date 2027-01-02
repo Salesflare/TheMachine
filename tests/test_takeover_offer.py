@@ -284,6 +284,14 @@ class Becomes(Base):
         made = self.plan('new')
         self.assertEqual(made['rule']['unit'], 'week')
         self.assertEqual(self.plan('new', monthly=True)['rule']['unit'], 'month')
+        for gap, ago, weeks, ahead in ((7, 3, 1, 4), (7, 7, 1, 0), (21, 3, 3, 18), (14, 20, 2, 8)):  # the next one keeps to their own rhythm
+            with self.subTest(gap=gap, ago=ago):
+                with self.store.connect() as db:
+                    refs = [r[0] for r in db.execute("SELECT ref FROM work_kind_items WHERE kind_id=? AND substr(ref,1,2)='e:' ORDER BY ref", (self.kind,))]
+                    for n, ref in enumerate(refs):
+                        db.execute('UPDATE time_drain_times SET at=? WHERE ref=?', ((NOW - dt.timedelta(days=ago + gap * n)).isoformat(timespec='seconds'), ref))
+                made = self.plan('new')
+                self.assertEqual((made['rule'], (made['anchor'] - NOW.date()).days), ({'unit': 'week', 'n': weeks}, ahead))
 
     def test_a_board_with_these_gets_its_own_follow_ups(self):
         with self.store.connect() as db, mock.patch.object(offer, 'board', return_value={'id': 7, 'name': 'Sales', 'on': False}), \

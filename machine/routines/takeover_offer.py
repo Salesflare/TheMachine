@@ -273,7 +273,12 @@ def plan(db, kind_id, kept, accounts, now_local, area):
         rule, anchor = {'unit': 'month', 'n': 1}, at[-1].date()
     else:
         day = collections.Counter(t.weekday() for t in at).most_common(1)[0][0]
-        rule, anchor = {'unit': 'week', 'n': 1}, now_local.date() + dt.timedelta(days=(day - now_local.weekday()) % 7)
+        days = sorted({t.date() for t in at})
+        gaps = [(b - a).days for a, b in zip(days, days[1:])]
+        weeks, last = max(1, round(statistics.median(gaps) / 7)) if gaps else 1, days[-1]
+        usual = last + dt.timedelta(days=(day - last.weekday() + 3) % 7 - 3)  # the usual weekday nearest to the last one
+        ahead = max(1, -(-(now_local.date() - usual).days // (7 * weeks)))
+        rule, anchor = {'unit': 'week', 'n': weeks}, usual + dt.timedelta(weeks=weeks * ahead)
     return {'rule': rule, 'anchor': anchor, 'at': f'{minutes // 60:02}:{minutes % 60:02}'}
 
 
