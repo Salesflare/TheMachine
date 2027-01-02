@@ -46,6 +46,8 @@ MAIL = 'gmail.message'  # every mailbox's, whatever its service
 DESK = 'intercom.conversation'  # one row holds the whole conversation
 CHATS = (*(k for k in NEWER_KINDS if k != MAIL), DESK)
 STRETCHES = (30, 90, 180, 365)
+SENT = ("SELECT metadata FROM events WHERE account_id=:account AND +kind='gmail.message' AND deleted=0 AND instr(json_extract(metadata,'$.labels'),'SENT')>0 "
+        'AND occurred_at>=:from_at AND occurred_at<=:at AND (occurred_at,id)>=(:from_at,:from_id) AND (occurred_at,id)<(:at,:last)')
 ROWS = 2000              # messages a step
 MOST = {30: 400, 90: 600, 180: 800, 365: 1400}  # conversations the small model reads of each stretch in one area: what is likely first, and of an ordinary year all
 PER_PERSON, SHARE = 5, 0.4  # before the others had theirs
@@ -155,7 +157,7 @@ def _wrote_to(db, account, owner):
     """Whom the owner's sent mail of this mailbox went to: each address, and its company's site. The Graph has no person for an office@, and at a
     company matters change hands."""
     out = set()
-    for r in db.execute("SELECT metadata FROM events WHERE account_id=? AND kind=? AND deleted=0 AND instr(json_extract(metadata,'$.labels'),'SENT')>0", (account, MAIL)):
+    for r in further_leads.pages(db, SENT, account, '', '9999'):
         meta = json.loads(r['metadata'] or '{}')
         if owner_sent(meta, owner['addresses']):
             for _, a in (*addresses(meta.get('to')), *addresses(meta.get('cc'))):
@@ -204,8 +206,12 @@ def look(db, account, side, begin, end, before, owner, today, accounts=None):
     today = dt.date.fromisoformat(today)
     owner = {k: {str(x).lower() if k == 'addresses' else str(x) for x in v or ()} for k, v in owner.items()}
     at, last = before or [end, 0]
-    rows = db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata,side FROM events WHERE account_id=? AND deleted=0 AND occurred_at>=? '
-                      'AND (occurred_at,id)<(?,?) ORDER BY occurred_at DESC,id DESC LIMIT ?', (account, begin, at, last, ROWS)).fetchall()
+    rows, part = [], True
+    while part and len(rows) < ROWS:  # a few hundred in each read
+        part = db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata,side FROM events WHERE account_id=? AND deleted=0 AND occurred_at>=? '
+                          'AND (occurred_at,id)<(?,?) ORDER BY occurred_at DESC,id DESC LIMIT ?', (account, begin, at, last, min(further_leads.PAGE, ROWS - len(rows)))).fetchall()
+        rows += part
+        at, last = (part[-1]['occurred_at'], part[-1]['id']) if part else (at, last)
     picked, seen, turns, wrote = [], set(), {}, {}  # wrote: looked up once a step, when somebody unknown comes by
     for row in rows:
         if row['kind'] != MAIL and row['kind'] not in CHATS or row['side'] not in (None, side):
