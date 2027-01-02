@@ -373,7 +373,7 @@ def load_takeover(store, config, base):
     hours, said yes to earlier and then not used."""
     from load import insert_events
     import timeutil
-    from machine.routines import core as routines, drains, takeover, takeover_follow, takeover_offer
+    from machine.routines import core as routines, drains, takeover, takeover_follow, takeover_offer, work_only
     now = base.astimezone(timeutil.local_tz())
     local, stamp = now.replace(tzinfo=None), timeutil.stamp()
 
@@ -389,8 +389,8 @@ def load_takeover(store, config, base):
 
     def counted(label, ids):
         with store.connect() as db:
-            takeover.keep(db, 'work', {f'e:{i}': ('new', label) for i in ids})
-            return next(dict(k) for k in takeover.counted(db, now, now.tzinfo) if k['label'] == label)
+            takeover.keep(db, {f'e:{i}': ('new', label) for i in ids})
+            return next(dict(k) for k in takeover.counted(db, now, now.tzinfo, work_only.accounts(config['accounts'])) if k['label'] == label)
 
     def prepared(kind, title, text):
         """Its run's draft as the to-do it becomes."""
