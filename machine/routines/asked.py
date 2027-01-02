@@ -163,7 +163,7 @@ def origin_lines(db, routine_id):
     row = db.execute('SELECT todo,why FROM routines WHERE id=?', (str(routine_id),)).fetchone()
     if row and (json.loads(row['why'] or 'null') or {}).get('kind') == 'takeover':
         from machine.routines import takeover_offer  # noqa: PLC0415 - it reads this module
-        side = 'Stay with the accounts listed here; graph and status are closed to this run.'
+        side = 'Stay with the accounts listed here; graph, status and memory are closed to this run.'
         return '\n'.join(x for x in (side, takeover_offer.run_lines(db, takeover_offer.of_routine(row['why'])), before_lines(db, routine_id)) if x)
     todo = row and row['todo'] and db.execute('SELECT id,title,body FROM suggestions WHERE id=?', (row['todo'],)).fetchone()
     if not todo:

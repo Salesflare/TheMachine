@@ -1497,6 +1497,8 @@ class ReviewApp:
             accounts = [a for a in accounts if a in scope]
             if selected in ('all', ['all']):
                 raise ValueError('This run reads only the accounts of the messages that started it: ' + json.dumps(accounts))
+        if name in ('events', 'related') and (piece := self.takeover_scope(args)) is not None:  # a prepared piece of work that comes back: Work connections only
+            accounts = [a for a in accounts if a in piece]
         if name in ('events', 'related') and selected in ('all', ['all']):
             selected = accounts  # search everything, asked for explicitly
         elif isinstance(selected, list):  # every account named, Browser history's left out (Talk and the CLI name them all)

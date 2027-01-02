@@ -1,6 +1,6 @@
 """Work that keeps coming back, the App's part (machine/routines/takeover.py): when the small model sorts the counted times into kinds of work,
 within the shared purse (machine/store/findings.py) and the usage budget; when one is prepared at its next occasion (takeover_offer.py), and what
-the owner answers under that to-do.
+the owner answers under that to-do. Work only: it knows no other connections (work_only.py).
 A mixin of App (machine/main.py, APP_MIXINS)."""
 import datetime as dt
 import json
@@ -14,8 +14,8 @@ from machine import feature_flags, hosted_load, locale_prefs, steps_apart
 from machine.app.small_ask import ask
 from machine.config import LOG
 from machine.owner_error import OwnerError
-from machine.routines import takeover, takeover_follow, takeover_offer
-from machine.store import findings, row_sides
+from machine.routines import takeover, takeover_follow, takeover_offer, work_only
+from machine.store import findings
 
 OFFER_EVERY = 1200  # seconds between two looks for one that is due
 CALLS = 10          # questions in one turn, one after the other
@@ -88,9 +88,8 @@ class TakeoverApp:
             findings.set_state(db, 'takeover', 'offer', now.isoformat())
             at, _, last = (findings.state(db, 'takeover', 'news') or '').partition(' ')
         asked = not at or (now - dt.datetime.fromisoformat(at)).total_seconds() >= takeover_offer.NEWS_HOURS * 3600
-        sides = [{'id': a['id'], 'scope': side} for a in self.config.get('accounts') or [] if (side := row_sides.account_side(self.config['accounts'], a['id']))]
         own = sorted({str(a['email']).lower() for a in self.config.get('accounts') or [] if a.get('email')})
-        found = steps_apart.finder(self.store, 'takeover', 'due', now.isoformat(), sides, own, sorted(self.routines_owner_ids()), int(last or 0) if asked else None)
+        found = steps_apart.finder(self.store, 'takeover', 'due', self.takeover_work(), now.isoformat(), own, sorted(self.routines_owner_ids()), int(last or 0) if asked else None)
         if not found:
             return None
         kind, when, event = found['due'], '', None
@@ -102,16 +101,26 @@ class TakeoverApp:
         return self.takeover_begin(kind, when, event) if kind else None
 
     def takeover_came(self, found):
-        """(the kind, when it comes back, the message) of what came in that starts one of them: one small question per area."""
+        """(the kind, when it comes back, the message) of what came in that starts one of them: one small question."""
+        kinds, items = found['kinds'], found['items']
+        if not kinds or not items or not self.takeover_may():
+            return None, '', None
         language = i18n.language_name(locale_prefs.language_of(self.config))
-        for area in takeover.AREAS:
-            kinds, items = ([x for x in found[of] if x['area'] == area] for of in ('kinds', 'items'))
-            if kinds and items and self.takeover_may():
-                one = self.takeover_ask(takeover_offer.question(kinds, items, language), lambda reply, kinds=kinds, items=items: takeover_offer.parse(reply, kinds, items))
-                LOG.info('takeover came area=%s kinds=%d items=%d started=%s', area, len(kinds), len(items), 'unread' if one is None else bool(one))
-                if one:
-                    return one[0], one[2], one[1]['event_id']
-        return None, '', None
+        one = self.takeover_ask(takeover_offer.question(kinds, items, language), lambda reply: takeover_offer.parse(reply, kinds, items))
+        LOG.info('takeover came kinds=%d items=%d started=%s', len(kinds), len(items), 'unread' if one is None else bool(one))
+        return (one[0], one[2], one[1]['event_id']) if one else (None, '', None)
+
+    def takeover_work(self):
+        """The ids of the Work connections: all that is ever read for this."""
+        return work_only.accounts(self.config.get('accounts'))
+
+    def takeover_scope(self, args):
+        """The connections a to-do's run (the host-bound _prep_run) may read when its to-do is a piece of work that comes back: Work only. None for any other caller."""
+        if not args.get('_prep_run'):
+            return None
+        with self.store.connect() as db:
+            row = db.execute('SELECT suggestion_id FROM preparation_runs WHERE job_id=?', (str(args['_prep_run']),)).fetchone()
+            return takeover_offer.piece_scope(db, row[0]) if row else None
 
     def takeover_begin(self, kind, when='', event=None):
         with self.routines_lock(), self.store.connect() as db:
@@ -138,7 +147,7 @@ class TakeoverApp:
         kind = takeover_offer.of_routine(routine['why'])
         with self.store.connect() as db:
             run = db.execute('SELECT events FROM routine_runs WHERE id=?', (run_id,)).fetchone()
-            todo = kind and run and run['events'] and takeover_offer.there(db, 'work' if routine['work'] else 'personal', json.loads(run['events']))
+            todo = kind and run and run['events'] and takeover_offer._kind(db, kind) and takeover_offer.there(db, json.loads(run['events']))
             if not todo:
                 return None
             db.execute('BEGIN IMMEDIATE')
@@ -166,9 +175,9 @@ class TakeoverApp:
         try:
             with self.store.connect() as db:
                 room, since = takeover.turn(db, now), takeover.since(db, now)
-            sides = [{'id': a['id'], 'scope': side} for a in self.config.get('accounts') or [] if (side := row_sides.account_side(self.config['accounts'], a['id']))]
+            work = self.takeover_work()
             while room and asked < CALLS:
-                found = steps_apart.finder(self.store, 'takeover', 'waiting', sides, since, min(room, takeover.READ))
+                found = steps_apart.finder(self.store, 'takeover', 'waiting', work, since, min(room, takeover.READ))
                 if found is None:
                     return sorted_  # no free slot: the next turn
                 with self.store.connect() as db:
@@ -177,31 +186,28 @@ class TakeoverApp:
                 if not found['items'] and not found['out']:
                     room = 0
                 before = sorted_
-                for area in takeover.AREAS:
-                    items = [i for i in found['items'] if i['area'] == area]
-                    for start in range(0, len(items), takeover.ASKED):
-                        if asked >= CALLS or asked and not self.takeover_may():
-                            return sorted_
-                        asked += 1
-                        part = items[start:start + takeover.ASKED]
-                        kept = self.takeover_sort(area, part)
-                        sorted_ += kept
-                        room = max(0, room - len(part))
-                        with self.store.connect() as db:
-                            db.execute('BEGIN IMMEDIATE')
-                            takeover.took(db, now, room)
+                for start in range(0, len(found['items']), takeover.ASKED):
+                    if asked >= CALLS or asked and not self.takeover_may():
+                        return sorted_
+                    asked += 1
+                    part = found['items'][start:start + takeover.ASKED]
+                    sorted_ += self.takeover_sort(part, work)
+                    room = max(0, room - len(part))
+                    with self.store.connect() as db:
+                        db.execute('BEGIN IMMEDIATE')
+                        takeover.took(db, now, room)
                 if found['items'] and sorted_ == before:
                     return sorted_  # nothing could be read of any answer: not again right away
             if not room:
-                self.takeover_name(sides)
-                self.takeover_join()
-                self.takeover_check(sides, now)
-                self.takeover_again(sides, now)
-                self.takeover_join()
+                self.takeover_name(work)
+                self.takeover_join(work)
+                self.takeover_check(work, now)
+                self.takeover_again(work, now)
+                self.takeover_join(work)
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
                     takeover.over(db, now)
-                LOG.info('takeover round %s', steps_apart.finder(self.store, 'takeover', 'why', now.isoformat()))
+                LOG.info('takeover round %s', steps_apart.finder(self.store, 'takeover', 'why', work, now.isoformat()))
         except help_chat.Unavailable:
             LOG.info('takeover: no model now')
         except (sqlite3.Error, OSError, ValueError, TypeError, KeyError) as error:  # the next turn goes on from the same place
@@ -216,79 +222,76 @@ class TakeoverApp:
             left = findings.left(db, self.config)
         return left > 0 and not self.background_pause(job='takeover')
 
-    def takeover_sort(self, area, items):
-        """One question over these times of one area; how many got a kind, or were found to be none."""
+    def takeover_sort(self, items, work):
+        """One question over these times; how many got a kind, or were found to be none."""
         with self.store.connect() as db:
-            kinds = takeover.shown_kinds(db, area)
+            kinds = takeover.shown_kinds(db, work)
         language = i18n.language_name(locale_prefs.language_of(self.config))
-        found = self.takeover_ask(takeover.question(area, items, kinds, language), lambda reply: takeover.parse(reply, items, kinds))
-        self.takeover_noted('sort', area, found, items)
+        found = self.takeover_ask(takeover.question(items, kinds, language), lambda reply: takeover.parse(reply, items, kinds))
+        self.takeover_noted('sort', found, items)
         if not found:
             return 0
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            return takeover.keep(db, area, found, items)[0]
+            return takeover.keep(db, found, items)[0]
 
     @staticmethod
-    def takeover_noted(step, area, found, items):
+    def takeover_noted(step, found, items):
         """What the small model made of them, in the log: numbers only, so a Machine that stays silent can be explained. Never a name or a word of theirs."""
-        LOG.info('takeover %s area=%s %s', step, area, ' '.join(f'{k}={n}' for k, n in takeover.tally(found or {}, items).items()))
+        LOG.info('takeover %s %s', step, ' '.join(f'{k}={n}' for k, n in takeover.tally(found or {}, items).items()))
 
-    def takeover_name(self, sides):
+    def takeover_name(self, work):
         """Kinds that lost their name with a deleted message get one from what is left."""
         with self.store.connect() as db:
-            kinds = takeover.unnamed(db, sides)
+            kinds = takeover.unnamed(db, work)
         language = i18n.language_name(locale_prefs.language_of(self.config))
         for kind in kinds:
-            found = self.takeover_may() and self.takeover_ask(takeover.question(kind['area'], kind['items'], [], language), lambda reply, items=kind['items']: takeover.parse(reply, items, []))
+            found = self.takeover_may() and self.takeover_ask(takeover.question(kind['items'], [], language), lambda reply, items=kind['items']: takeover.parse(reply, items, []))
             if found:
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
                     takeover.named_again(db, kind, found)
 
-    def takeover_check(self, sides, now):
+    def takeover_check(self, work, now):
         """At the end of a round: each kind's times, looked at together. What was put there by its name alone and isn't that work, goes."""
         language = i18n.language_name(locale_prefs.language_of(self.config))
-        for kind in steps_apart.finder(self.store, 'takeover', 'together', sides, now.isoformat()) or []:
+        for kind in steps_apart.finder(self.store, 'takeover', 'together', work, now.isoformat()) or []:
             way, read = (takeover.remind, takeover.remind_parse) if takeover.reminders(kind) else (takeover.check, takeover.check_parse)
             found = self.takeover_may() and self.takeover_ask(way(kind, language), lambda reply, kind=kind, read=read: read(reply, kind))
             moved = {i['ref']: (found or {}).get(i['ref'], kind['id']) for i in kind['items']}
-            self.takeover_noted('check', kind['area'], moved, kind['items'])
+            self.takeover_noted('check', moved, kind['items'])
             if found:
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
-                    takeover.keep(db, kind['area'], found, kind['items'])
+                    takeover.keep(db, found, kind['items'])
 
-    def takeover_again(self, sides, now):
+    def takeover_again(self, work, now):
         """At the end of a round: what was set aside, looked at together. A time in between forty others is easily missed, and a kind has its name by now."""
-        items = steps_apart.finder(self.store, 'takeover', 'set_aside', sides, now.isoformat()) or []
+        items = steps_apart.finder(self.store, 'takeover', 'set_aside', work, now.isoformat()) or []
         language = i18n.language_name(locale_prefs.language_of(self.config))
-        for area in takeover.AREAS:
-            mine = [i for i in items if i['area'] == area]
-            for start in range(0, len(mine), takeover.ASKED * 2):
-                part = mine[start:start + takeover.ASKED * 2]
-                with self.store.connect() as db:
-                    kinds = takeover.shown_kinds(db, area, takeover.TOGETHER)
-                if len(part) < takeover.TOGETHER or not self.takeover_may():
-                    continue
-                found = self.takeover_ask(takeover.second_look(area, part, kinds, language), lambda reply, part=part, kinds=kinds: takeover.second_parse(reply, part, kinds))
-                self.takeover_noted('again', area, found, part)
-                if found:
-                    with self.store.connect() as db:
-                        db.execute('BEGIN IMMEDIATE')
-                        takeover.keep(db, area, found, part)
-
-    def takeover_join(self):
-        """At the end of a round: the names that turn out to be one and the same work, per area."""
-        for area in takeover.AREAS:
+        for start in range(0, len(items), takeover.ASKED * 2):
+            part = items[start:start + takeover.ASKED * 2]
             with self.store.connect() as db:
-                kinds = takeover.shown_kinds(db, area)
-            groups = self.takeover_ask(takeover.join_question(kinds), lambda reply, kinds=kinds: takeover.join_parse(reply, kinds)) if len(kinds) > 1 and self.takeover_may() else None
-            LOG.info('takeover join area=%s names=%d joined=%d', area, len(kinds), sum(len(g) - 1 for g in groups or []))
-            if groups:
+                kinds = takeover.shown_kinds(db, work, takeover.TOGETHER)
+            if len(part) < takeover.TOGETHER or not self.takeover_may():
+                continue
+            found = self.takeover_ask(takeover.second_look(part, kinds, language), lambda reply, part=part, kinds=kinds: takeover.second_parse(reply, part, kinds))
+            self.takeover_noted('again', found, part)
+            if found:
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
-                    takeover.join(db, groups)
+                    takeover.keep(db, found, part)
+
+    def takeover_join(self, work):
+        """At the end of a round: the names that turn out to be one and the same work."""
+        with self.store.connect() as db:
+            kinds = takeover.shown_kinds(db, work)
+        groups = self.takeover_ask(takeover.join_question(kinds), lambda reply: takeover.join_parse(reply, kinds)) if len(kinds) > 1 and self.takeover_may() else None
+        LOG.info('takeover join names=%d joined=%d', len(kinds), sum(len(g) - 1 for g in groups or []))
+        if groups:
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                takeover.join(db, groups)
 
     def takeover_ask(self, text, parse):
         return ask(self, text, parse, 'takeover', getattr(self, 'takeover_model', None))

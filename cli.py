@@ -1581,12 +1581,13 @@ def cmd_look_back(config, args):
 def cmd_drains(config, args):
     """What you do again and again, the most frequent first (machine/routines/drains.py). Reads the database itself, like the
     experience commands, and changes nothing."""
-    from machine.routines import drains, takeover, takeover_follow, twice
+    from machine.routines import drains, takeover, takeover_follow, twice, work_only
     _, db, _ = _experience_db(config, None)
+    work = work_only.accounts(config.get('accounts'))
     try:
         found = drains.report(db, timeutil.clock(), TZ, args.limit)
-        found['work'] = takeover.report(db, timeutil.clock(), TZ, args.limit)
-        found['taken'] = takeover_follow.report(db, timeutil.clock(), TZ)
+        found['work'] = takeover.report(db, timeutil.clock(), TZ, work, args.limit)
+        found['taken'] = takeover_follow.report(db, timeutil.clock(), TZ, work)
         found['twice'] = twice.report(db, config, timeutil.clock(), TZ)
     except sqlite3.OperationalError:
         raise CliError('Nothing is counted here yet') from None

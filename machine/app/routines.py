@@ -884,7 +884,8 @@ class RoutinesApp:
         mine = self.config.get('accounts', [])
         scope = {todo_areas.current([a['id']], mine) for a in self.routine_run_accounts(run) if a.get('id')} - {None} if area else None
         memory = recall(self, 'routine', {'run': run['id'], 'title': run['name'], 'text': self.routine_words(run), 'channels': channels,
-                                          **({'area': area, 'accounts': mine, 'scope': scope} if area else {})})
+                                          **({'area': area, 'accounts': mine, 'scope': scope} if area else {}),
+                                          **({'only': [a['id'] for a in self.routine_run_accounts(run)]} if self.routine_one_side(run) else {})})
         facts, rules = memory.text('facts'), memory.text('rules')
         try:  # earlier Do it results that share its words, in what its facts left of their room (machine/search/result_search.py)
             results = memory.text('results', ROUTINE_FACTS - len(facts))
@@ -1424,6 +1425,8 @@ class RoutinesApp:
         """ValueError when a routine's run a message started calls an action that sees every area (ROUTINE_CLOSED)."""
         if name in ROUTINE_CLOSED and args.get('_routine_session') and self.routine_read_scope(args) is not None:
             raise ValueError('This run reads only the messages of its own area: use events and related with its accounts')
+        if name == 'graph' and self.takeover_scope(args) is not None:
+            raise ValueError('This to-do is prepared from Work only: use events and related with its accounts')
 
     def routine_read_scope(self, args):
         """The account ids a read may see (events, related, read_around, filter_messages): in a run a message started

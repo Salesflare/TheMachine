@@ -65,11 +65,10 @@ class Base(kinds.Base):
         self.step(config=kinds.CONFIG)
         with self.store.connect() as db:
             row = lambda i: db.execute('SELECT ref FROM time_drain_times WHERE event_id=?', (i,)).fetchone()  # noqa: E731
-            area = 'work' if account == 'w' else 'personal'
             for i in ids:
                 if not row(i):
                     db.execute("INSERT INTO time_drain_times(ref,key,kind,account_id,at,event_id) SELECT 'e:'||id,'k','reply',account_id,occurred_at,id FROM events WHERE id=?", (i,))
-            takeover.keep(db, area, {row(i)[0]: ('new', label) for i in ids})
+            takeover.keep(db, {row(i)[0]: ('new', label) for i in ids})
             return db.execute('SELECT id FROM work_kinds ORDER BY rowid DESC LIMIT 1').fetchone()[0]
 
     def at(self, days=0, hour=10, minute=30):
@@ -181,7 +180,7 @@ class OnItsDay(Base):
         self.assertIn('How the owner did it the last times', prompt)
         self.assertIn('Kim <kim@acme.example>', prompt.replace('\\u003c', '<'))
         self.assertIn('Never send it yourself', prompt)
-        self.assertIn('graph and status are closed', prompt)
+        self.assertIn('graph, status and memory are closed', prompt)
         self.assertNotIn('home (', prompt)  # Work stays with Work
         self.assertEqual(self.app.routine_read_scope({'_routine_session': SESSION_PREFIX + run}), {'w', 'sl'})
 
@@ -194,7 +193,7 @@ class OnItsDay(Base):
         with self.store.connect() as db:
             event = db.execute('SELECT max(id) FROM events').fetchone()[0]
             db.execute("INSERT INTO time_drain_times(ref,key,kind,account_id,at,event_id) SELECT 'e:'||id,'k','sent',account_id,occurred_at,id FROM events WHERE id=?", (event,))
-            takeover.keep(db, 'work', {f'e:{event}': self.kind})
+            takeover.keep(db, {f'e:{event}': self.kind})
         self.at()
         self.assertIsNone(self.turn())
 
@@ -254,7 +253,7 @@ class OnItsDay(Base):
         self.assertTrue(self.line(second))
         self.store.decide(second, 'complete', '', 'd2', 'dashboard')
         with self.store.connect() as db:
-            self.assertEqual(offer.candidates(db, self.at(14).isoformat()), [])
+            self.assertEqual(offer.candidates(db, self.at(14).isoformat(), ['sl', 'w']), [])
 
     def test_one_a_week(self):
         other = self.work(7, 14, 21, label='Sending the plan', title='Plan', to='Lee <lee@acme.example>')
@@ -337,6 +336,74 @@ class WhenItComes(Base):
         self.at(hour=18)
         self.turn()
         self.assertEqual(len(self.asked), 1)  # nothing new came in
+
+    def doit(self, todo):
+        """The id of a Do it on this to-do, as its tools name it."""
+        with self.store.connect() as db:
+            db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES('j',?,'j','running',?)", (todo, timeutil.stamp()))
+        return {'_prep_run': 'j'}
+
+    def personal(self, todo, accounts=None, area=None):
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET account_ids=coalesce(?,account_ids),area=? WHERE id=?', (accounts and json.dumps(accounts), area, todo))
+
+    def test_a_run_started_by_a_message_reads_work_connections_only(self):
+        self.comes()
+        run = self.turn()['run']
+        session = {'_routine_session': SESSION_PREFIX + run}
+        self.assertLessEqual(self.app.routine_read_scope(session), {'w', 'sl'})
+        for action, given in (('events', {'account_ids': ['home'], 'limit': 5}), ('related', {'account_ids': ['home'], 'query': 'hours'}), ('filter_messages', {'account_ids': ['home'], 'words': 'hours'}),
+                              ('events', {'account_ids': ['all'], 'limit': 5}), ('graph', {'action': 'search', 'query': 'Kim'}), ('status', {})):
+            with self.subTest(action=action), self.assertRaises(ValueError):
+                self.app.action(action, {**given, **session})
+
+    def test_an_older_personal_kind_reads_no_personal_connection_either(self):
+        self.comes()
+        run = self.turn()['run']
+        with self.store.connect() as db:
+            db.execute("UPDATE routines SET why=json_set(why,'$.area','personal')")
+        self.assertLessEqual(self.app.routine_read_scope({'_routine_session': SESSION_PREFIX + run}), {'w', 'sl'})
+
+    def test_the_do_it_of_a_piece_reads_work_connections_only_while_it_is_one(self):
+        todo = self.drafts(self.turn()['run']) if self.comes() else None
+        job = self.doit(todo)
+        self.assertEqual(self.app.takeover_scope(job), {'w', 'sl'})
+        self.assertEqual(self.app.read_accounts({'account_ids': ['w'], **job})[0], ['w'])
+        for action, given in (('events', {'account_ids': ['home'], 'limit': 5}), ('read_around', {'account_ids': ['home'], 'event_id': 1}), ('graph', {'action': 'search', 'query': 'Kim'})):
+            with self.subTest(action=action), self.assertRaises(ValueError):
+                self.app.action(action, {**given, **job})
+        self.personal(todo, area='personal')  # the owner made it a Personal to-do: theirs again, with nothing of this on it
+        self.assertIsNone(self.app.takeover_scope(job))
+        self.made(todo)
+        self.assertIsNone(self.line(todo))
+        with self.store.connect() as db:
+            self.assertEqual(offer.piece_lines(db, todo), '')
+        self.assertIsNone(self.app.takeover_scope({}))
+
+    def test_a_to_do_of_both_sides_or_a_personal_one_gets_no_offer_and_none_comes_beside_it(self):
+        todo = self.store.suggest('review:1', 'Answer Kim about the hours', 'She asks.', [self.comes()])['id']
+        for accounts, area in ((['w', 'home'], None), (['home', 'w'], None), (None, 'personal')):
+            with self.subTest(accounts=accounts, area=area):
+                self.personal(todo, accounts, area)
+                with self.store.connect() as db:
+                    findings.set_state(db, 'takeover', 'news', None)
+                self.assertIsNone(self.turn())
+                self.assertIsNone(self.line(todo))
+                self.assertEqual((self.state(self.kind), self.one('SELECT count(*) n FROM routines')['n'], self.one('SELECT count(*) n FROM findings')['n']), ('new', 0, 0))
+
+    def test_an_offer_on_a_to_do_that_gets_a_personal_side_is_gone(self):
+        todo = self.drafts(self.turn()['run']) if self.comes() else None
+        self.made(todo)
+        self.assertTrue(self.line(todo))
+        self.personal(todo, ['w', 'home'])
+        self.assertIsNone(self.line(todo))
+
+    def test_a_personal_kind_is_never_due_nor_asked_about(self):
+        self.comes()
+        with self.store.connect() as db:
+            db.execute("UPDATE work_kinds SET area='personal'")
+        self.assertIsNone(self.turn())
+        self.assertEqual((self.asked, self.state(self.kind)), ([], 'new'))
 
     def test_personal_messages_never_meet_work(self):
         self.event(0, title='How many hours?', account='home', **{'from': 'Kim <kim@acme.example>', 'to': 'sam@home.example', 'labels': ['INBOX'], 'thread_id': 'p'})

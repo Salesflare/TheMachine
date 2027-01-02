@@ -466,6 +466,7 @@
  "This to-do has no items to pick.",
  "This to-do is gone.",
  "This to-do is no longer open.",
+ "This to-do is prepared from Work only: use events and related with its accounts",
  "This to-do repeats and keeps its own way of doing it, which the next one follows: give the steps as method on prepare instead of proposing a skill. Only when the owner’s message asks for a skill, propose it with --asked",
  "This to-do’s conversation is in {}: put the doc in {} instead",
  "This tool failed just now",

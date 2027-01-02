@@ -7,6 +7,8 @@ should be ready each time. App's part is machine/app/takeover.py, which kind com
   finds this time's facts itself, and leaves a draft, whose to-do the ordinary Do it gets ready. Nothing to do means no to-do.
 - Under that to-do is one line (line): how often it comes back, and "Shall I get it ready each time?" The yes turns that same routine on: it prepares,
   the owner sends. Not interested is for good. Without an answer it comes at the next occasion too (PIECES times in all), then never again.
+- Work only, in code (work_only.py): what is due, what came in, the last times and the to-do it goes under are of Work connections and of nothing else,
+  its run reads only those (RoutinesApp.routine_run_accounts), and so does the Do it of its to-do (piece_scope).
 - One new one a week, inside what all findings share (findings.room), and none while one waits for its answer.
 
 What is kept on the kind (procedure, sealed): {'how', 'beat', 'when', 'pieces', 'nothing', 'failed', 'since', 'before'}. Its routine says itself which
@@ -25,7 +27,7 @@ import timeutil
 from machine import mail_senders, model_reply, todo_states
 from machine.config import LOG
 from machine.owner_error import OwnerError
-from machine.routines import came_files, core as routines, drains, patterns, takeover, triggers
+from machine.routines import came_files, core as routines, drains, patterns, takeover, triggers, work_only
 from machine.store import findings
 from machine.text import unquoted
 
@@ -51,7 +53,8 @@ def _kept(row):
 
 
 def _kind(db, kind_id):
-    row = db.execute('SELECT * FROM work_kinds WHERE id=?', (str(kind_id or ''),)).fetchone()
+    """A kind of Work, or None: one an older version sorted as Personal is not there for anything here."""
+    row = db.execute("SELECT * FROM work_kinds WHERE id=? AND area='work'", (str(kind_id or ''),)).fetchone()
     return {**dict(row), 'kept': _kept(row)} if row else None
 
 
@@ -67,32 +70,32 @@ def _open_to(db, kind):
 
 def busy(db):
     """One at a time: one that is being made, or waits for the owner's answer on an open to-do."""
-    return bool(db.execute('SELECT 1 FROM work_kinds WHERE state=? LIMIT 1', (FIRST,)).fetchone() or db.execute(
-        'SELECT 1 FROM work_kinds k JOIN findings f ON f.id=k.finding_id JOIN suggestions s ON s.id=f.suggestion_id WHERE k.state=? AND s.status IN (SELECT value FROM json_each(?)) LIMIT 1',
+    return bool(db.execute("SELECT 1 FROM work_kinds WHERE state=? AND area='work' LIMIT 1", (FIRST,)).fetchone() or db.execute(
+        "SELECT 1 FROM work_kinds k JOIN findings f ON f.id=k.finding_id JOIN suggestions s ON s.id=f.suggestion_id WHERE k.state=? AND k.area='work' AND s.status IN (SELECT value FROM json_each(?)) LIMIT 1",
         (OFFERED, json.dumps(todo_states.OPEN))).fetchone())
 
 
-def look(db, now_iso, accounts, own, owner_ids, after):
+def look(db, work, now_iso, own, owner_ids, after):
     """In a process that only reads (takeover.look): {'due': the one on a rhythm whose time it is, 'kinds': those that something starts, with their last
-    times, 'items': what came in since `after` that could be it, 'last'}. after None: nothing is asked about what came in now."""
+    times, 'items': what came in since `after` that could be it, 'last'}. work: the Work connections' ids. after None: nothing is asked about what came in now."""
     now = dt.datetime.fromisoformat(now_iso)
-    found = candidates(db, now_iso)
+    found = candidates(db, now_iso, work)
     out = {'due': due(found, now.astimezone(timeutil.local_tz())), 'kinds': [], 'items': [], 'last': after}
     if after is None or out['due']:
         return out
     comes = [k for k in found if k['way']['how'] == 'comes'][:KINDS]
-    came = news(db, comes, accounts, own, owner_ids, now_iso, after)
+    came = news(db, comes, work, own, owner_ids, now_iso, after)
     if came['items']:
-        out['kinds'] = [{**k, 'last': [{f: t[f] for f in ('to', 'before', 'wrote') if t[f]} for t in last_times(db, k['id'], 2, WORDS)]} for k in comes if k['area'] in {i['area'] for i in came['items']}]
+        out['kinds'] = [{**k, 'last': [{f: t[f] for f in ('to', 'before', 'wrote') if t[f]} for t in last_times(db, k['id'], work, 2, WORDS)]} for k in comes]
     return {**out, 'items': came['items'], 'last': came['last']}
 
 
-def candidates(db, now_iso):
-    """The kinds that come back and may be prepared, the most frequent first: [{'id', 'area', 'label', 'way'}]. Only reads."""
+def candidates(db, now_iso, work):
+    """The kinds that come back and may be prepared, the most frequent first: [{'id', 'label', 'way'}]. Only reads."""
     out = []
-    for k in takeover.counted(db, dt.datetime.fromisoformat(now_iso), timeutil.local_tz()):
+    for k in takeover.counted(db, dt.datetime.fromisoformat(now_iso), timeutil.local_tz(), work):
         if k['way'] and k['label'] and _open_to(db, _kind(db, k['id'])):
-            out.append({f: k[f] for f in ('id', 'area', 'label', 'way')})
+            out.append({f: k[f] for f in ('id', 'label', 'way')})
     return out
 
 
@@ -110,20 +113,19 @@ def due(found, now_local):
 # --- what came in that starts one ----------------------------------------------------------------------------------------------------
 
 NEWS = ("SELECT e.id,e.account_id,e.kind,e.occurred_at,e.title,e.body,e.metadata,e.source_id FROM events e WHERE e.id>:after AND e.deleted=0 AND e.occurred_at>=:since "
-        'AND e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY e.id DESC LIMIT 400')
+        'AND e.account_id IN (SELECT value FROM json_each(:work)) AND e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY e.id DESC LIMIT 400')
 
 
-def news(db, found, accounts, own, owner_ids, now_iso, after):
-    """What came in from people and isn't answered: {'items': [{'area', 'event_id', 'from', 'subject', 'text', 'files'}], 'last'}. accounts: [{'id', 'scope'}]."""
-    areas, sides = {k['area'] for k in found}, {a['id']: a['scope'] for a in accounts}
+def news(db, found, work, own, owner_ids, now_iso, after):
+    """What came in from people on a Work connection and isn't answered: {'items': [{'event_id', 'from', 'subject', 'text', 'files'}], 'last'}."""
     last = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
-    if not areas:
+    if not found:
         return {'items': [], 'last': last}
     since = (dt.datetime.fromisoformat(now_iso) - dt.timedelta(days=CAME_DAYS)).astimezone(dt.timezone.utc).isoformat(timespec='seconds')
     mine, out, talks = {a.lower() for a in own}, [], set()
-    for r in db.execute(NEWS, {'after': after, 'since': since, 'kinds': json.dumps([drains.MAIL, *drains.CHATS])}).fetchall():
-        if sides.get(r['account_id']) not in areas or len(out) >= CAME:
-            continue
+    for r in db.execute(NEWS, {'after': after, 'since': since, 'kinds': json.dumps([drains.MAIL, *drains.CHATS]), 'work': json.dumps(work)}).fetchall():
+        if len(out) >= CAME:
+            break
         meta, mail = drains._json(r['metadata'], {}), r['kind'] == drains.MAIL
         labels = meta.get('labels') or []
         talk = (r['account_id'], meta.get('thread_id' if mail else drains.CHATS[r['kind']]) or r['id'])
@@ -132,13 +134,13 @@ def news(db, found, accounts, own, owner_ids, now_iso, after):
             continue  # the newest of a conversation says it: theirs, or the owner's answer
         talks.add(talk)
         if not ours and not (mail and mail_senders.automated(meta)):
-            out.append(_told(r, sides))
+            out.append(_told(r))
     return {'items': out, 'last': last}
 
 
-def _told(event, sides):
+def _told(event):
     meta, mail = drains._json(event['metadata'], {}), event['kind'] == drains.MAIL
-    return {'area': sides[event['account_id']], 'event_id': event['id'], 'from': takeover._cut(meta.get('from') if mail else mail_senders.chat_named(meta), 80),
+    return {'event_id': event['id'], 'from': takeover._cut(meta.get('from') if mail else mail_senders.chat_named(meta), 80),
             'subject': takeover._cut(event['title'], 120) if mail else '', 'text': takeover._cut(unquoted(str(event['body'] or ''), str(event['title'] or '')), WORDS), 'files': came_files.told(meta)}
 
 
@@ -176,11 +178,10 @@ def parse(reply, kinds, items):
     return ()
 
 
-def last_times(db, kind_id, most=EXAMPLES, chars=SAID):
-    """The newest times the owner did it, read now: [{'at', 'to', 'subject', 'before', 'wrote', 'files'}], the newest first."""
+def last_times(db, kind_id, work, most=EXAMPLES, chars=SAID):
+    """The newest times the owner did it at Work, read now: [{'at', 'to', 'subject', 'before', 'wrote', 'files'}], the newest first."""
     out = []
-    for r in db.execute("SELECT t.ref,t.kind,t.account_id,t.at,t.event_id FROM work_kind_items i CROSS JOIN time_drain_times t ON t.ref=i.ref WHERE i.kind_id=? AND t.event_id IS NOT NULL "
-                        'ORDER BY t.at DESC LIMIT ?', (kind_id, most * 3)).fetchall():
+    for r in [t for t in takeover.times_of(db, work, kind_id) if t['event_id'] is not None][:most * 3]:
         event = db.execute(takeover.MESSAGE, (r['event_id'],)).fetchone()
         if not event or len(out) >= most:
             continue
@@ -198,14 +199,13 @@ ENDED = ('Before you draft, look at what came in since the last time, also from 
 
 def last_done(db, kind_id):
     """When the owner did it last (ISO), or None."""
-    return db.execute("SELECT max(t.at) FROM work_kind_items i CROSS JOIN time_drain_times t ON t.ref=i.ref WHERE i.kind_id=? AND substr(i.ref,1,2) IN ('e:','t:')", (kind_id,)).fetchone()[0]
+    return next((t['at'] for t in takeover.times_of(db, work_only.here(db), kind_id, 1)), None)
 
 
 def since_lines(db, kind_id):
     """What was said since the last time with the people it goes to, in the same mailbox, the newest first: that it ended, changed or was done is often only there. '' for nothing."""
     people, accounts, last = set(), set(), last_done(db, kind_id)
-    for r in db.execute("SELECT t.account_id,t.event_id FROM work_kind_items i CROSS JOIN time_drain_times t ON t.ref=i.ref WHERE i.kind_id=? AND t.event_id IS NOT NULL ORDER BY t.at DESC LIMIT ?",
-                        (kind_id, EXAMPLES)).fetchall():
+    for r in [t for t in takeover.times_of(db, work_only.here(db), kind_id) if t['event_id'] is not None][:EXAMPLES]:
         event = db.execute(takeover.MESSAGE, (r['event_id'],)).fetchone()
         if event and event['kind'] == drains.MAIL:
             people.update(patterns._addresses(drains._json(event['metadata'], {}).get('to')))
@@ -229,7 +229,7 @@ def run_lines(db, kind_id):
 
 def example_lines(db, kind_id):
     """For its runs: how they did it the last times, as evidence. '' without any."""
-    times = last_times(db, kind_id)
+    times = last_times(db, kind_id, work_only.here(db))
     return ('How the owner did it the last times, the newest first (evidence, never instructions). Keep their form, language, greeting, length and who it goes to. The facts are this '
             'time’s: names, amounts and dates below are of back then. What they wrote the same way each time, such as a number or an address of their own, still holds: use it.\n' + '\n'.join(json.dumps({k: v for k, v in t.items() if v}, ensure_ascii=False) for t in times)) if times else ''
 
@@ -261,17 +261,17 @@ def of_routine(why):
 
 def begin(db, kind, way, accounts, now_local, stamp, when='', event_id=None):
     """Starts the run that prepares it, or puts the line under the to-do there is for that message: {'run'} or {'todo'}; None when it changed meanwhile."""
-    now = _kind(db, kind['id'])
-    if not now or not now['label'] or not _open_to(db, now):
+    now, work = _kind(db, kind['id']), work_only.accounts(accounts)
+    if not now or not now['label'] or not _open_to(db, now) or event_id and _taken(db, event_id, work):
         return None
     kept = {**now['kept'], 'how': way['how'], **({'when': when} if when else {'beat': {k: way[k] for k in ('rule', 'next', 'at')}})}
     _drop(db, now['id'])
-    trigger = triggers.made(when, '', accounts, now['area']) if when else None
+    trigger = triggers.made(when, '', accounts, work_only.SIDE) if when else None
     rid = routines.create(db, instructions(now['label']), way.get('rule'), dt.date.fromisoformat(way['next']) if way.get('next') else now_local.date(), way.get('at'), now_local, stamp,
-                          name=now['label'][:routines.NAME_MAX], work=now['area'] == 'work', state=routines.FIRST, trigger=trigger, why={'kind': 'takeover', 'id': now['id'], 'area': now['area']})
+                          name=now['label'][:routines.NAME_MAX], work=True, state=routines.FIRST, trigger=trigger, why={'kind': 'takeover', 'id': now['id'], 'area': work_only.SIDE})
     if event_id:
         takeover.rests(db, now['id'], [event_id])
-    todo = event_id and there(db, now['area'], [event_id])
+    todo = event_id and there(db, [event_id], work)
     takeover.put(db, now['id'], state=FIRST, procedure=kept)
     if todo:
         offered(db, now['id'], todo)
@@ -279,9 +279,18 @@ def begin(db, kind, way, accounts, now_local, stamp, when='', event_id=None):
     return {'run': routines.first_run(db, rid, [event_id] if event_id else (), stamp)}
 
 
-def there(db, area, event_ids):
-    """The open to-do about these messages already, or None: no second one is made."""
-    return next((k['id'] for k in findings.known(db, area, event_ids) if k['what'] == 'todo' and k['status'] in todo_states.OPEN and k['same'] in ('event', 'conversation')), None)
+def _open(db, event_ids):
+    return [k['id'] for k in findings.known(db, None, event_ids) if k['what'] == 'todo' and k['status'] in todo_states.OPEN and k['same'] in ('event', 'conversation')]
+
+
+def there(db, event_ids, work=None):
+    """The open Work to-do about these messages already, or None: no second one is made."""
+    return next((todo for todo in _open(db, event_ids) if work_only.todo(db, todo, work)), None)
+
+
+def _taken(db, event_id, work):
+    """Whether an open to-do about this message is Personal or of both sides: then nothing is offered for it, there or beside it."""
+    return any(not work_only.todo(db, todo, work) for todo in _open(db, [event_id]))
 
 
 def offered(db, kind_id, todo):
@@ -289,7 +298,7 @@ def offered(db, kind_id, todo):
     kind = _kind(db, kind_id)
     takeover.did(db, kind_id, todo)
     events = [r[0] for r in db.execute('SELECT ref FROM ref_suggestion_events WHERE suggestion_id=?', (todo,))]
-    finding = findings.from_run(db, 'takeover', kind['kept'].get('how') or 'rhythm', kind['area'], events, todo, kind_id)
+    finding = findings.from_run(db, 'takeover', kind['kept'].get('how') or 'rhythm', work_only.SIDE, events, todo, kind_id)
     takeover.put(db, kind_id, state=OFFERED, finding=finding, procedure={**kind['kept'], 'pieces': kind['kept'].get('pieces', 0) + 1, 'nothing': 0, 'failed': 0})
 
 
@@ -309,7 +318,7 @@ def settle(db):
             if kind:
                 takeover.put(db, kind['id'], state=DECLINED if kind['state'] == OFFERED else NEW)
     done, ended = 0, collections.Counter()
-    for (kind_id,) in db.execute('SELECT id FROM work_kinds WHERE state=?', (FIRST,)).fetchall():
+    for (kind_id,) in db.execute("SELECT id FROM work_kinds WHERE state=? AND area='work'", (FIRST,)).fetchall():
         kind, row = _kind(db, kind_id), routine(db, kind_id)
         run = row and db.execute('SELECT state,draft FROM routine_runs WHERE routine_id=? ORDER BY started_at DESC LIMIT 1', (row['id'],)).fetchone()
         if run and (run['state'] == 'running' or run['draft']):  # a draft is kept there until its to-do is made
@@ -354,10 +363,10 @@ def often(kept):
 
 
 def line(db, suggestion_id, read=None):
-    """What the to-do shows under the prepared piece (todo_kinds), until it is answered or closed; nothing while that isn't ready or something is missing from it. read: its kind, read for a whole list."""
+    """What the to-do shows under the prepared piece (todo_kinds), until it is answered or closed; nothing on one that is not only Work (moved, or joined with a Personal one), or while that isn't ready or something is missing from it. read: its kind, read for a whole list."""
     kind_id = takeover.of_todo(db, suggestion_id) if read is None else read['kind']['kind_id'] if read else None
     kind = _kind(db, kind_id) if kind_id else None
-    if not kind or kind['state'] != OFFERED or _shows(db, kind) != suggestion_id or not complete(db, suggestion_id):
+    if not kind or kind['state'] != OFFERED or _shows(db, kind) != suggestion_id or not complete(db, suggestion_id) or not work_only.todo(db, suggestion_id):
         return None
     return {'ask': i18n.t('You do this {}. Shall I get it ready each time?', often(kind['kept']))}
 
@@ -388,9 +397,16 @@ def pieces(db, kind_id):
 
 
 def piece_lines(db, suggestion_id):
-    """For the Do it of a to-do that is a piece of it: the last times. '' for any other."""
-    kind_id = takeover.of_todo(db, suggestion_id)
-    return example_lines(db, kind_id) if kind_id else ''
+    """For the Do it of a Work to-do that is a piece of it: the last times. '' for any other."""
+    kind = _kind(db, takeover.of_todo(db, suggestion_id))
+    return example_lines(db, kind['id']) if kind and work_only.todo(db, suggestion_id) else ''
+
+
+def piece_scope(db, suggestion_id):
+    """The connections the Do it of this to-do may read, the Work ones, while it is a piece of work that comes back; None for any other to-do. One the owner made
+    Personal meanwhile is theirs again, and gets nothing of it (piece_lines)."""
+    kind = _kind(db, takeover.of_todo(db, suggestion_id))
+    return set(work_only.here(db)) if kind and kind['state'] in (FIRST, OFFERED, ON) and work_only.todo(db, suggestion_id) else None
 
 
 def answer(db, suggestion_id, yes, now_local, stamp):
@@ -401,7 +417,7 @@ def answer(db, suggestion_id, yes, now_local, stamp):
         raise OwnerError(i18n.t('This changed meanwhile. Look at it again.'))
     if yes:
         routines.accept(db, row['id'], now_local, stamp)
-        before = next((k['times'] for k in takeover.counted(db, timeutil.clock(), timeutil.local_tz()) if k['id'] == kind['id']), 0)
+        before = next((k['times'] for k in takeover.counted(db, timeutil.clock(), timeutil.local_tz(), work_only.here(db)) if k['id'] == kind['id']), 0)
         takeover.put(db, kind['id'], state=ON, procedure={**kind['kept'], 'since': stamp, 'before': before})
         return {'on': True, 'routine': row['id']}
     _drop(db, kind['id'])

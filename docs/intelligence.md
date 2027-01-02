@@ -1003,6 +1003,10 @@ The made-up searches are in [evals/proactive/searches](../evals/proactive/search
 one is due its piece is simply ready, with one line under it: "You do this every month. Shall I get it ready each time?" `assistant drains` lists the kinds. Its eval:
 [evals/proactive/takeover](../evals/proactive/takeover/README.md).
 
+- Work only, in code (`machine/routines/work_only.py`). Nothing from a Personal connection, one without a side or one that is no longer connected is read, sorted, kept,
+  counted or offered, and no to-do that is Personal, or that has such a connection or message next to a Work one. With `takeover` on and `time_drains` off those
+  aren't counted either; `time_drains` counts both sides for itself. A kind that was sorted as Personal before stays as it is and is never offered. When you label a
+  connection Personal, its work goes out of sight at once.
 - `time_drains` counts per exact person or subject, so the same follow-up to 23 people is 23 things. Here a small model
   sorts the single times, 30 at once, next to the kinds there are: it picks one or names a new one. At the end of a round
   it reads each kind's messages together and lets out what isn't that work (first messages and their
@@ -1011,8 +1015,8 @@ one is due its piece is simply ready, with one line under it: "You do this every
 - Each time is sorted once, the newest first: at most 2,400 the first time, then 400 a week. A time judged again after
   older mail came in keeps its kind.
 - Plain code leaves out what The Machine sent, automatic answers, one mail to five or more people within the hour and a Do
-  it that followed a skill. In Personal only mail passed on, mail to organizations and to-dos count.
-- A question holds Work or Personal, never both. It shows who a message went to, its subject, its first 260 characters
+  it that followed a skill.
+- A question shows who a message went to, its subject, its first 260 characters
   and the 200 before it in the conversation.
 - Plain code says how a kind comes back. A rhythm: three weeks in a row on about the same weekday, four times every two or three weeks, or four
   months in a row. Otherwise whenever something starts it: four times in 130 days, in three different weeks, and still going on (the last time no
@@ -1027,7 +1031,8 @@ one is due its piece is simply ready, with one line under it: "You do this every
   with the same people since (work that ended or that somebody else does now makes nothing), looks up this time's facts itself and leaves a draft, whose
   to-do the ordinary Do it gets ready. What it can't find stays open, like [price]. The line is only there when the piece can go as it is: nothing open and no question to you first. With more open than filled in, or nothing to do, there is no to-do. Twice nothing to do and it is left alone for good.
 - When there is an open to-do about that message already, the line goes under that one and its Do it reads the last three times. No second to-do comes.
-- Such a run keeps to its own side, Work or Personal, like one a message started: it reads only those accounts, and what was learned about the other side stays out.
+- Such a run reads only Work connections. `graph`, `status`, notes and earlier conversations are closed to it, and what was learned about Personal stays out. The Do it on its to-do
+  reads messages from Work connections only too, without `graph`. An open to-do about that message that is Personal or of both sides gets no line, and no to-do comes beside it.
 - Yes turns that same routine on, on its rhythm or whenever such a message comes in. It prepares; you send. Not interested is for good. Without an answer it comes once more at the next occasion, then never again.
 - One new one a week, inside the four a week that all findings share, and none while one waits for your answer.
 - Once a day plain code looks at what you said yes to (`machine/routines/takeover_follow.py`). Three of the last five not needed, or

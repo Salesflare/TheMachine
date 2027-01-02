@@ -43,6 +43,8 @@ def looks(name, params):
 
 def do(run, name, params):
     workspace = workspace_of(run.config)
+    if work_alone(run):
+        return json.dumps({'results': [], 'disabled': True} if name == 'memory_search' else {'path': str(params.get('path') or ''), 'text': '', 'disabled': True}, ensure_ascii=False)
     if name == 'memory_get' and not reach(run.config)[0]:
         return json.dumps({'path': str(params.get('path') or ''), 'text': '', 'disabled': True}, ensure_ascii=False)
     return json.dumps(found(run, workspace, params) if name == 'memory_search' else part(workspace, params), ensure_ascii=False)
@@ -85,6 +87,15 @@ def one_side(run, db):
         return False
     row = db.execute('SELECT events,routine_id FROM routine_runs WHERE id=?', (run.session,)).fetchone()
     return row is None or bool(run_events({'events': row[0]}) or keeps_to(db, row[1]))
+
+
+def work_alone(run):
+    """Whether this run prepares work that comes back (machine/routines/work_only.py): notes don't say which side they came from, so it gets none."""
+    if getattr(getattr(run, 'kind', None), 'name', '') != 'routine':
+        return False
+    with run.connect() as db:
+        row = db.execute('SELECT routine_id FROM routine_runs WHERE id=?', (run.session,)).fetchone()
+        return bool(row and keeps_to(db, row[0]))
 
 
 def found(run, workspace, params, own=False):

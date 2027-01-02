@@ -12,7 +12,7 @@ import datetime as dt
 import json
 
 from machine import feature_flags, kinds, services
-from machine.routines import drains, takeover
+from machine.routines import drains, takeover, work_only
 
 OFTEN = 6  # as often as this is worth saying
 NAMES, DEAL = ('trello', 'shortcut', 'salesforce'), 'salesforce.opportunity'
@@ -25,11 +25,12 @@ CHANGED = ('SELECT kind,occurred_at,title,metadata FROM events '
 
 
 def report(db, config, now, tz):
-    """{'systems': how many of these are connected, 'pairs': [{'systems', 'times', 'weeks', 'at_once', 'enough'}]}, or None while the flag is off.
+    """{'systems': how many of these are connected for Work, 'pairs': [{'systems', 'times', 'weeks', 'at_once', 'enough'}]}, or None while the flag is off.
     enough: OFTEN times, in as many weeks as work that comes back. Only reads."""
     if not feature_flags.on(config, takeover.FLAG):
         return None
-    accounts = [a for a in config.get('accounts') or [] if a.get('provider') in NAMES]
+    work = work_only.accounts(config.get('accounts'))
+    accounts = [a for a in config.get('accounts') or [] if a.get('provider') in NAMES and a['id'] in work]
     out = {'systems': len({a['provider'] for a in accounts}), 'pairs': []}
     if out['systems'] < 2:
         return out

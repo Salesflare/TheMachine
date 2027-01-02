@@ -11,12 +11,13 @@ import test_time_drains as base
 import timeutil
 from machine import apart
 from machine.app import takeover as takeover_app
-from machine.routines import drains, takeover
+from machine.routines import drains, takeover, work_only
 from machine.store import findings
 
 ACCOUNTS = [{'id': 'w', 'email': base.ME, 'scope': 'work'}, {'id': 'home', 'email': 'sam@home.example', 'scope': 'personal'},
             {'id': 'wa', 'scope': 'personal'}, {'id': 'sl', 'scope': 'work'}]
 CONFIG = {'takeover': True, 'accounts': ACCOUNTS}
+WORK = ['sl', 'w']
 ALL = '2026-01-01T00:00:00+00:00'
 
 
@@ -64,6 +65,7 @@ class Base(base.Base):
         here = mock.patch.object(apart, 'readable', lambda store: None)  # the reading stays in this process
         here.start()
         self.addCleanup(here.stop)
+        self.store.accounts = ACCOUNTS
 
     def chased(self, n, days_ago, what='Your quote', **meta):
         """A mail to a person of their own, and the one a week later that nobody answered in between."""
@@ -73,7 +75,7 @@ class Base(base.Base):
 
     def waiting(self, most=300):
         with self.store.connect() as db:
-            return takeover.waiting(db, [{'id': a['id'], 'scope': a['scope']} for a in ACCOUNTS], ALL, most)
+            return takeover.waiting(db, work_only.accounts(ACCOUNTS), ALL, most)
 
     def group(self, model=sorts, left=1.0):
         app = App(self.store, model)
@@ -82,7 +84,7 @@ class Base(base.Base):
 
     def counted(self):
         with self.store.connect() as db:
-            return takeover.counted(db, base.NOW, base.TZ)
+            return takeover.counted(db, base.NOW, base.TZ, WORK)
 
     def items(self):
         with self.store.connect() as db:
@@ -106,7 +108,7 @@ class Kept(Base):
         chase = self.sent(12, 'Re: Lunch', thread='c')
         self.step(config=CONFIG)
         with self.store.connect() as db:
-            self.assertEqual(takeover.keep(db, 'work', {f'e:{chase}': ('new', 'Lunch')}), (1, 1))
+            self.assertEqual(takeover.keep(db, {f'e:{chase}': ('new', 'Lunch')}), (1, 1))
             drains.keep(db, {'judged': {f'e:{chase}': None}, 'mark': {'event_id': 9, 'move_id': 0, 'use_id': 0}, 'done': True}, '2026-12-21', base.NOW)
         self.assertNotIn(f'e:{chase}', self.items())
 
@@ -116,27 +118,113 @@ class LeftOut(Base):
         ours = self.sent(3, 'Your quote', **{'message-id': '<sent-by-us@x>'})
         kept = self.sent(4, 'Your offer')
         auto = self.sent(5, 'Away', auto_submitted='auto-replied')
-        friend = self.sent(6, 'Dinner', to='Jo <jo@gmail.com>', account='home')
-        desk = self.sent(7, 'Form for the town hall', to='desk@town.example', account='home')
         blast = [self.sent(8, 'We moved', to=f'P{n} <p{n}@f{n}.example>') for n in range(6)]
         with self.store.connect() as db:
             db.execute("INSERT INTO action_effects(job_id,suggestion_id,at,kind,rfc_message_id) VALUES('j','s',?,'email','<sent-by-us@x>')", ((base.NOW - dt.timedelta(days=3)).isoformat(),))
         self.step(config=CONFIG)
         found = self.waiting()
-        self.assertEqual({i['ref'] for i in found['items']}, {f'e:{kept}', f'e:{desk}'})
-        self.assertLessEqual({f'e:{i}' for i in (ours, friend, *blast)}, set(found['out']))
+        self.assertEqual({i['ref'] for i in found['items']}, {f'e:{kept}'})
+        self.assertLessEqual({f'e:{i}' for i in (ours, *blast)}, set(found['out']))
         self.assertNotIn(f'e:{auto}', found['out'])  # never counted to begin with
 
-    def test_a_question_holds_one_area_and_says_what_was_asked(self):
+    def test_a_question_says_what_was_asked(self):
         self.got(9, 'VAT number', 'v')
         self.sent(8, 'Re: VAT number', thread='v')
-        self.sent(7, 'Parking permit', to='desk@town.example', account='home')
         self.step(config=CONFIG)
         asked = []
         self.group(lambda prompt, usage=None: asked.append(prompt) or sorts(prompt))
-        self.assertEqual(['Parking permit' in p for p in asked], [False, True])
+        self.assertEqual(len(asked), 1)
         self.assertIn('"before": "secret words"', asked[0])
-        self.assertIn('only paperwork', asked[1])
+
+
+class WorkOnly(Base):
+    """Nothing of a Personal, mixed or unplaced side is read, sorted, kept, counted or offered."""
+    BOTH = {'takeover': True, 'time_drains': True, 'accounts': ACCOUNTS}
+
+    def todos(self):
+        """{what: a to-do done four weeks in a row, by the sides it has}, the newest of each."""
+        out = {}
+        for name, accounts, area in (('work', ['w', 'sl'], None), ('personal', ['home'], None), ('mixed', ['w', 'home'], None), ('mixed the other way', ['home', 'w'], None),
+                                     ('pinned', ['w'], 'personal'), ('gone', ['w', 'no-such-connection'], None), ('none', [], None)):
+            for d in (29, 22, 15, 8):
+                out[name] = self.done(d, f'Invoices {name}')
+                with self.store.connect() as db:
+                    db.execute('UPDATE suggestions SET account_ids=?,area=? WHERE id=?', (json.dumps(accounts), area, out[name]))
+        return out
+
+    def everything(self):
+        for account in ('w', 'home', 'wa', 'unplaced'):
+            for d in (28, 21, 14, 7):
+                self.sent(d, f'Invoices of {account}', to=f'Desk <desk@{account}.example>', account=account)
+        return self.todos()
+
+    def test_only_work_is_counted_when_this_alone_is_on(self):
+        todos = self.everything()
+        self.step(config=CONFIG)
+        self.assertEqual({r['account_id'] for r in self.rows()}, {'w'})
+        self.assertEqual([r['suggestion_id'] for r in self.rows() if r['suggestion_id'] in todos.values()], [todos['work']])
+
+    def test_what_is_counted_for_both_sides_is_read_from_work_only(self):
+        todos = self.everything()
+        self.step(config=self.BOTH)
+        self.assertEqual({r['account_id'] for r in self.rows()}, {'w', 'home', 'wa', 'unplaced', ''})
+        found = self.waiting()
+        self.assertEqual((len(found['items']), found['out']), (8, []))  # four mails, four to-dos
+        self.assertIn(f"t:{todos['work']}", [i['ref'] for i in found['items']])
+        asked = []
+        self.group(lambda prompt, usage=None: asked.append(prompt) or sorts(prompt))
+        said = '\n'.join(line for p in asked for line in re.findall(r'^\{"n".*$', p, re.M))
+        self.assertIn('Invoices work', said)
+        for other in ('home', 'of wa', 'unplaced', 'personal', 'mixed', 'pinned', 'gone', 'Invoices none'):
+            self.assertNotIn(other, said)
+        self.assertEqual(len(self.items()), 8)  # the rest isn't even noted as looked at
+        with self.store.connect() as db:
+            self.assertEqual({r[0] for r in db.execute('SELECT area FROM work_kinds')}, {'work'})
+            self.assertEqual(takeover.report(db, base.NOW, base.TZ, WORK)['waiting'], 0)
+        self.assertEqual(sum(k['over'] for k in self.counted()), 8)
+
+    def test_a_to_do_out_of_a_personal_message_is_no_work_after_a_move(self):
+        todo, message = self.done(5, 'Invoices'), self.sent(6, 'Invoices', account='home')
+        with self.store.connect() as db:
+            self.assertTrue(work_only.todo(db, todo))
+            db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (json.dumps([message]), todo))
+            self.assertFalse(work_only.todo(db, todo))
+
+    def test_a_kind_an_older_version_sorted_as_personal_is_left_alone(self):
+        ids = [self.sent(d, 'Hours') for d in (21, 14, 7)]
+        self.step(config=CONFIG)
+        with self.store.connect() as db:
+            takeover.keep(db, {f'e:{i}': ('new', 'Hours') for i in ids})
+            db.execute("UPDATE work_kinds SET area='personal'")
+            was = dict(db.execute('SELECT * FROM work_kinds').fetchone())
+        asked = []
+        self.group(lambda prompt, usage=None: asked.append(prompt) or sorts(prompt))
+        self.assertEqual((asked, self.counted()), ([], []))
+        with self.store.connect() as db:
+            self.assertEqual(dict(db.execute('SELECT * FROM work_kinds').fetchone()), was)
+
+    def test_a_connection_that_becomes_personal_takes_its_kinds_out_of_sight(self):
+        ids = [self.sent(d, 'Hours') for d in (21, 14, 7)]
+        self.step(config=CONFIG)
+        with self.store.connect() as db:
+            takeover.keep(db, {f'e:{i}': ('new', 'Hours') for i in ids})
+            self.assertEqual(len(takeover.shown_kinds(db, WORK)), 1)
+            self.assertEqual(takeover.shown_kinds(db, ['sl']), [])  # its name came from there
+            self.assertEqual(takeover.counted(db, base.NOW, base.TZ, ['sl']), [])
+            self.assertEqual(takeover.counted(db, base.NOW, base.TZ, []), [])
+
+    def test_a_connection_that_becomes_work_is_counted_from_then_on(self):
+        self.sent(7, 'Hours', account='home')
+        self.step(config=CONFIG)
+        self.assertEqual(self.rows(), [])
+        self.step(config={**CONFIG, 'accounts': [{**a, 'scope': 'work'} for a in ACCOUNTS]}, now=base.NOW + dt.timedelta(days=1))
+        self.assertEqual([r['account_id'] for r in self.rows()], ['home'])
+
+    def test_the_count_for_both_sides_gets_all_of_it_when_it_goes_on_later(self):
+        self.sent(7, 'Hours', account='home')
+        self.step(config=CONFIG)
+        self.step(config={'time_drains': True, 'accounts': ACCOUNTS}, now=base.NOW + dt.timedelta(days=1))
+        self.assertEqual([r['account_id'] for r in self.rows()], ['home'])
 
 
 class Kinds(Base):
@@ -173,7 +261,7 @@ class Kinds(Base):
                 db.execute("UPDATE events SET body=?,occurred_at=replace(occurred_at,':00:00',?) WHERE id=?", (text, f':{minute:02}:00', i))
         self.step(config=CONFIG)
         with self.store.connect() as db:
-            takeover.keep(db, 'work', {f'e:{i}': ('new', 'The plan') for i in ids})
+            takeover.keep(db, {f'e:{i}': ('new', 'The plan') for i in ids})
         return [(k['way'] and k['way']['how'], k['silent']) for k in self.counted()]
 
     def test_scheduled_mail_is_a_persons(self):
@@ -198,7 +286,7 @@ class Kinds(Base):
         with self.assertLogs('personal-assistant', 'INFO') as log:
             self.group()
         said = '\n'.join(log.output)
-        self.assertIn('takeover sort area=work asked=4 known=0 new=3 names=1 none=1 unread=0', said)
+        self.assertIn('takeover sort asked=4 known=0 new=3 names=1 none=1 unread=0', said)
         self.assertIn("takeover round {'kinds': 1, 'few': 1}", said)
         for word in ('kitchen', 'Dinner', 'Following', 'example'):
             self.assertNotIn(word, said)
@@ -272,20 +360,20 @@ class Kinds(Base):
             db.execute('INSERT INTO ref_suggestion_events(suggestion_id,ref) VALUES(?,?)', (todo, asked))
         self.step(config=CONFIG)
         with self.store.connect() as db:
-            takeover.keep(db, 'work', {f'e:{mail}': ('new', 'Invoices'), f't:{todo}': ('new', 'Invoices')})
+            takeover.keep(db, {f'e:{mail}': ('new', 'Invoices'), f't:{todo}': ('new', 'Invoices')})
         self.assertEqual([k['times'] for k in self.counted()], [1])
 
     def test_two_names_for_one_work_are_joined_but_never_one_already_prepared(self):
         refs = [f'e:{self.sent(n, f"Thing {n}")}' for n in range(1, 4)]
         self.step(config=CONFIG)
         with self.store.connect() as db:
-            takeover.keep(db, 'work', {ref: ('new', f'Kind {n}') for n, ref in enumerate(refs)})
-            kinds = takeover.shown_kinds(db, 'work')
+            takeover.keep(db, {ref: ('new', f'Kind {n}') for n, ref in enumerate(refs)})
+            kinds = takeover.shown_kinds(db, WORK)
             db.execute("UPDATE work_kinds SET procedure='{}' WHERE id=?", (kinds[2][0],))
             groups = takeover.join_parse('{"same": [[1, 2, 3], [2, 9], ["x"]]}', kinds)
             self.assertEqual(groups, [[k for k, _ in kinds]])
             self.assertEqual(takeover.join(db, groups), 1)
-            self.assertEqual({k for k, _ in takeover.shown_kinds(db, 'work')}, {kinds[0][0], kinds[2][0]})
+            self.assertEqual({k for k, _ in takeover.shown_kinds(db, WORK)}, {kinds[0][0], kinds[2][0]})
         self.assertEqual(sorted(self.items().values()).count(kinds[0][0]), 2)
 
 
@@ -365,7 +453,7 @@ class Again(Base):
 
 class Check(unittest.TestCase):
     """A kind's times looked at together (takeover.check)."""
-    kind = {'id': 'k', 'label': 'Telling where a bicycle is', 'area': 'work', 'items': [{'ref': f'e:{n}', 'what': 'reply', 'subject': 's', 'words': 'w'} for n in range(1, 6)]}
+    kind = {'id': 'k', 'label': 'Telling where a bicycle is', 'items': [{'ref': f'e:{n}', 'what': 'reply', 'subject': 's', 'words': 'w'} for n in range(1, 6)]}
 
     def read(self, *kinds):
         return takeover.check_parse(json.dumps({'things': [{'n': n, **k} for n, k in enumerate(kinds, 1)]}), self.kind)
@@ -397,9 +485,9 @@ class Gone(Base):
         mails = [self.sent(3, 'Re: The Falcon tender', thread='i'), self.sent(9, 'Another tender')]
         self.step(config=CONFIG)
         with self.store.connect() as db:
-            takeover.keep(db, 'work', {f'e:{mails[0]}': ('new', 'Falcon tenders')}, [{'ref': f'e:{mails[0]}', 'after': asked}])
+            takeover.keep(db, {f'e:{mails[0]}': ('new', 'Falcon tenders')}, [{'ref': f'e:{mails[0]}', 'after': asked}])
             kind = db.execute('SELECT id FROM work_kinds').fetchone()[0]
-            takeover.keep(db, 'work', {f'e:{mails[1]}': kind})
+            takeover.keep(db, {f'e:{mails[1]}': kind})
             db.execute("UPDATE work_kinds SET procedure='{}',state='declined'")
         return kind, asked, mails
 
@@ -453,6 +541,10 @@ class Protected(Kinds):
     protect = True
 
 
+class ProtectedWorkOnly(WorkOnly):
+    protect = True
+
+
 class Shown(Base):
     def test_assistant_drains_lists_the_kinds_first(self):
         for n in range(8):
@@ -460,7 +552,7 @@ class Shown(Base):
         self.step(config=CONFIG)
         self.group()
         with self.store.connect() as db:
-            said = takeover.lines(takeover.report(db, base.NOW, base.TZ))
+            said = takeover.lines(takeover.report(db, base.NOW, base.TZ, WORK))
         self.assertRegex(said[1], r'^\* +\d+ times in \d weeks, 8 people, last 2026-12-18  Following up on a quote: when something starts it$')
         self.assertEqual(takeover.lines({'kinds': [], 'waiting': 0, 'none': 0}), [])
 

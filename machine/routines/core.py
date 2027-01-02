@@ -736,10 +736,10 @@ def drop_first(db, routine_id):
 
 
 def one_side(db, routine_id):
-    """The side a routine for work that comes back keeps to ('work' or 'personal', takeover_offer.py), or None."""
+    """The side a routine for work that comes back keeps to: Work, always (work_only.py). None for any other routine."""
     row = db.execute('SELECT why FROM routines WHERE id=?', (str(routine_id or ''),)).fetchone()
-    why = json.loads(row['why'] or 'null') or {} if row else {}
-    return why.get('area') if why.get('kind') == 'takeover' else None
+    why = json.loads(row[0] or 'null') or {} if row else {}
+    return 'work' if why.get('kind') == 'takeover' else None
 
 
 def drop_offer(db, routine_id):

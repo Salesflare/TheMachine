@@ -18,7 +18,7 @@ import i18n
 import timeutil
 from machine import todo_states
 from machine.owner_error import OwnerError
-from machine.routines import asked, core as routines, drains, takeover, takeover_offer as offer
+from machine.routines import asked, core as routines, drains, takeover, takeover_offer as offer, work_only
 from machine.store import machine_cards
 
 LAST, NOES = 5, 3      # so many of the last ones not needed
@@ -79,10 +79,10 @@ def why_pause(db, kind, now):
 def step(db, suggest, accounts, now_local, now):
     """Looks at every work taken over, in the caller's write transaction: how many were paused. suggest: Store.suggest."""
     paused = 0
-    for (kind_id,) in db.execute('SELECT id FROM work_kinds WHERE state=?', (offer.ON,)).fetchall():
+    for (kind_id,) in db.execute("SELECT id FROM work_kinds WHERE state=? AND area='work'", (offer.ON,)).fetchall():
         kind = offer._kind(db, kind_id)
         why = why_pause(db, kind, now)
-        account = why and next((a['id'] for a in accounts if (a.get('scope') or 'personal') == kind['area']), None)
+        account = why and next(iter(work_only.accounts(accounts)), None)
         if not account:
             continue
         pause(db, kind, why, suggest, account, now_local, now)
@@ -166,20 +166,19 @@ def reopened(db, kind_id, now_local, stamp):
         _run(db, offer._kind(db, kind_id), False, now_local, stamp)
 
 
-def report(db, now, tz):
-    """For `assistant drains`, each work prepared each time: [{'label', 'area', 'state', 'since', 'uses': {use: times}, 'before', 'by_hand'}]. by_hand: how often the
-    owner still did it themselves in the last drains.SHOWN_DAYS, or since then; what went out through The Machine isn't in it. Only reads."""
+def report(db, now, tz, work):
+    """For `assistant drains`, each work prepared each time: [{'label', 'state', 'since', 'uses': {use: times}, 'before', 'by_hand'}]. by_hand: how often the
+    owner still did it themselves in the last drains.SHOWN_DAYS, or since then; what went out through The Machine isn't in it. work: the Work connections' ids. Only reads."""
     out = []
-    for (kind_id,) in db.execute('SELECT id FROM work_kinds WHERE state=? ORDER BY last_at DESC', (offer.ON,)).fetchall():
+    for (kind_id,) in db.execute("SELECT id FROM work_kinds WHERE state=? AND area='work' ORDER BY last_at DESC", (offer.ON,)).fetchall():
         kind = offer._kind(db, kind_id)
         row = routine(db, kind_id)
         since = kind['kept'].get('since') or (row['accepted_at'] if row else None)
         start = max(x for x in (drains._utc(since) if since else None, now - dt.timedelta(days=drains.SHOWN_DAYS)) if x)
         todos = list(dict.fromkeys(offer.pieces(db, kind_id) + asked.todos_of(db, row['id']))) if row else []
-        out.append({'label': kind['label'] or '', 'area': kind['area'], 'state': row['state'] if row else 'stopped', 'since': since and since[:10],
+        out.append({'label': kind['label'] or '', 'state': row['state'] if row else 'stopped', 'since': since and since[:10],
                     'uses': dict(collections.Counter(u[0] for u in (use(db, sid) for sid in todos) if u)), 'before': kind['kept'].get('before'),
-                    'by_hand': db.execute('SELECT count(*) FROM work_kind_items i CROSS JOIN time_drain_times t ON t.ref=i.ref WHERE i.kind_id=? AND t.at>=?',
-                                          (kind_id, start.astimezone(dt.timezone.utc).isoformat(timespec='seconds'))).fetchone()[0]})
+                    'by_hand': len(takeover.times_of(db, work, kind_id, since=start.astimezone(dt.timezone.utc).isoformat(timespec='seconds')))})
     return out
 
 
@@ -189,6 +188,6 @@ def lines(found):
     for f in found:
         says = ', '.join(f"{f['uses'][u]} {names[u]}" for u in USES if f['uses'].get(u)) or 'nothing prepared yet'
         before = f"{f['before']} times in 8 weeks before, " if f['before'] else ''
-        out.append(f"  {f['label']}{' (personal)' if f['area'] == 'personal' else ''}, since {f['since'] or '?'}{'' if f['state'] == 'on' else ', ' + f['state']}: {says}. "
+        out.append(f"  {f['label']}, since {f['since'] or '?'}{'' if f['state'] == 'on' else ', ' + f['state']}: {says}. "
                    f"By hand: {before}{f['by_hand']} since{' (at most 8 weeks)' if f['since'] else ''}")
     return [*out, ''] if out else []

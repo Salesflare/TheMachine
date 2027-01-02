@@ -120,7 +120,7 @@ class Followed(Base):
     def test_drains_says_what_became_of_it(self):
         self.paused()
         with self.store.connect() as db:
-            found = follow.report(db, timeutil.clock(), base.kinds.base.TZ)
+            found = follow.report(db, timeutil.clock(), base.kinds.base.TZ, ['sl', 'w'])
         self.assertEqual(found[0]['uses'], {'sent': 1, 'changed': 1, 'not_needed': 3, 'waiting': 1})  # waiting: the first piece
         self.assertEqual((found[0]['state'], found[0]['by_hand']), ('paused', 0))
         self.assertEqual(found[0]['before'], 3)

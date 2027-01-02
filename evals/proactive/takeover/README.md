@@ -65,3 +65,6 @@ Those twelve worlds are used up and prove nothing new. With the minutes of the o
 silent ones stayed silent for what was in the messages (ended, somebody else's, one time only, done already). Of the other three, quarterly work isn't seen, one that comes when something
 breaks was taken for monthly, and one Do it couldn't attach a made-up file, as the made-up workspace wasn't the one the app looked in
 (fixed here, not in the app; played again it was ready, $0.09). The nine worlds of `ready.py` came out as wanted, 4 ready and 5 silent, $0.32. `--show` prints what was sorted and what a tool refused.
+
+A second blind test (e6348a090, twelve new worlds by somebody else): 4 of 8 due pieces usable, where 5 was agreed, 4 of 4 silent, nothing seriously wrong, $0.45. Of the work
+worlds 4 of 5; of the personal ones 0 of 3, all sorted as nothing. So it is for Work only now, in code: a world of personal mail stays silent without a question to a model.

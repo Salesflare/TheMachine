@@ -9,7 +9,7 @@ import cli
 import test_time_drains as base
 from machine.routines import twice
 
-ACCOUNTS = [{'id': 'tr', 'provider': 'trello'}, {'id': 'sf', 'provider': 'salesforce'}, {'id': 'sh', 'provider': 'shortcut'}]
+ACCOUNTS = [{'id': 'tr', 'provider': 'trello', 'scope': 'work'}, {'id': 'sf', 'provider': 'salesforce', 'scope': 'work'}, {'id': 'sh', 'provider': 'shortcut', 'scope': 'work'}]
 CONFIG = {'takeover': True, 'accounts': ACCOUNTS}
 
 
@@ -41,6 +41,11 @@ class Twice(base.Base):
         self.event(2, 'shortcut.move', 'Sign up', 'sh', 11, from_me=True)
         self.assertEqual([(p['systems'], p['times'], p['at_once'], p['enough']) for p in self.report()['pairs']],
                          [(['salesforce', 'trello'], 0, 1, False), (['shortcut', 'trello'], 1, 0, False)])
+
+    def test_a_personal_connection_is_not_counted(self):
+        self.both(5, 'Harbor')
+        for side in ({'scope': 'personal'}, {'scope': None}):
+            self.assertEqual(self.report({**CONFIG, 'accounts': [{**ACCOUNTS[0], **side}, ACCOUNTS[1]]}), {'systems': 1, 'pairs': []})
 
     def test_off_and_one_system(self):
         self.both(5, 'Harbor')

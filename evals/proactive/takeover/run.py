@@ -112,10 +112,10 @@ class Machine:
 
 def kinds(machine):
     """[{'work', 'times', 'found', 'pure', 'label', 'offer', 'offered'}] and how many other kinds would be brought up."""
-    from machine.routines import takeover
+    from machine.routines import takeover, work_only
     with machine.store.connect() as db:
         of = {r['ref']: r['kind_id'] for r in db.execute("SELECT ref,kind_id FROM work_kind_items WHERE substr(ref,1,2)='e:'")}
-        shown = {k['id']: k for k in takeover.counted(db, NOW, dt.timezone.utc)}
+        shown = {k['id']: k for k in takeover.counted(db, NOW, dt.timezone.utc, work_only.accounts(machine.app.config['accounts']))}
     truth = {f'e:{i}': m['work'] for i, m in machine.ids.items() if m['out'] and f'e:{i}' in of}
     out, best = [], set()
     for work in machine.case['work']:
@@ -210,7 +210,7 @@ def ready(world, folder, asked, show=False):
     if label:  # the sorting given; else the small model does it
         from machine.routines import takeover
         with store.connect() as db:
-            takeover.keep(db, 'work', {f'e:{i}': ('new', label) for i, m in machine.ids.items() if m['work']})
+            takeover.keep(db, {f'e:{i}': ('new', label) for i, m in machine.ids.items() if m['work']})
     else:
         machine.group()
     page = world.get('comes') or []

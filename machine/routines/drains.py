@@ -30,12 +30,13 @@ import time
 
 from machine import feature_flags, mail_senders
 from machine.kinds import CHAT, KINDS as KINDS_KNOWN
-from machine.routines import patterns
+from machine.routines import patterns, work_only
 from machine.store import findings
 from machine.todos import recurring
 
 FLAG = 'time_drains'
 TAKEOVER = 'takeover'  # machine/routines/takeover.py sorts what is counted here, so its flag counts too
+ALL = ['*']        # counted for every connection
 KEEP_WEEKS = 52   # a year: what comes back each month shows itself over that long
 SHOWN_DAYS = 56
 BATCH = 4000   # message ids passed at a time
@@ -64,7 +65,8 @@ SCHEMA = (
 NEW = ("SELECT id,account_id,kind,occurred_at,json_extract(metadata,'$.labels') labels,json_extract(metadata,'$.from_me') from_me,"
        "json_extract(metadata,'$.user_id') user_id,json_extract(metadata,'$.from') sender,json_extract(metadata,'$.thread_id') thread_id,"
        "json_extract(metadata,'$.chat_id') chat_id,json_extract(metadata,'$.channel_id') channel_id,json_extract(metadata,'$.conversation_id') conversation_id "
-       "FROM events WHERE id>:after AND id<=:last AND deleted=0 AND +kind IN (SELECT value FROM json_each(:kinds)) AND +occurred_at>=:since")
+       "FROM events WHERE id>:after AND id<=:last AND deleted=0 AND +kind IN (SELECT value FROM json_each(:kinds)) AND +occurred_at>=:since "
+       'AND (:work IS NULL OR +account_id IN (SELECT value FROM json_each(:work)))')
 OPENED = 'SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE id=? AND deleted=0'
 THREAD = ("SELECT id,occurred_at,json_extract(metadata,'$.labels') labels,NULL from_me,NULL user_id,json_extract(metadata,'$.from') sender FROM events "
           "WHERE json_extract(metadata,'$.thread_id')=:key AND +account_id=:account AND deleted=0 ORDER BY +occurred_at,+id")
@@ -85,9 +87,11 @@ AFTER = {
 CLOSED = ("SELECT m.suggestion_id,m.at,s.title,s.account_ids FROM todo_moves m CROSS JOIN suggestions s ON s.id=m.suggestion_id "
           "WHERE m.id>:after AND m.id<=:last AND m.to_status='completed' AND m.at>=:since "
           "AND EXISTS(SELECT 1 FROM decisions d WHERE d.suggestion_id=s.id AND d.actor='owner') "
-          "AND NOT EXISTS(SELECT 1 FROM recurring_cards c WHERE c.suggestion_id=s.id)")
+          "AND NOT EXISTS(SELECT 1 FROM recurring_cards c WHERE c.suggestion_id=s.id) "
+          f'AND (:work IS NULL OR {work_only.TODO})')
 FOLLOWED = ("SELECT u.suggestion_id,u.row_id,u.at,s.account_ids FROM memory_use u CROSS JOIN suggestions s ON s.id=u.suggestion_id "
-            "WHERE u.id>:after AND u.id<=:last AND +u.purpose='run' AND +u.kind='skill' AND u.how='opened' AND +u.at>=:since")
+            "WHERE u.id>:after AND u.id<=:last AND +u.purpose='run' AND +u.kind='skill' AND u.how='opened' AND +u.at>=:since "
+            f'AND (:work IS NULL OR {work_only.TODO})')
 
 
 def ensure(db):
@@ -123,7 +127,8 @@ def topic(text):
 class Look:
     """One reading, of a database it only reads."""
 
-    def __init__(self, db, since, own, owner_ids):
+    def __init__(self, db, since, own, owner_ids, work=None):
+        self.work = None if work is None else json.dumps(work)  # only these connections, for the takeover's flag alone
         self.db, self.since, self.own, self.owner_ids = db, since, {a.lower() for a in own}, set(owner_ids)
         self.judged, self.threads = {}, {}
 
@@ -140,7 +145,7 @@ class Look:
 
     def messages(self, after, last):
         self.threads.clear()
-        for r in self.db.execute(NEW, {'after': after, 'last': last, 'kinds': json.dumps([MAIL, *CHATS]), 'since': self.since}).fetchall():
+        for r in self.db.execute(NEW, {'after': after, 'last': last, 'kinds': json.dumps([MAIL, *CHATS]), 'since': self.since, 'work': self.work}).fetchall():
             if not self.mine(r['kind'], r):
                 continue
             self.judge(r['id'])
@@ -205,16 +210,16 @@ class Look:
 
     def todos(self, moves, uses):
         """moves, uses: (after, last) ids of the to-dos' history and of the skills runs opened."""
-        for r in self.db.execute(CLOSED, {'after': moves[0], 'last': moves[1], 'since': self.since}).fetchall():
+        for r in self.db.execute(CLOSED, {'after': moves[0], 'last': moves[1], 'since': self.since, 'work': self.work}).fetchall():
             self.todo(r, 'todo', 't:' + r['suggestion_id'], topic(r['title']))
-        for r in self.db.execute(FOLLOWED, {'after': uses[0], 'last': uses[1], 'since': self.since}).fetchall():
+        for r in self.db.execute(FOLLOWED, {'after': uses[0], 'last': uses[1], 'since': self.since, 'work': self.work}).fetchall():
             self.todo(r, 'skill', f"s:{r['suggestion_id']}:{r['row_id']}", r['row_id'])
 
 
-def look(db, mark, since, own, owner_ids, seconds=SECONDS):
-    """What the owner did since mark ({'event_id', 'move_id', 'use_id'}), for at most this many seconds of reading:
+def look(db, mark, since, own, owner_ids, work=None, seconds=SECONDS):
+    """What the owner did since mark ({'event_id', 'move_id', 'use_id'}), for at most this many seconds of reading (work: on these connections only):
     {'judged': {ref: a row's values, or None}, 'mark': where it got, 'done': whether that is everything}. Only reads."""
-    until, it = time.monotonic() + seconds, Look(db, since, own, owner_ids)
+    until, it = time.monotonic() + seconds, Look(db, since, own, owner_ids, work)
     top = db.execute('SELECT max(id) FROM events').fetchone()[0] or 0
     at = min(mark['event_id'], top)
     while at < top:
@@ -250,24 +255,33 @@ def step(store, config, now, owner_ids=(), look_apart=None):
     look_apart: steps_apart.time_drains, which gives None when it couldn't look this time."""
     if not any(feature_flags.on(config, flag) for flag in (FLAG, TAKEOVER)) or QUIET[0] <= now.hour < QUIET[1]:
         return None
-    day = now.date().isoformat()
+    day, work = now.date().isoformat(), None if feature_flags.on(config, FLAG) else work_only.accounts(config.get('accounts'))  # work that comes back is Work only
     with store.connect() as db:
-        if feature_flags.on(config, TAKEOVER) and not findings.state(db, TAKEOVER, 'year'):  # counted before for 26 weeks only: once more, a year back
+        had = findings.state(db, TAKEOVER, 'year')
+        counts = json.dumps(ALL if work is None else work)
+        if (had or feature_flags.on(config, TAKEOVER)) and had != counts:  # which connections it counts is another thing now
             db.execute('BEGIN IMMEDIATE')
-            db.execute('UPDATE time_drain_mark SET event_id=0,move_id=0,use_id=0,day=NULL')
-            findings.set_state(db, TAKEOVER, 'year', 1)
+            if _wider(had, work):
+                db.execute('UPDATE time_drain_mark SET event_id=0,move_id=0,use_id=0,day=NULL')
+            findings.set_state(db, TAKEOVER, 'year', counts)
         row = db.execute('SELECT event_id,move_id,use_id,day FROM time_drain_mark WHERE id=1').fetchone()
     if row and row['day'] == day:
         return None
     mark = {name: row[name] if row else 0 for name in ('event_id', 'move_id', 'use_id')}
     given = (mark, (now - dt.timedelta(weeks=KEEP_WEEKS)).astimezone(dt.timezone.utc).isoformat(timespec='seconds'),
-             sorted({str(a['email']).lower() for a in config.get('accounts') or [] if a.get('email')}), sorted(owner_ids))
+             sorted({str(a['email']).lower() for a in config.get('accounts') or [] if a.get('email')}), sorted(owner_ids), work)
     found = look_apart(store, *given) if look_apart else look_here(store, *given)
     if found is None:
         return None
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         return keep(db, found, day, now)
+
+
+def _wider(had, work):
+    """Whether a year back has to be looked at once more: never done (before it was 26 weeks), or not for all of these connections."""
+    had = _json(had, []) if had else None
+    return had is None or ALL != had and (work is None or not set(work) <= set(had))
 
 
 def look_here(store, *given):

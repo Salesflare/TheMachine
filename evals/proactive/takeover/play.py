@@ -29,13 +29,13 @@ def occasion(app, now, comes, turn, doit, hours=()):
     """{'todo', 'line', 'draft' (what the run left), 'doit' (what the Do it saved), 'calls', 'sent', 'why' (silent: why)} of the first thing that is due from `now` on.
     comes(at): puts in what came in by then; hours: when, after `now`. turn(app, run id, prompt): plays a routine's run. doit(app, todo): plays the Do it, gives (saved, calls)."""
     from machine import todo_kinds
-    from machine.routines import core, takeover, takeover_offer
+    from machine.routines import core, takeover, takeover_offer, work_only
     from machine.store import findings
     app.preparation_gateway = lambda *a, **k: {'status': 'unavailable'}
     app.routines_wake = lambda: type('Wake', (), {'set': lambda self: None})()
     store, out = app.store, {'todo': None, 'line': None, 'draft': None, 'doit': None, 'calls': [], 'sent': 0, 'why': 'nothing comes back'}
     with store.connect() as db:
-        found = takeover.counted(db, now, timeutil.local_tz())
+        found = takeover.counted(db, now, timeutil.local_tz(), work_only.accounts(app.config['accounts']))
         out['kinds'] = [(k['label'], k['times'], k['way'] or k['silent']) for k in found]
     beats = sorted((k['way']['next'], k['way']['at']) for k in found if k['way'] and k['way']['how'] == 'rhythm')
     if not any(k['way'] for k in found):
