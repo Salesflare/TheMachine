@@ -120,17 +120,18 @@ class RobotWidgetLogicTest {
                     seen.with(RobotWidgetLogic.Box(138 - r, 19 - r, 138 + r, 19 + r)) else seen
                 val left = at.x + all.left * at.scale; val right = w - (at.x + all.right * at.scale)
                 val top = at.y + all.top * at.scale; val bottom = h - (at.y + all.bottom * at.scale)
-                assertTrue("$w x $h $kind", minOf(left, right, top, bottom) >= 5.99f)
+                assertTrue("$w x $h $kind", minOf(left, right, top, bottom) >= if (kind == RobotWidgetLogic.Kind.SMALL) 1.49f else 5.99f)
                 assertEquals(left, right, 0.01f)
-                if (kind == RobotWidgetLogic.Kind.SMALL && h < 130) assertEquals("as high as the icons, and the same without a number", .46f * h, at.y + 76 * at.scale, 0.01f)
-                else assertEquals(top, bottom, 0.01f)
+                if (kind != RobotWidgetLogic.Kind.SMALL || h >= 130) assertEquals(top, bottom, 0.01f)
                 at
             }
+            if (kind == RobotWidgetLogic.Kind.SMALL && h < 130) assertEquals("his feet stay on one line in every pose", places[0].y + 145 * places[0].scale, places[1].y + 145 * places[1].scale, 0.01f)
             if (kind != RobotWidgetLogic.Kind.SMALL) assertTrue("only the plant makes him smaller, and not by much", places[1].scale / places[0].scale in 0.9f..1f)
         }
         val icon = RobotWidgetLogic.place(calm, 14, RobotWidgetLogic.Kind.SMALL, 67f, 97f, 3f, 1f)
         assertEquals("the number's circle, in dp", 17.3f, 2 * icon.badge * icon.scale, 0.2f)
-        assertTrue("little larger than an icon", 148 * icon.scale in 52f..60f)
+        assertTrue("little larger than an icon", 148 * icon.scale in 60f..64f)
+        assertEquals("his feet, level with the bottom of the icons", 70.8f, icon.y + 145 * icon.scale, 0.2f)
         assertEquals(listOf(RobotWidgetLogic.Kind.SMALL, RobotWidgetLogic.Kind.SQUARE, RobotWidgetLogic.Kind.WIDE),
             listOf(73 to 90, 160 to 190, 340 to 90).map { RobotWidgetLogic.kind(it.first, it.second) })
     }

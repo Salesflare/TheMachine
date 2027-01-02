@@ -96,12 +96,17 @@ internal object RobotWidgetLogic {
         }
         // So small, the number keeps its size and he takes what is left
         val circle = min((width - 12 * dp) / 137, (height - 12 * dp) / 153).coerceIn(.2f * dp, .5f * dp) * 21.6f
-        var scale = (width - 2 * margin) / WIDEST_WIDTH // as large in every pose, and a little larger than the icons of this width
+        val edge = margin / 4 // he may come closer to the sides than in the larger sizes
+        val row = oneHigh(height / dp)
+        val fits = (width - 2 * margin) / WIDEST_WIDTH
+        val unit = if (row) min(fits, (height * SMALL_MIDDLE - margin) / 86) else fits // 86: from his middle up to the number's top
+        val feet = height * SMALL_MIDDLE + (FEET - MIDDLE) * unit // they stay where they are, however large he is
+        var scale = unit * LARGER // as large in every pose, and a little larger than the icons of this width
         while (true) {
             val all = all(circle / scale)
             val x = width / 2 - (all.left + all.right) / 2 * scale
-            val y = if (oneHigh(height / dp)) height * SMALL_MIDDLE - MIDDLE * scale else height / 2 - (all.top + all.bottom) / 2 * scale
-            if (all.width * scale <= width - 2 * margin && y + all.top * scale >= margin && y + all.bottom * scale <= height - margin || scale < .05f * dp)
+            val y = if (row) feet - FEET * scale else height / 2 - (all.top + all.bottom) / 2 * scale
+            if (all.width * scale <= width - 2 * edge && y + all.top * scale >= edge && y + all.bottom * scale <= height - edge || scale < .05f * dp)
                 return Place(scale, x, y, circle / scale)
             scale *= .99f
         }
@@ -117,6 +122,8 @@ internal object RobotWidgetLogic {
      *  row. The same without a number, so he never jumps. */
     const val SMALL_MIDDLE = .46f
     private const val MIDDLE = 76f // his own, whatever is on his head
+    private const val FEET = 145f // what he stands on
+    private const val LARGER = 1.12f // by eye too: he looks as large as the round icons beside him, and grows from his feet up
 
     /** The room of every pose without the plant, their outline in it. */
     private const val WIDEST_WIDTH = 161f
