@@ -363,7 +363,7 @@ class Said(base.Setup):
             self.assertEqual([said_changes.person(db, m) for m in (own, other)], ['Eva Prins'] * 2)
 
     def test_the_name_of_a_file_is_read_and_can_be_the_change(self):
-        """ "Please find the programme attached" says nothing; the file's name does."""
+        """ "Please find the schedule attached" says nothing; the file's name does."""
         self.mail('2027-02-10T09:00:00+00:00', 'Cover', 'I take your patients on March 20, the course day.', 'home', **{'from': 'Kay <kay@desk.example>'})
         self.news = self.mail(AT, 'Your course', '', 'home', attachments=[{'name': 'Course new date March 27.pdf', 'type': 'application/pdf'}], **{'from': 'Office <desk@school.example>'})
         self.found = [{'kind': 'date', 'quote': 'Course new date March 27', 'topic': 'course', 'was': '', 'now': 'March 27', 'day': '2027-03-27', 'promise': 0}]

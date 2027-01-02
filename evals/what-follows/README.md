@@ -33,7 +33,7 @@ the app's whole way, and for each miss it says where it ended: not read, no chan
 the judge for its reason). Answers are kept by question, so a second run costs only what changed; `--again 2` asks everything anew.
 
 ```
-READER=gpt-6-luna READ_ON=1 python3 evals/what-follows/lived.py --model gpt-6.1-terra [--only en1,nl] [--show] [--why] [--again 2]
+READER=gpt-6-luna READ_ON=1 python3 evals/what-follows/lived.py --model gpt-6.1-terra --kept <folder> [--only en1,nl] [--show] [--why] [--again 2]
 ```
 
 Thirteen Machines in six languages, January 2, 2027, Terra with Luna as reader and for what counts on a change:

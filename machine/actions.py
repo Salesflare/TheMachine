@@ -621,7 +621,6 @@ OWNER_ACTIONS |= BACKUP_ACTIONS
 # OpenClaw job off; a to-do's offer to change its routine, saved or kept as is (machine/routines/changes.py). The owner's own, from the
 # dashboard only. A run's own report (routine_result) is the Gateway's, bound to its session by the plugin: never in these sets.
 ROUTINE_ACTIONS = {
-    'matter_line',
     'birthdays_facebook',
     'digest_feedback',
     'digest_interest',
@@ -629,6 +628,7 @@ ROUTINE_ACTIONS = {
     'inbox_move',
     'inbox_switch',
     'inbox_undo',
+    'matter_line',
     'reorder_checkout',
     'routine_accept',
     'routine_change_keep',

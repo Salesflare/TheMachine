@@ -910,7 +910,7 @@ it touches. So does something with a name that changed: a release, a deadline, a
   unread, and `assistant changes` counts it. Left out are mailings, automatic mail without a day in it,
   a booking's own mail (that has a value to compare) and what you wrote yourself, unless it answers somebody or an open promise is about it.
   A message is read with the three before it in the same conversation, as a change is often only a yes to what somebody proposed, and with
-  the names of its files (`machine/store/came_with.py`): "here is the programme" says nothing without "new dates.pdf". The model first notes
+  the names of its files (`machine/store/came_with.py`): "here is the schedule" says nothing without "new dates.pdf". The model first notes
   what each message gives, and where it noted something but named no change, those messages are read once more in another order. What it finds
   has to be in the message word for word, and only the places of those words are kept, never the words.
 - **Not a change yet, but maybe a question** (`UNSURE` there): a proposal you haven't answered, when that day has something in the calendar

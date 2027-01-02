@@ -227,7 +227,7 @@ def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument('--model', required=True)
     args.add_argument('--only', default='')
-    args.add_argument('--kept', type=Path, default=Path.home() / '.cache/what-follows-answers')
+    args.add_argument('--kept', type=Path, required=True)
     args.add_argument('--again', type=int, default=1)
     args.add_argument('--show', action='store_true')
     args.add_argument('--why', action='store_true', help='asks the judge why, for each no')
