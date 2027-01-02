@@ -10,15 +10,17 @@ import android.graphics.drawable.AnimationDrawable
 import android.os.Build
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.ViewFlipper
+import android.widget.RemoteViews
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,7 +91,7 @@ class RobotWidgetTest {
 
     @Test
     fun everyPoseAndWord() {
-        for (pose in listOf("calm", "coffee", "wiggle", "read", "music", "plant", "typing", "think", "paper", "butterfly", "santa", "party")) {
+        for (pose in RobotWidgetPoses.ALL.keys) {
             for ((w, h) in listOf(160 to 160, 73 to 73)) save(view(context(false, 1f), RobotWidgetLogic.Look(pose, 3, RobotWidgetLogic.Words.NONE), w, h), "pose-$pose-$w")
         }
         for (words in RobotWidgetLogic.Words.entries) {
@@ -100,29 +102,39 @@ class RobotWidgetTest {
         }
     }
 
+    /** As [view], in the 1x1. */
+    private fun small(make: (Context) -> RemoteViews): View {
+        val c = context(false, 1f)
+        val px = c.resources.displayMetrics.density
+        lateinit var view: View
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view = make(c).apply(c, FrameLayout(c)).apply {
+                measure(View.MeasureSpec.makeMeasureSpec((67 * px).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((97 * px).toInt(), View.MeasureSpec.EXACTLY))
+                layout(0, 0, measuredWidth, measuredHeight)
+            }
+        }
+        return view
+    }
+
     @Test
     fun heMovesUnderHisNumberAndStandsStillWithoutAnimations() {
-        for (pose in RobotWidgetMoves.ALL.keys) for (moves in listOf(true, false)) {
-            val c = context(false, 1f)
-            val px = c.resources.displayMetrics.density
-            var view: View? = null
-            InstrumentationRegistry.getInstrumentation().runOnMainSync {
-                view = RobotWidget.one(c, RobotWidgetLogic.Look(pose, 3, RobotWidgetLogic.Words.NONE), 0, 67, 97, moves).apply(c, FrameLayout(c)).apply {
-                    measure(View.MeasureSpec.makeMeasureSpec((67 * px).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((97 * px).toInt(), View.MeasureSpec.EXACTLY))
-                    layout(0, 0, measuredWidth, measuredHeight)
-                }
-            }
-            val place = view!!.findViewById<FrameLayout>(R.id.robot_widget_place)
-            assertEquals(pose, moves, place != null)
-            assertEquals("$pose: him, not the still in front of him", 0, view!!.findViewById<ViewFlipper>(R.id.robot_widget_robot).displayedChild)
-            if (moves) {
-                val bar = place.getChildAt(0) as ProgressBar
-                val box = RobotWidgetMoves.ALL.getValue(RobotWidgetLogic.pose(pose, RobotWidgetLogic.Kind.SMALL)).picture
-                assertTrue(pose, bar.isIndeterminate && bar.indeterminateDrawable is AnimationDrawable)
-                assertEquals("$pose: not stretched", box.width / box.height, bar.width.toFloat() / bar.height, .02f)
-            }
-            save(view!!, "small-$pose-${if (moves) "moving" else "still"}")
+        for ((name, pose) in RobotWidgetPoses.ALL) for (moves in listOf(true, false)) {
+            val view = small { RobotWidget.one(it, RobotWidgetLogic.Look(name, 3, RobotWidgetLogic.Words.NONE), 0, 67, 97, moves) }
+            val him = view.findViewById<FrameLayout>(R.id.robot_widget_place).getChildAt(0)
+            assertEquals(name, moves && pose.moves != null, him is ProgressBar)
+            if (him is ProgressBar) assertTrue(name, him.isIndeterminate && him.indeterminateDrawable is AnimationDrawable)
+            assertEquals("$name: not stretched", pose.picture.width / pose.picture.height, him.width.toFloat() / him.height, .02f)
+            save(view, "small-$name-${if (moves) "moving" else "still"}")
         }
+    }
+
+    @Test
+    fun fromPoseToPoseHisPicturesComeBeforeWhatFloatsAroundHim() {
+        val view = small { RobotWidget.one(it, RobotWidgetLogic.Look("happy", 0, RobotWidgetLogic.Words.ALL_DONE), 0, 67, 97, true, RobotWidget.Companion.Before("coffee", 3)) }
+        for (id in listOf(R.id.robot_change_0, R.id.robot_change_5, R.id.robot_change_10, R.id.robot_change_loose_before, R.id.robot_change_loose, R.id.robot_change_number_before))
+            assertNotNull(view.findViewById<ImageView>(id).drawable)
+        assertNull("no number any more", view.findViewById<ImageView>(R.id.robot_change_number).drawable)
+        save(view, "change-first-moment")
     }
 
     @Test

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- RobotWidget: him in this pose, moving, and his number over him. A ProgressBar, as that plays its pictures by itself, only while it's in sight -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/robot_widget_pose"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:importantForAccessibility="noHideDescendants">
@@ -19,7 +18,7 @@
     </FrameLayout>
 
     <ImageView
-        android:id="@+id/robot_widget_still"
+        android:id="@+id/robot_widget_badge"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitCenter" />

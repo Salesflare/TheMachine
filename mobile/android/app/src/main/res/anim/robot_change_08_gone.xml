@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RobotWidget.change: see robot_change_08 -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:duration="0" android:fillAfter="true" android:fromAlpha="1" android:startOffset="640" android:toAlpha="0" />

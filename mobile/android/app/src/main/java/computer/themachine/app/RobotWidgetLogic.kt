@@ -8,7 +8,10 @@ internal object RobotWidgetLogic {
     const val FRESH_MS = 2 * 60 * 60_000L
 
     /** What the Machine last said: null for [at] when there was nothing yet. */
-    data class Told(val signedIn: Boolean, val count: Int = 0, val preparing: Int = 0, val at: Long? = null, val asksApp: Boolean = false)
+    data class Told(val signedIn: Boolean, val count: Int = 0, val preparing: Int = 0, val at: Long? = null, val asksApp: Boolean = false, val hat: Boolean = false)
+
+    /** A moment on the phone's own clock. [weekday]: 1 is Sunday. */
+    data class Moment(val year: Int, val month: Int, val day: Int, val dayOfYear: Int, val weekday: Int, val hour: Int, val minute: Int)
 
     enum class Words { NONE, WORKING, ALL_DONE, SIGN_IN, NO_CONNECTION, OPEN_APP }
 
@@ -16,43 +19,51 @@ internal object RobotWidgetLogic {
 
     fun fresh(told: Told, now: Long): Boolean = told.at != null && now - told.at in -60_000L until FRESH_MS
 
-    fun look(told: Told, now: Long, month: Int, day: Int, hour: Int, minute: Int, weekday: Int): Look = when {
-        !told.signedIn -> Look(ASLEEP, 0, Words.SIGN_IN)
-        told.at == null -> Look(ASLEEP, 0, Words.NONE)
-        !fresh(told, now) -> Look(ASLEEP, 0, if (told.asksApp) Words.OPEN_APP else Words.NO_CONNECTION)
-        told.count == 0 -> Look(ALL_DONE, 0, Words.ALL_DONE)
-        told.preparing > 0 -> Look(working(hour, minute), told.count, Words.WORKING)
-        else -> Look(pose(month, day, hour, minute, weekday), told.count, Words.NONE)
+    /** In the order of brand/robot-poses.json: on their birthday he has his hat on whatever he does, but asleep. */
+    fun look(told: Told, now: Long, at: Moment): Look {
+        fun of(pose: String, words: Words) = Look(if (told.hat) turn(HAT, at) else pose, told.count, words)
+        return when {
+            !told.signedIn -> Look(ASLEEP, 0, Words.SIGN_IN)
+            told.at == null -> Look(ASLEEP, 0, Words.NONE)
+            !fresh(told, now) -> Look(ASLEEP, 0, if (told.asksApp) Words.OPEN_APP else Words.NO_CONNECTION)
+            told.count == 0 -> of(ALL_DONE, Words.ALL_DONE)
+            told.preparing > 0 -> of(turn(WORKING, at), Words.WORKING)
+            else -> of(everyday(at), Words.NONE)
+        }
     }
 
     const val ASLEEP = "sleepy"
     const val ALL_DONE = "happy"
 
-    /** The watch face's pose at this moment, as the still it stands in. The rule is the face's own (watchface.xml); the test
-     *  reads it there and compares every three minutes of a year's days. [weekday]: 1 is Sunday. */
-    fun pose(month: Int, day: Int, hour: Int, minute: Int, weekday: Int): String {
-        val step = minute / 3
-        val odd = hour % 2
-        fun with(extra: String) = ((step * (1 + odd * 2) + odd + 5) % 8).let { if (it == 7) extra else POSES[it] }
-        return when {
-            month == 12 && day == 31 || month == 1 && day == 1 -> with("party")
-            hour >= 22 || hour < 5 -> POSES[3 + step * (1 + odd * 3) % 5]
-            month == 12 && day in 20..26 -> with("santa")
-            weekday == 1 || weekday == 7 -> with("butterfly")
-            else -> POSES[(step * (1 + odd * 5) + hour / 2 * 2 + odd * 6) % 7]
+    /** The rule and the lists of brand/robot-poses.json, the same on the page and the watch: RobotWidgetLogicTest compares them. */
+    private fun turn(at: Moment): Int = ((at.year - 2025) * 365 + (at.year - 2025) / 4 + at.dayOfYear - 1) * 480 + at.hour * 20 + at.minute / 3
+    private fun turn(list: List<String>, at: Moment): String = list[turn(at) % list.size]
+
+    fun everyday(at: Moment): String {
+        val night = at.hour >= 23 || at.hour < 5
+        val date = at.month * 100 + at.day
+        val special = if (turn(at) % 34 !in listOf(3, 11, 20, 28)) null else when {
+            date == 1231 || date == 101 -> "party"
+            !night && date in 1220..1226 -> "santa"
+            !night && (at.weekday == 1 || at.weekday == 7) -> "butterfly"
+            else -> null
         }
+        return special ?: turn(if (night) NIGHT else if (at.hour >= 19) EVENING else DAY, at)
     }
 
-    /** The pose while the Machine works on a to-do, the face's rule too. */
-    fun working(hour: Int, minute: Int): String = WORKING[minute / 3 * (1 + hour % 2) % 3]
-
-    /** In the face's order: waving, stretching and yawning all stand as calm. */
-    private val POSES = listOf("calm", "coffee", "wiggle", "read", "calm", "music", "plant", "calm")
     private val WORKING = listOf("typing", "think", "paper")
-
-    /** His pose in a widget of this kind: with the plant he'd have to be a tenth smaller beside the icons, so there he just stands. */
-    fun pose(pose: String, kind: Kind): String = if (kind == Kind.SMALL && pose == "plant") "calm" else pose
-
+    private val HAT = listOf("party", "cake-hat")
+    private val DAY = listOf(
+        "lollipop", "umbrella", "bird", "calm-sit", "icecream", "coffee", "calm", "read", "plane", "cake", "dance", "stretch-side", "wiggle", "melon",
+        "polish", "yawn", "bubbles", "plant", "donut", "plant-proud", "stretch", "cat", "coffee-warm", "yawn-big", "console", "chocolate", "knit",
+        "juggle", "music-sway", "popcorn", "paint", "music", "calm-foot", "paper",
+    )
+    private val EVENING = DAY.map { if (it == "umbrella" || it == "plane") "telescope" else it }
+    private val NIGHT = listOf(
+        "yawn", "stretch", "nightcap", "calm-sit", "knit", "music", "calm", "yawn", "calm-foot", "plant", "nightcap", "stretch", "plant-proud",
+        "music-sway", "calm", "read", "calm-sit", "music", "paper", "knit", "nightcap", "calm", "read", "yawn", "plant", "paper", "knit", "stretch",
+        "nightcap", "calm-sit", "read", "music", "plant", "paper",
+    )
     fun number(count: Int): String = if (count > 99) "99+" else count.toString()
 
     enum class Kind { SMALL, SQUARE, WIDE }
@@ -81,7 +92,20 @@ internal object RobotWidgetLogic {
 
     /** Where the picture's box lands: [scale] pixels for one of its units, the pixel of its corner, and the radius of the number's
      *  circle in those units. */
-    data class Place(val scale: Float, val x: Float, val y: Float, val badge: Float)
+    data class Place(val scale: Float, val x: Float, val y: Float, val badge: Float) {
+        /** The place a [part] of the way to [other]. */
+        fun toward(other: Place, part: Float): Place {
+            fun mid(a: Float, b: Float) = a + (b - a) * part
+            return Place(mid(scale, other.scale), mid(x, other.x), mid(y, other.y), mid(badge, other.badge))
+        }
+    }
+
+    /** The pictures of a change, always [size]: [back] from his old pose, how he usually stands, and [into] the new one. With fewer,
+     *  each stays longer. */
+    fun <T> steps(back: List<T>, calm: T, into: List<T>, size: Int): List<T> {
+        val all = (back + calm + into).let { l -> l.filterIndexed { i, t -> i == 0 || t != l[i - 1] } }
+        return List(size) { all[if (all.size == size) it else it * all.size / size] }
+    }
 
     /** He stands in the middle of [width] by [height], with at least [margin] free on every side of all there is to see: him, what
      *  is beside him, his outline and the number. As large in every pose, but smaller where the plant he waters needs the width.

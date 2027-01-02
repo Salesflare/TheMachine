@@ -8,12 +8,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
@@ -21,6 +19,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.SizeF
 import android.util.TypedValue
@@ -38,8 +37,9 @@ import computer.themachine.app.RobotWidgetLogic as Logic
  * 15-minute refresh, which also runs without a watch while a widget is there, except in battery saver. An answer of two hours
  * ago is asked once more, by an alarm that waits until someone uses the phone, and without one he sleeps.
  *
- * He blinks, glances aside and makes his pose's movement, with long pauses (RobotWidgetMoves). The home screen plays that from
- * his layout, and only while it's in sight; nothing of ours runs for it. Still with animations switched off or in battery saver.
+ * He blinks and makes his pose's movement, with long pauses, and walks from one pose into the next (RobotWidgetPoses). The home
+ * screen plays both from his layout, and only while it's in sight; nothing of ours runs for it. Still with animations switched off
+ * or in battery saver.
  */
 class RobotWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -65,7 +65,8 @@ class RobotWidget : AppWidgetProvider() {
         private const val PREFS = "robot_widget"
         private const val BADGE = 0xFFC7B2F2.toInt() // the face's badge and its ink
         private const val INK = 0xFF1B1530.toInt()
-        private const val PICTURE = 192f + 2 * Logic.ROOM // the width of his pictures, in the face's own pixels
+        private const val CHANGE_MS = 1800L // what the change takes (anim/robot_change_*), and some time for the home screen to draw it
+        @Volatile private var changing = 0L
 
         private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         private fun ids(c: Context): IntArray =
@@ -75,8 +76,8 @@ class RobotWidget : AppWidgetProvider() {
         fun placed(c: Context): Boolean = ids(c).isNotEmpty()
 
         /** What the Machine said just now, or that the phone is signed out. */
-        internal fun told(c: Context, signedIn: Boolean, count: Int, preparing: Int) {
-            prefs(c).edit().remove("asks_app").putInt("count", count).putInt("preparing", preparing)
+        internal fun told(c: Context, signedIn: Boolean, count: Int, preparing: Int, hat: Boolean) {
+            prefs(c).edit().remove("asks_app").putInt("count", count).putInt("preparing", preparing).putBoolean("hat", hat)
                 .putLong("at", if (signedIn) System.currentTimeMillis() else 0L).apply()
             draw(c)
         }
@@ -91,7 +92,7 @@ class RobotWidget : AppWidgetProvider() {
             val p = prefs(c)
             return Logic.Told(
                 MachinePushService.machine(c) != null, p.getInt("count", 0), p.getInt("preparing", 0),
-                p.getLong("at", 0L).takeIf { it > 0 }, p.getBoolean("asks_app", false),
+                p.getLong("at", 0L).takeIf { it > 0 }, p.getBoolean("asks_app", false), p.getBoolean("hat", false),
             )
         }
 
@@ -101,29 +102,28 @@ class RobotWidget : AppWidgetProvider() {
             if (ids.isEmpty()) return
             val told = read(c)
             val now = Calendar.getInstance()
-            val look = Logic.look(
-                told, now.timeInMillis, now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH), now.get(Calendar.HOUR_OF_DAY),
-                now.get(Calendar.MINUTE), now.get(Calendar.DAY_OF_WEEK),
-            )
-            val p = prefs(c)
-            val last = p.getString("drawn_pose", null)
-            fun put(look: Logic.Look, covered: Boolean) {
+            val look = Logic.look(told, now.timeInMillis, Logic.Moment(
+                now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH), now.get(Calendar.DAY_OF_YEAR), now.get(Calendar.DAY_OF_WEEK),
+                now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE),
+            ))
+            if (SystemClock.elapsedRealtime() >= changing) { // else he is drawn again once he stands
+                val p = prefs(c)
+                val last = p.getString("drawn_pose", null)?.let { Before(it, p.getInt("drawn_count", 0)) }?.takeIf { it.pose != look.pose && moves(c) }
                 val manager = AppWidgetManager.getInstance(c)
-                for (id in ids) runCatching { manager.updateAppWidget(id, views(c, look, told.preparing, manager.getAppWidgetOptions(id), moves(c), covered)) }
+                for (id in ids) runCatching { manager.updateAppWidget(id, views(c, look, told.preparing, manager.getAppWidgetOptions(id), moves(c), last)) }
+                p.edit().putString("drawn_pose", look.pose).putInt("drawn_count", look.count).apply()
+                if (last != null) {
+                    changing = SystemClock.elapsedRealtime() + CHANGE_MS
+                    Handler(Looper.getMainLooper()).postDelayed({ draw(c) }, CHANGE_MS)
+                }
             }
-            fun now() {
-                put(look, false)
-                p.edit().putString("drawn_pose", look.pose).putInt("drawn_count", look.count).putString("drawn_words", look.words.name).apply()
-            }
-            if (last != null && last != look.pose && look.pose != Logic.ASLEEP && moves(c)) {
-                // First his old pose in front of himself: the home screen has to have drawn that before it can fade it out
-                put(Logic.Look(last, p.getInt("drawn_count", 0), Logic.Words.valueOf(p.getString("drawn_words", null) ?: "NONE")), true)
-                Handler(Looper.getMainLooper()).postDelayed({ now() }, 200)
-            } else now()
             if (told.signedIn && told.at != null && Logic.fresh(told, now.timeInMillis)) {
                 c.getSystemService(AlarmManager::class.java)?.set(AlarmManager.RTC, told.at + Logic.FRESH_MS, old(c)) // never wakes the phone
             }
         }
+
+        /** How he stood until now. */
+        internal data class Before(val pose: String, val count: Int)
 
         /** Not with animations switched off in the phone's settings, or while it saves its battery. */
         private fun moves(c: Context): Boolean =
@@ -135,21 +135,20 @@ class RobotWidget : AppWidgetProvider() {
         )
 
         /** One look for each size the launcher may give it: upright and on its side, folded and open. */
-        private fun views(c: Context, look: Logic.Look, preparing: Int, options: Bundle, moves: Boolean, covered: Boolean): RemoteViews {
+        private fun views(c: Context, look: Logic.Look, preparing: Int, options: Bundle, moves: Boolean, before: Before?): RemoteViews {
             if (Build.VERSION.SDK_INT >= 31) {
                 @Suppress("DEPRECATION")
                 val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
-                if (!sizes.isNullOrEmpty()) return RemoteViews(sizes.distinct().take(6).associateWith { one(c, look, preparing, it.width.roundToInt(), it.height.roundToInt(), moves, covered) })
+                if (!sizes.isNullOrEmpty()) return RemoteViews(sizes.distinct().take(6).associateWith { one(c, look, preparing, it.width.roundToInt(), it.height.roundToInt(), moves, before) })
             }
             fun dp(name: String) = options.getInt(name, 0).takeIf { it > 0 } ?: 150
-            val upright = one(c, look, preparing, dp(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), dp(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT), moves, covered)
-            return RemoteViews(one(c, look, preparing, dp(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH), dp(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT), moves, covered), upright)
+            val upright = one(c, look, preparing, dp(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), dp(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT), moves, before)
+            return RemoteViews(one(c, look, preparing, dp(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH), dp(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT), moves, before), upright)
         }
 
-        /** [covered]: with his still in front of him, which fades out at the next update (his next pose). */
-        internal fun one(c: Context, told: Logic.Look, preparing: Int, width: Int, height: Int, moves: Boolean = true, covered: Boolean = false): RemoteViews {
+        /** [before]: he first walks from that pose into this one. */
+        internal fun one(c: Context, look: Logic.Look, preparing: Int, width: Int, height: Int, moves: Boolean = true, before: Before? = null): RemoteViews {
             val kind = Logic.kind(width, height)
-            val look = told.copy(pose = Logic.pose(told.pose, kind))
             val wide = kind == Logic.Kind.WIDE
             val v = RemoteViews(c.packageName, if (wide) R.layout.robot_widget_wide else R.layout.robot_widget)
             val px = c.resources.displayMetrics.density
@@ -158,11 +157,10 @@ class RobotWidget : AppWidgetProvider() {
             val w = if (wide) h * 1.06f else width.coerceIn(30, 400) * px
             if (wide) v.setImageViewBitmap(R.id.robot_widget_width, Bitmap.createBitmap(106, 100, Bitmap.Config.ALPHA_8))
             v.removeAllViews(R.id.robot_widget_now)
-            val now = him(c, look, kind, w, h, 3 * px, moves)
+            val room = Room(c, kind, w, h)
+            if (before != null) v.addView(R.id.robot_widget_now, change(room, before, look))
             // The same pose again goes on where it was, instead of starting over
-            if (Build.VERSION.SDK_INT >= 31) v.addStableView(R.id.robot_widget_now, now, 1) else v.addView(R.id.robot_widget_now, now)
-            if (covered) v.setImageViewBitmap(R.id.robot_widget_before, robot(c, look, kind, w, h, 3 * px))
-            v.setDisplayedChild(R.id.robot_widget_robot, if (covered) 1 else 0)
+            else if (Build.VERSION.SDK_INT >= 31) v.addStableView(R.id.robot_widget_now, him(room, look, moves), 1) else v.addView(R.id.robot_widget_now, him(room, look, moves))
             val todos = c.getString(R.string.push_channel)
             val number = if (look.count > 0) "$todos: ${Logic.number(look.count)}" else todos
             v.setContentDescription(R.id.robot_widget_todos, if (look.count > 0) number else words(c, look, preparing) ?: todos)
@@ -172,7 +170,7 @@ class RobotWidget : AppWidgetProvider() {
                 v.setContentDescription(android.R.id.background, if (look.count > 0) number else words(c, look, preparing) ?: todos)
                 v.setOnClickPendingIntent(android.R.id.background, open(c, "todos"))
             } else {
-                val chat = if (wide) R.id.robot_widget_robot else android.R.id.background
+                val chat = if (wide) R.id.robot_widget_now else android.R.id.background
                 v.setContentDescription(chat, c.getString(R.string.widget_chat))
                 v.setOnClickPendingIntent(chat, open(c, "chat"))
                 if (!wide && look.count == 0) v.setViewVisibility(R.id.robot_widget_corner, View.GONE) // no number to press
@@ -182,8 +180,8 @@ class RobotWidget : AppWidgetProvider() {
                 v.setViewVisibility(R.id.robot_widget_number, if (look.count > 0) View.VISIBLE else View.GONE)
                 if (look.count > 0) v.setImageViewBitmap(R.id.robot_widget_number, beside(look.count, px))
                 val words = words(c, look, preparing)
-                val room = width * px - w - (if (look.count > 0) 94 else 40) * px // the layout's own margins, and the number's
-                val size = words?.let { fit(it, room, 15 * c.resources.configuration.fontScale, px) }
+                val free = width * px - w - (if (look.count > 0) 94 else 40) * px // the layout's own margins, and the number's
+                val size = words?.let { fit(it, free, 15 * c.resources.configuration.fontScale, px) }
                 val shown = words != null && (size != null || look.count == 0) // no room: he and his number say enough
                 v.setViewVisibility(R.id.robot_widget_words, if (shown) View.VISIBLE else View.GONE)
                 if (shown) {
@@ -219,69 +217,77 @@ class RobotWidget : AppWidgetProvider() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        private fun still(pose: String) = when (pose) {
-            "butterfly" -> R.drawable.robot_rest_butterfly
-            "coffee" -> R.drawable.robot_rest_coffee
-            "happy" -> R.drawable.robot_rest_happy
-            "music" -> R.drawable.robot_rest_music
-            "paper" -> R.drawable.robot_rest_paper
-            "party" -> R.drawable.robot_rest_party
-            "plant" -> R.drawable.robot_rest_plant
-            "read" -> R.drawable.robot_rest_read
-            "santa" -> R.drawable.robot_rest_santa
-            "sleepy" -> R.drawable.robot_rest_sleepy
-            "think" -> R.drawable.robot_rest_think
-            "typing" -> R.drawable.robot_rest_typing
-            "wiggle" -> R.drawable.robot_rest_wiggle
-            else -> R.drawable.robot_rest_calm
+        /** The pixels he has to stand in. */
+        private class Room(val c: Context, val kind: Logic.Kind, val width: Float, val height: Float) {
+            val px = c.resources.displayMetrics.density
+            val badge get() = kind != Logic.Kind.WIDE // the wide one has it beside him
+            fun place(pose: RobotWidgetPoses.Pose, count: Int) = Logic.place(pose.seen, count, kind, width, height, 3 * px, px)
+
+            /** [view]'s padding, so that what is in it covers [box]. */
+            fun put(v: RemoteViews, view: Int, box: Logic.Box, at: Logic.Place) = v.setViewPadding(
+                view, (at.x + box.left * at.scale).roundToInt(), (at.y + box.top * at.scale).roundToInt(),
+                (width - at.x - box.right * at.scale).roundToInt(), (height - at.y - box.bottom * at.scale).roundToInt(),
+            )
         }
 
-        /** Him in his pose: moving, with the number as a picture of its own in front of it, so that it never moves or flickers. */
-        private fun him(c: Context, look: Logic.Look, kind: Logic.Kind, width: Float, height: Float, margin: Float, moves: Boolean): RemoteViews {
-            val move = RobotWidgetMoves.ALL[look.pose].takeIf { moves }
-            val v = RemoteViews(c.packageName, move?.layout ?: R.layout.robot_pose_still)
-            v.setImageViewBitmap(R.id.robot_widget_still, robot(c, look, kind, width, height, margin, himself = move == null))
-            if (move != null) {
-                val at = Logic.place(move.seen, look.count, kind, width, height, margin, c.resources.displayMetrics.density)
-                val box = move.picture
-                v.setViewPadding(
-                    R.id.robot_widget_place, (at.x + box.left * at.scale).roundToInt(), (at.y + box.top * at.scale).roundToInt(),
-                    (width - at.x - box.right * at.scale).roundToInt(), (height - at.y - box.bottom * at.scale).roundToInt(),
-                )
-            }
+        /** Him in his pose, and in front of him the number as a picture of its own, so that it never moves or flickers. */
+        private fun him(room: Room, look: Logic.Look, moves: Boolean): RemoteViews {
+            val pose = RobotWidgetPoses.of(look.pose)
+            val moving = pose.moves.takeIf { moves }
+            val v = RemoteViews(room.c.packageName, moving ?: R.layout.robot_pose_still)
+            if (moving == null) v.setImageViewResource(R.id.robot_widget_still, pose.still)
+            val at = room.place(pose, look.count)
+            room.put(v, R.id.robot_widget_place, pose.picture, at)
+            if (look.count > 0 && room.badge) v.setImageViewBitmap(R.id.robot_widget_badge, badge(room, look.count, at))
             return v
         }
 
-        /** Him, with the number on his shoulder (the wide one has it beside him). Not [himself]: only the number. */
-        private fun robot(c: Context, look: Logic.Look, kind: Logic.Kind, width: Float, height: Float, margin: Float, himself: Boolean = true): Bitmap {
-            val out = Bitmap.createBitmap(width.roundToInt(), height.roundToInt(), Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(out)
-            val picture = BitmapFactory.decodeResource(c.resources, still(look.pose), BitmapFactory.Options().apply { inScaled = false })
-            val unit = picture.width / PICTURE
-            val at = Logic.place(RobotWidgetMoves.ALL[look.pose]?.seen ?: seen(picture, unit), look.count, kind, width, height, margin, c.resources.displayMetrics.density)
-            val number = look.count > 0 && kind != Logic.Kind.WIDE
-            canvas.translate(at.x, at.y)
-            canvas.scale(at.scale, at.scale)
-            if (number) shadow(canvas, Logic.BADGE_X, Logic.BADGE_Y, at.badge, 1f)
-            val box = RectF(-Logic.ROOM, -Logic.ROOM, picture.width / unit - Logic.ROOM, picture.height / unit - Logic.ROOM)
-            if (himself) canvas.drawBitmap(picture, null, box, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
-            picture.recycle()
-            if (number) number(canvas, Logic.BADGE_X, Logic.BADGE_Y, at.badge, 1f, look.count)
-            return out
+        /** From one pose to the next, a picture at a time (layout/robot_widget_change): what floats around him and his number go, he
+         *  moves back to how he stands and into his new pose, and then what floats there and his number come. */
+        private fun change(room: Room, before: Before, look: Logic.Look): RemoteViews {
+            val v = RemoteViews(room.c.packageName, R.layout.robot_widget_change)
+            val old = RobotWidgetPoses.of(before.pose)
+            val new = RobotWidgetPoses.of(look.pose)
+            val from = room.place(old, before.count)
+            val to = room.place(new, look.count)
+            val steps = Logic.steps(old.back(), RobotWidgetPoses.of("calm").let { it to it.still }, new.into(), PICTURES.size)
+            steps.forEachIndexed { i, (pose, picture) ->
+                val (place, image) = PICTURES[i]
+                v.setImageViewResource(image, picture)
+                room.put(v, place, pose.picture, from.toward(to, i / (steps.size - 1f)))
+            }
+            if (old.loose != 0) v.setImageViewResource(R.id.robot_change_loose_before, old.loose)
+            room.put(v, R.id.robot_change_loose_before_place, old.picture, from)
+            if (new.loose != 0) v.setImageViewResource(R.id.robot_change_loose, new.loose)
+            room.put(v, R.id.robot_change_loose_place, new.picture, to)
+            if (before.count > 0 && room.badge) v.setImageViewBitmap(R.id.robot_change_number_before, badge(room, before.count, from))
+            if (look.count > 0 && room.badge) v.setImageViewBitmap(R.id.robot_change_number, badge(room, look.count, to))
+            return v
         }
 
-        /** The part of the picture that is him and his outline, not the soft shadow around it. */
-        private fun seen(picture: Bitmap, unit: Float): Logic.Box {
-            val w = picture.width
-            val h = picture.height
-            val pixels = IntArray(w * h).also { picture.getPixels(it, 0, w, 0, 0, w, h) }
-            var left = w; var top = h; var right = 0; var bottom = 0
-            for (i in pixels.indices) if (pixels[i] ushr 24 > 180) {
-                val x = i % w; val y = i / w
-                if (x < left) left = x; if (x > right) right = x; if (y < top) top = y; if (y > bottom) bottom = y
+        private val PICTURES = listOf(
+            R.id.robot_change_0_place to R.id.robot_change_0,
+            R.id.robot_change_1_place to R.id.robot_change_1,
+            R.id.robot_change_2_place to R.id.robot_change_2,
+            R.id.robot_change_3_place to R.id.robot_change_3,
+            R.id.robot_change_4_place to R.id.robot_change_4,
+            R.id.robot_change_5_place to R.id.robot_change_5,
+            R.id.robot_change_6_place to R.id.robot_change_6,
+            R.id.robot_change_7_place to R.id.robot_change_7,
+            R.id.robot_change_8_place to R.id.robot_change_8,
+            R.id.robot_change_9_place to R.id.robot_change_9,
+            R.id.robot_change_10_place to R.id.robot_change_10,
+        )
+
+        /** The number on his shoulder, in a picture as large as the room. */
+        private fun badge(room: Room, count: Int, at: Logic.Place): Bitmap =
+            Bitmap.createBitmap(room.width.roundToInt(), room.height.roundToInt(), Bitmap.Config.ARGB_8888).also {
+                val canvas = Canvas(it)
+                canvas.translate(at.x, at.y)
+                canvas.scale(at.scale, at.scale)
+                shadow(canvas, Logic.BADGE_X, Logic.BADGE_Y, at.badge, 1f)
+                number(canvas, Logic.BADGE_X, Logic.BADGE_Y, at.badge, 1f, count)
             }
-            return Logic.Box(left / unit - Logic.ROOM, top / unit - Logic.ROOM, (right + 1) / unit - Logic.ROOM, (bottom + 1) / unit - Logic.ROOM)
-        }
 
         /** The number as a sticker of its own, in the wide layout's box of 54 by 54 dp. */
         private fun beside(count: Int, px: Float): Bitmap {

@@ -208,7 +208,7 @@ object WearSync {
         }
 
         override fun pushTodos(snapshot: WearBridgeLogic.TodoSnapshot) {
-            RobotWidget.told(context, snapshot.signedIn, snapshot.count, snapshot.preparing)
+            RobotWidget.told(context, snapshot.signedIn, snapshot.count, snapshot.preparing, snapshot.hat)
             val arr = JSONArray()
             for (item in snapshot.todos) {
                 val obj = JSONObject()
@@ -224,6 +224,7 @@ object WearSync {
                 dataMap.putBoolean("signed_in", snapshot.signedIn)
                 dataMap.putInt("count", snapshot.count)
                 dataMap.putInt("preparing", snapshot.preparing)
+                dataMap.putBoolean("hat", snapshot.hat)
                 dataMap.putString("todos_json", arr.toString())
                 dataMap.putString("updated_at", snapshot.updatedAt)
                 dataMap.putString("pairing", snapshot.pairing)

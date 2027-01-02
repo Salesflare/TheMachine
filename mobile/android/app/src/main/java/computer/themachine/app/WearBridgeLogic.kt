@@ -94,6 +94,8 @@ class WearBridgeLogic(
         val pairing: String = "",
         /** How many of them The Machine is preparing right now: the robot on the watch looks busy. */
         val preparing: Int = 0,
+        /** Their birthday: he has his party hat on. Only this yes is sent, never the date. */
+        val hat: Boolean = false,
         /** Listen all day, the owner's own experiment (wear_listen_all_day on the Machine): the watch offers it only then. */
         val listen: Boolean = false,
         /** null when the Machine didn't say (an older one): the watch then leaves that ask to Talk. */
@@ -145,7 +147,7 @@ class WearBridgeLogic(
         }?.take(MEETINGS_MAX)
         lastRefreshMs = now
         watch.pushTodos(TodoSnapshot(signedIn = true, count = count, todos = items, updatedAt = updatedAt, pairing = machine.pairing(),
-            preparing = preparing, listen = answer.body["listen"] == true, meetings = meetings))
+            preparing = preparing, hat = answer.body["hat"] == true, listen = answer.body["listen"] == true, meetings = meetings))
         return true
     }
 

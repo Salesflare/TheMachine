@@ -1,8 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RobotWidget: him standing still, with his number -->
-<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/robot_widget_still"
+<!-- RobotWidget: him standing still, and his number over him -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:importantForAccessibility="no"
-    android:scaleType="fitCenter" />
+    android:importantForAccessibility="noHideDescendants">
+
+    <FrameLayout
+        android:id="@+id/robot_widget_place"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ImageView
+            android:id="@+id/robot_widget_still"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY" />
+    </FrameLayout>
+
+    <ImageView
+        android:id="@+id/robot_widget_badge"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+</FrameLayout>

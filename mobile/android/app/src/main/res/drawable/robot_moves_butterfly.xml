@@ -1,34 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- RobotWidgetMoves: the insets keep Android from tiling the pictures -->
 <animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="false">
-    <item android:duration="3600"><inset android:drawable="@drawable/robot_move_butterfly_00" android:inset="0dp" /></item>
-    <item android:duration="50"><inset android:drawable="@drawable/robot_move_butterfly_13" android:inset="0dp" /></item>
-    <item android:duration="110"><inset android:drawable="@drawable/robot_move_butterfly_14" android:inset="0dp" /></item>
-    <item android:duration="60"><inset android:drawable="@drawable/robot_move_butterfly_13" android:inset="0dp" /></item>
-    <item android:duration="5200"><inset android:drawable="@drawable/robot_move_butterfly_00" android:inset="0dp" /></item>
-    <item android:duration="115"><inset android:drawable="@drawable/robot_move_butterfly_01" android:inset="0dp" /></item>
-    <item android:duration="115"><inset android:drawable="@drawable/robot_move_butterfly_02" android:inset="0dp" /></item>
-    <item android:duration="115"><inset android:drawable="@drawable/robot_move_butterfly_03" android:inset="0dp" /></item>
-    <item android:duration="115"><inset android:drawable="@drawable/robot_move_butterfly_04" android:inset="0dp" /></item>
-    <item android:duration="115"><inset android:drawable="@drawable/robot_move_butterfly_05" android:inset="0dp" /></item>
-    <item android:duration="115"><inset android:drawable="@drawable/robot_move_butterfly_06" android:inset="0dp" /></item>
-    <item android:duration="115"><inset android:drawable="@drawable/robot_move_butterfly_07" android:inset="0dp" /></item>
-    <item android:duration="115"><inset android:drawable="@drawable/robot_move_butterfly_08" android:inset="0dp" /></item>
-    <item android:duration="115"><inset android:drawable="@drawable/robot_move_butterfly_09" android:inset="0dp" /></item>
-    <item android:duration="115"><inset android:drawable="@drawable/robot_move_butterfly_10" android:inset="0dp" /></item>
-    <item android:duration="115"><inset android:drawable="@drawable/robot_move_butterfly_11" android:inset="0dp" /></item>
-    <item android:duration="115"><inset android:drawable="@drawable/robot_move_butterfly_12" android:inset="0dp" /></item>
-    <item android:duration="6400"><inset android:drawable="@drawable/robot_move_butterfly_00" android:inset="0dp" /></item>
-    <item android:duration="70"><inset android:drawable="@drawable/robot_move_butterfly_15" android:inset="0dp" /></item>
-    <item android:duration="1300"><inset android:drawable="@drawable/robot_move_butterfly_16" android:inset="0dp" /></item>
-    <item android:duration="70"><inset android:drawable="@drawable/robot_move_butterfly_15" android:inset="0dp" /></item>
-    <item android:duration="4300"><inset android:drawable="@drawable/robot_move_butterfly_00" android:inset="0dp" /></item>
-    <item android:duration="50"><inset android:drawable="@drawable/robot_move_butterfly_13" android:inset="0dp" /></item>
-    <item android:duration="110"><inset android:drawable="@drawable/robot_move_butterfly_14" android:inset="0dp" /></item>
-    <item android:duration="60"><inset android:drawable="@drawable/robot_move_butterfly_13" android:inset="0dp" /></item>
-    <item android:duration="200"><inset android:drawable="@drawable/robot_move_butterfly_00" android:inset="0dp" /></item>
-    <item android:duration="50"><inset android:drawable="@drawable/robot_move_butterfly_13" android:inset="0dp" /></item>
-    <item android:duration="110"><inset android:drawable="@drawable/robot_move_butterfly_14" android:inset="0dp" /></item>
-    <item android:duration="60"><inset android:drawable="@drawable/robot_move_butterfly_13" android:inset="0dp" /></item>
-    <item android:duration="7100"><inset android:drawable="@drawable/robot_move_butterfly_00" android:inset="0dp" /></item>
+    <item android:duration="3600"><inset android:drawable="@drawable/robot_butterfly_00" android:inset="0dp" /></item>
+    <item android:duration="45"><inset android:drawable="@drawable/robot_butterfly_01" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_butterfly_01" android:inset="0dp" /></item>
+    <item android:duration="60"><inset android:drawable="@drawable/robot_butterfly_01" android:inset="0dp" /></item>
+    <item android:duration="5200"><inset android:drawable="@drawable/robot_butterfly_00" android:inset="0dp" /></item>
+    <item android:duration="210"><inset android:drawable="@drawable/robot_butterfly_02" android:inset="0dp" /></item>
+    <item android:duration="210"><inset android:drawable="@drawable/robot_butterfly_03" android:inset="0dp" /></item>
+    <item android:duration="170"><inset android:drawable="@drawable/robot_butterfly_02" android:inset="0dp" /></item>
+    <item android:duration="9000"><inset android:drawable="@drawable/robot_butterfly_00" android:inset="0dp" /></item>
+    <item android:duration="45"><inset android:drawable="@drawable/robot_butterfly_01" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_butterfly_01" android:inset="0dp" /></item>
+    <item android:duration="60"><inset android:drawable="@drawable/robot_butterfly_01" android:inset="0dp" /></item>
+    <item android:duration="200"><inset android:drawable="@drawable/robot_butterfly_00" android:inset="0dp" /></item>
+    <item android:duration="45"><inset android:drawable="@drawable/robot_butterfly_01" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_butterfly_01" android:inset="0dp" /></item>
+    <item android:duration="60"><inset android:drawable="@drawable/robot_butterfly_01" android:inset="0dp" /></item>
+    <item android:duration="7100"><inset android:drawable="@drawable/robot_butterfly_00" android:inset="0dp" /></item>
 </animation-list>

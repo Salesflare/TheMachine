@@ -1,39 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- RobotWidgetMoves: the insets keep Android from tiling the pictures -->
 <animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="false">
-    <item android:duration="3600"><inset android:drawable="@drawable/robot_move_calm_00" android:inset="0dp" /></item>
-    <item android:duration="50"><inset android:drawable="@drawable/robot_move_calm_18" android:inset="0dp" /></item>
-    <item android:duration="110"><inset android:drawable="@drawable/robot_move_calm_19" android:inset="0dp" /></item>
-    <item android:duration="60"><inset android:drawable="@drawable/robot_move_calm_18" android:inset="0dp" /></item>
-    <item android:duration="5200"><inset android:drawable="@drawable/robot_move_calm_00" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_01" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_02" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_03" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_04" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_05" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_06" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_07" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_08" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_09" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_10" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_11" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_12" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_13" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_14" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_15" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_16" android:inset="0dp" /></item>
-    <item android:duration="95"><inset android:drawable="@drawable/robot_move_calm_17" android:inset="0dp" /></item>
-    <item android:duration="6400"><inset android:drawable="@drawable/robot_move_calm_00" android:inset="0dp" /></item>
-    <item android:duration="70"><inset android:drawable="@drawable/robot_move_calm_20" android:inset="0dp" /></item>
-    <item android:duration="1300"><inset android:drawable="@drawable/robot_move_calm_21" android:inset="0dp" /></item>
-    <item android:duration="70"><inset android:drawable="@drawable/robot_move_calm_20" android:inset="0dp" /></item>
-    <item android:duration="4300"><inset android:drawable="@drawable/robot_move_calm_00" android:inset="0dp" /></item>
-    <item android:duration="50"><inset android:drawable="@drawable/robot_move_calm_18" android:inset="0dp" /></item>
-    <item android:duration="110"><inset android:drawable="@drawable/robot_move_calm_19" android:inset="0dp" /></item>
-    <item android:duration="60"><inset android:drawable="@drawable/robot_move_calm_18" android:inset="0dp" /></item>
-    <item android:duration="200"><inset android:drawable="@drawable/robot_move_calm_00" android:inset="0dp" /></item>
-    <item android:duration="50"><inset android:drawable="@drawable/robot_move_calm_18" android:inset="0dp" /></item>
-    <item android:duration="110"><inset android:drawable="@drawable/robot_move_calm_19" android:inset="0dp" /></item>
-    <item android:duration="60"><inset android:drawable="@drawable/robot_move_calm_18" android:inset="0dp" /></item>
-    <item android:duration="7100"><inset android:drawable="@drawable/robot_move_calm_00" android:inset="0dp" /></item>
+    <item android:duration="3600"><inset android:drawable="@drawable/robot_calm_00" android:inset="0dp" /></item>
+    <item android:duration="45"><inset android:drawable="@drawable/robot_calm_01" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_calm_01" android:inset="0dp" /></item>
+    <item android:duration="60"><inset android:drawable="@drawable/robot_calm_01" android:inset="0dp" /></item>
+    <item android:duration="5200"><inset android:drawable="@drawable/robot_calm_00" android:inset="0dp" /></item>
+    <item android:duration="9000"><inset android:drawable="@drawable/robot_calm_00" android:inset="0dp" /></item>
+    <item android:duration="45"><inset android:drawable="@drawable/robot_calm_01" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_calm_01" android:inset="0dp" /></item>
+    <item android:duration="60"><inset android:drawable="@drawable/robot_calm_01" android:inset="0dp" /></item>
+    <item android:duration="200"><inset android:drawable="@drawable/robot_calm_00" android:inset="0dp" /></item>
+    <item android:duration="45"><inset android:drawable="@drawable/robot_calm_01" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_calm_01" android:inset="0dp" /></item>
+    <item android:duration="60"><inset android:drawable="@drawable/robot_calm_01" android:inset="0dp" /></item>
+    <item android:duration="7100"><inset android:drawable="@drawable/robot_calm_00" android:inset="0dp" /></item>
 </animation-list>

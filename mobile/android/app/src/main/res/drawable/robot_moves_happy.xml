@@ -1,16 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- RobotWidgetMoves: the insets keep Android from tiling the pictures -->
 <animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="false">
-    <item android:duration="6000"><inset android:drawable="@drawable/robot_move_happy_00" android:inset="0dp" /></item>
-    <item android:duration="120"><inset android:drawable="@drawable/robot_move_happy_01" android:inset="0dp" /></item>
-    <item android:duration="120"><inset android:drawable="@drawable/robot_move_happy_02" android:inset="0dp" /></item>
-    <item android:duration="120"><inset android:drawable="@drawable/robot_move_happy_03" android:inset="0dp" /></item>
-    <item android:duration="120"><inset android:drawable="@drawable/robot_move_happy_04" android:inset="0dp" /></item>
-    <item android:duration="120"><inset android:drawable="@drawable/robot_move_happy_05" android:inset="0dp" /></item>
-    <item android:duration="120"><inset android:drawable="@drawable/robot_move_happy_06" android:inset="0dp" /></item>
-    <item android:duration="120"><inset android:drawable="@drawable/robot_move_happy_07" android:inset="0dp" /></item>
-    <item android:duration="120"><inset android:drawable="@drawable/robot_move_happy_08" android:inset="0dp" /></item>
-    <item android:duration="120"><inset android:drawable="@drawable/robot_move_happy_09" android:inset="0dp" /></item>
-    <item android:duration="120"><inset android:drawable="@drawable/robot_move_happy_10" android:inset="0dp" /></item>
-    <item android:duration="9000"><inset android:drawable="@drawable/robot_move_happy_00" android:inset="0dp" /></item>
+    <item android:duration="6000"><inset android:drawable="@drawable/robot_happy_00" android:inset="0dp" /></item>
+    <item android:duration="210"><inset android:drawable="@drawable/robot_happy_01" android:inset="0dp" /></item>
+    <item android:duration="210"><inset android:drawable="@drawable/robot_happy_02" android:inset="0dp" /></item>
+    <item android:duration="170"><inset android:drawable="@drawable/robot_happy_01" android:inset="0dp" /></item>
+    <item android:duration="9000"><inset android:drawable="@drawable/robot_happy_00" android:inset="0dp" /></item>
 </animation-list>

@@ -1,3 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- RobotWidget: his new pose is there at once. Without this, the flipper leaves the fade of a moment before on it -->
-<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:duration="0" android:fromAlpha="1" android:toAlpha="1" />

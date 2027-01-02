@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RobotWidget.change: the moment picture 1 makes place for picture 2, and gone is the same moment the other way -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:duration="0" android:fillAfter="true" android:fromAlpha="0" android:startOffset="220" android:toAlpha="1" />

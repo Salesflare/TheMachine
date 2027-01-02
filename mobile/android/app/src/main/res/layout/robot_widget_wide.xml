@@ -19,26 +19,19 @@
             android:importantForAccessibility="no"
             android:scaleType="fitCenter" />
 
-        <ViewFlipper
-            android:id="@+id/robot_widget_robot"
+        <FrameLayout
+            android:id="@+id/robot_widget_now"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:importantForAccessibility="no"
-            android:inAnimation="@anim/robot_widget_in"
-            android:outAnimation="@anim/robot_widget_out">
-
-            <FrameLayout
-                android:id="@+id/robot_widget_now"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
+            android:importantForAccessibility="no">
 
             <ImageView
-                android:id="@+id/robot_widget_before"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:importantForAccessibility="no"
-                android:scaleType="fitCenter" />
-        </ViewFlipper>
+                android:scaleType="fitCenter"
+                android:src="@drawable/robot_calm_00" />
+        </FrameLayout>
     </FrameLayout>
 
     <LinearLayout

@@ -3,88 +3,47 @@ package computer.themachine.app
 import java.io.File
 import java.util.Calendar
 import java.util.GregorianCalendar
-import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.w3c.dom.Element
 
-/** The robot widget: the watch face's pose at every moment, an honest number, and the same room on every side. */
+/** The robot widget: the pose of the one list at every moment, an honest number, and the same room on every side. */
 class RobotWidgetLogicTest {
     private val now = 1_800_000_000_000L
-    private fun look(told: RobotWidgetLogic.Told, hour: Int = 10) = RobotWidgetLogic.look(told, now, 3, 10, hour, 0, 4)
+    private fun look(told: RobotWidgetLogic.Told, hour: Int = 10) = RobotWidgetLogic.look(told, now, RobotWidgetLogic.Moment(2027, 3, 10, 69, 4, hour, 0))
     private fun told(count: Int, preparing: Int = 0, age: Long = 0, asks: Boolean = false) = RobotWidgetLogic.Told(true, count, preparing, now - age, asks)
 
-    /** The face's own rules: {pose: the still it draws}, by the expressions of watchface.xml, in their order, with the last for none. */
-    private fun face(group: String): (Map<String, Double>) -> String {
-        val file = listOf("../watchface", "watchface").map { File(it, "src/main/res/raw/watchface.xml") }.first { it.exists() }
-        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
-        fun all(e: Element, tag: String) = e.getElementsByTagName(tag).let { l -> (0 until l.length).map { l.item(it) as Element } }
-        val node = all(doc.documentElement, "Group").first { it.getAttribute("name") == group }
-        val rules = all(node, "Expression").associate { it.getAttribute("name") to Rule(it.textContent) }
-        val still = { e: Element -> all(e, "Image").first().getAttribute("resource").removePrefix("robot_rest_") }
-        val cases = all(node, "Compare").map { rules.getValue(it.getAttribute("expression")) to still(it) }
-        val other = still(all(node, "Default").first())
-        return { at -> cases.filter { it.first.of(at) != 0.0 }.also { assertTrue(it.size < 2) }.firstOrNull()?.second ?: other }
-    }
+    private val poses = listOf("../../..", "../..", "..", ".").map { File(it, "brand/robot-poses.json") }.first { it.exists() }.readText()
+    private fun moment(at: Calendar) = RobotWidgetLogic.Moment(at.get(Calendar.YEAR), at.get(Calendar.MONTH) + 1, at.get(Calendar.DAY_OF_MONTH),
+        at.get(Calendar.DAY_OF_YEAR), at.get(Calendar.DAY_OF_WEEK), at.get(Calendar.HOUR_OF_DAY), at.get(Calendar.MINUTE))
 
-    /** One expression of the face: numbers, [SOURCES], floor() and the usual signs. */
-    private class Rule(text: String) {
-        private val parts = Regex("""\[\w+]|floor|\d+|&&|\|\||[=<>]=|[-+*/%<>?:()]""").findAll(text).map { it.value }.toList()
-        private var i = 0
-        private lateinit var at: Map<String, Double>
-        fun of(at: Map<String, Double>): Double { this.at = at; i = 0; return choice().also { check(i == parts.size) } }
-        private fun eat(p: String) = (parts.getOrNull(i) == p).also { if (it) i++ }
-        private fun choice(): Double {
-            val yes = level(0)
-            if (!eat("?")) return yes
-            val a = choice(); check(eat(":")); val b = choice()
-            return if (yes != 0.0) a else b
+    @Test
+    fun hisPoseIsTheListsAtEveryMoment() {
+        val case = Regex("""\{"at": "(\d+)-(\d+)-(\d+)T(\d+):(\d+)", "everyday": "([\w-]+)", "working": "([\w-]+)", "hat": "([\w-]+)"\}""")
+        val cases = case.findAll(poses).map { it.groupValues.drop(1) }.toList()
+        assertEquals(poses.split("\"at\":").size - 1, cases.size)
+        for (c in cases) {
+            val (year, month, day, hour, minute) = c.take(5).map { it.toInt() }
+            val at = moment(GregorianCalendar(year, month - 1, day, hour, minute))
+            fun pose(told: RobotWidgetLogic.Told) = RobotWidgetLogic.look(told, now, at).pose
+            assertEquals(c.toString(), c.drop(5), listOf(pose(told(3)), pose(told(3, preparing = 1)), pose(told(3).copy(hat = true))))
         }
-        private fun level(n: Int): Double {
-            if (n == SIGNS.size) return one()
-            var a = level(n + 1)
-            while (parts.getOrNull(i) in SIGNS[n]) { val sign = parts[i++]; val b = level(n + 1); a = count(sign, a, b) }
-            return a
-        }
-        private fun count(sign: String, a: Double, b: Double): Double {
-            fun yes(v: Boolean) = if (v) 1.0 else 0.0
-            return when (sign) {
-                "||" -> yes(a != 0.0 || b != 0.0); "&&" -> yes(a != 0.0 && b != 0.0); "==" -> yes(a == b)
-                "<=" -> yes(a <= b); ">=" -> yes(a >= b); "<" -> yes(a < b); ">" -> yes(a > b)
-                "+" -> a + b; "-" -> a - b; "*" -> a * b; "/" -> a / b; else -> a % b
-            }
-        }
-        private fun one(): Double {
-            val p = parts[i++]
-            return when {
-                p == "floor" -> kotlin.math.floor(one())
-                p == "(" -> choice().also { check(eat(")")) }
-                p.startsWith("[") -> at.getValue(p)
-                else -> p.toDouble()
-            }
-        }
-        private companion object { val SIGNS = listOf(listOf("||"), listOf("&&"), listOf("=="), listOf("<=", ">=", "<", ">"), listOf("+", "-"), listOf("*", "/", "%")) }
     }
 
     @Test
-    fun hisPoseIsTheWatchFacesAtEveryMoment() {
-        val face = face("lit_no_data")
-        val busy = face("needs_you_working")
-        val seen = mutableSetOf<String>()
-        val day = GregorianCalendar(2026, Calendar.DECEMBER, 15)
-        repeat(24) { // over Christmas and New Year, with weekends and ordinary days
-            val (month, date, weekday) = Triple(day.get(Calendar.MONTH) + 1, day.get(Calendar.DAY_OF_MONTH), day.get(Calendar.DAY_OF_WEEK))
-            for (hour in 0..23) for (minute in 0..59 step 3) {
-                val at = mapOf("[MONTH]" to month, "[DAY]" to date, "[HOUR_0_23]" to hour, "[MINUTE]" to minute, "[DAY_OF_WEEK]" to weekday).mapValues { it.value.toDouble() }
-                val pose = RobotWidgetLogic.pose(month, date, hour, minute, weekday)
-                assertEquals("$month-$date $hour:$minute", face(at), pose)
-                assertEquals("$hour:$minute", busy(at), RobotWidgetLogic.working(hour, minute))
-                seen += pose
-            }
-            day.add(Calendar.DAY_OF_MONTH, 1)
-        }
-        assertEquals(setOf("calm", "coffee", "wiggle", "read", "music", "plant", "santa", "butterfly", "party"), seen)
+    fun theHatIsOnWhateverHeDoesButAsleep() {
+        val hat = setOf("party", "cake-hat")
+        for (told in listOf(told(3), told(3, preparing = 1), told(0))) assertTrue(look(told.copy(hat = true)).pose in hat)
+        assertEquals("sleepy", look(told(3, age = 120 * 60_000L).copy(hat = true)).pose)
+    }
+
+    @Test
+    fun fromPoseToPoseAPictureAtATime() {
+        val whole = RobotWidgetLogic.steps(listOf("a", "a3", "a2", "a1", "a0"), "calm", listOf("b0", "b1", "b2", "b3", "b"), 11)
+        assertEquals(listOf("a", "a3", "a2", "a1", "a0", "calm", "b0", "b1", "b2", "b3", "b"), whole)
+        val fromCalm = RobotWidgetLogic.steps(listOf("calm"), "calm", listOf("b0", "b1", "b2", "b3", "b"), 11)
+        assertEquals(listOf("calm", "b0", "b1", "b2", "b3", "b"), fromCalm.distinct())
+        assertEquals("calm" to "b", fromCalm.first() to fromCalm.last())
     }
 
     @Test
@@ -137,18 +96,16 @@ class RobotWidgetLogicTest {
     }
 
     @Test
-    fun everyPoseMovesButAsleep() {
-        val calendar = mutableSetOf("happy")
-        for (month in 1..12) for (day in 1..28) for (hour in 0..23) for (minute in 0..59 step 3) calendar += RobotWidgetLogic.pose(month, day, hour, minute, day % 7 + 1)
-        for (hour in 0..23) for (minute in 0..59 step 3) calendar += RobotWidgetLogic.working(hour, minute)
-        assertEquals(calendar + "party", RobotWidgetMoves.ALL.keys)
-        assertEquals("calm", RobotWidgetLogic.pose("plant", RobotWidgetLogic.Kind.SMALL))
-        assertEquals("plant", RobotWidgetLogic.pose("plant", RobotWidgetLogic.Kind.SQUARE))
-        for ((pose, move) in RobotWidgetMoves.ALL) {
-            val a = move.picture; val b = move.seen
-            assertTrue("$pose: all of him is in the picture", a.left <= b.left && a.top <= b.top && a.right >= b.right && a.bottom >= b.bottom)
+    fun everyPoseIsThereAndAsLargeAsTheOthers() {
+        val all = Regex("""\n    "([\w-]+)": "[\w-]+",?(?=\n)""").findAll(poses.substringAfter("\"fallback\"").substringBefore("\"cases\"")).map { it.groupValues[1] }.toSet() + "calm"
+        assertEquals(all, RobotWidgetPoses.ALL.keys)
+        for ((name, pose) in RobotWidgetPoses.ALL) {
+            val a = pose.picture; val b = pose.seen
+            assertTrue("$name: all of him is in the picture", a.left <= b.left && a.top <= b.top && a.right >= b.right && a.bottom >= b.bottom)
+            assertEquals("$name: a way in", if (name == "calm") 0 else 4, pose.way.size)
+            assertEquals("$name: what floats there has a picture of its own", pose.loose == 0, pose.body == pose.still)
             val at = RobotWidgetLogic.place(b, 3, RobotWidgetLogic.Kind.SMALL, 67f, 97f, 3f, 1f)
-            if (RobotWidgetLogic.pose(pose, RobotWidgetLogic.Kind.SMALL) == pose) assertTrue("$pose: as large as the others, little less at most: ${at.scale}", at.scale in .4f.. .43f)
+            assertTrue("$name: as large as the others, little less at most: ${at.scale}", at.scale in .4f.. .43f)
         }
     }
 }

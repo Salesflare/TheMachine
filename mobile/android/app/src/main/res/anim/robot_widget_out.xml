@@ -1,3 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- RobotWidget: his last pose goes, over the new one -->
-<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:duration="450" android:fromAlpha="1" android:toAlpha="0" />

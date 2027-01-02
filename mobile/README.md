@@ -332,7 +332,7 @@ role from an app whose activity is switched off, so the owner would silently los
 
 ## The robot widget (Android)
 
-The Machine on the home screen (`RobotWidget`), an icon of 1x1 when placed, and any size larger: in the watch face's pose of that moment, with the
+The Machine on the home screen (`RobotWidget`), an icon of 1x1 when placed, and any size larger: in the pose of that moment, with the
 number of open to-dos on his shoulder, never a title or a name. He opens Chat, the number To-dos; at 1x1 all of it opens To-dos.
 When it is wide, a few words stand beside him ("Working on 1", "No connection").
 
@@ -340,15 +340,19 @@ When it is wide, a few words stand beside him ("Working on 1", "No connection").
   (within seconds), and every 15 minutes in the same WorkManager refresh, which runs without a watch too while a widget is
   placed, but not in battery saver. After two hours without an answer an alarm that never wakes the phone asks once more,
   and without one he sleeps, with no number.
-- **The pose** is `RobotWidgetLogic.pose`, the rule in `watchface.xml`: `RobotWidgetLogicTest` compares the two.
-- **The pictures** are `app/src/main/res/drawable-nodpi/robot_rest_*.webp`, the face's stills at three times its size, as
-  stickers: `scripts/sticker.py` puts the even white outline and the soft shadow around any cut-out picture. A changed still on
-  the face needs its large one here (`tests/test_watchface.py` says so).
-- He blinks, glances aside and makes his pose's own movement, about three seconds in every thirty (`RobotWidgetMoves`,
-  `drawable/robot_moves_*`). The home screen plays that from his layout: an endless `ProgressBar` with a list of pictures,
-  which Android stops while the home screen isn't in sight. Nothing of the app runs for it. The number is a picture of its
-  own in front of him, and a new pose fades in over 0.45 seconds. With animations switched off or in battery saver he
-  stands still, from the next time the widget is drawn. Asleep he always lies still.
+- **The pose** is the one of `brand/robot-poses.json` at that moment (`RobotWidgetLogic`, checked by `RobotWidgetLogicTest`).
+  On the person's birthday the Machine says only `hat: true`, and he has his party hat on all day.
+- **The pictures** are `app/src/main/res/drawable-nodpi/robot_<pose>_*.webp`, all from one 3D robot, as stickers:
+  `scripts/sticker.py` puts the even white outline and the soft shadow around any cut-out picture. `RobotWidgetPoses` has
+  the table. What floats free of him (steam, notes, the lines of a cheer) is a picture of its own too, `_loose`.
+- He blinks and makes his pose's own movement, a few seconds in every thirty (`drawable/robot_moves_*`). The home screen
+  plays that from his layout: an endless `ProgressBar` with a list of pictures, which Android stops while the home screen
+  isn't in sight. Nothing of the app runs for it. The number is a picture of its own in front of him.
+- **From one pose to the next** (`layout/robot_widget_change`, 1.2 seconds): first his number and what floats around him go,
+  then he moves back to how he stands and into the new pose, a picture at a time, and once he stands there, what floats
+  there and his number come. Each picture is an `ImageView` with its own start and end in `anim/robot_change_*`, so they
+  all run on the clock of the home screen and only one of them shows at any moment.
+- With animations switched off or in battery saver he stands still and changes at once, from the next time the widget is drawn.
 - There is no card: he and his number stand loose on the wallpaper, light and dark alike, and words on a white pill.
 
 `RobotWidgetTest` (on an emulator) draws it in every size, light and dark and with large text.
