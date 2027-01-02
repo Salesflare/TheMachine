@@ -49,11 +49,14 @@ CONFIG = {'accounts': ACCOUNTS, 'owner_name': 'Sam Owner', 'history_notes_channe
 WALTER = 'email:walter@client.example'
 
 
+ALL_RIGHT = json.dumps({f'N{n}': {'private': 'no', 'right': True} for n in range(1, 60)})  # CHECK's answer: nothing wrong, nothing private
+
+
 class Channels(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.store = a.Store(Path(temp.name) / 'events.sqlite')
+        self.store = a.Store(Path(temp.name) / 'events.sqlite', protect=getattr(self, 'protect', False))  # message protection, on every real Machine: the Sealed classes run the same cases with it
         self.store.config = CONFIG
         self.store.accounts = ACCOUNTS
         self.clock = [NOW]
@@ -114,7 +117,7 @@ class Channels(unittest.TestCase):
                 for it in items:
                     found = re.search(r'H(\w+) \|[^\n]*\n<<<[^\n]*' + re.escape(it['quote'][:20]), prompt)
                     if found:
-                        out.append({'message': 'H' + found.group(1), 'area': 'work', 'holds_for': 'everyone', 'because': it['quote'], 'is_about': 'them', **it})
+                        out.append({'message': 'H' + found.group(1), 'area': 'work', 'topic': 'work', 'lasts': 'lasting', 'holds_for': 'everyone', 'because': it['quote'], 'is_about': 'them', **it})
                 return json.dumps({'items': out})
             return json.dumps({'rules': [], 'ended': [], 'removed': [], **(review(prompt) if review else {})})  # each note as it is
         return reply
@@ -491,7 +494,7 @@ class Channels(unittest.TestCase):
                 return ('{"items": [' + whole + ', ' + bad + ']}').replace('<key>', key.group(1)) if key else '{"rules": [], "ended": [], "removed": []}'
             found = self.learn('wa', reply, after=(start['at'], start['id']))
             with self.store.connect() as db:
-                self.assertEqual(history_notes.since(db, 'wa')['id'], start['id'], answer)  # nothing passed unread
+                self.assertEqual(len(history_notes.since(db, 'wa')['pending']), history_notes.MIN_NEW, answer)  # nothing passed unread: all of them wait
             self.assertEqual((found['read'], self.facts()), (0, []), answer)
 
     def test_a_turn_that_gives_all_the_notes_it_may_leaves_the_messages_it_did_not_cover_pending(self):
@@ -503,6 +506,8 @@ class Channels(unittest.TestCase):
         ids = [self.chat('wa', 'whatsapp.message', 1, f'Rule {n}: we always invoice on the first working day, rule {n} of the month.') for n in range(history_notes.MIN_NEW)]
 
         def full(prompt, thinking=None):  # as many notes as a turn may give, all from its first message
+            if prompt.startswith('Each note below was made'):
+                return ALL_RIGHT
             if not prompt.startswith('Below are older messages'):
                 return '{"rules": [], "ended": [], "removed": []}'
             first = re.search(r'H(\d+) \|', prompt).group(1)
@@ -511,7 +516,7 @@ class Channels(unittest.TestCase):
         found = self.learn('wa', full, after=(start['at'], start['id']))
         with self.store.connect() as db:
             moved = history_notes.since(db, 'wa')
-        self.assertEqual(moved['id'], ids[0])  # only the first message is read; the rest wait for the next pass
+        self.assertEqual((moved['id'], moved['pending']), (ids[-1], ids[1:]))  # only the first message is read; the rest wait for the next pass
         self.assertTrue(found['more'])
 
     def test_a_correction_later_the_same_day_ends_the_earlier_rate(self):
@@ -564,7 +569,7 @@ class Channels(unittest.TestCase):
             moved = history_notes.since(db, 'wa')
         self.assertLess(len(read), len(many))  # more than its turns take
         self.assertEqual(found['read'], len(read))
-        self.assertEqual(moved['id'], max(read))  # the next pass starts with the first one it never sent
+        self.assertEqual((moved['id'], set(moved['pending'])), (max(many), set(many) - read))  # past what came in, with what it never sent waiting
         self.assertTrue(moved['more'])
         rest = []
         self.learn('wa', self.model([], seen=rest), after=(moved['at'], moved['id']))
@@ -580,7 +585,7 @@ class Channels(unittest.TestCase):
             self.chat('wa', 'whatsapp.message', 1, f'Quick note {n}: we always invoice on the first working day of the month.')
         found = self.learn('wa', lambda p, thinking=None: 'Sorry, I cannot help with that.', after=(start['at'], start['id']))
         with self.store.connect() as db:
-            self.assertEqual(history_notes.since(db, 'wa')['id'], start['id'])
+            self.assertEqual(len(history_notes.since(db, 'wa')['pending']), history_notes.MIN_NEW)
         self.assertEqual(found['read'], 0)
 
     def test_an_unreadable_review_saves_nothing_and_reads_nothing(self):
@@ -595,9 +600,9 @@ class Channels(unittest.TestCase):
         # no JSON; JSON without the review's fields; fields of the wrong shape; a note that isn't there
         for review in ('I would rather not.', '{"error": "unreadable"}', '{"rules": [], "ended": "N1", "removed": []}',
                        '{"rules": [{"text": "x", "from": ["N9"]}], "ended": [], "removed": []}', '{"rules": [], "ended": [], "removed": [], "by": ["N1"]}'):
-            found = self.learn('wa', lambda p, thinking=None, r=review: extract(p) if p.startswith('Below are older messages') else r, after=(start['at'], start['id']))
+            found = self.learn('wa', lambda p, thinking=None, r=review: extract(p) if p.startswith(('Below are older messages', 'Each note below was made')) else r, after=(start['at'], start['id']))
             with self.store.connect() as db:
-                self.assertEqual(history_notes.since(db, 'wa')['id'], start['id'], review)
+                self.assertEqual(len(history_notes.since(db, 'wa')['pending']), history_notes.MIN_NEW, review)
             self.assertEqual((self.facts(), found['read'], found['dropped'].get('no_answer')), ([], 0, 1), review)
 
     def test_a_first_pass_that_fails_is_never_marked_read(self):
@@ -896,6 +901,8 @@ class Channels(unittest.TestCase):
         self.in_('wa')
 
         def full(prompt, thinking=None):  # as many notes as a turn may give, all from its first message
+            if prompt.startswith('Each note below was made'):
+                return ALL_RIGHT
             if not prompt.startswith('Below are older messages'):
                 return '{"rules": [], "ended": [], "removed": []}'
             first = re.search(r'H(\d+) \|', prompt).group(1)
@@ -1088,6 +1095,8 @@ class Channels(unittest.TestCase):
 
         def full(prompt, thinking=None):  # as many notes as a turn may give, all from its second message: the first is a gap
             calls.append(prompt)
+            if prompt.startswith('Each note below was made'):
+                return ALL_RIGHT
             if not prompt.startswith('Below are older messages'):
                 return '{"rules": [], "ended": [], "removed": []}'
             second = re.findall(r'H(\d+) \|', prompt)[1]
@@ -1097,7 +1106,7 @@ class Channels(unittest.TestCase):
         self.assertEqual(sum(p.startswith('Below are older messages') for p in calls), 1)  # no batch after the capped one is sent
         self.assertEqual((found['read'], self.facts()), (0, []))  # its notes come again when the next pass reads it in order
         with self.store.connect() as db:
-            self.assertEqual(history_notes.since(db, 'wa')['id'], start['id'])
+            self.assertEqual(len(history_notes.since(db, 'wa')['pending']), 2 * history_notes.PER_BATCH)  # all of them wait
 
     def test_a_teams_edit_is_as_new_as_its_edit(self):
         with self.store.connect() as db:
@@ -1255,10 +1264,10 @@ class Channels(unittest.TestCase):
         self.assertIn('Omar', ' '.join(f['text'] for f in self.facts()))
 
     def test_the_prompt_leaves_out_what_people_trust_to_a_few(self):
-        for word in ('health', 'debts', 'password', 'in confidence'):
+        for word in ('health', 'pay', 'password', 'in confidence'):
             self.assertIn(word, history_notes.PRIVATE)
-        for prompt in (history_notes.EXTRACT, history_notes.CHECK):
-            self.assertIn('{private}', prompt)
+            self.assertIn(word, history_notes.CHECK)
+        self.assertIn('{private}', history_notes.EXTRACT)
 
     # who does what for whom, and numbers in words
 
@@ -1286,8 +1295,16 @@ class Channels(unittest.TestCase):
         self.swapped('{"N1": {"private": false, "right": true}}')
         self.assertEqual(len(self.facts()), 1)
 
-    def test_a_check_without_an_answer_drops_only_what_the_words_do_not_show(self):
-        self.swapped('sorry')
+    def test_a_note_nobody_checked_is_not_kept_and_its_message_waits(self):
+        for answer in ('sorry', '{"N1": {"right": true}}', '{"N1": {"private": "no"}}'):
+            found, asked = self.swapped(answer)
+            self.assertEqual((self.facts(), found['read'], len(asked)), ([], 0, 2), answer)  # asked once more right away
+
+    def test_a_doubt_counts_as_private_and_its_words_stay_out_of_the_record(self):
+        for private in ('"yes"', '"unsure"', 'true'):
+            found, _ = self.swapped('{"N1": {"private": %s, "right": true}}' % private)
+            self.assertEqual((self.facts(), found['dropped'].get('private'), [a['text'] for a in found['set_aside']]), ([], 1, ['']), private)
+        self.swapped('{"N1": {"private": "no", "right": true}}')
         self.assertEqual(len(self.facts()), 1)
 
     def test_a_note_that_says_owner_for_you_is_left_out(self):

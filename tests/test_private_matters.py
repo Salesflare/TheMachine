@@ -29,7 +29,7 @@ from machine.store.facts import private_fact
 from machine.routines import goals, patterns
 
 ROOT = Path(__file__).resolve().parent.parent
-NUT, LOAN = 'You are allergic to walnutcanary.', 'In May 2026 you had a mortgagecanary of 1,450 a month; unknown whether that is still so.'
+NUT, LOAN = 'You are allergic to walnutcanary.', 'In May 2026 you had a mortgagecanary of 1,450 a month; that may have changed since.'
 FACTS = re.compile(r'\b(?:FROM|JOIN) facts\b')
 NAMES_IT = re.compile(r"kind\s*(?:,'fact'\))?\s*(?:=|IN)\s*(?:'(?:fact|draft|private)'|\('fact','draft'\)|\?)|only_you IS NULL", re.I)
 
@@ -50,10 +50,10 @@ UNNAMED = {
     'machine/learning/alert_rules.py': (3, "by a to-do's decision, and by id"),
     'machine/learning/bring_in.py': (1, 'whether a text is there already'),
     'machine/learning/corrections.py': (2, 'by an id from its own list, which names the kinds'),
-    'machine/learning/history_notes.py': (4, 'ended ones (never a private matter: it is replaced), by id, and whether a text is there already'),
+    'machine/learning/history_notes.py': (5, 'ended ones (never a private matter: it is replaced), by id, whether a text is there already, and an old ending taken off in place'),
     'machine/learning/history_untie.py': (1, 'those tied to a page by a pass: a private matter is on no page'),
     'machine/learning/kept_lessons.py': (3, 'by ids of lessons, checked for their kind right after'),
-    'machine/learning/learn_older.py': (5, 'ids, for its counts and Undo'),
+    'machine/learning/learn_older.py': (6, 'ids, for its counts and Undo'),
     'machine/learning/loop.py': (7, 'by an id from its own list, which names the kinds'),
     'machine/learning/source_quotes.py': (1, 'ids, to delete quotes'),
     'machine/learning/team_learnings.py': (6, '_TAUGHT leaves only_you out; counts; by an id it chose; what was set aside as private, to leave it out'),
@@ -65,7 +65,7 @@ UNNAMED = {
     'machine/routines/goals.py': (1, 'its kind is in the clause it adds'),
     'machine/routines/what_changed.py': (1, "ids, to leave a removed note's message out"),
     'machine/skills/core.py': (1, 'notes that went into a skill'),
-    'machine/store/facts.py': (31, 'by id, whether a text is there already, counts and links: each list of texts names its kinds'),
+    'machine/store/facts.py': (32, 'by id, whether a text is there already, counts and links: each list of texts names its kinds'),
     'machine/store/row_sides.py': (3, 'sides, by id'),
     'machine/store/views.py': (6, 'the Learning page itself (the owner), and its counts'),
     'machine/store/voices.py': (1, 'which notes became a fact'),
@@ -162,7 +162,7 @@ class Kept(Case):
                     self.item('You were taking ramipril for your heart.', 'I take ramipril for my heart', lasts='can change')])
         month = f'{base.NOW - __import__("datetime").timedelta(days=50):%B %Y}'
         self.assertEqual(self.private(), [('You are allergic to walnuts and shrimp.', 'health', 'personal', 1),
-                                          (f'In {month} you were taking ramipril for your heart; unknown whether that is still so.', 'health', 'personal', 1)])
+                                          (f'In {month} you were taking ramipril for your heart; that may have changed since.', 'health', 'personal', 1)])
 
     def test_off_nothing_is_asked_and_what_is_kept_stays(self):
         self.keep(NUT)
@@ -210,7 +210,12 @@ class Kept(Case):
 
     def test_its_month_is_said_once(self):
         for text in ('You earned 4200 a month in March 2026.', 'In March 2026, you earned 4200 a month.', 'You earned 4200 a month.'):
-            self.assertEqual(private_matters.as_said({'text': text, 'at': '2026-03-09T10:00:00'}), 'In March 2026 you earned 4200 a month; unknown whether that is still so.')
+            self.assertEqual(private_matters.as_said({'text': text, 'at': '2026-03-09T10:00:00'}), 'In March 2026 you earned 4200 a month; that may have changed since.')
+
+    def test_what_has_its_own_time_in_the_past_can_not_have_changed(self):
+        for text, plain in (('You tore your Achilles tendon in 2020.', True), ('You had a loan for the car until May 2024.', True), ('You paid 1450 a month for your mortgage until 2041.', False),
+                            ('You owed 2000 euros to the bank.', False)):
+            self.assertEqual(private_matters.as_said({'text': text, 'at': '2026-03-09T10:00:00'}) == text, plain, text)
 
     def test_an_older_pass_says_plainly_what_was_over_and_the_daily_one_asks_as_before(self):
         self.wa(300, 'Sorry to hear it, I had shingles for four weeks in August 2024 myself')
@@ -230,9 +235,9 @@ class Kept(Case):
                 return [s['text'] for s in reader.save(db, {r['key'] for r in rows})]
         older_accounts = older.ACCOUNTS
         month = f'{base.NOW - __import__("datetime").timedelta(days=299):%B %Y}'
-        self.assertEqual(read(True), ['You had shingles for four weeks in August 2024.', f'In {month} you were taking ramipril for your heart; unknown whether that is still so.'])
+        self.assertEqual(read(True), ['You had shingles for four weeks in August 2024.', f'In {month} you were taking ramipril for your heart; that may have changed since.'])
         self.assertTrue(private_matters.OLDER in self.sent[0] and private_matters.CHECK_OLDER in self.sent[1])
-        self.assertTrue(all(text.endswith('unknown whether that is still so.') for text in read(False)))
+        self.assertEqual([text.endswith('that may have changed since.') for text in read(False)], [False, True])  # the shingles have their own time
         self.assertFalse(private_matters.OLDER in self.sent[0] or private_matters.CHECK_OLDER in self.sent[1])
 
     def test_a_hundred_times_the_same_is_one_the_newest(self):
@@ -292,6 +297,10 @@ class Kept(Case):
         self.keep(NUT)
         row = next(f for f in self.store.learned() if f['text'] == NUT)
         self.assertEqual((row['kind'], row['fact_kind'], row['said_on']), ('private', 'health', '2026-05-01'))
+
+
+class KeptSealed(Kept):
+    protect = True
 
 
 class FromChats(Case):
@@ -388,7 +397,7 @@ class Told(Case):
                          'No meetings on Thursday mornings, I have walnutcanary dialysis', kind='draft')
         self.assertTrue(done['also']['private'])
         self.assertEqual(self.sql("SELECT text,quote FROM facts WHERE kind='draft'"), [('Plan no meetings on Thursday mornings.', 'No meetings on Thursday mornings')])
-        self.assertIn('unknown whether that is still so', self.rows('private')[0][0])
+        self.assertIn('that may have changed since', self.rows('private')[0][0])
         self.assertNotIn('canary', repr(self.sql('SELECT text FROM rule_changes')))
 
     def test_told_in_confidence_or_not_plainly_said_is_not_kept_at_all(self):

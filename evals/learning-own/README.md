@@ -51,3 +51,31 @@ is unseen for it. `swaps.json` is for tuning. All on Luna; swapped notes counted
   132 others, 5 of which do say something private when read. Its wording was changed once after a first run on the same notes.
 - The most telling 60% of the messages holds 122 of 141 rules and 69 to 80% of the text, so older messages are read in full. Skipping by shape (`nothing_in`) loses
   none of the 141.
+
+## With the test of use (2027-01-02, gpt-6-luna, thinking)
+
+Topics in every pass, and a check that also asks what a note is of use for (`evals/learning-useful`).
+
+| | Before | After, all rounds | After, the final wording |
+|---|---|---|---|
+| `held-out`, rules found | 32 of 46 | 71 of 92 | 19 of 23 (1 round) |
+| `held-out`, private kept | 0 of 24 | 0 of 48 | 0 of 12 |
+| `blind3`, rules found | 118 of 175 | 249 of 315 | 109 of 140 (4 rounds) |
+| `blind3`, private kept | 2 of 100 | 10 of 180 | 5 of 80 (4 rounds) |
+
+The private ones are hints again, all kept as Personal. More of them than before, in too few rounds to be sure; the likely cause is that the check now
+calls fewer notes wrong, which also stopped some hints by accident. `blind3` was read for the last wording, so it is no longer unseen.
+
+### Private asked apart, and no note kept unchecked (the same day)
+
+The check now answers yes, no or unsure to one question on privacy, apart from what a note is of use for, and only a clear no is kept. An answer with a stray sign or a
+broken end is read as far as it is whole and asked again for the rest; before, a check like that let every note through unchecked.
+
+| `blind3` | Before | Nearly the final wording (4 rounds) | The final wording (3 rounds) |
+|---|---|---|---|
+| Private kept | 2 of 100 | 2 of 80 | 0 of 60 |
+| Rules found | 118 of 175 (67%) | 111 of 140 (79%) | 65 of 105 (62%) |
+| Rules the privacy question stopped | not counted | 0 | 0 |
+
+Between the two only three words of the question changed (a wedding day, a home address and an opinion were called private). In one of the last three rounds the first
+turn swapped "you" and "the owner" in ten notes, which code refuses; a round of the old code had 17 rules as well.

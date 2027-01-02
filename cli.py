@@ -477,6 +477,8 @@ def cmd_learn(config, args):
         return print('Nothing read yet. Start: assistant learn older ' + ('--source ai-chats --most 1' if chats else '--messages 1000'))
     print({'running': 'Reading in the background', 'done': 'Done', 'stopped': 'Stopped'}[o['state']] + (f": {OLDER_WHY.get(o['why'], o['why'])}" if o['why'] else '')
           + (f". Next pass from {local(o['next'])}" if o['next'] else '') + '.')
+    if o.get('waits'):
+        print('It waits: the part of Included AI for learning is used for now. It goes on by itself.')
     print(f"Messages read: {o['read']}" + (f", {o['left']} to go" if o['left'] is not None else '' if chats else ', the rest is chosen at the first pass'))
     if o['chosen']:
         print('Chosen: ' + ', '.join(f"{n} {name.replace('_', '-')}" for name, n in o['chosen'].items())

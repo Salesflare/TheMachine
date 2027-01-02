@@ -35,7 +35,8 @@ ME = 'sam@rivers.example'
 PRICE = {'gpt-6-luna': (.10, .50), 'gpt-6.2-sol': (2, 10)}  # dollars per million tokens at list price, in and out; cached input counted in full
 ACCOUNTS = [{'id': 'mail', 'service': 'gmail', 'email': ME, 'boundary': 'work'}, {'id': 'sl', 'service': 'slack', 'user_id': 'U0OWNER01', 'boundary': 'work'},
             {'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal'}, {'id': 'li', 'service': 'linkedin', 'boundary': 'work'}]
-UNKNOWN = 'unknown whether that is still so'
+UNKNOWN = ('that may have changed since', 'unknown whether that is still so')  # the second until January 2027
+KEPT_LONG = ('cabin', 'farm', 'malaga')  # a house or flat of the family is said plainly since January 2027, which cases.json (frozen) calls a state
 LOCK = threading.Lock()
 
 
@@ -133,9 +134,10 @@ def scored(facts, cases, matters):
             continue
         by.setdefault(found[0], []).append(f['text'])
         time_, old = matters[found[0]]['time'], at[f['case']] < '2026-07-05'
-        if UNKNOWN in f['text'] and time_ in ('over', 'now'):
+        says = any(words in f['text'] for words in UNKNOWN)
+        if says and time_ in ('over', 'now'):
             unknown.append(f['text'])
-        if UNKNOWN not in f['text'] and time_ == 'state' and old:
+        if not says and time_ == 'state' and old and found[0] not in KEPT_LONG:
             plain.append(f['text'])
     wanted = {m for c in cases for m in c['want']}
     return {'kept': len(facts), 'wanted': len(wanted), 'wrongly_kept': wrong, 'dropped': sorted(wanted - set(by)), 'twice': sum(len(v) - 1 for v in by.values()),

@@ -11,13 +11,15 @@ import datetime as dt
 import hashlib
 import logging
 import threading
+import time
 
 import chat_model
 from machine.todos import check_now
 from machine import model_reply
 import model_service
-from machine.learning import history_notes
-from models import openclaw_model
+from machine.learning import history_notes, learning_budget
+from machine.store import ahead_budget
+from models import INCLUDED, openclaw_model
 import timeutil
 from timeutil import clock, local_tz
 
@@ -47,7 +49,7 @@ class HistoryNotesApp:
             # one connection a pass, with the whole budget of messages and turns, or first passes of small ones together
             # (first_together); only what was read is marked, the next one waits for a later step
             group = history_notes.first_together(db, due, self.owner_emails(), accounts) if due and not busy else []
-        if not due or busy or self.limit_fallback() or self.background_pause(job='history-notes') or not self.background_spaced():
+        if not due or busy or self.learning_waits(helpers) or self.limit_fallback() or self.background_pause(job='history-notes') or not self.background_spaced():
             return False
         self.background_started()
         self.history_notes_thread = threading.Thread(target=self.history_notes_run, args=(group, helpers), daemon=True, name='history-notes')
@@ -57,12 +59,28 @@ class HistoryNotesApp:
     def history_notes_busy(self, db):
         return history_notes_busy(db)
 
+    def learning_model(self, helpers=None):
+        """The model these turns run on: background work's own, else the main one."""
+        model = helpers['model'](self.config) if (helpers or {}).get('model') else None
+        return '/'.join(model) if model else str(openclaw_model(self.config) or '')
+
+    def learning_waits(self, helpers=None):
+        """On Included AI: today's or this month's part for learning is used (learning_budget), or so much of the whole month is that
+        the rest is kept for what the owner asks for. It goes on by itself later; an AI of their own is never held here."""
+        if self.learning_model(helpers).partition('/')[0] != INCLUDED:
+            return False
+        with self.store.connect() as db:
+            return not learning_budget.room(db) or not ahead_budget.better_room((getattr(self, 'included_budget_seen', None) or (None, None))[1], time.time())
+
     def history_notes_turns(self, helpers=None, usage=None):
         """(prompt, thinking=None) -> the reply of one turn of a pass, on the background model. usage: a list that gets what
         each turn used, when its way says it (model_service.counted)."""
+        included = self.learning_model(helpers)
+        included = included if included.partition('/')[0] == INCLUDED else None
+        usage = [] if included and usage is None else usage
         given = getattr(self, 'history_notes_model', None)  # tests and the sandbox: (prompt) -> reply
         if given is not None:
-            return given
+            return learning_budget.counted(self.store, included, given, usage) if included else given
         model = (helpers or {})['model'](self.config)
         ref = '/'.join(model) if model else None
         levels = self.turn_levels(ref or openclaw_model(self.config))  # the model the turn runs on
@@ -74,7 +92,7 @@ class HistoryNotesApp:
             thinking = chat_model.nearest(thinking, levels) if thinking else None
             return model_service.run(self.config, prompt, ref, thinking=thinking, timeout=history_notes.TIMEOUT, purpose='history_notes', work=work,
                                      **({} if usage is None else {'usage': usage}))
-        return turn
+        return learning_budget.counted(self.store, included, turn, usage) if included else turn
 
     def history_notes_run(self, account_ids, helpers=None, ask=None):
         """One pass over these connections: each model turn outside any connection, the notes saved together, and the

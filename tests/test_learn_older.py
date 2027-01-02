@@ -69,7 +69,7 @@ class LearnOlder(unittest.TestCase):
                 history_notes.mark_read(db, [account], {'read': 1, 'cursor': history_notes.arrived(db, [account])})
                 db.execute("UPDATE learning_state SET value=json_set(value,'$.at',?) WHERE key=?", (NOW.isoformat(), history_notes.RUN + ':' + account))
         taken = set(sample)
-        started = patch.object(history_notes, 'richest', lambda rows: [r for r in rows if r['id'] in taken])
+        started = patch.object(history_notes, 'richest', lambda rows, shares=True: [r for r in rows if r['id'] in taken])
         started.start()
         self.addCleanup(started.stop)
 
@@ -228,7 +228,7 @@ class LearnOlder(unittest.TestCase):
 
     def learned(self, items, review=None):
         self.ran('wa')
-        self.app = self.new_app(self.model([{k: v for k, v in i.items() if v is not None} for i in items], review=review))
+        self.app = self.new_app(self.model([{k: v for k, v in i.items() if v is not None or k == 'lasts'} for i in items], review=review))
         self.do('start', messages=50)
         self.passes()
         return [f['text'] for f in self.facts()]
@@ -244,13 +244,13 @@ class LearnOlder(unittest.TestCase):
             self.said(old + 3, 'We are expecting our second baby around Easter', 'You are expecting your second baby around Easter.', 'passing'),
             self.said(old + 4, 'I have always hated olives since I was a kid', 'You have always hated olives since you were a kid.', 'lasting'),
             self.said(30, 'I go swimming in the outdoor pool on Mondays', 'You go swimming in the outdoor pool on Mondays.', 'can change')])
-        self.assertEqual(set(found), {'In December 2016 you lived in Ghent near the big old harbor; unknown whether that is still so.', 'In December 2016 you never drank any coffee; unknown whether that is still so.',
-                                      'In December 2016 your boss Tom approved every single holiday request; unknown whether that is still so.', 'You have always hated olives since you were a kid.',
+        self.assertEqual(set(found), {'In December 2016 you lived in Ghent near the big old harbor; that may have changed since.', 'In December 2016 you never drank any coffee; that may have changed since.',
+                                      'In December 2016 your boss Tom approved every single holiday request; that may have changed since.', 'You have always hated olives since you were a kid.',
                                       'You go swimming in the outdoor pool on Mondays.'})
         self.assertEqual(self.do('status')['older']['not_kept'], {'passing': 1, 'may_have_changed': 2})
         with self.store.connect() as db:  # what drafts, reviews and Ask get of it: its own text, so the day is always with it
             lines = [fact_line(dict(r)) for r in db.execute('SELECT * FROM facts')]
-        self.assertTrue(all('unknown whether that is still so' in line for line in lines if re.search('Ghent|coffee|boss', line)), lines)
+        self.assertTrue(all('that may have changed since' in line for line in lines if re.search('Ghent|coffee|boss', line)), lines)
 
     def checked(self, answers):
         """The model's check, which says more of the notes that have these words: {words: {key: value}}."""
@@ -280,8 +280,41 @@ class LearnOlder(unittest.TestCase):
         month = lambda days: f'{NOW - dt.timedelta(days=days):%B %Y}'
         self.assertEqual({f['text'] for f in self.facts()}, {
             'You worked for the Hart bakery from 2009 to 2014.', f'You once broke your collarbone on the ski slopes (said in {month(401)}).',
-            f'You were the treasurer of the village brass band (said in {month(402)}).', f'In {month(403)} you rented a studio above the flower market; unknown whether that is still so.'})
+            f'You were the treasurer of the village brass band (said in {month(402)}).', f'In {month(403)} you rented a studio above the flower market; that may have changed since.'})
         self.assertEqual(self.do('status')['older']['not_kept'], {'not_worth': 1})
+
+    def test_what_can_not_change_is_said_plainly(self):
+        items = [self.said(900, 'We got married on the 14th of June and it rained', 'You got married on the 14th of June.', 'lasting'),
+                 self.said(901, 'We moved to the old mill in 2012 with the cats', 'You moved to the old mill in 2012.', 'can change', then='You moved to the old mill in 2012.'),
+                 self.said(902, 'I live in Ghent near the big old harbor', 'You live in Ghent near the big old harbor.', 'can change', then='You lived in Ghent near the big old harbor.'),
+                 self.said(903, 'I worked for the Hart bakery when I was young', 'You worked for the Hart bakery when you were young.', 'over'),
+                 self.said(904, 'I tore my Achilles tendon in 2014 while skiing', 'You tore your Achilles tendon in 2014 while skiing.', 'over')]
+        self.ran('wa')
+        self.app = self.new_app(self.model(items))
+        self.checked({'married': {'time': 'open'}, 'mill': {'time': 'open'}, 'harbor': {'time': 'always'}, 'Hart': {'time': 'always'}, 'Achilles': {'time': 'open'}})
+        self.do('start', messages=50)
+        self.passes()
+        month = lambda days: f'{NOW - dt.timedelta(days=days):%B %Y}'
+        self.assertEqual({f['text'] for f in self.facts()}, {
+            'You got married on the 14th of June.', 'You moved to the old mill in 2012.', 'You tore your Achilles tendon in 2014 while skiing.', f'You worked for the Hart bakery when you were young (said in {month(903)}).',
+            f'In {month(902)} you lived in Ghent near the big old harbor; that may have changed since.'})
+
+    def test_one_kept_with_the_old_ending_still_gives_way_to_a_newer_message(self):
+        self.now_says('In March 2023 you lived at Birch Lane 14 in Ghent; unknown whether that is still so.', '2023-03-01')
+        days, body, text, then = self.HOMES[-1]
+        found = self.learned([self.said(days, body, text, 'can change', then=then)], review=self.all_homes)
+        self.assertEqual(found, [f'In {NOW - dt.timedelta(days=days):%B %Y} your home address was Birch Lane 14 in Ghent; that may have changed since.'])
+
+    def test_what_is_of_no_use_goes_from_new_messages_too(self):
+        items = [self.said(3, 'I do most of my work on a computer', 'You do most of your work on a computer.', None),
+                 self.said(4, 'I never plan any visits on Friday afternoons', 'You never plan any visits on Friday afternoons.', None)]
+        seen = []
+        self.app = self.new_app(self.model([{k: v for k, v in i.items() if v is not None} for i in items], seen))
+        self.checked({'computer': {'use': 'nothing', 'worth': False}, 'Friday': {'use': 'plan visits on another day', 'worth': False}})  # a use it names itself counts
+        found = history_notes.run(self.store, ACCOUNTS, ['wa'], {ME}, 'December 10, 2026', self.app.history_notes_model)
+        self.assertEqual(([f['text'] for f in self.facts()], found['dropped']), (['You never plan any visits on Friday afternoons.'], {'not_worth': 1}))
+        self.assertEqual([a['why'] for a in found['set_aside']], ['not_worth'])
+        self.assertTrue(any('"use"' in prompt for prompt in seen))
 
     HOMES = ((900, 'We live at Birch Lane 14, ring at the green door', 'You live at Birch Lane 14, with the green door.', 'You lived at Birch Lane 14, with the green door.'),
              (700, 'Send it to our place, Birch Lane 14 next to the baker', 'Your home is at Birch Lane 14, next to the baker.', 'Your home was at Birch Lane 14, next to the baker.'),
@@ -304,7 +337,7 @@ class LearnOlder(unittest.TestCase):
     def test_one_matter_said_in_many_messages_is_one_note_the_newest(self):
         self.one_by_one([self.said(days, body, text, 'can change', then=then) for days, body, text, then in self.HOMES], self.all_homes)  # the one on Learning gives way
         month = f'{NOW - dt.timedelta(days=300):%B %Y}'
-        want = [f'In {month} your home address was Birch Lane 14 in Ghent; unknown whether that is still so.']
+        want = [f'In {month} your home address was Birch Lane 14 in Ghent; that may have changed since.']
         self.assertEqual([f['text'] for f in self.facts()], want)
         self.do('undo')
         self.assertEqual(self.facts(), [])
@@ -402,9 +435,9 @@ class LearnOlder(unittest.TestCase):
             history_notes.topic_area(item, home)
             self.assertEqual(item['area'], want, (home, topic))
 
-    def test_the_ordinary_pass_asks_and_answers_as_before(self):
-        self.assertNotIn('"topic"', str(history_notes.extract_prompt('today', 'x')))
-        self.assertIn('"topic"', str(history_notes.extract_prompt('today', 'x', topics=True)))
+    def test_the_ordinary_pass_has_its_own_test_of_worth_and_the_same_guard_of_private_life(self):
+        for topics in (False, True):
+            self.assertIn('"topic"', str(history_notes.extract_prompt('today', 'x', topics=topics)))
         ids, items = self.life()
         seen = []
         found = history_notes.run(self.store, ACCOUNTS, ['wa'], {ME}, 'December 10, 2026', self.model(items, seen))
@@ -412,7 +445,7 @@ class LearnOlder(unittest.TestCase):
         for older in (history_notes.WORTH, history_notes.CHECK_OLDER, history_notes.REVIEW_OLDER.replace('{{', '{').replace('}}', '}')):
             self.assertFalse(any(older in prompt for prompt in seen))
         self.assertNotIn('read_ids', found)
-        self.assertEqual({f['side'] for f in self.facts() if 'coffee' in f['text']}, {'work'})  # the area as the model said, as it was
+        self.assertEqual({f['side'] for f in self.facts() if 'coffee' in f['text']}, {'personal'})  # said in a private chat and not about work
 
     def test_undo_removes_all_of_it_in_one_go_and_nothing_else(self):
         with self.store.connect() as db:
@@ -545,6 +578,10 @@ class LearnOlder(unittest.TestCase):
         self.assertIn('Removed 0', run('--undo'))
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
             run('--stop', '--undo')
+
+
+class LearnOlderSealed(LearnOlder):
+    protect = True
 
 
 if __name__ == '__main__':

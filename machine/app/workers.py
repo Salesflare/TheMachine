@@ -18,6 +18,7 @@ from machine import error_feed
 from machine.people import departures, edits_apart, fact_sort, fact_ties, signature_details
 from machine.sources import google_api
 from machine.learning import facts_once
+from machine.learning import history_notes
 from machine.learning import history_untie
 from machine.learning import private_out
 from machine.setup import service
@@ -972,6 +973,8 @@ class WorkersApp:
         self.store.name_links_once()  # one time: facts already learned are tied to the record they name (machine/people/fact_links.py)
         with self.store.connect() as db:
             facts_once.run(db)  # one time: facts saved again from the same words of the owner's are one (machine/learning/facts_once.py)
+        with self.store.connect() as db:
+            history_notes.plain_once(db)  # one time: old notes on what can't change no longer say they may have (machine/learning/history_notes.py)
         with self.store.connect() as db:  # one time: what a save on a merged page dropped unseen (machine/people/edits_apart.py)
             given = edits_apart.give_back_once(db, now())
         if given:
