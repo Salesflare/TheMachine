@@ -344,7 +344,11 @@ When it is wide, a few words stand beside him ("Working on 1", "No connection").
 - **The pictures** are `app/src/main/res/drawable-nodpi/robot_rest_*.webp`, the face's stills at three times its size, as
   stickers: `scripts/sticker.py` puts the even white outline and the soft shadow around any cut-out picture. A changed still on
   the face needs its large one here (`tests/test_watchface.py` says so).
-- He stands still: a movement would make the home screen draw all the time.
+- He blinks, glances aside and makes his pose's own movement, about three seconds in every thirty (`RobotWidgetMoves`,
+  `drawable/robot_moves_*`). The home screen plays that from his layout: an endless `ProgressBar` with a list of pictures,
+  which Android stops while the home screen isn't in sight. Nothing of the app runs for it. The number is a picture of its
+  own in front of him, and a new pose fades in over 0.45 seconds. With animations switched off or in battery saver he
+  stands still, from the next time the widget is drawn. Asleep he always lies still.
 - There is no card: he and his number stand loose on the wallpaper, light and dark alike, and words on a white pill.
 
 `RobotWidgetTest` (on an emulator) draws it in every size, light and dark and with large text.

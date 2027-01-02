@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RobotWidgetMoves: the insets keep Android from tiling the pictures -->
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="false">
+    <item android:duration="3600"><inset android:drawable="@drawable/robot_move_paper_00" android:inset="0dp" /></item>
+    <item android:duration="50"><inset android:drawable="@drawable/robot_move_paper_13" android:inset="0dp" /></item>
+    <item android:duration="110"><inset android:drawable="@drawable/robot_move_paper_14" android:inset="0dp" /></item>
+    <item android:duration="60"><inset android:drawable="@drawable/robot_move_paper_13" android:inset="0dp" /></item>
+    <item android:duration="5200"><inset android:drawable="@drawable/robot_move_paper_00" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_move_paper_01" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_move_paper_02" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_move_paper_03" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_move_paper_04" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_move_paper_05" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_move_paper_06" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_move_paper_07" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_move_paper_08" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_move_paper_09" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_move_paper_10" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_move_paper_11" android:inset="0dp" /></item>
+    <item android:duration="115"><inset android:drawable="@drawable/robot_move_paper_12" android:inset="0dp" /></item>
+    <item android:duration="6400"><inset android:drawable="@drawable/robot_move_paper_00" android:inset="0dp" /></item>
+    <item android:duration="4300"><inset android:drawable="@drawable/robot_move_paper_00" android:inset="0dp" /></item>
+    <item android:duration="50"><inset android:drawable="@drawable/robot_move_paper_13" android:inset="0dp" /></item>
+    <item android:duration="110"><inset android:drawable="@drawable/robot_move_paper_14" android:inset="0dp" /></item>
+    <item android:duration="60"><inset android:drawable="@drawable/robot_move_paper_13" android:inset="0dp" /></item>
+    <item android:duration="200"><inset android:drawable="@drawable/robot_move_paper_00" android:inset="0dp" /></item>
+    <item android:duration="50"><inset android:drawable="@drawable/robot_move_paper_13" android:inset="0dp" /></item>
+    <item android:duration="110"><inset android:drawable="@drawable/robot_move_paper_14" android:inset="0dp" /></item>
+    <item android:duration="60"><inset android:drawable="@drawable/robot_move_paper_13" android:inset="0dp" /></item>
+    <item android:duration="7100"><inset android:drawable="@drawable/robot_move_paper_00" android:inset="0dp" /></item>
+</animation-list>
