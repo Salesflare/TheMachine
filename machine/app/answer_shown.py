@@ -26,6 +26,7 @@ BESIDE = 90          # characters shown on each side of what is marked or change
 COMPARED = 400_000   # pairs of words (or lines) of one comparison, which takes the square of them
 CHANGES = 50
 PAIRED, ALIKE = 900, .5  # pairs of lines looked at where some took others' place, and the share of the same words that makes two of them one line
+NOTHING = 'nothing found with these words: try others, or ask'  # for the model
 LOOKED = 5           # messages looked at for the text that changed
 WHOLE = 1200         # characters of the messages an answer rests on that come along with it
 WORD = re.compile(r'\s+|[^\W_]+|[\W_]', re.UNICODE)
@@ -416,7 +417,7 @@ def looked_up(app, about):
     there = readable(app, ids)
     ids = [i for i in ids if i in there]
     if not ids:
-        return {'error': found.get('error') or 'nothing found with these words: try others, or ask'}
+        return {'error': found.get('error') or NOTHING}
     first, other = ids[0], [i for i in ids[1:] if _share(there[i]['body'], there[ids[0]]['body']) >= ALIKE]
     if earlier(app, first) and not other:
         return [first]
