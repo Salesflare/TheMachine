@@ -1,18 +1,21 @@
 """Talk's steps by voice: what the voice is told about a to-do is what is true, and what it may offer a clear yes does."""
+import datetime as dt
 import json
 import unittest
+from unittest.mock import patch
 
 import test_talk_live as base
 
+from machine.app import talk_steps
+
 a, t, SID = base.a, base.t, base.SID
 MAIL = base.Api.DRAFT
+means = base.means
 EVENT = {'kind': 'calendar', 'op': 'create', 'account_id': 'cal', 'calendar_name': 'Work', 'title': 'Viewing Elm Street', 'all_day': False,
          'start': '2027-01-05T15:00:00+01:00', 'end': '2027-01-05T15:30:00+01:00', 'when': 'Tue, Jan 5, 2027, 15:00 to 15:30',
          'guests': ['sam@example.com'], 'revision': 'c1'}
 
 LAST = {'kind': 'finish', 'label': 'Send the invites', 'instructions': 'Press Send on each of the two events.', 'preview': 'Two dinners, for sam@example.com and kim@example.com.', 'revision': 'f1'}
-
-SAME = 'english: Shall I do it?\nasks: do_it\nwhat: same\nwhen: now\nversion: same\nway: same\nto: none\npeople: same\nwho: assistant\nbesides: no\nchoice: no'
 
 
 class Steps(base.Api):
@@ -22,12 +25,11 @@ class Steps(base.Api):
     def setUp(self):
         super().setUp()
         self.clock = self.asked_at = 0
-        self.app.own_question = lambda prompt: self.heard_as(prompt)   # its reading of what the voice asked last (talk_asked_it)
-
-    @staticmethod
-    def heard_as(prompt):
-        said = prompt.split('<said>')[1].split('</said>')[0]
-        return '' if any(x in said for x in ('read it again', 'nog eens', 'something else', 'tomorrow')) else SAME
+        today = patch.object(talk_steps, 'clock', lambda zone: dt.datetime(2027, 1, 2, 10, tzinfo=dt.timezone.utc).astimezone(zone))   # a Saturday
+        today.start()
+        self.addCleanup(today.stop)
+        self.means, self.prompts = means('else', 'other'), []   # what it reads, fixed for each test: evals/spoken-yes holds the real one to its calls
+        self.app.spoken_yes = lambda prompt: self.prompts.append(prompt) or self.means
 
     def put(self, *actions, status='prepared'):
         value = actions[0] if len(actions) == 1 else {'kind': 'menu', 'actions': list(actions)}
@@ -174,20 +176,109 @@ class Yes(Steps):
         with self.store.connect() as db:
             self.assertEqual(json.loads(db.execute('SELECT payload FROM action_jobs').fetchone()[0])['to'], ['kim@example.com'])
 
-    def test_a_yes_counts_only_right_after_the_steps_own_question(self):
-        self.put(EVENT)
-        question = 'Shall I add “Viewing Elm Street” to the “Work” calendar, Tuesday, January 5, from 3 to 3:30 pm, and send sam@example.com an invitation by email?'
-        for said, right in ((question, True), ('So, ' + question, True), (question.replace('sam@example.com', 'sam at example dot com').replace('January 5', 'January fifth').replace('from 3 to 3:30 pm', 'from three to three thirty p.m.'), True),
-                            (question.replace('5', '6', 1), False), (question.replace('sam@', 'kim@'), False), (question.replace('3:30 pm', '4 pm'), False), (question.replace('3:30 pm', '3:30'), False),
-                            (question.replace('Elm Street', 'Elm Road'), False), (question.replace('“Work”', '“Home”'), False), ('Shall I add it to your calendar?', False), (question + ' Or shall I wait?', False),
-                            ('I won’t do this yet: ' + question, False), (question[:-1] + ', without telling Kim?', False)):
-            with self.subTest(said=said):
-                talk_id = self.talk()
-                asked = self.act('talk_ask_send', {'id': talk_id})
-                self.assertEqual(asked['question'], question)
-                self.assertEqual(self.answer(talk_id, said)['status'], 'queued' if right else 'asked_wrong')
-                self.assertEqual(bool(self.jobs()), right)
+    QUESTION = 'Shall I add “Viewing Elm Street”, Tuesday, January 5, from 3 to 3:30, and invite sam@example.com?'
+
+    def asked(self, *actions, **args):
+        """A new talk with these steps, and the question the app has asked."""
+        self.put(*(actions or (EVENT,)))
+        talk_id = self.talk()
+        return talk_id, self.act('talk_ask_send', {'id': talk_id, **args})
+
+    def test_a_plain_yes_to_the_apps_own_question_needs_no_second_reading(self):
+        for said in (self.QUESTION, self.QUESTION.replace('sam@example.com', 'sam at example dot com').replace('January 5', 'January fifth').replace('from 3 to 3:30', 'from three to three thirty p.m.')):
+            for owner in ('Yes.', 'Yes, do it.', 'Yes, add and invite, please.', 'Okay, add it.', 'Ja, doe maar.'):
+                with self.subTest(said=said, owner=owner):
+                    talk_id, asked = self.asked()
+                    self.app._talk.get(talk_id)['languages'] = ['en', 'nl']
+                    self.assertEqual(asked['question'], self.QUESTION)
+                    self.assertEqual(self.answer(talk_id, said, owner)['status'], 'queued')
+                    self.clear(talk_id)
+        self.assertEqual(self.prompts, [])
+
+    def test_a_yes_at_any_word_of_the_question_asks_only_for_what_was_not_said(self):
+        words = self.QUESTION.split()
+        for n in range(4, len(words) + 1):
+            with self.subTest(heard=' '.join(words[:n])):
+                talk_id, _ = self.asked()
+                self.means = means(told='none')
+                got = self.answer(talk_id, ' '.join(words[:n]), 'Yes, do it.')
+                if n == len(words):
+                    self.assertEqual(got['status'], 'queued')
+                else:   # its guest comes last, and nobody gets an email without being named
+                    self.assertEqual((got['status'], self.jobs()), ('ask_rest', []))
+                    self.assertIn('sam@example.com', got['question'])
+                    self.assertEqual('Elm Street' in got['question'], n < 6, got['question'])
+                    self.assertEqual('January' in got['question'], n < 7 or n == 8, got['question'])   # "Tuesday" alone is enough this week, "Tuesday January" isn't
+                    self.asked_at = self.clock + 600
+                    self.assertEqual(self.answer(talk_id, got['question'], 'Yes.')['status'], 'queued')
                 self.clear(talk_id)
+
+    def test_another_question_about_it_counts_by_its_facts(self):
+        known = 'It’s Viewing Elm Street on Tuesday January 5th from 3 to 3:30, with sam@example.com. '
+        for said, reading, status in ((known + 'Do you want me to go ahead?', means(), 'queued'), (known + 'Just say yes to confirm.', means(), 'queued'), (self.QUESTION, means(), 'queued'),
+                                      ('Shall I add it to your calendar?', means(), 'ask_rest'),   # none of it was said
+                                      (known + 'Shall I add it and invite Tim?', means(differs='the guest is Tim'), 'ask_rest'),
+                                      (known + 'Want me to read it again?', means(asked='other'), 'ask_again'), (known + 'Want me to read it again?', means('order', 'other'), 'queued'),
+                                      (known + 'Shall I add it tomorrow?', means('order', 'other', 'tomorrow'), 'ask_rest'), (known + 'Shall I add it at four?', means('change'), 'change'),
+                                      (known + 'Shall I go ahead?', means('else'), 'ask_again'), (known + 'Shall I go ahead?', means('no'), 'no'),
+                                      (known + 'Shall I go ahead?', means('unfinished'), 'no_answer'), (known + 'Shall I go ahead?', '', 'ask_rest')):
+            with self.subTest(said=said, reading=reading):
+                talk_id, _ = self.asked()
+                self.means = reading
+                got = self.answer(talk_id, said, 'Okay, go for it then.')
+                self.assertEqual((got['status'], bool(self.jobs())), (status, status == 'queued'))
+                self.clear(talk_id)
+
+    def test_what_the_reading_of_it_claims_never_names_a_guest(self):
+        talk_id, _ = self.asked()
+        self.means = means(told='1, 2, 3, 4')
+        got = self.answer(talk_id, 'Shall I add the viewing on Tuesday and invite Tim?', 'Yes, go for it.')
+        self.assertEqual((got['status'], self.jobs()), ('ask_rest', []))
+        self.assertIn('sam@example.com', got['question'])
+
+    def test_a_guest_not_named_yet_is_the_only_thing_asked(self):
+        two = {**EVENT, 'guests': ['sam@example.com', 'kim@example.org']}
+        talk_id, asked = self.asked(two)
+        self.means = means()
+        got = self.answer(talk_id, asked['question'].partition(' and kim')[0], 'Yes, add it and invite them both.')
+        self.assertEqual(got['status'], 'ask_rest')
+        self.assertIn('kim@example.org', got['question'])
+        for known in ('sam@example.com', 'Elm Street', 'January', '3:30'):
+            self.assertNotIn(known, got['question'])
+        self.asked_at = self.clock + 600
+        self.assertEqual(self.answer(talk_id, got['question'], 'Yes.')['status'], 'queued')
+        self.assertEqual(len(self.jobs()), 1)
+
+    def test_after_a_change_only_the_change_is_asked(self):
+        two = {**EVENT, 'guests': ['sam@example.com', 'kim@example.org']}
+        for lang, until, both, yes in (('en', 'four', 'them both', 'Yes.'), ('nl', '4 uur', 'allebei', 'Ja, doe maar.')):
+            with self.subTest(lang=lang):
+                self.put(two)
+                talk_id = self.talk()
+                self.app._talk.get(talk_id)['languages'] = [lang]
+                asked = self.act('talk_ask_send', {'id': talk_id})
+                self.means = means('change')
+                self.assertEqual(self.answer(talk_id, asked['question'], 'Yes, but until ' + until)['status'], 'change')
+                self.put({**two, 'end': '2027-01-05T16:00:00+01:00', 'when': 'Tue, Jan 5, 2027, 15:00 to 16:00', 'revision': 'c2'})
+                again = self.act('talk_ask_send', {'id': talk_id})
+                self.assertIn('4', again['question'])
+                self.assertIn(both, again['question'])
+                for known in ('Elm Street', 'January', 'januari', 'sam@', 'kim@'):
+                    self.assertNotIn(known, again['question'])
+                self.assertEqual(self.answer(talk_id, again['question'], yes)['status'], 'queued')
+                self.clear(talk_id)
+
+    def test_a_step_seen_on_screen_in_this_talk_needs_nothing_more(self):
+        shown = '%s %s %s' % (EVENT['title'], EVENT['when'], EVENT['guests'][0])
+        for step, counts in ((shown, True), (shown.replace('sam@', 'kim@'), False), (shown.replace('15:30', '16:30'), False)):
+            with self.subTest(step=step):
+                talk_id, _ = self.asked()
+                self.assertEqual(self.act('draft_seen', {'suggestion_id': SID, 'revision': 'c1', 'step': step})['ok'], counts)
+                self.means = means()
+                self.assertEqual(self.answer(talk_id, 'Everything is ready. Shall I?', 'Yes, do it.')['status'], 'queued' if counts else 'ask_rest')
+                self.clear(talk_id)
+                with self.store.connect() as db:
+                    db.execute('DELETE FROM draft_seen')
 
     def clear(self, talk_id):
         self.act('talk_end', {'id': talk_id})
@@ -195,37 +286,29 @@ class Yes(Steps):
             db.execute('DELETE FROM action_jobs')
 
     def test_after_a_right_reading_a_question_about_another_guest_or_day_never_counts(self):
-        read = 'Dinner on Work, Tuesday January 5th, 15:00 to 15:30, inviting sam@example.com and kim@example.com. '
-        for said in ('Shall I add it and invite Sam and Tim?', 'Shall I add it on Wednesday January 6 and invite Sam and Kim?',
-                     'Add “Dinner” on Work, Tue, Jan 5, 2027, 15:00 to 15:30, and send sam@example.com and tim@example.com an invitation by email?'):
+        read = 'Dinner, Tuesday January 5th, 3 to 3:30, inviting sam@example.com and kim@example.com. '
+        for said in ('Shall I add it and invite Sam and Tim?', 'Shall I add it on Wednesday January 6 and invite Sam and Kim?'):
             with self.subTest(said=said):
-                self.put({**EVENT, 'title': 'Dinner', 'guests': ['sam@example.com', 'kim@example.com']})
-                talk_id = self.talk()
-                self.act('talk_ask_send', {'id': talk_id})
-                self.assertEqual(self.answer(talk_id, read + said)['status'], 'asked_wrong')
-                self.assertEqual(self.jobs(), [])
-                self.act('talk_end', {'id': talk_id})
+                talk_id, _ = self.asked({**EVENT, 'title': 'Dinner', 'guests': ['sam@example.com', 'kim@example.com']})
+                self.means = means(differs='another guest or day')
+                got = self.answer(talk_id, read + said)
+                self.assertEqual((got['status'], self.jobs()), ('ask_rest', []))
+                self.assertIn(said, self.prompts[-1])
+                self.clear(talk_id)
 
-    def test_asked_wrong_twice_it_waits_on_the_screen(self):
-        self.put(EVENT)
-        talk_id = self.talk()
-        question = self.act('talk_ask_send', {'id': talk_id})['question']
-        first = self.answer(talk_id, 'Shall I put it in your calendar?')
-        self.assertEqual((first['status'], first['question']), ('asked_wrong', question))
+    def test_twice_without_a_yes_that_counts_it_waits_on_the_screen(self):
+        talk_id, _ = self.asked()
+        self.means = means(differs='another day')
+        first = self.answer(talk_id, 'Shall I put it in on Friday?')
+        self.assertEqual(first['status'], 'ask_rest')
         self.asked_at = self.clock + 600
-        self.say(talk_id, 'assistant', question)
+        self.say(talk_id, 'assistant', first['question'])
         self.assertEqual(self.send(talk_id)['status'], 'no_answer')   # that yes isn't kept
-        self.say(talk_id, 'user', 'Yes.')
-        self.assertEqual(self.send(talk_id)['status'], 'queued')
-        self.clear(talk_id)
-        talk_id = self.talk()
-        self.act('talk_ask_send', {'id': talk_id})
-        self.answer(talk_id, 'Shall I put it in your calendar?')
-        self.asked_at = self.clock + 600
-        second = self.answer(talk_id, 'Is that fine?')
+        second = self.answer(talk_id, 'Or on Saturday?')
         self.assertEqual((second['status'], second['on_screen'], second['open']), ('approve_on_screen', True, SID))
-        self.assertIn('Please approve this one on the screen', second['say'])
-        self.assertEqual(self.answer(talk_id, question)['status'], 'not_asked')
+        self.assertTrue(second['button'])
+        self.assertEqual(self.answer(talk_id, self.QUESTION)['status'], 'not_asked')
+        self.assertNotIn('question', self.act('talk_ask_send', {'id': talk_id}))   # and it isn't asked again
         self.assertEqual(self.jobs(), [])
 
     def test_a_no_counts_whatever_was_asked(self):
@@ -234,21 +317,14 @@ class Yes(Steps):
         self.act('talk_ask_send', {'id': talk_id})
         self.assertEqual(self.answer(talk_id, 'Shall I put it in your calendar?', 'No.')['status'], 'no')
 
-    def test_the_note_the_place_and_the_calendar_are_said(self):
-        self.put({**EVENT, 'guests': [], 'notes': 'Bring the keys.', 'location': 'Elm Street 12'})
-        talk_id = self.talk()
-        question = self.act('talk_ask_send', {'id': talk_id})['question']
-        for part in ('with the note: “Bring the keys.”', 'at Elm Street 12', 'the “Work” calendar'):
-            self.assertIn(part, question)
-        for left_out in (', with the note: “Bring the keys.”', ', at Elm Street 12', ' to the “Work” calendar'):
-            self.assertEqual(self.answer(talk_id, question.replace(left_out, ''))['status'] in ('asked_wrong', 'approve_on_screen'), True)
-            self.act('talk_ask_send', {'id': talk_id})
-        self.assertEqual(self.jobs(), [])
+    def test_a_long_note_or_a_link_in_it_is_for_the_screen(self):
+        talk_id, asked = self.asked({**EVENT, 'guests': [], 'notes': 'Bring the keys.', 'location': 'Elm Street 12'})
+        self.assertIn('with a note', asked['question'])
+        self.assertNotIn('Work', asked['question'])   # their usual one
         for change, why in (({'notes': 'Long. ' * 60}, 'too long to read out'), ({'notes': 'See https://example.com/x'}, 'a link in it')):
             self.act('talk_end', {'id': talk_id})
-            self.put({**EVENT, **change})
-            talk_id = self.talk()
-            self.assertIn(why, self.act('talk_ask_send', {'id': talk_id})['error'])
+            talk_id, asked = self.asked({**EVENT, **change})
+            self.assertIn(why, asked['error'])
 
     def test_what_a_change_takes_away_is_said(self):
         was = {'title': 'Viewing', 'when': '', 'start': EVENT['start'], 'end': EVENT['end'], 'all_day': False}
@@ -256,7 +332,7 @@ class Yes(Steps):
         question = self.act('talk_ask_send', {'id': self.talk()})['question']
         self.assertIn('change “Viewing” to “Viewing Elm Street”', question)
         self.assertIn('without a place', question)
-        self.assertIn('from 3 to 3:30 pm', question)
+        self.assertIn('from 3 to 3:30', question)
 
     def test_it_asks_in_the_language_they_speak(self):
         self.put(EVENT)
@@ -264,8 +340,8 @@ class Yes(Steps):
         self.app._talk.get(talk_id)['languages'] = ['en', 'nl']
         self.say(talk_id, 'user', 'Kan je dat voor mij in de agenda zetten?')
         question = self.act('talk_ask_send', {'id': talk_id})['question']
-        self.assertTrue(question.startswith('Zal ik “Viewing Elm Street” toevoegen aan de agenda “Work”, dinsdag 5 januari'), question)
-        self.assertEqual(self.answer(talk_id, question.replace('van 3 uur tot half 4 ’s middags', 'van vijftien uur tot vijftien uur dertig'), 'Ja, doe maar.')['status'], 'queued')
+        self.assertTrue(question.startswith('Zal ik “Viewing Elm Street” toevoegen, dinsdag 5 januari'), question)
+        self.assertEqual(self.answer(talk_id, question.replace('van 3 uur tot half 4', 'van vijftien uur tot vijftien uur dertig'), 'Ja, doe maar.')['status'], 'queued')
 
     def test_a_yes_to_another_question_never_adds_the_event_or_moves_the_issue(self):
         issue = {'kind': 'linear', 'op': 'state', 'identifier': 'ENG-12', 'issue_title': 'Login fails', 'state': 'Done', 'revision': 'c1'}
@@ -275,7 +351,7 @@ class Yes(Steps):
                     self.put(step)
                     talk_id = self.talk()
                     question = self.act('talk_ask_send', {'id': talk_id})['question']
-                    self.assertEqual(self.answer(talk_id, question + ' ' + after)['status'], 'asked_wrong')
+                    self.assertEqual(self.answer(talk_id, question + ' ' + after)['status'], 'ask_again')
                     self.assertEqual(self.jobs(), [])
                     self.act('talk_end', {'id': talk_id})
 
@@ -308,17 +384,19 @@ class Yes(Steps):
 
     def test_deleting_is_said(self):
         gone = {**EVENT, 'op': 'delete', 'guests': []}
-        self.assertEqual(self.judged([('delete', 'add'), ('from the “Work”', 'to the “Work”')], gone), 'asked_wrong')
+        self.means = means(differs='to add it')
+        self.assertEqual(self.judged([('delete', 'add')], gone), 'ask_rest')
         self.assertEqual(self.judged([], gone), 'queued')
 
     def test_an_issue_is_what_was_said(self):
         base_ = {'kind': 'linear', 'account_id': 'lin', 'workspace': 'Acme', 'identifier': 'ENG-42', 'issue_id': 'i1', 'issue_title': 'Login fails', 'url': 'https://linear.app/x'}
         state, assign = {**base_, 'op': 'state', 'state': 'Done', 'state_id': 's1', 'revision': 'l1'}, {**base_, 'op': 'assign', 'assignee': 'Kim Vale', 'assignee_id': 'u1', 'revision': 'l2'}
-        self.assertEqual(self.judged([('“Done”', '“In Progress”')], state), 'asked_wrong')
+        self.means = means(differs='another state or name')
+        self.assertEqual(self.judged([('“Done”', '“In Progress”')], state), 'ask_rest')
         self.assertEqual(self.judged([('ENG-42', 'E N G forty-two')], state), 'queued')
-        self.assertEqual(self.judged([('Kim Vale', 'Tim Vale')], assign), 'asked_wrong')
+        self.assertEqual(self.judged([('Kim Vale', 'Tim Vale')], assign), 'ask_rest')
         both = {**state, 'revision': 'l4'}, {**assign, 'revision': 'l5'}
-        self.assertEqual(self.judged([('; and Assign ENG-42 to Kim Vale', '')], *both), 'asked_wrong')
+        self.assertEqual(self.judged([('; and Assign ENG-42 to Kim Vale', '')], *both), 'ask_rest')
         self.assertEqual(self.judged([('do these 2 together:', 'do these two together:')], *both), 'queued')
         new = {**base_, 'op': 'create', 'title': 'Login fails on Safari', 'team': 'Mobile', 'team_id': 't1', 'assignee': 'Kim Vale', 'assignee_id': 'u1', 'revision': 'l3'}
         self.assertEqual(self.judged([], new, read='Login fails on Safari.'), 'not_read')
@@ -328,13 +406,16 @@ class Yes(Steps):
              for day, street in ((5, 'Elm Street'), (7, 'Oak Lane'), (12, 'Mill Road'))]
 
     def test_several_events_are_never_mixed_up(self):
-        self.assertEqual(self.judged([('Elm Street', 'X'), ('Oak Lane', 'Elm Street'), ('X', 'Oak Lane')], *self.THREE), 'asked_wrong')
-        self.assertEqual(self.judged([('add these 3', 'add these three'), ('January 5', 'January fifth'), ('3 to 3:30 pm', 'three to three-thirty p.m.')], *self.THREE), 'queued')
+        self.means = means(differs='the days')
+        self.assertEqual(self.judged([('Elm Street', 'X'), ('Oak Lane', 'Elm Street'), ('X', 'Oak Lane')], *self.THREE), 'ask_rest')
+        self.assertEqual(self.judged([('January 5', 'January fifth'), ('3 to 3:30', 'three to three-thirty p.m.')], *self.THREE), 'queued')
 
     def test_both_is_two(self):
+        self.means = means('else')
         for owner in ('Both of them.', 'Yes, both.', 'Ja, allebei.'):
             self.assertEqual(self.judged([], *self.THREE, owner=owner), 'ask_again', owner)
         self.assertEqual(self.jobs(), [])
+        self.means = means()
         self.assertEqual(self.judged([], *self.THREE[:2], owner='Both of them.'), 'queued')
 
     def test_what_follows_a_yes_over_an_okay_of_the_voice_counts(self):
@@ -343,46 +424,34 @@ class Yes(Steps):
         self.say(talk_id, 'assistant', self.act('talk_ask_send', {'id': talk_id})['question'])
         for role, text in (('user', 'Yes'), ('assistant', 'Okay'), ('user', 'but not Sam')):
             self.say(talk_id, role, text)
-        self.assertEqual(self.send(talk_id)['status'], 'ask_again')
+        self.means = means('change')
+        self.assertEqual(self.send(talk_id)['status'], 'change')
         self.assertEqual(self.jobs(), [])
 
-    def test_the_question_says_an_invitation_goes_by_email(self):
-        self.put({**EVENT, 'guests': ['sam@example.com']})
-        self.assertIn('send sam@example.com an invitation by email', self.act('talk_ask_send', {'id': self.talk()})['question'])
+    def test_who_is_invited_by_name_when_they_are_known(self):
+        self.assertIn('and invite sam@example.com', self.asked({**EVENT, 'guests': ['sam@example.com']})[1]['question'])
 
     def test_guests_are_named_and_more_than_five_wait_on_the_screen(self):
         off = {**EVENT, 'op': 'update', 'changed': ['removed'], 'guests': [], 'removed': ['sam@example.com'], 'was': {'title': EVENT['title'], 'when': '', 'guests': ['sam@example.com'], 'start': EVENT['start'], 'end': EVENT['end'], 'all_day': False}}
-        self.assertEqual(self.judged([('and take sam@example.com off the guest list, with a cancellation by email', 'and send sam@example.com an invitation by email')], off), 'asked_wrong')
-        self.assertEqual(self.judged([('sam@example.com', 'pam@example.com')], {**EVENT, 'guests': ['sam@example.com']}), 'asked_wrong')
+        self.means = means(differs='the guest')
+        self.assertEqual(self.judged([('take sam@example.com off the guest list', 'invite sam@example.com')], off), 'ask_rest')
+        self.assertEqual(self.judged([('sam@example.com', 'pam@example.com')], {**EVENT, 'guests': ['sam@example.com']}), 'ask_rest')
         self.assertEqual(self.judged([], off), 'queued')
         self.put({**EVENT, 'revision': 'c6', 'guests': ['g%d@example.com' % n for n in range(6)]})
         asked = self.act('talk_ask_send', {'id': self.talk()})
         self.assertIn('more than 5 guests', asked['error'])
 
-    def test_a_minus_left_out_is_another_question(self):
-        self.assertEqual(self.judged([('−5', '5')], {**EVENT, 'notes': 'Check the samples at −5 °C.'}), 'asked_wrong')
-        self.assertEqual(self.judged([('-5', '5')], {**EVENT, 'notes': 'Check the samples at -5 °C.'}), 'asked_wrong')
-        self.assertEqual(self.judged([('-5', 'minus five')], {**EVENT, 'notes': 'Check the samples at -5 °C.'}), 'queued')
-
     def test_asked_again_unchanged_the_short_question_will_do(self):
-        self.put(*self.THREE)
-        talk_id = self.talk()
-        full = self.act('talk_ask_send', {'id': talk_id, 'all': True})['question']
-        self.assertEqual(self.answer(talk_id, full, 'Hm.')['status'], 'ask_again')
-        self.assertEqual(self.act('talk_ask_send', {'id': talk_id, 'all': True})['question'], 'One more time: shall I add all 3 now?')
-        self.assertEqual(self.answer(talk_id, 'Shall I add all 4 now?')['status'], 'asked_wrong')
-        self.asked_at = self.clock + 600
-        self.assertEqual(self.answer(talk_id, 'Shall I add all three now?', 'Hm.')['status'], 'ask_again')
-        self.put(*self.THREE[:2], {**self.THREE[2], 'title': 'Viewing Hill Road', 'revision': 'c13'})   # one changed: all of it again
+        talk_id, asked = self.asked(*self.THREE, all=True)
+        self.assertEqual(self.act('talk_ask_send', {'id': talk_id, 'all': True})['question'], asked['question'])   # not heard yet
+        self.assertEqual(self.answer(talk_id, asked['question'], 'Hm.')['status'], 'ask_again')
+        short = self.act('talk_ask_send', {'id': talk_id, 'all': True})['question']
+        self.assertEqual(short, 'Shall I add all 3 now?')
+        self.put(*self.THREE[:2], {**self.THREE[2], 'title': 'Viewing Hill Road', 'revision': 'c13'})   # one changed: that one is said again
         self.assertIn('Hill Road', self.act('talk_ask_send', {'id': talk_id, 'all': True})['question'])
-        self.act('talk_end', {'id': talk_id})
         self.put(*self.THREE)
-        talk_id = self.talk()   # another talk, or not heard in full yet
         self.act('talk_ask_send', {'id': talk_id, 'all': True})
-        self.assertEqual(self.act('talk_ask_send', {'id': talk_id, 'all': True})['question'], full)
-        self.assertEqual(self.answer(talk_id, full, 'Hm.')['status'], 'ask_again')
-        self.act('talk_ask_send', {'id': talk_id, 'all': True})
-        self.assertEqual(self.answer(talk_id, 'One more time: shall I add all three now?')['status'], 'queued')
+        self.assertEqual(self.answer(talk_id, 'Shall I add all three now?')['status'], 'queued')
         self.assertEqual(len(self.jobs()), 3)
 
     def test_many_events_that_differ_in_more_than_their_day_are_for_the_screen(self):
@@ -406,7 +475,6 @@ class Yes(Steps):
             self.assertEqual(self.judged([], one, two, owner=owner), 'some', owner)
         self.assertEqual(self.jobs(), [])
         self.assertEqual(self.judged([], one, two, owner='Yes, just do it.'), 'queued')
-
 
     def test_only_a_plain_yes_does_it(self):
         for owner, status in (('Yes, and do that', 'ask_again'), ('Ja, maar.', 'ask_again'), ('Yes, but not Sam.', 'ask_again'), ('Yes, add it tomorrow.', 'ask_again'), ('Stop. Yes.', 'no'),
@@ -440,24 +508,21 @@ class Yes(Steps):
         self.assertEqual(self.why(EVENT, languages=['de']), '')
         self.assertIn('the voice in use now', self.why(EVENT, spans=None))
 
-    def test_in_a_language_without_real_rounds_another_way_to_say_the_time_goes_to_the_screen(self):
-        for change, owner, status in ((('von 15 Uhr bis 15 Uhr 30', 'von drei bis halb vier nachmittags'), 'Ja.', 'approve_on_screen'), (None, 'Ja, aber.', 'ask_again'), (None, 'Ja, bitte.', 'queued')):
-            with self.subTest(owner=owner):
+    def test_in_a_language_without_real_rounds_a_time_said_otherwise_is_read_by_meaning(self):
+        for change, owner, reading, status in ((('von 15 Uhr bis 15 Uhr 30', 'von drei bis halb vier nachmittags'), 'Ja.', means(told='1, 2, 3, 4'), 'queued'),
+                                               (('von 15 Uhr bis 15 Uhr 30', 'von vier bis halb fünf'), 'Ja.', means(differs='vier Uhr'), 'ask_rest'),
+                                               (None, 'Ja, aber.', means('unfinished'), 'no_answer'), (None, 'Ja, bitte.', '', 'queued')):
+            with self.subTest(owner=owner, change=change):
                 self.put(EVENT)
                 talk_id = self.talk()
                 self.app._talk.get(talk_id)['languages'] = ['de']
                 question = self.act('talk_ask_send', {'id': talk_id})['question']
-                self.assertTrue(question.startswith('Soll ich „Viewing Elm Street“ in den Kalender „Work“ eintragen, Dienstag, 5. Januar'), question)
-                said = question.replace(*change) if change else question
-                got = self.answer(talk_id, said, owner)['status']
-                if change:
-                    self.assertNotEqual(said, question)
-                    self.assertEqual(got, 'asked_wrong')
-                    self.asked_at = self.clock + 600
-                    got = self.answer(talk_id, said, owner)['status']
-                self.assertEqual(got, status)
+                self.assertTrue(question.startswith('Soll ich „Viewing Elm Street“ eintragen, Dienstag, 5. Januar'), question)
+                said, self.means = question.replace(*change) if change else question, reading
+                self.assertEqual(said == question, not change)
+                self.assertEqual(self.answer(talk_id, said, owner)['status'], status)
                 self.assertEqual(len(self.jobs()), int(status == 'queued'))
-                self.act('talk_end', {'id': talk_id})
+                self.clear(talk_id)
 
     def test_the_same_moment_in_another_zone_is_said_in_the_owners_time(self):
         at_home, asked = {**EVENT, 'location': ''}, []
@@ -466,7 +531,7 @@ class Yes(Steps):
             talk_id = self.talk()
             asked.append((self.act('talk_ask_send', {'id': talk_id})['question'], self.details(talk_id)['steps'][0]['what'].partition(', and send')[0]))
             self.act('talk_end', {'id': talk_id})
-        self.assertIn('from 3 to 3:30 pm', asked[0][0])
+        self.assertIn('from 3 to 3:30', asked[0][0])
         self.assertEqual(len({q for q, _ in asked}), 1, asked)
         self.assertEqual(asked[1][1], asked[2][1])
         self.assertIn('15:00', asked[1][1])
@@ -503,7 +568,19 @@ class Yes(Steps):
         self.assertIn('read only', got['say'])
 
 
-for case in (Steps, Truth, Yes):   # Api's own tests run in test_talk_live.py
+class Hosted(Steps):
+    SEALED = True
+    QUESTION = Yes.QUESTION
+    asked, clear = Yes.asked, Yes.clear
+
+    def test_a_guest_not_named_yet_is_the_only_thing_asked(self):
+        Yes.test_a_guest_not_named_yet_is_the_only_thing_asked(self)
+
+    def test_a_step_seen_on_screen_in_this_talk_needs_nothing_more(self):
+        Yes.test_a_step_seen_on_screen_in_this_talk_needs_nothing_more(self)
+
+
+for case in (Steps, Truth, Yes, Hosted):   # Api's own tests run in test_talk_live.py
     for name in [n for n in dir(base.Api) if n.startswith('test_') and n not in case.__dict__]:
         setattr(case, name, None)
 

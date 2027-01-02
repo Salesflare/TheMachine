@@ -467,7 +467,7 @@ RELAY_NOTE = ('This request came from the owner by voice, through Talk live, and
 # A to-do's last step in a browser is never approved by voice: neither asked for in Talk (ask_to_send), nor by a chat run for it (do_now)
 BY_TALK = (RELAY_PREFIX, ASK_PREFIX, 'talk-')
 LAST_STEP = 'it is a last step on a site, and that is only approved on the screen'
-FOR_SCREEN = {'error': 'This one is approved on the screen now: its question didn’t come out as it is written, twice.', 'on_screen': True,
+FOR_SCREEN = {'error': 'This one is approved on the screen now: their yes didn’t come through, twice.', 'on_screen': True,
               'note': 'Nothing was started. Say in a few words that it waits on the screen for them to approve.'}
 SAY = {
     'ask': 'Ask exactly this, in the owner’s language, then stop and listen: ',
@@ -486,8 +486,10 @@ SAY = {
     'unclear': ('That wasn’t a clear yes, so nothing was sent. Don’t read the draft again: ask the same question once more, '
                 'short, like "Say yes to send it to {name}.", then call send_answer after their answer.'),
     # GPT-Live: the app asks again itself, so a yes always follows a question it had asked
-    'asked_wrong': 'The question wasn’t asked as it is written, so nothing was started. Ask only this, exactly as written, then stop and listen: ',
     'approve_on_screen': 'Nothing was started. Say only, in the owner’s language: "Please approve this one on the screen."',
+    # Their yes with a change in it: what is asked after that is only about the change
+    'change': ('They want it, with a change: nothing was sent or added yet. Make that change now, without asking anything first. Then call ask_to_send: '
+               'it asks about the change only.'),
     'ask_again': ('That wasn’t a clear yes to the question, so nothing was sent. If they said or asked something else, answer or do that first. '
                   'Then call ask_to_send again, with the same draft or all as before: it only asks the question, without reading a draft again.'),
     'some': 'They want only some of these, so nothing was sent. Call ask_to_send for the one they mean, with draft; ask which when you can’t tell.',
@@ -717,33 +719,12 @@ def sentences(voice):
     return [x for x in re.split(r'(?<=[.!?…])\s+|(?<=[!?…])(?=[^\W\d_])|(?<=[。？！])', voice.strip()) if answer_words(x)]   # "at two!Send it?"
 
 
-def read_text(drafts):
-    """The drafts' subjects and texts, whose own words a question about them may repeat (own_question._left_out)."""
-    return '\n'.join(f"{d.get('subject') or ''}\n{d.get('text') or ''}".strip() for d in drafts)
-
-
 def goes_to(drafts):
     return sorted({str(x) for d in drafts for k in ('to', 'cc', 'bcc') for x in d.get(k) or ()})
 
 
 # "Send it to you?": those words are known as who it asks, never as who it goes to
 TO_OWNER = re.compile(r'\b(to|pra|para|a|an|à|naar|aan|per)\s+(you|me|myself|voc[eê]|mim|je|jou|u|mij|mezelf|dich|mich|sie|toi|moi|vous|usted|ti|te|mi|lei|me)\b', re.I)
-
-
-def last_said(voice, drafts):
-    """The last two sentences the voice said, what a yes answers, without the end of the draft it read out."""
-    *before, last = sentences(voice)[-2:] or ['']
-    ends = [heard_words(d.get('text') or '') for d in drafts]
-    if before and any(' '.join(heard_words(before[0])) in ' '.join(x) for x in ends):
-        before = []
-
-    def own(sentence):   # "Thanks, Jo Shall I send it?": written down as one sentence
-        words = sentence.split()
-        for n in range(min(12, len(words) - 1), 0, -1):
-            if any(x and x[-len(heard_words(' '.join(words[:n]))):] == heard_words(' '.join(words[:n])) for x in ends):
-                return ' '.join(words[n:])
-        return sentence
-    return ' '.join(map(own, [*before, last]))[-500:]
 
 
 def asked_draft(voice, question, drafts, languages):
@@ -793,12 +774,6 @@ def asked_draft(voice, question, drafts, languages):
     return sum(w in read for w in words) >= .8 * len(words)   # the end of the draft itself
 
 
-def ordered(words, languages, question):
-    """Whether an answer is an order of its own ("Send it.", "Verstuur het maar"), not a yes to what was asked last ("Yes, send it.")."""
-    found, langs = answer_words(words), spoken(languages or [])
-    return bool(found) and does_it(found, langs, question) and (does_it(found[:1], langs, question) or not any(found[0] in YES[x][0] for x in ('en', *langs)))
-
-
 # An answer that isn't over yet: written down with its trailing off, or ending in a word that needs another one
 OPEN_END = {'just', 'gewoon', 'einfach', 'juste', 'просто', 'and', 'the', 'to', 'so', 'of', 'um', 'uh', 'en', 'eh', 'und', 'et', 'и'}
 
@@ -810,65 +785,35 @@ def unfinished(text):
 PAUSE = 1200   # ms: the owner isn't done before they were quiet this long, as for a new line on the page (GPT_LINE): what they go on with spoils a yes
 
 
-def live_answer(spans, clock, question='', judged_later=False):
-    """The owner's answer on GPT-Live, where both sides can speak at once and nothing says a reply is over. spans: what was
-    said, {'role','text','from','to'} on the session's own clock; clock: that clock when the app had the question asked, None
-    before that. Returns (status, what the voice asked, the answer), status '' when there is an answer to judge.
+BEFORE = 20_000   # ms: what the voice said this long before its question still tells what it is about
 
-    The answer is what the owner says once the question has ended, until the voice says something else: a yes to
-    something the voice said or asked later never counts ('unclear'). Of what the owner says after that only a no counts.
-    Words that began before the question's end never count as a yes either. judged_later: Talk.own_question tells
-    whether it was the question's own."""
-    if clock is None:
-        return 'not_asked', '', ''
-    rows = sorted((r for r in spans if r['from'] >= clock), key=lambda r: r['from'])
-    voice, end, over, answer, later, more, moved, last = [], None, [], [], [], [], False, 0
-    for r in rows:
+
+def reply(spans, clock, ours):
+    """What was said since the app had its question asked, on GPT-Live, where both can speak at once and either can break the other off.
+    spans: {'role','text','from','to'} on the session's own clock; ours(voice): whether these words are (the start of) that question.
+    Returns {'voice': what the voice asked, 'answer': the owner's words to it, 'more': they went on after the voice said something else,
+    'after': what they said later, 'call': the end of the call with it}. Words from before the question never answer it."""
+    rows = sorted((r for r in spans if r['from'] >= clock - BEFORE), key=lambda r: r['from'])
+    voice, answer, after, early, moved, more, last, end = [], [], [], [], False, False, 0, len(rows)
+    for n, r in enumerate(rows):
+        if r['from'] < clock or r['role'] == 'user' and not voice:
+            continue
         if r['role'] == 'user':
-            mine = over if end is None or r['from'] < end else answer if not moved else later if r['from'] - last > PAUSE else more
-            mine.append(r['text'])
-            last = r['to'] if mine is answer or mine is more else last
-        elif not answer:
+            if moved and r['from'] - last > PAUSE:
+                after.append(r['text'])
+                continue
+            answer.append(r['text'])
+            more, last, end = more or moved, r['to'], n + 1
+        elif not answer or ours(' '.join([*voice, r['text']])):   # the question went on over their words
+            if answer and murmur(' '.join(answer)):   # "mm-hm" halfway is no answer yet
+                early, answer = answer, []
             voice.append(r['text'])
-            if end is not None or re.search(r'[?？]|か[。.]?\s*$', r['text']):
-                end = r['to']
         elif not murmur(r['text']):
             moved = True
-    voice = ' '.join(voice)
-    if end is None:
-        return 'not_asked', voice, ''
-    if any(clear_answer(' '.join(x)) == 'no' for x in (over, more, later) if x):
-        return 'unclear' if answer else 'no', voice, ''
-    if answer:   # more: they weren't done when the voice came in, so it isn't only that yes
-        return ('' if not more and (judged_later or asked_last(voice, question)) else 'unclear'), voice, ' '.join(answer + more)
-    return ('over' if over else 'no_answer'), voice, ' '.join(over)
-
-
-def step_answer(spans, clock, own):
-    """live_answer for a step's own question (talk_question): what the voice said since then has to be that question and nothing else.
-    Status 'asked_wrong' when it was something else, whatever the owner said to it."""
-    if clock is None:
-        return 'not_asked', '', ''
-    voice, end, over, answer, later, more, moved, ended, last = [], None, [], [], [], [], False, 0, 0
-    for r in sorted((r for r in spans if r['from'] >= clock), key=lambda r: r['from']):
-        if r['role'] == 'user':
-            mine = over if end is None or r['from'] < end else answer if not moved else later if r['from'] - last > PAUSE else more
-            mine.append(r)
-            last = r['to'] if mine is answer or mine is more else last
-        elif answer:
-            moved = moved or not murmur(r['text'])
-        else:
-            voice.append(r['text'])
-            ended = r['to']
-            end = ended if talk_question.same(' '.join(voice), own) else None
-    text = lambda rows: ' '.join(r['text'] for r in rows)  # noqa: E731
-    voice = ' '.join(voice)
-    if any(clear_answer(text(x)) == 'no' for x in (over, more, later) if x):
-        return 'unclear' if answer else 'no', voice, ''
-    if end is None:
-        early = bool(over) and over[-1]['from'] < ended
-        return 'not_asked' if not voice or not over and not re.search(r'[?？]', voice) else 'over' if early else 'asked_wrong', voice, text(over)
-    return ('unclear' if more else '' if answer else 'over' if over else 'no_answer'), voice, text(answer + more or over)
+    answer = ' '.join(answer or early)
+    if after and clear_answer(answer) != 'yes':   # they asked something first: all of it is the answer
+        end = len(rows)
+    return {'voice': ' '.join(voice), 'answer': answer, 'more': more, 'after': after, 'call': [(r['role'], r['text']) for r in rows[:end]][-10:]}
 
 
 # The voice's playback speed (session.update audio.output.speed, 0.25 to 1.5, 1.0 by default): a little quicker than
@@ -1251,6 +1196,12 @@ def saw(db, sid, revision, digest_, at, proposal=0, signal='draft_on_screen'):
                (sid, revision, digest_, at, int(proposal or 0), signal, at))
 
 
+def seen_since(db, sid, revision, digest_, since):
+    """Whether this exact draft or step was on their screen, in full, since then (ms)."""
+    return bool(since and db.execute("SELECT 1 FROM draft_seen WHERE suggestion_id=? AND revision=? AND digest=? AND signal_kind='draft_on_screen' AND last_at>=?",
+                                     (sid, revision, digest_, since)).fetchone())
+
+
 def showings(db, sid):
     """Every proven showing of a to-do's drafts, oldest first (the proposal log's history reads it)."""
     return db.execute('SELECT revision,seen_at,proposal_revision,signal_kind,last_at,times FROM draft_seen WHERE suggestion_id=? ORDER BY seen_at', (sid,)).fetchall()
@@ -1588,7 +1539,7 @@ class Talk:
             raise OwnerError(START_FAILED.get(reason, START_FAILED['other']))
         talk_id = secrets.token_hex(8)
         with self.lock:
-            self.open[talk_id] = {'suggestion_id': suggestion_id, 'started': self.clock(), 'secret': made['secret'],
+            self.open[talk_id] = {'suggestion_id': suggestion_id, 'started': self.clock(), 'since': int(time.time() * 1000), 'secret': made['secret'],
                                   'offer_url': made.get('offer_url'), 'offer_headers': made.get('offer_headers') or {},
                                   'voice_session_id': made.get('voice_session_id'), 'via': made.get('via'), 'offered': False, 'held': held,
                                   'limit': MAIN_LIMIT_SECONDS if main else LIMIT_SECONDS, 'languages': list(languages or ['en']),
@@ -1654,17 +1605,17 @@ class Talk:
             found['spans'].append({'role': role, 'text': text, 'from': start, 'to': end})
         return {'ok': True}
 
-    def ask(self, talk_id, items, asked, name, at, suggestion_id=None, own=None, drafts=None):
+    def ask(self, talk_id, items, asked, name, at, suggestion_id=None, own=None, drafts=None, args=None):
         """The voice is about to ask to send these drafts (one, or several at once): the question, kept until the owner's
         next answer. items: {'sid', 'revision', 'digest', 'read'} each; read is the text the voice must read out first
         (a draft the owner hasn't seen or heard), else None.
-        own: a step's question as it has to be said (talk_question): only a plain yes right after exactly that counts.
-        drafts: when they are all messages or docs, as the voice was handed them: a yes counts only right after their own question (asked_draft)."""
+        own: a step's question (talk_question) with its facts: what they have to have heard or seen before a yes counts.
+        drafts: when they are all messages or docs, as the voice was handed them. args: how it was asked for, to ask what is left (ask_rest)."""
         found = self.get(talk_id, suggestion_id)
         with self.lock:
-            found['confirm'] = {'items': items, 'at': at, 'question': asked, 'name': name.split(' and ')[0], 'named': False, 'own': own, 'drafts': drafts}
-            if self.which(items) != (found.get('whole') or (None,))[0]:
-                found.pop('whole', None)
+            found['confirm'] = {'items': items, 'at': at, 'question': asked, 'name': name.split(' and ')[0], 'own': own, 'drafts': drafts, 'args': args or {}}
+            for fact in (own or {}).get('shown') or ():   # only said aloud once it changes
+                found.setdefault('told', {})[fact['key']] = fact['text']
         return asked
 
     @staticmethod
@@ -1672,32 +1623,29 @@ class Talk:
         """Exactly these steps, as they are now."""
         return tuple((i['sid'], i['revision'], i['digest']) for i in items)
 
-    def asked_whole(self, talk_id, items, at):
-        """Whether these very steps, unchanged, were just asked about in full, word for word: then a short question will do."""
-        which, when = self.get(talk_id).get('whole') or (None, 0)
-        return which == self.which(items) and at - when <= ASK_SECONDS * 1000
-
-    def asked_right(self, talk_id, clock):
-        """(status, confirm) when the voice's question, now said to its end, wasn't the step's own (wrong()); ('', None) when it was, or nothing tells."""
+    def told(self, talk_id):
+        """{what: the value last said aloud in this talk}, of steps asked about: a date, a guest (talk_question)."""
         found = self.get(talk_id)
-        with self.lock:
-            c = found.get('confirm') or {}
-        if not c.get('own') or 'spans' not in found or not isinstance(clock, int):
-            return '', None
-        c['clock'] = max(c.get('clock') or 0, clock)
-        status, voice, _ = step_answer(found['spans'], c['clock'], c['own'])
-        return self.wrong(found, c) if status == 'asked_wrong' or status == 'not_asked' and voice else ('', None)
+        self.hear(found)
+        return dict(found.get('told') or {})
 
     @staticmethod
-    def wrong(found, c):
-        """The question wasn't said as it is: asked the same way once more, then it is for the screen. An answer to it counts for nothing."""
-        if c.get('wrong_at') != c['clock']:
-            c['wrong'] = c.get('wrong', 0) + 1
-        c['wrong_at'], c['again'] = c['clock'], True
-        if c['wrong'] < 2:
-            return 'asked_wrong', c
+    def hear(found):
+        """Keeps what the voice said of the open question's facts, in it or just before it."""
+        c, told = found.get('confirm') or {}, found.setdefault('told', {})
+        if c.get('own') and isinstance(c.get('clock'), int):
+            voice = ' '.join(r['text'] for r in sorted(found.get('spans', ()), key=lambda r: r['from']) if r['role'] == 'assistant' and r['from'] >= c['clock'] - BEFORE)
+            told.update({f['key']: f['text'] for f in talk_question.heard(voice, c['own'])})
+
+    def again(self, found, c):
+        """Their yes didn't count: what is left to ask is asked at once, and the second time it is for the screen, in this talk for good."""
         found.pop('confirm', None)
-        found['for_screen'] = [*found.get('for_screen', ()), Talk.which(c['items'])]
+        which = self.which(c['items'])
+        tries = found.setdefault('tries', {})
+        tries[which] = tries.get(which, 0) + 1
+        if tries[which] < 2:
+            return 'ask_rest', c
+        found['for_screen'] = [*found.get('for_screen', ()), which]
         return 'approve_on_screen', c
 
     def want(self, sid, revision):
@@ -1715,7 +1663,7 @@ class Talk:
         return revision if sid == subject(found) else ''
 
     def for_screen(self, talk_id, items):
-        """Whether these very steps were asked about in other words twice in this talk: they wait on the screen."""
+        """Whether a yes to these very steps didn't count twice in this talk: they wait on the screen."""
         return self.which(items) in self.get(talk_id).get('for_screen', ())
 
     def picks(self, talk_id, sid):
@@ -1728,8 +1676,7 @@ class Talk:
         found = self.get(talk_id, sid)
         with self.lock:
             found.setdefault('picks', {})[sid] = dict(picks)
-            found['confirm'] = {'items': [], 'picks': dict(picks), 'sid': sid, 'digest': digest_, 'at': at, 'question': asked,
-                                'name': '', 'named': False}
+            found['confirm'] = {'items': [], 'picks': dict(picks), 'sid': sid, 'digest': digest_, 'at': at, 'question': asked, 'name': ''}
         return asked
 
     def drop_picks_confirm(self, talk_id, picks=None):
@@ -1798,11 +1745,10 @@ class Talk:
 
     def answer(self, db, talk_id, at, current, clock=None, meant=None):
         """The owner's answer to the open confirm question, from what this conversation recorded (talk_lines): the
-        voice's question, then what the owner said after it (their latest line). current(item) is that draft
-        as it is now, or None. Returns (status, confirm): 'yes' with the question it approves, or why not. An unclear
-        answer keeps the question open: the voice asks it again, short, without reading the draft again. clock: GPT-Live's
-        clock when the page had the question asked. meant: what the small model made of the voice's last words, {words: True, False or
-        False}; 'meaning' when it has to be asked first, and then this is called again: the question stays open."""
+        voice's question and what the owner said to it. current(item) is that draft as it is now, or None. Returns (status,
+        confirm): 'yes' with the question it approves, or why not. One answer per question. clock: GPT-Live's
+        clock when the page had the question asked. meant: what the small model made of their words, [(asked, answer)]; 'meaning' when
+        it has to be asked first, and then this is called again: the question stays open."""
         found = self.get(talk_id)
         with self.lock:
             c = found.get('confirm')
@@ -1813,16 +1759,16 @@ class Talk:
             found.pop('confirm', None)
             return 'expired', None
         if 'spans' in found:
-            c['clock'] = max((x for x in (c.get('clock'), clock) if isinstance(x, int)), default=None)
-            status, voice, words = step_answer(found['spans'], c['clock'], c['own']) if c.get('own') else live_answer(found['spans'], c['clock'], c['question'], bool(c.get('drafts')))
-        else:
-            status, voice, words = self.answered(db, talk_id, found, c)
-        if status in ('not_asked', 'no_answer'):
-            return status, None
-        if not c['named'] and c['name'] and '@' not in c['name'] and c['name'] != 'them' and c['name'].lower() not in voice.lower():
-            found.pop('confirm', None)
-            return 'unclear', None     # the question it spoke didn't say who it goes to: asked again from the start
-        c['named'] = True
+            c['clock'], spans = max((x for x in (c.get('clock'), clock) if isinstance(x, int)), default=None), found['spans']
+            if c['clock'] is None:
+                return 'not_asked', None
+            self.hear(found)
+        else:   # a voice without a clock of its own: its lines, in order, since the question was given
+            rows = db.execute("SELECT role,text FROM talk_lines WHERE talk_id=? AND at>=? AND role IN ('assistant','user') ORDER BY at,id", (talk_id, c['at'])).fetchall()
+            c['clock'], spans = 0, [{'role': r['role'], 'text': r['text'], 'from': n * 5000, 'to': n * 5000 + 500} for n, r in enumerate(rows)]
+        got = reply(spans, c['clock'], lambda voice: self.ours(c, voice, found.get('languages')))
+        if not got['answer']:
+            return 'no_answer' if got['voice'] else 'not_asked', None
         for item in c['items']:
             now = current(item)
             if not now or digest(now) != item['digest']:
@@ -1835,92 +1781,73 @@ class Talk:
                 kept['misses'] = kept.get('misses', 0) + 1
                 kept['screen'] = kept['misses'] >= MISSES
                 return ('to_screen' if kept['screen'] else 'not_read'), {'name': c['name'], 'missing': missing[:4]}
-        if status == 'asked_wrong':
-            return self.wrong(found, c)
-        if c.get('own') and len(c['items']) > 1 and status in ('', 'unclear') and 'whole' not in found:
-            found['whole'] = self.which(c['items']), at
-        early = status == 'over'   # they answered before the question had ended, and said nothing after it
-        judged = status if status != 'over' else 'unclear'
-        judged = judged or clear_answer(words, found.get('languages'), PICK_WORDS if 'picks' in c else [*([c['name']] if c['name'] not in ('', 'them') else [])])
-        if judged == 'yes' and c['items'] and any(COUNTS.get(w, len(c['items'])) != len(c['items']) for w in answer_words(words)):
-            judged = 'unclear'
-        if c.get('own') and judged != 'no' and not unfinished(words):
-            judged = 'yes' if not status and talk_question.plain_yes(words, [c['own']['lang'], *spoken(found.get('languages') or [])], len(c['items']), c['own']['adds']) else 'unclear'
-        if judged == 'yes' and any(when >= c['at'] and text in words for when, text in found.get('sounds', ())):
-            judged, found['sounds'] = 'unclear', []   # it came with a cough, music or a television's sound: asked again, as with the mark still in it
-        langs = found.get('languages')
-        if judged == 'yes' and unfinished(words):   # "Yes, go ahead and…": what comes next can turn it around
-            return 'no_answer', None
-        if judged == 'yes' and c.get('drafts'):
-            own = self.own_question(c, voice, langs)
-            if not own and ordered(words, langs, c['question']) and not does_it(answer_words(last_said(voice, c['drafts'])), spoken(langs or []), c['question']):
-                own = True   # "send it", whatever was asked last, but not when that was about sending it another way
-            said = last_said(voice, c['drafts'])
-            if own is None and said not in (meant or {}):
-                return 'meaning', {'question': c['question'], 'said': said, 'names': goes_to(c['drafts']), 'draft': read_text(c['drafts'])}
-            judged = 'yes' if own or own is None and meant[said] else 'unclear'   # a yes to "Want me to read it again?"
-        if judged != 'no' and len(c['items']) > 1 and NARROWED & set(answer_words(words)):
+        return self.judge(db, found, c, got, meant or [])
+
+    def judge(self, db, found, c, got, meant):
+        """One judgment: what the owner meant (their plain yes right after the app's own question, or else the small model, by
+        meaning), and whether they knew what it was for: each fact said aloud in this talk, or the step seen on their screen during it."""
+        words, langs, own = got['answer'], found.get('languages'), c.get('own') or {}
+        who = [f['text'] for f in own.get('facts', ()) if f['who']]
+        said = set(answer_words(words))
+        quick = clear_answer(words, langs, [*(PICK_WORDS if 'picks' in c else ()), *([c['name']] if c['name'] not in ('', 'them') else ()), *who, *own.get('verbs', ())])
+        if any(clear_answer(x) == 'no' for x in got['after']) or quick == 'no' and len(said) < 4:
+            found.pop('confirm', None)
+            return 'no', c
+        if len(c['items']) > 1 and NARROWED & said:
             found.pop('confirm', None)   # "just that one" of several: a new choice, with a question of its own
             return 'some', None
-        if judged == 'unclear' and 'spans' in found:
-            found.pop('confirm', None)   # asked again by the app itself (ask_to_send): a yes always follows a question it had asked
-            return 'ask_again', {**c, 'over': early and 'picks' not in c and clear_answer(words, found.get('languages')) == 'yes'}
-        if judged == 'unclear':
-            c['at'], c['again'] = at, True   # asked again: the next answer comes after that
-            return 'unclear', c
+        if any(when >= c['at'] and text in words for when, text in found.get('sounds', ())):
+            found['sounds'] = []   # it came with a cough, music or a television's sound: asked again, as with the mark still in it
+            return self.picks_again(found, c) if 'picks' in c else self.again(found, c)
+        if unfinished(words.rstrip(' ,') if quick == 'yes' else words):   # "Yes, go ahead and…": what comes next can turn it around
+            return 'no_answer', None
+        some = [bool(said & set(answer_words(x))) for x in who]
+        sure = (quick == 'yes' and not got['more'] and (not any(some) or all(some)) and not any(COUNTS.get(w, len(c['items'])) != len(c['items']) for w in said)
+                and self.ours(c, got['voice'], langs, True))
+        if not sure:
+            left = self.untold(db, found, c)
+            ask = {'action': own.get('what') or c['question'], 'details': tuple(f['text'] for f in left), 'said': tuple(got['call'])}
+            if ask not in [x for x, _ in meant]:
+                return 'meaning', ask
+            came = next(x for asked, x in meant if asked == ask)
+            if came and came['owner'] == 'unfinished':
+                return 'no_answer', None
+            if came and came['owner'] != 'order' and (came['owner'] != 'yes' or came['asked'] == 'other'):   # "no, just send it" says itself what it is for
+                found.pop('confirm', None)
+                return {'no': 'no', 'change': 'change'}.get(came['owner'], 'ask_again') if 'picks' not in c else 'no' if came['owner'] == 'no' else 'ask_again', c
+            if not came and quick == 'no':
+                found.pop('confirm', None)
+                return 'no', c
+            if not came or came['differs']:
+                return self.picks_again(found, c) if 'picks' in c else self.again(found, c)
+            # a name is known by its letters, never by the model: Tim isn't Kim. But for one that is said in another script
+            voice = ' '.join(text for role, text in got['call'] if role == 'assistant')
+            found.setdefault('told', {}).update({f['key']: f['text'] for n, f in enumerate(left, 1) if n in came['told'] and (not f['who'] or f['text'].isascii() and not re.search('[a-z]', voice, re.I))})
+        if self.untold(db, found, c):
+            return self.again(found, c)
         found.pop('confirm', None)     # one answer per question
-        return judged, c
+        return 'yes', c
 
     @staticmethod
-    def own_question(c, voice, langs):
-        """Whether the voice asked last what this yes is for, as far as its words tell: None when they leave it open."""
-        if asked_draft(voice, c['question'], c['drafts'], langs):
+    def picks_again(found, c):
+        found.pop('confirm', None)
+        return 'ask_again', c
+
+    @staticmethod
+    def untold(db, found, c):
+        """The facts of the open question they can't know yet: not said aloud, and the step wasn't on their screen in this talk."""
+        told, own = found.get('told') or {}, c.get('own') or {}
+        seen = {i['sid'] for i in c['items'] if seen_since(db, i['sid'], i['revision'], i['digest'], found.get('since') or 0)}
+        return [f for f in own.get('facts', ()) if told.get(f['key']) != f['text'] and f['key'][0] not in seen]
+
+    @staticmethod
+    def ours(c, voice, langs, all_=False):
+        """Whether these words of the voice are surely the app's own question, or its start. all_: and nothing else was asked with it."""
+        if c.get('own'):
+            return talk_question.begun(voice, c['own'])
+        if talk_question.begun(voice, {'text': c['question'], 'lang': 'en', 'facts': ()}):
             return True
-        said = sentences(voice)
-        if any(asked_draft(' '.join(said[:n]), c['question'], c['drafts'], langs) for n in range(1, len(said))):
-            return False   # "Shall I send it? Or wait?": whatever comes after its own question ends it
-        last = heard_words(said[-1]) if said else []
-        return False if not last or any(heard_words(d.get('text') or '')[-len(last):] == last for d in c['drafts']) else None   # the draft's own last words
-
-    def open_question(self, db, talk_id):
-        """{'question', 'said', 'names', 'draft'} when the voice just asked something with a draft's question open and its words leave open what it was."""
-        found = self.get(talk_id)
-        c = found.get('confirm') or {}
-        if not c.get('drafts'):
-            return None
-        rows = db.execute('SELECT role,text FROM talk_lines WHERE talk_id=? AND at>=? ORDER BY at,id', (talk_id, c['at'])).fetchall()
-        voice = ' '.join(r['text'] for r in rows if r['role'] == 'assistant')
-        if not re.search(r'[?？]|か[。.]?\s*$', last_said(voice, c['drafts'])) or self.own_question(c, voice, found.get('languages')) is not None:
-            return None
-        return {'question': c['question'], 'said': last_said(voice, c['drafts']), 'names': goes_to(c['drafts']), 'draft': read_text(c['drafts'])}
-
-    def answered(self, db, talk_id, found, c):
-        """(status, what the voice asked, the owner's latest line since the question), status '' when there is one to judge."""
-        said = db.execute('SELECT role,text FROM talk_lines WHERE talk_id=? AND at>=? ORDER BY at,id', (talk_id, c['at'])).fetchall()
-        spoke = next((n for n, r in enumerate(said) if r['role'] == 'assistant'), None)
-        if spoke is None:              # the voice hasn't asked (again) yet: the question stays open
-            return ('no_answer' if c.get('again') else 'not_asked'), '', ''
-        first = next(n for n in range(spoke, len(said) + 1) if n == len(said) or said[n]['role'] == 'user')
-        then = next((n for n in range(first, len(said)) if said[n]['role'] == 'assistant' and not murmur(said[n]['text'])), len(said))
-        owner, later = [[r['text'] for r in rows if r['role'] == 'user'] for rows in (said[first:then], said[then:])]
-        if 'picks' in c and any(r['role'] == 'user' for r in said[next((n for n in range(first, len(said)) if said[n]['role'] == 'assistant'), len(said)):]):
-            found.pop('confirm', None)   # the voice said more after the owner's answer, and they answered that: not the readback
-            return 'not_asked', '', ''
-        voice = ' '.join(r['text'] for r in said[spoke:first] if r['role'] == 'assistant')
-        if not owner:
-            return 'no_answer', voice, ''
-        # A yes answers the last thing the voice said, so that has to be this question, in whatever words: nothing after it,
-        # and about the same people or the same step
-        about = answer_words(c['name'] if c['name'] not in ('', 'them') else c['question'])
-        same = not c.get('again') or 'picks' in c or any(w in ' '.join(answer_words(voice)) for w in about if len(w) > 2 or w.isdigit())
-        if not same or not c.get('drafts') and not asked_last(voice, c['question']) or any(clear_answer(x) == 'no' for x in later):
-            return 'unclear', voice, ''
-        last = owner.pop()
-        while owner and unfinished(owner[-1]):   # "Yes, go ahead and…", "wait, not yet": one answer in two lines
-            last = owner.pop() + ' ' + last
-        if any(clear_answer(x) == 'no' for x in owner):   # "Stop." and then "Yes."
-            return 'unclear', voice, ''
-        return '', voice, last
+        return all_ and bool(asked_draft(voice, c['question'], c['drafts'], langs) if c.get('drafts') else 'picks' in c and re.search(r'[?？]|か[。.]?\s*$', voice) and asked_last(voice, c['question']))
 
     def over(self, found, how='end', cut=''):
         """In the log: that it ended, after how long, at what the service's filter cut it off if it did, and how a watch talk's sound

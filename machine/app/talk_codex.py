@@ -1,7 +1,7 @@
 """Chat's voice through the Codex program (machine/voice/codex_voice.py, `voice_codex`): what has to be there first, and Chat's own answer to what
 was said. The voice only talks. Each question it hands over is a message of Chat's (main_chat.respond), with the same conversation, tools and rules as
 a typed one; the page has the answer said (dashboard/todos-chat-talk-codex.js). A send goes the way of every Talk: read out and asked by the app, and
-the yes judged from the owner's own words (talk_live.live_answer), never by Chat's model or the voice."""
+the yes judged from the owner's own words (talk_live.Talk.judge), never by Chat's model or the voice."""
 import threading
 import time
 import uuid
@@ -18,7 +18,7 @@ from machine.voice import codex_voice
 SAY_MAX = 6000
 LIST_CHARS = 8000   # of the to-dos that go along with each question
 SAY = 'Tell them now, in these words: {}'   # how the page gives the voice Chat's answer
-NOTHING = 'Nothing has been sent yet. Say exactly that, in a few words.'   # after the voice claimed a send by itself
+NOTHING = 'Nothing has been sent or added yet. Say exactly that, in a few words.'   # after the voice claimed a send by itself
 ON_PLAN = 'Talking uses your ChatGPT plan.'
 PLAN = 'Talking uses your ChatGPT plan. When it’s used up, typing keeps working.'   # Settings, Voice input
 WHOSE = {'type': 'string', 'description': 'The id of the to-do they mean now. When they name someone or something else than the to-do you last spoke of, it is another one: find it first.'}
@@ -30,7 +30,8 @@ RULES = [
     'the text and asks for their yes itself, so never write out or sum up a draft, and never say that something was sent.',
     'They say goodbye, or that they are done: end_talk. One unclear word is never a goodbye.',
 ]
-JUDGED = 'You had just asked for their yes to a send or another step, and what they say now was no clear yes: nothing was sent, and nothing will be. If they still want it, ask_to_send asks again.'
+JUDGED = ('You had just asked for their yes to a send or another step, and what they say now was no plain yes to it: nothing was sent or added. When they want it with a change, make that change now and then '
+          'call ask_to_send: it asks about the change only. If they still want it as it is, ask_to_send asks again.')
 HEARD_IN = ('Speech is written down by a machine: a few words in another language, or that make no sense, were misheard: take them as what fits what was said '
             'last, or ask them to say it again, in the language of this call so far (it began in {}). One clear sentence in any other language, or asking for one, changes it from then on.')
 SINCE = ('Said on this call since your last answer, by the voice ("You", it speaks for you) and by them. It is done with; what they say now comes after it, so "sure", "that" and "it" go with the end of '

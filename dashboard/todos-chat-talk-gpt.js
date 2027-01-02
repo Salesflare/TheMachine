@@ -1,7 +1,7 @@
 // Talk on GPT-Live (machine/gpt_live.py): what differs from the Realtime voice. The service made the session, with its
 // instructions and tools, so this page only listens to its events and runs the tools (talkTool, as always). Both sides
 // can speak at once and nothing says a reply is over: what each says comes in pieces with a start and an end on the
-// session's own clock, and is put together into lines here. talk_live.live_answer judges a spoken yes by that clock.
+// session's own clock, and is put together into lines here. talk_live.Talk.judge judges a spoken yes by that clock.
 const GPT_LINE=1200,GPT_REST=900;  // ms: a longer pause on its clock starts a new line; this long without a piece ends one
 // The words a listener makes while the other talks: they never stop a draft being read out
 const GPT_HMS=new Set(talkWords(`ok okay oke yes yep yeah right ja genau oui daccord si va bene sim да ага угу はい うん ええ 네 예 응 好 好的 对 是 是的 嗯 m mm mmm mhm hm hmm uh ah oh`));
@@ -44,7 +44,7 @@ function gptEvent(v,e){const now=Date.now();
  if(e.type==='session.started'){clearTimeout(v.late);talkReady(v)}
  else if(e.type==='session.input_transcript.delta'){v.heardAt=now;gptWords(v,'user',e)}
  else if(e.type==='session.output_transcript.delta'){if(v.ending)v.byeHeard=true;gptWords(v,'assistant',e);v.voiceAt=now}
- else if(e.type==='session.delegation.created'){v.work=now;v.answering=false;v.askTo=v.userTo;talkDoing(v,'look');if(v.asked&&v.askClock!=null&&!v.reading&&!v.judging)v.judging=gptJudge(v)}
+ else if(e.type==='session.delegation.created'){v.work=now;v.answering=false;v.askTo=v.userTo;talkDoing(v,'look');if(v.asked&&v.askClock!=null&&(!v.reading||v.heardAt>v.askedAt)&&!v.judging){v.reading=null;v.judging=gptJudge(v)}}
  else if(e.type==='response.event'){const r=e.event||{};
   if(r.type==='response.created')v.called=v.answering=false;
   else if(r.type==='response.output_text.delta')v.answering=true;
@@ -136,8 +136,7 @@ function gptFlush(v){for(const role of Object.keys(v.open||{}).sort((a,b)=>v.ope
 async function gptJudge(v){await gptSettle(v);const r=await talkAnswer(v);gptTold(v,r);return r}
 // What the voice says or asks at once about an answer: that it goes out, a step's question once more, or that it is on the screen
 function gptTold(v,r){if(talk!==v)return;if(r.readout){v.askedAt=Date.now();gptRead(v,r.readout)}else if(r.tell){v.voiceAt=Date.now();gptSend(v,{type:'session.instructions.append',delegation_id:null,content:r.tell},'tell')}}
-async function gptAnswer(v){const judged=v.judging;v.judging=null;let r=await judged;if(!r||['no_answer','not_asked'].includes(r.status)){r=await talkAnswer(v);if(r.readout||r.open){gptTold(v,r);return {status:r.status,note:r.told}}}else if(r.tell||r.readout)return {status:r.status,note:r.told};
- if(r.over){v.reading=null;return talkAskSend(v,v.askArgs)}  // a yes before the question had ended: only the question again, without waiting for them
+async function gptAnswer(v){const judged=v.judging,at=Date.now();v.judging=null;let r=await judged;if(!r||['no_answer','not_asked'].includes(r.status)&&v.heardAt>at){r=await talkAnswer(v);if(r.readout||r.open){gptTold(v,r);return {status:r.status,note:r.told}}}else if(r.tell||r.readout)return {status:r.status,note:r.told};
  if(!v.codex)delete r.tell;delete r.told;return r}
 // Before a tool runs: the owner's last words are all in, and kept (at most 2 seconds: they come as they are spoken)
 async function gptSettle(v){const answer=v.asked&&v.askClock!=null;  // an answer goes on until they were quiet for a line's rest: "Yes" can be followed by "but not Sam"
@@ -162,20 +161,15 @@ function gptOut(v,i,output,quiet){if(v.codex){codexOut(v,output);return}
 // A draft and its question, one part after the other: the next goes once the last words of the one before are said. The
 // question is last; from then on (v.askClock) the owner's words can answer it. Talked over, or when the voice stops before
 // the end of a text (most letter pairs of its last words, as a transcript can spell a number its own way), nothing is asked.
-async function gptRead(v,parts){gptRest(v);const text=parts.length>1||!v.asked;if(text)v.wear?.say?.({did:v.does?'read_step':'read'});const mine=v.reading={text},on=()=>talk===v&&v.reading===mine&&v.dc?.readyState==='open',flat=s=>talkWords(s).join(''),ask=()=>{v.askClock=v.clock||0;v.askText=v.askSound=0;v.askedAt=Date.now()};let again=false;v.askClock=null;
+async function gptRead(v,parts){gptRest(v);const text=parts.length>1||!v.asked;if(text)v.wear?.say?.({did:v.does?'read_step':'read'});const mine=v.reading={text},on=()=>talk===v&&v.reading===mine&&v.dc?.readyState==='open',flat=s=>talkWords(s).join(''),ask=()=>{v.askClock=v.clock||0;v.askText=v.askSound=0;v.askedAt=Date.now()};v.askClock=null;
  for(const [n,content] of parts.entries()){
   if(n===parts.length-1){while(on()&&Date.now()-(v.soundAt||0)<400)await new Promise(ok=>setTimeout(ok,60));if(!on())return;gptLine(v,'assistant');gptRest(v);mine.text=!v.asked;ask()}  // the text before it has been heard
   const end=flat(content.match(/<say>(.*)<\/say>/s)?.[1]).slice(-14),at=Date.now();v.readOut='';gptSend(v,{type:'session.instructions.append',delegation_id:null,content},n===parts.length-1?'question':'text');
   while(on()){await new Promise(ok=>setTimeout(ok,60));const rest=Date.now()-(v.voiceAt||0),said=flat(v.readOut),tail=said.slice(-60);
    if(end&&said.endsWith(end)&&rest>150)break;
-   // The voice broke its question off at an early yes: it is asked once more, and only what is said after that can answer it
-   if(v.askClock!=null&&!again&&said&&rest>1500&&v.heardAt>at&&!/[?？]|か[。.]?\s*$/.test(v.readOut)){again=true;gptLine(v,'assistant');ask();v.readOut='';v.voiceAt=Date.now();gptSend(v,{type:'session.instructions.append',delegation_id:null,content},'question');continue}
    if((said?rest:Date.now()-at)>2000&&(!end||[...end].slice(1).filter((c,i)=>tail.includes(end[i]+c)).length>=(end.length-1)/2))break;
-   // A step asked about in other words is looked at below. Its text can pause for seconds while the voice still sounds: then it isn't over
-   if(v.does&&v.askClock!=null){if(Date.now()-(v.soundAt||0)<900)continue;if(said&&rest>(/[?？]\s*$/.test(v.readOut)?900:2500))break}
+   // Asked in other words, or broken off at an early answer: it was asked (the Machine judges what was). The text can pause while the voice still sounds
+   if(v.askClock!=null){if(Date.now()-(v.soundAt||0)<900)continue;if(said&&rest>(v.heardAt>at||/[?？]\s*$/.test(v.readOut)?900:2500))break}
    if((said?rest:Date.now()-at)>6000){v.reading=v.asked=null;return}}
   if(!on())return}
- // A step's question has to be said as it is: another one is asked again at once, before a yes to it is waited for
- if(v.does&&v.askClock!=null){gptLine(v,'assistant');await v.posting;const r=await micPost('talk_heard',{id:v.id,clock:v.askClock}).catch(()=>null);if(!on())return;
-  if(r?.status){v.reading=null;if(r.open)talkToScreen(v,r.open);gptTold(v,r);return}}
  v.reading=null}

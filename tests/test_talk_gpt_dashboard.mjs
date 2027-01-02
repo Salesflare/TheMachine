@@ -15,8 +15,8 @@ const cards=[{id:A,title:'Reply to Lotte about the paint order',body:'Lotte aske
 const NEXT_B={id:B,state:'needs you',title:'Decide on the offsite venue'},C='c3c3c3c3c3c3c3c3';
 const QUESTION='Send this reply to Lotte by email?',READOUT=[`Say who this goes to. Then read its text exactly: <say>${DRAFT.body}</say>`,`Ask this: <say>${QUESTION}</say>`];
 const CONSENT='Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.',USED_UP='Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.';
-const actions=[],looked={};let focus=null,fallback=false,again=false,answer='queued',early=false,elsewhere=false,moved=false,forgot=false,consent=false,gone=false,few=0,ended='',step=false,heard=[];
-const STEP='Shall I add “Dinner” to the “Work” calendar?',ASK=[`Ask this: <say>${STEP}</say>`],WRONG={status:'asked_wrong',question:STEP,readout:ASK,told:'Asked now.'},SCREEN={status:'approve_on_screen',on_screen:true,open:A,tell:'Say it is on the screen.',told:'Told.'};
+const actions=[],looked={};let focus=null,fallback=false,again=false,answer='queued',elsewhere=false,moved=false,forgot=false,consent=false,gone=false,few=0,ended='',step=false,answers=[];
+const STEP='Shall I add “Dinner”, today, from 7 to 9 pm, and invite Sam?',ASK=[`Ask this: <say>${STEP}</say>`],LEFT='Shall I add it and invite Sam?',REST={status:'ask_rest',question:LEFT,readout:[`Ask this: <say>${LEFT}</say>`],told:'Asked now.'},SCREEN={status:'approve_on_screen',on_screen:true,open:A,tell:'Say it is on the screen.',told:'Told.'};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
@@ -32,9 +32,8 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    talk_focus:()=>{focus=a.suggestion_id;return {ok:true}},
    talk_line:()=>({ok:true}),talk_end:()=>({ok:true,...(a.closed&&ended?{why:ended}:{})}),talk_alive:()=>({moved,...(forgot?{gone:true}:{})}),
    talk_tool:()=>looked[a.name]?{output:{...looked[a.name]}}:({output:{title:cards.find(c=>c.id===focus)?.title,drafts:[]}}),
-   talk_heard:()=>heard.shift()||{ok:true},
    talk_ask_send:()=>step?{question:STEP,revision:'c1',does:true,readout:ASK}:({question:QUESTION,revision:'r1',readout:READOUT,note:'The app asks it.'}),
-   talk_send:()=>early?(early=false,{status:'ask_again',over:true,say:'Again.'}):a.clock==null?{status:'not_asked'}:{status:answer,approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'},
+   talk_send:()=>answers.length?answers.shift():a.clock==null?{status:'not_asked'}:{status:answer,approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'},
    card_chat:()=>({session:true,status:'done',active:false,items:[]}),
   }[r.action]?.()||{};
   res.end(JSON.stringify(out));return}
@@ -144,15 +143,11 @@ try{
   await speak('assistant','It’s for Lotte. Hi Lotte,',clock+400);await speak('user','Yes, wait, stop.',clock-300);await page.waitForFunction(()=>!talk.reading);
   assert.equal((await sent('session.instructions.append')).length,5);
   await work('send_answer');await done();assert.equal(actions.findLast(a=>a.action==='talk_send').args.clock,null);
-  // A yes that came before the question had ended: the page asks again by itself
-  await page.evaluate(()=>{talk.reading=null;talk.asked='r1';talk.askClock=talk.clock});early=true;const asks0=actions.filter(a=>a.action==='talk_ask_send').length;
-  assert.match((await work('send_answer')).question,/Lotte/);await done();assert.equal(actions.filter(a=>a.action==='talk_ask_send').length,asks0+1);
-  await speak('user','Leave it for now.',clock+500);await page.waitForFunction(()=>!talk.reading);await page.evaluate(()=>{talk.asked=null;talk.askClock=null});
-  // The voice breaks its question off at that yes: the question is asked once more
+  // The voice breaks its question off at an early yes: it isn't asked all over again, the Machine judges what was said
   const told=async()=>(await sent('session.instructions.append')),n0=(await told()).length;await speak('user','Read it to me.',clock+500);await work('read_draft');await done();await until(async()=>(await told()).length===n0+1);
   await speak('assistant','It’s for Lotte. Hi Lotte, Thursday after two works. See you then.',clock+400);await until(async()=>(await told()).length===n0+2);
-  await speak('assistant','Send this reply to',clock+400);await speak('user','Yes.',clock+200);await until(async()=>(await told()).length===n0+3);
-  assert.equal((await told()).at(-1).content,(await told()).at(-2).content);
+  await speak('assistant','Send this reply to',clock+400);await speak('user','Yes.',clock+200);await page.waitForFunction(()=>!talk.reading&&!!talk.asked);
+  assert.equal((await told()).length,n0+2);
   await speak('user','Leave it for now.',clock+500);await page.waitForFunction(()=>!talk.reading);await page.evaluate(()=>{talk.asked=null;talk.askClock=null});
 
   // Both at once: the voice's sound is never touched, and each side's words grow into one block, in the order they began
@@ -348,14 +343,15 @@ try{
   assert.deepEqual(await page.evaluate(async()=>{const real=request,read=gptRead,out=[];const v=talk={gpt:true,sid:'x',id:'t'};
    for(const r of [{question:'Send it?',revision:'r',readout:['Q']},{}]){request=async(u,o)=>{const b=JSON.parse(o.body);out.push(b.action+':'+b.args.wanted);return r};gptRead=(_,p)=>out.push(p[0]);await talkWanted(v,'x',()=>out.push('done'))}
    talk=null;request=real;gptRead=read;return out}),['talk_ask_send:true','Q','talk_ask_send:true','done']);
-  // A step's question said in other words: asked once more by the page, before any yes. The second time it is on the screen, opened there
+  // A step's question is for the Machine to judge, in whatever words: what a yes still misses is asked at once, and that is all. The second time it is on the screen, opened there
   step=true;await open();await begun();clock=1000;const told2=async()=>(await sent('session.instructions.append')).map(x=>x.content);
-  heard=[WRONG];await speak('user','Do it.');await work('list_todos');await done();await work('ask_to_send');await done();await until(async()=>(await told2()).length===1);
-  await speak('assistant','Shall I invite Sam for you?',clock+400);await until(async()=>(await told2()).length===2,12000);assert.deepEqual(await told2(),[ASK[0],ASK[0]]);
-  const from=clock;await speak('assistant',STEP,clock+400);await page.waitForFunction(()=>!talk.reading);await speak('user','Yes.',clock+400);
+  await speak('user','Do it.');await work('list_todos');await done();await work('ask_to_send');await done();await until(async()=>(await told2()).length===1);
+  await speak('assistant','Shall I add “Dinner”, today, from',clock+400);answers=[REST];await speak('user','Yes, do it.',clock+200);assert.deepEqual(await work('send_answer'),{status:'ask_rest',note:'Asked now.'});await done();
+  await until(async()=>(await told2()).length===2);assert.deepEqual(await told2(),[ASK[0],REST.readout[0]]);
+  const from=clock;await speak('assistant',LEFT,clock+400);await page.waitForFunction(()=>!talk.reading);await speak('user','Yes.',clock+400);
   assert.deepEqual(await work('send_answer'),{status:'queued',note:'Told.',next:NEXT_B,left:1});await done();assert.equal(actions.findLast(a=>a.action==='talk_send').args.clock,from);
-  heard=[WRONG,SCREEN];await speak('user','Now the other.',clock+500);await work('ask_to_send');await done();await until(async()=>(await told2()).at(-1)===ASK[0]&&await page.evaluate(()=>!!talk.reading));const m=(await told2()).length;
-  await speak('assistant','Shall I do that one?',clock+400);await until(async()=>(await told2()).length===m+1,12000);await speak('assistant','Is that okay?',clock+400);
+  await speak('user','Now the other.',clock+500);await work('ask_to_send');await done();await until(async()=>(await told2()).at(-1)===ASK[0]&&await page.evaluate(()=>!!talk.reading));
+  await speak('assistant','Shall I do that one?',clock+400);await page.waitForFunction(()=>!talk.reading);answers=[SCREEN];await speak('user','Yes.',clock+400);await work('send_answer');await done();
   await until(async()=>(await told2()).at(-1)===SCREEN.tell,12000);assert.ok(await page.evaluate(id=>location.hash==='#chat='+id&&!talk.asked&&!talk.reading,A));
   step=false;await page.evaluate(()=>talkEnd());
   // A lookup that takes long: one short line of the voice's own after a good two seconds without a sound, once for a question, never the same twice in a row

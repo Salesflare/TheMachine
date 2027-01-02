@@ -73,10 +73,12 @@ def known_addresses(db, addresses):
                 "AND lower(json_extract(j.value,'$.value'))=? LIMIT 1", (address,)).fetchone() or db.execute(
                 "SELECT 1 FROM graph_merges WHERE same=1 AND source='owner' AND ?1 IN (a,b) LIMIT 1", (identifier,)).fetchone()
             if not known:
+                # only the mail the Graph has for this address: looking through all stored mail took seconds for each guest
                 for row in db.execute(
-                        "SELECT account_id,occurred_at,metadata,json_extract(metadata,'$.thread_id') AS thread FROM events e "
-                        f"WHERE e.deleted=0 AND e.kind IN ({','.join('?' * len(mail_cleanup.MAIL_KINDS))}) AND {mail_cleanup._BY_OWNER.format('e')} "
-                        "AND instr(lower(json_extract(e.metadata,'$.to')),?)>0", (*mail_cleanup.MAIL_KINDS, address)):
+                        "SELECT e.account_id,e.occurred_at,e.metadata,json_extract(e.metadata,'$.thread_id') AS thread FROM graph_identifiers i "
+                        "JOIN graph_events g ON g.node_id=i.node_id JOIN events e ON e.id=g.event_id "
+                        f"WHERE i.identifier=? AND e.deleted=0 AND e.kind IN ({','.join('?' * len(mail_cleanup.MAIL_KINDS))}) AND {mail_cleanup._BY_OWNER.format('e')} "
+                        "AND instr(lower(json_extract(e.metadata,'$.to')),?)>0", (identifier, *mail_cleanup.MAIL_KINDS, address)):
                     m = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'] or '{}')
                     # a starter answers nothing: In-Reply-To kept and empty (a source that doesn't keep it never counts)
                     if 'in-reply-to' not in m or str(m['in-reply-to'] or '').strip() or not row['thread'] \
@@ -284,9 +286,6 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
             with self.store.connect() as db:
                 kept = self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'), args.get('sound') is True)
                 main_chat_voice.heard(db, self.talk.get(args.get('id')), args.get('id'), args.get('role'), ' '.join(str(args.get('text') or '').split())[:talk_live.LINE_CHARS], args.get('turn'), args.get('key'), args.get('at'))
-                open_ = self.talk.open_question(db, args.get('id')) if args.get('role') == 'assistant' else None
-            if open_:   # while the owner answers, so their yes doesn't wait for it
-                self.talk_asked_it(**open_, wait=False)
             return kept
         if name == 'talk_ask_send':
             asked, found = self.talk_ask_send(args), self.talk.get(args.get('id'))
@@ -300,8 +299,6 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
                 with self.store.connect() as db:
                     main_chat_voice.settled(db, self.talk.get(args.get('id')), args.get('id'))
             return gpt_live.answered(out) if 'spans' in self.talk.get(args.get('id')) else out
-        if name == 'talk_heard':
-            return self.talk_heard(args)
         if name in ('talk_codex', 'talk_say', 'talk_turn'):
             return {'talk_codex': self.talk_codex, 'talk_say': self.talk_say, 'talk_turn': self.talk_turn}[name](args)
         if name == 'talk_undo':
@@ -452,6 +449,12 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
         this exact text, so a send by voice needn't read it out again. What the page showed must be the draft as it is."""
         sid, revision = str(args.get('suggestion_id') or ''), str(args.get('revision') or '')
         action = self.talk_draft(sid, revision) if re.fullmatch(r'[a-f0-9]{16}', sid) and revision else None
+        if action and action['kind'] == 'calendar':   # its own lines, with what, when and every guest
+            shown = str(args.get('step') or '')
+            if all(str(x) in shown for x in (action['title'], action.get('when') or '', *(action.get('guests') or ()), *(action.get('removed') or ()))):
+                self.record_draft_seen(sid, action)
+                return {'ok': True}
+            return {'ok': False}
         rows = lambda source, key: [str(x) for x in source.get(key) or []] if isinstance(source.get(key) or [], list) else []  # noqa: E731
         shown = {**{k: rows(args, k) for k in ('to', 'cc', 'bcc', 'files')}, 'subject': str(args.get('subject') or ''), 'body': str(args.get('body') or '')}
         if not action or shown != {**{k: rows(action, k) for k in ('to', 'cc', 'bcc')},
@@ -600,12 +603,12 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
         if read:
             self.talk.reading(args.get('id'), sid, revision, d, draft, at)
         message = action['kind'] in talk_live.SEND_KINDS
-        question = None if message else self.talk_step_question(self.talk_language(args.get('id')), [action])
+        question = None if message else self.talk_step_question(self.talk_language(args.get('id')), sid, [action], self.talk.told(args.get('id')))
         if self.talk.for_screen(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d}]):
             return talk_live.FOR_SCREEN
         asked = self.talk.ask(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d, 'read': read, **({'to': to} if to else {})}],
                               self.talk_question([action], [name]) if message else question['text'], name if message else '', at, sid, own=question,
-                              drafts=[draft] if message else None)
+                              drafts=[draft] if message else None, args={'revision': revision, **({'to': to} if to else {})})
         does = {} if message and action['kind'] != 'doc_write' else {'does': True}
         if not read:
             return {'question': asked, 'revision': revision, **does, **({} if told else {'seen': True, 'draft': {k: v for k, v in draft.items() if k not in ('text', 'parts')}}),
@@ -643,9 +646,8 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
             return {'error': 'None of these can be done by voice.', 'skipped': blocked, 'on_screen': True}
         if self.talk.for_screen(talk_id, items):
             return talk_live.FOR_SCREEN
-        short = len(kept) > 1 and all(a['kind'] == 'calendar' and a['op'] == 'create' for a in kept) and self.talk.asked_whole(talk_id, items, at)
-        question = self.talk_step_question(self.talk_language(talk_id), kept, short) if told else None
-        asked = self.talk.ask(talk_id, items, question['text'] if question else self.talk_question(kept, names), '', at, sid, own=question, drafts=None if question else drafts)
+        question = self.talk_step_question(self.talk_language(talk_id), sid, kept, self.talk.told(talk_id)) if told else None
+        asked = self.talk.ask(talk_id, items, question['text'] if question else self.talk_question(kept, names), '', at, sid, own=question, drafts=None if question else drafts, args={'all': True} if len(kept) > 1 else {'revision': kept[0]['revision']})
         return {'question': asked, **({'does': True} if told else {}), **({'drafts': drafts} if drafts else {}), **({'skipped': blocked} if blocked else {}),
                 'say': (talk_live.SAY['read_some'] if any(d.get('text') for d in drafts) else '') + talk_live.SAY['ask'] + asked}
 
@@ -683,7 +685,7 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
             asked = talk_live.question(self.talk_draft(items[0]['sid'], items[0]['revision']), names[0])
         else:
             asked = 'Send all %d, to %s?' % (len(items), ', '.join(names[:-1]) + ' and ' + names[-1])
-        self.talk.ask(args.get('id'), items, asked, names[0], at, drafts=drafts)
+        self.talk.ask(args.get('id'), items, asked, names[0], at, drafts=drafts, args={'ids': ids})
         unseen = any(i['read'] for i in items)
         return {'question': asked, 'drafts': drafts, **({'skipped': skipped} if skipped else {}),
                 'say': (talk_live.SAY['read_some'] if unseen else talk_live.SAY['seen']) + talk_live.SAY['ask'] + asked}
@@ -696,22 +698,25 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
         if not found.get('confirm') and not talk_live.subject(found):
             return {'status': 'not_asked', 'say': talk_live.SAY['not_asked']}
         picking = 'picks' in (found.get('confirm') or {})
-        meant = {}
+        meant = []
         for _ in range(3):   # the small model is asked outside the database, and then all is judged again as it is by then
             with self.store.connect() as db:
                 status, asked = self.talk.answer(db, talk_id, int(time.time() * 1000), lambda item: self.talk_draft(item['sid'], item['revision'], item.get('to')), args.get('clock'), meant)
             if status != 'meaning':
                 break
-            meant[asked['said']] = self.talk_asked_it(**asked)
+            meant.append((asked, self.talk_means(**asked)))
         if status == 'meaning':   # the voice went on talking every time: nothing was approved
             status, asked = 'no_answer', None
         LOG.info('talk live answer %s', status)
         if picking:
             return self.talk_picks_answer(status, asked)
-        if status in ('asked_wrong', 'approve_on_screen'):
-            return self.talk_asked_wrong(status, asked)
+        if status == 'approve_on_screen':
+            return {'status': status, 'on_screen': True, 'open': asked['items'][0]['sid'], 'button': '' if found.get('surface') == 'wear' else self.talk_button(asked['items'][0]), 'say': talk_live.SAY[status]}
+        if status == 'ask_rest':   # only what is left to know, at once
+            again = self.talk_ask_send({'id': talk_id, **asked['args']})
+            return {**again, 'status': status if again.get('question') else 'ask_again', 'say': again.get('say') or talk_live.SAY['ask_again']}
         if status != 'yes':
-            return {'status': status, **({'missing': asked['missing']} if (asked or {}).get('missing') else {}), **({'over': True} if (asked or {}).get('over') else {}),
+            return {'status': status, **({'missing': asked['missing']} if (asked or {}).get('missing') else {}),
                     'say': talk_live.SAY[status].replace('{name}', (asked or {}).get('name') or 'them').replace('{missing}', '; '.join((asked or {}).get('missing') or ()))}
         sent, failed = [], []
         for item in asked['items']:
@@ -749,17 +754,10 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
         return {'status': 'queued', 'approval_id': sent[0]['approval_id'], 'sent': sent, 'undo_ms': int(left * 1000), 'undo_seconds': int(left), **left_out,
                 **({'does': True} if say == 'queued_do' else {}), 'say': talk_live.SAY[say].replace('{n}', str(int(left))) + also}
 
-    @staticmethod
-    def talk_asked_wrong(status, asked):
-        """The voice didn't say the question as the app gave it: the same one once more, or the second time the screen."""
-        if status == 'asked_wrong':
-            return {'status': status, 'question': asked['question'], 'say': talk_live.SAY[status] + asked['question']}
-        return {'status': status, 'on_screen': True, 'open': asked['items'][0]['sid'], 'say': talk_live.SAY[status]}
-
-    def talk_heard(self, args):
-        """The voice has finished a step's question: whether it was that question, before the owner has answered it."""
-        status, asked = self.talk.asked_right(args.get('id'), args.get('clock'))
-        return gpt_live.answered(self.talk_asked_wrong(status, asked)) if status else {'ok': True}
+    def talk_button(self, item):
+        """The words on a step's button, for who has to press it; '' when it is gone."""
+        action = self.talk_draft(item['sid'], item['revision'], item.get('to'))
+        return clamp(' '.join(str(next_actions.label(action) or '').split()), 60) if action else ''
 
     def talk_send_status(self, suggestion_id, approval_id=''):
         """Whether a to-do's send went out, from its outbox row (action_jobs): the one approval_id names, else the latest.

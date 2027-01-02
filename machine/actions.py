@@ -334,7 +334,6 @@ TALK_ACTIONS = {
     'talk_codex',
     'talk_end',
     'talk_focus',
-    'talk_heard',
     'talk_line',
     'talk_offer',
     'talk_say',
