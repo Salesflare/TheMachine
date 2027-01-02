@@ -1,6 +1,7 @@
 """Places under an answer in Chat and their map (machine/app/answer_places.py, machine/people/map_store.py, map_file.py, address_file.py), with a made-up
 town in files as scripts/map_addresses.py and scripts/map_build.py make them, and storage that is a server here."""
 import contextlib
+import datetime
 import gzip
 import http.server
 import importlib.util
@@ -306,6 +307,27 @@ class InChat(test_answer_parts.Parts):
         self.assertNotIn('map', part)
         self.assertEqual([r['line'] for r in part['rows']], ['open late', ROWS[1][1], ROWS[2][1]])
         self.assertIsNone(places.tile(self.app, 14, 7776, 6268))
+
+    def test_links_from_the_account_side(self):
+        """Only some accounts get them: each holds a day, is asked again before it ends, and never leads anywhere but to our storage."""
+        del self.app.config['answer_map_files']
+        link = lambda name: f'https://made-up.blob.core.windows.net/map/{name}?sig=x'
+        until = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=24)).isoformat()
+        said = mock.Mock(return_value={'tiles': link('w.pmtiles'), 'addresses': link('a.addresses'), 'until': until})
+        self.app.__dict__['fleet'] = mock.Mock(relay=mock.Mock(call=said))
+        self.app.__dict__.pop('_answer_map_links', None)
+        self.assertEqual(places.given(self.app), {'tiles': link('w.pmtiles'), 'addresses': link('a.addresses')})
+        self.assertEqual(places.world(self.app, wait=False).name, 'w.pmtiles')
+        self.assertEqual(said.call_count, 1)
+        had = self.app.__dict__['_answer_map_links']
+        for bad in ({'tiles': 'https://elsewhere.example/w', 'addresses': link('a'), 'until': until}, {'tiles': link('w').replace('https', 'http'), 'addresses': link('a'), 'until': until}, {}, ValueError('no map here')):
+            had['until'] = 0
+            said.side_effect = bad if isinstance(bad, Exception) else None
+            said.return_value = bad
+            self.assertIsNone(places.given(self.app))
+            count = said.call_count
+            self.assertIsNone(places.world(self.app))
+            self.assertEqual(said.call_count, count)  # not asked at every look
 
     def test_off_says_and_does_nothing(self):
         self.app.config['answer_map'] = False

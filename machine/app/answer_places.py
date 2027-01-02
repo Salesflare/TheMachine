@@ -3,9 +3,12 @@
 
 A distance is a straight line, never a route, and only between two addresses that were found themselves, or a door a few numbers away (then it says about). Nothing here tells another company where
 someone looks: only their own press on Open in Maps does. An address never goes in a log or an error."""
+import datetime as dt
 import json
 import math
+import threading
 import time
+import urllib.parse
 from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
@@ -18,6 +21,8 @@ from machine.text import clamp
 
 FLAG = 'answer_map'
 FILES = 'answer_map_files'  # config: {'tiles', 'addresses'}, a link or a path each
+STORAGE = '.blob.core.windows.net'  # the only place such a link may lead to
+SOONER, AGAIN = 3600, 600  # seconds: new links this long before the old ones end; asked again this long after none came
 ADDRESS = 200
 LINE = 120
 LOOK_SECONDS = 6   # for all addresses of a part together: later ones show in the list only
@@ -30,9 +35,38 @@ def on(config):
     return feature_flags.on(config, FLAG)
 
 
-def world(app):
+def given(app, wait=True):
+    """Where the map's files are read from: named in the config, else what the account side gives this Machine, each link for a day (the cloud's
+    map_links.py); None where it gives none. wait: False while the chat is drawn, which goes on with what is known and asks meanwhile."""
+    if app.config.get(FILES):
+        return app.config[FILES]
+    if not getattr(app, 'fleet', None):
+        return None
+    had = app.__dict__.setdefault('_answer_map_links', {'until': 0, 'links': None, 'lock': threading.Lock()})
+    if had['until'] > time.time():
+        return had['links']
+    if not wait:
+        if not had['lock'].locked():
+            threading.Thread(target=given, args=(app,), name='answer-map-links', daemon=True).start()
+        return had['links']
+    with had['lock']:
+        if had['until'] > time.time():
+            return had['links']
+        try:
+            found = app.fleet.relay.call('GET', '/map-links', timeout=5)
+            links = {k: found[k] for k in ('tiles', 'addresses')}
+            if not all(u.scheme == 'https' and str(u.hostname).endswith(STORAGE) for u in map(urllib.parse.urlsplit, links.values())):
+                raise ValueError(FILES)
+            had.update(links=links, until=dt.datetime.fromisoformat(found['until']).timestamp() - SOONER)
+        except Exception as error:  # noqa: BLE001 - not offered here, or not reached: a list
+            LOG.info('answer map: no links error=%s', type(error).__name__)
+            had.update(links=None, until=time.time() + AGAIN)
+        return had['links']
+
+
+def world(app, wait=True):
     """The map of this Machine, or None where there is none (then it is a list)."""
-    sources = app.config.get(FILES) if on(app.config) else None
+    sources = given(app, wait) if on(app.config) else None
     if not isinstance(sources, dict) or not sources.get('addresses') and not sources.get('tiles'):
         return None
     key = json.dumps(sources, sort_keys=True)
@@ -146,7 +180,7 @@ def about(part):
 
 def view(app, part, rows):
     """What the page needs for the map: which file it is, and what the places are near."""
-    book = world(app)
+    book = world(app, wait=False)
     hub = part.get('hub') or {}
     at = (hub.get('place') or {}).get('at') if (hub.get('place') or {}).get('near') != 'town' else None
     return {**({'map': book.name} if book and book.name and any(r.get('at') for r in rows) else {}), **({'hub': {'name': hub['name'], **({'at': at} if at else {})}} if hub else {})}

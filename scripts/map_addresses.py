@@ -18,7 +18,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from machine.people.address_file import HEAD, MAGIC, UNIT, key, number_key, postal_key, street_key, town_key  # noqa: E402
+from machine.people.address_file import HEAD, MAGIC, UNIT, cell, key, number_key, postal_key, postal_start, street_key, town_key  # noqa: E402
 
 BLOCK, PAGE = 64_000, 400  # bytes of lines in a block, blocks on a page
 
@@ -62,9 +62,11 @@ def lines(source, out):
             if street and (at_key := street_key(street, cc.upper())):
                 number = text(p.get('housenumber'))
                 if number or kind == 'street':
-                    out(key('s', cc, own, at_key), street, [number_key(number), *at])
+                    out(key('s', cc, at_key, cell(lat, lon)), street, [own, code, number_key(number), *at])
             if code:
                 out(key('p', cc, code), own, at)
+                if (start := postal_start(p['postcode'])) and start != code:
+                    out(key('q', cc, start), own, at)
 
 
 def merged(what, rows):
@@ -74,20 +76,20 @@ def merged(what, rows):
         for _, (town, lat, lon) in rows:
             out.setdefault(town, [town, lat, lon])
         return list(out.values())[:12]
-    if what == b'p':
+    if what in (b'p', b'q'):
         out = []
         for town, group in itertools.groupby(rows, key=lambda r: r[0]):
             points = [p for _, p in group]
             out.append((len(points), [town, *(int(statistics.median(x)) for x in zip(*points))]))
         return [v for _, v in sorted(out, key=lambda x: -x[0])][:6]
     out = []
-    for street, group in itertools.groupby(rows, key=lambda r: r[0]):
+    for (street, town, code), group in itertools.groupby(rows, key=lambda r: (r[0], *r[1][:2])):
         points, there = [], {}
-        for _, (number, lat, lon) in group:
+        for _, (_, _, number, lat, lon) in group:
             points.append((lat, lon))
             for one in number.replace(',', ';').split(';') if number else ():
                 there.setdefault(one, [lat, lon])
-        out.append([street, *(int(statistics.median(x)) for x in zip(*points)), there])
+        out.append([street, town, code, *(int(statistics.median(x)) for x in zip(*points)), there])
     return out
 
 
