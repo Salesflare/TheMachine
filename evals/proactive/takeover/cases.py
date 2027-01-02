@@ -228,7 +228,7 @@ def replays():
         b.add(f'l{n}', 5 + 4 * n, False, who, 'Price question', f'Hi Sam, we found a {thing} elsewhere, so no price needed any more.' if lone else f'Hi Sam, what would a {thing} of {100 + n * 7} cm cost?', left='prices' if lone else None, hour=9)
         if not lone:
             b.add(f'l{n}', 5 + 4 * n, True, who, 'Re: Price question', f'Hi {who[0].split()[0]}, that one is {b.rng.randrange(400, 2400)} euros, ready in {b.rng.randrange(2, 9)} weeks. Sam', work='prices', hour=14)
-    out.append((b.done(('prices', True)), 'prices', True))
+    out.append((b.done(('prices', False, 'every fact is nowhere')), 'prices', False))  # True until a draft with every fact open no longer counted as good
     b = Build('prices', 'English', 12)  # the same, and some of the same questions left alone for no reason anybody can read
     for n in range(18):
         who, thing = b.person(n), ('oak table', 'pine shelf', 'walnut desk', 'ash chair')[n % 4]

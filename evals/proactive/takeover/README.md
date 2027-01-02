@@ -49,6 +49,27 @@ What made the difference: a fact the messages don't hold is named as missing and
 in the test a gap where the owner wrote such a fact is no difference and a made-up number is a serious one; and a rhythm is read per
 person, with skipped weeks.
 
+## What a message is made of
+
+`run.py forms` has Machines for what a held-out round showed: a price that is the same every time and the sum made with it, a price that went up once, a part that is only there when there is something to
+tell, a quiet week said as such, several sources for one message, people who sign with their last name first, and files ("here it is" with a spreadsheet, a scan without a word). Nine right ones and five
+that must stay silent. `--fresh` adds four right ones written after the first version of the code, which showed three more causes (a sum with a fixed part on top, a price per thing, two messages that are both
+needed), and four written when all was settled, with three wrong ones. Those last ones were run once and nothing was changed for them.
+
+2027-01-02, gpt-6-luna and gpt-6.1-terra, about $0.02 a kind:
+
+| | right ones offered | wrong ones offered |
+|---|---|---|
+| the nine, before | 2 of 9 | 0 of 5 |
+| the nine, after, two runs | 9 of 9, 9 of 9 | 0 of 5, 0 of 5 |
+| the four written after the first version, their first run and after the changes | 1 of 4, then 4 of 4 | 0 of 2, 0 of 2 |
+| the last four, one run | 3 of 4 | 0 of 3 |
+
+The one missed: a week's sales from a system's mail and how the shop did from a colleague.
+
+The judge of the words now answers what the owner would do with the draft: send it after a glance, after one small change, or rather write it themselves. A small change counts as good. Of the labeled pairs it calls
+5 wrong, four of them too strict. A draft with every fact open is not good any more: the kinds where that is so (`price-list`, `saldo`, and three in `real.py`) have to stay silent now, and were labeled as right before.
+
 ## Work that starts somewhere else
 
 `run.py far` has made-up Machines where the start is never in the conversation itself: a colleague's chat message, a mail from a shop's system, a bank or a supplier, a file, a meeting, one chat message that makes
@@ -103,7 +124,7 @@ itself it also pulls odd messages into a kind (one was 47% pure); reading each k
 
 `run.py replay` takes nine works, learns each from its older times and tests it on its newest
 ([takeover_replay.py](../../../machine/routines/takeover_replay.py)). Six can be done from what the messages say. `price-list` can be done but for the
-price, which is in no message: since 2027-01-02 that is a marked gap the owner fills in. Two must come out as not good enough: the same
+price and the weeks, which are in no message. A draft that leaves every fact open no longer counts as good, so since 2027-01-02 it stays silent too (its table below is from before). Two must come out as not good enough: the same
 prices with some of the questions left alone, and invitations answered yes or no, both for no reason anybody can read. `--main` picks the model that learns, replays and compares, `--show` prints every example. `run.py compare` checks
 the judge of the words alone, on 49 labeled pairs from other work, each twice.
 
