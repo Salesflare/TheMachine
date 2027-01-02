@@ -9,7 +9,7 @@ from unittest import mock
 import test_time_drains as base
 import timeutil
 from machine.app import takeover as takeover_app
-from machine.routines import drains, takeover
+from machine.routines import drains, takeover, takeover_offer
 from machine.store import findings
 
 ACCOUNTS = [{'id': 'w', 'email': base.ME, 'scope': 'work'}, {'id': 'home', 'email': 'sam@home.example', 'scope': 'personal'},
@@ -163,9 +163,34 @@ class Kinds(Base):
         self.assertTrue(month(5, 36, 66, 97))
         self.assertTrue(month(5, 7, 36, 38, 40, 66, 97))  # a month's work in more than one mail
         self.assertFalse(month(5, 36, 66))  # three times
+        self.assertFalse(month(5, 23, 41, 59))  # every two and a half weeks
         self.assertFalse(month(5, 66, 97, 127))  # a month left out
         self.assertFalse(month(50, 81, 111, 142))  # it ended
         self.assertFalse(month(3, 5, 8, 11))  # one busy week
+
+    def test_every_two_or_three_weeks_comes_back_too_while_it_goes_on(self):
+        on = lambda *days: takeover.still_on([base.NOW - dt.timedelta(days=d) for d in days], base.NOW)  # noqa: E731
+        self.assertTrue(on(30, 47, 65, 82, 100, 118))  # every two and a half weeks: 30 days ago is once left out
+        self.assertFalse(on(40, 57, 75, 92, 110, 128))
+        self.assertTrue(on(14, 15, 16, 17))
+        self.assertFalse(on(15, 16, 17, 18))
+        for n in range(6):
+            self.sent(4 + 20 * n, 'Your quote', to=f'P{n} <p{n}@f{n}.example>', hour=9 + n)
+        self.step(config=CONFIG)
+        self.group()
+        found, = self.counted()
+        self.assertEqual((found['enough'], found['every'], found['over'], found['times']), (True, 'weeks', 6, 3))  # drains goes on showing 56 days
+        with self.store.connect() as db:
+            kind = takeover_offer.candidate(db, base.NOW.isoformat())
+        self.assertEqual((kind['times'], len(kind['events'])), (6, 6))
+        self.assertEqual(takeover_offer.count_line(kind), 'You did this 6 times in 4 months.')
+
+    def test_a_busy_spell_that_ended_does_not(self):
+        for n in range(7):
+            self.chased(n, 60 + 4 * n)
+        self.step(config=CONFIG)
+        self.group()
+        self.assertEqual([k for k in self.counted() if k['enough']], [])
 
     def test_a_to_do_ticked_off_after_its_mail_is_no_second_time(self):
         asked = self.got(3, 'Invoice 7', 'i')
@@ -278,6 +303,15 @@ class Check(unittest.TestCase):
         found = self.read(way, way, way, {'kind': 1}, {'kind': 0})
         self.assertEqual(found, {**{f'e:{n}': ('new', way['new']) for n in (1, 2, 3)}, 'e:5': takeover.NONE})
         self.assertEqual(self.read(*[{'kind': 1}] * 5), {})
+
+    def test_first_messages_and_their_reminders_are_two_kinds(self):
+        items = [{'ref': f'e:{n}', 'what': 'chase' if n % 2 else 'sent', 'subject': 's', 'words': 'w'} for n in range(1, 7)]
+        kind = {**self.kind, 'label': 'Planning a service', 'items': items, 'again': ['e:1', 'e:3', 'e:5', 'e:99']}
+        self.assertEqual([i['ref'] for i in takeover.reminders(kind)], ['e:1', 'e:3', 'e:5'])
+        self.assertEqual(takeover.reminders({**kind, 'items': items[:5]}), [])
+        answer = lambda label: json.dumps({'things': [{'n': n, 'new': label} for n in (1, 2, 3)]})  # noqa: E731
+        self.assertEqual(takeover.remind_parse(answer('Following up on a service'), kind), {ref: ('new', 'Following up on a service') for ref in kind['again']})
+        self.assertEqual(takeover.remind_parse(answer('planning a service'), kind), {})
 
     def test_an_answer_that_throws_everything_out_says_nothing(self):
         self.assertEqual(self.read(*[{'kind': 0}] * 5), {})

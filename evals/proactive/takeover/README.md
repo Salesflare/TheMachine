@@ -25,7 +25,7 @@ Two runs, the same result. The model names the kinds, so names differ from run t
 
 ## Small kinds, the whole way
 
-Most real work comes back six to nine times, not twenty. `small.py` has six Machines in six languages for that, written from counts only: two right kinds on each, done 6 to 9
+Most real work comes back six to nine times, not twenty. `small.py` has six Machines in six languages for that (and `small-slow`, below), written from counts only: two right kinds on each, done 6 to 9
 times and left alone 0 to 3 times, and four tempting wrong ones (one long talk, a program, one busy day, four times only, over since ten weeks, or an answer that
 differs each time for a reason in no message), in a mailbox with about twenty one-offs. `run.py small` lets the app sort, test and offer until nothing is left.
 
@@ -42,6 +42,10 @@ six right ones offered, the tax number refused once for a serious mistake and 8 
 
 An earlier state the same day offered 8 once, when a kind had got a poor name from its first message and collected others. So each kind is now read as one before it
 is tested. Single runs differ by a kind or two; what is not offered this week can be the next.
+
+`small-slow` is a seventh Machine, for work that comes back every two to three weeks: two right ones, a busy spell that ended two months ago and six things that only look
+alike. Run with the German and Portuguese ones: 5 and 5 of 6 right ones offered, both slow ones each time, none of the 10 wrong ones ($0.07 a run). Two runs before that gave 3 of 6: a
+first message and its reminder were sorted as one work, and what an example was about was learned as a limit. Both are fixed since.
 
 `run.py missed` looks at the sorting alone. With three in ten times set aside on purpose, 49 of 87 were in their kind; the second look over what was set aside brought that to 85. By
 itself it also pulls odd messages into a kind (one was 47% pure); reading each kind as one puts them out again.

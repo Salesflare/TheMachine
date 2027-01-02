@@ -883,7 +883,8 @@ offers to prepare the ones it can do as you do. `assistant drains` lists the kin
 
 - `time_drains` counts per exact person or subject, so the same follow-up to 23 people is 23 things. Here a small model
   sorts the single times, 30 at once, next to the kinds there are: it picks one or names a new one. At the end of a round
-  it reads each kind's messages together and lets out what isn't that work, looks once more at what was set aside or hardly
+  it reads each kind's messages together and lets out what isn't that work (first messages and their
+  reminders are two kinds), looks once more at what was set aside or hardly
   came back, and is asked which names are the same work.
 - Each time is sorted once, the newest first: at most 2,400 the first time, then 400 a week. A time judged again after
   older mail came in keeps its kind.
@@ -891,7 +892,8 @@ offers to prepare the ones it can do as you do. `assistant drains` lists the kin
   it that followed a skill. In Personal only mail passed on, mail to organizations and to-dos count.
 - A question holds Work or Personal, never both. It shows who a message went to, its subject, its first 260 characters
   and the 200 before it in the conversation.
-- A kind is worth asking about from 6 times in 56 days, in 3 different weeks, or 4 months in a row. One person is enough when
+- A kind is worth asking about from 6 times in 130 days, in 3 different weeks, or 4 months in a row. It has to go on still: the last time no
+  longer ago than twice its usual gap, 14 days at least. `assistant drains` shows the times of the last 56 days. One person is enough when
   it comes back each time, like a weekly report. Answering or writing again needs 3 people or 3 conversations: one talk that
   goes on is no recurring work. Not when four in five were at the same minute of the day: that is a program.
 - `assistant drains try <kind>` tests one (`machine/routines/takeover_replay.py`). The newest times, and newest ones left alone, are

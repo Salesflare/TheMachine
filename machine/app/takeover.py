@@ -233,7 +233,8 @@ class TakeoverApp:
         """At the end of a round: each kind's times, looked at together. What was put there by its name alone and isn't that work, goes."""
         language = i18n.language_name(locale_prefs.language_of(self.config))
         for kind in steps_apart.finder(self.store, 'takeover', 'together', sides, now.isoformat()) or []:
-            found = self.takeover_may() and self.takeover_ask(takeover.check(kind, language), lambda reply, kind=kind: takeover.check_parse(reply, kind))
+            way, read = (takeover.remind, takeover.remind_parse) if takeover.reminders(kind) else (takeover.check, takeover.check_parse)
+            found = self.takeover_may() and self.takeover_ask(way(kind, language), lambda reply, kind=kind, read=read: read(reply, kind))
             if found:
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')

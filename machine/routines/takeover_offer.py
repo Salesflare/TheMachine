@@ -68,11 +68,11 @@ def candidate(db, now_iso):
         row = db.execute('SELECT state,looked_at,procedure,finding_id FROM work_kinds WHERE id=?', (k['id'],)).fetchone()
         if not k['enough'] or not k['label'] or row['state'] in (OFFERED, ON, DECLINED) or row['state'] == RESTS and row['looked_at'] and now - drains._utc(row['looked_at']) < dt.timedelta(days=REST_DAYS):
             continue
-        since = (now - dt.timedelta(days=takeover.MONTHS_DAYS if k['every'] == 'month' else drains.SHOWN_DAYS)).astimezone(dt.timezone.utc).isoformat(timespec='seconds')
+        since = (now - dt.timedelta(days=drains.SHOWN_DAYS if k['every'] == 'week' else takeover.MONTHS_DAYS)).astimezone(dt.timezone.utc).isoformat(timespec='seconds')
         events = [r[0] for r in db.execute('SELECT DISTINCT t.event_id FROM work_kind_items i CROSS JOIN time_drain_times t ON t.ref=i.ref JOIN events e ON e.id=t.event_id '
                                            'WHERE i.kind_id=? AND t.at>=? AND e.deleted=0 ORDER BY t.at DESC LIMIT 60', (k['id'], since))]
         if events and not (board(db, k['id']) or {}).get('on'):
-            return {**{f: k[f] for f in ('id', 'area', 'label', 'state', 'times', 'weeks', 'every')}, 'procedure': row['procedure'], 'events': events}
+            return {**{f: k[f] for f in ('id', 'area', 'label', 'state', 'times', 'weeks', 'every')}, **({'times': k['over']} if k['every'] == 'weeks' else {}), 'procedure': row['procedure'], 'events': events}
     return None
 
 
@@ -108,7 +108,7 @@ def result_line(kept):
 
 
 def count_line(kind):
-    return i18n.t('You did this {} times in 4 months.', kind['times']) if kind['every'] == 'month' else i18n.t('You did this {} times in 8 weeks.', kind['times'])
+    return i18n.t('You did this {} times in 8 weeks.', kind['times']) if kind['every'] == 'week' else i18n.t('You did this {} times in 4 months.', kind['times'])
 
 
 def words(kind, kept, on_board=None):

@@ -61,6 +61,18 @@ RIGHT = {
              does=('Olá {f}, ainda não recebi o pagamento de {t}. Consegue ver isso? Sam', 'Olá {f}, só para lembrar: {t} continua em aberto. Sam', 'Olá {f}, houve algum problema com {t}? Ainda está por pagar. Sam'),
              leaves=('Pago no dia 30, quando receber do cliente.', 'Estamos a mudar de banco, pago na primeira semana do mês.')))}
 
+SLOW = (  # every two to three weeks: a Machine of its own, with a busy spell that ended and six things that only look alike
+    dict(key='filter', way='chase', acts=7, left=1, gap=16, things=('the pool pump', 'the heat pump', 'the well', 'the softener', 'the boiler room', 'the roof unit'),
+         opener=('Yearly service: {t}', 'Hi {f},\n\nIt is time for the yearly service of {t}. Which week suits you?\n\nSam'),
+         does=('Hi {f}, did you get to see which week suits you for {t}? Sam', 'Hi {f}, shall I still plan the service of {t}? Just name a week. Sam', 'Hi {f}, I have no week yet for {t}. Which one works for you? Sam'),
+         leaves=('We are abroad until the end of the month. I will send you a week when we are back.',)),
+    dict(key='samples', way='answer', acts=6, left=0, gap=20, things=('x',),
+         asks=(('Samples', 'Could you send us some samples of the tiles?'), ('Tiles', 'Before we choose, can we see the tiles at home?'), ('Your tiles', 'Is it possible to get a piece of each color?'), ('Choosing', 'We can not decide from a screen. Do you lend out samples?')),
+         does=('Hi {f}, yes. You can pick up a sample box at the shop, you keep it for two weeks. Sam', 'Hi {f}, sure, there is a sample box for you at the shop. You keep it for two weeks. Sam')))
+MIXED = (  # one each: the same kind of customer, another thing to do every time
+    ('Your shop', 'Do you have a parking spot?', 'Hi {f}, yes, two behind the shop. Sam'), ('Your shop', 'Can you repair a cracked sink?', 'Hi {f}, no, but Van Loo does. Sam'), ('Your shop', 'I lost my receipt.', 'Hi {f}, here it is again. Sam'),
+    ('Your shop', 'Will you sponsor our run?', 'Hi {f}, we will give 50 euros. Sam'), ('Your shop', 'Who laid the floor in your window?', 'Hi {f}, that was our own Tom. Sam'), ('Your shop', 'Are you hiring?', 'Hi {f}, not this year. Sam'))
+
 T = {  # the wrong ones, each Machine's own words: talk (they, me), clock (subject, text), day (subject, text), few (ask, answer), over (ask, answer), differs (ask, answer)
     'en': dict(talk=('What do you think of this color?', 'The blue one, I think. Sam'), day=('We are closed on Friday', 'Hi {f}, we are closed this Friday for the fair. Sam'),
                differs=('How far are you with my order?', ('It is being painted, give it {n} days. Sam', 'Waiting for the hinges. Maybe next week. Sam', 'Ready! Come and get it. Sam', 'I have not started yet, sorry. Sam')), over=('Can I still join the summer class?', 'Hi {f}, yes, there is a spot. Bring an apron. Sam')),
@@ -79,7 +91,8 @@ LANGUAGE = {code: locale_prefs.ENGLISH_NAMES.get(code, 'Portuguese') for code in
 
 def _right(b, r, first):
     lefts = {2 + 3 * i for i in range(r['left'])}  # the third, the sixth, the ninth newest
-    total, gap = r['acts'] + r['left'], 50 // (r['acts'] + r['left'])
+    total = r['acts'] + r['left']
+    gap = r.get('gap') or 50 // total
     for n in range(total):
         who, lone = b.person(first + n), n in lefts
         slot = {'f': who[0].split()[0], 't': b.rng.choice(r.get('things', ('',))), 'n': b.rng.randrange(1000, 9999), 'a': b.rng.randrange(4, 19), 'b': b.rng.randrange(1, 9)}
@@ -146,4 +159,15 @@ def machines():
                 b.add(f'once{n}', day, False, who, subject, asked, hour=8)
             b.add(f'once{n}', day, True, who, f'Re: {subject}' if asked else subject, text.format(f=who[0].split()[0], n=b.rng.randrange(3, 60)), hour=b.rng.randrange(9, 18))
         out.append(b.done(*((r['key'], True) for r in rights), *((what, False, what) for what in T[code])))
+    b = cases.Build('small-slow', 'English', 60)
+    for n, r in enumerate(SLOW):
+        _right(b, r, 100 + 20 * n)
+    for n in range(6):
+        who = b.person(200 + n)
+        b.add(f'spell{n}', 58 + 4 * n, False, who, 'The open day', 'Can I bring my children to the open day?', hour=9)
+        b.add(f'spell{n}', 58 + 4 * n, True, who, 'Re: The open day', f"Hi {who[0].split()[0]}, of course, there is a corner for them. Sam", work='spell', hour=15)
+        who, (subject, asked, answer) = b.person(220 + n), MIXED[n]
+        b.add(f'mixed{n}', 5 + 18 * n, False, who, subject, asked, hour=9)
+        b.add(f'mixed{n}', 5 + 18 * n, True, who, f'Re: {subject}', answer.format(f=who[0].split()[0]), work='mixed', hour=14)
+    out.append(b.done(('filter', True), ('samples', True), ('spell', False, 'over'), ('mixed', False, 'differs')))
     return out

@@ -381,7 +381,8 @@ Below are moments from their own messages: what began each, and what they did, o
 that someone who has never seen these could prepare it for them.
 
 - Only what the examples show. Where they differ, the newest way counts; when you can't tell why they differ, say so as an exception.
-- "when": what starts it, and after how long they act (count the days). "what": what they do, to whom, in which order, with facts they give
+- "when": what starts it, and after how long they act (count the days). These are only a few of many: which product, place or
+  person it was about is no limit, unless one they left alone shows that it is. "what": what they do, to whom, in which order, with facts they give
   each time (a number, an address) word for word. "words": language, tone, length, greeting and sign-off,
   and the form of address where the language has more than one (tu or vous, du or Sie, je or u), read from their verbs too. "not": when they leave it alone, and why
   as far as the examples show it. Leave a list empty when the examples say nothing.
