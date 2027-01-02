@@ -264,7 +264,7 @@ def as_said_then(item, today):
     tense a small model still says "You live in Ghent"). What was over already ("over") is plainly past, with its own year or else when
     they said it. None when there is no such wording that says the same: it is not kept."""
     said, then, text = dt.date.fromisoformat(item['at'][:10]), ' '.join(str(item.get('then') or '').split()).rstrip('. '), item['own']
-    if YEAR.search(text) and WAS.search(text) and not NOW.search(text):
+    if YEAR.search(text) and (item.get('past') or WAS.search(text) and not NOW.search(text)):
         return item['text']  # past already, with its own year ("You moved to Ghent in 2012."): that can't change
     if item.get('past'):  # "over" when it was noted: its own words are of the past
         then = item['text'].rstrip('. ')
