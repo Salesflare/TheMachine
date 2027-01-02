@@ -9,3 +9,7 @@
 /* On a reaction: clear of the badge's edge, as close to its count as a standard one */
 .msg-rx>summary:has(.emo-own){display:block}
 .msg-rx .emo-own img{height:1.15em;vertical-align:-.2em}
+/* Allow them, asked once under one message */
+.emo-ask{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:2px 0 0;padding:0 4px}
+.emo-ask button{min-height:32px;padding:0 2px;font:inherit}
+.emo-ask .quiet{color:var(--faint)}

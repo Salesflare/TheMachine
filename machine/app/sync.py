@@ -1089,6 +1089,11 @@ class SyncApp:
             found = sources[account['id']] = Slack(self.config, account, self.stop)
         return found
 
+    def emojis_now(self, account):
+        """Signed in again with Slack: its workspace's own emojis now (Allow emojis), beside its reads, which wait their turn."""
+        if account.get('service') == 'slack':
+            threading.Thread(target=slack_emoji.refresh, args=(self.config, account, self.slack_source(account)), name='slack-emoji', daemon=True).start()
+
     def answered_soon(self):
         """After a read that brought messages: a to-do the owner just answered themselves (their own message in its
         conversation, after it was made) closes now, not at the next ten-minute pass (style_step). Plain rules, no model

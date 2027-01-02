@@ -727,7 +727,11 @@ class FleetApp:
                     LOG.warning('connect delivered source=%s failed code=%s', body['args'].get('source'), error.code)
                 return {'ok': False, 'error': error.message, **({'code': error.code} if error.code else {})}
         LOG.info('connect delivered source=%s replies=%s', body['args'].get('source'), result.get('replies'))
-        result['restarting'] = self.take_accounts()[1]  # the running app reads it now (follow_config); else a restart
+        # the running app reads it now (follow_config), a connection signed in again too, whose config.json may be as it was; else a restart
+        grant = body['args'].get('grant') if isinstance(body['args'].get('grant'), dict) else {}
+        sign = (grant.get('provider'), str(grant.get('email') or '').strip().lower())
+        again = [a['id'] for a in self.config.get('accounts') or [] if not a.get('shared') and signin_key(self.config, a) == sign]
+        result['restarting'] = self.take_accounts(account_ids=again)[1]
         return result
 
     def fleet_circles(self):

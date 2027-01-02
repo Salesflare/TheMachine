@@ -21,6 +21,7 @@ from machine import ai_access
 import browser_viewer
 from machine.sending import calendar_guests, calendar_writes
 from machine import chat_files
+from machine.app import emoji_ask
 from machine.sources import chat_groups, slack_emoji
 from machine.people import crm
 from machine.search import embed_pace
@@ -1124,7 +1125,7 @@ def make_handler(app):
                         anchor = found['around']['event_id']
                         if all(o['event_id'] != anchor for o in found['originals']):
                             found['originals'][:0] = app.originals('', anchor)
-                self.output(200, found)
+                self.output(200, emoji_ask.mark(app, found))
             except (ValueError, sqlite3.OperationalError):
                 self.output(404, {'error': 'Original not available'})
 

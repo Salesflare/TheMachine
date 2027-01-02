@@ -393,7 +393,7 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
  else if(s.hosted)body=hostedSigninBody(s,copy,back);
  else if(s.state==='started')body=html`<p>Sign in at ${s.label} in the tab that opened. This updates by itself.</p><div class="actions"><button type="button" data-signin-go>Start again</button>${back}</div>`;
  else if(s.state==='connecting')body=html`<p class="muted">Connecting…</p>`;
- else if(s.state==='done')body=html`<p class="note sent-ok">✓ ${[s.name?t('Connected to {}.',s.name):t('Connected.'),s.replies&&t('Replies go as you, after you approve each one.'),t('Restarting to start reading it…')].filter(Boolean).join(' ')}</p><div class="actions">${back}</div>`;
+ else if(s.state==='done')body=html`<p class="note sent-ok">✓ ${[s.name?t('Connected to {}.',s.name):t('Connected.'),s.replies&&t('Replies go as you, after you approve each one.'),s.restarting!==false&&t('Restarting to start reading it…')].filter(Boolean).join(' ')}</p><div class="actions">${back}</div>`;
  else if(s.state==='failed'||s.state==='stopped')body=html`<p class="alert">${s.state==='stopped'?'That sign-in didn’t finish.':s.error||'Not connected.'}</p><div class="actions"><button type="button" class="primary" data-signin-go>Try again</button>${back}</div>${msAdmin(s)}`;
  // the control plane has no app for it (or refused to start it): no Sign in button, the other way open at once
  else if(s.off&&paired)body=html`<p class="muted">${copy.about||''}</p><p class="note signin-off">${t(s.own&&copy.other&&copy.off||'Sign in with {} isn’t available yet.',s.label)}</p>`;
@@ -412,7 +412,7 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
 function chatBack(source){let was;try{was=JSON.parse(sessionStorage.mcBack||'null')}catch{}if(!was||source&&was[0]!==source||Date.now()-was[1]>36e5||(state.connectors||[]).some(c=>c.service===was[0]&&c.picks&&!c.picks.n))return false;delete sessionStorage.mcBack;location.hash='#chat';return true}
 // Signed in and its card is there: its choice of sites, else that card, as after any other setup (connectFollow)
 function signinEnds(){const s=connectSignin;if(s?.state!=='done')return;picksDue(s.source);
- const c=connectCard({account:s.made||s.account})||s.name&&(state.connectors||[]).find(c=>c.service===s.source&&[c.email,c.card_title,c.display_name].includes(s.name));
+ const c=connectCard({account:s.made||s.account})||s.name&&(state.connectors||[]).find(c=>c.service===s.source&&[c.email,c.card_title,c.display_name].includes(s.name))||(all=>all.length===1&&all[0])((state.connectors||[]).filter(c=>c.service===s.source&&!c.shared_by));
  if(chatBack(s.source))return;
  if(!c||c.picks&&!c.picks.n||$('#health').hidden)return;const g=c.boundary_by==='guess';toast(t('Connected.')+(g?' '+guessSaid(c.boundary,c):''));cardShow(c.id,true);if(g){toastFor(8e3);scopeOpen(c.id)}}
 function signinPoll(){clearTimeout(signinTimer);if(!connectSignin||!['started','connecting'].includes(connectSignin.state))return;
@@ -430,6 +430,8 @@ async function signinGo(way,b){const s=connectSignin;if(!s)return;
   else{const tab=DEV.phoneApp?null:window.open('about:blank','_blank');if(tab){tab.opener=null;tab.location.href=r.url}else location.assign(r.url);
    connectSignin={...s,state:'started'};if(askLink)askLink.id=''}}catch(err){errCaught(err);connectSignin={...s,state:'failed',error:err.message}}
  $('#connect-add').dataset.sig='';renderConnectSignin();signinPoll()}
+// Allow emojis on Slack's card: straight to Slack's page
+document.addEventListener('click',e=>{const b=e.target.closest('[data-emo-allow]');if(b)lazyRun('ownemoji',()=>emoAllow(b))});
 // Reconnect on a hosted Machine's card or in Needs you: that provider's sign-in form under + Add, which comes back to it
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-hosted-reconnect]');if(!b||!state.manage_url)return;
  await connectPick();const p=b.dataset.hostedReconnect,x=hostedSource(p);
@@ -715,7 +717,7 @@ const unit=SERVICE_ROWS[c.service]?.unit||'messages',{tone,text,resting}=connect
 const opened=connOpened.has(c.id)||(tone==='orange'||!!c.share_warning)&&!connClosed.has(c.id),recent=!synced||c.phone_waiting||c.figures?'':CALENDAR_SERVICES.includes(c.service)?t('{} next 7 days',(c.upcoming_7d||0).toLocaleString(DL)):t('{} last 24h',(c.signals_24h||0).toLocaleString(DL));
 // Its row: Work or Personal first (never the part cut off), then how it is and what it brought in lately; it opens the card
 return html`<article data-group="${healthGroup(c)}" data-conn="${c.id}"><button type="button" class="conn-row" data-conn-open="${c.id}" aria-expanded="${opened}">${connLogo(c)}<span class="conn-row-text"><span class="conn-name">${connTitle(c)}</span><small>${c.card_subtitle?html`<span class="conn-sub">${c.card_subtitle}</span>&nbsp;· `:''}<span class="connection-status"><span class="state-dot t-${tone}" aria-hidden="true"></span>${text}</span>${c.li_paused?html`&nbsp;· <b class="conn-needs nobr">${t(['{} sequence paused','{} sequences paused'],c.li_paused)}</b>`:recent?html`&nbsp;· <span class="nobr">${recent}</span>`:''}</small></span><span class="cs-go" aria-hidden="true">›</span></button><div class="conn-body"${opened?'':html` hidden`}>
-${connWhat(c)}${c.share_note?html`<p class="note">${c.share_note}</p>`:''}${c.switch_signin?html`<p class="note">${reconnectButton(c,c.switch_signin)}</p>`:c.reconnect&&html`<p class="note">${c.reconnect} ${reconnectButton(c,c.reconnect_label)}</p>`}${c.reads_off&&html`<p class="note">${c.reads_off}</p>`}${c.catch_up_off&&html`<p class="note">${c.catch_up_off} <button type="button" class="head-link" data-catch-up-on="${c.id}">${t('Turn back on')}</button></p>`}
+${connWhat(c)}${c.share_note?html`<p class="note">${c.share_note}</p>`:''}${c.switch_signin?html`<p class="note">${reconnectButton(c,c.switch_signin)}</p>`:c.reconnect&&html`<p class="note">${c.reconnect} ${c.reconnect_emoji?html`<button type="button" class="browser-link" data-emo-allow>${c.reconnect_label}</button>`:reconnectButton(c,c.reconnect_label)}</p>`}${c.reads_off&&html`<p class="note">${c.reads_off}</p>`}${c.catch_up_off&&html`<p class="note">${c.catch_up_off} <button type="button" class="head-link" data-catch-up-on="${c.id}">${t('Turn back on')}</button></p>`}
 ${c.share_warning&&pageNotice(...c.share_warning)}
 ${c.ability_note?connAbilities(c):''}
 ${synced?html`${c.phone_waiting?'':html`<div class="figures">${connFigures(c,unit).map(([n,label])=>html`<div><b>${(n||0).toLocaleString(DL)}</b><span>${t(label)}</span></div>`)}</div>`}

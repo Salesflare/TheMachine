@@ -642,6 +642,7 @@
  "All {}": "All {}",
  "All: {}": "All: {}",
  "Allergies and conditions": "Allergies and conditions",
+ "Allow": "Allow",
  "Allow Sheets and Slides": "Allow Sheets and Slides",
  "Allow call log access": "Allow call log access",
  "Allow edits": "Allow edits",
@@ -8164,6 +8165,7 @@
  "Show what a to-do says on your lock screen.": "Show what a to-do says on your lock screen.",
  "Show what changed": "Show what changed",
  "Show what would change": "Show what would change",
+ "Show your workspace’s own emojis?": "Show your workspace’s own emojis?",
  "Show {} hidden": {
   "one": "Show {} hidden",
   "other": "Show {} hidden"

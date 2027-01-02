@@ -23,7 +23,6 @@ workspace's own emojis (emoji:read, optional too: machine/sources/slack_emoji.py
 optional ones it can ask Slack for that this sign-in was never asked."""
 from __future__ import annotations
 
-import hashlib
 import http.client
 import json
 import os
@@ -33,9 +32,11 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from machine.sources import mail_grants
+
 API = 'https://slack.com/api/'
 _tokens = {}
-_about = {}  # a sign-in's name -> (the optional scopes the hosting can ask for, which sign-in kept here it was)
+_about = {}  # a sign-in's name -> (the optional scopes the hosting can ask for, which sign-in kept here the token is from: mail_grants.mark)
 _lock = threading.Lock()
 
 
@@ -61,14 +62,14 @@ def _credential(config, name):
 
 def broker_token(config, account, fresh=False, scope=None):
     """A short-lived access token for a Slack account signed in with Slack: (token, seconds left). Sends the sign-in
-    kept here to the broker and keeps the one Slack rolled."""
-    from machine.sources import mail_grants
+    kept here to the broker and keeps the one Slack rolled. Once the owner signed in again, the token from before no
+    longer counts: its permissions may be others."""
     name = key(account)
     if not name:
         raise TokenError('slack_no_account')
     with _lock:
         hit = _tokens.get(name)
-        if hit and not fresh and hit[1] > time.monotonic():
+        if hit and not fresh and hit[1] > time.monotonic() and mail_grants.current(config, 'slack', name, _about.get(name, ((), ''))[1]):
             if scope and scope not in hit[2]:
                 raise TokenError('slack_missing_scope')
             return hit[0], int(hit[1] - time.monotonic())
@@ -80,6 +81,7 @@ def broker_token(config, account, fresh=False, scope=None):
         except (KeyError, OSError):
             raise TokenError('slack_broker_credential') from None
         for attempt in (0, 1):
+            sign = mail_grants.mark(config, 'slack', name)  # before the sign-in itself: one kept meanwhile is then seen as new
             try:
                 kept = mail_grants.get(config, 'slack', name)
             except mail_grants.GrantError:
@@ -115,15 +117,11 @@ def broker_token(config, account, fresh=False, scope=None):
             mail_grants.rotate(config, 'slack', name, kept, rotated)  # the one sent may be spent now: keep the new one
         left = max(0, int(answer.get('expires_in') or 0) - 300)
         scopes = frozenset(answer.get('scopes') or ())
-        _about[name] = (frozenset(answer.get('can_add') or ()), _mark(mail_grants.get(config, 'slack', name)))
+        _about[name] = (frozenset(answer.get('can_add') or ()), sign)
         _tokens[name] = (access, time.monotonic() + left, scopes)
         if scope and scope not in scopes:
             raise TokenError('slack_missing_scope')
         return access, left
-
-
-def _mark(kept):
-    return hashlib.sha256(str(kept or '').encode()).digest()
 
 
 def forget_token(account):
@@ -141,13 +139,3 @@ def cached_scopes(account):
 def cached_offers(account):
     """The optional scopes the last answer said can be asked for (Allow on its card)."""
     return _about.get(key(account), ((), b''))[0]
-
-
-def signed_in_again(config, account):
-    """Whether the sign-in kept here is another one than the cached token came from: its scopes may be others."""
-    from machine.sources import mail_grants
-    name = key(account)
-    try:
-        return name in _about and _about[name][1] != _mark(mail_grants.get(config, 'slack', name))
-    except mail_grants.GrantError:
-        return False

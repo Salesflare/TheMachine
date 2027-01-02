@@ -34,7 +34,7 @@ A to-do can still draft a direct message to one person. A reply to the Slack mes
 
 Slack reactions show on the message. With Sign in with Slack, you can add or take back your own reaction from the dashboard; it goes out only when you press it. A sign-in from before reactions were added has no react button. Its Slack card says **Reconnect to add reactions**; reconnect when you want them. Slack read through a Maton API key can’t send reactions.
 
-Your workspace's own emojis, such as `:party-blob:`, show as their pictures in Chat, the Inbox and the messages you open, also as reactions. Connect Slack and they come along. If you connected it before, Slack in **Connections** may show **Allow emojis**: press it once and allow it in Slack. Without it you see their names, and everything else works the same. Search and copied text always have the name.
+Your workspace's own emojis, such as `:party-blob:`, show as their pictures in Chat, the Inbox and the messages you open, also as reactions. Connect Slack and they come along. If you connected it before, the first message you open with one asks **Show your workspace’s own emojis?** Press **Allow** and allow it in Slack: you come back to the message, with the pictures. It asks once. After **No**, Slack in **Connections** still has **Allow emojis**. Without it you see their names, and everything else works the same. Search and copied text always have the name.
 
 ## The Machine in Slack
 

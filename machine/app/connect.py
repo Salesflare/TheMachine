@@ -28,13 +28,14 @@ from machine.sources.connectors import CONNECTOR_HELPERS, HOSTED_SIGNINS, ON_DAS
 from machine.sources import browser_history, gog_docs, google_step, imessage, obsidian, phone_app, phone_calls
 from machine.sources.reading import MICROSOFT_SERVICES, NOT_SET_UP
 from machine.owner_error import OwnerError
+from machine.app import emoji_ask
 
 PHONE_CALLS = 'android_calls'  # the phone's calls, a tile of its own beside Android notifications (dashboard/connections-phone.js)
 
 
 class ConnectApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
-    ACTIONS = dict.fromkeys(('codex_signin', 'codex_signin_state', 'connect_abilities', 'connect_address_signin', 'connect_answer', 'connect_cancel', 'connect_docs_read',
+    ACTIONS = dict.fromkeys(('codex_signin', 'codex_signin_state', 'connect_abilities', 'connect_address_signin', 'connect_answer', 'connect_cancel', 'connect_docs_read', 'connect_emoji',
                              'connect_poll', 'connect_remove', 'connect_running', 'connect_scope', 'connect_signin',
                              'connect_signin_state', 'connect_site_signin', 'connect_sources', 'connect_start'),
                             'connect_owner_action')  # CONNECT_ACTIONS
@@ -183,6 +184,8 @@ class ConnectApp:
                                                  **({'via': [app['id']], 'phones': [p['label'] for p in calls]} if calls else {}),
                                                  **({'away': [p['label'] for p in away]} if away and not calls else {})})
             return found
+        if name == 'connect_emoji':  # Allow a Slack workspace's own emojis, asked at a message or on its card
+            return emoji_ask.act(self, args)
         if name in ('codex_signin', 'codex_signin_state'):
             # Self-hosted: Codex's device sign-in on this computer. A hosted Machine's runs on its server, started by
             # the control plane (POST /_machine/connect), which the dashboard follows there.
