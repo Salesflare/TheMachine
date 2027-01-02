@@ -81,7 +81,7 @@ class ToldTheNetwork(unittest.TestCase):
     def test_it_tells_the_address_and_takes_it_back(self):
         self.fleet.directory(refresh=True)
         self.assertEqual(self.relay.sent('/me')[-1]['app_address'], 'https://desk.tail1234.ts.net/assistant/')
-        self.assertEqual(set(self.relay.sent('/me')[-1]), {'emails', 'dashboard', 'remove_work', 'app_address'})  # nothing else
+        self.assertEqual(set(self.relay.sent('/me')[-1]), {'emails', 'dashboard', 'remove_work', 'app_address', 'telegram'})  # nothing else; telegram: that it can take the shared bot
         self.assertTrue(self.fleet.summary()['app_address'])  # Settings says it is shared
         self.fleet.config = dict(self.fleet.config, dashboard_host='desk.tail1234.ts.net:8443')  # the default port: kept
         self.fleet.directory(refresh=True)

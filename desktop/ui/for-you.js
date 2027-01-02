@@ -89,8 +89,8 @@ function fleetRows(f){if(!f?.on)return[];const out=[],add=(kind,row,title,id='fl
  const gname=p=>p.fleet_name||(f.fleets||[]).find(x=>x.kind==='work'&&x.id===p.fleet)?.name||'';
  const graphAsk={member:p=>t('{} joined {}. Share the team\'s Graph with them?',p.name,gname(p)),optout:p=>t('{} asks to stop sharing their Work with the team.',p.name),admin:p=>t('Confirm {} as an admin of {}?',p.name,gname(p))};
  for(const p of (f.shared?.prompts||[]).filter(p=>graphAsk[p.kind]))add('graph',p,graphAsk[p.kind](p),'fleet-share-'+p.id);
- // Finding people you know on the Network (discovery.py): a permission card once, then one per person, only with a concrete reason
- if(net&&f.friends?.id){if(net.find==null&&!net.asked)add('netask',net,'Which of your contacts have a Machine?','net-ask');
+ // Finding people you know on the Network (discovery.py): a permission card once (network_view says when), then one per person, only with a concrete reason
+ if(net&&f.friends?.id){if(net.ask)add('netask',net,'Which of your contacts have a Machine?','net-ask');
   for(const p of (net.people||[]).filter(p=>p.status==='new'&&p.reasons.length))add('net',p,`${p.name} is on the Network`,'net-'+p.username)}
  return out}
 // All, Work or Personal (state.locale.todo_scope)

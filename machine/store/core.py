@@ -1032,10 +1032,13 @@ class StoreCore:
                 migration = re.sub(r'^CREATE TABLE\s+"?events"?', 'CREATE TABLE events_monotonic', schema, count=1)
                 db.execute(migration.replace('id INTEGER PRIMARY KEY,', 'id INTEGER PRIMARY KEY AUTOINCREMENT,', 1))
                 db.execute('INSERT INTO events_monotonic SELECT * FROM events')
+                from machine.routines import takeover  # noqa: PLC0415 - as drains
                 browsing_refs.drop(db)  # they read events: a rename with them in place fails
+                takeover.drop_triggers(db)
                 db.execute('DROP TABLE events')
                 db.execute('ALTER TABLE events_monotonic RENAME TO events')
                 browsing_refs.ensure(db)
+                takeover.ensure(db)
                 db.execute('CREATE INDEX events_pending ON events(analyzed_version,version)')
                 db.execute('CREATE INDEX events_account_time ON events(account_id,occurred_at)')
                 db.execute('''CREATE TRIGGER search_insert AFTER INSERT ON events BEGIN
