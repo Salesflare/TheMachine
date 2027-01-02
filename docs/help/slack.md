@@ -36,7 +36,7 @@ Slack reactions show on the message, as the emojis they are. With Sign in with S
 
 Your workspace's own emojis, such as `:party-blob:`, show as their pictures in Chat, the Inbox and the messages you open, also as reactions. Connect Slack and they come along. Search and copied text always have the name.
 
-If you connected Slack before, the first message you open with one asks **Show your workspace’s own emojis?** Press **Allow** and allow it in Slack: you come back to the message, with the pictures. It asks once. After **No**, Slack in **Connections** still has **Allow emojis**. Without it you see their names, and everything else works the same.
+If you connected Slack before, the first message you open with one asks **Show your workspace’s own emojis?** Press **Allow** and allow it in Slack: you come back to the message, with the pictures. It asks once for each workspace. After **No**, Slack in **Connections** still has **Allow emojis**. Without it you see their names, and everything else works the same.
 
 ## The Machine in Slack
 
