@@ -230,7 +230,8 @@ CHECK_OLDER = ('\n- "worth" here is whether someone who helps the owner is glad 
                'a line that sells their product, the owner saying who they are to someone new.'
                '\n- "time": "over" when what the note says had ended before the message was written (an illness they had, a former job), "open" for what '
                'was so then and may have changed since (where they live, their work, a habit, a view, a price), "always" for what no later day makes untrue or that hardly ever '
-               'changes (a date, a birth, where someone is from, who is family, something that happened once, a house or flat their family has). A note in the past tense on what was so when the message was written is right.')
+               'changes (a date, a birth, where someone is from, who is family, something that happened once, a house or flat their family has) and only when '
+               'that goes for all of the note: one with an age in it is "open". A note in the past tense on what was so when the message was written is right.')
 REVIEW_OLDER = ('\nThese notes are from messages of many years, in which one matter comes back in other words: where they live, a pet, who does their books. Give one key more, "same": lists of '
                 'notes, also those on Learning, that tell one and the same matter of the same person or thing, where one tells all that is worth knowing and the others add '
                 'only a date or a detail of that day. First in each list the one to keep: the newest that says it in full. Two matters of one person (their work, where they live) are '
