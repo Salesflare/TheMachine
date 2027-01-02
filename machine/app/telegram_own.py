@@ -45,7 +45,8 @@ class TelegramOwnApp:
         kept, waiting = bot.own(self.config), self.__dict__.get('_telegram_waiting')
         kept = {} if kept.get('shared') else kept
         return {'shared': shared, 'own': known, 'name': kept.get('name'), 'waiting': waiting.name if waiting and not kept else None, 'problem': self.__dict__.get('_telegram_problem'),
-                'links': not kept and openclaw_off.unused(self.config)}
+                'links': not kept and openclaw_off.unused(self.config),
+                'there': bool(shared and known and not kept) and (bot.direct(self.config) or not openclaw_off.on(self.config))}  # to-dos come from OpenClaw's bot
 
     def telegram_own_action(self, name, args, owner_dashboard=False):
         """{'do': 'add', 'token'}, 'cancel' or 'disconnect'. Only the owner, on the dashboard."""

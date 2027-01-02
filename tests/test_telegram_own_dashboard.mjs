@@ -62,6 +62,7 @@ try{
   page.once('dialog',d=>d.dismiss());const had=posts.length;await button('Disconnect').click();assert.equal(posts.length,had);
   page.once('dialog',d=>d.accept());await button('Disconnect').click();await button('Connect').waitFor();
   own={...own,shared:{...SHARED,problem:'Telegram was disconnected there.'}};await read();await box.getByText('Telegram was disconnected there.').waitFor();await shot('shared-ended');
+  own={...OFFERED,own:true,there:true,shared:SHARED};await read();await box.getByText('To-dos come from the bot you have now.').waitFor();await button('Connect').waitFor();await button('Use a bot of your own').waitFor();await shot('shared-there');  // OpenClaw's
   own={...own,name:NAME,shared:SHARED};await read();await box.getByText(`To-dos come from your own bot, @${NAME}.`).waitFor();await button('Use The Machine’s bot').waitFor();await shot('shared-own-bot');
   await context.close();
  }

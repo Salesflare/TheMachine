@@ -275,6 +275,15 @@ class OnboardingTest(unittest.TestCase):
         with self.assertRaises(onboarding.SetupError):
             onboarding.set_telegram(path, '@alex', runner=runner, restart=False)
 
+    def test_the_bot_for_everybody_is_disconnected_where_our_cloud_hears_it(self):
+        path = self.tmp / 'config.json'
+        path.write_text(json.dumps({'telegram_owner': '1000001', 'database': str(self.tmp / 'own.sqlite')}))
+        (self.tmp / 'telegram-bot.key').write_text(json.dumps({'shared': True, 'id': '7000000001', 'name': 'larkspur_test_bot', 'person': {'id': '1000001', 'name': 'Sam'}}))
+        for owner in (None, '1000002'):
+            with self.assertRaises(onboarding.SetupError):
+                onboarding.set_telegram(path, owner, restart=False)
+        self.assertEqual(json.loads(path.read_text())['telegram_owner'], '1000001')
+
     def test_pairing_fallback_picks_up_the_new_sender_and_approves_only_on_yes(self):
         counter = self.tmp / 'count'
         openclaw = self.stub('openclaw', f'''
@@ -750,6 +759,11 @@ elif args[:2] == ["api", "call"]:
         text = '\n'.join(f'{m} {t} | {f}' for m, t, f in onboarding.doctor(self.path))
         self.assertIn('! you are approved on the Telegram account work, but to-dos go out through family', text)
         self.assertNotIn('no systemd unit', text)
+        # Connected through the bot for everybody, as somebody OpenClaw doesn't know: nothing for OpenClaw to approve
+        self.config(telegram_owner='1000002', database=str(self.tmp / 'own.sqlite'), openclaw=str(self.bin / 'missing'))
+        (self.tmp / 'telegram-bot.key').write_text(json.dumps({'shared': True, 'id': '7000000001', 'name': 'larkspur_test_bot', 'person': {'id': '1000002', 'name': 'Sam'}}))
+        said = [(m, t) for m, t, _ in onboarding.doctor(self.path) if 'elegram' in t]
+        self.assertEqual(said, [('✓', 'Telegram: The Machine answers your bot itself')])
 
     def test_doctor_notices_when_openclaw_skips_the_review_hooks(self):
         self.stub('openclaw', 'print(json.dumps({"plugins": [{"id": "personal-assistant-bridge", "enabled": True, "status": "loaded"}]}))')

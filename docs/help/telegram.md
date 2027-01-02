@@ -4,7 +4,7 @@ area: connections
 summary: Get your to-dos on Telegram, with the same buttons as the dashboard, and ask The Machine anything there. Optional.
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
-site: Add my bot, Add more any time, Disconnect Telegram
+site: Use a bot of your own, Add my bot, Add more any time, Disconnect Telegram
 ---
 ## What it does
 
@@ -18,22 +18,30 @@ Only messages to you. A message to anyone else still needs your approval on the 
 
 ## Connect it
 
-There are two ways: The Machine's bot, or a bot of your own. The Machine's bot is opening up step by step. If Telegram has a **Connect** button in Settings, **Notifications**, it's there for you:
+There's nothing to make or copy: The Machine has a bot for everybody.
 
-1. Press **Connect**. Telegram opens on The Machine's bot.
+1. In Settings, **Notifications**, press **Connect** next to Telegram. Telegram opens on The Machine's bot.
 2. Press **Start** there within 10 minutes.
 3. Check the name in Settings. If it isn't yours, press **Undo**.
+
+On a hosted Machine, your setup page has **Connect** too. On your own computer, first [pair your Machine with an account](friends.md#a-machine-on-your-own-computer). No **Connect** there? Your Machine may still need an update. A bot of your own works either way.
 
 One Telegram account goes with one Machine. Connect it to another Machine and the one before stops sending there.
 
 The Machine's bot passes your messages on through our servers. What you send is encrypted for your own Machine and deleted once your Machine has it, after 24 hours at most. What your Machine sends you is passed on and not kept. If your Machine is off, the bot says that your message waits. With a bot of your own, messages go straight from your Machine to Telegram. Telegram can read messages to and from any bot.
+
+## Move over from a bot of your own
+
+A bot you made keeps working, and nothing changes until you choose to. To move, press **Use The Machine’s bot** next to Telegram in Settings, **Notifications**, then **Start**. If Telegram has a **Connect** button there, press that.
+
+New to-dos then come from The Machine's bot. The latest messages in your old bot get a link to the dashboard in place of their buttons. **Undo**, in the first 10 minutes, goes back to your old bot. After that, **Disconnect** turns The Machine's bot off, and you add your own again with its token.
 
 ## Use a bot of your own instead
 
 On a hosted Machine:
 
 1. In Telegram, message @BotFather and send /newbot. Copy the token it gives you.
-2. On your setup page, under **Add more any time**, open Telegram, paste the token and press **Add my bot**.
+2. On your setup page, under **Add more any time**, open Telegram and **Use a bot of your own**. Paste the token and press **Add my bot**.
 
 Add it whenever you like.
 
@@ -76,8 +84,8 @@ What you can ask, with examples: [Ask The Machine in Slack and Telegram](ask-in-
 ## Remove it
 
 - The Machine's bot: press **Disconnect** next to Telegram in Settings, **Notifications**, or send /disconnect to the bot.
-- On a hosted Machine: press **Disconnect Telegram** on your setup page. Your bot and its token are removed from your Machine.
-- On your own computer: `assistant telegram off`. Add `--remove-bot` to also forget the bot.
+- Your own bot, on a hosted Machine: press **Disconnect Telegram** on your setup page. Your bot and its token are removed from your Machine.
+- Your own bot, on your own computer: `assistant telegram off`. Add `--remove-bot` to also forget the bot.
 
 ## Delete your own bot in Telegram
 

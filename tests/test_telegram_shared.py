@@ -8,9 +8,12 @@ import unittest
 from unittest import mock
 
 import test_telegram_own as own
+from machine import main as machine_main
 from machine.app import telegram_shared
+from machine.bot import telegram_capability
 from machine.delivery import telegram, telegram_bot as bot
 from machine.fleet import core, network, network_crypto as nc
+from machine.owner_error import OwnerError
 from machine.store import telegram_said
 
 OWNER, SAM, KIM, SLOT = own.OWNER, '1000001', '1000002', 'fd_0123456789abcdef'
@@ -22,7 +25,7 @@ class Cloud:
 
     def __init__(self, app):
         self.private, self.app = nc.new_keys(), app
-        self.waits, self.n, self.linked, self.calls, self.answers, self.taken = [], 0, None, [], [], {}
+        self.waits, self.n, self.linked, self.calls, self.answers, self.taken, self.shut = [], 0, None, [], [], {}, False
 
     def brings(self, body):
         self.n += 1
@@ -41,6 +44,8 @@ class Cloud:
             self.waits = [w for w in self.waits if w['n'] >= (body.get('offset') or 0)]
             return {'updates': list(self.waits)}
         if body['do'] == 'code':
+            if self.shut:  # no longer open, as HttpError 403 reaches the app (machine/fleet/core.py)
+                raise ValueError('Telegram isn’t open for your account yet.')
             return {'url': 'https://t.me/larkspur_test_bot?start=' + 'x' * 32, 'expires_at': '2099-01-01T00:00:00+00:00'}
         if body['do'] == 'disconnect':
             self.linked = None
@@ -66,7 +71,7 @@ class Cloud:
 class Shared(own.Own):
     def setUp(self):
         super().setUp()
-        self.app.config.update(telegram_shared=True, telegram_owner='')
+        self.app.config.update(telegram_owner='')  # telegram_shared is on by default
         self.app.config_path = None
         self.cloud = Cloud(self.app)
         self.app.config['fleet'] = {'url': 'http://127.0.0.1:1'}
@@ -147,6 +152,60 @@ class SharedTest(Shared):
         self.opens(True)
         self.app.config['telegram_shared'] = False
         self.assertIsNone(self.app.telegram_own_view())
+
+    def test_the_cloud_hears_that_this_machine_can(self):
+        """On by default, so without a word about it in config.json: else the setup page and the bot's own Connect don't know this Machine."""
+        self.assertEqual(telegram_capability({}, None), {'telegram': 1})
+        self.assertEqual(telegram_capability({'telegram_shared': False}, {'telegram': 1}), {'telegram': 0})
+        self.assertEqual(telegram_capability({'telegram_shared': False}, {}), {})
+
+    def test_where_it_is_not_open_everything_is_as_it_was(self):
+        """An older cloud, one where it is closed, and a computer without an account: a bot of one's own, and not a word about ours."""
+        self.app.config['telegram_owner'] = SAM
+        paired = self.app.fleet
+        for directory, fleet in (({'fleets': []}, paired), ({'fleets': [], 'telegram': {'open': False, 'linked': None}}, paired), ({}, paired), (None, None)):
+            paired.set_meta('directory', directory)
+            self.app.fleet = fleet
+            view = self.app.telegram_own_view()
+            self.assertEqual((view['shared'], view['own'], view['there']), (None, True, False))
+            with self.assertRaises(OwnerError):
+                self.shared(do='connect')
+        self.app.config['telegram_owner'] = ''
+        self.assertIsNone(self.app.telegram_own_view())
+
+    def test_closed_since_it_was_last_asked(self):
+        """The directory is read every ten minutes: the press meets a no, in the owner's language and not as a fault of ours."""
+        self.cloud.shut = True
+        with self.assertRaises(OwnerError) as said:
+            self.shared(do='connect')
+        self.assertEqual(str(said.exception), 'This isn’t available on this Machine.')
+        self.assertIsNone(self.view()['waiting'])
+
+    def test_to_dos_that_come_through_openclaws_bot(self):
+        """They stay there until the owner moves over, and come back with Undo. OpenClaw's bot is never read here."""
+        self.app.config['telegram_owner'] = SAM
+        self.assertTrue(self.app.telegram_own_view()['there'])
+        telegram.telegram_request(self.app.config, {'action': 'send', 'message': 'Call Sam'})
+        self.assertEqual((len(self.through), self.sent()), (1, []))
+        self.connect()
+        self.assertFalse(self.app.telegram_own_view()['there'])
+        telegram.telegram_request(self.app.config, {'action': 'send', 'message': 'Once'})
+        self.assertEqual(([p['text'] for p in self.sent()].count('Once'), [a['message'] for a in self.through if a['action'] == 'send']), (1, ['Call Sam']))
+        self.shared(do='disconnect')
+        telegram.telegram_request(self.app.config, {'action': 'send', 'message': 'There again'})
+        self.assertEqual([a['message'] for a in self.through if a['action'] == 'send'], ['Call Sam', 'There again'])
+        self.assertFalse([name for name, _ in self.calls if name == 'getUpdates'])
+
+    def test_one_reader_where_the_machine_read_openclaws_bot(self):
+        """telegram_direct with OpenClaw off: that bot has our reader, and it stops when the shared bot takes over."""
+        self.app.config.update(telegram_owner=SAM, telegram_direct=True, openclaw_off=True)
+        self.assertTrue(bot.reads(self.app.config))
+        before = threading.Thread(target=telegram_shared.telegram_taps.listen, args=(self.app,), name='telegram-before', daemon=True)
+        with mock.patch.object(telegram_shared.telegram_taps.openclaw_gateway, 'running', return_value=False):
+            before.start()
+            self.connect()
+            self.until(lambda: not before.is_alive())
+        self.assertEqual(len([t for t in threading.enumerate() if t.name == 'telegram']), 1)
 
     def test_a_to_do_goes_there_and_a_tap_decides(self):
         self.connect()
@@ -257,6 +316,17 @@ class SharedTest(Shared):
             self.until(lambda: handled.called)
             time.sleep(.1)
         self.assertEqual(handled.call_count, 1)
+
+
+
+class SealedTest(SharedTest):
+    """The same on a sealed database, as every Machine has."""
+
+    def setUp(self):
+        store = machine_main.Store
+        with mock.patch.object(machine_main, 'Store', lambda path: store(path, protect=True)):
+            super().setUp()
+        self.assertTrue(self.store.protected)
 
 
 if __name__ == '__main__':

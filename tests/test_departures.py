@@ -14,7 +14,8 @@ from machine.people import bounces, departures, detail_page
 from machine.sources import detail_sources, enrichment
 from machine.store import mail_met
 
-ON = {'departures': True, 'detail_sources': True}
+ON = {'detail_sources': True}  # departures is on by default
+OFF = {'departures': False}
 KIM = 'email:kim@globex.example'
 GONE = 'I no longer work at Globex. Please write to Lee Bos, lee@globex.example.'
 LEFT = {'says': 'left', 'quote': 'I no longer work at Globex.', 'leaves': 'organization', 'last_day': '', 'instead': [{'name': 'Lee Bos', 'email': 'lee@globex.example'}]}
@@ -170,7 +171,7 @@ class Departures(unittest.TestCase):
         self.auto(8)
         self.auto(6, list_id='<news.globex.example>')
         self.build()
-        got = departures.counts(self.store.connect, tg.CONFIG, current=tg.NOW)
+        got = departures.counts(self.store.connect, {**tg.CONFIG, **OFF}, current=tg.NOW)
         self.assertEqual({k: got[k] for k in ('automatic', 'from_people', 'senders', 'from_known_people', 'known_people', 'different_replies', 'answers', 'on')},
                          {'automatic': 3, 'from_people': 2, 'senders': 1, 'from_known_people': 2, 'known_people': 1, 'different_replies': 1, 'answers': 0, 'on': False})
         self.run_once(LEFT)
@@ -262,6 +263,17 @@ class Said(unittest.TestCase):
         self.run_once(LEFT)
         with self.store.connect() as db:
             self.assertEqual(departures.left(db, ['pat.low@gmail.com']), {})
+
+
+
+class Sealed(Departures):
+    """The same on a sealed database, as every Machine has."""
+
+    def setUp(self):
+        store = tg.machine_main.Store
+        with mock.patch.object(tg.machine_main, 'Store', lambda path: store(path, protect=True)):
+            super().setUp()
+        self.assertTrue(self.store.protected)
 
 
 if __name__ == '__main__':

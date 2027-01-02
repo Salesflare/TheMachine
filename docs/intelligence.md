@@ -1572,7 +1572,7 @@ company, phone numbers, website, LinkedIn link and address (`machine/people/sign
 
 ### Automatic replies
 
-With `departures` on (off by default, and only with `detail_sources` on), the automatic reply someone's address sends can say that they left their
+With `departures` on (the default, and only with `detail_sources` on), the automatic reply someone's address sends can say that they left their
 organization (`machine/people/departures.py`).
 
 - **Whose:** the automatic replies of the last year from people in the Graph, told by their headers. Never a mailing, a shared inbox,
@@ -1588,7 +1588,7 @@ organization (`machine/people/departures.py`).
   organization is named to write to instead.
 - **Not right** takes it away for that address, also when another reply says it.
 - **Cost:** about 200 tokens a reply, up to 8 in a turn and 48 in a run. An answer that isn't as asked is tried three times.
-- **How many there are:** `assistant raw departure_counts`, numbers only, also before you turn it on.
+- **How many there are:** `assistant raw departure_counts`, numbers only, also with it off.
 - **How often it is right:** `evals/automatic-replies/README.md`.
 
 ### Where it shows
