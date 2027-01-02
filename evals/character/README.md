@@ -44,9 +44,12 @@ ones in five languages, serious and half serious ones, somebody else listening, 
 The judge liked the plain answer better in every light one; only a person can say whether a remark is funny. Its "right" in small talk mostly counts a joke against the answer, and it never sees what the voice was given.
 
 - The first wording said "most turns have none", and small talk on `live` went from 9 playful answers to 1. It now says first when to make a remark.
-- The first line for Codex also seemed to make answers shorter: a hospital appointment was told in 2 of 7 answers, without the line in 6 of 7. Asked 20 times each with the third wording, it was 9 of 20 with the line and
-  9 of 20 without. So that small model leaves the appointment out more often than not by itself: a fault of its own, still open.
+- The hospital appointment in "what did my mother say about her scan?" is not the Codex line's doing: 9 of 20 with and 9 of 20 without it on Luna. Its answer is written by Ask's own prompt (machine/search/ask.py), which has neither `RULES` nor
+  `REMARK`, and goes to the voice as it is. That last turn asked again on GPT-6.2 Sol had the appointment in 8 of 8.
 - Small things went missing on both sides (the type of a toner, that no draft is ready).
 - Told of a hospital and a garden gnome in one breath, the voice has to start with a kind word. 20 times each: without the wording 20 on Luna and 20 on Terra; with the third, which keeps remarks to light matters, 20 and 12;
   with the fourth, which says to put that kind word first, 20 and 20, every time first. Without the wording Luna joked about the gnome in 5 of 20, with it never.
+- Through Codex the line was a separate matter: on Luna the kind word was there in 9 of 20 without it, and a quip in nearly all. Only the last turn, the one that writes the answer, asked again with the line of version 60: kind word
+  last in 3 of 3 on Sol. With the line that puts it first: first in 6 of 6 on Sol and 14 of 14 on Luna, no quip. Its light half was loosened after the six on Sol. A day of 17 calls then got a remark in 2 of 2 on Sol and 1 of 5 on Luna
+  (version 60's: 2 of 4 on Luna).
 - The fourth wording had 6 of 9 light ones with a remark. It has not been through the 50 chats again.
