@@ -641,6 +641,12 @@ def drop_fact(db, fact_id, undo=False):
     return row
 
 
+def brought_back(db, fact_id, but):
+    """The notes this one took the place of are current again, those in `but` aside: how many."""
+    return db.execute('UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE merged_into=? AND id NOT IN (SELECT value FROM json_each(?))',
+                      (f'fact:{int(fact_id)}', json.dumps(sorted(but)))).rowcount
+
+
 def reworded(db, texts):
     """{fact id: (its words, the same said better)}: changed only where it still says the first and nothing else says the second.
     The ids changed. Its vector goes, and is made again by the next background pass (embed_new_facts)."""
@@ -649,6 +655,7 @@ def reworded(db, texts):
         row = db.execute('SELECT kind,text FROM facts WHERE id=? AND removed_at IS NULL AND kept_at IS NULL', (int(fact_id),)).fetchone()
         if not row or row['text'] != was or db.execute('SELECT 1 FROM facts WHERE removed_at IS NULL AND kind=? AND lower(text)=lower(?)', (row['kind'], text)).fetchone():
             continue
+        change_log.change(db, 'facts', (int(fact_id),), {'text': text}, now(), 'learned')  # what it said, kept first
         db.execute('UPDATE facts SET text=? WHERE id=?', (text, int(fact_id)))
         db.execute('DELETE FROM fact_vectors WHERE fact_id=?', (int(fact_id),))
         done.append(int(fact_id))

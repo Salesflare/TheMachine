@@ -22,7 +22,7 @@ from machine.kinds import KINDS, MAIL
 from machine.learning import history_notes
 from machine.learning import loop as learning_loop
 from machine.owner_error import OwnerError
-from machine.store.facts import EVIDENCE, drop_fact
+from machine.store.facts import EVIDENCE, brought_back, drop_fact
 import timeutil
 
 STATE = 'learn_older'  # learning_state
@@ -337,8 +337,7 @@ def take_back(db, ids):
     back = 0
     for fact_id in now_there:
         drop_fact(db, fact_id)
-        back += db.execute('UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE merged_into=? AND id NOT IN (SELECT value FROM json_each(?))',
-                           (f'fact:{fact_id}', json.dumps(sorted(ours)))).rowcount
+        back += brought_back(db, fact_id, ours)
     for change in changes:
         try:
             learning_loop.undo(db, change)

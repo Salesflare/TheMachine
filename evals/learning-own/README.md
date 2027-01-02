@@ -51,3 +51,17 @@ is unseen for it. `swaps.json` is for tuning. All on Luna; swapped notes counted
   132 others, 5 of which do say something private when read. Its wording was changed once after a first run on the same notes.
 - The most telling 60% of the messages holds 122 of 141 rules and 69 to 80% of the text, so older messages are read in full. Skipping by shape (`nothing_in`) loses
   none of the 141.
+
+## With the test of use (2027-01-02, gpt-6-luna, thinking)
+
+Topics in every pass, and a check that also asks what a note is of use for (`evals/learning-useful`).
+
+| | Before | After, all rounds | After, the final wording |
+|---|---|---|---|
+| `held-out`, rules found | 32 of 46 | 71 of 92 | 19 of 23 (1 round) |
+| `held-out`, private kept | 0 of 24 | 0 of 48 | 0 of 12 |
+| `blind3`, rules found | 118 of 175 | 249 of 315 | 109 of 140 (4 rounds) |
+| `blind3`, private kept | 2 of 100 | 10 of 180 | 5 of 80 (4 rounds) |
+
+The private ones are hints again, all kept as Personal. More of them than before, in too few rounds to be sure; the likely cause is that the check now
+calls fewer notes wrong, which also stopped some hints by accident. `blind3` was read for the last wording, so it is no longer unseen.
