@@ -123,6 +123,24 @@ It is kept on the line it stands under (`part` in its data), so it is sealed, ex
 - **Where.** The dashboard draws it from a part of its own, loaded the first time one shows (`dashboard/main-chat-rows.js`): whole where it came up last, earlier only its name. Telegram, Slack and the watch get the rows as text. The
   voice says at most the first three, and both voices can show and change them.
 
+## When a source is missing
+
+With `ask_connect` on (off by default; `machine/app/ask_connect.py`), a question that needs a source that isn't there gets one sentence and the button for it, and goes on by itself once it is connected.
+
+- **What is so comes from code.** The model names one or two sources that would help (`connect` beside its answer). Which are connected, signed out or switched off is read from the connections, as Connections shows them. One that works goes back to
+  the model with "use it", so nobody is asked to connect what they have. One that can't be connected here, or that an organization's admin keeps out, goes back too: then it says so plainly. On a hosted Machine an app that
+  isn't in the list can be asked for: **Build a connection to** it opens that form with its name filled in, and nothing is built before it is sent.
+- **The buttons.** Connect, Sign in again or Turn it on: the same ones as in Connections, with the same sign-in. Of Google's and Microsoft's calendar or mail, the one they use already goes first. Nothing more is asked for than that source always asks.
+- **Going on.** The question waits on its own line (state `needs`). The page's look and the worker's round both see when its source is there, and one write puts the line back to `waits`, so it is answered once whatever tab, device or restart that
+  comes from. It goes on for 24 hours and at most three times. While a first read runs the page says so. After three minutes it answers with what is in by then, says that more is coming, and answers again when it is all in.
+- **Nothing twice.** What the first answer changed already is told to the next turn, which then only has tools that read. Connecting is an OK for nothing else.
+- **Not again.** After Not now, or buttons that were left alone, the same source gets one quiet link for 30 days. It is kept with every other offer (`offers`).
+- **To-dos.** A run that can't go on without a source stops with `connect`, now also for one that is signed out or switched off. The to-do has the one button, and its run starts again once the source can be read.
+- **Routines.** A run reports `needs` with the source. The routine then shows one line and the button, sends no notification, spends no run on it, and runs once more when the source is there.
+- **Elsewhere.** Telegram and Slack get one link into the app, and the answer comes back there (in Slack within a day, as long as its cloud keeps the question open; after that it is in Chat only). A call puts the button in the chat with
+  `offer_connect`, and on a watch says that it is on the phone. A connected AI gets a note and its usual link.
+- **Cost.** About the same tokens as without it: the rules for it and how the connected sources are take the place of the tool that gave a link. A question that goes on is one more normal question. The model names a source freely and code looks it up.
+
 ## Talking in it
 
 The menu's Talk is the voice of this chat (`machine/app/main_chat_voice.py`, [Talk live](talk-live.md)): the same thread, on the newer voice or the older one, whichever the

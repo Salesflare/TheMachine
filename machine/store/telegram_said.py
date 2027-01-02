@@ -63,6 +63,12 @@ def mark(db, ident, state):
     db.execute('UPDATE telegram_said SET state=? WHERE id=?', (state, ident))
 
 
+def again(db, ident):
+    """Whether a further answer can go to this message: it is still known, and nothing is on its way to it."""
+    row = db.execute('SELECT state FROM telegram_said WHERE id=?', (ident,)).fetchone()
+    return bool(row) and row[0] is None
+
+
 def told(db, ident):
     """With Chat on, its words are kept there (machine/store/main_chat.py): here only which message it was, and its to-do."""
     db.execute("UPDATE telegram_said SET owner_wrote='',machine_wrote='' WHERE id=?", (ident,))

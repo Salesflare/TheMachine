@@ -14,7 +14,7 @@ import time
 
 import i18n
 from machine import ai_access, bot, chat_files
-from machine.app import chat_reactions, main_chat, owner_turn, sent_files
+from machine.app import ask_connect, chat_reactions, main_chat, owner_turn, sent_files
 from machine.bot import jobs, run
 from machine.owner_error import OwnerError
 from machine.sources import slack_bot
@@ -287,6 +287,24 @@ class BotApp:
         tell, words = found.pop('tell', None), found['words']
         words = words if words or tell else owner_turn.under_way(False)
         main_chat.finish(self, [line], **{**found, 'words': words})
+        self.bot_told(entry, tell, words, found, card)
+
+    def bot_went_on(self, ident, words, found):
+        """The answer to a question that waited for a source (ask_connect), once that is there and while its job is open."""
+        with self.store.connect() as db:
+            entry = jobs.job(db, ident)
+        if entry and entry['state'] == jobs.NEEDS:
+            self.bot_told(entry, None, words or owner_turn.under_way(False), found)
+            self.bot_wake().set()
+
+    def bot_told(self, entry, tell, words, found, card=None):
+        body = entry['body']
+        if found.get('connect'):  # its job stays open: the answer goes there too, once the source is there
+            offer = ask_connect.button(self, entry['id'])
+            with self.store.connect() as db:
+                jobs.reply(db, entry, 'answer', words + (f'\n{offer[0]}: {offer[1]}' if offer else ''))
+                jobs.needs(db, entry['id'])
+            return None
         if found.get('state') != 'working':
             return run.say(self, entry, tell or words, react=chat_reactions.for_slack(entry, found['react']) if found.get('react') else None)
         if card and card['id'] == found['sid']:

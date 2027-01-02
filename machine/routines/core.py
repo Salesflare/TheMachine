@@ -566,8 +566,11 @@ def set_state(db, routine_id, state, now_local, stamp):
 
 # --- runs --------------------------------------------------------------------------------------------------------------
 
+NEEDS = 'needs:'  # a run's error: the source it lacks, as Connections names it
+
+
 def waiting_reason(error):
-    return {
+    return 'Waiting for a connection.' if str(error or '').startswith(NEEDS) else {
         'skill_off': 'Waiting for the skill. Turn it on in Learning, Skills.',
         'get_data': 'Waiting for Get data. Check the command and its folder in Advanced: script steps.',
         'check': 'Waiting for Check. Check the command in Advanced: script steps.',
@@ -592,14 +595,25 @@ def _missing(db, row, error):
     return not shutil.which(command)
 
 
-def refresh_waits(db):
+def refresh_waits(db, lacks=None, stamp=None):
     """Two consecutive real runs of these instructions. Keep one notice per incident across restarts.
-    Never change the owner's on/off choice, schedule or trigger cursor."""
+    Never change the owner's on/off choice, schedule or trigger cursor. One run is enough for a source that isn't there (lacks: ask_connect.need): that
+    gives no notice, and once it is there the run it stopped goes again, once."""
     notices = []
     for row in db.execute("SELECT id,name,skill,steps,version,waiting FROM routines WHERE state='on'").fetchall():
         runs = db.execute("SELECT error,state FROM routine_runs WHERE routine_id=? AND version=? AND state!='running' "
                           "AND period NOT LIKE 'test:%' AND period NOT LIKE 'sort:%' ORDER BY started_at DESC,rowid DESC LIMIT 2",
                           (row['id'], row['version'])).fetchall()
+        if runs and str(runs[0]['error'] or '').startswith(NEEDS) or str(row['waiting'] or '').startswith(NEEDS):
+            error = runs[0]['error'] if runs and runs[0]['state'] == 'failed' and str(runs[0]['error'] or '').startswith(NEEDS) else None
+            waiting = error if error and lacks and lacks(error.removeprefix(NEEDS)) is not None else None
+            if waiting != row['waiting']:
+                db.execute('UPDATE routines SET waiting=? WHERE id=?', (waiting, row['id']))
+            if error and lacks and not waiting and not db.execute("SELECT 1 FROM routine_runs WHERE routine_id=? AND state='running'", (row['id'],)).fetchone():
+                last = last_id(db, row['id'])
+                if back := begin(db, row['id'], 'now:back:' + last, stamp):  # with the messages that had started it
+                    db.execute('UPDATE routine_runs SET events=(SELECT events FROM routine_runs WHERE id=?) WHERE id=?', (last, back))
+            continue
         error = runs[0]['error'] if len(runs) == 2 and runs[0] == runs[1] and runs[0]['state'] == 'failed' else None
         waiting = error if waiting_reason(error) and _missing(db, row, error) else None
         if waiting != row['waiting']:
@@ -607,6 +621,11 @@ def refresh_waits(db):
             if waiting:
                 notices.append((row['id'], row['name'], waiting))
     return notices
+
+
+def last_id(db, routine_id):
+    """The run that ended last, by which the one that goes again is told from any other."""
+    return db.execute("SELECT id FROM routine_runs WHERE routine_id=? AND state!='running' AND period NOT LIKE 'test:%' AND period NOT LIKE 'sort:%' ORDER BY started_at DESC,rowid DESC LIMIT 1", (routine_id,)).fetchone()[0]
 
 
 def running(db):

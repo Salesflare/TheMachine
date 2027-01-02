@@ -26,6 +26,13 @@ MAIL, CALENDARS = frozenset(own_addresses.MAIL_SERVICES), frozenset(own_addresse
 MESSAGES = MAIL | {KINDS[k]['service'] for k in graph.MESSAGE_KINDS if KINDS.get(k, {}).get('service')}
 
 
+def no_calendar(config, ids):
+    """{'note'} for who asks for events where no calendar is connected (flag ask_connect)."""
+    if not feature_flags.on(config, 'ask_connect') or any(a['id'] in ids and a.get('service') in CALENDARS for a in config.get('accounts', [])):
+        return {}
+    return {'note': 'No calendar is connected here: nothing is known of their events, so never say that there are none.'}
+
+
 def channel_services(channel):
     """The services a search in this channel reads (every message service without one)."""
     if not channel:

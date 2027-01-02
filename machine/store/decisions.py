@@ -2353,16 +2353,16 @@ class DecisionsStore:
                 elif new:found.append((job['suggestion_id'],f"A new error ({new['kind']}) showed up right after the merge, so I undid it."))
         return found
 
-    def resume_connected(self):
+    def resume_connected(self, lacks=None):
         """To-dos whose run stopped for a source that wasn't connected (preparation_blocked connect) carry on by themselves
-        once it is: no Try again to find. Returns the to-dos it started again."""
+        once it is: no Try again to find. lacks(source): what it still lacks (ask_connect.need). Returns the to-dos it started again."""
         have = {a.get('service', 'gmail') for a in getattr(self, 'accounts', None) or []}
         with self.connect() as db:
             waiting = [dict(r) for r in db.execute("SELECT suggestion_id,job_id,connect FROM preparations "
                                                    "WHERE status='blocked' AND error IS NULL AND connect IS NOT NULL").fetchall()]
         resumed = []
         for job in waiting:
-            if job['connect'] not in have:
+            if lacks(job['connect']) is not None if lacks else job['connect'] not in have:
                 continue
             try:
                 self.decide(job['suggestion_id'], 'retry', '', 'connected:' + job['job_id'], 'connected')
@@ -2416,7 +2416,7 @@ class DecisionsStore:
         return started
 
     def preparation_blocked(self, suggestion_id, job_id, reason, details=None, note_kind=None, questions=None, move_to=None, use_event_ids=None,
-                            connect=None):
+                            connect=None, lacking=False):
         """A run that can't go on. move_to: it needs the to-do in another of the owner's areas (machine/todo_areas.py), such as Work
         to send from the company's mailbox. The to-do offers the move for the owner's tap (move_card), and carries on after
         it; it moves by itself when the owner added it without an area (owner_area_open) or the messages it came from are
@@ -2424,7 +2424,7 @@ class DecisionsStore:
         its own sources already): the to-do offers "Use this email for this to-do" (use_sources), and carries on after it.
         connect: a source it needs that isn't connected (slack, gmail…): the to-do offers Connect Slack, which opens it in
         Connections, and carries on by itself once it is connected (resume_connected); Try again stays in its menu.
-        Refused for one that is connected: the run reads it through that connection."""
+        Refused for one that is connected: the run reads it through that connection. lacking: looked at already, and it can't be read (signed out, say)."""
         if not reason.strip() or len(reason)>400:
             raise OwnerError('Give a short, specific blocker')
         if details is not None and (not isinstance(details,str) or len(details)>2000):
@@ -2434,7 +2434,7 @@ class DecisionsStore:
                 raise ValueError('Give connect, move_to or use_event_ids, one of them')
             if not isinstance(connect,str) or not re.fullmatch(r'[a-z][a-z0-9_]{1,30}',connect) or connect=='gateway':
                 raise ValueError("connect: the source to connect, as Connections names it (slack, gmail, outlook, whatsapp…)")
-            if any(a.get('service','gmail')==connect for a in getattr(self,'accounts',None) or []):
+            if not lacking and any(a.get('service','gmail')==connect for a in getattr(self,'accounts',None) or []):
                 raise ValueError(f'connect: {connect} is connected already. Read it through that connection'
                                  +(' (assistant_signals slack_read {channel})' if connect=='slack' else '')+', never the browser.')
         questions = [{**q, 'question': undated_card(q['question'])[0][0]} for q in blocker_questions(questions, strict=True)]

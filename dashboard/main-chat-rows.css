@@ -57,4 +57,11 @@
 .rw-marks{display:block;white-space:pre-wrap;line-height:1.5}.rw-marks :is(ins,del){border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-decoration:none}.rw-marks ins{background:color-mix(in srgb,var(--c-accent) 20%,transparent)}.rw-marks del{color:var(--chat-quiet);text-decoration:line-through}.rw-marks del+ins{margin-inline-start:4px}
 @media(max-width:560px){.rw-chart{padding-inline:16px}}
 @media(pointer:coarse){.rw-title .rw-span{min-height:44px;font-size:1rem}}
+/* What to connect, under an answer in Chat */
+.ac-ask{display:flex;flex-wrap:wrap;gap:8px;flex:none;align-items:center;margin-top:12px}.ac-ask button{margin:0;min-height:40px}
+.ac-ask .ac-link{padding:0;border:0;background:none;box-shadow:none;color:var(--chat-quiet);font-size:var(--chat-meta);font-weight:500}.ac-ask .ac-link:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.ac-ask.quiet .ac-link{padding:0;color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.ac-line{flex:none;margin:10px 0 0;color:var(--chat-quiet);font-size:var(--chat-meta)}
+@media(pointer:coarse){.ac-ask button{min-height:44px}}
+@media(max-width:600px){.ac-ask.two{display:grid;grid-template-columns:max-content;justify-content:start}.ac-ask.two .ac-link{display:block;justify-self:start;text-align:start;line-height:1.4}.ac-ask.two .ac-link::after{content:"";display:block;height:26px}}
 /*@eager*/

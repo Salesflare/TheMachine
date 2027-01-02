@@ -106,7 +106,7 @@ def make_config(directory, fixture, states, port, network_port, workspace):
         'booking_links': {'30-minute call': 'https://book.example/alex/30min'},
         'review_worker': {'enabled': 'reviews-off' not in states, 'min_signals': 40, 'max_wait_minutes': 15},
         'weekly_recap': {'enabled': True}, 'embeddings': {'enabled': False}, 'enrichment': {'enabled': False},
-        'main_chat': True, 'answer_parts': True, 'robot_at_work': True,  # Chat (sandbox/chat_replies.py) and the robot at work
+        'main_chat': True, 'answer_parts': True, 'ask_connect': True, 'robot_at_work': True,  # Chat (sandbox/chat_replies.py) and the robot at work
         'accounts': accounts, 'sandbox': True, 'openclaw_config': str(directory / 'openclaw.json'),
         'openclaw_workspace': str(workspace),  # USER.md, notes and skills: the sandbox's own, never ~/.openclaw
         'browser_cdp_url': 'http://127.0.0.1:9',  # no browser: never the one on this computer (guard.py refuses it too)
