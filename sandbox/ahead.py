@@ -322,16 +322,17 @@ def load_look_back(store, config, base):
     from load import insert_events
     from machine.main import App
     from machine.routines import finding_gate, look_further
-    from machine.store import decisions, findings
+    from machine import todo_states
+    from machine.store import decisions, findings, todo_moves
     matters, first = {}, {}
     with store.connect() as db:
         for m in older(base)[:LOOK_BACK]:
-            address = re.search(r'<(.+)>', m['who'])
+            address = re.search(r'<([^<>]+)>', m['who'])
             rows = []
             for n, (days, sender, body) in enumerate(m['said']):
                 key, minutes = f"older:{m['key']}:{n}", days * DAY - 60 * n
                 if address:
-                    own = re.search(r'<(.+)>', sender)[1] if sender else None
+                    own = re.search(r'<([^<>]+)>', sender)[1] if sender else None
                     to = address[1] if own else 'alex@lumenlabs.example' if m['account'].startswith('work') else 'alex.morgan@mail.example'
                     rows.append(mail(key, minutes, m['account'], ('Re: ' if n else '') + m['subject'], sender or m['who'], body, to=to, labels=['SENT' if own else 'INBOX'], thread_id='t-older-' + m['key']))
                 else:
@@ -352,7 +353,7 @@ def load_look_back(store, config, base):
         made = said['ok'] and findings.show(app, first[m['key']], 'look_further:' + m['key'])
         if not made:
             raise SystemExit(f"sandbox: the older matter {m['key']} made no to-do: {said['reason']}")
-        name, address = m['who'].split(' <')[0], re.search(r'<(.+)>', m['who'])
+        name, address = m['who'].split(' <')[0], re.search(r'<([^<>]+)>', m['who'])
         action = {'body': m['draft'], 'account_id': m['account'], 'to_name': name, 'label': 'Send to ' + name.split()[0], 'revision': 'older-' + m['key']}
         if address:
             action.update(kind='email', to=[address[1]], cc=[], bcc=[], subject='Re: ' + m['subject'], in_reply_to=f"<older.{m['key']}.{len(m['said']) - 1}@mail.example>",
@@ -360,7 +361,8 @@ def load_look_back(store, config, base):
         else:
             action.update(kind='linkedin', conversation_id='li-older-' + m['key'])
         with store.connect() as db:
-            db.execute("UPDATE suggestions SET status='prepared',body=?,next_action=? WHERE id=?", (m['why'], json.dumps(action), made))  # as its run leaves it
+            todo_moves.transition(db, made, todo_states.PREPARED, 'prepared')  # as its run leaves it
+            db.execute('UPDATE suggestions SET body=?,next_action=? WHERE id=?', (m['why'], json.dumps(action), made))
             decisions.preparation_saved(db, made, base.isoformat())
 
 

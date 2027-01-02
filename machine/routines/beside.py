@@ -83,7 +83,7 @@ def _of_firm(db, metas, given):
         name = _phrase(db, firm.split('.')[0])
         called = {w for m in metas for k in ('from', 'to') for shown, a in addresses(m.get(k)) if registrable(a.rpartition('@')[2].lower()) == firm for w in opportunities.WORD.findall(shown.casefold()) if w in firm}
         if len(called) > 1:  # "cineencasa" in its address is "Cine en Casa" in what it writes
-            name = '(' + name + ' OR (' + ' AND '.join(_phrase(db, w) for w in sorted(called)) + '))'
+            name = '(' + ' OR '.join([name, '(' + ' AND '.join(_phrase(db, w) for w in sorted(called)) + ')']) + ')'
         seen = db.execute(SEEN, (name, COMMON + 1)).fetchone()[0]
         if seen <= COMMON:  # the owner's own company is in everything
             out += [e for e in db.execute(ABOUT, {**given, 'match': name, 'most': HITS}) if firm in _firms([json.loads(e['metadata'] or '{}')], ('from',)) or seen <= RARE]
