@@ -70,6 +70,9 @@ CURRENCY = re.compile(r'(?<![A-Za-z])(?:[A-Z]{3}(?![A-Za-z])|(?:US|CA|A|R)?\$|[�
 WORLD = frozenset('EUR USD GBP CHF JPY CNY INR KRW BRL PLN CZK CAD AUD NZD SEK NOK DKK HUF RON BGN ISK TRY ILS ZAR MXN SGD HKD THB IDR MYR PHP RUB UAH AED SAR ARS CLP COP'.split())
 
 
+CODED = re.compile(r'(?<![\w.,/-])(?:(?:{0})[ \u00a0]?[-−]?{1}(?![\w%]|[.,/-]\d)|[-−]?{1}[ \u00a0](?:{0})(?!\w))'.format('|'.join(sorted(WORLD)), r'\d{1,3}(?:(?:[.,]\d{3})+|\d*)(?:[.,]\d\d?)?'))
+
+
 def unit_of(text):
     """What stands beside a number, the same for the same currency however it is written."""
     unit = re.sub(r'[\s()\-−–+.]', '', text).casefold()
@@ -106,6 +109,14 @@ def shown_cell(cell, whole=False):
     value = value.quantize(Decimal(1), 'ROUND_HALF_UP') if whole else value
     group, point = locale_prefs.MARKS.get(locale_prefs.language(), ',.')
     return ('−' if found[0] < 0 else '') + f'{value:,f}'.translate({ord(','): group, ord('.'): point})
+
+
+def in_text(text):
+    """An answer with each amount that has its currency's code ("USD 1,214.73") in the owner's own way of writing."""
+    def own(m):
+        found = money(m[0])
+        return money_text(*found) if found else m[0]
+    return CODED.sub(own, text)
 
 
 def header(title):

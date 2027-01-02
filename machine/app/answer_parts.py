@@ -163,6 +163,10 @@ class Turn:
         return f'"shows" is "{wanted}", and ' + (f'your "part" is a {part["kind"]}' if part else 'there is no "part"') + f': give the {wanted}, or say in the answer why it can\'t be one, with "shows" null'
 
     @staticmethod
+    def written(answer):
+        return answer_shown.in_text(answer)
+
+    @staticmethod
     def again(wrong, times):
         """What the model hears when a part can't be shown. times: how often that was so in this turn."""
         if times < 2:
@@ -227,7 +231,7 @@ def ids_in(results):
 
 def grouped(results):
     """{id: the row} of the amounts that were added up (add_up_payments), which a row may rest on."""
-    return {str(r['id']): r for _, result in results if isinstance(result, dict) for key in ('rows', 'companies') if isinstance(result.get(key), list)
+    return {str(r['id']): {**r, 'converted': result.get('converted') is True and result.get('currency')} for _, result in results if isinstance(result, dict) for key in ('rows', 'companies') if isinstance(result.get(key), list)
             for r in result[key] if isinstance(r, dict) and str(r.get('id')).startswith('pay:')}
 
 
@@ -352,8 +356,9 @@ def _table(app, value, rows, results, said):
                 return None, f'{found} is in none of the results: leave out what they do not say'
         out.append({'ref': {'payments': list(sums.get(source, {}).get('of') or ())[:ROWS]} if known[source] == 'payments' else {known[source]: int(source) if known[source] == 'event' else source}, 'cells': cells})
     cols, out = answer_shown.moneyed(cols, out)
+    turned = next((to for r in rows if (to := sums.get(str(r.get('from') or '').removeprefix('event:'), {}).get('converted'))), None)
     unit = answer_shown.unit_in(out) if value['kind'] == 'table' else None
-    return {'rows': out, 'cols': cols, **({'unit': unit} if unit else {}), **({'picks': True} if value.get('pick') is True else {})}, None
+    return {'rows': out, 'cols': cols, **({'converted': turned} if turned else {}), **({'unit': unit} if unit else {}), **({'picks': True} if value.get('pick') is True else {})}, None
 
 
 def _chart(app, value, rows, results, said):
@@ -362,7 +367,7 @@ def _chart(app, value, rows, results, said):
     if why:
         return None, why
     rows, unit = answer_shown.dated(answer_shown.by_month(app, made['rows']))
-    return {'rows': rows, **({'unit': unit} if unit else {})}, None
+    return {'rows': rows, **({'converted': made['converted']} if made.get('converted') else {}), **({'unit': unit} if unit else {})}, None
 
 
 def _messages(app, value, rows, results, said):
@@ -599,7 +604,7 @@ def view(app, line):
     rows = [{'n': n, **said[n]} for n in part['show']]
     was = part.get('was') or []
     who, times = part.get('with'), part['kind'] == 'slots'
-    name = part.get('title') or (i18n.t('Meeting with {}', who) if who else {'slots': i18n.t('Meeting times'), 'messages': i18n.t('Messages'), 'differences': i18n.t('What changed'), 'todos': i18n.t('To-dos')}.get(part['kind'], ''))
+    name = (answer_shown.header(part['title'])[0] if part['kind'] in ('chart', 'table') and part.get('title') else part.get('title')) or (i18n.t('Meeting with {}', who) if who else {'slots': i18n.t('Meeting times'), 'messages': i18n.t('Messages'), 'differences': i18n.t('What changed'), 'todos': i18n.t('To-dos')}.get(part['kind'], ''))
     about = i18n.t('Free in your calendar, your time') if times else answer_shown.of_text(app, part) if part['kind'] == 'differences' else answer_shown.about(part)
     chart = answer_shown.chart_view(part, rows, {way for _, ways in numbers(line['text'] or '') for way in ways}) if part['kind'] == 'chart' else {}
     return {'id': line['id'], 'kind': part['kind'], 'name': name, **({'about': about} if about else {}), 'rows': rows, **chart, **({'cols': part['cols']} if part.get('cols') else {}),

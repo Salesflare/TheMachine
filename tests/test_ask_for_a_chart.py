@@ -105,6 +105,12 @@ class Asked(test_answer_parts.Parts):
         with mock.patch.object(rates, 'held', lambda db: {}), mock.patch.object(rates, 'fetch', side_effect=OSError):
             self.assertIn('no exchange rate', shown.turned(self.app, ['USD 1'], 'EUR')[1])
 
+    def test_converted_says_so(self):
+        self.found = {**paid({'2026-11': '100.00', '2026-12': '200.00'}), 'converted': True}
+        self.ask()
+        part = self.one('Chart them', **self.chart(title='Hosting, USD'))
+        self.assertEqual((part['name'], part['about']), ('Hosting', 'In USD, at today’s exchange rate'))
+
     def test_i_dont_see_it(self):
         self.ask()
         number = self.one('Put them on a chart', **self.chart())['id']
@@ -150,6 +156,8 @@ class Asked(test_answer_parts.Parts):
         self.assertEqual((part['cols'], part['rows'][0]['cells'][1:]), (['Month', 'Paid', 'Seats'], ['3804.39 USD', '4']))
         row = ap.texts(self.app, part)[1]
         self.assertEqual((row['name'], row['cells']), ('Nov 2026', ['$3,804.39', '4']))
+        for text, want in (('You paid **USD 1,214.73** in all, and EUR 90.', 'You paid **$1,214.73** in all, and €90.'), ('1.214,50 EUR or -40 USD', '€1,214.50 or −$40'), ('ISO 9001, USD and CAD 3D', 'ISO 9001, USD and CAD 3D'), ('SKU-EUR 12-34', 'SKU-EUR 12-34')):
+            self.assertEqual(shown.in_text(text), want)
         for cell, exact, bar in (('USD 1250.00', '$1,250', '$1,250'), ('-40.5 EUR', '−€40.50', '−€41'), ('0.49 USD', '$0.49', '$0.49'), ('12 days', '12 days', '12 days'), ('Included', 'Included', 'Included'), ('12345', '12,345', '12,345'), ('2026', '2,026', '2,026')):
             self.assertEqual((shown.shown_cell(cell), shown.shown_cell(cell, whole=True)), (exact, bar))
 
