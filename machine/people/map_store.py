@@ -1,0 +1,192 @@
+"""The map under an answer (machine/app/answer_places.py) from files of our own: one with the map's pieces (map_file.py) and one with addresses
+(address_file.py), in storage of ours, or on this Machine for who keeps them. Only ranges of them are read, by the Machine and never by the page, and
+what was read stays on its disk, up to KEPT bytes, the oldest out first.
+
+Who keeps the storage sees which ranges a Machine read: a town or a few blocks of houses, never an address. A link to it has a key in it, so neither a
+link nor an address ever goes in a log or an error: those only have what kind of thing went wrong."""
+import os
+import re
+import tempfile
+import threading
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from machine.people import address_file, map_file, signature_places
+
+KEPT = 200_000_000   # bytes on disk, a hard limit
+PIECE = 65_536       # read and written at a time, so a range never stands in memory whole
+LONGEST = 24_000_000  # bytes of one range: no file of ours has a longer one
+AT_ONCE = threading.BoundedSemaphore(2)
+SECONDS = 8
+AGENT = 'the-machine-map/1'
+
+
+class Away(OSError):
+    """The map can't be read now. Its words never say what was asked or where."""
+
+
+class Kept:
+    """Ranges of one file, each kept as a file of its own named by its place."""
+
+    def __init__(self, source, folder, limit=None):
+        self.source, self.folder, self.limit = str(source), Path(folder), limit or KEPT
+        name = re.sub(r'[^\w.-]', '', self.source.partition('?')[0].rstrip('/').rpartition('/')[2])[-60:]
+        if not self.source.startswith('https://'):
+            stat = os.stat(self.source)
+            name = f'{name}-{stat.st_size:x}-{stat.st_mtime_ns:x}'
+        self.name, self.locks, self.lock = name, {}, threading.Lock()
+
+    @property
+    def local(self):
+        return not self.source.startswith('https://')
+
+    def part(self, offset, length, at, size):
+        """size bytes from at, which lie in the range (offset, length): that is what is fetched and kept."""
+        if not 0 < length <= LONGEST or not offset <= at <= at + size <= offset + length:
+            raise Away('the map has no such piece')
+        try:
+            with open(self.source if self.local else self.have(offset, length), 'rb') as file:
+                file.seek(at if self.local else at - offset)
+                return file.read(size)
+        except Away:
+            raise
+        except OSError as error:
+            raise Away(f'the map could not be read: {type(error).__name__}') from None
+
+    def read(self, offset, length):
+        return self.part(offset, length, offset, length)
+
+    def have(self, offset, length):
+        path = self.folder / f'{self.name}-{offset:x}-{length:x}'
+        with self.lock:
+            own = self.locks.setdefault(path.name, threading.Lock())
+        try:
+            with own:  # the pieces of one view are asked for together, and most lie in the same range
+                try:
+                    os.utime(path)
+                except FileNotFoundError:
+                    with AT_ONCE:
+                        self.fetch(offset, length, path)
+                return path
+        finally:
+            with self.lock:
+                self.locks.pop(path.name, None)
+
+    def fetch(self, offset, length, path):
+        self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        room(self.folder, self.limit - length)
+        handle, loose = tempfile.mkstemp(dir=self.folder, prefix='new-')
+        try:
+            request = urllib.request.Request(self.source, headers={'Range': f'bytes={offset}-{offset + length - 1}', 'User-Agent': AGENT})
+            with os.fdopen(handle, 'wb') as file, urllib.request.urlopen(request, timeout=SECONDS) as response:  # noqa: S310 - https, checked above
+                if response.status != 206:
+                    raise Away('the map storage gives no ranges')
+                left = length
+                while left and (piece := response.read(min(PIECE, left))):
+                    file.write(piece)
+                    left -= len(piece)
+            if left:
+                raise Away('the map storage stopped halfway')
+            os.replace(loose, path)
+        except urllib.error.HTTPError as error:
+            raise Away(f'the map storage said {error.code}') from None
+        except Away:
+            raise
+        except Exception as error:  # noqa: BLE001 - its words have the link
+            raise Away(f'the map storage can\'t be reached: {type(error).__name__}') from None
+        finally:
+            if os.path.exists(loose):
+                os.unlink(loose)
+
+
+SWEEP = threading.Lock()
+
+
+def room(folder, limit):
+    """Takes the oldest out until what is kept is at most limit bytes."""
+    with SWEEP:
+        there = []
+        for entry in os.scandir(folder):
+            try:
+                stat = entry.stat()
+            except FileNotFoundError:
+                continue
+            there.append((stat.st_mtime_ns, stat.st_size, entry.path))
+        over = sum(size for _, size, _ in there) - max(0, limit)
+        for _, size, path in sorted(there):
+            if over <= 0:
+                break
+            try:
+                os.unlink(path)
+            except FileNotFoundError:
+                pass
+            over -= size
+
+
+class Map:
+    """sources: {'tiles': a link or a path, 'addresses': the same}."""
+
+    def __init__(self, sources, folder, limit=None):
+        self.files = {what: Kept(sources[what], folder, limit) for what in ('tiles', 'addresses') if sources.get(what)}
+        self.opened, self.lock = {}, threading.Lock()
+
+    def open(self, what):
+        with self.lock:
+            if what not in self.files:
+                raise Away('there is no map here')
+            if what not in self.opened:
+                try:
+                    self.opened[what] = (map_file.MapFile if what == 'tiles' else address_file.AddressFile)(self.files[what].read)
+                except ValueError:
+                    raise Away('the map file can\'t be read') from None
+            return self.opened[what]
+
+    @property
+    def name(self):
+        """Another file is another name, so a browser never mixes the two."""
+        return self.files['tiles'].name if 'tiles' in self.files else ''
+
+    def tile(self, z, x, y):
+        """A piece of the map, packed with gzip as it is in the file, or None for an empty one."""
+        world = self.open('tiles')
+        if not world.low <= z <= world.high:
+            return None
+        try:
+            at, spans = world.spans(z, x, y)
+        except ValueError:
+            raise Away('the map has no such piece') from None
+        if (x, y) not in at:
+            return None
+        start, size = at[x, y]
+        begin, end = next(s for s in spans if s[0] <= start < s[1])
+        return self.files['tiles'].part(begin, end - begin, start, size)
+
+    def place(self, text, near=()):
+        """{'at': [latitude, longitude]} of an address as it was written, with 'near' where only its street or town was found, or None.
+        near: the countries it may be in when it doesn't say, the likeliest first."""
+        book = self.open('addresses')
+        for given in readings(text, near):
+            if found := address_file.find(book, **given):
+                return found
+        return None
+
+
+def readings(text, near=()):
+    """The ways an address can be taken apart, the surest first."""
+    lines = [line.strip() for line in str(text or '').splitlines() if line.strip()] or ['']
+    for form in (lines, [', '.join(lines)]):
+        for got in signature_places.find(form, near)[:1]:
+            yield {k: got.get(v, '') for k, v in (('country', 'country'), ('postal', 'postal'), ('city', 'city'), ('street', 'street'), ('number', 'number'))}
+    pieces = [p.strip() for line in lines for p in line.split(',') if p.strip()]
+    named = signature_places.country_named(pieces[-1]) if pieces else None
+    pieces = pieces[:-1] if named else pieces
+    for country in ([named] if named else list(near)[:3]):
+        for i in range(len(pieces) - 1, -1, -1):  # a town, with the street before it: "Rua Nova 5, Lisboa", "Lisbon"
+            town = re.sub(r'^\W*[A-Z]{0,2}-?\d[\d\s-]{2,9}(?:[A-Z]{2}\b)?\s*|\s+[A-Z]{0,3}\s*\d{4,5}(?:-\d{4})?$', '', pieces[i])
+            code = re.search(r'\d[\d\s-]{2,8}\d(?:\s?[A-Z]{2}\b)?', pieces[i])
+            if not town and not code:
+                continue
+            street = pieces[i - 1] if i else ''
+            m = re.fullmatch(r'(?P<street>\D.*?)\s+(?P<number>\d+\s?\w?(?:[-/]\w+)?)|(?P<number2>\d+\s?\w?(?:[-/]\w+)?)\s+(?P<street2>\D.*)', street)
+            yield {'country': country, 'postal': code[0] if code else '', 'city': town, 'street': (m['street'] or m['street2']) if m else street, 'number': (m['number'] or m['number2']) if m else ''}

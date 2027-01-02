@@ -57,6 +57,10 @@
 .rw-marks{display:block;white-space:pre-wrap;line-height:1.5}.rw-marks :is(ins,del){border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-decoration:none}.rw-marks ins{background:color-mix(in srgb,var(--c-accent) 20%,transparent)}.rw-marks del{color:var(--chat-quiet);text-decoration:line-through}.rw-marks del+ins{margin-inline-start:4px}
 @media(max-width:560px){.rw-chart{padding-inline:16px}}
 @media(pointer:coarse){.rw-title .rw-span{min-height:44px;font-size:1rem}}
+/* Places: the map's room, and what one place has under its name once it is looked at */
+.rw-map{position:relative;height:226px;overflow:hidden;background:var(--sunken)}
+.rw-do{position:relative;z-index:1;display:flex;gap:0 20px;margin-top:2px;pointer-events:none}.rw-do>*{pointer-events:auto}.rw-do :is(a,button){display:inline-flex;align-items:center;min-height:36px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--text);font-size:.875rem;font-weight:500;text-decoration:none!important}.rw-do{margin-bottom:-7px}.rw-row.see .rw-n{color:var(--c-accent);font-weight:600}.rw-do :is(a,button):hover{text-decoration:underline!important;text-underline-offset:3px}.rw-do a::after{content:none}
+@media(pointer:coarse){.rw-do :is(a,button){min-height:44px}}
 /* What to connect, under an answer in Chat */
 .ac-ask{display:flex;flex-wrap:wrap;gap:8px;flex:none;align-items:center;margin-top:12px}.ac-ask button{margin:0;min-height:40px}
 .ac-ask .ac-link{padding:0;border:0;background:none;box-shadow:none;color:var(--chat-quiet);font-size:var(--chat-meta);font-weight:500}.ac-ask .ac-link:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}

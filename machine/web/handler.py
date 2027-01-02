@@ -37,6 +37,7 @@ from machine.runs import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
 from machine import answer_size, browser_control, browser_exit, browser_person
+from machine.app import answer_places
 from machine.config import BRAND_ASSETS, LOG, ROOT
 from machine.delivery import desk
 from machine.delivery.push import app_notice, push_key, shown
@@ -71,6 +72,8 @@ from machine.web.serving import (
     dashboard_bytes,
     dashboard_status, facts_mark,
     dashboard_version,
+    MAP_LIBRARY,
+    MAP_TILE,
     etag_matches,
     BRAND_CACHE,
     SCRIPT_CACHE,
@@ -464,6 +467,7 @@ def make_handler(app):
             '/': 'get_page',
             ai_access.AUTHORIZE: 'get_ai_authorize',
             '/manifest.webmanifest': 'get_manifest_webmanifest',
+            '/map.js': 'get_map_library',
             '/sw.js': 'get_sw_js',
             '/api/push-key': 'get_api_push_key',
             '/api/omarchy-theme': 'get_api_omarchy_theme',
@@ -543,6 +547,8 @@ def make_handler(app):
                 getattr(self, self.GET_ROUTES[path.path])(path)
             elif SCRIPT_NAME.fullmatch(path.path):
                 self.get_script(path)
+            elif tile := MAP_TILE.fullmatch(path.path):
+                self.get_map_tile(*map(int, tile.groups()))
             elif re.fullmatch(r'/i18n/[a-z]{2}(?:-[A-Z]{2})?\.json', path.path) and path.path[6:-5] in locale_prefs.LANGUAGES:
                 self.get_i18n(path)
             else:
@@ -580,6 +586,34 @@ def make_handler(app):
                 self.end_headers()
             else:
                 self.output(status, page, 'text/html', referrer='same-origin')
+
+        def get_map_library(self, path):
+            """What draws the map under an answer (dashboard/map), one file, asked for when the first one shows."""
+            data = b'\n'.join((MAP_LIBRARY / name).read_bytes() for name in ('leaflet.js', 'protomaps-leaflet.js'))
+            etag = '"' + hashlib.sha256(data).hexdigest()[:16] + '"'
+            if etag_matches(self.headers.get('If-None-Match'), etag):
+                self.send_response(304)
+                self.send_header('ETag', etag)
+                self.send_header('Cache-Control', BRAND_CACHE)
+                self.end_headers()
+                return
+            self.etag = etag
+            self.output(200, data, 'text/javascript', cache=BRAND_CACHE)
+
+        def get_map_tile(self, z, x, y):
+            """A piece of the map, from files of our own, never from another company (machine/people/map_store.py)."""
+            try:
+                data = answer_places.tile(app, z, x, y)
+            except OSError as error:
+                LOG.warning('answer map: no piece error=%s', error)
+                self.output(503, {'error': 'Not available'})
+                return
+            if data is None:
+                self.output(404, {'error': 'Not available'})
+            elif data:
+                self.output(200, data, 'application/octet-stream', packed=('gzip', data), cache='private, max-age=2592000')
+            else:
+                self.output(200, b'', 'application/octet-stream', cache='private, max-age=2592000')
 
         def get_script(self, path):
             # The page's main script, or a group of parts that loads when first needed (dashboard_bytes): kept by
