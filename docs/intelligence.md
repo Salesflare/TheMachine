@@ -903,11 +903,18 @@ offers to prepare the ones it can do as you do. `assistant drains` lists the kin
   least three in four the same and no serious mistake, or it is not good enough. Work that comes back by the month is tested on
   its latest three, and all three have to be right. Work you did only six to eight times is tested on the newest three, all three
   right too; with fewer it says nothing. Work you never left alone is tested on what it writes only, and the to-do asks when it shouldn't.
+- Most work starts somewhere else than in its own conversation: a colleague's chat message, a mail from a system or a supplier, a file, and then you write to somebody else
+  (`machine/routines/takeover_sources.py`). Plain code looks at what came in during the three days before each time, in every conversation of the same side (Work or Personal), for shared names, words,
+  numbers and files, and for a chat or sender that is there most times. The small model says which of those it came from. Six in ten of the older times need one, or nothing is tested.
+- Such a test goes as the routine will. Every message since the last learned time goes through the trigger a yes would make. What you wrote is only used afterwards, to compare: a message nobody
+  answered is a time you left it alone, and a time no message started is a miss. A draft gets what was there at that moment: that conversation, its files' text, what the usual chats and senders said and what a search finds.
+- Work that goes with a meeting, like a mail the day before a visit, looks at the calendar each work day. A meeting made or moved later than that moment is left out.
+- A Work routine can't start from a Personal message, nor the other way round. Work that does is never tested or offered, and no model reads those messages.
 - A fact that changes each time and is in no message (a price, this week's hours, a file) is named as missing. The draft leaves a gap for it, like
   [price], unless a run finds it in what The Machine has; the offer says what you still fill in. In the test such a gap is no difference and a
   made-up value, or one from an earlier time, is the worst fault. The service doesn't take a gap as a ready message, so Do it has to fill it in or ask you.
 - A report that goes to several people on the same rhythm is one kind of work, also with a week skipped now and then. New mails on no rhythm, or to somebody
-  else each time, start for a reason that is in no message: they are never offered.
+  else each time, are only offered when a message elsewhere started most of them.
 - For Work, a yes also keeps a skill of how you do it, so a Do it and a chat do it that way too. Stopping or undoing it, or deleting a message it
   was learned from, takes the skill away again. One you changed yourself stays.
 - What was learned is kept sealed on its kind, with the messages it rests on. When one of those goes, so does what was learned.

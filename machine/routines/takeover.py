@@ -101,6 +101,9 @@ def look(db, what='', *given):
     if what == 'moments':
         from machine.routines import takeover_replay  # noqa: PLC0415 - it reads this module
         return takeover_replay.read(db, *given)
+    if what == 'sources':
+        from machine.routines import takeover_sources  # noqa: PLC0415 - likewise
+        return takeover_sources.look(db, *given)
     if what == 'next':
         from machine.routines import takeover_offer  # noqa: PLC0415 - likewise
         return takeover_offer.candidate(db, *given) or {}

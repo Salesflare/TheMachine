@@ -283,7 +283,7 @@ def leave():
 def instructions(label, kept):
     """What the routine does, in the owner's language: what was learned, at most what a routine holds. What they asked themselves goes first."""
     learned = kept['learned']
-    parts = [i18n.t('Prepare this for me: {}.', label), i18n.t('What I asked: {}', kept['asked']) if kept.get('asked') else '',
+    parts = [' '.join(filter(None, (i18n.t('Prepare this for me: {}.', label), i18n.t('Look each work day at my calendar for what it is about.') if kept.get('how') == 'calendar' else ''))), i18n.t('What I asked: {}', kept['asked']) if kept.get('asked') else '',
              ' '.join(filter(None, (gaps(learned), leave())))]
     room = routines.INSTRUCTIONS_MAX - sum(len(p) + 1 for p in parts) - 1
     lines, left = [], room
@@ -316,7 +316,7 @@ def plan(db, kind_id, kept, accounts, now_local, area):
     """What a yes makes of it: {'trigger'} for work that something coming in starts, else {'rule', 'anchor', 'at'}: each work day for writing again when nobody
     answers, and the rhythm of a report, an hour before they usually write it."""
     starts = kept['learned']['offer']
-    if kept['how'] == 'answer' and starts['when']:
+    if kept['how'] == 'answer' and starts['when']:  # also what starts in another conversation (takeover_sources.py)
         return {'trigger': triggers.made(starts['when'], starts['if'], accounts, area)}
     if kept['how'] != 'new':
         return {'rule': {'unit': 'weekday', 'n': 1}, 'anchor': now_local.date(), 'at': WHEN}

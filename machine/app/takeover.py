@@ -14,7 +14,7 @@ from machine import feature_flags, hosted_load, locale_prefs, model_reply, steps
 from machine.admin import cost
 from machine.config import LOG
 from machine.owner_error import OwnerError
-from machine.routines import finding_gate, takeover, takeover_fix, takeover_follow, takeover_offer, takeover_replay
+from machine.routines import finding_gate, takeover, takeover_fix, takeover_follow, takeover_offer, takeover_replay, takeover_sources
 from machine.store import findings, machine_cards, row_sides
 from models import background_model
 
@@ -361,7 +361,8 @@ class TakeoverApp:
             found['routines'] = takeover_offer.have(db)
         try:
             main = lambda text, parse: self.takeover_ask(text, parse, main=True)  # noqa: E731
-            made = takeover_replay.run(found, kind['label'], main, self.takeover_ask, language, learned, asked)
+            read = lambda what, *more: steps_apart.finder(self.store, 'takeover', 'sources', what, kind['id'], self.takeover_own(), sorted(self.routines_owner_ids()), now.isoformat(), self.config, *more)  # noqa: E731
+            made = takeover_sources.run(found, kind['label'], main, self.takeover_ask, language, read, now.isoformat(), learned, asked)
             fix = takeover_fix.look(found, kind['label'], main, language) if 'result' in made and not learned else None
         except help_chat.Unavailable:
             LOG.info('takeover: no model now')

@@ -323,6 +323,10 @@ def fresh(key):
         return [m(0, False, bo, 'n1', 'Visita', 'Hola Sam, soy Bodil. ¿Podemos vernos la semana que viene para hablar de la terraza?')], {'Bodil': True, 'martes a las 10': False}, {'in': 7, 'hour': 10, 'title': 'Dentista'}
     if key == 'prices':  # no price of this one is anywhere: a marked gap
         return [m(0, False, bo, 'n1', 'Price question', 'Hi Sam, Bodil here. What would a walnut desk of 285 cm cost?'), m(0, False, cy, 'n2', 'Price question', 'Hi Sam, we bought a table elsewhere, so no price needed. Cyril')], {'Bodil': True, '[price]': True, 'Cyril': False}
+    if key == 'agreed':  # it starts in a chat with a colleague (far.py)
+        said = lambda text: {**m(0, False, 'Bo Lind', 'n2', 'Bo Lind', text), 'kind': 'slack.message'}  # noqa: E731
+        return [m(3, False, bo, 'n1', 'Your furniture', 'Hello, we saw your work at the fair and would like to talk. Bodil Strand'), said('Bodil Strand says yes: 14 oak chairs for 512 euros, delivery on the 21st'),
+                {**said('Called Cyril Roux, he still doubts about the bar stools. He calls back.'), 'subject': 'Ada Moss', 'who': 'Ada Moss'}], {'Bodil': True, '512': True, 'Cyril': False}
     if key == 'papers-pt':
         return [m(7, True, bo, 'n1', 'Documentos para o processo da licença da garagem', 'Olá Bodil,\n\nPara avançar com a licença da garagem preciso da cópia do contrato e do comprovativo de morada.\n\nObrigado, Sam')], {'Bodil': True}
     return [m(1, False, 'Luc Petit <luc@chantier.example>', 'n1', 'Avancement du chantier', 'Bonjour Sam, chantier de la semaine : la véranda terminé. On attaque le portail la semaine prochaine. Retards : aucun. Luc')], {'véranda': True}

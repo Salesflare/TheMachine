@@ -31,12 +31,34 @@ import fence  # noqa: E402
 fence.close()
 import cases  # noqa: E402
 import timeutil  # noqa: E402
+timeutil.set_timezone('UTC')  # the made-up owner's
 
 NOW = dt.datetime(2026, 12, 21, 18, tzinfo=dt.timezone.utc)
 SMALL, MAIN = 'gpt-6-luna', 'gpt-6.1-terra'
 PRICE = {SMALL: (0.10, 0.50), MAIN: (1.00, 5.00)}  # dollars per million tokens, in and out, list price
 ACCOUNTS = [{'id': 'w', 'service': 'gmail', 'boundary': 'work:harbor', 'scope': 'work', 'email': cases.OWNER[1]},
-            {'id': 'home', 'service': 'gmail', 'boundary': 'personal', 'scope': 'personal', 'email': cases.HOME}]
+            {'id': 'home', 'service': 'gmail', 'boundary': 'personal', 'scope': 'personal', 'email': cases.HOME},
+            {'id': 'sl', 'service': 'slack', 'boundary': 'work:harbor', 'scope': 'work'}, {'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal', 'scope': 'personal'}]
+OWNER_ID = 'U0OWNER'  # theirs in Slack
+
+
+def stored(m, name):
+    """A made-up message as its source would have it stored."""
+    mine, them, kind = f'{cases.OWNER[0]} <{cases.OWNER[1]}>', f"{m['who'][0]} <{m['who'][1]}>", m.get('kind') or 'gmail.message'
+    files = {'attachments': [{'filename': f} for f in m['files']]} if m.get('files') else {}
+    title, body = m['subject'], m['text']
+    if kind == 'gmail.message':
+        meta = {'from': mine if m['out'] else them, 'to': them if m['out'] else mine, 'thread_id': m['thread'], 'labels': ['SENT' if m['out'] else 'INBOX'], 'message-id': f"<{m['id']}@x>"}
+    elif kind == 'slack.message':
+        meta = {'channel_id': 'D-' + m['subject'], 'channel_name': m['subject'], 'conversation_type': 'dm', 'user_id': OWNER_ID if m['out'] else 'U-' + m['who'][0], 'thread_ts': m['id']}
+    elif kind == 'whatsapp.message':
+        meta = {'chat_id': 'c-' + m['subject'], 'chat_name': m['subject'], 'from_me': m['out'], 'from': 'You' if m['out'] else m['who'][0]}
+    else:
+        start, made = at(m), (NOW - dt.timedelta(days=m['made'])).isoformat()
+        meta = {'start': {'dateTime': start.isoformat()}, 'end_at': (start + dt.timedelta(hours=1)).isoformat(), 'status': 'confirmed', 'created': made, 'updated': made, 'location': m['text'],
+                'organizer': {'email': cases.OWNER[1], 'self': True}, 'attendees': [{'email': m['who'][1], 'displayName': m['who'][0]}]}
+        body = f"{m['text']}\nParticipants: {m['who'][1]}"
+    return {'account_id': m['account'], 'source_id': f"{name}-{m['id']}", 'kind': kind, 'deleted': False, 'occurred_at': at(m).isoformat(), 'title': title, 'body': body, 'metadata': {**meta, **files}}
 
 
 class Asked:
@@ -88,6 +110,7 @@ class Machine:
         import machine.main as main
         from machine import apart
         from machine.routines import drains
+        from machine.search import passages
         apart.readable = lambda store: None  # the reading stays in this process: the fence lets no program start
         self.case, self.asked, self.ids = case, asked, {}
         self.store = main.Store(Path(folder) / f"{case['name']}.sqlite", protect=True)  # its messages sealed, as on every real Machine
@@ -97,22 +120,22 @@ class Machine:
         self.app.config = {'takeover': True, 'findings': True, 'accounts': ACCOUNTS, 'owner_name': cases.OWNER[0], 'timezone': 'UTC'}
         self.app.takeover_model = lambda text, used: asked(text, used=used)
         self.app.takeover_main = lambda text, used: asked(text, model=asked.main, used=used)
-        self.app.routines_owner_ids = lambda: set()
+        self.app.routines_owner_ids = lambda: {OWNER_ID}
         self.app.background_pause = lambda **_: None
         timeutil.pin(NOW)
         pages, source = collections.defaultdict(list), {}
         for m in sorted(case['messages'], key=at):
-            mine, them = f'{cases.OWNER[0]} <{cases.OWNER[1]}>', f"{m['who'][0]} <{m['who'][1]}>"
-            meta = {'from': mine if m['out'] else them, 'to': them if m['out'] else mine, 'thread_id': m['thread'], 'labels': ['SENT' if m['out'] else 'INBOX'], 'message-id': f"<{m['id']}@x>",
-                    **({'attachments': [{'filename': f} for f in m['files']]} if m.get('files') else {})}
             source[f"{case['name']}-{m['id']}"] = m
-            pages[m['account']].append({'account_id': m['account'], 'source_id': f"{case['name']}-{m['id']}", 'kind': 'gmail.message', 'deleted': False,
-                                        'occurred_at': at(m).isoformat(), 'title': m['subject'], 'body': m['text'], 'metadata': meta})
+            pages[m['account']].append(stored(m, case['name']))
         for account, page in pages.items():
             self.store.commit_page(account, {}, page, history=True)
         with self.store.connect() as db:
             self.ids = {r['id']: source[r['source_id']] for r in db.execute('SELECT id,source_id FROM events')}
         assert len(self.ids) == len(case['messages']), 'every message is in'
+        with self.store.connect() as db:
+            for i, m in self.ids.items():  # what was read of a file, as machine/search/attachment_passages.py keeps it
+                if m.get('file_text'):
+                    passages.write(db, i, m['files'][0], passages.text_blocks(m['file_text']), self.store.sealer)
         while drains.step(self.store, self.app.config, NOW.replace(tzinfo=None, hour=10), ()) is not None:
             pass
 
@@ -234,7 +257,7 @@ def missed(case, folder, asked, share, left_out=()):
 def small(case, folder, asked):
     """A whole Machine of small.py: sorted, tested and offered by the app until nothing is left. What was offered, how well the sorting found each work, and where a
     right one stopped. (right, offered, wrong shown, times found, times there)"""
-    from machine.routines import takeover, takeover_replay
+    from machine.routines import takeover, takeover_replay, triggers
     from machine.store import findings
     machine, began = Machine(case, folder, asked), asked.cost
     machine.group()
@@ -250,8 +273,17 @@ def small(case, folder, asked):
         return found
     takeover_replay.learned = learning
 
+    seen, prompt, fired = [], triggers.prompt, triggers.fired  # what the routine's own question let through
+    triggers.prompt = lambda trigger, rows: seen.append(f"asked about {len(rows)}: {trigger['when']}" + (f" / if {trigger['if']}" if trigger.get('if') else '')) or prompt(trigger, rows)
+    triggers.fired = lambda reply, ids: (lambda got: seen.append(f"started by {len(got or ())}") or got)(fired(reply, ids))
+
     def tested(kind, *rest):
+        before, read = asked.cost, sum(n for (_, way), n in asked.tokens.items() if way == 'in')
         made = test(kind, *rest)
+        for line in seen:
+            print('      ' + line)
+        seen.clear()
+        print(f"    test of {kind['label']!r}: {(made or {}).get('why') or 'tested'}, ${asked.cost - before:.4f}, {sum(n for (_, way), n in asked.tokens.items() if way == 'in') - read} tokens read, starts {((made or {}).get('procedure') or {}).get('source', {}).get('mode', '-')}", flush=True)
         if made and made.get('result') and not made['result']['good']:
             print('\n'.join('    ' + line for line in takeover_replay.lines(kind['label'], made)), flush=True)
         why[kind['id']] = made and (made.get('result') or made.get('why'))
@@ -266,7 +298,7 @@ def small(case, folder, asked):
         if not waiting:
             break
         app.takeover_next()
-    takeover_replay.learned = learned
+    takeover_replay.learned, triggers.prompt, triggers.fired = learned, prompt, fired
     with machine.store.connect() as db:
         state = {r['id']: r['state'] for r in db.execute('SELECT id,state FROM work_kinds')}
         of = {r['ref']: r['kind_id'] for r in db.execute("SELECT ref,kind_id FROM work_kind_items WHERE substr(ref,1,2)='e:'")}
@@ -409,6 +441,10 @@ def live(case, key, folder, asked, wish=''):
     page, should, meeting = (*cases.fresh(key), None)[:3]
     mine = f'{cases.OWNER[0]} <{cases.OWNER[1]}>'
     timeutil.pin(now)
+    chats = [m for m in page if m.get('kind')]
+    page = [m for m in page if not m.get('kind')]
+    store.commit_page('sl', {}, [{'account_id': 'sl', 'source_id': f"chat-{n}", 'kind': m['kind'], 'deleted': False, 'occurred_at': (now - dt.timedelta(days=m['day'], hours=1)).isoformat(), 'title': m['subject'], 'body': m['text'],
+                                  'metadata': {'channel_id': 'D-' + m['subject'], 'channel_name': m['subject'], 'conversation_type': 'dm', 'user_id': 'U-' + m['who'], 'thread_ts': f'new{n}'}} for n, m in enumerate(chats)])
     store.commit_page('w', {}, [{'account_id': 'w', 'source_id': f"new-{n}", 'kind': 'gmail.message', 'deleted': False, 'occurred_at': (now - dt.timedelta(days=m['day'], hours=1)).isoformat(),
                                  'title': m['subject'], 'body': m['text'], 'metadata': {'from': mine if m['out'] else m['who'], 'to': m['who'] if m['out'] else mine, 'thread_id': m['thread'],
                                                                                         'labels': ['SENT' if m['out'] else 'INBOX'], 'message-id': f'<new{n}@x>'}} for n, m in enumerate(page)])
@@ -544,13 +580,14 @@ LABELS = {'quote-en': 'Following up on a quote nobody answered', 'quote-en-first
 
 def main():
     args = argparse.ArgumentParser()
-    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live', 'skill', 'small', 'real', 'missed', 'ends'))
+    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live', 'skill', 'small', 'real', 'far', 'missed', 'ends'))
     args.add_argument('--only', nargs='*')
     args.add_argument('--spend', type=float, default=0.30)
     args.add_argument('--free', action='store_true')
     args.add_argument('--main', default=SMALL)
     args.add_argument('--wish', default='')
     args.add_argument('--show', action='store_true')
+    args.add_argument('--fresh', action='store_true', help='far: also the worlds nothing was tuned on')
     args = args.parse_args()
     asked, wrong = Asked(args.spend, args.free), 0
     asked.main = args.main
@@ -568,17 +605,21 @@ def main():
                     own.mkdir()
                     got = [missed(case, own, asked, share, left_out) for case in worlds.machines()]
                     print(f'missed on purpose {share:.0%}, without {left_out}: found {sum(g[0] for g in got)} of {sum(g[1] for g in got)}, kinds ready for a test {sum(g[2] for g in got)} of 12', flush=True)
-        if args.what in ('small', 'real'):
+        if args.what in ('small', 'real', 'far'):
+            import far
             import real
             import small as worlds
-            worlds = real if args.what == 'real' else worlds
-            got = [small(case, folder, asked) for case in [*worlds.machines(), *(real.fresh() if worlds is real else ())] if not args.only or case['name'] in args.only]
+            worlds = {'real': real, 'far': far}.get(args.what, worlds)
+            got = [small(case, folder, asked) for case in [*worlds.machines(), *(real.fresh() if worlds is real else far.fresh() if worlds is far and args.fresh else ())] if not args.only or case['name'] in args.only]
             right, shown, bad, found, there = map(sum, zip(*got))
             print(f'right kinds {right}, offered {shown}; wrong ones shown {bad}; sorting found {found} of {there} times')
-        for case, key, should in cases.replays() if args.what in ('live', 'skill') else ():
+        if args.what == 'live':
+            import far
+            LABELS.update(dict.fromkeys(('agreed', 'refund', 'later', 'ideas'), 'Something else'), agreed='Confirming an order that was agreed')
+        for case, key, should in [*cases.replays(), *([(far.machines()[0], 'agreed', True)] if args.what == 'live' else [])] if args.what in ('live', 'skill') else ():
             if should and (args.what == 'live' or key in SKILLED) and (not args.only or case['name'] in args.only):
                 wrong += live(case, key, folder, asked, args.wish) if args.what == 'live' else skilled(case, key, folder, asked)
-        for case in cases.machines() if args.what not in ('replay', 'compare', 'live', 'skill', 'small', 'real', 'missed', 'ends') else ():
+        for case in cases.machines() if args.what not in ('replay', 'compare', 'live', 'skill', 'small', 'real', 'far', 'missed', 'ends') else ():
             if args.only and case['name'] not in args.only:
                 continue
             machine = Machine(case, folder, asked)
