@@ -86,7 +86,7 @@ def why_pause(db, kind, now):
 
 def step(db, suggest, accounts, now_local, now):
     """Looks at every work taken over, in the caller's write transaction: how many were paused. suggest: Store.suggest."""
-    from machine.routines import takeover_fix  # noqa: PLC0415 - it reads this module's neighbours
+    from machine.routines import takeover_fix  # noqa: PLC0415 - it reads this module's neighbors
     takeover_fix.settle(db, now)
     paused = 0
     for (kind_id,) in db.execute('SELECT id FROM work_kinds WHERE state=?', (offer.ON,)).fetchall():

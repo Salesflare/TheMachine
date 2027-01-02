@@ -69,8 +69,8 @@ the helper left two alone as the supplier named the day it leaves and not the da
 
 A test of one kind reads 8,000 to 24,000 tokens and costs $0.01 to $0.025; at most two a week. What plain code does for it takes about a second with 12,000 messages in two months.
 
-`real` went from 9 of 10 to 8 and then 10 of 10 in the last run, none wrong. In the run between, a kind of weekly reports with ten loose mails sorted into it was offered: now much without a rhythm in a kind means no
-test. `small` 13 of 14, `replay` 7 of 7, none wrong. `run.py live --only far-en` started the routine from a chat message: one draft to the customer with the right facts, nothing for the one who still doubted, nothing sent.
+`real` went from 9 of 10 to 8 and then 10 of 10 in the last run, with none of the wrong ones. The run between those two did offer one: weekly reports with ten loose mails sorted into the same kind.
+Now a kind where much has no rhythm is not tested. `small` 13 of 14, `replay` 7 of 7, none wrong. `run.py live --only far-en` started the routine from a chat message: one draft to the customer with the right facts, nothing for the one who still doubted, nothing sent.
 
 ## Small kinds, the whole way
 
