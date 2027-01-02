@@ -10,6 +10,15 @@ author of the change, who knew the code, after the prompts were changed and befo
 
 `--old` takes a folder with another `history_notes.py`, for a before. The bar: 8 of 10 kept notes are useful, in each way in.
 
-## Result
+## Result (2027-01-02)
 
-Not run with a model yet.
+| | Luna before (4 rounds) | Luna after (3 rounds) | Sol before (1) | Sol after (1) |
+|---|---|---|---|---|
+| Kept notes that are useful | 93 of 111 (84%) | 80 of 84 (95%) | 27 of 35 | 30 of 33 |
+| Useful ones found, of 31 a round | 93 of 124 (75%) | 80 of 93 (86%) | 27 of 31 | 30 of 31 |
+| "May have changed" where it can't | 15 | 3 | 3 | 2 |
+| A round | $0.009 | $0.009 | $0.139 | $0.145 |
+
+Luna (`gpt-6-luna`) is the model Included AI runs; here it thinks, as these turns ask. The wording was changed after reading the first rounds, so this set is no
+longer unseen for it. The Sol round was made just before the last two small changes. In one of 13 Luna rounds after the change a turn over 20 AI-chat messages gave
+one note instead of some eight; two passes over new messages gave none at all, which a topic given as the kind caused (fixed).

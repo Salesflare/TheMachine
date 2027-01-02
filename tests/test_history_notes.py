@@ -114,7 +114,7 @@ class HistoryNotes(unittest.TestCase):
             messages = prompt[len(start):]
             self.assertTrue(messages.startswith('H'))
             asked = history_notes.EXTRACT.removesuffix('{messages}').format(today='October 16, 2026', per=history_notes.PER_BATCH, private=history_notes.PRIVATE)
-            self.assertEqual(prompt, asked.rstrip() + '\n' + history_notes.TOPIC + '\n\n' + messages)
+            self.assertEqual(prompt, asked.rstrip() + '\n' + history_notes.ABOUT + '\n\n' + messages)
 
     def test_due_only_after_history_and_live_sync_and_once(self):
         self.mail(20, 'I only send contracts as PDF, never as Word files.')

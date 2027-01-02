@@ -310,7 +310,7 @@ class LearnOlder(unittest.TestCase):
                  self.said(4, 'I never plan any visits on Friday afternoons', 'You never plan any visits on Friday afternoons.', None)]
         seen = []
         self.app = self.new_app(self.model([{k: v for k, v in i.items() if v is not None} for i in items], seen))
-        self.checked({'computer': {'use': 'nothing', 'worth': False}, 'Friday': {'use': 'plan visits on another day', 'worth': True}})
+        self.checked({'computer': {'use': 'nothing', 'worth': False}, 'Friday': {'use': 'plan visits on another day', 'worth': False}})  # a use it names itself counts
         found = history_notes.run(self.store, ACCOUNTS, ['wa'], {ME}, 'December 10, 2026', self.app.history_notes_model)
         self.assertEqual(([f['text'] for f in self.facts()], found['dropped']), (['You never plan any visits on Friday afternoons.'], {'not_worth': 1}))
         self.assertEqual([a['why'] for a in found['set_aside']], ['not_worth'])

@@ -317,6 +317,27 @@ class LearningPass(unittest.TestCase):
         self.assertEqual({f['text'] for f in self.facts()}, {'In March 2024 you lived in a flat in Ghent; that may have changed since.', 'You never take calls before ten in the morning.',
                                                              'You were born in Ostend.'})
 
+    def test_only_very_old_messages_are_asked_how_it_was_then(self):
+        seen = []
+        self.slack(200, 'I live in a flat in Ghent, near the river.')
+        self.learn('slack', self.model([self.HOME], seen))
+        self.assertIn('"topic"', seen[0])
+        self.assertNotIn('"then"', seen[0])
+        self.chat('wa', 'whatsapp.message', 700, 'I live in a flat in Ghent, near the river.')
+        seen.clear()
+        self.learn('wa', self.model([self.HOME], seen))
+        self.assertIn('dated before 2025-12-10 also has "lasts"', seen[0])
+
+    def test_the_full_date_of_a_message_becomes_its_month(self):
+        said = 'You have two sons, 4 and 7 on 30 September 2024.'
+        self.assertEqual(history_notes.month_only(said, '2024-09-30T10:00:00+00:00'), 'You have two sons, 4 and 7 in September 2024.')
+        self.assertEqual(history_notes.month_only(said, '2024-10-02T10:00:00+00:00'), said)
+
+    def test_a_topic_given_as_the_kind_never_fails_the_turn(self):
+        self.slack(5, 'I swim every Monday before work, so I start at ten.')
+        found = self.learn('slack', self.model([{**self.HOME, 'kind': 'habit', 'topic': 'habits', 'text': 'You swim every Monday before work.', 'quote': 'I swim every Monday before work'}]))
+        self.assertEqual((found['read'], [f['text'] for f in self.facts()]), (1, ['You swim every Monday before work.']))
+
     def test_a_recent_message_is_said_as_it_is(self):
         self.slack(200, 'I live in a flat in Ghent, near the river.')
         self.learn('slack', self.model([self.HOME]))
