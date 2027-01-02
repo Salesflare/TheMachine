@@ -932,7 +932,7 @@ class Api(unittest.TestCase):
                          ['list_todos', 'open_todo', 'todo_details', 'find_todos', 'look_up', 'search', 'open_record', 'calendar', 'recall', 'routines', 'read_around',
                           'filter_messages', 'machine_status',
                           'ask_chat', 'create_todo', 'do_it', 'todo_action', 'undo_last_action', 'ask_machine', 'read_draft',
-                          'ask_to_send', 'ask_to_send_all', 'send_answer', 'send_status', 'undo_send', 'report_bug', 'pick_items', 'end_talk'])
+                          'ask_to_send', 'ask_to_send_all', 'send_answer', 'send_status', 'undo_send', 'report_bug', 'pick_items', 'end_talk', 'add_up_payments'])
         action = [x for x in started['tools'] if x['name'] == 'todo_action'][0]['parameters']['properties']['action']['enum']
         self.assertFalse([x for x in action if 'send' in x or 'approve' in x])   # a to-do's buttons, never a send
         for words in ('Start with list_todos', 'One to-do at a time', 'never say something was sent unless a tool says so',

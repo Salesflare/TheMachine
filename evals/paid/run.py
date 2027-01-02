@@ -112,6 +112,7 @@ class Machine:
         from machine.admin import rates
         with app.store.connect() as db:
             rates.keep(db, ADMIN['rates'])
+        with app.store.connect() as db:
             db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
 
     def ready(self, app, folder):
