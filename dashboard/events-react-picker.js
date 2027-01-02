@@ -37,7 +37,7 @@ function rxShow(b,focus=false,more=false){
  rxMenu=make('div',{class:'rx-menu',role:'dialog','aria-label':t(l?'More options':'Message reactions'),popover:'manual'});
  setHTML(rxMenu,html`${data.mode==='line'?'':html`${choices.map(([e,label])=>html`<button type="button" data-emoji="${e}" aria-label="${label?t(label):e}" aria-pressed="${own.includes(e)}">${rxSays(e,data)}</button>`)}
   <button type="button" data-more="${more?'':1}" aria-label="${t(more?'Fewer reactions':'More reactions')}">${more?'‹':'⋯'}</button>
-  ${own.map(e=>html`<button type="button" class="rx-back" data-emoji="${e}">${t('Remove reaction')}${own.length>1?' '+rxSays(e,data):''}</button>`)}`}${l?html`<div class="rx-line"><time datetime="${l.at}">${fmtHM(l.at)}</time>${l.text&&!l.sticker?html`<button type="button" data-rx-copy>${t('Copy')}</button>`:''}<button type="button" data-rx-delete>${t('Delete')}</button></div>`:''}`);
+  ${own.map(e=>html`<button type="button" class="rx-back" data-emoji="${e}">${t('Remove reaction')}${own.length>1?' '+rxSays(e,data):''}</button>`)}`}${l?html`<div class="rx-line"><time datetime="${l.at}">${fmtHM(l.at)}</time>${l.text&&!l.sticker?html`<button type="button" data-rx-copy>${t('Copy')}</button>${mc.d.capture?html`<button type="button" data-rx-capture>${t('Capture')}</button>`:''}`:''}<button type="button" data-rx-delete>${t('Delete')}</button></div>`:''}`);
  (b.closest('dialog')||document.body).append(rxMenu);rxMenu.showPopover?.();
  const p=b.parentElement.getBoundingClientRect();if(!l||data.mode!=='line')rxMenu.style.width=Math.min(l?224:p.width,224,innerWidth-12)+'px';
  const width=rxMenu.offsetWidth,height=rxMenu.offsetHeight,left=Math.max(6,Math.min(l&&!b.closest('.you')?p.left:p.right-width,innerWidth-width-6)),above=p.top-height-4;
@@ -73,6 +73,7 @@ document.addEventListener('click',async e=>{
   if(line&&!same&&!e.target.closest('button,a,summary')&&!String(getSelection()))rxShow(at);return}
  if('rxCopy' in choice.dataset){const l=rxSaid(b);rxClose(e.detail===0);if(!l)return;
   try{await navigator.clipboard.writeText(plainDraft(l.text));toast(t('Copied.'))}catch(err){errCaught(err);toast(t('Couldn’t copy automatically. Select the text to copy it.'),true)}return}
+ if('rxCapture' in choice.dataset){rxClose(e.detail===0);lazyPart('capture').then(()=>captOpen(rxLine(b)),err=>{errCaught(err);toast(err.message,true)});return}
  if('rxDelete' in choice.dataset){rxClose();if(e.detail===0)mcEl('#mc-input').focus();mcRemove(rxLine(b));return}
  if(choice.hasAttribute('data-more')){rxShow(b,true,!!choice.dataset.more);return}
  if(!e.isTrusted)return;

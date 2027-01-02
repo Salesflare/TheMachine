@@ -47,7 +47,7 @@ def on(config):
 
 
 class MainChatApp:
-    ACTIONS = dict.fromkeys(('main_chat_view', 'main_chat_say', 'main_chat_undo', 'main_chat_react', 'main_chat_remove', 'main_chat_clear', 'main_chat_stop', 'main_chat_part', 'main_chat_show', 'main_chat_connect'), 'main_chat_action')
+    ACTIONS = dict.fromkeys(('main_chat_view', 'main_chat_say', 'main_chat_undo', 'main_chat_react', 'main_chat_remove', 'main_chat_clear', 'main_chat_stop', 'main_chat_part', 'main_chat_show', 'main_chat_connect', 'main_chat_capture'), 'main_chat_action')
 
     def map_piece(self, z, x, y):
         return answer_places.tile(self, z, x, y)
@@ -60,6 +60,7 @@ class MainChatApp:
         return {'main_chat_view': self.main_chat_view, 'main_chat_say': self.main_chat_say, 'main_chat_undo': self.main_chat_undo,
                 'main_chat_remove': self.main_chat_remove, 'main_chat_clear': self.main_chat_clear, 'main_chat_stop': self.main_chat_stop, 'main_chat_show': self.main_chat_show,
                 'main_chat_part': lambda args: answer_parts.tapped(self, args),
+                'main_chat_capture': lambda args: chat_capture.look(self, args),
                 'main_chat_connect': lambda args: ask_connect.pressed(self, args),
                 'main_chat_react': lambda args: chat_reactions.in_app(self, args)}[name](args)
 
@@ -99,7 +100,7 @@ class MainChatApp:
                           **({'react': [chat_reactions.shown(r), r['data']['react']['at']]} if reacts and r['data'].get('react') else {}),
                           **({'record': r['data']['record']} if r['data'].get('record') else {}), **({'sticker': stickers.shown(r['data']['sticker']) or {}} if r['data'].get('sticker') else {}), **({'emoji': emoji[r['id']]} if emoji.get(r['id']) else {}),
                           **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') or r['data'].get('back') else {}), **parts.get(r['id'], {}), **connects.get(r['id'], {}), **there.get(r['id'], {})} for r in rows],
-               'older': older, **({'reactions': True} if reacts else {}), 'todos': todos, 'thinking': (self.__dict__.get('_main_chat_step') or True) if busy else voice or False, 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
+               'older': older, **({'reactions': True} if reacts else {}), **({'capture': True} if chat_capture.on(self.config) else {}), 'todos': todos, 'thinking': (self.__dict__.get('_main_chat_step') or True) if busy else voice or False, 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
         mark = hashlib.sha256(json.dumps(out, sort_keys=True).encode()).hexdigest()[:16]
         now = {'mark': mark, 'now': timeutil.now()}  # the page's own clock may be off: what it shows before it is kept here stands by this one
         return {'same': True, **now} if args.get('mark') == mark else {**out, **now}
@@ -575,4 +576,4 @@ def in_todo(db, sid):
     return [(at, i18n.t('{}, as you asked in Chat', note)) for at, note in lines.changed(db, sid)]
 
 
-from machine.app import answer_parts, answer_places, ask_connect, main_chat_voice, show_there, sticker_back, chat_reactions, telegram_chat  # noqa: E402 - they build on what is above
+from machine.app import answer_parts, answer_places, ask_connect, chat_capture, main_chat_voice, show_there, sticker_back, chat_reactions, telegram_chat  # noqa: E402 - they build on what is above
