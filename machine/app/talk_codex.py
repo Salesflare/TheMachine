@@ -32,8 +32,8 @@ RULES = [
     'They say goodbye, or that they are done: end_talk. One unclear word is never a goodbye.',
 ]
 # `talk_delivery`: the voice says Chat's words as they are, so the remark and the stop before it have to be in them
-REMARK = ('When the moment is light and you have a dry remark, it is the last sentence, on its own and a few words long, after the whole answer: the voice stops a moment before it. Most answers have none, and '
-          'never the same kind twice. None with anything serious, when they are in a hurry, or with a question for their yes.')
+REMARK = ('First the whole answer, with every day, time, place and amount you would give without a remark. When the moment is light and something in it is funny, one dry remark may follow, as a last sentence of its '
+          'own, a few words long: the voice stops a moment before it. Never the same kind twice. None with anything serious, when they are in a hurry, or with a question for their yes.')
 JUDGED = ('You had just asked for their yes to a send or another step, and what they say now was no plain yes to it: nothing was sent or added. When they want it with a change, make that change now and then '
           'call ask_to_send: it asks about the change only. If they still want it as it is, ask_to_send asks again.')
 HEARD_IN = ('Speech is written down by a machine: a few words in another language, or that make no sense, were misheard: take them as what fits what was said '

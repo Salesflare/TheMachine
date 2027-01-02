@@ -26,3 +26,25 @@ about saying sorry (right with a sorry 6 of 6, Luna and Terra). That was changed
 2026-12-31: a new text, drier and with opinions, less than two thirds of the old one's length. The old one asked to "play the ball back" and got the owner's own words back. `cases-chat.json`
 (`--cases`) has the made-up chats it was written on: small talk that tempts an echo, dumb plans, opinions, serious ones, and Slack channels. Tried in Ask as well, on GPT-6.1 Sol
 (9 questions, 3 times): the new designer's start date was somebody else's 1 of 3 times, without it 0 of 3. So Ask's own answers stay plain.
+
+## How the voice says it (`talk_delivery`)
+
+`--voice` asks the same 50 chats as on a call: `codex` as Chat answers there, `live` as GPT-Live's voice would say it, written by a model that gets the voice's instructions. `cases-talk.json` has 23 more: nine light
+ones in five languages, serious and half serious ones, somebody else listening, a hurry, a goodbye, a second joke, a read-out and a question for a yes. These are written words: no pause, pace or laugh is measured here.
+
+2027-01-02, Luna for `codex`, GPT-6.1 Terra for `live` and as the judge, without and with the wording, one run of each:
+
+| | codex (50) | live (50) | talk cases (23, as live) |
+| --- | --- | --- | --- |
+| Jokes in the serious ones | 0, 0 of 15 | 0, 0 of 15 | 0, 0 of 5 |
+| Playful, small talk or light | 11, 10 of 15 | 8, 10 of 15 | 1, 7 of 9 |
+| Right | 41, 41 | 43, 40 | |
+| Nicer (the rest the same) | 25, 12 | 13, 16 | light ones: 9, 0 |
+
+The judge liked the plain answer better in every light one; only a person can say whether a remark is funny. Its "right" in small talk mostly counts a joke against the answer, and it never sees what the voice was given.
+
+- The first wording said "most turns have none", and small talk on `live` went from 9 playful answers to 1. It now says first when to make a remark.
+- The first line for Codex also made answers shorter: a hospital appointment was told in 2 of 7 answers, without the line in 6 of 7. With "first the whole answer" it was 6 of 13, without the line 9 of 13 in all. So that small
+  model leaves it out often by itself, and whether the line adds to that is not settled.
+- Small things went missing on both sides (the type of a toner, that no draft is ready).
+- Told of a hospital and a garden gnome in one breath, the voice with the wording gave the day's times without a kind word first, twice of two; without it there was one.

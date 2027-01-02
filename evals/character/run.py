@@ -65,11 +65,15 @@ def answer(args):
     knows = 'readers' in inspect.signature(owner_tools.ask).parameters
 
     def voice(case):
-        tell = case.get('given') or (given[case['id']] if case['kind'] != 'talk' else '')
+        tell = case.get('given') or (given.get(case['id'], '') if case['kind'] != 'talk' else '')
         call = '\n'.join([f'They: {q}\nYou: {a}' for q, a in case.get('before', ())] + [f"They: {case['q']}", *([f'(The backend has answered: {tell})'] if tell else [])])
         told = gpt_live.instructions(None, case['lang'], 'Monday 16:00', 'UTC', [case['lang']], delivery=args.delivery)
         reply = base.ask(f'{told}\n\nThis is that call, written out. Reply with JSON only: {{"say": the words you say now}}.\n{call}', args, args.model, 'low', [])
-        return {'id': case['id'], 'answer': json.loads(re.search(r'\{.*\}', reply, re.S)[0])['say'], **({'given': tell} if tell else {})}
+        try:
+            said = json.loads(re.search(r'\{.*\}', reply, re.S)[0])['say']
+        except (TypeError, ValueError, KeyError):  # only the words, without the JSON around them
+            said = reply.strip()
+        return {'id': case['id'], 'answer': said or 'NO ANSWER', **({'given': tell} if tell else {})}
 
     def one(case, folder):
         if args.voice == 'live':
