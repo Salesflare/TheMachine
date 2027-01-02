@@ -1,5 +1,5 @@
 """faces.py <robot-model.json>: his faces as the page draws them: eyes apart, mouth, and how far the whole face stands from its usual place"""
-import sys, json, pose as P, poses
+import sys, json, pose as P, poses, seat
 f = sys.argv[1]; L = json.load(open(f)); r = lambda c, d=(0, 0): [round(float(c[0] - d[0]), 1), round(float(c[1] - d[1]), 1), round(float(c[2]), 1), round(float(c[3]), 1)] + ([1] if c[4] else [])
 L['cheeks'] = [r(c) for c in P.CHEEKS]; L['talk'] = [[r(c) for c in m] for m in poses.TALK]; L['faces'] = {}
 for n in sorted({p.get('face', 'calm') for p in L['poses'].values()} | {'calm'}):
