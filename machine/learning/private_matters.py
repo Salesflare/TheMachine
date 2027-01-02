@@ -238,8 +238,8 @@ class Reader:
         """False when the answer was no list: the batch is then read again by a later pass, never skipped."""
         text = '\n'.join(f"H{n} | {r['occurred_at'][:10]} | to {_data(r['to'])[:160]}{' | ' + _data(r['title'])[:160] if r['title'] else ''}\n<<<{r['text']}>>>" for n, r in enumerate(batch, 1))
         asked = EXTRACT.format(today=self.today, per=PER_BATCH, messages=(CHATS if self.chats else '') + (OLDER if self.older else '') + '\n' + text)
-        found = _json(turn(asked))
-        if not isinstance(found.get('items'), list):
+        found = history_notes._members(turn(asked))
+        if not isinstance(found.get('items'), list) or found.get('broken'):
             return False
         rows = {str(n): r for n, r in enumerate(batch, 1)}  # a place, not its key: a small model shortens a long one
         counts = found.get('left_out') if isinstance(found.get('left_out'), dict) else {}

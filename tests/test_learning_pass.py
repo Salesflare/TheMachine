@@ -328,6 +328,42 @@ class LearningPass(unittest.TestCase):
         self.learn('wa', self.model([self.HOME], seen))
         self.assertIn('dated before 2025-12-10 also has "lasts"', seen[0])
 
+    TWO = ({'text': 'You swim every Monday before work.', 'quote': 'I swim every Monday before work'}, {'text': 'You bake bread on Sundays.', 'quote': 'I bake bread on Sundays'})
+
+    def broken(self, spoil, always=False):
+        """What is kept of two messages when the first answer (or each one) is spoiled, what was read, and the questions for notes."""
+        ids = [self.slack(6, 'I swim every Monday before work, so I start at ten.'), self.slack(5, 'I bake bread on Sundays, always two loaves.')]
+        asked, model = [], self.model([{**self.HOME, 'kind': 'fact', 'topic': 'habits', **i} for i in self.TWO])
+
+        def ask(prompt, thinking=None):
+            answer = model(prompt, thinking)
+            if prompt.startswith('Below are older messages'):
+                asked.append(prompt)
+                return spoil(answer) if always or len(asked) == 1 else answer
+            return answer
+        found = self.learn('slack', ask)
+        return sorted(f['text'] for f in self.facts()), found['read'], [sum(f'H{i} |' in p for i in ids) for p in asked]
+
+    def test_a_stray_sign_after_a_whole_list_loses_nothing(self):
+        self.assertEqual(self.broken(lambda a: a[:-1] + ' \u0d14"}'), (['You bake bread on Sundays.', 'You swim every Monday before work.'], 2, [2]))
+
+    def test_an_answer_that_breaks_off_keeps_what_is_whole_and_asks_only_for_the_rest(self):
+        self.assertEqual(self.broken(lambda a: a[:-20]), (['You bake bread on Sundays.', 'You swim every Monday before work.'], 2, [2, 1]))
+
+    def test_a_note_without_its_quote_is_asked_again_and_the_other_stays(self):
+        def spoil(answer):
+            items = json.loads(answer)['items']
+            return json.dumps({'items': [{k: v for k, v in items[0].items() if k != 'quote'}, *items[1:]]})
+        self.assertEqual(self.broken(spoil), (['You bake bread on Sundays.', 'You swim every Monday before work.'], 2, [2, 1]))
+
+    def test_twice_no_list_and_the_messages_stay_unread(self):
+        self.assertEqual(self.broken(lambda a: 'sorry', always=True), ([], 0, [2, 2]))
+
+    def test_an_answer_is_read_as_far_as_it_is_whole(self):
+        for text, want in (('{"N1": {"right": true}, "N2": {"ri', {'N1': {'right': True}}), ('Here: {"items": []} \u0d14"}', {'items': []}),
+                           ('{"items": [{"a": 1}, {"b"', {'items': [{'a': 1}], 'broken': True}), ('sorry', {}), ('', {}), ('{"items": 3', {'items': 3}), ('{1: 2}', {})):
+            self.assertEqual(history_notes._members(text), want, text)
+
     def test_the_full_date_of_a_message_becomes_its_month(self):
         said = 'You have two sons, 4 and 7 on 30 September 2024.'
         self.assertEqual(history_notes.month_only(said, '2024-09-30T10:00:00+00:00'), 'You have two sons, 4 and 7 in September 2024.')

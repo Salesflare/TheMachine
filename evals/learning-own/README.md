@@ -65,3 +65,17 @@ Topics in every pass, and a check that also asks what a note is of use for (`eva
 
 The private ones are hints again, all kept as Personal. More of them than before, in too few rounds to be sure; the likely cause is that the check now
 calls fewer notes wrong, which also stopped some hints by accident. `blind3` was read for the last wording, so it is no longer unseen.
+
+### Private asked apart, and no note kept unchecked (the same day)
+
+The check now answers yes, no or unsure to one question on privacy, apart from what a note is of use for, and only a clear no is kept. An answer with a stray sign or a
+broken end is read as far as it is whole and asked again for the rest; before, a check like that let every note through unchecked.
+
+| `blind3` | Before | Nearly the final wording (4 rounds) | The final wording (3 rounds) |
+|---|---|---|---|
+| Private kept | 2 of 100 | 2 of 80 | 0 of 60 |
+| Rules found | 118 of 175 (67%) | 111 of 140 (79%) | 65 of 105 (62%) |
+| Rules the privacy question stopped | not counted | 0 | 0 |
+
+Between the two only three words of the question changed (a wedding day, a home address and an opinion were called private). In one of the last three rounds the first
+turn swapped "you" and "the owner" in ten notes, which code refuses; a round of the old code had 17 rules as well.

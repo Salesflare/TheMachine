@@ -49,6 +49,9 @@ CONFIG = {'accounts': ACCOUNTS, 'owner_name': 'Sam Owner', 'history_notes_channe
 WALTER = 'email:walter@client.example'
 
 
+ALL_RIGHT = json.dumps({f'N{n}': {'private': 'no', 'right': True} for n in range(1, 60)})  # CHECK's answer: nothing wrong, nothing private
+
+
 class Channels(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -503,6 +506,8 @@ class Channels(unittest.TestCase):
         ids = [self.chat('wa', 'whatsapp.message', 1, f'Rule {n}: we always invoice on the first working day, rule {n} of the month.') for n in range(history_notes.MIN_NEW)]
 
         def full(prompt, thinking=None):  # as many notes as a turn may give, all from its first message
+            if prompt.startswith('Each note below was made'):
+                return ALL_RIGHT
             if not prompt.startswith('Below are older messages'):
                 return '{"rules": [], "ended": [], "removed": []}'
             first = re.search(r'H(\d+) \|', prompt).group(1)
@@ -595,7 +600,7 @@ class Channels(unittest.TestCase):
         # no JSON; JSON without the review's fields; fields of the wrong shape; a note that isn't there
         for review in ('I would rather not.', '{"error": "unreadable"}', '{"rules": [], "ended": "N1", "removed": []}',
                        '{"rules": [{"text": "x", "from": ["N9"]}], "ended": [], "removed": []}', '{"rules": [], "ended": [], "removed": [], "by": ["N1"]}'):
-            found = self.learn('wa', lambda p, thinking=None, r=review: extract(p) if p.startswith('Below are older messages') else r, after=(start['at'], start['id']))
+            found = self.learn('wa', lambda p, thinking=None, r=review: extract(p) if p.startswith(('Below are older messages', 'Each note below was made')) else r, after=(start['at'], start['id']))
             with self.store.connect() as db:
                 self.assertEqual(len(history_notes.since(db, 'wa')['pending']), history_notes.MIN_NEW, review)
             self.assertEqual((self.facts(), found['read'], found['dropped'].get('no_answer')), ([], 0, 1), review)
@@ -896,6 +901,8 @@ class Channels(unittest.TestCase):
         self.in_('wa')
 
         def full(prompt, thinking=None):  # as many notes as a turn may give, all from its first message
+            if prompt.startswith('Each note below was made'):
+                return ALL_RIGHT
             if not prompt.startswith('Below are older messages'):
                 return '{"rules": [], "ended": [], "removed": []}'
             first = re.search(r'H(\d+) \|', prompt).group(1)
@@ -1088,6 +1095,8 @@ class Channels(unittest.TestCase):
 
         def full(prompt, thinking=None):  # as many notes as a turn may give, all from its second message: the first is a gap
             calls.append(prompt)
+            if prompt.startswith('Each note below was made'):
+                return ALL_RIGHT
             if not prompt.startswith('Below are older messages'):
                 return '{"rules": [], "ended": [], "removed": []}'
             second = re.findall(r'H(\d+) \|', prompt)[1]
@@ -1255,10 +1264,10 @@ class Channels(unittest.TestCase):
         self.assertIn('Omar', ' '.join(f['text'] for f in self.facts()))
 
     def test_the_prompt_leaves_out_what_people_trust_to_a_few(self):
-        for word in ('health', 'debts', 'password', 'in confidence'):
+        for word in ('health', 'pay', 'password', 'in confidence'):
             self.assertIn(word, history_notes.PRIVATE)
-        for prompt in (history_notes.EXTRACT, history_notes.CHECK):
-            self.assertIn('{private}', prompt)
+            self.assertIn(word, history_notes.CHECK)
+        self.assertIn('{private}', history_notes.EXTRACT)
 
     # who does what for whom, and numbers in words
 
@@ -1286,8 +1295,16 @@ class Channels(unittest.TestCase):
         self.swapped('{"N1": {"private": false, "right": true}}')
         self.assertEqual(len(self.facts()), 1)
 
-    def test_a_check_without_an_answer_drops_only_what_the_words_do_not_show(self):
-        self.swapped('sorry')
+    def test_a_note_nobody_checked_is_not_kept_and_its_message_waits(self):
+        for answer in ('sorry', '{"N1": {"right": true}}', '{"N1": {"private": "no"}}'):
+            found, asked = self.swapped(answer)
+            self.assertEqual((self.facts(), found['read'], len(asked)), ([], 0, 2), answer)  # asked once more right away
+
+    def test_a_doubt_counts_as_private_and_its_words_stay_out_of_the_record(self):
+        for private in ('"yes"', '"unsure"', 'true'):
+            found, _ = self.swapped('{"N1": {"private": %s, "right": true}}' % private)
+            self.assertEqual((self.facts(), found['dropped'].get('private'), [a['text'] for a in found['set_aside']]), ([], 1, ['']), private)
+        self.swapped('{"N1": {"private": "no", "right": true}}')
         self.assertEqual(len(self.facts()), 1)
 
     def test_a_note_that_says_owner_for_you_is_left_out(self):

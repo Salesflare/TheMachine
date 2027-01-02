@@ -2495,8 +2495,8 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   once a day (hourly while a backlog waits), the connection read longest ago first. When more wait than its turns take (`wanted`),
   the closest people's go first (the Graph's strength; groups and mail to several after them), of each the newest, and 15 of one chat at most
   before the others had theirs. The cursor moves in the transaction that saves the notes, past all it looked at; what it never sent, or whose
-  turn gave no valid answer, stays pending by id (1,000 at most; past that the oldest of the people least close are left out, counted as `left_out`) (an extract answer with a note that lacks its message of that turn, a kind, its text or its
-  quote is a failed turn; a turn that gave as many notes as it may, 10, reads only the messages its notes came from, and
+  turn gave no valid answer, stays pending by id (1,000 at most; past that the oldest of the people least close are left out, counted as `left_out`) (an extract answer is read as far as it is whole, `_members`; the messages of a note that
+  lacks its message of that turn, a kind, its text or its quote, or that come after where the answer broke off, are asked again once, and twice broken is a failed turn; a turn that gave as many notes as it may, 10, reads only the messages its notes came from, and
   the rest of its batch waits; a review answer without all its fields, `rules`, `ended` and `removed` with notes that are there and `by` a
   mapping, is a failed turn: it saves nothing, and all of it waits, `no_answer`). A first pass that failed is
   not marked read: it runs again after a day (`history_notes_retry:<account>`). A connection whose first pass ran
@@ -2532,8 +2532,9 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
 - What went to The Machine team from such a note is withdrawn (`team_learnings.take_back`): its whole batch, as nothing says which
   learning came from which note. Undo brings back your own note only, and that note never feeds a learning for the team again.
 - One small turn (`CHECK`, at `CHECK_THINKING`) reads the pass's new notes against their messages: who does what for whom ("Ann shops, and you
-  cook"), and whether a note gives away something private. It reads "OWNER" for "you", who is someone else in the message. What it
-  calls wrong is dropped (`not_what_was_said`). It writes both down before it judges, as Included AI runs Luna without thinking.
+  cook"), and, apart from its use, whether a note is private: yes, no or unsure. Only a clear no is kept (`private` otherwise, its words
+  not in the pass's record). It reads "OWNER" for "you", who is someone else in the message. What it calls wrong is dropped
+  (`not_what_was_said`). A note it gives no whole answer for is asked about once more; then it isn't kept and its message waits. It writes both down before it judges, as Included AI runs Luna without thinking.
 - A number in a note must be in its quote, in digits or words ("elf uur", "half zeven" for 6:30). The words come from Unicode CLDR
   (`machine/learning/said_numbers.py`; `scripts/number_words.py` writes the table). In a language it has no words for, the quote alone decides.
 - Extract, one turn per batch (at most 20 messages and some 9,000 characters each, so a turn has room for a note
