@@ -2,14 +2,12 @@ const RX_CHOICES=[['👍','Thumbs up'],['❤️','Heart'],['😂','Laugh'],['�
  ['🙌','Raised hands'],['🎉','Celebrate'],['🔥','Fire'],['😍','Love it'],['👏','Clap'],
  ['👎','Thumbs down'],['✅','Check mark'],['🤔','Thinking (an emoji)']];
 const rxLocal=new Map(),rxBusy=new Set();
-// A Slack workspace's own emoji (":party-parrot:"): left for its picture where there is one (ownEmo), else its name
-const rxSays=(e,pics)=>/^:[^\s:]+:$/.test(e)&&!pics?.[e.slice(1,-1)]?e.slice(1,-1):e;
-function rxDetails(people,own,counts,pics){const says=e=>rxSays(e,pics);
+function rxDetails(data){const {people,own,counts}=data;
  const shown=[...people.filter(([,e])=>e),...own.map(e=>[t('You'),e])],n=new Map(counts.map(([e,c,m])=>[e,c-(m?1:0)]));
  for(const [,e] of shown)n.set(e,(n.get(e)||0)+1);
  const all=[...n].filter(([,c])=>c>0),total=all.reduce((s,[,c])=>s+c,0);
- return total?rxBadgeHTML(shown.map(([f,e])=>sender(f)+' '+rxSays(e)).join(', '),all.map(([e,c])=>total>1?says(e)+' '+c:says(e)).join(' '),
-  shown.length?shown.map(([f,e])=>html`<span translate="no">${says(e)} ${sender(f)}</span>`):all.map(([e,c])=>html`<span>${says(e)} ${c}</span>`)):''
+ return total?rxBadgeHTML(shown.map(([f,e])=>sender(f)+' '+rxSays(e)).join(', '),all.map(([e,c])=>rxSays(e,data)+(total>1?' '+c:'')).join(' '),
+  shown.length?shown.map(([f,e])=>html`<span translate="no">${rxSays(e,data)} ${sender(f)}</span>`):all.map(([e,c])=>html`<span>${rxSays(e,data)} ${c}</span>`)):''
 }
 function rxRender(o){const people=[...o.rx||[]].filter(([k])=>k!=='owner').map(([,v])=>v),counts=o.rxCounts||[],synced=o.rx?.get('owner'),
  mode=o.reactMode||'',own=new Set(counts.filter(([, ,m])=>m).map(([e])=>e));
@@ -17,11 +15,11 @@ function rxRender(o){const people=[...o.rx||[]].filter(([k])=>k!=='owner').map((
  const observed=synced?.[2]||o.rxObservedAt||'',local=mode!=='line'&&rxLocal.get(o.event_id);
  for(const r of [...o.rxSent||[]].reverse()){if(r.outcome!=='sent'||r.at<observed)continue;
   if((mode||o.rxSentMode)!=='multiple')own.clear();if(r.emoji)own.add(r.emoji);else own.delete(r.previous)}
- const selected=local&&local.at>=observed?local.own:[...own],data={people,own:selected,counts,mode,...[...selected,...counts.map(([e])=>e)].some(e=>e[0]===':')&&{pics:o.emoji}};
- return html`${rxDetails(people,selected,counts,o.emoji)}${mode&&!(mode==='mail'&&selected.length)?html`<button class="rx-open" type="button" data-rx-event="${o.event_id}" data-rx="${JSON.stringify(data)}" aria-label="${t(o.line?'More options':'React to message')}" aria-haspopup="dialog" aria-expanded="false">${mode==='line'?'⋯':'☺︎'}</button><span class="rx-error" role="status"></span>`:''}`
+ const selected=local&&local.at>=observed?local.own:[...own],data={people,own:selected,counts,mode,pics:o.emoji};
+ return html`${rxDetails(data)}${mode&&!(mode==='mail'&&selected.length)?html`<button class="rx-open" type="button" data-rx-event="${o.event_id}" data-rx="${JSON.stringify(data)}" aria-label="${t(o.line?'More options':'React to message')}" aria-haspopup="dialog" aria-expanded="false">${mode==='line'?'⋯':'☺︎'}</button><span class="rx-error" role="status"></span>`:''}`
 }
 // Chat (main-chat.js): the badge on a line and the button for its box. One of The Machine's has the emojis, every one has its time, Copy (where it has words) and Delete. Also one taken back says when, or what was picked here would stay over it
-function mcReact(l){const [emoji,at]=l.react||[],his=l.who==='machine';return ownEmo({event_id:'c'+l.id,emoji:l.emoji},rxRender({line:1,event_id:'c'+l.id,emoji:l.emoji,reactMode:his&&mc.d.reactions?'replace':'line',
+function mcReact(l){const [emoji,at]=l.react||[],his=l.who==='machine',o={line:1,event_id:'c'+l.id,emoji:l.emoji};return ownEmo(o,rxRender({...o,reactMode:his&&mc.d.reactions?'replace':'line',
  ...his?{rxCounts:emoji?[[emoji,1,true]]:[],rxObservedAt:at}:emoji&&{rx:new Map([['',['The Machine',emoji]]])}}))}
 const rxLine=b=>b?.dataset.rxEvent[0]==='c'&&+b.dataset.rxEvent.slice(1);
 const rxSaid=b=>[...mc.older,...mc.d.lines].find(l=>l.id===rxLine(b));
@@ -30,16 +28,16 @@ let rxMenu,rxAnchor,rxPress;
 function rxClose(focus=false){if(!rxAnchor)return;rxAnchor.setAttribute('aria-expanded','false');if(focus)rxAnchor.focus();
  rxMenu.remove();rxAnchor=rxMenu=null}
 function rxUpdate(b,data){b.dataset.rx=JSON.stringify(data);const badge=b.previousElementSibling;
- if(badge?.hasAttribute('data-rx-badge'))badge.remove();b.before(htmlNodes(rxDetails(data.people,data.own,data.counts,data.pics)))}
+ if(badge?.hasAttribute('data-rx-badge'))badge.remove();b.before(htmlNodes(rxDetails(data)))}
 function rxShow(b,focus=false,more=false){
  if(rxAnchor!==b)rxClose();else rxMenu.remove();
  const data=JSON.parse(b.dataset.rx),{own}=data,all=more?RX_CHOICES:RX_CHOICES.slice(0,5),  // one of their own is always among them
   choices=[...own.filter(e=>!all.some(([x])=>x===e)).map(e=>RX_CHOICES.find(([x])=>x===e)||[e]),...all].slice(0,more?99:5),l=rxLine(b)&&rxSaid(b);
  rxAnchor=b;b.setAttribute('aria-expanded','true');
  rxMenu=make('div',{class:'rx-menu',role:'dialog','aria-label':t(l?'More options':'Message reactions'),popover:'manual'});
- setHTML(rxMenu,html`${data.mode==='line'?'':html`${choices.map(([e,label])=>html`<button type="button" data-emoji="${e}" aria-label="${label?t(label):rxSays(e)}" aria-pressed="${own.includes(e)}">${rxSays(e,data.pics)}</button>`)}
+ setHTML(rxMenu,html`${data.mode==='line'?'':html`${choices.map(([e,label])=>html`<button type="button" data-emoji="${e}" aria-label="${label?t(label):e}" aria-pressed="${own.includes(e)}">${rxSays(e,data)}</button>`)}
   <button type="button" data-more="${more?'':1}" aria-label="${t(more?'Fewer reactions':'More reactions')}">${more?'‹':'⋯'}</button>
-  ${own.map(e=>html`<button type="button" class="rx-back" data-emoji="${e}">${t('Remove reaction')}${own.length>1?' '+rxSays(e,data.pics):''}</button>`)}`}${l?html`<div class="rx-line"><time datetime="${l.at}">${fmtHM(l.at)}</time>${l.text&&!l.sticker?html`<button type="button" data-rx-copy>${t('Copy')}</button>`:''}<button type="button" data-rx-delete>${t('Delete')}</button></div>`:''}`);
+  ${own.map(e=>html`<button type="button" class="rx-back" data-emoji="${e}">${t('Remove reaction')}${own.length>1?' '+rxSays(e,data):''}</button>`)}`}${l?html`<div class="rx-line"><time datetime="${l.at}">${fmtHM(l.at)}</time>${l.text&&!l.sticker?html`<button type="button" data-rx-copy>${t('Copy')}</button>`:''}<button type="button" data-rx-delete>${t('Delete')}</button></div>`:''}`);
  (b.closest('dialog')||document.body).append(rxMenu);rxMenu.showPopover?.();
  const p=b.parentElement.getBoundingClientRect();if(!l||data.mode!=='line')rxMenu.style.width=Math.min(l?224:p.width,224,innerWidth-12)+'px';
  const width=rxMenu.offsetWidth,height=rxMenu.offsetHeight,left=Math.max(6,Math.min(l&&!b.closest('.you')?p.left:p.right-width,innerWidth-width-6)),above=p.top-height-4;

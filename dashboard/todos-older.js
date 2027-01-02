@@ -14,10 +14,9 @@ async function olderAll(){const l=state.suggestions.filter(s=>olderIds.includes(
 // Still needed? on a to-do (todos-rows.js stillLine asks for it): how long nothing touched it, Not needed and Keep
 function stillNeeded(s){const days=Math.round((new Date(localDay(new Date())+'T12:00')-new Date(localDay(new Date(s.still_needed.since))+'T12:00'))/864e5);  // touched since it asked: the question alone
  return html`<div class="merge-offer still-needed"><span><strong>${t('Still needed?')}</strong> ${days>=7?html`<small>${t('Untouched for {} days',days)}</small>`:''}</span><span class="still-acts"><button type="button" class="ghost" data-still="drop" data-card="${s.id}">${t('Not needed')}</button><button type="button" class="quiet" data-still="keep" data-card="${s.id}" data-ask="${s.still_needed.id}">${t('Keep')}</button></span></div>`}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-still]');if(!b)return;e.preventDefault();b.disabled=true;const id=b.dataset.card;
- try{if(b.dataset.still==='drop'){await saveDecision(id,'reject','No longer needed');return}
-  await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'recap_decide',args:{id:b.dataset.ask,choice:'keep',decision_id:crypto.randomUUID()}})});
-  toast(t('Kept'));await refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-still]');if(!b)return;e.preventDefault();const id=b.dataset.card;
+ if(b.dataset.still==='drop'){b.disabled=true;try{await saveDecision(id,'reject','No longer needed')}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}return}
+ if(await goneNow(s=>goneFrom(s.suggestions?.find(x=>x.id===id),'still_needed'),()=>sharePost('recap_decide',{id:b.dataset.ask,choice:'keep',decision_id:crypto.randomUUID()}))){toast(t('Kept'));refresh()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-older-all]');if(!b)return;e.preventDefault();const v=b.dataset.olderAll;
  if(v==='go'){b.disabled=true;olderAll();return}
  olderAsk=v==='ask';render();if(olderAsk)$('#older-list [data-older-all="go"]')?.focus()});

@@ -271,13 +271,13 @@ class RecurringApp:
         return len(due)
 
     def recurring_owner_tasks(self, texts):
-        """Which of these learned notes say something the owner does themselves on its rhythm (their indexes), by one
+        """The tasks in these learned notes that the owner does themselves on its rhythm ({index: task}), by one
         small model call (recurring.owner_tasks_prompt); None without a model or an answer: then none is offered."""
         ask = self.__dict__.get('recurring_judge')  # tests: (prompt) -> reply
         model = None if ask else small_model(self.config)
         if not ask and not model:
             return None
-        prompt = recurring.owner_tasks_prompt(texts)
+        prompt = recurring.owner_tasks_prompt(texts, locale_prefs.language_of(self.config))
         try:
             reply = ask(prompt) if ask else model_service.run(self.config, prompt, model[0], model[1], timeout=JUDGE_TIMEOUT, purpose='recurring')
         except Exception as error:

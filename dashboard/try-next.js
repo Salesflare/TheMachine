@@ -21,10 +21,10 @@ function tryRender(){const el=$('#try-next');if(!el)return;const s=state?.try_ne
  if(el.dataset.html!==h){setHTML(el,raw(h));el.dataset.html=h}el.hidden=!show;
  if(show&&trySeen!==s.id){trySeen=s.id;connectPost('try_answer',{id:s.id,answer:'seen'}).catch(()=>{trySeen=''})}
  self.trySettings?.()}
-async function tryAnswer(answer){const s=state.try_next;if(!s)return;state.try_next=null;tryRender();
- try{const r=await connectPost('try_answer',{id:s.id,answer});state.try_next=r.try_next;state.try_next_on=r.try_next_on;tryRender()}catch(e){errCaught(e)}return s}
+async function tryAnswer(answer){const s=state.try_next;if(!s)return;
+ const r=await goneNow(x=>goneFrom(x,'try_next'),()=>connectPost('try_answer',{id:s.id,answer}),tryRender);if(r){state.try_next=r.try_next;state.try_next_on=r.try_next_on;tryRender()}return r}
 async function tryClick(e){const b=e.target.closest('button');if(!b)return;
- if(b.matches('[data-try-no]')){await tryAnswer('never');toast(t('Got it. Not again.'));return}
+ if(b.matches('[data-try-no]')){if(await tryAnswer('never'))toast(t('Got it. Not again.'));return}
  if(b.matches('[data-try-later]')){await tryAnswer('later');return}
  if(!b.matches('[data-try-go]'))return;const s=state.try_next;if(!s)return;
  if(s.run){const ctx=kbCtx(),act=actsFor(ctx).find(x=>x.id===s.run);if(act)actRun(act,ctx);if(s.focus)tryLand(s.focus)}
