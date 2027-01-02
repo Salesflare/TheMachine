@@ -37,7 +37,7 @@ class RobotLooks(unittest.TestCase):
             self.assertEqual((res / f'drawable-nodpi/{drawable}.webp').read_bytes(), (ROOT / f'brand/{name}.webp').read_bytes(), name)
         # A hand up is for a message he starts himself: the watch has no place for that yet
         drawn = {picture for pose, x in LOOKS['poses'].items() if pose != 'hand' for picture, *_ in filter(None, (x['picture'], x.get('way')))}
-        self.assertLessEqual(drawn | {'robot-eyes'}, set(sheets))
+        self.assertEqual(drawn | {'robot-eyes'}, set(sheets))
 
     def test_every_picture_of_a_pose_is_served(self):
         for name, pose in LOOKS['poses'].items():

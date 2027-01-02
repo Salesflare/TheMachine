@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.FilterQuality
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -41,9 +43,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** His pictures, by the name of their sheet in the list (RobotLooks): the brand's own, the same files as the dashboard's. */
 private val SHEETS = mapOf(
-    "mood-ways" to R.drawable.robot_mood_ways, "mood-listen" to R.drawable.robot_mood_listen, "mood-speak" to R.drawable.robot_mood_speak,
+    "mood-ways" to R.drawable.robot_mood_ways, "robot-listen" to R.drawable.robot_listen, "mood-speak" to R.drawable.robot_mood_speak,
     "work-think" to R.drawable.robot_work_think, "work-read" to R.drawable.robot_work_read, "work-type" to R.drawable.robot_work_type,
-    "mood-s" to R.drawable.robot_mood_s, "mood-needs" to R.drawable.robot_needs, "mood-sorry" to R.drawable.robot_sorry, "mood-did" to R.drawable.robot_mood_did,
+    "robot-ways" to R.drawable.robot_ways, "robot-needs" to R.drawable.robot_needs, "mood-sorry" to R.drawable.robot_sorry, "robot-did" to R.drawable.robot_did,
     "robot-eyes" to R.drawable.robot_eyes,
 )
 private const val EYES = "robot-eyes"
@@ -54,7 +56,7 @@ internal object RobotSheets {
 
     /** Half as sharp is enough for a small one, and a quarter of the memory. */
     fun load(res: Resources, sheet: String, small: Boolean): ImageBitmap? = SHEETS[sheet]?.let { id ->
-        val o = BitmapFactory.Options().apply { inScaled = false; inSampleSize = if (small && sheet != "mood-s") 2 else 1; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+        val o = BitmapFactory.Options().apply { inScaled = false; inSampleSize = if (small && sheet != "robot-ways") 2 else 1; inPreferredConfig = Bitmap.Config.ARGB_8888 }
         BitmapFactory.decodeResource(res, id, o)?.asImageBitmap()
     }
 
@@ -109,7 +111,34 @@ internal fun Robot(pose: String, modifier: Modifier, moves: Boolean = true, look
     val still = RobotActor.still(looks, pose, look)
     Canvas(tap) {
         val now = if (runs) drawn else still.takeIf { it.to.sheet in sheets } ?: RobotActor.still(looks, RobotActor.CALM, null)
-        translate(0f, (now.dip / 2 - now.hop) * size.height) { scale(1 + now.dip / 2, 1 - now.dip) { picture(now.to, sheets, looks) } }
+        translate(0f, -now.hop * size.height) { scale(now.wide, now.tall, Offset(size.width / 2, size.height)) { if (now.own != null) own(now.own, sheets, looks) else picture(now.to, sheets, looks) } }
+    }
+}
+
+/** A pose on a body of its own, or the jump to or from one. What he holds up stands outside his 240 by 228. */
+private fun DrawScope.own(o: RobotOwn, sheets: Map<String, ImageBitmap>, looks: RobotLooks) {
+    val sheet = sheets[looks.leap.sheet] ?: return
+    val pose = looks.poses.getValue(o.pose)
+    val case = pose.case ?: return
+    val w = sheet.height * 320 / 268
+    fun DrawScope.cell(n: Int) = drawImage(sheet, IntOffset(n * w, 0), IntSize(w, sheet.height), IntOffset(-looks.leap.room.toInt(), -looks.leap.room.toInt()), IntSize(320, 268), filterQuality = FilterQuality.High)
+    withTransform({
+        scale(size.width / 240f, size.width / 240f, Offset.Zero)
+        translate(o.x, o.y - o.up)
+        rotate(o.turn - case.turn, Offset.Zero)
+        scale(o.size / case.size, o.size / case.size, Offset.Zero)
+        translate(-case.x, -case.y)
+    }) {
+        val own = pose.own
+        if (own == null) {
+            val calm = sheets[pose.picture.sheet]
+            if (o.arm != null) cell(o.arm)
+            else if (calm != null) (calm.height * 240 / 228).let { drawImage(calm, IntOffset((if (o.shut) 2 else 0) * it, 0), IntSize(it, calm.height), IntOffset.Zero, IntSize(240, 228), filterQuality = FilterQuality.High) }
+        } else {
+            cell(own.cell)
+            if (o.shut) cell(own.shut)
+            if (o.rays > 0f) scale(o.rays, o.rays, Offset(own.spark[0], own.spark[1])) { cell(own.rays) }
+        }
     }
 }
 
@@ -134,7 +163,7 @@ private fun DrawScope.picture(p: RobotPicture, sheets: Map<String, ImageBitmap>,
             val k = much * looks.far
             val dx = face.x + home * face.eyesX + k * (p.x * (if (p.x < 0) looks.left else looks.right) + p.y * looks.lean)
             val dy = face.y + home * face.eyesY + k * (p.y * (if (p.y < 0) looks.up else looks.down) - p.x * looks.slope)
-            translate(dx * s, dy * s) { rotate(face.turn + k * p.x * looks.turn, androidx.compose.ui.geometry.Offset(116 * s, 84 * s)) { cell(n, corner, BlendMode.SrcAtop) } }
+            translate(dx * s, dy * s) { rotate(face.turn + k * p.x * looks.turn, Offset(116 * s, 84 * s)) { cell(n, corner, BlendMode.SrcAtop) } }
         }
         part(8, looks.cheeks, 0f)
         part(7, looks.mouth, 1f)

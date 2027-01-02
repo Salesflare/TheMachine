@@ -2,7 +2,10 @@ package computer.themachine.app.wear
 
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 
 /** What the robot can do, how far and how long: res/raw/robot_looks.json, the same file as brand/robot-looks.json, which every robot of his follows. */
 internal class RobotLooks(json: String) {
@@ -11,7 +14,16 @@ internal class RobotLooks(json: String) {
 
     /** His empty screen in a picture ([screen]), where his eyes and mouth stand in it, and where the whole face does. */
     class Face(val screen: Int, val eyesX: Float, val eyesY: Float, val x: Float, val y: Float, val turn: Float)
-    class Pose(val picture: Strip, val way: Strip?, val face: Face?)
+
+    /** His body in a picture: the middle of his screen ([x], [y]), degrees and size. */
+    class Case(val x: Float, val y: Float, val turn: Float, val size: Float)
+
+    /** What a pose on a body of its own has beside its picture: the cells with his eyes [shut] and with its [rays], where those start ([spark]), and his [feet]. */
+    class Own(val cell: Int, val shut: Int, val rays: Int, val spark: List<Float>, val feet: List<List<Float>>)
+
+    /** The jump into such a pose; the times are parts of it, 0 to 1. */
+    class Leap(val sheet: String, val room: Float, val arm: Int, val ms: Long, val up: Float, val squash: Float, val turn: List<Float>, val arms: List<Float>, val swap: Float, val shut: List<Float>, val rays: List<Float>, val backMs: Long, val backUp: Float)
+    class Pose(val picture: Strip, val way: Strip?, val face: Face?, val case: Case?, val own: Own?)
 
     private val all = JSONObject(json)
     private val move = all.getJSONObject("move")
@@ -29,6 +41,11 @@ internal class RobotLooks(json: String) {
     val hopUp = all.getJSONObject("hop").num("up")
     val dipMs = all.getJSONObject("dip").getLong("ms")
     val squash = all.getJSONObject("dip").num("squash")
+    val leap = all.getJSONObject("leap").let { l ->
+        fun at(key: String) = l.getJSONArray(key).floats()
+        val back = l.getJSONObject("back")
+        Leap(l.getString("picture"), l.num("room"), l.getInt("arm"), l.getLong("ms"), l.num("up"), l.num("squash"), at("turn"), at("arms"), l.num("swap"), at("shut"), at("rays"), back.getLong("ms"), back.num("up"))
+    }
     val searchMs = all.getJSONObject("search").getLong("ms")
     val lineMs = all.getJSONObject("search").getLong("line_ms")
     val across = all.getJSONObject("search").getJSONArray("across").floats()
@@ -39,7 +56,9 @@ internal class RobotLooks(json: String) {
         p.keys().asSequence().associateWith { name ->
             val o = p.getJSONObject(name)
             val face = o.optJSONArray("face")?.floats()
-            Pose(strip(o.getJSONArray("picture"), 1), o.optJSONArray("way")?.let { strip(it, 3) }, face?.let { Face(it[0].toInt(), it[1], it[2], it[3], it[4], it[5]) })
+            Pose(strip(o.getJSONArray("picture"), 1), o.optJSONArray("way")?.let { strip(it, 3) }, face?.let { Face(it[0].toInt(), it[1], it[2], it[3], it[4], it[5]) },
+                o.optJSONArray("case")?.floats()?.let { Case(it[0], it[1], it[2], it[3]) },
+                o.optJSONArray("feet")?.let { f -> Own(o.getJSONArray("picture").getInt(1), o.getInt("shut"), o.getInt("rays"), o.getJSONArray("spark").floats(), (0 until f.length()).map { f.getJSONArray(it).floats() }) })
         }
     }
 
@@ -51,8 +70,15 @@ internal class RobotLooks(json: String) {
 /** One picture of him: [index] in [sheet], and his face over it looking at [x], [y] (-1 to 1), eyes open (0), half (1) or shut (2). */
 internal data class RobotPicture(val sheet: String, val index: Int, val face: RobotLooks.Face?, val x: Float = 0f, val y: Float = 0f, val lid: Int = 0)
 
-/** What to draw now; [hop]: how far up he is, and [dip]: how much lower he is on his feet, as parts of his height. */
-internal data class RobotDrawn(val to: RobotPicture, val hop: Float = 0f, val dip: Float = 0f)
+/**
+ * A pose drawn on a body of its own (the wrench, the check, the thumb up), or the jump to or from one: the [pose] whose picture it
+ * is, with its case turned and moved to [x], [y], [turn], [size], and [up] pixels off the floor. [shut]: his eyes are closed;
+ * [arm]: in calm, the cell with his arm on its way; [rays]: how large the rays and stars are. In pixels of 240 by 228.
+ */
+internal data class RobotOwn(val pose: String, val x: Float, val y: Float, val turn: Float, val size: Float, val up: Float = 0f, val shut: Boolean = false, val arm: Int? = null, val rays: Float = 0f)
+
+/** What to draw now: [own], or else [to]. [hop]: how far up he is, a part of his height; [wide] and [tall]: squashed on his feet. */
+internal data class RobotDrawn(val to: RobotPicture, val hop: Float = 0f, val wide: Float = 1f, val tall: Float = 1f, val own: RobotOwn? = null)
 
 /**
  * The robot as somebody who is there, as the dashboard has him (dashboard/robot-eyes.js): he looks at things, and goes from
@@ -78,7 +104,8 @@ internal class RobotActor(private val looks: RobotLooks, private val has: (Strin
     private var shut = LONG_AGO
     private var hopped = LONG_AGO
     private var dipped = LONG_AGO
-    private var hid = false // his eyes are closing for a pose without pictures of a way
+    private var leapTo: String? = null // on his way there with a jump
+    private var leapAt = 0L
     private var stepAt: Long? = null
     private var workAt: Long? = null
     private var work = 0
@@ -86,10 +113,12 @@ internal class RobotActor(private val looks: RobotLooks, private val has: (Strin
     private var gaze: Pair<Float, Float>? = null
 
     private fun way(p: String) = poses.getValue(p).way?.count ?: 0
+    private fun own(p: String) = poses.getValue(p).own != null
+    private fun leapMs() = if (leapTo == CALM) looks.leap.backMs else looks.leap.ms
     private fun full() = now != CALM && deep > way(now)
 
     /** The pose he is in; empty on his way. */
-    val at: String get() = if (full() || now == CALM && deep == 0 && want == CALM) now else ""
+    val at: String get() = if (leapTo != null) "" else if (full() || now == CALM && deep == 0 && want == CALM) now else ""
 
     /** Into another pose. One without pictures in yet waits; one this list doesn't have is calm. */
     fun pose(name: String, time: Long) {
@@ -105,7 +134,7 @@ internal class RobotActor(private val looks: RobotLooks, private val has: (Strin
     fun look(at: Pair<Float, Float>?, time: Long) { gaze = at; aim(time) }
 
     private fun aim(time: Long) {
-        if (now != want || now == SEARCH || now == COMPARE || face == null) return
+        if (leapTo != null || now != want || now == SEARCH || now == COMPARE || face == null) return
         turn(gaze?.first ?: 0f, gaze?.second ?: 0f, time)
     }
 
@@ -120,11 +149,17 @@ internal class RobotActor(private val looks: RobotLooks, private val has: (Strin
 
     fun tap(time: Long) {
         if (face != null && time - shut > 400) shut = time
-        if (time - hopped > looks.hopMs) hopped = time
+        if (leapTo == null && time - hopped > looks.hopMs) hopped = time
     }
 
     /** All that is due by [time]. */
     fun tick(time: Long) {
+        leapTo?.let { to -> if (time - leapAt >= leapMs()) {
+            now = to; leapTo = null; frame = 0; deep = if (to == CALM) 0 else 1
+            if (to == CALM) { x = 0f; y = 0f; toX = 0f; toY = 0f }
+            poses.getValue(to).let { show(it.picture.sheet, it.picture.first, it.face) }
+            step(time)
+        } }
         stepAt?.let { if (time >= it) { stepAt = null; step(time) } }
         workAt?.let { if (time >= it) { workAt = null; working(time) } }
         blinkAt?.let { if (time >= it) { blinkAt = null; shut = time } }
@@ -137,12 +172,17 @@ internal class RobotActor(private val looks: RobotLooks, private val has: (Strin
     }
 
     /** Something moves from one picture of the screen to the next; else nothing does until [next]. */
-    fun moving(time: Long) = time - began < looks.lookMs || time - shut <= looks.blinkMs[2] || time - dipped < looks.dipMs || time - hopped < looks.hopMs
+    fun moving(time: Long) = leapTo != null || time - began < looks.lookMs || time - shut <= looks.blinkMs[2] || time - dipped < looks.dipMs || time - hopped < looks.hopMs
 
     /** When something is due, if nobody asks for anything before. */
     fun next(): Long? = listOfNotNull(stepAt, workAt, blinkAt).minOrNull()
 
-    fun drawn(time: Long) = RobotDrawn(picture(time), swing(time - hopped, looks.hopMs) * looks.hopUp / 100f, swing(time - dipped, looks.dipMs) * looks.squash)
+    fun drawn(time: Long): RobotDrawn {
+        val to = leapTo
+        if (to != null) return leaping(looks, now, to, ((time - leapAt).toFloat() / leapMs()).coerceIn(0f, 1f), picture(time))
+        val dip = swing(time - dipped, looks.dipMs) * looks.squash
+        return RobotDrawn(picture(time), swing(time - hopped, looks.hopMs) * looks.hopUp / 100f, 1 + dip / 2, 1 - dip, if (own(now)) standing(looks, now) else null)
+    }
 
     /** There and back: 0, 1 halfway, and 0 again. */
     private fun swing(since: Long, ms: Long): Float {
@@ -173,10 +213,11 @@ internal class RobotActor(private val looks: RobotLooks, private val has: (Strin
 
     /**
      * One step on the way from pose to pose: out of the one he is in by its pictures, through calm, and in by the other's.
-     * Always one whole picture of him, never two through each other: an arm would be there twice. A pose without pictures
-     * of a way comes and goes behind a blink, and a pose that moves goes on with its next picture.
+     * Always one whole picture of him, never two through each other: an arm would be there twice. A pose that moves
+     * goes on with its next picture.
      */
     private fun step(time: Long) {
+        if (leapTo != null) return
         val p = poses.getValue(now)
         val q = poses.getValue(want)
         val wait = when {
@@ -191,12 +232,16 @@ internal class RobotActor(private val looks: RobotLooks, private val has: (Strin
                 if (toX != 0f || toY != 0f) { turn(0f, 0f, time); toX = 0f; toY = 0f }
                 40L
             }
+            own(now) || own(want) && now == CALM -> { // a body of its own: with a jump
+                leapTo = if (own(want)) want else CALM
+                leapAt = time; dipped = LONG_AGO; hopped = LONG_AGO; blinkAt = null
+                return
+            }
             full() && sameWay(p, q) -> { now = want; dip(time); place(time) }
-            now == CALM && q.way == null && !hid -> { hid = true; shut = time; (looks.blinkMs[0] + looks.blinkMs[1]) / 2 }
             else -> {
                 if (now == CALM || full()) dip(time)
-                if (now == CALM) { now = want; deep = 1; hid = false }
-                else if (--deep == 0) { now = CALM; if (p.way == null) shut = time - looks.blinkMs[0] }
+                if (now == CALM) { now = want; deep = 1 }
+                else if (--deep == 0) now = CALM
                 place(time)
             }
         }
@@ -252,7 +297,53 @@ internal class RobotActor(private val looks: RobotLooks, private val has: (Strin
         /** Without motion: one still picture of the pose, looking where he would. */
         fun still(looks: RobotLooks, pose: String, gaze: Pair<Float, Float>?): RobotDrawn {
             val p = looks.poses[pose] ?: looks.poses.getValue(CALM)
-            return RobotDrawn(RobotPicture(p.picture.sheet, p.picture.first, p.face, gaze?.first ?: 0f, gaze?.second ?: 0f))
+            return RobotDrawn(RobotPicture(p.picture.sheet, p.picture.first, p.face, gaze?.first ?: 0f, gaze?.second ?: 0f), own = if (p.own != null) standing(looks, pose) else null)
+        }
+
+        private fun standing(looks: RobotLooks, pose: String) = looks.poses.getValue(pose).case!!.let { RobotOwn(pose, it.x, it.y, it.turn, it.size, rays = 1f) }
+
+        /**
+         * [u] of the jump from [a] to [b], 0 to 1 (paint and leap in dashboard/robot-eyes.js). His body turns and moves from the case of the
+         * one to the case of the other, and at the top, his eyes closed, the one picture goes and the other comes, with both cases on each
+         * other. Then the rays. He goes up at least as far as the foot that turns down needs, so it never goes through the floor.
+         */
+        private fun leaping(looks: RobotLooks, a: String, b: String, u: Float, picture: RobotPicture): RobotDrawn {
+            val l = looks.leap
+            val back = b == CALM
+            val from = looks.poses.getValue(a).case!!
+            val to = looks.poses.getValue(b).case!!
+            fun at(u: Float): RobotLooks.Case {
+                val k = if (back) 1 - soft(1 - u, l.turn) else soft(u, l.turn)
+                fun mix(a: Float, b: Float) = a + (b - a) * k
+                return RobotLooks.Case(mix(from.x, to.x), mix(from.y, to.y), mix(from.turn, to.turn), mix(from.size, to.size))
+            }
+            fun under(p: String, c: RobotLooks.Case): Float {
+                val own = looks.poses.getValue(p).case!!
+                val t = (c.turn - own.turn) * PI.toFloat() / 180
+                return (looks.poses.getValue(p).own?.feet.orEmpty().maxOfOrNull { (x, y) -> c.y + c.size / own.size * ((x - own.x) * sin(t) + (y - own.y) * cos(t)) - 225 } ?: 0f).coerceAtLeast(0f)
+            }
+            val c = at(u)
+            val later = u >= l.swap
+            val p = if (later) b else a
+            val top = at(l.swap)
+            val up = maxOf(under(p, c), maxOf(if (back) l.backUp else l.up, under(a, top), under(b, top)) * sin(PI.toFloat() * ((u - .18f) / .64f).coerceIn(0f, 1f)))
+            val t = if (back) 1 - u else u
+            val arm = if (p != CALM || t < l.arms[0]) null else l.arm + if (t >= l.arms[1]) 1 else 0
+            val grow = (if (later) (u - l.rays[0]) / (l.rays[1] - l.rays[0]) else 1 - u / (1 - l.rays[1] + .16f)).coerceIn(0f, 1f)
+            val rays = if (p == CALM) 0f else if (later) grow + sin(grow * PI.toFloat()) * .25f else grow
+            val q = if (back) l.squash / 2 else l.squash
+            val (wide, tall) = squash(u, listOf(0f to (1f to 1f), .18f to (1 + q * .7f to 1 - q), .5f to (1 - q / 4 to 1 + q / 3), .82f to (1 + q * .8f to 1 - q), 1f to (1f to 1f)))
+            return RobotDrawn(picture, 0f, wide, tall, RobotOwn(p, c.x, c.y, c.turn, c.size, up, u >= l.shut[0] && u < l.shut[1], arm, rays))
+        }
+
+        private fun soft(u: Float, part: List<Float>) = ((u - part[0]) / (part[1] - part[0])).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+
+        private fun squash(u: Float, keys: List<Pair<Float, Pair<Float, Float>>>): Pair<Float, Float> {
+            val n = keys.indexOfLast { it.first <= u }.coerceIn(0, keys.size - 2)
+            val (a, from) = keys[n]
+            val (b, to) = keys[n + 1]
+            val k = (u - a) / (b - a)
+            return from.first + (to.first - from.first) * k to from.second + (to.second - from.second) * k
         }
     }
 }

@@ -30,7 +30,7 @@ class RobotActorTest {
         val way = a.watch(500, 800)
         val calm = way.indexOf("mood-ways" to 0)
         assertEquals(listOf(2, 1, 0).map { "mood-speak" to it }, way.subList(calm - 3, calm))
-        assertEquals(listOf(0, 1, 2, 3).map { "mood-listen" to it }, way.subList(calm + 1, calm + 5))
+        assertEquals(listOf(0, 1, 2, 3).map { "robot-listen" to it }, way.subList(calm + 1, calm + 5))
     }
 
     @Test
@@ -39,7 +39,7 @@ class RobotActorTest {
         a.pose("speak", 0)
         a.watch(0, 80)
         a.pose("listen", 90)
-        assertEquals(listOf("mood-speak" to 1, "mood-speak" to 0, "mood-ways" to 0, "mood-listen" to 0), a.watch(90, 130))
+        assertEquals(listOf("mood-speak" to 1, "mood-speak" to 0, "mood-ways" to 0, "robot-listen" to 0), a.watch(90, 130))
     }
 
     @Test
@@ -99,23 +99,45 @@ class RobotActorTest {
         assertEquals(listOf("mood-ways" to 0), a.watch(0, 500))
         there = true
         a.pose("needs", 510)
-        assertEquals("mood-needs" to 0, a.watch(510, 500).last())
+        assertEquals("robot-needs" to 0, a.watch(510, 500).last())
         a.pose("a pose of later", 1_100)
         assertEquals("mood-ways" to 0, a.watch(1_100, 800).last())
     }
 
     @Test
-    fun aPoseWithoutPicturesOfAWayComesAndGoesBehindABlink() {
+    fun heJumpsIntoTheWrenchTheCheckAndTheThumb() {
         val a = actor()
         a.pose("done", 0)
-        val seen = (0L..400L step 5).map { a.tick(it); a.drawn(it) }
-        assertEquals(2, seen.last { it.to.sheet == "mood-ways" }.to.lid)
-        assertEquals("mood-did" to 1, seen.last().to.let { it.sheet to it.index })
-        assertTrue(seen.maxOf { it.dip } > looks.squash * 0.9f) // one small dip on his feet on the way
-        a.pose("calm", 500)
-        assertEquals(2, a.drawn(501).to.lid)
-        a.tick(700)
-        assertEquals(0, a.drawn(700).to.lid)
+        val seen = (0L..550L step 10).map { a.tick(it); it to a.drawn(it).own!! }
+        assertEquals(listOf("calm", "done"), seen.map { it.second.pose }.distinct()) // one whole picture at a time
+        val swap = seen.indexOfFirst { it.second.pose == "done" }
+        assertTrue(seen[swap - 1].second.shut && seen[swap].second.shut) // behind closed eyes, with his body in the same place
+        assertEquals(seen[swap - 1].second.turn, seen[swap].second.turn, 1f)
+        assertTrue(seen.maxOf { it.second.up } >= looks.leap.up - 0.5f)
+        a.tick(560)
+        assertEquals("done", a.at)
+        val still = RobotActor.still(looks, "done", null)
+        assertEquals(still.own, a.drawn(561).own)
+        assertFalse(a.moving(561))
+        assertNull(a.next()) // nothing is drawn while he stands there
+        a.pose("yes", 1_000) // straight from the one to the other
+        assertEquals(setOf("done", "yes"), (1_000L..1_550L step 10).map { a.tick(it); a.drawn(it).own!!.pose }.toSet())
+        a.tick(1_560)
+        a.pose("read", 2_000) // and down to calm before the book
+        assertEquals(listOf("mood-ways", "work-read"), (2_000L..3_000L step 10).map { a.tick(it); a.drawn(it) }.filter { it.own == null }.map { it.to.sheet }.distinct())
+    }
+
+    @Test
+    fun aPoseAskedForDuringAJumpWaitsForItsEnd() {
+        val a = actor()
+        a.pose("on", 0)
+        a.tick(100)
+        a.pose("calm", 110)
+        a.tick(300)
+        assertEquals("on", a.drawn(300).own!!.pose)
+        (300L..1_100L step 10).forEach { a.tick(it) }
+        assertEquals("calm", a.at)
+        assertNull(a.drawn(1_100).own)
     }
 
     @Test
