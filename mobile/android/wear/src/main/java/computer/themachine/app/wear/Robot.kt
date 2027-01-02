@@ -85,8 +85,10 @@ internal fun Robot(pose: String, modifier: Modifier, moves: Boolean = true, look
     var drawn by remember { mutableStateOf(RobotActor.still(looks, RobotActor.CALM, null)) }
     var tapped by remember { mutableStateOf(false) }
     LaunchedEffect(pose, small) {
-        for (s in RobotSheets.of(looks, pose)) if (s !in sheets) withContext(Dispatchers.Default) { RobotSheets.load(context.resources, s, small) }?.let { sheets[s] = it }
+        suspend fun load(of: String) = RobotSheets.of(looks, of).forEach { s -> if (s !in sheets) withContext(Dispatchers.Default) { RobotSheets.load(context.resources, s, small) }?.let { sheets[s] = it } }
+        load(pose)
         wake.trySend(Unit)
+        if (pose == RobotActor.SPEAK) load(RobotActor.YES) // what comes after it is there for a moment only: the thumb up, the check
     }
     LaunchedEffect(look) { wake.trySend(Unit) }
     // Whatever page he is on: a dim, locked or hidden screen and a watch off the wrist don't see him move
