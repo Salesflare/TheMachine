@@ -64,4 +64,4 @@ that weren't complete. The report a program sends at 6:00 sharp in `cases.py` no
 Those twelve worlds are used up and prove nothing new. With the minutes of the owner's mails varied and the same models, $0.56: five of the eight due pieces were ready, and the four
 silent ones stayed silent for what was in the messages (ended, somebody else's, one time only, done already). Of the other three, quarterly work isn't seen, one that comes when something
 breaks was taken for monthly, and one Do it couldn't attach a made-up file, as the made-up workspace wasn't the one the app looked in
-(fixed here, not in the app). `--show` prints what was sorted and what a tool refused.
+(fixed here, not in the app; played again it was ready, $0.09). The nine worlds of `ready.py` came out as wanted, 4 ready and 5 silent, $0.32. `--show` prints what was sorted and what a tool refused.
