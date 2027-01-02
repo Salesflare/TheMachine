@@ -36,7 +36,8 @@ TOLD = {  # what the small model hears of each, beside the messages
               'that is paid for nothing, as a message beside it shows: it was canceled or was to be stopped, nobody uses it any more, somebody with a seat in it has left, or it does the same as another one that is paid too. Name that message in "with"',
     'refund': 'money back: "promised" when a message says it is still to come',
     'charged': 'a subscription the owner canceled earlier: "changed" when a message charges it all the same',
-    'twice': 'running subscriptions, each by its last message: "changed" when two of them look like the same kind of service, such as two places to store files or two password managers, with "with" naming the other message',
+    'twice': 'running subscriptions, each by its last message. Always answer this one, and begin with "uses": what each is for in one or two English words, the same words for the same use, such as {"E3": "file storage", "E8": "file storage", "E9": "news"}. '
+             'When two have the same use, go on with "reason": "changed", "message" and "quote" of the newest of the two, "value": 2, and "with" naming the other',
     'project': 'a project that went quiet: also "asked" when a decision was left open that somebody waits for'}
 
 

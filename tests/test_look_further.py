@@ -311,6 +311,13 @@ class Whole(Base):
                                 (None, e('before January 8'), '2027-01-08'), (None, e('before October 1'), None), (None, e('soon'), None), (None, e('on February 30'), None)):
             self.assertEqual(look_further.day_of({'due': due}, event, TODAY), day, event['body'])
 
+    def test_what_the_same_company_wrote_from_another_address_stands_beside_it(self):
+        for name, who, day in (('stop', 'team@plantbase.example', '2026-07-01'), ('charged', 'billing@mail.plantbase.example', '2026-09-20'), ('named', 'sam@elsewhere.example', '2026-09-21')):
+            self.older(name, day + 'T08:00:00+00:00', name, title='Plantbase', body='Your plan is stopped.' if name == 'stop' else 'Nothing else alike here: Plantbase.', who=who)
+        with self.store.connect() as db:
+            ids = {n: dict(db.execute('SELECT * FROM events WHERE source_id=?', (n,)).fetchone()) for n in ('stop', 'charged')}
+            self.assertEqual([e['id'] for e, _ in beside.find(db, 'work', ['work'], [ids['stop']], finding_gate.all_of)], [ids['charged']['id']])
+
     def test_a_word_beside_it_is_found_in_its_other_forms_on_a_sealed_machine(self):
         self.mail('ask', '2026-08-11', 't', body='Which electrician should come for the Tarnowski hall?')
         self.mail('there', '2026-08-20', 'u', who='office@sparks.example', body='Our electricians saw the Tarnowski halls today.')

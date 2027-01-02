@@ -100,6 +100,21 @@ reader and the judges get the same text, word for word, on a sealed and on a pla
 
 **Days first.** In a full year, with a reader and a judge that are always right, the first to-do is out 3.3 to 3.7 hours after the look begins. It was 65 to 67 hours, when everything waited for the whole year.
 
+**What ended it stands in another account.** The second held-out set: 38 shown, 22 right with all evidence, 8 right with a message missing, 6 already solved somewhere else.
+`world3.py` and `world4.py` have that on purpose: paid in the bank's app, in another notation or a little less after costs, a day on the calendar, a colleague who says it is done; beside look-alikes
+that end nothing (the same amount from somebody else, the same person about something else), and subscriptions paid for nothing. Without a crowd, Luna and Terra:
+
+| Set | Code | Solved ones shown | Right ones passed | Half the evidence |
+|---|---|---|---|---|
+| world3, tuned on | before | 4 of 12 | 10 of 14 | 0 |
+| world3 | after | 0 | 13 | 0 or 1 |
+| world4, run once before anything was changed for it | before | 4 of 10 | 8 of 12 | 1 |
+| world4, that one run | after | 0 | 9 | 0 |
+| world4, after two changes made for what it still missed | after | 0 | 10 | 0 |
+
+Still missed: news that shares no word with the matter, or only in another language, and a thing that was promised in a notice without an amount or a day. One case in world3 was wrong
+itself (the news in another case ended it) and was rewritten.
+
 How many of the right ones are read, spread over the year, by how many conversations are read in an area (world 1, no model): 300: 10 of 20, 600: 11, 900: 14, all of them (about 1,300): 20.
 One year costs about $0.15 to read and $0.16 to check, at list prices.
 

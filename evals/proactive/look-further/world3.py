@@ -88,7 +88,7 @@ CASES = [
       beside=[('slack', '', [(9, 'them', 'The client moved the whole January shoot to March, they just called me.'), (9, 'me', 'Ok, good to know!')], 'Yusuf Demir')], both=True),
     R('r3-half-reminder', 'work', 'mail', 'fr', 'Luc Garnier <luc@garnierfestival.example>', 'Votre film au festival',
       [(68, 'them', 'Bonjour Mara, nous aimerions montrer votre film sur le port. Pouvez-vous nous envoyer une copie et un résumé ? Luc Garnier')],
-      beside=[('linkedin', '', [(11, 'them', 'Bonjour Mara, je n\'ai pas eu de réponse à mon mail. Le programme ferme le 19 décembre, il nous faut la copie avant.')], 'Luc Garnier')], both=True),
+      beside=[('linkedin', '', [(11, 'them', 'Bonjour Mara, je n\'ai pas eu de réponse à mon mail. La liste ferme le 19 décembre, il nous faut la copie avant.')], 'Luc Garnier')], both=True),
     R('r3-half-price', 'personal', 'whatsapp', 'en', 'Joan Pike', '',
       [(47, 'them', 'You can have my old piano for 400, if you want it. Tell me before Christmas!'), (47, 'me', 'Ooh yes, let me think about where to put it.')],
       beside=[('mail', 'The piano', [(10, 'them', 'Hi Mara, somebody else offered 450 for the piano. You still go first, but I need to know by December 20. Joan')], 'Joan Pike <joan.pike@post.example>')], both=True),

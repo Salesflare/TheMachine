@@ -9,7 +9,10 @@ import json
 import re
 
 from machine import message_seal
+from machine.mail_senders import addresses
+from machine.people_names import FREEMAIL
 from machine.routines import opportunities
+from machine.site_names import registrable
 from machine.store import findings
 from machine.store.newer_messages import NEWER_KINDS
 
@@ -17,7 +20,7 @@ KINDS = (*NEWER_KINDS, 'intercom.conversation')
 DAYS = 60                # before the conversation's first message; after it, everything
 WHOLE = ('gmail.message', 'intercom.conversation')  # one message says it all
 LINES = 3                # of a chat
-PEOPLE, WORDS = 3, 3     # conversations of each of the two
+PEOPLE, WORDS, FIRM = 3, 3, 2  # conversations of each: with the same people, about the same, from another address of the same company
 TERMS, HITS, COMMON = 12, 60, 150  # a word in more messages than that tells nothing
 RARE = 12                # and one in so few tells twice as much
 ENOUGH = 3               # to stand beside it: a rare word and another, or the same day
@@ -65,6 +68,21 @@ def _named(db, text):
     return [r[0] for r in db.execute(BY_NAME, (json.dumps(sorted(full)[:20]),))] if full else []
 
 
+def _firms(metas, keys=('from', 'to')):
+    """The domains of the companies these mails are from or to."""
+    return {registrable(d) for m in metas for k in keys for _, a in addresses(m.get(k)) if (d := a.rpartition('@')[2].lower()) and d not in FREEMAIL}
+
+
+def _of_firm(db, metas, given):
+    """Mail from another address of the same company (its receipts beside its support): found by the company's name, kept when it is its domain."""
+    out = []
+    for firm in sorted(_firms(metas))[:3]:
+        name = _phrase(db, firm.split('.')[0])
+        if db.execute(SEEN, (name, COMMON + 1)).fetchone()[0] <= COMMON:  # the owner's own company is in everything
+            out += [e for e in db.execute(ABOUT, {**given, 'match': name, 'most': HITS}) if firm in _firms([json.loads(e['metadata'] or '{}')], ('from',))]
+    return out
+
+
 def _query(db, words, marked):
     """({a word that tells it from others: in how many messages it is}, a search for any two of the rarest together, or a long rare one alone).
     A word nobody else wrote, or everybody, tells nothing."""
@@ -109,6 +127,7 @@ def find(db, area, accounts, events, text_of):
     if people:
         people = sorted({*people, *(r[0] for r in db.execute(SAME_NAME, (json.dumps(people),)))})  # the same full name on another channel
         take(db.execute(WITH_THEM, {**given, 'people': json.dumps(people)}).fetchall(), PEOPLE, 0)
+    take(_of_firm(db, metas, given), FIRM, 0)
     if query:
         take(db.execute(ABOUT, {**given, 'match': query, 'most': HITS}).fetchall(), WORDS, ENOUGH)
     for at, (e, _) in list(out.items()):
