@@ -387,14 +387,6 @@ ASK = {'type': 'function', 'name': 'ask', 'description': (
                    'required': ['question'], 'additionalProperties': False}}
 
 
-def paid_tool():
-    """add_up_payments as Talk has it: the same one connected AIs and Chat get (machine/app/ai_spending.py)."""
-    from machine import ai_access
-    _, about, schema = ai_access.TOOLS[PAID]
-    return {'type': 'function', 'name': PAID, 'description': about + ' It takes a few seconds: say one short line first, like "Let me look". A word that makes no sense beside the rest was misheard: '
-            'take the one it most likely was ("paid" for "bid").', 'parameters': {**schema, 'additionalProperties': False}}
-
-
 def main_tools(private=False, ask=False, parts=()):
     """MAIN_TOOLS; ask: with ASK. private: with the owner's private matters in `recall`, only for what they ask about themselves (machine/learning/private_matters.py). parts: those for rows in the chat (machine/app/answer_parts.py)."""
     tools = [*MAIN_TOOLS, *([ASK] if ask else []), *parts] if ask or parts else MAIN_TOOLS

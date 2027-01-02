@@ -21,6 +21,7 @@ from machine.sources.reading import MAIL_SERVICES
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
+NAME = 'add_up_payments'
 BY = ('month', 'year', 'supplier', 'kind')
 MONTHS = 36         # with more of them, a year each
 PAYMENTS = 40       # single ones an answer carries, newest first
@@ -34,6 +35,13 @@ NOTE = ('Worked out by The Machine from the owner\'s emails. Use the amounts as 
 CHOOSE = ('Nothing is added up yet: which of these companies did they mean, by what they are for? Call add_up_payments again with the names of all of them in companies. '
           'When none fits, say that Admin has no payment for it.')
 _lock = threading.Lock()
+
+
+def for_talk():
+    """The tool as Talk's own voice has it."""
+    _, about, schema = ai_access.TOOLS[NAME]
+    return {'type': 'function', 'name': NAME, 'description': about + ' It takes a few seconds: say one short line first, like "Let me look". A word that makes no sense beside the rest was misheard: '
+            'take the one it most likely was.', 'parameters': {**schema, 'additionalProperties': False}}
 
 
 def question(about, lines):

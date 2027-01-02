@@ -439,7 +439,7 @@ TOOLS = {
                                 "paid. The first choice for any question about costs, spending, bills, invoices or what a company charged, also for a chart or a table of them.", {
         'type': 'object', 'properties': {
             'about': {'type': 'string', 'description': 'What the money was for, in a word or two, by meaning: hosting, AI tools, travel. Leave it out for everything, or when they name companies'},
-            'companies': {'type': 'array', 'items': {'type': 'string'}, 'description': 'The companies they name, or those of an earlier answer on the same thing. Instead of about'},
+            'companies': {'type': 'array', 'maxItems': 60, 'items': {'type': 'string'}, 'description': 'The companies they name, or those of an earlier answer on the same thing. Instead of about'},
             'after': {'type': 'string', 'description': 'First day (YYYY-MM-DD). The past four months: the first day of the month four months back. Left out: the past year'},
             'before': {'type': 'string', 'description': 'Day to stop before (YYYY-MM-DD). Left out: today is the last day'},
             'by': {'type': 'string', 'enum': ['month', 'year', 'supplier', 'kind'], 'description': 'What the rows are. month when left out; the sums per company always come along'},

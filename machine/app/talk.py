@@ -21,7 +21,7 @@ from machine.knowledge import core as knowledge
 from machine import locale_prefs
 from machine.learning import memory_use, private_matters
 from machine.actions import TALK_ACTIONS
-from machine.app import answer_parts, ask_connect, ask_owner, main_chat, main_chat_voice
+from machine.app import ai_spending, answer_parts, ask_connect, ask_owner, main_chat, main_chat_voice
 from machine.app.recall import recall
 from machine.app import talk_codex
 from machine.app.talk_lookup import TalkLookup
@@ -1001,7 +1001,7 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
     def talk_main_tools(self):
         with self.store.connect() as db:
             return talk_live.main_tools(private_matters.has(db), feature_flags.on(self.config, feature_flags.ALL_DATA),
-                                        [*([talk_live.paid_tool()] if self.admin_on() else ()), *([*(answer_parts.live_tools() if answer_parts.on(self.config) else ()), *([ask_connect.OFFER] if ask_connect.on(self.config) else ())] if main_chat.on(self.config) else ())])
+                                        [*([ai_spending.for_talk()] if self.admin_on() else ()), *([*(answer_parts.live_tools() if answer_parts.on(self.config) else ()), *([ask_connect.OFFER] if ask_connect.on(self.config) else ())] if main_chat.on(self.config) else ())])
 
     def talk_private(self, wanted, words, talk_id):
         """What they said of a private matter they ask about in this talk, which then is kept out of every other run's memory search."""
