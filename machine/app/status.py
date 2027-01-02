@@ -928,6 +928,11 @@ class StatusApp:
             result['done_milestone'] = self.store.done_milestone((result.get('done_counts') or {}).get('all'))
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('done milestone error=%s', type(error).__name__); result['done_milestone'] = None
+        if feature_flags.on(self.config, 'reveals'):
+            try:  # which Subscriptions to-dos unroll as a receipt when they are opened (machine/store/reveals.py)
+                result['reveals'] = self.store.reveals(result.get('suggestions') or [])
+            except (sqlite3.Error, ValueError, TypeError, KeyError) as error:
+                LOG.warning('reveals error=%s', type(error).__name__)
         try:  # the counters on top of To-dos and today's celebration (machine/store/done_tally.py)
             result['done_tally'] = self.store.done_tally()
         except (sqlite3.Error, ValueError, TypeError) as error:

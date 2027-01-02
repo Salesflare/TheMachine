@@ -1,0 +1,30 @@
+/*@lazy*/
+/* A receipt or a saving as a Subscriptions to-do is opened (todos-reveal.js), and the total above its list. The paper is paper in the dark too */
+.rv-foot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px;padding:12px 0 0;color:var(--c-text-2);font-size:var(--fs-sm)}
+.rv-foot b{display:flex;flex-wrap:wrap;gap:0 14px;color:var(--c-text);font-size:var(--fs-lg);font-weight:var(--fw-strong);font-variant-numeric:tabular-nums}
+.rv-foot small{flex-basis:100%;color:var(--c-text-3);font-size:var(--fs-xs)}
+.rv-on #chat-log{opacity:0}
+.rv-all{--rv-ink:#35322a;--rv-soft:#77705f;position:fixed;z-index:60;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.rv-in{box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;width:min(100%,420px);height:100%;margin:auto;padding:0 14px}
+.rv-all p{margin:0}
+.rv-top{display:flex;align-items:flex-end;gap:6px;position:relative;z-index:1;margin:0 6px -9px}
+.rv-bot{flex:none;width:150px;height:125.6px;margin-inline-start:-12px;filter:drop-shadow(0 3px 3px #0003)}
+.rv-sum{flex:1;min-width:0;padding-bottom:26px;text-align:end;white-space:pre-line}
+.rv-sum span{display:block;color:var(--c-text-2);font-size:var(--fs-sm)}
+.rv-sum b{display:block;transform-origin:100% 70%;color:var(--c-text);font:var(--fw-heading) 38px/1.1 var(--serif);font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.01em}
+.rv-many b{font-size:26px}
+.rv-land .rv-paper{font-family:var(--sans)}.rv-land .rv-row b{font-weight:var(--fw-strong)}
+.rv-sum s{display:block;color:var(--c-text-3);font-size:var(--fs-md);font-variant-numeric:tabular-nums}
+.rv-less .rv-sum b{color:var(--c-accent)}
+.rv-paper{--rv-off:0;--rv-e:0;--rv-top:0px;--rv-right:0px;--rv-bottom:0px;--rv-left:0px;position:relative;margin:0 2px;--rv-dark:calc(1 - var(--rv-off)*6);filter:drop-shadow(0 0 .5px rgb(0 0 0/calc(.4*var(--rv-dark)))) drop-shadow(0 6px 10px rgb(0 0 0/calc(.13*var(--rv-dark))));overflow:hidden;color:color-mix(in srgb,var(--c-text) clamp(0%,(var(--rv-off) - .5)*9000%,100%),var(--rv-ink));font:13px/1.3 var(--mono)}
+.rv-long{position:relative;padding:16px 18px 20px}
+.rv-long::before{content:'';position:absolute;inset:calc(var(--rv-top)*var(--rv-e)) calc(var(--rv-right)*var(--rv-e)) calc(var(--rv-bottom)*var(--rv-e)) calc(var(--rv-left)*var(--rv-e));z-index:-1;opacity:calc(1 - var(--rv-off));background:linear-gradient(#0002,#0000 12px),#fffaf0;mask:linear-gradient(#000 0 0) top/100% calc(100% - 7px) no-repeat,conic-gradient(from -45deg at bottom,#000 90deg,#0000 0) bottom/14px 7px repeat-x}
+.rv-head{display:flex;justify-content:space-between;gap:12px;padding-bottom:9px;border-bottom:1.5px dashed #0003;font-size:12px}
+.rv-head b{font-weight:600}.rv-head span{flex:none;color:var(--rv-soft)}
+.rv-row{display:flex;align-items:baseline;gap:6px;padding-top:9px;white-space:nowrap}
+.rv-row b{overflow:hidden;text-overflow:ellipsis;font-weight:600}.rv-row span{flex:none}
+.rv-row i{flex:1;min-width:10px;border-bottom:1.5px dotted #0003;opacity:calc(1 - var(--rv-off))}
+.rv-more{color:var(--rv-soft)}
+.rv-end{height:10px}
+.rv-roll{position:absolute;inset:auto -1px 0;border-radius:99px;background:linear-gradient(#d9ccb0,#fffdf7 30%,#eadfc6 62%,#b5a684);box-shadow:0 5px 9px -3px #0005}
+/*@eager*/

@@ -638,6 +638,7 @@ ROUTINE_ACTIONS = {
     'inbox_undo',
     'matter_line',
     'reorder_checkout',
+    'reveal_seen',
     'routine_accept',
     'routine_change_keep',
     'routine_change_save',
