@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 8b95462482d2cfd3
+translated: 9fb51eeff573057b
 ---
 ## Ce qu’une autre IA peut faire
 
@@ -66,9 +66,9 @@ Quand une tâche a besoin d’une réponse, demandez à votre IA ce qui lui manq
 
 Dites « ajoute ce lien et mes notes à la tâche de planification ». Avec **Lecture et modification**, l’IA peut enregistrer jusqu’à cinq notes privées par tâche en cours, de 1 500 caractères chacune au maximum, liens compris. Votre note apparaît dans le chat de la tâche avec le nom de l’IA. The Machine la lira lors de la prochaine préparation de cette tâche. Elle n’ouvre pas les liens, ne lance pas le travail et ne modifie pas de brouillon. **Annuler** dans **Activité** permet de revenir en arrière.
 
-Demandez à enregistrer une capture d’écran ou un fichier avec la note. Si l’IA ne peut pas le transmettre, suivez son lien, puis choisissez **Plus d’actions** → **Ajouter un fichier privé** dans le chat de la tâche. Choisissez une image de 5 Mo maximum, ou un fichier PDF, texte ou Office de 10 Mo maximum. Chaque fichier importé utilise une note.
+Demandez à l’IA d’enregistrer une capture d’écran ou un fichier avec la note. Si elle ne peut pas le transmettre, suivez son lien et ajoutez le fichier dans le chat de la tâche avec **+**, à côté de la zone de saisie (un trombone sur ordinateur). Voir [Ajouter des fichiers](card-chat.md#add-files). Un fichier enregistré ainsi utilise une note.
 
-Touchez l’image pour l’afficher en aperçu ou le nom du fichier pour le télécharger. **Supprimer le fichier** conserve le texte de la note. The Machine peut lire le fichier s’il est utile pour cette tâche. Les fichiers privés ne sont jamais inclus dans les e-mails envoyés.
+Appuyez sur l’image pour en afficher un aperçu ou sur le nom du fichier pour le télécharger. **Supprimer le fichier** conserve le texte de la note. The Machine peut lire le fichier si cela l’aide pour cette tâche. Les fichiers enregistrés ainsi ne sont pas joints aux e-mails envoyés.
 
 Une connexion d’IA peut lire les notes qu’elle a enregistrées tant qu’elle voit toujours la tâche. Pour lire les notes des autres connexions, elle doit avoir accès à Travail et Perso, et **Messages** doit être activé. Sinon, elle voit seulement le nombre d’autres notes et un lien vers la tâche.
 

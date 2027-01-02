@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 077f55a8fc4e364a
+translated: 8ba59dca74f71ed5
 ---
 Die Wear OS-Begleit-App ist in [The Machine für Android](mobile-app.md) bei Google Play enthalten (Wear OS 4 und höher). Sie nutzt die Anmeldung deiner gekoppelten Android-Uhr, du musst die Uhr also nicht separat koppeln oder dich dort anmelden.
 
@@ -88,6 +88,8 @@ Solange etwas deine Aufmerksamkeit braucht, nimmt sie jeweils eine Pose ein und 
 Wenn deine Machine eine Aufgabe mit **Ausführen** bearbeitet, ist sie hin und wieder bei der Arbeit: Sie tippt, denkt nach oder liest die Zeitung. Die angezeigte Anzahl bleibt unverändert. Sobald die Arbeit erledigt ist, hört sie auf. Dauert ein Vorgang länger als 10 Minuten, hört sie nach 10 Minuten auf.
 
 Die beiden Ringe an den Seiten kannst du selbst auswählen. Anfangs zeigen sie das Wetter (oder die Schrittzahl, wenn keine Wetterdaten verfügbar sind) und deine Herzfrequenz an. Halte das Zifferblatt gedrückt und tippe auf **Anpassen**, um sie zu ändern. Tippe auf einen Ring, um die entsprechende App zu öffnen. Der Ring für die Herzfrequenz öffnet die Herzfrequenz-App deiner Uhr.
+
+Direkt nach dem Start zeigt der rechte Ring deine Herzfrequenz oder, bis ein Wert vorliegt, „--“ an, während deine Uhr die ausgewählte Anzeige lädt. Wenn du dort **Leer** ausgewählt hast, wird beim Neustart deiner Uhr wieder deine Herzfrequenz angezeigt.
 
 Auf einem Always-on-Bildschirm wird das Zifferblatt grau und dunkel: ohne Leuchten, Farbe oder Bewegung. Die kleine Machine behält ihre aktuelle Pose und Stimmung bei: entspannt mit ihrer Anzahl, jubelnd oder schlafend. Uhrzeit, Akku, Ringe und die Anzahl deiner Aufgaben werden weiter aktualisiert.
 

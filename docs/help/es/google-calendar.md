@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 8573ffeab3a0353c
+translated: 1d93cbc487508308
 ---
 ## Qué lee
 
@@ -30,7 +30,8 @@ Necesitas un inicio de sesión que permita hacer cambios. Pídelo en una tarea, 
 
 - También puede añadir invitados a un evento que organices o quitarlos. Si el evento ya tiene invitados, no cambia nada más desde una tarea.
 - **Editar** puede quitar a un invitado antes de que se envíe nada. Para invitar a otra persona, usa **Pedir cambios**.
-- Los invitados pueden ser personas de los mensajes de la tarea o alguien cuyo nombre indiques o cuya dirección escribas. Si alguien tiene dos direcciones o dos personas tienen el mismo nombre, te pregunta cuál elegir.
+- Di los nombres de los invitados como lo harías al hablar: «invita a Sam», «invita también a mi hija». Busca la dirección en tu [Graph](graph.md), así que no tienes que deletrearla. Si hay varias direcciones, usa aquella a la que ya invitaste a esa persona o, si no, la que más usáis entre los dos.
+- Si hay varias personas con ese nombre, elige a alguien de tu familia o a quien tengas más confianza. Si aún no lo tiene claro, te pregunta una vez a quién te refieres y, mientras tanto, deja listo el evento con los demás.
 - Si hay varios eventos, hasta 12, aparecen en una sola lista con un único botón, por ejemplo, **Añadir 9 eventos e invitar a 2**. La lista muestra todas las fechas. Si no se puede hacer algo con un evento, la línea correspondiente indica el motivo y el botón permite volver a intentarlo solo con ese evento.
 - Si el evento ya está en tu calendario con algunos de esos invitados, te ofrece añadir a los demás para no invitar a nadie dos veces.
 - En [Hablar](talk-live.md), la pregunta indica quiénes son los invitados y respondes que sí. Si hay más de cinco invitados, tienes que confirmarlo en pantalla.

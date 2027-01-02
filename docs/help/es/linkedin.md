@@ -5,7 +5,7 @@ summary: Tus mensajes de LinkedIn, leídos en el navegador de tu Machine con tu 
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 766064361250b4c1
+translated: 0bc5fd26d15bee23
 ---
 ## Qué lee
 
@@ -51,7 +51,7 @@ La bienvenida de LinkedIn que aparece más abajo sigue su propio horario una vez
 
 LinkedIn no ofrece una forma oficial de hacerlo. Es muy poco probable que la lectura y algún mensaje ocasional que hayas aprobado causen problemas; el envío masivo o automatizado puede hacer que bloqueen una cuenta.
 
-Las reacciones aparecen en el mensaje al que corresponden. Pasa el cursor por encima de un mensaje o manténlo pulsado para reaccionar desde tu cuenta de LinkedIn conectada. Vuelve a elegir el mismo emoji para quitar la reacción.
+Las reacciones aparecen en el mensaje al que responden. Pasa el cursor por encima de un mensaje o mantenlo pulsado para reaccionar desde tu cuenta de LinkedIn conectada. Pulsa **Quitar reacción** en ese mismo lugar para retirarla.
 
 ## Bienvenida de LinkedIn
 

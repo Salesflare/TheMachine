@@ -5,7 +5,7 @@ summary: スマートフォンのリンク済みデバイスとして、Signal�
 covers: connector:signal
 code: onboarding.py, machine/setup/signal_setup.py, signal_mirror.py, machine/chat_stores/signal_store.py, machine/sending/signal_send.py
 keywords: Signal, linked device, QR code
-translated: 79a5eb335203c5b4
+translated: 3c3e5e29b3450924
 ---
 ## 読み取る内容
 
@@ -27,7 +27,7 @@ Signal Desktopのように、スマートフォンのリンク済みデバイス
 
 ToDoがメールで届いていても、その相手とSignalでやりとりしている場合は、ToDoのチャットでそのことを伝えてください。Machineが相手との既存のチャットを見つけ、下書きをSignalに切り替えます。あとは内容を確認して送信できます。新しいチャットが作成されることはありません。
 
-メッセージにはリアクションを付けられます。リンク済みのSignalアカウントからリアクションするには、メッセージにカーソルを合わせるか、長押しします。同じ絵文字をもう一度選ぶと削除でき、別の絵文字を選ぶと置き換えられます。
+リアクションはメッセージに表示されます。メッセージにカーソルを合わせるか、長押しすると、リンク済みのSignalアカウントからリアクションできます。取り消すには**リアクションを削除**を押します。別のリアクションに変更するには、別のものを選びます。
 
 ## 接続する
 

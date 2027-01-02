@@ -3,9 +3,9 @@ title: 聊天
 area: cards
 summary: 与The Machine持续聊天，询问任何问题或交办工作，涵盖你的所有待办事项。
 covers: main-chat
-code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 06af53843e1973e8
+translated: 4b880bbf31d1cebb
 ---
 ## 打开聊天
 
@@ -22,13 +22,26 @@ translated: 06af53843e1973e8
 
 处理答案时，你可以看到它正在做什么，例如“正在检查待办”或“正在读取14条消息”，以及它已经处理了多久。
 
-只发送一个表情符号，比如❤️、😂或🎉，The Machine就会回复一张贴纸。等待你回复或草稿已备好时，你发送的表情符号就算作回复，就像你用文字回复一样。
+只发送一个表情符号，比如❤️、😂或🎉，助手就会回你一张贴纸。它在等你回复或草稿已备好时，你发送的表情符号就相当于文字回复。你也可以直接说：“给我发张贴纸”“再来一张”或“发张派对主题的”。
 
 它会记住你之前说过的话，所以你可以接着聊。如果有两条待办都符合，它会问你指的是哪一条。
 
+## 修改答案
+
+目前正在向部分用户开放试用。你可以问“下周我什么时候能和Sam见面？”“我今天应该先做什么？”或“比较一下这三份报价”，答案会以简短的条目列表显示。
+
+- 说出或输入你想怎么修改：“移除第二项”“只看上午”“把最后一项放到第一位”“放回去”。也可以点击条目上方的**编辑**，然后使用箭头和**×**。
+- 即使移除了其他条目，每一项的编号也会保留。
+- 点击**选择**，或说“选第一项”。The Machine会为它创建待办。在你确认之前，不会预订、发送或下单。对于会议，The Machine会说明是否会通过电子邮件向对方发送邀请，或询问你是否要给对方写消息。
+- **撤销**会还原上一次更改。如果你选中的待办还没有任何后续操作，也可以撤销选择。
+
+问“我们今年的托管费用怎么样？”即可查看图表，然后在图表上方更改时间范围，或说“过去六个月”。问“Sam是在哪里说的？”即可查看相关消息，原话会标出；问“租约有哪些变化？”即可查看删除和新增的内容。
+
+空闲时间根据你自己的日历和时区计算。The Machine看不到对方什么时候有空。在Telegram和Slack中，条目会以文字形式显示，你可以直接用文字修改。
+
 ## 用表情符号回应
 
-目前正在向部分用户开放试用。点击The Machine的一条消息，或在手机上点击它，然后选择一个表情符号。再次选择即可撤回。如果那条消息是在问你问题，你的表情回应只算一次，之后更改不会撤销任何操作。它不会发送任何内容。
+目前正在向部分用户开放试用。点击The Machine发来的消息，或在手机上点击消息，然后选择一个表情符号。要撤回回应，请点击消息下方的表情符号，再点击**移除回应**。如果那条消息是在问你问题，你的表情回应只会作为一次回复；之后更改表情不会撤回这次回复。发送表情回应不会发送任何内容。
 
 The Machine也会回应你的消息，有时会用回应代替文字，比如你说谢谢时回复一个爱心。语音对话时不会这样。
 

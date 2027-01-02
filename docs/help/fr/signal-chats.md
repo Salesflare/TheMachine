@@ -5,7 +5,7 @@ summary: Vos chats et groupes Signal, lus comme sur un appareil associé à votr
 covers: connector:signal
 code: onboarding.py, machine/setup/signal_setup.py, signal_mirror.py, machine/chat_stores/signal_store.py, machine/sending/signal_send.py
 keywords: Signal, linked device, QR code
-translated: 79a5eb335203c5b4
+translated: 3c3e5e29b3450924
 ---
 ## Ce que lit votre Machine
 
@@ -27,7 +27,7 @@ Un texte dans un chat existant. Quand vous écrivez dans la conversation, votre 
 
 Si une tâche est arrivée par e-mail, mais que vous échangez avec cette personne sur Signal, dites-le dans le chat associé à la tâche. The Machine trouve votre chat existant avec cette personne et passe le brouillon sur Signal, pour que vous puissiez le vérifier et l’envoyer. Elle ne crée jamais de nouveau chat.
 
-Les réactions s’affichent sur le message. Survolez-le ou maintenez-le appuyé pour réagir depuis votre compte Signal associé. Choisissez à nouveau votre emoji pour le supprimer, ou choisissez-en un autre pour le remplacer.
+Les réactions s’affichent sur le message. Survolez-le ou maintenez-le appuyé pour réagir depuis votre compte Signal associé. Appuyez sur **Supprimer la réaction** pour annuler votre réaction, ou choisissez-en une autre pour la remplacer.
 
 ## Associer Signal
 

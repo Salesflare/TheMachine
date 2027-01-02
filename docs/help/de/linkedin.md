@@ -5,7 +5,7 @@ summary: Deine LinkedIn-Nachrichten, gelesen im eigenen, angemeldeten Browser de
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 766064361250b4c1
+translated: 0bc5fd26d15bee23
 ---
 ## Was gelesen wird
 
@@ -51,7 +51,7 @@ Die LinkedIn-Begrüßung unten folgt ihrem eigenen Zeitplan, nachdem du die Text
 
 LinkedIn bietet keine offizielle Möglichkeit dafür. Lesen und gelegentliche, von dir genehmigte Nachrichten verursachen sehr wahrscheinlich keine Probleme. Massenhaftes oder automatisiertes Senden kann zur Sperrung eines Kontos führen.
 
-Reaktionen werden an der jeweiligen Nachricht angezeigt. Bewege den Zeiger über eine Nachricht oder halte sie gedrückt, um von deinem verbundenen LinkedIn-Konto aus zu reagieren. Wähle dasselbe Emoji erneut, um die Reaktion zu entfernen.
+Reaktionen werden an der Nachricht angezeigt, zu der sie gehören. Bewege den Mauszeiger über eine Nachricht oder halte sie gedrückt, um von deinem verbundenen LinkedIn-Konto aus darauf zu reagieren. Drücke dort **Reaktion entfernen**, um die Reaktion zurückzunehmen.
 
 ## LinkedIn-Begrüßung
 

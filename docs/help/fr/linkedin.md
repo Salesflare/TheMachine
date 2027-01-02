@@ -5,7 +5,7 @@ summary: Vos messages LinkedIn, lus dans le navigateur connecté de votre Machin
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 766064361250b4c1
+translated: 0bc5fd26d15bee23
 ---
 ## Ce que la connexion lit
 
@@ -51,7 +51,7 @@ Le message de bienvenue LinkedIn ci-dessous suit son propre calendrier une fois 
 
 LinkedIn ne propose pas de méthode officielle pour cela. La lecture et l’envoi occasionnel d’un message que vous avez approuvé présentent très peu de risques. Les envois en masse ou automatisés peuvent entraîner le blocage d’un compte.
 
-Les réactions apparaissent sur le message concerné. Survolez un message ou maintenez-le appuyé pour réagir depuis le compte LinkedIn connecté. Choisissez à nouveau votre emoji pour le retirer.
+Les réactions apparaissent sur le message concerné. Survolez un message ou maintenez-le appuyé pour y réagir depuis votre compte LinkedIn connecté. Appuyez sur **Supprimer la réaction** sur ce message pour la retirer.
 
 ## Message de bienvenue LinkedIn
 

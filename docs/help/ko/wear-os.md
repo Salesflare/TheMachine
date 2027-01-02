@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 077f55a8fc4e364a
+translated: 8ba59dca74f71ed5
 ---
 Wear OS 컴패니언 앱은 Google Play에서 [Android용 The Machine](mobile-app.md)을 설치하면 함께 제공돼요(Wear OS 4 이상). 페어링된 Android 휴대전화의 기존 로그인 정보를 사용하므로 워치에서 따로 페어링하거나 로그인할 필요가 없어요.
 
@@ -88,6 +88,8 @@ Wear OS 6에서는 워치 앱에 전용 워치 페이스가 포함돼요. 앱을
 내 Machine이 **실행**을 처리하는 동안에는 가끔 일하는 모습을 보여 줘요. 타이핑하거나, 생각하거나, 문서를 읽어요. 항목 수는 계속 표시돼요. 작업이 끝나거나 실행에 10분 넘게 걸리면 표시가 멈춰요.
 
 양쪽 링은 원하는 항목으로 설정할 수 있어요. 처음에는 날씨(날씨를 사용할 수 없으면 걸음 수)와 심박수가 표시돼요. 페이스를 길게 누르고 **맞춤 설정**을 눌러 변경해요. 링을 누르면 해당 앱이 열려요. 심박수 링을 누르면 워치의 심박수 앱이 열려요.
+
+워치가 시작된 직후에는 오른쪽 링에 심박수가 표시돼요. 심박수가 아직 표시되지 않으면 워치가 선택한 항목을 불러오는 동안에는 그 항목이 표시돼요. 여기서 **비어 있음**을 선택했다면 워치를 다시 시작할 때 심박수가 다시 표시돼요.
 
 항상 켜짐 화면에서는 페이스가 회색으로 어두워져요. 빛나거나 색이 표시되거나 움직이지 않아요. 작은 Machine은 현재의 자세와 기분을 유지해요. 차분한 상태에서는 항목 수를 보여 주고, 기뻐하거나 잠든 상태도 유지해요. 시간, 배터리, 링과 할 일 수는 계속 업데이트돼요.
 

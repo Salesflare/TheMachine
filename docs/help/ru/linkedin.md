@@ -5,7 +5,7 @@ summary: Сообщения LinkedIn читаются в браузере ваш
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 766064361250b4c1
+translated: 0bc5fd26d15bee23
 ---
 ## Что она читает
 
@@ -51,7 +51,7 @@ translated: 766064361250b4c1
 
 У LinkedIn нет официального способа делать это. Чтение сообщений и редкая отправка одобренного вами сообщения вряд ли вызовут проблемы. Массовая или автоматическая отправка может привести к блокировке аккаунта.
 
-Реакции отображаются под сообщениями, к которым они относятся. Наведите курсор на сообщение или нажмите на него и удерживайте, чтобы поставить реакцию от имени вашего подключённого аккаунта LinkedIn. Выберите ту же эмодзи ещё раз, чтобы убрать реакцию.
+Реакции отображаются рядом с сообщениями, к которым они относятся. Наведите курсор на сообщение или нажмите и удерживайте его, чтобы поставить реакцию от имени подключённого аккаунта LinkedIn. Нажмите **Убрать реакцию**, чтобы отменить её.
 
 ## Приветствие в LinkedIn
 

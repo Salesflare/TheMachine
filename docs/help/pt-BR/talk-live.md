@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 8305496c6c675b37
+translated: d0bb5eb73c094dc1
 ---
 ## Começar uma conversa
 
@@ -35,6 +35,8 @@ Ao limpar spam ou newsletters, ela resume cada e-mail em poucas palavras e pergu
 Se uma etapa não puder ser feita por voz, como **Manter** ou **Cancelar** em assinaturas, uma entrada na conta ou um rascunho para copiar, ela avisa que é preciso fazer isso na tela e continua. Ainda dá para marcar tarefas como feitas ou adiá-las.
 
 Pergunte sobre uma pessoa, organização, projeto, reunião ou promessa, e ela pesquisa e mostra o resultado. Ela pode ler o que veio imediatamente antes ou depois de uma mensagem, ou listar mensagens por remetente e horário. Também pode descartar, renomear ou reabrir tarefas, inclusive as que estão em **Feito / descartado**. Para qualquer outra coisa, ela encaminha a pergunta para o chat de uma nova tarefa e informa a resposta.
+
+Quando a resposta for sobre uma das suas tarefas, essa tarefa será aberta. Você pode mudar de idioma a qualquer momento usando uma frase completa.
 
 Ela se lembra das conversas anteriores. Pergunte “o que decidi sobre o encontro fora do escritório?” e ela conta o que você decidiu e quando disse isso. Só a conversa por voz no **Chat** faz isso.
 
@@ -80,7 +82,7 @@ Diga “faça” para iniciar a The Machine na tarefa, como ao tocar em **Fazer*
 
 ## Escolher uma voz
 
-Em **Configurações**, toque em **Geral** e, em **Entrada por voz**, escolha uma **Voz**. Toque em reproduzir para ouvi-la. **Cedar** é a voz padrão. A voz Cove do ChatGPT não está disponível.
+Em **Configurações**, **Geral**, na opção **Entrada por voz**, escolha uma **Voz** e toque em reproduzir para ouvi-la. **Cedar** é a voz padrão. As vozes do próprio ChatGPT, como Cove, só estão disponíveis quando você [conversa com seu plano do ChatGPT](talk-live.md#talk-on-your-chatgpt-plan).
 
 ## Um registro no chat
 
@@ -109,7 +111,7 @@ No seu próprio computador, a voz em [Chat](main-chat.md#talk-with-it) pode func
 1. Toque na onda. Na primeira vez, toque em **Baixar** (cerca de 100 MB).
 2. Toque em **Começar a falar** ou em **Abrir o ChatGPT** se você ainda não tiver entrado no Codex por lá.
 
-Ela fala com a voz Cedar ou Marin e leva alguns segundos a mais para responder do que com uma chave da OpenAI. Quando não houver mais minutos de conversa no plano, ela avisa, e você ainda pode continuar digitando.
+Ela usa a voz que você escolheu no ChatGPT, como Cove. Para mudar, abra o ChatGPT e acesse as configurações, na opção Voz. A próxima conversa usará essa voz. A resposta demora alguns segundos a mais do que com uma chave da OpenAI. Quando o plano não tiver mais minutos para conversar, ela avisa, e você ainda pode digitar.
 
 ## Conversar no app Claude
 

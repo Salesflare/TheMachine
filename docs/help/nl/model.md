@@ -5,7 +5,7 @@ summary: Welk AI-model je antwoorden geeft, hoeveel denktijd het gebruikt en hoe
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: b46207be5546003d
+translated: c357b2e294980c62
 ---
 **Instellingen**, **Model** laat zien welke AI-modellen je werk doen en hoe je bent ingelogd, bijvoorbeeld met ChatGPT. Bij elk model staat waarvoor het wordt gebruikt: **Lezen en to-do's**, **Concepten** of **Lezen, to-do's en concepten** als één model alles doet. Als je ChatGPT- of Claude-abonnement het gekozen model niet bevat, doet het eerstvolgende kleinere model van je abonnement het werk. Daarbij staat welk model dat is.
 
@@ -137,7 +137,7 @@ Op een gehoste Machine kun je met **Kies je AI** een nieuwe sleutel plakken. Met
 
 Bij andere limieten vraagt een gehoste Machine die Inbegrepen AI aanbiedt, zodra de limiet is bereikt: "Je ChatGPT-limiet is bereikt. Doorgaan met Inbegrepen AI totdat de limiet wordt gereset?" Met **Inbegrepen AI gebruiken** kan je werk meteen doorgaan. Bij **AI** staat ook: "Je login werkt. De limiet wordt om 16:30 gereset." Je hoeft niet opnieuw in te loggen als je alleen een limiet hebt bereikt.
 
-Nadat je opnieuw bent ingelogd bij ChatGPT of Claude, test **AI** de login met één korte vraag. Je ziet "Het werkt" of wat er mis is. Na een ChatGPT-login start je Machine eerst opnieuw op. Dat duurt ongeveer een minuut.
+Nadat je opnieuw bent ingelogd bij ChatGPT of Claude, test **AI** dit met één korte vraag. Werkt het, dan sluit het venster vanzelf en staat er kort welk model het werk nu doet. Werkt het niet, dan blijft het venster open en staat er wat er mis is. Na een ChatGPT-login start je Machine eerst opnieuw op. Dat duurt ongeveer een minuut.
 
 Je eigen model blijft je hoofdmodel. Inbegrepen AI neemt het alleen over zolang de limiet geldt. Op het dashboard staat: "Inbegrepen AI wordt gebruikt totdat je ChatGPT-limiet om 18:30 wordt gereset." Na de reset neemt je eigen model het vanzelf weer over. Zodra het maandelijkse gebruik van Inbegrepen op is, geldt de limiet weer zoals voorheen.
 

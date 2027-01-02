@@ -5,7 +5,7 @@ summary: Leggi le conversazioni Slack a cui partecipi e invia messaggi a tuo nom
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: edcc831b29d29c8a
+translated: b2fc9a3056cbf6bb
 ---
 ## Cosa legge
 
@@ -39,7 +39,9 @@ Le emoji personalizzate del tuo spazio di lavoro, come `:party-blob:`, vengono m
 
 ## The Machine in Slack
 
-Dove è disponibile per il tuo team, menziona The Machine o scrivile su Slack: risponde la tua Machine. **Connessioni**, **Chat**, **The Machine in Slack** mostra gli spazi di lavoro in cui è presente. La persona proprietaria o amministratrice di una Fleet di lavoro può premere **Aggiungi a Slack**, poi **Consenti** nella pagina di Slack. Se compare un messaggio che dice che non può ancora leggere i file, premi **Consentire l’accesso ai file**. È in fase di test ed è disponibile per alcuni team.
+Se è disponibile per il tuo team, menziona The Machine o scrivile su Slack e risponderà la tua Machine. In **Connessioni**, **Chat**, **The Machine in Slack** trovi gli spazi di lavoro in cui è presente. Il proprietario o un amministratore di una Fleet di lavoro può selezionare **Aggiungi a Slack**, poi **Consenti** nella pagina di Slack. La funzione è in fase di test e disponibile per alcuni team.
+
+Se la riga indica che non può ancora leggere i file, seleziona **Consentire l’accesso ai file**. Se indica che non può ancora vedere le reazioni, seleziona **Consenti l’accesso alle reazioni**. Tutto il resto funziona anche senza queste autorizzazioni.
 
 Puoi chiederle quello che chiederesti a Claude o ChatGPT con The Machine collegata: quali attività hai da fare, cosa c’è in programma oggi, cosa ha scritto una persona oppure di posticipare, rinominare o completare un’attività. Usa gli stessi strumenti di Claude e ChatGPT, sulla tua Machine. Le attività che scrivono o inviano qualcosa diventano attività da fare e nulla viene inviato senza la tua conferma. A un saluto, un grazie o **aiuto** risponde subito.
 

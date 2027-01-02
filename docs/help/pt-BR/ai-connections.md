@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 8b95462482d2cfd3
+translated: 9fb51eeff573057b
 ---
 ## O que outra IA pode fazer
 
@@ -66,9 +66,9 @@ Quando uma tarefa precisar de uma resposta, pergunte à sua IA o que está falta
 
 Diga “adicione este link e minhas notas à tarefa de planejamento”. Com **Ler e editar**, a IA pode salvar até cinco notas privadas por tarefa aberta, com até 1.500 caracteres cada, incluindo links. Sua nota aparece no chat da tarefa com o nome da IA. A The Machine a lê na próxima vez que preparar essa tarefa. Ela não abre os links, não inicia o trabalho nem altera um rascunho. **Desfazer**, em **Atividade**, reverte a ação.
 
-Peça para salvar uma captura de tela ou um arquivo com a nota. Se a IA não puder anexá-lo, abra o link indicado e escolha **Mais ações** → **Adicionar arquivo privado** no chat da tarefa. Escolha uma imagem de até 5 MB ou um arquivo PDF, de texto ou do Office de até 10 MB. Cada envio usa uma nota.
+Peça para salvar uma captura de tela ou um arquivo junto com a nota. Se a IA não conseguir compartilhar o arquivo, abra o link e adicione-o ao chat da tarefa usando **+** ao lado da caixa de mensagem (o clipe em um computador): veja [Adicionar arquivos](card-chat.md#add-files). Um arquivo salvo pela IA usa uma nota.
 
-Toque na imagem para visualizá-la ou no nome do arquivo para baixá-lo. **Remover arquivo** mantém o texto da nota. A The Machine pode ler o arquivo quando ele ajudar com essa tarefa. Arquivos privados não são incluídos em e-mails enviados.
+Toque na imagem para ver uma prévia ou no nome do arquivo para baixá-lo. **Remover arquivo** mantém o texto da nota. A The Machine pode ler o arquivo quando ele ajudar com esta tarefa. Arquivos salvos dessa forma não são incluídos em e-mails enviados.
 
 Uma conexão de IA pode ler as notas que salvou enquanto ainda tiver acesso à tarefa. Para ler notas de outras conexões, ela precisa ter acesso a Trabalho e Pessoal, com **Mensagens** ativado. Caso contrário, verá apenas quantas outras notas existem e um link para a tarefa.
 

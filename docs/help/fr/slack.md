@@ -5,7 +5,7 @@ summary: Lisez les conversations Slack auxquelles vous participez et envoyez des
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: edcc831b29d29c8a
+translated: b2fc9a3056cbf6bb
 ---
 ## Ce que The Machine lit
 
@@ -39,7 +39,9 @@ Les émojis personnalisés de votre espace de travail, comme `:party-blob:`, s�
 
 ## The Machine dans Slack
 
-Si The Machine est disponible pour votre équipe, mentionnez-la ou écrivez-lui dans Slack : votre Machine vous répond. Dans **Connexions** > **Chat**, **The Machine dans Slack** affiche les espaces de travail où elle est installée. Le propriétaire ou un administrateur d’une Fleet Travail peut appuyer sur **Ajouter à Slack**, puis sur **Autoriser** dans Slack. Si un message indique que l’accès aux fichiers n’est pas encore autorisé, appuyez sur **Autoriser l’accès aux fichiers**. La fonctionnalité est proposée à certaines équipes à titre d’essai.
+Là où cette fonctionnalité est disponible pour votre équipe, mentionnez The Machine ou écrivez-lui dans Slack, et votre Machine répond. **Connexions**, **Chat**, **The Machine dans Slack** indique les espaces de travail où elle est présente. Le propriétaire ou un administrateur d’une Fleet Travail peut sélectionner **Ajouter à Slack**, puis **Autoriser** sur la page Slack. La fonctionnalité est proposée à certaines équipes à titre d’essai.
+
+Si la ligne indique qu’elle ne peut pas encore lire les fichiers, sélectionnez **Autoriser l’accès aux fichiers**. Si elle indique qu’elle ne peut pas encore voir les réactions, sélectionnez **Autoriser les réactions**. Tout le reste fonctionne sans ces autorisations.
 
 Posez-lui les mêmes questions que vous poseriez à Claude ou ChatGPT avec The Machine connectée : quelles tâches vous attendent, ce qui est prévu aujourd’hui, ce qu’une personne a écrit, ou demandez-lui de mettre une tâche en attente, de la renommer ou de la terminer. Elle utilise les mêmes outils que ces services, sur votre Machine. Toute action qui écrit ou envoie quelque chose devient une tâche, et rien n’est envoyé sans votre accord. Un bonjour, un merci ou **help** reçoit une réponse immédiate.
 

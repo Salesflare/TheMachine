@@ -5,7 +5,7 @@ summary: 내 Machine에 로그인된 브라우저에서 LinkedIn 메시지를 �
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 766064361250b4c1
+translated: 0bc5fd26d15bee23
 ---
 ## 읽는 항목
 
@@ -51,7 +51,7 @@ LinkedIn이 3일 연속 확인을 거부하면 해당 페이지 확인을 중지
 
 LinkedIn에는 이 작업을 위한 공식 방법이 없어요. 메시지를 읽고 가끔 승인한 메시지를 보내는 것은 문제를 일으킬 가능성이 매우 낮지만, 대량 또는 자동 전송을 하면 계정이 차단될 수 있어요.
 
-반응은 해당 메시지에 표시돼요. 메시지 위에 마우스를 올리거나 길게 눌러 연결된 LinkedIn 계정에서 반응을 남기세요. 선택한 이모지를 다시 누르면 삭제돼요.
+반응은 해당 메시지에 표시돼요. 메시지에 마우스를 올리거나 길게 눌러 연결된 LinkedIn 계정으로 반응을 남기세요. 취소하려면 해당 메시지에서 **반응 삭제**를 누르세요.
 
 ## LinkedIn 환영 메시지
 

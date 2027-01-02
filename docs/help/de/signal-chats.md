@@ -5,7 +5,7 @@ summary: Deine Signal-Chats und -Gruppen werden wie auf einem verknüpften Gerä
 covers: connector:signal
 code: onboarding.py, machine/setup/signal_setup.py, signal_mirror.py, machine/chat_stores/signal_store.py, machine/sending/signal_send.py
 keywords: Signal, linked device, QR code
-translated: 79a5eb335203c5b4
+translated: 3c3e5e29b3450924
 ---
 ## Was gelesen wird
 
@@ -27,7 +27,7 @@ Sende eine Textnachricht in einen bestehenden Chat. Wenn du im Chatverlauf schre
 
 Wenn eine Aufgabe per E-Mail eingeht, du aber mit der Person über Signal schreibst, erwähne das im Chat der Aufgabe. The Machine findet deinen bestehenden Chat mit der Person und stellt den Entwurf auf Signal um, damit du ihn prüfen und senden kannst. Sie beginnt nie einen neuen Chat.
 
-Reaktionen werden an der Nachricht angezeigt. Bewege den Mauszeiger darüber oder halte sie gedrückt, um über dein verknüpftes Signal-Konto zu reagieren. Wähle dasselbe Emoji erneut aus, um die Reaktion zu entfernen, oder ein anderes, um sie zu ersetzen.
+Reaktionen werden an der Nachricht angezeigt. Fahre mit der Maus darüber oder halte die Nachricht gedrückt, um über dein verknüpftes Signal-Konto zu reagieren. Wähle dort **Reaktion entfernen**, um deine Reaktion zurückzunehmen, oder wähle eine andere, um sie zu ersetzen.
 
 ## Verbindung herstellen
 

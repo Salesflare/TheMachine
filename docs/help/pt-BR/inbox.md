@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: c8d0f6429fdfa7ae
+translated: ad5e6e4d283846f0
 ---
 ## O que aparece na Caixa de entrada
 
@@ -107,7 +107,7 @@ O [Signal](signal-chats.md) usa tiques dentro de círculos, que ficam preenchido
 
 Passe o cursor sobre uma mensagem, mantenha-a pressionada no celular ou use Tab para chegar a **Reagir à mensagem** e pressione Enter. Escolha um emoji ou abra **Mais reações**. Pressione Escape para fechar o seletor usando o teclado.
 
-Selecione novamente uma reação sua para removê-la, se o app permitir. O Gmail envia a reação como um e-mail, e não é possível removê-la depois que for entregue. Se o seletor não aparecer, a mensagem ou a conexão não permite enviar reações por aqui.
+Para remover sua reação, abra o mesmo seletor e escolha **Remover reação**, quando essa opção estiver disponível. O Gmail envia a reação como um e-mail, e não é possível removê-la depois que ela é entregue. Se o seletor não aparecer, a mensagem ou a conexão não permite enviar reações por aqui.
 
 A reação aparece como um emoji pequeno no canto da mensagem correspondente, inclusive nas reações antigas do WhatsApp. Se essa mensagem ainda não estiver visível, a reação aparecerá quando você carregar mensagens anteriores.
 

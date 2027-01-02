@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 8b95462482d2cfd3
+translated: 9fb51eeff573057b
 ---
 ## Qué puede hacer otra IA
 
@@ -66,9 +66,9 @@ Cuando una tarea necesite una respuesta, pregúntale a tu IA qué falta y conté
 
 Di «añade este enlace y mis notas a la tarea de planificación». Con **Leer y editar**, la IA puede guardar hasta cinco notas privadas por tarea abierta, de hasta 1500 caracteres cada una, incluidos los enlaces. Tu nota aparece en el chat de la tarea con el nombre de la IA. The Machine la leerá la próxima vez que prepare esa tarea. No abre los enlaces, empieza a trabajar ni modifica un borrador. Puedes deshacerlo con **Deshacer** en **Actividad**.
 
-Pídele que guarde una captura de pantalla o un archivo junto con la nota. Si la IA no puede pasarlo, sigue su enlace y elige **Más acciones** → **Añadir archivo privado** en el chat de la tarea. Elige una imagen de hasta 5 MB o un archivo PDF, de texto o de Office de hasta 10 MB. Cada archivo que subas cuenta como una nota.
+Pídele a la IA que guarde una captura de pantalla o un archivo junto con la nota. Si no puede pasártelo, sigue el enlace y añade el archivo al chat de la tarea con **+**, junto al cuadro de mensaje (un clip en un ordenador): consulta [Añadir archivos](card-chat.md#add-files). Cada archivo que guarde la IA cuenta como una nota.
 
-Pulsa la imagen para previsualizarla o el nombre del archivo para descargarlo. **Quitar archivo** no elimina el texto de la nota. The Machine puede leer el archivo si le resulta útil para esa tarea. Los archivos privados nunca se incluyen en los correos salientes.
+Pulsa la imagen para previsualizarla o el nombre del archivo para descargarlo. **Quitar archivo** conserva el texto de la nota. The Machine puede leer el archivo cuando ayude con esta tarea. Los archivos guardados así no se incluyen en los correos salientes.
 
 Una IA conectada puede leer las notas que haya guardado mientras siga teniendo acceso a la tarea. Para leer notas de otras conexiones, necesita acceso a Trabajo y Personal, con **Mensajes** activado. Si no, solo verá cuántas notas más hay y un enlace a la tarea.
 

@@ -5,7 +5,7 @@ summary: 휴대전화에 연결된 기기로 Signal 채팅과 그룹 메시지�
 covers: connector:signal
 code: onboarding.py, machine/setup/signal_setup.py, signal_mirror.py, machine/chat_stores/signal_store.py, machine/sending/signal_send.py
 keywords: Signal, linked device, QR code
-translated: 79a5eb335203c5b4
+translated: 3c3e5e29b3450924
 ---
 ## 읽는 내용
 
@@ -27,7 +27,7 @@ Signal Desktop처럼 휴대전화에 연결된 기기로 채팅과 그룹 메시
 
 할 일이 이메일로 왔지만 그 사람과 Signal로 대화한다면, 할 일의 채팅에서 알려 주세요. 내 Machine은 기존 채팅을 찾아 초안을 Signal로 전환해요. 검토한 뒤 보낼 수 있어요. 새 채팅을 시작하지는 않아요.
 
-메시지에 반응이 표시돼요. 연결된 Signal 계정으로 반응하려면 메시지 위에 마우스를 올리거나 길게 눌러 주세요. 선택한 이모지를 다시 선택하면 반응이 삭제되고, 다른 이모지를 선택하면 반응이 바뀌어요.
+반응은 메시지에 표시돼요. 연결된 Signal 계정으로 반응하려면 메시지에 마우스를 올리거나 길게 눌러요. 반응을 취소하려면 해당 위치에서 **반응 삭제**를 누르거나, 다른 반응을 선택해 바꿔요.
 
 ## 연결하기
 

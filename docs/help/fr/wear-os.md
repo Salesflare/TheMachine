@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 077f55a8fc4e364a
+translated: 8ba59dca74f71ed5
 ---
 L’application compagnon Wear OS est fournie avec [The Machine pour Android](mobile-app.md) sur Google Play (Wear OS 4 et versions ultérieures). Elle utilise la session ouverte sur votre téléphone Android associé. Aucun jumelage ni aucune connexion distincte ne sont nécessaires sur la montre.
 
@@ -88,6 +88,8 @@ Tant qu’une tâche vous attend, la Machine adopte une pose à la fois et bouge
 Quand votre Machine travaille sur une tâche **Faire**, elle se met de temps en temps au travail : elle tape, réfléchit ou lit le journal. Le nombre de tâches reste affiché. Elle s’arrête une fois le travail terminé, ou après 10 minutes si l’opération dure plus longtemps.
 
 Vous pouvez choisir ce qu’affichent les deux anneaux sur les côtés. Ils affichent d’abord la météo (ou le nombre de pas s’il n’y a pas de météo) et votre rythme cardiaque. Maintenez le doigt sur le cadran et appuyez sur **Personnaliser** pour les modifier. Appuyez sur un anneau pour ouvrir l’application correspondante. L’anneau du rythme cardiaque ouvre l’application de fréquence cardiaque de votre montre.
+
+Juste après le démarrage de votre montre, l’anneau de droite affiche votre rythme cardiaque ou -- le temps que votre montre charge l’élément choisi. Si vous avez choisi **Vide** à cet endroit, le rythme cardiaque réapparaît au prochain redémarrage de votre montre.
 
 Sur l’écran toujours actif, le cadran devient gris et s’assombrit : pas de lumière, pas de couleur ni de mouvement. La petite Machine conserve sa pose et son humeur : calme avec son nombre, joyeuse ou endormie. L’heure, la batterie, les anneaux et le nombre de tâches continuent de se mettre à jour.
 

@@ -5,7 +5,7 @@ summary: Windows、Mac、Linuxで使えるThe Machine。専用ウィンドウで
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: 8aa4c47e8c5fc8dc
+translated: f4bcddceb220a592
 ---
 デスクトップアプリでは、専用ウィンドウでダッシュボードを開けます。画面の隅に小さなロボットが表示され、クリックするとToDoを追加したり、メッセージについて質問したり、自分向けの情報を確認したりできます。これはプロトタイプです。
 
@@ -67,9 +67,13 @@ ChromeやEdgeのアプリとしてダッシュボードを使うには、[アプ
 
 Machineが再起動中の場合や、3回続けて応答しなかった場合は、ロボットのボックスに表示されます。応答があると表示は消えます。
 
+依頼した作業の準備が完了すると、通知の代わりにロボットが手を挙げて知らせることがあります。試験運用中です。[通知](notifications.md#the-robot-raises-its-hand)をご覧ください。
+
 ## スクリーンショットからToDoを作成
 
 アプリのメニューから**The Machineにスクリーンショットを送る**を選びます。Windowsでは時計の横にあるアプリアイコンから、Macではメニューバーから選べます。どのシステムでも、ロボットを右クリックしてメニューから選べます。範囲またはウィンドウを選ぶと、画像が入った**新しいToDo**が開きます。Escapeキーを押すと、スクリーンショットは撮影されません。ToDoに追加するまで、何も追加されません。
+
+または、どのアプリでもCtrl+Shift+9（MacではCommand-Shift-9）を押します。設定でこのキー操作を無効にできます。Waylandを使うLinuxでは、初期状態で無効です。設定で有効にすると、デスクトップ環境で確認が表示されます。同じキー操作を別のアプリが使っている場合は、そのアプリで引き続き使われます。
 
 Macでは、画面の録画をThe Machineに許可するか、一度だけ確認されます。許可しなかった場合は、「システム設定」の「プライバシーとセキュリティ」から「画面収録とシステムオーディオ録音」を許可してください。Mac App Store版では、ウィンドウまたは画面を選びます。macOSから確認されることはありません。Windowsでも確認はありません。Linuxでは、デスクトップ環境によっては先に確認されます。また、スクリーンショットを撮れないデスクトップ環境もあります。その場合、メニューに項目は表示されません。
 

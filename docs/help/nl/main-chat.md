@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Eén doorlopende chat met The Machine. Stel er al je vragen of geef werk uit handen, voor al je to-do's.
 covers: main-chat
-code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 06af53843e1973e8
+translated: 4b880bbf31d1cebb
 ---
 ## Openen
 
@@ -22,13 +22,26 @@ Typ je vraag, of druk op de microfoon en zeg het hardop. Je kunt foto's en besta
 
 Terwijl hij aan een antwoord werkt, zie je wat hij doet, zoals “To-do's controleren” of “14 berichten lezen”, en hoelang hij al bezig is.
 
-Stuur alleen een emoji, zoals ❤️, 😂 of 🎉, en The Machine stuurt een sticker terug. Als hij op een antwoord wacht of een concept klaarstaat, geldt je emoji als antwoord, net alsof je het in woorden had geschreven.
+Stuur alleen een emoji, zoals ❤️, 😂 of 🎉, en de robot stuurt een sticker terug. Als hij op een antwoord wacht of een concept klaarstaat, geldt je emoji als antwoord, net alsof je het in woorden had geschreven. Je kunt ook vragen: “Stuur me een sticker”, “nog eentje” of “eentje voor een feestje”.
 
 The Machine onthoudt wat je eerder hebt gezegd, dus je kunt gewoon verdergaan. Als twee to-do's passen, vraagt hij welke je bedoelt.
 
+## Een antwoord aanpassen
+
+Dit wordt tijdens de test beschikbaar gemaakt voor sommige mensen. Vraag “Wanneer kan ik Sam volgende week ontmoeten?”, “Wat kan ik vandaag het beste eerst doen?” of “Vergelijk die drie offertes”, en het antwoord bevat een korte lijst met rijen.
+
+- Zeg of typ wat je wilt aanpassen: “verwijder de tweede”, “alleen de ochtenden”, “zet de laatste bovenaan” of “zet hem terug”. Of druk boven de rijen op **Bewerken** en gebruik de pijl en **×**.
+- Elke rij houdt zijn nummer, ook als de andere rijen zijn verwijderd.
+- Druk op **Kiezen** of zeg “kies de eerste”. The Machine maakt er een to-do voor aan. Er wordt niets geboekt, verstuurd of besteld totdat je dat daar zegt. Bij een meeting vertelt hij of de ander een uitnodiging per e-mail krijgt, of vraagt hij of hij die persoon een bericht moet sturen.
+- **Ongedaan maken** maakt de laatste wijziging ongedaan, en ook een keuze zolang er niets met de bijbehorende to-do is gebeurd.
+
+Vraag “Hoe zijn onze hostingkosten dit jaar verlopen?” voor een grafiek. Pas de periode erboven aan of zeg “de afgelopen zes maanden”. Vraag “Waar zei Sam dat?” om het bericht te zien met de woorden gemarkeerd, of “Wat is er veranderd in het huurcontract?” om te zien wat eruit is gehaald en wat nieuw is.
+
+Je vrije momenten komen uit je eigen agenda, in je eigen tijdzone. The Machine ziet niet wanneer de ander beschikbaar is. In Telegram en Slack krijg je de rijen als tekst en pas je ze aan met woorden.
+
 ## Reageren met een emoji
 
-Deze functie is tijdens de test beschikbaar voor een aantal mensen. Klik op een bericht van The Machine, of tik erop op je telefoon, en kies een emoji. Kies dezelfde emoji nog een keer om je reactie te verwijderen. Vroeg dat bericht je iets, dan geldt je reactie één keer als antwoord. Verander je die later, dan wordt er niets ongedaan gemaakt. Er wordt nooit iets verstuurd.
+Dit wordt tijdens de test beschikbaar gemaakt voor sommige mensen. Klik op een bericht van The Machine of tik erop op je telefoon en kies een emoji. Tik op de emoji onder het bericht en druk op **Reactie verwijderen** om die ongedaan te maken. Als het bericht je iets vroeg, geldt je reactie één keer als antwoord. Als je die later wijzigt, maakt dat niets ongedaan. Er wordt nooit iets verstuurd.
 
 The Machine reageert ook op je berichten, soms in plaats van te antwoorden, bijvoorbeeld met een hartje als je bedankt zegt. Niet tijdens een spraakchat.
 

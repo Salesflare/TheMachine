@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: c8d0f6429fdfa7ae
+translated: ad5e6e4d283846f0
 ---
 ## Qué muestra la bandeja de entrada
 
@@ -107,7 +107,7 @@ En tus mensajes de WhatsApp, una marca gris significa que se ha enviado, dos mar
 
 Pasa el cursor por encima de un mensaje, mantenlo pulsado en el móvil o ve con Tab hasta **Reaccionar al mensaje** y pulsa Intro. Elige un emoji o abre **Más reacciones**. Pulsa Escape para cerrar el selector con el teclado.
 
-Vuelve a elegir una de tus propias reacciones para quitarla, si la app lo permite. Gmail envía la reacción como un correo y no se puede quitar una vez entregada. Si no aparece el selector, el mensaje o la conexión no permite enviar reacciones desde aquí.
+Para quitar tu reacción, abre el mismo selector y pulsa **Quitar reacción**, si la app lo permite. Gmail envía la reacción como un correo y no puedes retirarla una vez entregada. Si no aparece el selector, el mensaje o la conexión no permite enviar reacciones desde aquí.
 
 La reacción aparece como un emoji pequeño en la esquina del mensaje al que responde, también en las reacciones antiguas de WhatsApp. Si todavía no se muestra ese mensaje, la reacción aparecerá al cargar los mensajes anteriores.
 

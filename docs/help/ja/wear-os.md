@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 077f55a8fc4e364a
+translated: 8ba59dca74f71ed5
 ---
 Wear OSのコンパニオンアプリは、Google Playの[The Machine for Android](mobile-app.md)に付属しています（Wear OS 4以降）。ペアリング済みのAndroidスマートフォンでのログインを使うため、ウォッチとの別のペアリングやログインは必要ありません。
 
@@ -88,6 +88,8 @@ Wear OS 6では、ウォッチアプリに専用のウォッチフェイスが�
 Machineが**実行**中は、ときどき仕事をする様子が見られます。タイピングしたり、考えたり、書類を読んだりします。件数はそのまま表示されます。作業が完了すると止まります。実行に10分以上かかる場合も、10分後に止まります。
 
 両側のリングはカスタマイズできます。初期設定では天気（天気が表示されない場合は歩数）と心拍数が表示されます。フェイスを長押しして**カスタマイズ**を押すと変更できます。リングをタップすると対応するアプリが開きます。心拍数のリングからは、ウォッチの心拍数アプリが開きます。
+
+ウォッチの起動直後は、選択した項目を読み込んでいる間、右側のリングに心拍数が表示されます。心拍数をまだ取得できていない場合は「--」と表示されます。そこで**なし**を選んでいる場合は、ウォッチの再起動後に心拍数が再び表示されます。
 
 常時表示画面ではフェイスが灰色になり、暗く表示されます。光らず、色も動きもありません。小さなMachineはそのときのポーズと気分を保ち、件数とともに落ち着いていたり、喜んでいたり、眠っていたりします。時刻、バッテリー、リング、ToDoの件数は更新され続けます。
 

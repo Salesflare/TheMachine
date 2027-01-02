@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: c8d0f6429fdfa7ae
+translated: ad5e6e4d283846f0
 ---
 ## 受信トレイに表示される内容
 
@@ -107,7 +107,7 @@ WhatsAppのメッセージでは、灰色のチェックマーク1つは送信�
 
 メッセージにカーソルを合わせるか、スマートフォンでは長押しします。または、Tabキーで**メッセージにリアクション**に移動してEnterキーを押します。絵文字を選ぶか、**リアクションをもっと表示**を開きます。キーボードでピッカーを閉じるには、Escapeキーを押します。
 
-自分のリアクションをもう一度選ぶと、アプリで取り消しが可能な場合はリアクションを取り消せます。Gmailではリアクションがメールとして送信され、配信後は取り消せません。ピッカーが表示されない場合、そのメッセージまたは接続ではリアクションを送信できません。
+自分のリアクションを取り消すには、同じピッカーを開き、対応している場合は**リアクションを削除**を選びます。Gmailではリアクションがメールとして送信されるため、配信後は取り消せません。ピッカーが表示されない場合、このメッセージまたは接続ではリアクションを送信できません。
 
 リアクションは、対象のメッセージの隅に小さな絵文字で表示されます。以前のWhatsAppのリアクションも同様です。対象のメッセージがまだ表示されていない場合は、前のメッセージを読み込むとリアクションが表示されます。
 

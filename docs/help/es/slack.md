@@ -5,7 +5,7 @@ summary: Lee las conversaciones de Slack en las que participas y envía mensajes
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: edcc831b29d29c8a
+translated: b2fc9a3056cbf6bb
 ---
 ## Qué lee
 
@@ -39,7 +39,9 @@ Los emojis propios de tu espacio de trabajo, como `:party-blob:`, se muestran co
 
 ## The Machine en Slack
 
-Si tu equipo ya tiene acceso, menciona a The Machine o escríbele por Slack y tu Machine te responderá. En **Conexiones**, **Chat** y **The Machine en Slack** puedes ver los espacios de trabajo en los que está. El propietario o un administrador de un Fleet de trabajo puede pulsar **Añadir a Slack** y luego **Permitir** en la página de Slack. Si aparece un mensaje que dice que todavía no puede leer archivos, pulsa **Permitir archivos**. Está disponible para algunos equipos mientras la probamos.
+Si está disponible para tu equipo, menciona a The Machine o escríbele en Slack y tu propia Machine te responderá. En **Conexiones**, **Chat**, **The Machine en Slack** puedes ver los espacios de trabajo en los que está. El propietario o una persona administradora de un Fleet de trabajo puede pulsar **Añadir a Slack** y luego **Permitir** en la página de Slack. Está disponible para algunos equipos mientras la probamos.
+
+Si en la fila pone que todavía no puede leer archivos, pulsa **Permitir archivos**. Si pone que todavía no puede ver las reacciones, pulsa **Permitir reacciones**. Todo lo demás funciona sin esos permisos.
 
 Pregúntale lo mismo que le preguntarías a Claude o ChatGPT con The Machine conectada: qué tareas tienes pendientes, qué hay para hoy, qué escribió alguien, o si puede posponer, cambiar el nombre o completar una tarea. Usa las mismas herramientas que ellos, en tu Machine. Si una acción escribe o envía algo, se convierte en una tarea. No se envía nada sin tu visto bueno. Si le dices hola, le das las gracias o escribes **help**, te responde al momento.
 

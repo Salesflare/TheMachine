@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: c8d0f6429fdfa7ae
+translated: ad5e6e4d283846f0
 ---
 ## Cosa trovi in Posta in arrivo
 
@@ -107,7 +107,7 @@ Nei tuoi messaggi WhatsApp, un segno di spunta grigio indica che il messaggio è
 
 Passa il puntatore su un messaggio, tienilo premuto sul telefono oppure premi Tab fino a **Reagisci al messaggio** e premi Invio. Scegli un’emoji o apri **Altre reazioni**. Premi Esc per chiudere il selettore con la tastiera.
 
-Seleziona di nuovo una tua reazione per rimuoverla, se l’app lo consente. Gmail invia la reazione come email e non permette di ritirarla dopo la consegna. Se il selettore non è disponibile, il messaggio o la connessione non supportano l’invio di reazioni da qui.
+Per rimuovere la tua reazione, apri lo stesso riquadro e premi **Rimuovi reazione**, se l’app lo consente. Gmail invia la reazione come email e non può annullarla dopo la consegna. Se non compare il selettore, il messaggio o la connessione non supportano l’invio di reazioni da qui.
 
 La reazione compare come una piccola emoji nell’angolo del messaggio a cui si riferisce, anche per le reazioni WhatsApp meno recenti. Se il messaggio non è ancora visibile, la reazione compare quando carichi i messaggi precedenti.
 

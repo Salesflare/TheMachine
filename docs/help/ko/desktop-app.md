@@ -5,7 +5,7 @@ summary: Windows, Mac, Linux에서 The Machine을 사용할 수 있어요. 별�
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: 8aa4c47e8c5fc8dc
+translated: f4bcddceb220a592
 ---
 데스크톱 앱은 별도 창으로 대시보드를 열어요. 화면 구석에는 작은 로봇이 있어요. 로봇을 클릭하면 할 일을 추가하고, 메시지에 관해 물어보거나, 나에게 필요한 내용을 확인할 수 있어요. 아직 프로토타입이에요.
 
@@ -67,9 +67,13 @@ TickTick에서 복사한 내용에 있는 **Open in The Machine** 링크도 같�
 
 로봇 창에는 Machine이 다시 시작 중이거나 세 번 연속으로 응답하지 않는 경우가 표시돼요. Machine이 응답하면 메시지가 사라져요.
 
+요청한 할 일이 준비되면 알림 대신 로봇이 손을 들어 알려줄 수 있어요. 시험 중인 기능이에요. 자세한 내용은 [알림](notifications.md#the-robot-raises-its-hand)을 참고하세요.
+
 ## 스크린샷으로 할 일 만들기
 
 앱 메뉴에서 **스크린샷을 The Machine에 보내기**를 선택하세요. Windows에서는 시계 옆 앱 아이콘에 있고, Mac에서는 메뉴 막대에 있어요. 모든 시스템에서 로봇 메뉴에도 있어요. 로봇을 마우스 오른쪽 버튼으로 클릭하세요. 영역이나 창을 선택하면 이미지가 포함된 새 할 일이 열려요. Esc를 누르면 아무것도 캡처되지 않아요. 직접 추가하기 전까지는 아무것도 추가되지 않아요.
+
+아니면 어떤 프로그램에서든 Ctrl+Shift+9를 누르세요. Mac에서는 Command-Shift-9를 누르면 돼요. **설정**에서 이 단축키를 끌 수 있어요. Linux의 Wayland에서는 기본적으로 꺼져 있어요. **설정**에서 켜면 데스크톱 환경에서 먼저 허용을 요청해요. 다른 프로그램에서 같은 단축키를 사용하면 그 프로그램이 계속 사용해요.
 
 Mac에서는 macOS에서 The Machine이 화면을 녹화하도록 허용할지 한 번 물어봐요. 허용하지 않았다면 **시스템 설정** > **개인정보 보호 및 보안** > **화면 및 시스템 오디오 녹음**에서 허용하세요. Mac App Store 앱에서는 창이나 화면을 선택할 수 있고, macOS에서 아무것도 묻지 않아요. Windows에서도 아무것도 묻지 않아요. Linux에서는 데스크톱 환경에서 먼저 물어볼 수 있고, 스크린샷을 찍을 수 없는 데스크톱 환경도 있어요. 이 경우 메뉴에 항목이 표시되지 않아요.
 
