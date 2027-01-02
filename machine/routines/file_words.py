@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import json
 
+from machine import kinds
 from machine.search import attachment_passages
 
 INSIDE = 'file_begins'   # in a row's metadata, only in memory
 BEGINS = 160             # characters of a file's text
 FOUND = 12               # parts of files looked through for one matter
 SCAN = 1500              # of the newest messages, whose files' names are read
-NAMES_IN = ('gmail.message', 'imessage.message', 'linkedin.message')  # where a file's name is kept beside the message and not in its text, so no search has it
+NAMES_IN = kinds.of(flag='files_apart')  # where a file's name is kept beside the message and not in its text, so no search has it
 FIRST = ('SELECT p.event_id,p.text FROM doc_passages p WHERE p.seq=(SELECT min(seq) FROM doc_passages WHERE event_id=p.event_id) AND p.event_id IN (SELECT value FROM json_each(?))')
 NEWEST = ('SELECT id,kind,metadata FROM events WHERE account_id=? AND occurred_at>? AND occurred_at<=? AND deleted=0 AND (side IS NULL OR side=?) ORDER BY occurred_at DESC LIMIT ?')
 

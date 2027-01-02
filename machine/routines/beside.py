@@ -8,7 +8,7 @@ import itertools
 import json
 import re
 
-from machine import message_seal
+from machine import kinds, message_seal
 from machine.mail_senders import addresses
 from machine.people_names import FREEMAIL
 from machine.routines import file_words, opportunities
@@ -16,9 +16,10 @@ from machine.site_names import registrable
 from machine.store import findings
 from machine.store.newer_messages import NEWER_KINDS
 
-KINDS = (*NEWER_KINDS, 'intercom.conversation')
+DESKS = tuple(k for k in kinds.KINDS if k.endswith('.conversation'))  # one row holds the whole conversation
+KINDS = (*NEWER_KINDS, *DESKS)
 DAYS = 60                # before the conversation's first message; after it, everything
-WHOLE = ('gmail.message', 'intercom.conversation')  # one message says it all
+WHOLE = (*kinds.of(family=kinds.MAIL), *DESKS)  # one message says it all
 LINES = 3                # of a chat
 PEOPLE, WORDS, FIRM = 3, 3, 2  # conversations of each: with the same people, about the same, from another address of the same company
 TERMS, HITS, COMMON = 12, 60, 150  # a word in more messages than that tells nothing

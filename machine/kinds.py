@@ -30,6 +30,8 @@ An event kind's row:
   (machine/store/review.review_view)
 - notes: the owner's own notes or knowledge pages (a "second brain"): a to-do's run gets the ones that bear on it and
   searches them with note-find (machine/app/obsidian.py NOTE_KINDS). A new notes connector's kind says notes and joins.
+- files_apart: the name of a file it came with is kept beside the message and not in its text, so no search has it (machine/routines/file_words.py)
+- company: the company's own place: who writes there is a colleague or a customer, never a stranger (machine/routines/look_further.py)
 - figures: the service's own numbers, what a page about numbers is made from first (machine/knowledge/page_figures.py): 'summary', a row
   that says its numbers in lines ("Label: 12%", "Label: Name 12%, Name 8%"); 'records', one payment or deal per row
 """
@@ -41,28 +43,28 @@ FAMILIES = (MAIL, CHAT, MEETING, NOTIFICATION, CARD)
 VIEWS = ('email', 'chat', 'notification', 'card')
 TIMELINE_GROUPS = ('email', 'meetings', 'intercom', 'chats', 'other')
 
-_NO = {'reactions': None, 'react': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False, 'notes': False, 'apart': (), 'receipts': False, 'body_spacing_reread': False, 'conversation_key': None, 'figures': None}
+_NO = {'reactions': None, 'react': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False, 'notes': False, 'files_apart': False, 'company': False, 'apart': (), 'receipts': False, 'body_spacing_reread': False, 'conversation_key': None, 'figures': None}
 
 KINDS = {
     # mail
-    'gmail.message': {**_NO, 'conversation_key': 'thread_id', 'reactions': 'stored', 'react': 'mail', 'via': 'email', 'service': 'gmail', 'name': 'email', 'view': 'email', 'family': MAIL, 'timeline': 'email', 'send': 'email', 'mark': 'mail'},
+    'gmail.message': {**_NO, 'files_apart': True, 'conversation_key': 'thread_id', 'reactions': 'stored', 'react': 'mail', 'via': 'email', 'service': 'gmail', 'name': 'email', 'view': 'email', 'family': MAIL, 'timeline': 'email', 'send': 'email', 'mark': 'mail'},
     'outlook.message': {**_NO, 'reactions': 'stored', 'react': 'none', 'service': 'outlook', 'name': None, 'view': 'email', 'family': MAIL, 'send': 'email', 'mark': 'outlook'},
     'ms_graph.message': {**_NO, 'reactions': 'stored', 'react': 'none', 'service': 'outlook', 'name': None, 'view': 'email', 'family': MAIL, 'send': 'email', 'mark': 'source'},
     'imap.message': {**_NO, 'reactions': 'stored', 'react': 'none', 'service': 'imap', 'name': None, 'view': 'email', 'family': MAIL, 'mark': 'imap'},
     'salesflare.email': {**_NO, 'conversation_key': 'thread_id', 'reactions': 'skipped', 'react': 'none', 'via': 'email', 'service': 'salesflare', 'name': 'CRM email', 'view': 'email', 'family': MAIL, 'timeline': 'email', 'send': 'email', 'mark': 'salesflare', 'body_spacing_reread': True},
     'fleet.email': {**_NO, 'reactions': 'copy', 'react': 'none', 'service': None, 'name': 'email', 'view': 'email', 'family': MAIL, 'mark': 'mail'},
     # chat
-    'slack.message': {**_NO, 'conversation_key': 'channel_id', 'reactions': 'on_message', 'react': 'multiple', 'via': 'Slack', 'service': 'slack', 'name': 'Slack', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'slack', 'mark': 'slack', 'markdown': True},
-    'teams.message': {**_NO, 'reactions': 'on_message', 'react': 'multiple', 'via': 'Teams', 'service': 'teams', 'name': 'Teams', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'teams', 'mark': 'teams', 'markdown': True, 'messenger': True},
+    'slack.message': {**_NO, 'company': True, 'conversation_key': 'channel_id', 'reactions': 'on_message', 'react': 'multiple', 'via': 'Slack', 'service': 'slack', 'name': 'Slack', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'slack', 'mark': 'slack', 'markdown': True},
+    'teams.message': {**_NO, 'company': True, 'reactions': 'on_message', 'react': 'multiple', 'via': 'Teams', 'service': 'teams', 'name': 'Teams', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'teams', 'mark': 'teams', 'markdown': True, 'messenger': True},
     'whatsapp.message': {**_NO, 'conversation_key': 'chat_id', 'reactions': 'stored', 'react': 'replace', 'via': 'WhatsApp', 'service': 'whatsapp', 'name': 'WhatsApp', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'whatsapp', 'mark': 'whatsapp', 'markdown': True, 'media': True, 'messenger': True, 'receipts': True},
     'telegram.message': {**_NO, 'conversation_key': 'chat_id', 'reactions': 'on_message', 'react': 'replace', 'via': 'Telegram', 'service': 'telegram', 'name': 'Telegram', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'telegram', 'mark': 'telegram', 'markdown': True, 'media': True, 'messenger': True, 'receipts': True},
     'signal.message': {**_NO, 'conversation_key': 'chat_id', 'reactions': 'stored', 'react': 'replace', 'via': 'Signal', 'service': 'signal', 'name': 'Signal', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'signal', 'mark': 'signal', 'media': True, 'messenger': True, 'receipts': True},
     # Messages on a Mac (machine/sources/imessage.py): tapbacks come in, none go out (Messages can't send one)
-    'imessage.message': {**_NO, 'conversation_key': 'chat_id', 'reactions': 'stored', 'react': 'none', 'via': 'iMessage', 'service': 'imessage', 'name': 'iMessage', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'imessage', 'mark': 'imessage', 'media': True, 'messenger': True, 'receipts': True},
-    'linkedin.message': {**_NO, 'conversation_key': 'conversation_id', 'apart': ('attachments', 'attachment_fallback'), 'reactions': 'on_message', 'react': 'multiple', 'via': 'LinkedIn', 'service': 'linkedin', 'name': 'LinkedIn', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'linkedin', 'mark': 'linkedin', 'messenger': True, 'receipts': True},
+    'imessage.message': {**_NO, 'files_apart': True, 'conversation_key': 'chat_id', 'reactions': 'stored', 'react': 'none', 'via': 'iMessage', 'service': 'imessage', 'name': 'iMessage', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'imessage', 'mark': 'imessage', 'media': True, 'messenger': True, 'receipts': True},
+    'linkedin.message': {**_NO, 'files_apart': True, 'conversation_key': 'conversation_id', 'apart': ('attachments', 'attachment_fallback'), 'reactions': 'on_message', 'react': 'multiple', 'via': 'LinkedIn', 'service': 'linkedin', 'name': 'LinkedIn', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'linkedin', 'mark': 'linkedin', 'messenger': True, 'receipts': True},
     'x.dm': {**_NO, 'conversation_key': 'conversation_id', 'reactions': 'on_message', 'react': 'none', 'via': 'X', 'service': 'x', 'name': 'X message', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'x', 'mark': 'x', 'messenger': True},
     'x.mention': {**_NO, 'conversation_key': 'conversation_id', 'via': 'X', 'service': 'x', 'name': 'X', 'view': 'card', 'family': CARD, 'timeline': 'chats', 'send': 'x', 'mark': 'x'},
-    'intercom.conversation': {**_NO, 'conversation_key': 'conversation_id', 'reactions': 'skipped', 'react': 'none', 'via': 'Intercom', 'service': 'intercom', 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'timeline': 'intercom', 'send': 'intercom', 'mark': 'intercom', 'body_spacing_reread': True},
+    'intercom.conversation': {**_NO, 'company': True, 'conversation_key': 'conversation_id', 'reactions': 'skipped', 'react': 'none', 'via': 'Intercom', 'service': 'intercom', 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'timeline': 'intercom', 'send': 'intercom', 'mark': 'intercom', 'body_spacing_reread': True},
     'fleet.message': {**_NO, 'reactions': 'copy', 'react': 'none', 'service': None, 'name': 'message', 'view': 'chat', 'family': CHAT, 'mark': 'chat', 'markdown': True},
     'fleet.intercom': {**_NO, 'reactions': 'copy', 'react': 'none', 'service': None, 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'mark': 'intercom'},
     # meetings

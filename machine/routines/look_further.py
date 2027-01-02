@@ -30,6 +30,7 @@ import difflib
 import json
 import re
 
+from machine import kinds
 from machine.mail_senders import addresses, automated, bulk, mass_mail, owner_sent, person_shaped, shared_address
 from machine.people_names import FREEMAIL
 from machine.prompts.result_check import data as prompt_data
@@ -77,7 +78,7 @@ BESIDE_CHARS = 260       # of a message in another conversation
 STRANGER = 'unknown'     # a conversation's note: the owner never wrote to who it is from
 SHORT_MAIL = 300         # letters: a message so short is its own quote, when the small model translated it
 ANSWER = re.compile(r'\s{0,5}(?:re|aw|sv|antw|ref|rif|res|r|vs|odp|ynt|ответ)\s{0,5}(?:\[\d{1,4}\])?\s{0,5}:', re.I)  # a subject that answers one
-PRIVATE = ('whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message')
+PRIVATE = tuple(k for k in kinds.of(family=kinds.CHAT, flag='messenger') if kinds.conversation_key(k) == 'chat_id')  # a phone's messengers
 
 
 def _own(kind, meta, owner):
@@ -177,7 +178,7 @@ def _unknown(db, row, meta):
 
 def _knows(db, row, meta, place, owner, wrote):
     """Whether the owner and who this is from know each other: a colleague's own channel, a chat the owner wrote in, or anything they ever wrote to them."""
-    if row['kind'] in ('slack.message', 'teams.message', DESK) or row['kind'] != MAIL and any(_own(e['kind'], m, owner) for e, m in _said(db, row, place, '9999', 200)):
+    if row['kind'] in kinds.of(flag='company') or row['kind'] != MAIL and any(_own(e['kind'], m, owner) for e, m in _said(db, row, place, '9999', 200)):
         return True
     if row['kind'] == MAIL:
         if 'to' not in wrote:
