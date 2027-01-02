@@ -1,8 +1,10 @@
 """What a finding of the look back rests on is history (older messages, never reviewed): what was said since, also in another conversation, and the
 to-do made from it on the dashboard, in Telegram and on the phone. Made-up data, nothing is sent."""
+import functools
 import unittest
 from unittest import mock
 
+import machine.main as machine_main
 import test_handled_first as handled
 import timeutil
 from machine.app import promise_checks
@@ -16,7 +18,9 @@ class Base(unittest.TestCase):
     event = handled.HandledFirst.event
 
     def setUp(self):
-        handled.HandledFirst.setUp(self)
+        with mock.patch.object(machine_main, 'Store', functools.partial(machine_main.Store, protect=True)):  # as on a real Machine: SQL sees no text
+            handled.HandledFirst.setUp(self)
+        self.assertTrue(self.store.protected)
         self.older('h-ask', '2026-04-10T08:00:00+00:00', 'h1')
         self.past = self.event('h-ask')
         self.build()

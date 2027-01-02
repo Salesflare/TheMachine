@@ -160,7 +160,8 @@ class Gate(history.Base):
         self.assertTrue(finding_gate.passes(self.app, fid)['ok'])
         self.assertNotIn('Also known', self.asked[0])
         with self.store.connect() as db:
-            db.execute("UPDATE findings SET state='found',text=json_set(text,'$.known','The owner can no longer be there.')")
+            text = json.loads(db.execute('SELECT text FROM findings').fetchone()[0])
+            db.execute("UPDATE findings SET state='found',text=?", (json.dumps({**text, 'known': 'The owner can no longer be there.'}),))
         self.asked = []
         self.assertTrue(finding_gate.passes(self.app, fid)['ok'])
         self.assertIn('Also known, from the assistant itself: <<<The owner can no longer be there.>>>', self.asked[-1])

@@ -21,7 +21,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.store = machine_main.Store(Path(temp.name) / 'events.sqlite')
+        self.store = machine_main.Store(Path(temp.name) / 'events.sqlite', protect=True)  # as on a real Machine: SQL sees no text
 
     def message(self, db, n):
         return db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at) '
