@@ -458,10 +458,10 @@ def _connection_key(config, account):
 
 
 def token(config, credential, account, scope, fresh=False):
-    key = (_connection_key(config, account), scope)
+    key, sign = (_connection_key(config, account), scope), mail_grants.mark(config, 'microsoft', account['email'])
     with _lock:
         hit = _tokens.get(key)
-        if hit and not fresh and hit[1] > time.monotonic():
+        if hit and not fresh and hit[1] > time.monotonic() and sign in (None, hit[2]):  # not one from before the owner signed in again
             return hit[0]
     try:
         if account.get('transport') == 'broker':
@@ -479,7 +479,7 @@ def token(config, credential, account, scope, fresh=False):
         raise GraphError('microsoft_broker')
     with _lock:
         key = (_connection_key(config, account), scope)  # refresh may have rotated the credential file
-        _tokens[key] = (answer['access_token'], time.monotonic() + max(0, int(answer.get('expires_in') or 0) - 120))
+        _tokens[key] = (answer['access_token'], time.monotonic() + max(0, int(answer.get('expires_in') or 0) - 120), sign)
     return answer['access_token']
 
 

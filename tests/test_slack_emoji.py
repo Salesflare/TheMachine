@@ -16,7 +16,7 @@ from unittest.mock import patch
 import machine.main as machine_main
 from machine import connection_data, work_removal
 from machine.export import inventory
-from machine.sources import enrichment, mail_grants, slack_api, slack_emoji
+from machine.sources import enrichment, slack_api, slack_emoji
 from machine.sources.reading import SourceError
 import served
 
@@ -71,7 +71,7 @@ class Lists:
 def allow(*accounts, scopes=('channels:read', slack_emoji.SCOPE), offers=()):
     for account in accounts:
         slack_api._tokens[slack_api.key(account)] = ('access', 1e12, frozenset(scopes))
-        slack_api._about[slack_api.key(account)] = (frozenset(offers), b'')
+        slack_api._about[slack_api.key(account)] = (frozenset(offers), '')
 
 
 def fetched(url, accept, limit, timeout):
@@ -87,9 +87,6 @@ class Case(unittest.TestCase):
         for kept in (slack_api._tokens, slack_api._about, slack_emoji._lists, slack_emoji._wanted, slack_emoji._failed):
             kept.clear()
             self.addCleanup(kept.clear)
-        again = patch.object(slack_api, 'signed_in_again', return_value=False)
-        again.start()
-        self.addCleanup(again.stop)
         allow(ONE)
 
     def read(self, names=NAMES, at=AT, account=ONE):
@@ -197,17 +194,9 @@ class SignIn(Case):
 
     def test_allowed_in_another_process_the_next_sync_has_it(self):
         allow(ONE, scopes=['channels:read'], offers=[slack_emoji.SCOPE])
-        with patch.object(slack_api, 'signed_in_again', return_value=True), patch.object(slack_api, 'broker_token', side_effect=lambda *a, **k: allow(ONE)):
+        with patch.object(slack_api, 'broker_token', side_effect=lambda *a, **k: allow(ONE)):
             self.assertEqual(self.read().asked, 1)
         self.assertIn('sus', self.used(':sus:'))
-
-    def test_a_kept_sign_in_that_changed_is_seen(self):
-        patch.stopall()
-        with patch.object(mail_grants, 'get', return_value='first'):
-            slack_api._about[slack_api.key(ONE)] = (frozenset(), slack_api._mark('first'))
-            self.assertFalse(slack_api.signed_in_again(self.config, ONE))
-        with patch.object(mail_grants, 'get', return_value='second'):
-            self.assertTrue(slack_api.signed_in_again(self.config, ONE))
 
 
 class Pictures(Case):

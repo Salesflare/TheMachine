@@ -1520,7 +1520,7 @@ class ViewsStore(ConversationStore):
                                   'conversation_errors': sum(bool(c.get('error')) for c in channels),
                                   'first_import': slack_first_import_progress(state),
                                   **({'reconnect': i18n.t('Reconnect to add reactions.')} if reaction_send.slack_reconnect(account) else
-                                     {'reconnect': i18n.t('Your workspace’s own emojis show as text.'), 'reconnect_label': i18n.t('Allow emojis')}
+                                     {'reconnect': i18n.t('Your workspace’s own emojis show as text.'), 'reconnect_label': i18n.t('Allow emojis'), 'reconnect_emoji': True}
                                      if slack_emoji.ask(account) else {})}
             if account.get('service') == 'salesflare':  # its round of accounts, what it set aside, Stop and Restart
                 channel_health = {'salesflare': salesflare_progress(account, state)}

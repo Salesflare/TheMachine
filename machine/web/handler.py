@@ -1124,7 +1124,7 @@ def make_handler(app):
                         anchor = found['around']['event_id']
                         if all(o['event_id'] != anchor for o in found['originals']):
                             found['originals'][:0] = app.originals('', anchor)
-                self.output(200, found)
+                self.output(200, app.emoji_ask(found))
             except (ValueError, sqlite3.OperationalError):
                 self.output(404, {'error': 'Original not available'})
 

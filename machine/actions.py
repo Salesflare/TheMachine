@@ -15,6 +15,7 @@ CONNECT_ACTIONS = (
     'connect_answer',
     'connect_cancel',
     'connect_docs_read',
+    'connect_emoji',
     'connect_poll',
     'connect_remove',
     'connect_running',

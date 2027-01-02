@@ -27,6 +27,7 @@ import i18n
 from machine import locale_prefs
 from machine import kept_answer
 from machine.owner_error import OwnerError
+from machine.sources import mail_grants
 from timeutil import local_tz
 
 WRITE_SCOPES = {'https://www.googleapis.com/auth/calendar', 'https://www.googleapis.com/auth/calendar.events'}
@@ -90,7 +91,9 @@ def may_write(config, credential, account, scopes, ttl=600, clock=time.monotonic
     told: for what a run is told as it starts: a yes of the last day (TOLD) is given at once and asked again beside
     it, as github_route.access does. An old no is asked first: it may be one failed check, or access given since.
     A check that runs already answers this ask too: a to-do opened just before its press."""
-    key = (account.get('id'), account.get('email'), account.get('client'), account.get('transport'))
+    sign = mail_grants.mark(config, 'microsoft' if 'outlook' in str(account.get('service')) else 'google', account.get('signin') or account.get('email')) \
+        if account.get('transport') == 'broker' else ''  # signed in again: asked again, its permissions may be others
+    key = (account.get('id'), account.get('email'), account.get('client'), account.get('transport'), sign)
     hit, now = GRANTS.get(key), clock()
     if hit and now - hit[0] < hit[2]:
         return hit[1]

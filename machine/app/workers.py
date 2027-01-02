@@ -249,8 +249,10 @@ class WorkersApp:
         # above looks new; it reads now, whatever error it was waiting out. One swapped above already does (at_once).
         signed_in = {str(i) for i in (args or {}).get('signed_in') or ()}
         for account in self.config.get('accounts') or []:
-            if account['id'] in signed_in and any(a is account for a in before):
-                self.read_now(account['id'])
+            if account['id'] in signed_in:
+                if any(a is account for a in before):
+                    self.read_now(account['id'])
+                self.emojis_now(account)
         # taken: nothing in the file the running app doesn't have (a changed setting, a bridge's source: a restart)
         return {'accounts': live, 'taken': left is not None and not any(left)}
 

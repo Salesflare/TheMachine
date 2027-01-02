@@ -101,10 +101,11 @@ def refresh(config, account, source, at=None):
     if not team:
         return
     path = _path(config, team)
-    if slack_api.cached_scopes(account) and not allowed(account) and slack_api.signed_in_again(config, account):
-        try:
-            slack_api.broker_token(config, account, fresh=True)
-        except slack_api.TokenError:
+    if slack_api.cached_scopes(account) and not allowed(account):
+        try:  # signed in again meanwhile (Allow emojis): a new token, with what it may do now; else the one it has
+            slack_api.broker_token(config, account)
+        except slack_api.TokenError as error:
+            LOG.info('slack emoji sign-in error=%s', error.label)
             return  # the sync's own next call says so
     if not allowed(account):
         if slack_api.cached_scopes(account) and path.exists() and not any(allowed(a) for a in config.get('accounts') or () if _team(a) == team):

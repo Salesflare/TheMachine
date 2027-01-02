@@ -87,7 +87,7 @@ NOBODY = 'A customer'  # the title's customer when Stripe has no name or address
 # Currencies Stripe counts in whole units or in thousandths, not hundredths
 WHOLE = frozenset('BIF CLP DJF GNF JPY KMF KRW MGA PYG RWF VND VUV XAF XOF XPF'.split())
 THOUSANDTHS = frozenset('BHD JOD KWD OMR TND'.split())
-_tokens = {}
+_tokens = {}  # the last of each: which sign-in kept here it is from (mail_grants.mark), so one from before a new sign-in no longer counts
 _lock = threading.Lock()
 
 
@@ -110,8 +110,8 @@ def broker_token(config, account, helpers, fresh=False, min_left=0):
     if not key.startswith('acct_'):
         raise helpers.SourceError('stripe_no_account')
     with _lock:
-        hit = _tokens.get(key)
-        if hit and not fresh and hit[1] - time.monotonic() > max(0, min_left):
+        hit, sign = _tokens.get(key), mail_grants.mark(config, 'stripe', key)
+        if hit and not fresh and sign in (None, hit[-1]) and hit[1] - time.monotonic() > max(0, min_left):
             return hit[0], int(hit[1] - time.monotonic())
         url = (config.get('stripe_broker') or {}).get('url')
         if not url or not str(url).startswith('https://'):
@@ -121,6 +121,7 @@ def broker_token(config, account, helpers, fresh=False, min_left=0):
         except Exception:
             raise helpers.SourceError('stripe_broker_credential') from None
         for attempt in (0, 1):
+            sign = mail_grants.mark(config, 'stripe', key)
             try:
                 kept = mail_grants.get(config, 'stripe', key)
             except mail_grants.GrantError:
@@ -155,7 +156,7 @@ def broker_token(config, account, helpers, fresh=False, min_left=0):
         if isinstance(rotated, str) and rotated and rotated != kept:
             mail_grants.rotate(config, 'stripe', key, kept, rotated)  # the one sent is spent now: only the new one works
         left = max(0, int(answer.get('expires_in') or 0) - 120)
-        _tokens[key] = (access, time.monotonic() + left)
+        _tokens[key] = (access, time.monotonic() + left, sign)
         return access, left
 
 
