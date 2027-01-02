@@ -468,6 +468,7 @@ RELAY_NOTE = ('This request came from the owner by voice, through Talk live, and
 # A to-do's last step in a browser is never approved by voice: neither asked for in Talk (ask_to_send), nor by a chat run for it (do_now)
 BY_TALK = (RELAY_PREFIX, ASK_PREFIX, 'talk-')
 LAST_STEP = 'it is a last step on a site, and that is only approved on the screen'
+MORE_THAN_SAID = {'error': 'This is more than can be said aloud, so it is approved on the screen, in the app.', 'on_screen': True}
 FOR_SCREEN = {'error': 'This one is approved on the screen now: their yes didn’t come through, twice.', 'on_screen': True,
               'note': 'Nothing was started. Say in a few words that it waits on the screen for them to approve.'}
 SAY = {

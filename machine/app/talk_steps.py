@@ -384,7 +384,7 @@ class TalkSteps:
         if not any(f.get('screen') for f in (question or {}).get('facts', ())) or len(self.talk_looked(found, sid, steps)) == len(steps):
             return {}
         if found.get('surface') == 'wear':
-            return {'error': 'This is more than can be said aloud, so it is approved on the screen, in the app.', 'on_screen': True}
+            return talk_live.MORE_THAN_SAID
         return {'look': sid}
 
     def talk_step_question(self, lang, sid, steps, told=None, looked=()):
