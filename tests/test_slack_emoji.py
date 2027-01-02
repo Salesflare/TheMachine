@@ -106,7 +106,7 @@ class Names(Case):
         self.read()
         found = self.used('so :sus: and :hmmm: :yes: :round: :smile: at 10:30:45')
         self.assertRegex(found['sus'], r'^api/slack-emoji\?p=[0-9a-f]{32}$')  # never an address at Slack
-        self.assertEqual(found, {'sus': found['sus'], 'hmmm': found['sus'], 'yes': ':thumbsup:'})
+        self.assertEqual(found, {'sus': found['sus'], 'hmmm': found['sus'], 'yes': '👍'})
         self.assertEqual(self.used('nothing here'), {})
 
     def test_once_a_day_and_for_an_unknown_name_at_most_hourly(self):
@@ -301,6 +301,10 @@ class Shown(Case):
         self.assertEqual(view['body'], 'Looks :sus: to me')
         self.assertEqual(sorted(view['emoji']), ['party-blob', 'sus'])
         self.assertNotIn('emoji', self.message('All good'))
+
+    def test_a_standard_reaction_kept_by_its_name_is_its_emoji(self):
+        view = self.message('See you there', reaction_counts=[[':wave::skin-tone-3:', 2, True], [':party-blob:', 1, False], ['🎉', 1, False]])
+        self.assertEqual(view['rxCounts'], [['👋🏼', 2, True], [':party-blob:', 1, False], ['🎉', 1, False]])
 
     def test_another_channels_words_never_do(self):
         self.assertNotIn('emoji', self.message('a :sus: one', account='wa', kind='whatsapp.message'))

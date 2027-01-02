@@ -8,7 +8,7 @@ in the place where they reacted. It never approves a send (chat.unseen_draft).
 
 The Machine's own comes with its answer, from the same model turn (KEYS). Where it can't be put on the message, the words go instead."""
 import i18n
-from machine import ai_access, feature_flags, reactions
+from machine import ai_access, emoji_names, feature_flags, reactions
 from machine.app import main_chat, main_chat_voice, sticker_back
 from machine.bot import run
 from machine.config import LOG
@@ -40,8 +40,8 @@ def known(emoji):
 
 
 def shown(line):
-    """The reaction on a line now, or ''."""
-    return (line['data'].get('react') or {}).get('emoji') or ''
+    """The reaction on a line now, or ''. A Slack workspace's own emoji is ":name:"."""
+    return emoji_names.shown((line['data'].get('react') or {}).get('emoji') or '')
 
 
 # ---------------------------------------------------------------- the owner's
@@ -104,13 +104,13 @@ def in_telegram(app, given):
 def in_slack(app, entry):
     """A `reaction` job: {'reaction': {'name', 'added'}, 'on': the job whose answer it is on}. Their answer has its turn as a message there has, else nothing is said."""
     body, given = entry['body'], entry['body'].get('reaction') or {}
-    name, of = str(given.get('name') or '').partition('::')[0], str(body.get('on') or '')
-    emoji = known(reactions.SLACK_EMOJI.get(name) or f':{name}:')
+    name, of = str(given.get('name') or ''), str(body.get('on') or '')
+    emoji = known(emoji_names.emoji(name)) or f":{name.partition('::')[0][:100]}:"
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         line = (lines.by_ident(db, 'came-' + of) or lines.by_ident(db, 'answer-' + of)) if on(app.config) and name else None
         if line and (given.get('added') or shown(line) == emoji) and put(app, db, line, emoji if given.get('added') else ''):  # of two there, the other one stays
-            answer_line(db, entry['id'], 'slack', line, emoji, fleet=entry['fleet'], team=body.get('tenant'))
+            answer_line(db, entry['id'], 'slack', line, emoji_names.said(emoji), fleet=entry['fleet'], team=body.get('tenant'))
         row = lines.by_ident(db, entry['id'])  # also the one a restart cut off
     return app.bot_in_chat(entry, row) if row else run.silent(app, entry)
 
@@ -119,7 +119,7 @@ def about(db, rows):
     """What the model is told of a message that is only a reaction."""
     row = next((r for r in rows if r['data'].get('reacted')), None)
     line = row and lines.line(db, row['data']['reacted'])
-    return [f"{row['text']} is only their reaction to your message {ai_access.untrusted(clamp(line['text'], 600), 'chat')}. It answers what that message asked, as the emoji typed would. "
+    return [f"{emoji_names.said(row['text'])} is only their reaction to your message {ai_access.untrusted(clamp(line['text'], 600), 'chat')}. It answers what that message asked, as the emoji typed would. "
             'It is never a yes to sending, paying or booking: for that, ask them to say so in words or to press the button.'] if line else []
 
 
@@ -135,13 +135,13 @@ def further_back(db, before, number):
     said = [r for r in lines.page(db, number)[0] if r['who'] == 'machine' or r['who'] == 'owner' and not r['data'].get('reacted')]
     last = max((r['at'] for r in said if r['who'] == 'owner'), default='')
     found = [r for r in said if r['who'] == 'machine' and r['id'] not in seen and shown(r) and r['data']['react']['at'] > last][-MORE:]
-    return ['Since their last message they reacted to what you said earlier: ' + '; '.join(f"{shown(r)} to {ai_access.untrusted(clamp(r['text'], 200), 'chat')}" for r in found)] if found else []
+    return ['Since their last message they reacted to what you said earlier: ' + '; '.join(f"{emoji_names.said(shown(r))} to {ai_access.untrusted(clamp(r['text'], 200), 'chat')}" for r in found)] if found else []
 
 
 def told(line):
     """What an earlier line's reaction adds to it, as the model reads it. One that counted as an answer is a turn of its own."""
-    emoji = shown(line)
-    if not emoji or emoji == line['data'].get('counted'):
+    emoji = emoji_names.said(shown(line))
+    if not emoji or emoji == emoji_names.said(line['data'].get('counted')):
         return ''
     return f' (you reacted with {emoji})' if line['who'] == 'owner' else f' (they reacted with {emoji} to this)'
 

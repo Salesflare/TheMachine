@@ -115,6 +115,12 @@ const sendWatch=()=>{clearTimeout(sendWatch.t);const batch=state.follow_up_progr
 // A status read that started before an edit shown at once (a rename) is older than the screen: read again instead of
 // putting the old value back for a moment.
 let localEdits=0;
+// A question answered or a hint closed here is gone at the press, also from a status that comes in while that is saved, and back with
+// the reason when saving fails. gone(a status) takes it out of one and gives back what puts it in again (goneFrom); save() posts it.
+const goneSaving=new Map(),goneFrom=(o,key,left=null)=>{if(!o||!(key in o))return()=>{};const was=o[key];o[key]=left;return()=>{o[key]=was}};
+async function goneNow(gone,save,draw=()=>focusKept(render)){const id={},end=()=>{goneSaving.delete(id);localEdits++};
+ goneSaving.set(id,{gone,back:gone(state)});localEdits++;draw();
+ try{const r=await save();end();draw();return r??true}catch(e){const {back}=goneSaving.get(id);end();back();for(const g of goneSaving.values())g.back=g.gone(state);draw();errCaught(e);toast(e.message,true)}}
 // The session is gone (signed out elsewhere, run out) or another owner: nothing of the old one stays on this device.
 // Reload once so the sign-in gate takes over, never in a loop.
 async function cacheGone(reload){await localCache.wipe();if(reload==='owner')return location.reload();if(!reload)return;let last=0;try{last=+sessionStorage.getItem('cache-gone-reload')||0;sessionStorage.setItem('cache-gone-reload',String(Date.now()))}catch{}if(Date.now()-last>6e4)location.reload()}
@@ -161,6 +167,7 @@ function statusSave(s){const n=++statusSaves;if(drawnWhole){localCache.put('stat
 async function refresh(poll=false){refreshes++;try{const edits=localEdits,asked=Date.now(),next=wakeSnoozed(await statusGet());if(edits!==localEdits)return await refresh(poll);
  // A to-do just closed or snoozed here whose save is still on its way stays so: this status is from before it
  for(const id of atOnceSaving.keys()){const a=cardOf(id),b=next.suggestions?.find(s=>s.id===id);if(a&&b)Object.assign(b,{status:a.status,closed_at:a.closed_at,snoozed_until:a.snoozed_until})}
+ for(const g of goneSaving.values())g.back=g.gone(next);
  // Settings' own (api/settings) stay until it fetches them again
  for(const k of SETTINGS_ONLY)if(!(k in next)&&k in state)next[k]=state[k];
  // _kept: the status the Machine built a moment ago (a page's first read, dashboard.html statusEarly), shown as a copy

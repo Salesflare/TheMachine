@@ -70,7 +70,7 @@ from machine.store import outcomes
 from machine.store import history as history_store
 from machine.store import graph_identifiers
 from machine import names, stamps
-from machine import reactions, reply_target
+from machine import emoji_names, reactions, reply_target
 from machine.store.cards import source_kind, source_lead, use_view
 from machine.store.conversation import ConversationStore
 from machine.store.decisions import checking_in, delivery_rows, delivery_state, handoff_wait, handoffs_of, owner_area_open, skill_update_view, UNDO_MERGE
@@ -730,7 +730,7 @@ class ViewsStore(ConversationStore):
             if result[-1].get('react'):
                 result[-1]['rxActor'] = 'owner' if mine else str(m.get('sender_id') or m.get('user_id') or sent_by or '')
             if m.get('reaction_counts'):
-                result[-1]['rxCounts'] = m['reaction_counts']
+                result[-1]['rxCounts'] = [[emoji_names.shown(r[0]), *r[1:]] for r in m['reaction_counts']] if r['kind'] == 'slack.message' else m['reaction_counts']
             if r['kind'] == 'slack.message' and (own_emoji := slack_emoji.of_event(self.config, accounts.get(r['account_id']), body, m)):
                 result[-1]['emoji'] = own_emoji
             if m.get('reaction_observed_at'):
@@ -740,7 +740,7 @@ class ViewsStore(ConversationStore):
                 if reaction_send.allowed(self.config, accounts[r['account_id']]):
                     result[-1]['reactMode'] = mode
                 if kept:
-                    result[-1]['rxSent'] = [{k: v for k, v in x.items() if k in ('outcome', 'at', 'emoji', 'previous')} for x in kept]
+                    result[-1]['rxSent'] = [{k: emoji_names.shown(v) if k in ('emoji', 'previous') else v for k, v in x.items() if k in ('outcome', 'at', 'emoji', 'previous')} for x in kept]
                     result[-1]['rxSentMode'] = mode
         mail = [o for o in result if o.get('view') == 'email']
         rest = [o for o in result if o.get('view') != 'email']

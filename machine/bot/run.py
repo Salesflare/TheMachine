@@ -10,7 +10,6 @@ import json
 import logging
 import re
 import threading
-import unicodedata
 
 from machine import ai_access
 import i18n
@@ -37,6 +36,9 @@ QUOTED_CHARS = 1500  # of each
 BEFORE_CHARS = 900  # of each earlier answer, as a new message goes on from it
 FILE_CHARS = 6000   # of the files that came with an earlier question
 NO_WORDS = '(They sent this without a word of their own.)'
+# What the first reply is told of a message that only says hello, wherever it was written
+SMALL_TALK = ('A greeting or small talk is a "question" too: say something back in one short line, as a person would, in their language and without calls. Never say what you can do, unless they ask that. '
+              'Then: they can ask you anything about their messages, meetings and people, or tell you what to do, and nothing is sent without their OK.')
 VERDICTS = ('question', 'work', 'more', 'none')
 
 
@@ -47,14 +49,18 @@ def help_text():
 
 
 def quick(text, help_words=None):
-    """The words for a greeting, a thanks or help, which need no model, or None. Only the whole message, in any of the
-    app's languages (i18n: the greetings and thanks each language lists); anything else goes to the model."""
-    words = folded(text)
-    if not words and any(unicodedata.category(c) == 'So' for c in str(text or '')):
-        return None  # an emoji on its own says something too
-    if words in ('', 'help') or words in phrases(i18n.t_everywhere('hi|hello|hey|hiya|hi there|hello there|good morning|good afternoon|good evening')):
+    """The words for help, a mention without a word or a thanks, which need no model, or None. Only the whole message, a thanks in any of
+    the app's languages (i18n: those each language lists); anything else goes to the model, a greeting too (SMALL_TALK)."""
+    if not str(text or '').strip():
+        return i18n.t('What can I do for you?')
+    if str(text).strip().casefold() in ('help', '/help', '/start'):
         return help_words or help_text()
     return i18n.t('You’re welcome.') if thanked(text) else None
+
+
+def no_answer():
+    """Said when the model had none, also asked once more. Never help_text: nobody asked what it can do."""
+    return i18n.t('I have no good answer to that. Can you say it another way?')
 
 
 def folded(text):
@@ -194,7 +200,7 @@ def work(app, entry):
     if verdict == 'question':
         return question(app, entry)
     if verdict == 'none':
-        return silent(app, entry) if entry['kind'] == 'followup' else say(app, entry, help_text())
+        return silent(app, entry) if entry['kind'] == 'followup' else question(app, entry)
     return carry_out(app, entry, card if verdict == 'more' else None)
 
 
@@ -277,6 +283,7 @@ def verdict_lines(card, waits=(), alone=False, thread=True, others=True):
         'and nothing goes out without their OK.',
         *(['- more: it is about the work under way below: an answer, a change, a correction or a next step for it.'] if card else []),
         '- none: it asks nothing of anyone (a thank you, a remark).',
+        SMALL_TALK,
         *(['points: the words in it, as written, that only the messages before it can explain ("this", "they", "that offer"). '
            'null when it can be understood by itself or from what they asked before.'] if thread and others else []),
         *(['private: true only when it asks to tell, show or send the answer to them alone, not here in the conversation.'] if thread else []),
@@ -386,7 +393,7 @@ def asked_plainly(app, entry):
     if verdict == 'question':
         return question(app, entry) if body['refers'] or not found.get('answer') else say(app, entry, found['answer'])
     if verdict == 'none':
-        return silent(app, entry) if entry['kind'] == 'followup' else say(app, entry, found.get('answer') or help_text())
+        return silent(app, entry) if entry['kind'] == 'followup' else say(app, entry, found['answer']) if found.get('answer') else question(app, entry)
     return carry_out(app, entry, None)
 
 

@@ -206,7 +206,7 @@ def ident(app, message):
 
 
 def only_say(app, key, words, others=()):
-    """An answer that is nothing to go on from: a greeting, or why something didn't work."""
+    """An answer that is nothing to go on from: help, or why something didn't work."""
     with app.store.connect() as db:
         telegram_said.asks(db, key, '', others)
         telegram_said.answered(db, key, words, state='owed')
@@ -306,7 +306,7 @@ def turn(app, key, text, given, files, reply, nod):
         return carry_out(app, key, text, given, files, {'id': found['go']}, go=True)
     words, sticker = found.get('answer') or '', sticker_back.wanted(found, sticker_back.lately(app, key)[0]) if sticks else None
     if not words and not sticker:
-        return help_text()
+        return run.no_answer()
     if sticker and not sticker_back.to_telegram(app, sticker):
         words, sticker = sticker_back.without(words), None
     if kept := {k: v for k, v in (('rests', found.get('rests')), ('sticker', sticker)) if v}:

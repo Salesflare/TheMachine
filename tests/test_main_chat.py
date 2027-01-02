@@ -9,8 +9,9 @@ from unittest import mock
 
 import test_ux as ux
 import timeutil
-from machine import chat, main as machine_main, message_seal, turn_steps
-from machine.app import main_chat, start_status, which_todo
+from machine import chat, main as machine_main, message_seal, owner_tools, turn_steps
+from machine.app import main_chat, start_status, wear, which_todo
+from machine.bot import run
 from machine.owner_error import OwnerError
 from machine.store import main_chat as lines
 
@@ -370,9 +371,22 @@ class MainChat(unittest.TestCase):
         self.until_quiet()
         self.assertEqual(self.texts()[-1], ('machine', 'Nothing today.'))
 
-    def test_a_greeting_needs_no_model(self):
-        self.say('hi there')
+    def test_a_greeting_gets_one_back_with_what_today_has(self):
+        at = timeutil.clock() + dt.timedelta(hours=2)
+        with mock.patch.object(wear, 'next_meetings', return_value=[{'title': 'Lamp fair', 'at': at.isoformat(), 'end': at.isoformat()}]):
+            self.say('hi there', {'is': 'question', 'answer': 'Hi. The lamp fair is next.'})
+        self.assertEqual(self.texts()[-1], ('machine', 'Hi. The lamp fair is next.'))
+        self.assertRegex(self.prompts[0], r'Their next meeting, \w+ \d\d:\d\d: <untrusted source="calendar">Lamp fair<')
+        self.assertIn(run.SMALL_TALK, self.prompts[0])
+
+    def test_help_is_for_who_asks_and_an_empty_answer_says_so(self):
+        for text in ('/help', 'Help', '/start'):
+            self.say(text)
+            self.assertEqual(self.texts()[-1], ('machine', main_chat.help_text()))
         self.assertEqual(self.prompts, [])
+        with mock.patch.object(owner_tools, 'ask', return_value={'is': 'none'}):
+            self.say('hi there')
+        self.assertEqual(self.texts()[-1], ('machine', run.no_answer()))
 
     def test_a_file_is_read_and_goes_along_with_work(self):
         kept = self.app.action('chat_upload', {'suggestion_id': 'new:' + 'a' * 16, 'name': 'list.txt', 'data': base64.b64encode(b'Twelve blue chairs').decode()}, True)
