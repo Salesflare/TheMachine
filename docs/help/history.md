@@ -54,6 +54,7 @@ They show under **Learning**, **What I've learned**, each with where and when yo
 
 - Only your own words count. What someone else asked is not how you work, and neither is a reaction, a quote or a forward.
 - Only what lasts: "I never take calls before 10" is kept, "send it tomorrow" isn't.
+- Only what helps later: who your people are, your routines, what you like and how you work. What anyone would guess, like that you use a computer, isn't kept.
 - What you told one client stays with that client. Only what you told your own colleagues, and no one else, holds for everyone.
 - What you say about yourself, your product or your home is kept as yours, in what I've learned, never under the person you said it to. Their page only lists what is about them, like their price or their order, said about them by name.
 - It reads what your Machine already has. Nothing is asked from Slack, WhatsApp or any other service for it.

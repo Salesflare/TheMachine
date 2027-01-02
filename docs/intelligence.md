@@ -2597,6 +2597,9 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   joined one time into the oldest, or the one the owner kept (`machine/learning/facts_once.py`, `same:<id>`), with Undo.
 - **Changes shows it once**: what one message set aside is one line with what holds now, what it said before, the
   message to open, and one Undo (`learning_loop.together`).
+- Of use to someone who helps the owner: in every pass, over new messages, older ones and AI chats, CHECK first says what such a helper would do or say differently later for knowing
+  the note ("use") and then whether it is worth keeping. What anyone would guess (they use a computer) or what mattered only that day goes (`not_worth`). Measured with
+  `evals/learning-useful`.
 - A one-off is no note: the extract turn skips "send it tomorrow" and keeps "I never take calls before 10", judged by
   meaning in any language, never by a word list.
 - A note the owner removed never comes back, also when they say it again in the same or like words (`like_quote`),
@@ -2645,10 +2648,10 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   pass, never while a review, a preparation or a Do it runs. Each note also says its topic, for the counts; health and
   family are always Personal, and so is what was said on a Personal connection unless it is about work. Each note says too whether it lasts. What can
   change (where they live, work, a relationship, a diet, a habit, plans) and was said over 180 days ago is kept as how it was
-  ("In June 2019 you lived in ...; unknown whether that is still so."), also when the model didn't say how long it lasts, and not
-  at all without such a wording; a passing state is not kept. What was over already when they wrote it (a past illness, a former job) is plainly
+  ("In June 2019 you lived in ...; that may have changed since."), also when the model didn't say how long it lasts, and not
+  at all without such a wording; a passing state is not kept. What no later day makes untrue, or hardly ever changes, is said plainly: a birthday or wedding day, where someone is from, who is family, something that happened once (one look by EXTRACT, one by CHECK, or its own year and the past tense, each is enough), a house or flat of the family. An age goes with its month ("You have two sons, 4 and 7 in April 2026."). What was over already when they wrote it (a past illness, a former job) is plainly
   past, with its own year ("You worked at ... from 2009 to 2014.") or else when it was said. These passes, and those over AI chats, ask more in
-  the same turns (`WORTH`, `CHECK_OLDER`, `REVIEW_OLDER`; no extra turn, and the ordinary passes are asked nothing else): whether it is worth knowing a year
+  the same turns (`WORTH`, `CHECK_OLDER`, `REVIEW_OLDER`; no extra turn): whether it is worth knowing a year
   later (not an invitation, one person's errand, the lines of a bill, a sales line, what a program couldn't do that day, an introduction; of a remark made in passing
   the lasting part stays), and which notes tell one and the same matter: the newest that says it in full stays, resting on all those messages
   (`one_matter`). One on Learning in words of now stays; one from an older message gives way to a newer one, with Undo. How well this works: `evals/learning-older`. A fact on Learning or

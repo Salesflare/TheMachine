@@ -24,6 +24,8 @@ SID = '11111111-2222-3333-4444-{:012}'
 class LearnAiChats(unittest.TestCase):
     event, model, facts, setUp, new_app = (base.Channels.event, base.Channels.model, base.Channels.facts, older.LearnOlder.setUp, older.LearnOlder.new_app)
 
+    protect = False
+
     def chat(self, n, days, *turns, account='coding-chatgpt', kind='chatgpt.chat', part='', **meta):
         at = base.NOW - dt.timedelta(days=days)
         rows = [[int(at.timestamp() * 1000) + (0 if role == 'more' else 60000 * i), at.isoformat(), 'owner' if role == 'more' else role, text] for i, (role, text) in enumerate(turns)]
@@ -136,7 +138,7 @@ class LearnAiChats(unittest.TestCase):
                           self.said('You are expecting your first baby in May.', 'We are expecting our first baby in the month of May', lasts='passing'),
                           self.said('Your hourly rate for workshops is 80 euros.', 'My hourly rate for the workshops is 80 euros', topic='work', area='work', lasts='lasting'))
         at = base.NOW - dt.timedelta(days=900)
-        self.assertEqual(set(kept), {f'In {at:%B %Y} you lived in Ghent near the old harbor; unknown whether that is still so.', 'Your hourly rate for workshops is 95 euros.'})
+        self.assertEqual(set(kept), {f'In {at:%B %Y} you lived in Ghent near the old harbor; that may have changed since.', 'Your hourly rate for workshops is 95 euros.'})
 
     def test_it_stays_the_owners_only_and_names_the_chat(self):
         self.chat(1, 9, ('owner', 'We always send our invoices on the last Friday of the month'))
@@ -250,6 +252,10 @@ class LearnAiChats(unittest.TestCase):
     def state(self):
         with self.store.connect() as db:
             return learn_older.state(db, learn_ai_chats.KEY)
+
+
+class LearnAiChatsSealed(LearnAiChats):
+    protect = True
 
 
 if __name__ == '__main__':

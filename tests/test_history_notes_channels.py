@@ -50,10 +50,12 @@ WALTER = 'email:walter@client.example'
 
 
 class Channels(unittest.TestCase):
+    protect = False  # message protection, on every real Machine: the Sealed classes run the same cases with it
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.store = a.Store(Path(temp.name) / 'events.sqlite')
+        self.store = a.Store(Path(temp.name) / 'events.sqlite', protect=self.protect)
         self.store.config = CONFIG
         self.store.accounts = ACCOUNTS
         self.clock = [NOW]

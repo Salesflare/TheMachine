@@ -29,5 +29,7 @@ was read while they were; the other half (`unseen`) ran once they were final. Bo
   recorded answers (no new model run) keep the job in each round. So these two are no longer measured on unseen cases.
 - Still twice: a dog, once calm indoors and once not fond of being alone.
 - On the open half the Sol runs came before the last sentence of `CHECK_OLDER` and the past-tense rule (`WAS`), which were added for Luna.
-- The prompts of the ordinary passes are the same, letter for letter.
+- The prompts of the ordinary passes were the same, letter for letter.
+- Since January 2027 the ending is "that may have changed since", and a house or flat of the family has none (`KEPT_LONG` in `run.py`, as `cases.json` is frozen). The prompts
+  changed with it, and no round was run on them here yet: see `evals/learning-useful`.
 - Tokens a round on Sol: 17,900 in and 5,700 out before, 20,200 and 5,700 after, in as many turns. Here each turn pays its instructions for ten messages; in a real pass for twenty.

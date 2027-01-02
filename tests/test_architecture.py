@@ -469,6 +469,7 @@ OTHER_WRITERS = {
                     'machine/people/crm.py', 'machine/people/crm_fields.py', 'machine/graph/publish.py', 'machine/graph/show.py',
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
                     'evals/learning-older/run.py',  # the eval's made-up Machine: the people its owner knows
+                    'evals/learning-useful/run.py',  # the same
                     'evals/graph-filters/run.py',  # a made-up Graph to filter
                     'evals/skill-reads/run.py',  # and the organizations its made-up to-dos are about
                     'evals/people-facts/run.py',  # the people its made-up facts are about
