@@ -16,6 +16,7 @@ import dashboard_parts
 from machine.credentials import openclaw_side, own_chatgpt
 from machine.routines import mail_cleanup
 import timeutil
+from machine.app import talk_steps
 from seams import patch_everywhere  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
@@ -595,9 +596,9 @@ class Tools(unittest.TestCase):
 
 
 
-def means(owner='yes', asked='this', differs='none', told='none'):
+def means(owner='yes', asked='this', differs='none', told='none', room='none'):
     """The small model's reading of the end of a call, as it writes it down (prompts/spoken_yes)."""
-    return 'asked: %s\nowner: %s\ndiffers: %s\ntold: %s' % (asked, owner, differs, told)
+    return 'asked: %s\nroom: %s\nowner: %s\ndiffers: %s\ntold: %s' % (asked, room, owner, differs, told)
 
 
 TOKEN = 'test-token'
@@ -793,7 +794,7 @@ class Api(unittest.TestCase):
 
     def test_the_small_model_settles_what_the_words_leave_open(self):
         fine = means()
-        for says, status in ((fine, 'queued'), (means('order', 'other'), 'queued'), (means(asked='other'), 'ask_again'), (means('change'), 'change'), (means('no'), 'no'), (means('else'), 'ask_again'),
+        for says, status in ((fine, 'queued'), (means('order', 'other'), 'queued'), (means(asked='other'), 'ask_again'), (means('change'), 'change'), (means('no'), 'no'), (means('else'), 'ask_again'), (means(room='honey, dinner is at seven'), 'ask_again'),
                              (means(differs='to Danna'), 'ask_rest'), (means('order', 'other', 'tomorrow'), 'ask_rest'), (fine.replace('told: none', ''), 'ask_rest'),
                              (fine.replace('yes', 'yes, later'), 'ask_rest'), (fine + '\nowner: no', 'no'), ('yes', 'ask_rest'), ('', 'ask_rest'), (RuntimeError, 'ask_rest'), (None, 'ask_rest')):
             with self.subTest(says=says):
@@ -805,8 +806,11 @@ class Api(unittest.TestCase):
                         raise says
                     return says
                 self.app.spoken_yes = reads
-                if says is None:   # no small model on this Machine
+                if says is None:   # no small model on this Machine (never this computer's own: its model would answer)
                     del self.app.spoken_yes
+                    none = patch.object(talk_steps, 'small_model', return_value=None)
+                    none.start()
+                    self.addCleanup(none.stop)
                 talk_id, _ = self.asked('Yes.', spoken=self.READ + 'Good to go out like this, then?')
                 self.assertEqual(asked, [])   # only once they answered
                 self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], status)

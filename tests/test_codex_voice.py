@@ -463,7 +463,7 @@ class InACall(Stand, test_main_chat_voice.InChat):
 
     def test_no_yes_goes_on_to_chat(self):
         self.read_and_asked()
-        self.app.spoken_yes = lambda prompt: 'asked: this\nowner: change\ndiffers: none\ntold: none'
+        self.app.spoken_yes = lambda prompt: 'asked: this\nroom: none\nowner: change\ndiffers: none\ntold: none'
         self.assertEqual(self.yes('No, make it Friday.')['status'], 'change')
         self.turn({'is': 'none', 'answer': 'Friday it is.'}, judged=True)
         self.assertIn('no plain yes', self.prompts[-1])
