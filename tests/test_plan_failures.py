@@ -234,6 +234,8 @@ class Bench:
                 key = text[at:].split(' ', 1)[0]
                 return [says(json.dumps({'items': [{'kind': 'preference', 'text': 'You send contracts as PDF only.', 'quote': RULE, 'message': key, 'holds_for': 'everyone', 'because': RULE,
                                                     'is_about': 'owner', 'does_it': 'owner', 'area': 'work'}]}))]
+            if 'Each note below was made' in text:
+                return [says(json.dumps({'N1': {'private': 'no', 'right': True, 'worth': True}}))]
             return [says(json.dumps({'rules': [], 'ended': [], 'removed': []}))]
         if not body.get('tools'):
             return [says('{}')]
