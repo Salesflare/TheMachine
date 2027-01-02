@@ -17,7 +17,7 @@ from machine import todo_states
 from machine.cards import todo_state
 from machine.chat import chat_name, chat_person
 from machine.config import LOG
-from machine.prompts.spoken_yes import yes_means, yes_prompt
+from machine.prompts.spoken_yes import agreed, yes_means, yes_prompt
 from machine.sending import calendar_writes, linear_writes
 from machine.text import _address, clamp
 from models import small_model
@@ -33,7 +33,7 @@ SCREEN_ONLY = {'merge': 'it changes The Machine’s own code, and they look thro
 # Where a step's question can't be asked, its button is on the screen
 OLD_VOICE = 'the voice in use now can’t be checked word for word, so this one is approved on the screen'
 CALIBRATED = ('gpt-6-luna', 'haiku')  # evals/spoken-yes/check.py, without thinking
-ASKED_AGAIN_SECONDS = 3  # mostly it takes one to two: after this the same is asked once more beside it, and the first answer counts
+ASKED_AGAIN_SECONDS = 3  # mostly a reading takes one to two: after this one more is asked for
 ASKED_SECONDS = 8  # the owner's answer waits this long at most for what it meant
 WENT, GOING = ('sent', 'done'), ('queued', 'sending', 'local_preparation', 'uncertain', 'finish_uncertain')
 TOLD = {'title', 'start', 'end', 'all_day', 'location', 'notes', 'guests', 'removed'}   # what an event's question says; a change of anything else is for the screen
@@ -57,8 +57,8 @@ def bare(person):
 
 class TalkSteps:
     def talk_means(self, action, details, said):
-        """What the owner's last words meant for this action, as the small model reads the end of the call (prompts/spoken_yes). None without a
-        clear answer in time, or without a small model whose judgment was measured."""
+        """What the owner's last words meant for this action, as the small model reads the end of the call (prompts/spoken_yes). It is read twice at once, and a yes takes
+        two readings that agree: one alone now and then takes "yes Tom, the red mug" for one. None without a clear answer in time, or without a small model whose judgment was measured."""
         given = self.__dict__.get('spoken_yes')   # a test's own
         model = None if given else small_model(self.config)
         if not given and (not model or model[0].rpartition('/')[2] not in CALIBRATED):
@@ -71,14 +71,19 @@ class TalkSteps:
             except Exception as error:  # noqa: BLE001 - no answer is no yes
                 LOG.info('spoken yes error=%s', type(error).__name__)
                 got.put('')
-        waited, means = time.monotonic(), None
-        for seconds in (ASKED_AGAIN_SECONDS, ASKED_SECONDS - ASKED_AGAIN_SECONDS):
-            threading.Thread(target=ask, name='spoken-yes', daemon=True).start()
-            try:
-                means = yes_means(got.get(timeout=seconds))
+        waited, readings, asked = time.monotonic(), [], 0
+        while (means := agreed(readings)) is None and (left := ASKED_SECONDS - (time.monotonic() - waited)) > 0:
+            if asked < 2 or asked < 3 and (len(readings) == 2 or left <= ASKED_SECONDS - ASKED_AGAIN_SECONDS):
+                threading.Thread(target=ask, name='spoken-yes', daemon=True).start()
+                asked += 1
+            elif len(readings) == asked:
                 break
-            except queue.Empty:
-                continue
+            else:
+                try:
+                    readings.append(yes_means(got.get(timeout=left if asked == 3 else max(.01, left - ASKED_SECONDS + ASKED_AGAIN_SECONDS))))
+                except queue.Empty:
+                    continue
+        means = means or next((x for x in readings if x and not x['yes']), None)
         LOG.info('spoken yes %s waited_ms=%d', ','.join(str(means[k]) for k in ('asked', 'owner', 'differs')) if means else 'no answer', (time.monotonic() - waited) * 1000)
         return means
 

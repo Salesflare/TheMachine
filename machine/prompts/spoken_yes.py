@@ -38,4 +38,15 @@ def yes_means(text):
     if got['room'] not in ('none', '') and got['owner'] in ('yes', 'order'):   # that yes may have been for somebody beside them
         got['owner'] = 'else'
     got['owner'] = 'change' if got['owner'] == 'differently' else got['owner']   # never "change" in the prompt: "yes, change it" is a yes
-    return {**got, 'differs': got['differs'] not in ('none', ''), 'told': {int(x) for x, no in re.findall(r'(\d+)[^\w,;]*(no\b)?', got['told']) if not no}}
+    differs = got['differs'] not in ('none', '')
+    return {**got, 'differs': differs, 'told': {int(x) for x, no in re.findall(r'(\d+)[^\w,;]*(no\b)?', got['told']) if not no},
+            'yes': not differs and (got['owner'] == 'order' or got['owner'] == 'yes' and got['asked'] != 'other')}
+
+
+def agreed(readings):
+    """What two of the readings so far say, or None while no two agree. Told is then only what both heard."""
+    for yes in (False, True):
+        same = [x for x in readings if x and x['yes'] is yes]
+        if len(same) > 1:
+            return {**same[0], 'told': same[0]['told'] & same[1]['told']}
+    return None

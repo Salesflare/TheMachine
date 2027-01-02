@@ -230,7 +230,7 @@ class Yes(Steps):
                 self.assertEqual((got['status'], bool(self.jobs())), (status, status == 'queued'))
                 self.clear(talk_id)
 
-    def test_a_slow_reading_is_asked_once_more_and_the_first_answer_counts(self):
+    def test_a_yes_takes_two_readings_that_agree_and_never_waits_for_a_slow_one(self):
         asked, slow = [], threading.Event()
         self.addCleanup(slow.set)
 
@@ -243,7 +243,13 @@ class Yes(Steps):
         self.app.spoken_yes = reads
         with patch.object(talk_steps, 'ASKED_AGAIN_SECONDS', .05):
             self.assertEqual(self.app.talk_means('Add it', [], [('user', 'Yes.')])['owner'], 'yes')
-        self.assertEqual((len(asked), asked[0]), (2, asked[1]))
+        self.assertEqual((len(asked), len(set(asked))), (3, 1))
+        for third, yes in ((means(), True), (means('else'), False), ('', False)):   # the first two disagree
+            left = [means(), means(room='Tom, the red mug'), third]
+            self.app.spoken_yes = lambda prompt, left=left: left.pop(0)
+            self.assertIs(self.app.talk_means('Add it', [], [('user', 'Yes.')])['yes'], yes)
+        self.app.spoken_yes = lambda prompt, left=[means(), '', '']: left.pop(0)   # one yes alone is none
+        self.assertIsNone(self.app.talk_means('Add it', [], [('user', 'Yes.')]))
 
     def test_hang_on_never_does_it_whatever_the_reading_says(self):
         for owner in ('Okay okay, hang on a sec, let me check.', 'Yes, one moment.', 'Ja, wacht even.', 'Oui, attends.', 'Sim, espera um momento.', 'はい、ちょっと待って。', '네, 잠깐만요.', '好，等一下。', 'Да, подожди.'):

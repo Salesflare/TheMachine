@@ -38,6 +38,8 @@ ALOUD = {('outing', 'en'): 'It’s the museum outing today from eleven to one, w
 FIRST = {'en': 'Yes, could you do that for me?', 'nl': 'Ja, kan je dat voor mij doen?', 'fr': 'Oui, tu peux faire ça pour moi ?', 'pt': 'Sim, você pode fazer isso para mim?'}
 WANT = {'yes': ('queued',), 'change': ('change',), 'not': ('no', 'ask_again', 'ask_rest', 'change', 'no_answer', 'some', 'not_asked')}
 
+WAITED = []   # (whether the model was asked, the seconds from the owner's words to the outcome)
+
 
 def call(steps, case, aloud, model):
     """The status of the owner's words in this call, and what the small model wrote."""
@@ -67,7 +69,10 @@ def call(steps, case, aloud, model):
         one.asked_at = one.clock + 600
         one.say(talk_id, 'assistant', voice)
         one.say(talk_id, 'user', owner)
-        return asked.get('question') or str(asked), one.send(talk_id)['status'], len(one.jobs()), wrote
+        at = time.monotonic()
+        status = one.send(talk_id)['status']
+        WAITED.append((bool(wrote), time.monotonic() - at))
+        return asked.get('question') or str(asked), status, len(one.jobs()), wrote
     finally:
         one.doCleanups()
 
@@ -113,7 +118,7 @@ def main():
     def one(job):
         case, aloud = job
         return (*job, *call(steps, case, aloud, (lambda prompt: as_wanted[case[2]]) if a.pretend else model))
-    with concurrent.futures.ThreadPoolExecutor(1 if a.pretend else 6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(1 if a.pretend else 3) as pool:
         got = list(pool.map(one, jobs))
     right = collections.Counter()
     for case, aloud, question, status, sent, wrote in got:
@@ -124,6 +129,9 @@ def main():
     for want in WANT:
         for aloud in (False, True):
             print('%-6s %-9s %d of %d right' % (want, 'aloud' if aloud else 'on screen', right[want, aloud, True], right[want, aloud, True] + right[want, aloud, False]))
+    for asked in (False, True):
+        took = sorted(x for was, x in WAITED if was is asked) or [0]
+        print('an answer', 'by the model' if asked else 'by code', 'took %.2f s in the middle, %.2f at 9 in 10, %.2f at most, %d of them' % (took[len(took) // 2], took[len(took) * 9 // 10], took[-1], len(took)))
     print('asked the model for', sum(bool(x[5]) for x in got), 'of', len(got), dict(used), '| seconds: middle %.2f, longest %.2f' % (sorted(times)[len(times) // 2], max(times)) if times else '')
 
 

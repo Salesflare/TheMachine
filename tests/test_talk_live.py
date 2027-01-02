@@ -815,7 +815,7 @@ class Api(unittest.TestCase):
                 self.assertEqual(asked, [])   # only once they answered
                 self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], status)
                 if says is not None:
-                    self.assertEqual(len(asked), 1)
+                    self.assertEqual(len(set(asked)), 1)
                     self.assertIn('Good to go out like this, then?', asked[0])
                 self.assertEqual(len(self.jobs()), int(status == 'queued'))
                 self.again(talk_id)
