@@ -173,14 +173,15 @@ try{
   connectors=[{id:'sam-gmail',service:'gmail',email:'sam@gmail.com',boundary:'personal:me',boundary_by:'guess',scope_options:[['personal:me','Personal']],scope_current:'personal:me'}];
   states={'google/c_00000000000000e2':{state:'done',account:'sam-gmail'}};
   await page.goto('about:blank');await page.goto(base+'/#connect=google/c_00000000000000e2');
-  await box(page).getByText('Set to Personal from its address.').waitFor({timeout:10000});
+  // no press: its card, with Work or Personal open to change, and the toast says which it is
+  const landed=async(text,id)=>{await page.locator('#toast.show').getByText(text).waitFor({timeout:10000});await page.locator(`select[data-scope="${id}"]`).waitFor();assert.equal(await box(page).locator('.connect-signin').count(),0)};
+  await landed('Connected. Set to Personal from its address.','sam-gmail');
   await shot(page,`google-guessed-${tag}`);
   // Slack goes by its workspace, not by an address
   connectors=[{id:'acme-slack',service:'slack',email:'sam@acme.example',boundary:'work:Acme',boundary_by:'guess',scope_options:[['work:Acme','Work']],scope_current:'work:Acme'}];
   states={'slack/c_00000000000000e3':{state:'done',account:'acme-slack'}};
   await page.goto('about:blank');await page.goto(base+'/#connect=slack/c_00000000000000e3');
-  await box(page).locator('.connect-guess').waitFor({timeout:10000});
-  assert.match(await box(page).locator('.connect-guess').innerText(),/^Set to [^.]*Acme\. Change$/);connectors=[];
+  await landed(/^Connected\. Set to [^.]*Acme\.$/,'acme-slack');connectors=[];
   // What the address decides isn't asked first: no Work or Personal, and nothing about it goes along
   for(const [kind,p] of [['mail','google'],['mail','microsoft'],['meetings','zoom'],['customers','stripe'],['chat','slack']]){
    posted=[];states={[p+'/c_00000000000000cc']:{state:'connecting'}};

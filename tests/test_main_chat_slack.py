@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest import mock
 
-from machine import chat
+from machine import chat, turn_steps
 from machine.bot import jobs
 from machine.sources import slack_emoji
 import test_main_chat
@@ -35,6 +35,16 @@ class InSlack(Case):
         self.assertEqual(self.said(), [('owner', 'slack', 'Did Kim answer?'), ('machine', 'slack', self.answer)])
         self.send('j2', text='And what did my sister say?')  # personal things too: it is one conversation
         self.assertIn('Did Kim answer? (you answered: ', self.asked[-1])
+
+    def test_what_is_sure_stands_while_it_looks_further(self):
+        def ask(question, **more):
+            turn_steps.telling()('Kim said March.', True)
+            return {'answer': 'Kim said March.\n\nI looked further: Lee was against it.', 'sources': [{'type': 'message', 'id': 1}]}
+        self.app.ask_tool = ask
+        self.replies = [{'is': 'question', 'calls': [{'tool': 'ask', 'args': {'question': 'Who was against it?'}}]}]
+        with mock.patch.object(jobs, 'reply', side_effect=jobs.reply) as reply:
+            self.send('j1', text='Who was against it?')
+        self.assertEqual([(c.args[2], c.args[3]) for c in reply.call_args_list], [('status', 'Kim said March.\n\nI’m looking a bit further.'), ('answer', 'Kim said March.\n\nI looked further: Lee was against it.')])
 
     def test_the_workspaces_own_emojis_come_with_what_was_said_there_and_stay_text_in_it(self):
         pictures = {'sus': 'https://emoji.slack-edge.com/T0ACME0001/sus/a1.png'}

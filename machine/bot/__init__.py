@@ -12,12 +12,14 @@ def on(config):
     return (config or {}).get('slack_bot') is True
 
 
+def reacts(config):
+    return feature_flags.on(config, 'chat_reactions') and feature_flags.on(config, 'main_chat')
+
+
 def capability(config, sent):
     """What this Machine tells the cloud next to its addresses (Fleet.directory): bot 1 while the switch is on, 0 once
     it went off, and nothing at all on a Machine that never had it on. bot_reactions: it takes the reactions on what the bot said (machine/app/chat_reactions.py)."""
-    reacts = feature_flags.on(config, 'chat_reactions') and feature_flags.on(config, 'main_chat')
-    return {'bot': 1, **({'bot_reactions': 1} if reacts else {})} if on(config) else {'bot': 0} if 'bot' in (sent or {}) else {}
-
+    return {'bot': 1, **({'bot_reactions': 1} if reacts(config) else {})} if on(config) else {'bot': 0} if 'bot' in (sent or {}) else {}
 
 
 def telegram_capability(config, sent):
@@ -38,11 +40,12 @@ def _names(listed):
 def connection(config, fleets, account):
     """The Machine in Slack's row in Connections, or None: only while the switch is on here and the cloud says it is on
     for this person in a Work Fleet (its directory's slack_bot: add, whether they may add it; in, the workspaces where it
-    answers; files, those where it can't read files yet, for who may allow it). add: the Fleet to add it for, while it is
-    in no workspace yet; files: {fleet, in}, the first Fleet's that lacks it."""
+    answers; files and reactions, those where it can't read files or see reactions yet, for who may allow it). add: the Fleet to
+    add it for, while it is in no workspace yet; files and reactions: {fleet, in}, both of the first Fleet that lacks one, for one
+    button. reactions only while they are on here (an older cloud says nothing of them)."""
     if not on(config):
         return None
-    found, add, files = [], None, None
+    found, add, lacks = [], None, {}
     for ref, group in (fleets or {}).items():
         entry = group.get('slack_bot') if isinstance(group, dict) and group.get('kind') == 'work' else None
         if not isinstance(entry, dict):
@@ -50,6 +53,6 @@ def connection(config, fleets, account):
         found += [name for name in _names(entry.get('in')) if name not in found]
         if account and entry.get('add') is True and FLEET.fullmatch(str(ref)):
             add = add or ref
-            if not files and _names(entry.get('files')):
-                files = {'fleet': ref, 'in': _names(entry.get('files'))}
-    return {'in': found[:WORKSPACES_MAX], 'add': None if found else add, 'files': files} if found or add else None
+            lacks = lacks or {key: {'fleet': ref, 'in': names} for key in ('files', *(['reactions'] if reacts(config) else []))
+                              if (names := _names(entry.get(key)))}
+    return {'in': found[:WORKSPACES_MAX], 'add': None if found else add, 'files': lacks.get('files'), 'reactions': lacks.get('reactions')} if found or add else None

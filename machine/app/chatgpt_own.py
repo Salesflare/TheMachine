@@ -311,8 +311,9 @@ class ChatGPTOwnApp:
                 if args.get('on') is True:
                     self.chatgpt_own_test()
             elif do == 'use':
-                if self.chatgpt_own_start(view) and view.get('signed_in'):
-                    if not view.get('background'):
+                start = self.chatgpt_own_start(view)
+                if view.get('signed_in') and (start or (self.__dict__.get('_own_ai') or {}).get('failed') == 'chatgpt'):
+                    if start and not view.get('background'):
                         own_chatgpt.set_background(self.config, True, i18n.t(START))
                     self.own_ai_use('chatgpt')
             elif do == 'seen':

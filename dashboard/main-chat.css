@@ -2,6 +2,7 @@
 .mc-side{text-decoration:none}.mc-side.mc-here{background:color-mix(in srgb,var(--text) 11%,transparent);color:var(--text)}
 /* Chat (main-chat.js): the to-do chat's own look (todos-chat.css) in a view of its own */
 @media(min-width:861px){.mc-on>#main-chat,.mc-page{display:flex;flex-direction:column;flex:1 1 0;min-height:0}.mc-page .chat-main{flex:1 1 0}}
+.mc-page [data-line]{scroll-margin-top:12px}
 .mc-page{--chat-col:min(100%,720px);--chat-body:1rem;--chat-meta:.8rem;--chat-quiet:var(--muted)}
 .mc-on>.page-head{display:none}
 /* On a phone the app's own top bar stays, over the thread's column, which a keyboard makes shorter */
@@ -21,7 +22,7 @@
 .mc-done{font-size:var(--chat-meta);color:var(--chat-quiet)}
 .mc-files{margin:4px 0 0;font-size:var(--chat-meta);color:var(--chat-quiet)}
 .mc-via>span{font-weight:400}
-.mc-sticker{display:block;width:120px;height:120px;object-fit:contain}.mc-emoji{font-size:4rem;line-height:1.15}
+.mc-sticker{display:block;width:120px;height:120px;object-fit:contain}.mc-emoji{font-size:4rem;line-height:1.15}.chat-log>.mc-with{margin-top:-5px} /* the pictures have an empty edge of some 10 px */
 .mc-undo{padding:0;min-height:0;border:0;background:none;color:var(--c-accent);font:inherit;font-weight:600;cursor:pointer}.mc-undo:hover{text-decoration:underline;text-underline-offset:3px}
 /* At the very top: what came before, and the whole chat's Delete. A line's own is in its box (events-react-picker.js) */
 .mc-start{align-self:center;display:flex;gap:4px}.mc-start button{min-height:36px;margin:0;padding:0 12px;border:0;background:none;box-shadow:none;color:var(--chat-quiet);font-size:var(--chat-meta);font-weight:400}.mc-start button:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
@@ -31,8 +32,8 @@
 @media(max-width:860px){.mc-page .chat-log{margin-inline:-20px;padding-inline:20px}}
 /* The voice: he stands large between the thread and the bar, always as high, so nothing moves when someone starts or stops talking */
 #main-chat:has(.mood-talk,.talk) .mc-robot{display:none}
-.mc-page .mood-talk{padding:2px 0 0;gap:0}.mc-page .mood-talk+.chat-compose{padding-top:0}.mc-page .mood-robot{position:relative;z-index:6;width:120px;height:114px}
-@media(max-width:860px){.mc-page .mood-robot{width:96px;height:91px}}
+.mc-page .mood-talk{padding:2px 0 0;gap:0}.mc-page .mood-talk+.chat-compose{padding-top:0}.mc-page .mood-robot{position:relative;z-index:6;--w:120px;width:120px;height:114px}
+@media(max-width:860px){.mc-page .mood-robot{--w:96px;width:96px;height:91px}}
 @media(max-width:520px){.mc-page .talk-err:has([data-talk-again]) .grow{flex:1 0 100%}}
 /* With the phone's keyboard open the thread gets the room, and he sits small in the bar */
 .kb-open .mc-page .mood-talk{display:none}

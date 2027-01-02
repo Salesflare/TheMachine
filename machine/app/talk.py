@@ -21,9 +21,10 @@ from machine.knowledge import core as knowledge
 from machine import locale_prefs
 from machine.learning import memory_use, private_matters
 from machine.actions import TALK_ACTIONS
-from machine.app import ask_owner, main_chat_voice
+from machine.app import answer_parts, ask_owner, main_chat, main_chat_voice
 from machine.app.recall import recall
 from machine.app import talk_codex
+from machine.app.talk_lookup import TalkLookup
 from machine.app.talk_steps import TalkSteps
 from machine.cards import source_kind_shown, todo_state
 from machine.chat import chat_name, chat_person
@@ -113,7 +114,7 @@ def talk_audio_summary(raw):
     return out
 
 
-class TalkApp(TalkSteps, talk_codex.TalkCodex):
+class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {**dict.fromkeys(TALK_ACTIONS, 'talk_actions_action')}
 
@@ -161,8 +162,7 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
         not (a ChatGPT sign-in) shows once a conversation starts (talk_start's `per_use`)."""
         live = {}
         if self.talk_codex_first():
-            with self.store.connect() as db:
-                live = {**talk_codex.view(self.config), 'voice': talk_codex.voice(db, locale_prefs.language())}
+            live = self.talk_codex_view(check)
             return {'ready': True, 'limit': talk_live.LIMIT_SECONDS, 'warn': talk_live.WARN_SECONDS, **live, **({} if gpt_live.ready(self.config) or (self.talk.status(self.talk_env(), check) or {}).get('ready') else {'in_chat': True})}
         if gpt_live.settings(self.config):   # GPT-Live's own voices, for Settings
             language = locale_prefs.language()
@@ -383,25 +383,23 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
             with self.store.connect() as db:
                 self.talk.carry(db, after, started['id'])
         LOG.info('talk live start via=live main=%s surface=%s languages=%s%s', main, surface or 'page', ','.join(spoken), ' after=cut' if after else '')
-        return {**started, 'gpt': True, 'steps': turn_steps.talk(), 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
+        return {**started, 'gpt': True, 'steps': turn_steps.talk(), 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.notes(self.config),
                 **self.talk_after(),
                 'limit': limit, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
                 'time_zone': zone, 'main': main, 'ready': True}
 
     def talk_start_codex(self, env, language, spoken, now, zone, args, surface, heard=''):
         """Chat's voice on the person's own ChatGPT plan (machine/voice/codex_voice.py), for the page like one on GPT-Live."""
-        with self.store.connect() as db:
-            voice = talk_codex.voice(db, language)
         told = gpt_live.instructions(None, language, now, zone, spoken, heard=heard)
-        held = self.talk_codex_held({'instructions': told, 'audio': {'output': {'voice': voice}}})
+        held = self.talk_codex_held({'instructions': told})
         try:
-            started = self.talk.start(None, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'), held=held)
+            started = self.talk.start(None, env, languages=spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'), held=held)
         except OwnerError:
             held.close()
             raise
         main_chat_voice.begins(self, started['id'])
         LOG.info('talk live start via=codex surface=%s languages=%s', surface or 'page', ','.join(spoken))
-        return {**started, 'gpt': True, 'codex': True, 'steps': turn_steps.talk(), 'voice': voice, 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.NOTES, 'say': talk_codex.SAY, 'nothing': talk_codex.NOTHING}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
+        return {**started, 'gpt': True, 'codex': True, 'steps': turn_steps.talk(), 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.notes(self.config), 'say': talk_codex.SAY, 'nothing': talk_codex.NOTHING}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
                 'warn': talk_live.MAIN_WARN_SECONDS, 'time_zone': zone, 'main': True, 'ready': True}
 
     def talk_said(self, talk_id, out):
@@ -851,9 +849,8 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
                         "ORDER BY s.created_at DESC LIMIT 500")]
                     for r in rows:
                         r['state'] = todo_state(r, db)
-                if want:
-                    rows = [r for r in rows if r['state'] == want]
-                found = match(rows)
+                every, rows = rows, [r for r in rows if r['state'] == want] if want else rows
+                found = match(rows) or (match(every) if words and want else [])   # a state guessed wrong never hides the to-do
                 if not found and named and named not in talk_live.CLOSED:  # "anything preparing?": no title has the word, so the state it names
                     found = [r for r in rows if r['state'] == named]
                 found.sort(key=lambda r: known.index(r['state']))  # the dashboard's order: what needs the owner first
@@ -883,8 +880,10 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
                 return self.routine_ask(self.routine_do(args), args)
             except ValueError as error:
                 return {'error': str(error)}
+        if ids and name in answer_parts.LIVE and answer_parts.on(self.config):
+            return answer_parts.in_talk(self, name, args, talk_id)
         if name in talk_live.MACHINE_TOOLS and ids:  # the main conversation's own: the rest of the Machine, read only
-            return self.talk_machine_tool(name, args, talk_id)
+            return answer_parts.heard(self, talk_id, name, self.talk_machine_tool(name, args, talk_id))
         raise ValueError('Unknown tool')
 
     def talk_when(self, value):
@@ -958,7 +957,11 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
                                **({'about': clamp(x, 160)} if (x := talk_about(h)) else {}),
                                **({'last': self.talk_when(h['last_at'])} if h.get('last_at') else {})} for h in hits]}
         if name == 'open_record':
-            return self.talk_record(str(args.get('id') or ''), accounts)
+            out = self.talk_record(str(args.get('id') or ''), accounts)
+            todo = self.look_todo_of(out['id']) if out.get('kind') == 'message' else None
+            return {**out, **({'open': todo} if todo else {})}   # the page opens it: what they hear is about that to-do
+        if name == 'look_up':
+            return self.talk_look_up(args)
         if name == 'recall':
             return self.talk_recall(' '.join(str(args.get('words') or '').split())[:200], args.get('about_owner') is True, private_matters.matters(args.get('private')), talk_id)
         if name in ('read_around', 'filter_messages'):
@@ -993,7 +996,8 @@ class TalkApp(TalkSteps, talk_codex.TalkCodex):
 
     def talk_main_tools(self):
         with self.store.connect() as db:
-            return talk_live.main_tools(private_matters.has(db), feature_flags.on(self.config, feature_flags.ALL_DATA))
+            return talk_live.main_tools(private_matters.has(db), feature_flags.on(self.config, feature_flags.ALL_DATA),
+                                        answer_parts.live_tools() if answer_parts.on(self.config) and main_chat.on(self.config) else ())
 
     def talk_private(self, wanted, words, talk_id):
         """What they said of a private matter they ask about in this talk, which then is kept out of every other run's memory search."""

@@ -180,6 +180,11 @@ def active_work(db):
 class ActionRunsApp:
     ACTIONS = {}  # its actions are still App.action's own branches
 
+    def in_talk(self):
+        """Whether the owner is in a talk, on any device."""
+        talk = getattr(self, '_talk', None)  # None: no talk since the start
+        return bool(talk) and any(not talk.gone(found) for found in list(talk.open.values()))
+
     def delivery_worker(self):
         for _ in rounds(self.stop, 10):
             try:
@@ -191,7 +196,7 @@ class ActionRunsApp:
                     self.store.wake_snoozed()  # Later and scheduled checks also work without notifications.
                     continue
                 self.feedback_prompt_step()
-                deliver(self.store, self.config)
+                deliver(self.store, self.config, self.in_talk)
                 self.notify_step()
                 ai_signin.step(self)  # a model sign-in that needs the owner: told once (phone, Telegram, email)
                 source_stopped.step(self)  # a source only the owner can start again: told once, and once more after 3 days

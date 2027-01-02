@@ -38,7 +38,8 @@ leaves one marker row without content (`state` 'gap', `dropped` readings, from `
 
 Nothing reads these rows into a prompt, a draft, search, the similarity index or sharing: only `readings` here does,
 for the owner's own Machine. `changed_lines` compares with one to pick lines of the current reading; what it said before
-stays here. The portable copy for another AI (machine/export/knowledge.py) reads only the version
+stays here. machine/app/answer_shown.py shows the owner what changed in a text, in their own app: the model and other apps
+get only what it says now. The portable copy for another AI (machine/export/knowledge.py) reads only the version
 numbers and times of a non-private source's earlier readings, never what they said. `"keep_versions": false` in config.json stops new
 rows (`keeps`); clearing and deleting go on regardless."""
 import collections

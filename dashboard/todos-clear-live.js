@@ -26,3 +26,4 @@ const crAskBar=(s,q,ask,b)=>changeBar('cr-ask',s,q,ask,b);
 const crRedoBox=w=>html`<div class="draft cr-redo" role="status"><p class="dm">${t('Rewriting…')}</p><blockquote translate="no">${w.text}</blockquote></div>`;
 const crBox=()=>$('#cr-ask'),crNew=w=>w?.on==2?html`<span class="cr-new">${t('New draft')}</span>`:'';
 function crAskSave(s){const text=crBox().value.trim();if(!text)return crBox().focus();crLater(s.id,{text},()=>saveDecision(s.id,'other',text,!!(needsAsk(s)||s.needs_owner)))}
+const changeBar=(id,s,q,ask,b)=>html`<textarea id="${id}" spellcheck="true" autocapitalize="sentences" data-keep="ask|${s.id}|" rows="2" placeholder="${t(q?'Your answer to The Machine':'Tell me what to change')}" aria-label="${ask}"></textarea>${q?'':changePills(responseDraft(s))}${b('ask-save',t(q?'Send answer':'Send changes'),kbText('mod+enter'),1)}${b('ask-back',t('Back'),'Esc')}`;

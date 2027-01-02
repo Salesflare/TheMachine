@@ -631,9 +631,33 @@ class Hosted(unittest.TestCase):
         self.assertIn('Answer in Dutch, or', session['delegation']['responses']['instructions'])
         self.assertEqual(session['audio']['output']['voice'], 'cedar')
 
-    def test_a_change_of_the_flag_needs_no_restart(self):
+    def test_the_last_whole_sentence_decides_the_language_also_at_the_goodbye(self):
+        told = gpt_live.instructions(None, 'en', 'Thursday', 'Europe/Brussels', ['en', 'nl'])
+        for words in ('go by their last whole sentence', 'back in the first language is a switch too', 'gets an English goodbye', 'fewer than five words'):
+            self.assertIn(words, told)
+        self.assertIn('the language of the owner’s last whole sentence', gpt_live.backend(None, 'en', 'Thursday', 'Europe/Brussels'))
+
+    def test_the_lines_for_a_long_lookup_differ_and_give_no_answer(self):
+        signs = gpt_live.NOTES['signs']
+        self.assertEqual(len(set(signs)), 3)
+        for sign in signs:
+            self.assertIn('{got}', sign)
+            self.assertIn('in the language you are speaking with them', sign)
+            self.assertIn('no answer yet', sign)
+        self.assertIn('sign', gpt_live.SENT_KINDS)
+
+    def test_those_lines_go_along_only_with_their_flag_on(self):
+        for flag, there in (({}, False), ({gpt_live.STILL_LOOKING: False}, False), ({gpt_live.STILL_LOOKING: True}, True)):
+            with self.subTest(flag):
+                self.app.config.pop(gpt_live.STILL_LOOKING, None)
+                self.app.config.update(flag)
+                notes = self.act('talk_start', {'main': True, 'replace': True})['notes']
+                self.assertEqual('signs' in notes, there)
+                self.assertEqual({k: v for k, v in notes.items() if k != 'signs'}, {k: v for k, v in gpt_live.NOTES.items() if k != 'signs'})
+
+    def test_a_change_of_the_flags_needs_no_restart(self):
         from machine.app import workers
-        self.assertIn(gpt_live.HOSTED, workers.LIVE_ENGINE)
+        self.assertLessEqual({gpt_live.HOSTED, gpt_live.STILL_LOOKING}, set(workers.LIVE_ENGINE))
 
 
 class OwnKey(engine_route.Settings):

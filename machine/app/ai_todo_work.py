@@ -150,7 +150,7 @@ def add_context(app, connection, args):
             pass
         if not file:
             return {'id': tid, 'saved': False, 'upload_link': link,
-                    'note': 'Nothing saved. Open the to-do and choose More actions > Add private file.'}, ''
+                    'note': 'Nothing saved. Open the to-do and add the file with the + next to the message box (a paperclip on a computer).'}, ''
     if len(words) > todo_context.CHARS:
         raise ValueError(f'Keep the private note to {todo_context.CHARS} characters, including links.')
     with app.store.connect() as db:

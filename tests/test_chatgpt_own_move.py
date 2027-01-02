@@ -178,6 +178,15 @@ class Move(unittest.TestCase):
             with mock.patch.object(own, 'status', lambda _: {**out, 'signed_in': True, 'plan': True}), mock.patch.object(own, 'set_background') as yes:
                 self.app.chatgpt_own_action('chatgpt_own', {'do': 'use'}, True)
                 self.assertEqual((yes.call_args.args[1:], tried[-1]), ((True, chatgpt_own.START), 'chatgpt'))
+                # OpenClaw's way, no first sign-in to offer: only the one that just failed is tried again, without a new yes
+                self.app.config, yes.call_count, tried[:] = HOSTED, 0, []
+                self.app.chatgpt_own_action('chatgpt_own', {'do': 'use'}, True)
+                self.app._own_ai = {'problem': 'no_answer', 'failed': 'claude'}
+                self.app.chatgpt_own_action('chatgpt_own', {'do': 'use'}, True)
+                self.assertEqual(tried, [])
+                self.app._own_ai = {'problem': 'no_answer', 'failed': 'chatgpt'}
+                self.app.chatgpt_own_action('chatgpt_own', {'do': 'use'}, True)
+                self.assertEqual((tried, yes.call_count), (['chatgpt'], 0))
 
     def test_both_sign_ins_ended(self):
         """Nothing answers: Needs you says so, with the sign-in in Settings. Included AI standing in: the card says that."""

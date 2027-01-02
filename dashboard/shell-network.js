@@ -131,32 +131,8 @@ const localCache=(()=>{const DB='tm-cache',MAX_AGE=7*864e5,MAX_BYTES=8e6,MAX_ITE
   await Promise.all([drop(),
    (async()=>{try{for(const k of await caches.keys())if(k.startsWith('tm-'))await caches.delete(k)}catch{}})()])}
  return {on,put,read,wipe}})();
-// A screen's last data: on the first look this page, what the device kept (at once) while the live answer loads, then
-// `fresh` once it is in; later, live first and the kept copy only while the Machine can't be reached.
-const liveSeen=new Set(),liveNext=new Map();
-// delta: the path answers ?since=<its last _token> with only what changed (machine/web/status_delta.py), see deltaGet
-// The Graph without its boards (?part=lists) opens from the whole answer when only that was kept: a copy from before the
-// lists came apart (December 2026), or the last visit to Projects
-// now (with delta): a press, so what this page holds shows at once and `fresh` follows when the live answer differs, however
-// long the Machine takes; not after a change made here meanwhile (deltaNow)
-async function cachedGet(path,fresh,delta,now){const get=delta?deltaGet:request,name='get:'+path,keep=v=>{localCache.put(name,v);return v},kept=async()=>await localCache.read(name)||localCache.read(name.split(/[?&]part/)[0]);
- if(liveNext.has(path)){const v=liveNext.get(path);liveNext.delete(path);return v}
- if(now&&deltaNow.has(path)){const was=deltaCopy(deltaHeld.get(path)),at=deltaNow.get(path);get(path).then(v=>{keep(v);if(JSON.stringify(v)===JSON.stringify(was))return;liveNext.set(path,v);fresh?.()},e=>{if(e.offline)staleMark(at)});return was}
- if(!localCache.on)return get(path);
- if(!liveSeen.has(path)){liveSeen.add(path);const hit=await kept();
-  if(hit){get(path).then(v=>{keep(v);if(JSON.stringify(v)===JSON.stringify(hit.value))return;liveNext.set(path,v);fresh?.()},e=>{if(e.offline)staleMark(hit.at)});return hit.value}}
- try{return keep(await get(path,{restartWait:false}))}
- catch(e){if(e.offline){const hit=await kept();if(hit){staleMark(hit.at);return hit.value}if(e.restarting)return keep(await get(path))}throw e}}  // nothing kept: wait for the restart
-// A GET whose answer comes as the changes since the one this page holds (its _token sent back as ?since=), put together
-// again (deltaJoin): the Graph tab's overview, asked on each visit and mostly the same. The answer held stays as the
-// server sent it; each caller gets its own copy, without the token. One that doesn't fit is asked again whole.
-const deltaHeld=new Map(),deltaNow=new Map();  // deltaNow: when each came in, for those a press may show at once (cachedGet)
-const deltaCopy=out=>{const v=JSON.parse(JSON.stringify(out));delete v._token;return v};
-async function deltaGet(path,opt){const held=deltaHeld.get(path);
- let out=await request(held?path+(path.includes('?')?'&':'?')+'since='+encodeURIComponent(held._token):path,opt);
- if(out._since)out=deltaJoin(held,out)||await request(path,opt);
- if(out._token){deltaHeld.set(path,out);deltaNow.set(path,Date.now())}else{deltaHeld.delete(path);deltaNow.delete(path)}
- return deltaCopy(out)}
+// The Graph's answers held for the next visit (graph-tabs.js): when each came in
+const deltaNow=new Map();
 const hhmm=t=>fmtHM(t);
 // What the screen shows is older than now: "Offline · updated 10:42", quietly at the foot of the sidebar
 // (said only once it is really offline, netOut: one failed read on opening the app is not)

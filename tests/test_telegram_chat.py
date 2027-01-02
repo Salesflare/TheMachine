@@ -42,8 +42,8 @@ class Chat(own.Own):
             raise reply
         return reply if isinstance(reply, str) or 'message' in reply else json.dumps(reply)
 
-    def write(self, *messages):
-        """What the owner sends, and the texts that come back once it is quiet."""
+    def write(self, *messages, answers=1):
+        """What the owner sends, and the texts that come back once it is quiet and at least so many answers came."""
         before = len(self.sent('sendMessage'))
         together, put = [], chat.put
         # several are handed over only once all are kept, with a longer wait for the next: never answered one by one
@@ -54,7 +54,7 @@ class Chat(own.Own):
                     taps.handle(self.app, {'message': {'message_id': self.number, 'date': 4102444800, 'from': {'id': int(OWNER)}, 'chat': {'id': int(OWNER)}, **message}})
             for item in together:
                 put(self.app, item)
-            self.until(lambda: not self.app.__dict__.get('_telegram_chatting') or self.app._telegram_chat.empty() and len(self.sent('sendMessage')) > before)
+            self.until(lambda: not self.app.__dict__.get('_telegram_chatting') or self.app._telegram_chat.empty() and len(self.sent('sendMessage')) >= before + answers)
         time.sleep(.1)
         return self.sent('sendMessage')[before:]
 

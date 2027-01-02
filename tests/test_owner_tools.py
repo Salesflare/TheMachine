@@ -126,7 +126,7 @@ class Loop(unittest.TestCase):
         with turn_steps.showing(lambda *step: seen.append(step)):
             owner_tools.ask(app, 'chat', 'When do I see mila?', app.turn)
         self.assertIn(('Reading your calendar', 'read'), seen)  # to-do gone at once: the calendar still runs
-        self.assertEqual(seen[-1], ('Going through what I found: 2 events', 'think'))
+        self.assertEqual(seen[-1], ('Going through what I found: 2 events', 'compare'))
         seen.clear()
         with turn_steps.showing(lambda *step: seen.append(step)):
             turn_steps.tool('search_graph', {'query': 'Mila'}, 'When do I see mila?')

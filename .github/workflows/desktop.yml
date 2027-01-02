@@ -928,7 +928,7 @@ jobs:
           sudo apt-get update -qq
           # An AppImage leaves OpenGL and EGL to the system, as every desktop has them; this runner hasn't. FUSE is fuse3's
           # fusermount3 alone, as Ubuntu 24.04 has it out of the box: no libfuse2t64
-          sudo apt-get install -y -qq --no-install-recommends xvfb openbox dunst xdotool x11-utils imagemagick dbus fuse3 libegl1 libgles2 libgl1 > /dev/null
+          sudo apt-get install -y -qq --no-install-recommends xvfb openbox dunst xdotool x11-utils x11-xserver-utils xcompmgr imagemagick dbus fuse3 libegl1 libgles2 libgl1 python3-gi gir1.2-gtk-3.0 > /dev/null
           sudo apt-get remove -y -qq libfuse2t64 fuse > /dev/null 2>&1 || true
           if ldconfig -p | grep -q 'libfuse\.so\.2'; then exit 1; fi
           if { dpkg -s fuse libfuse2t64 2> /dev/null || true; } | grep -q '^Status: install'; then exit 1; fi
@@ -959,6 +959,12 @@ jobs:
           elif [ -n "$RELEASE" ]; then
             echo "NOT TESTED: $RELEASE's AppImage doesn't update itself yet"
           else
+            failed=1
+          fi
+          # His raised hand, as window.py has it on Windows and a Mac
+          if [ -f smoke/hand.py ]; then
+            bash smoke/linux.sh "$sandbox/the-machine-desktop-0.0.1.AppImage" shots/hand python3 -u smoke/hand.py "$sandbox/the-machine-desktop-0.0.1.AppImage" - "$PWD/shots/hand" || failed=1
+          elif [ -z "$RELEASE" ]; then
             failed=1
           fi
           sudo apt-get install -y -qq ./linux-build/the-machine-desktop-amd64.deb

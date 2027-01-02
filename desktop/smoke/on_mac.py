@@ -14,6 +14,7 @@ from mac_tools import (  # noqa: F401 (window.py's)
 )
 
 SYSTEM, VERSION, DOWNLOADS = 'mac', 'macOS ' + mac_tools.VERSION + ' ' + json.dumps(screens()), pathlib.Path.home() / 'Downloads'
+SPEAKS = LIBRARY / 'Application Support' / mac_tools.FOLDER_ID / 'speaks.log'
 R, G, ZERO, PLUS, MINUS, COMMA, S, LEFT, M, Z = 15, 5, 29, 24, 27, 43, 1, 33, 46, 6
 SHIFT = 1 << 17
 KEYS = {'close': W, 'find': F, 'reload': R, 'save': S, 'all': A, 'copy': C, 'paste': V, 'undo': Z, 'zoom none': ZERO, 'zoom in': PLUS, 'zoom out': MINUS, 'settings': COMMA, 'back': LEFT}

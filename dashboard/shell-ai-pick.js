@@ -13,24 +13,26 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 const AP_NAME={included:'Included AI',chatgpt:'ChatGPT',claude:'Claude'},AP_BAD='That key didn’t work. Check it and paste it again.';
 // What the account can say about a key (its ai_keys.py)
 const AP_SAID=['Your {} account has no credits, or it reached its spending limit. Add credits or raise the limit, then save the key again.','Your {} account has no credits, or it reached its spending limit. Use another AI, or save the key again once that is solved.','This key isn’t allowed to use {}’s models. Give it full access there, or make a new key.','Your OpenAI key can’t use {}. Allow it in your OpenAI project and save the key again, or use another AI.','Your {} key can’t use {}. Allow it there and save the key again, or use another AI.','{} couldn’t check the key just now. Try again in a minute.','Couldn’t reach {} to check the key. Try again in a minute.'];
-// The page behind the window says what the account says now; after it closed halfway, until the choice is settled (apOn)
-const apSaid=()=>{refresh().then(needsYouPlace,()=>{});if(lazyIn('aisource'))aiSourceCall()},apOn=()=>aiSi||apCall().then(v=>{apSaid();if(apGoing(v?.going))setTimeout(apOn,5e3)},()=>setTimeout(apOn,9e3));
+// The page behind the window says what the account says now; after it closed halfway, until the choice is settled, which is then said (apOn)
+const apSaid=()=>{refresh().then(needsYouPlace,()=>{});if(lazyIn('aisource'))aiSourceCall()},apOn=()=>aiSi||apCall().then(v=>{const g=v?.going;apSaid();if(apGoing(g))setTimeout(apOn,5e3);else if(g?.step==='done')asSay(apDone(apLast,g),apLast.held);else if(g?.step==='failed')asSay(apWhy(g))},()=>setTimeout(apOn,9e3));
 let apLast;
+// was: the AI before this choice. The same one, signed in to again, does the work again
+const apDone=(s,g)=>AP_NAME[g.ai]?asWorks(AP_NAME[g.ai],s.was===g.ai):t('Your {} key does the work from now on.',g.name);
 const apGoing=g=>['adding','trying'].includes(g?.step);
 // null: this account or Machine can't do it here
 async function apCall(body){const r=await asSoon(fetch('/_machine/ai-pick',{credentials:'same-origin',redirect:'manual',cache:'no-store',...body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}}),body?.key?3e4:15e3);
  if([401,404,409].includes(r.status))return null;if(!r.ok)throw Error('unavailable');return r.json()}
-async function aiPick({from,watch,already}={}){await lazyPart('aisheet');const s=apLast=aiSi={p:'pick',from,watch,already,gone:1,v:{state:'pick'},view:watch?'going':'list'};asKept(null);
- s.title=()=>s.view==='key'?t('Use an API key'):s.view==='end'&&s.d.going.step==='done'&&/^(chatgpt|claude)$/.test(s.d.going.ai)?t('Signed in to {}',s.d.going.name):s.d?.using!=null?t('Change your AI'):t('Pick your AI');s.pick=()=>apBody(s);
- const d=asDialog(),open=()=>{if(aiSi!==s)return;delete d.dataset.shown;d.classList.remove('as-setup');asDraw();if(!d.open)d.showModal()};if(!d.apReady){d.apReady=1;d.addEventListener('click',apClick);d.addEventListener('submit',apSubmit);d.addEventListener('close',()=>{if(apLast.watch){apLast.watch=0;setTimeout(apOn,2e3)}});d.addEventListener('change',e=>{if(e.target.name==='service'&&aiSi)aiSi.service=e.target.value})}
+async function aiPick({from,watch,already}={}){await lazyPart('aisheet');const s=apLast=aiSi={p:'pick',held:aiSi?.held||asHeld(),from,watch,already,gone:1,v:{state:'pick'},view:watch?'going':'list'};asKept(null);
+ s.title=()=>s.view==='key'?t('Use an API key'):s.view==='end'&&s.d.using!=null?asStays():s.d?.using!=null?t('Change your AI'):t('Pick your AI');s.pick=()=>apBody(s);
+ const d=asDialog(),open=()=>{if(aiSi!==s)return;delete d.dataset.shown;d.classList.remove('as-setup');asDraw();asCalm();if(!d.open)d.showModal()};if(!d.apReady){d.apReady=1;d.addEventListener('click',apClick);d.addEventListener('submit',apSubmit);d.addEventListener('close',()=>{if(apLast.watch){apLast.watch=0;setTimeout(apOn,2e3)}});d.addEventListener('change',e=>{if(e.target.name==='service'&&aiSi)aiSi.service=e.target.value})}
  // most answers are there at once: the window opens whole, not empty first
  const got=apLoad(s);if(d.open||await Promise.race([got,new Promise(r=>setTimeout(r,500,'slow'))])==='slow')open();if(await got&&!d.open)open()}
 // false: this window is over, or their account's page opens
 async function apLoad(s,body){clearTimeout(s.timer);let v;try{v=await apCall(body)}catch(e){errCaught(e);if(aiSi!==s)return false;s.fails=(s.fails||0)+1;s.slow=!s.watch||s.fails>2;if(s.watch)s.timer=setTimeout(()=>apLoad(s),4000);asDraw();return true}
  if(aiSi!==s)return false;if(!v){const d=$('#ai-sheet');if(d.open)d.close();else aiSi=null;asAway();return false}
- s.fails=0;s.slow=false;s.d=v;const g=v.going;if(v.busy)s.already=1;
+ s.fails=0;s.slow=false;s.d=v;const g=v.going;if(v.busy)s.already=1;if(g?.step!=='done'&&s.was===undefined)s.was=v.using;
  if(v.refused&&s.view==='key')s.said=v.refused;else if(apGoing(g)||s.watch&&g?.step==='signin'){s.watch=1;s.view='going';s.timer=setTimeout(()=>apLoad(s),3000)}
- else if(s.watch&&g){s.watch=0;s.view='end';apSaid()}
+ else if(s.watch&&g){s.watch=0;s.view='end';apSaid();if(g.step==='done'){asEnd(s,apDone(s,g),1);return false}}
  else if(s.view==='going')s.view='list';
  asDraw();return true}
 const apName=g=>AP_NAME[g.ai]||t('{} key',g.name);
@@ -42,8 +44,7 @@ function apBody(s){const v=s.d,g=v?.going;
  if(s.slow)return html`<p class="as-off" role="status">${t('Can’t reach your account right now.')}</p>${s.watch?'':html`<button type="button" class="primary" data-ap="load">${t('Try again')}</button>`}<div class="as-more">${asLink('account',t('Manage on your account'))}</div>`;
  if(s.view==='key')return html`<form class="as-body ap-key"><label>${t('Service')}<select name="service" required${s.busy?raw(' disabled'):''}>${s.service?'':html`<option value="">${t('Choose a service')}</option>`}${v.keys.map(k=>html`<option value="${k.id}"${k.id===s.service?raw(' selected'):''}>${k.name}</option>`)}</select></label><label>${t('API key')}<input type="password" name="key" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500" placeholder="${t('Paste your key')}"${s.said?raw(' aria-invalid="true"'):''}${s.busy?raw(' disabled'):''}></label>${s.busy?asWait(t('Trying your key with a short question…')):s.said?html`<p role="alert">${s.said.text===AP_BAD?t('{} didn’t accept this key. Copy it again, or make a new one.',v.keys.find(k=>k.id===s.service)?.name||''):AP_SAID.includes(s.said.text)?t(s.said.text,...s.said.names):t('That didn’t work. Try again.')}</p>`:html`<p class="muted">${t('Your Machine tries it with a short question before it saves it.')}</p>`}<button class="primary"${s.busy?raw(' disabled'):''}>${t('Connect')}</button></form><div class="as-more"><button type="button" class="link" data-ap="list">${t('Back')}</button></div>`;
  if(s.view==='going')return html`${s.already?html`<p>${t('Already trying another AI')}</p>`:''}${asWait(g?.name?t('Trying {} with a short question. This can take a minute.',apName(g)):t('One moment…'))}<p class="muted">${v?.using!=null&&v.using!==g?.ai?(AP_NAME[v.using]?t('{} keeps doing the work until then.',AP_NAME[v.using]):t('The AI you have keeps doing the work until then.'))+' ':''}${t('You can close this window.')}</p>`;
- if(s.view==='end'){if(g.step==='done')return html`<p role="status">${/^(chatgpt|claude)$/.test(g.ai)?t('It works. Your {} is doing the work.',g.name):g.ai==='included'?t('It works. Included AI is doing the work.'):t('It works. Your {} key is doing the work.',g.name)}</p>${asGo('close',t('Done'))}`;
-  const plan=/^(chatgpt|claude)$/.test(g.ai),again=plan&&g.why==='auth'?['sign',t('Sign in again')]:AP_NAME[g.ai]?['use',t('Try again')]:['key',t('Try again')];
+ if(s.view==='end'){const plan=/^(chatgpt|claude)$/.test(g.ai),again=plan&&g.why==='auth'?['sign',t('Sign in again')]:AP_NAME[g.ai]?['use',t('Try again')]:['key',t('Try again')];
   return html`<p role="status">${apWhy(g)}</p><button type="button" class="primary" data-ap="${again[0]}" data-ai="${g.ai}">${again[1]}</button><div class="as-more"><button type="button" class="link" data-ap="list">${t('Use another AI')}</button></div>`}
  if(!v)return asWait(t('One moment…'));
  const other=v.using!=null&&!AP_NAME[v.using];

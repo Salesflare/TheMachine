@@ -396,11 +396,12 @@ impl Machine {
     /// What the dashboard's list is made of: its status (with a token of an earlier one, what changed since) and, when
     /// that asks for it, the Fleet's items. `look`: this is no one opening the dashboard.
     /// `desk`: this robot's name, and whether it may speak, and what it got the time before (speak.rs).
-    /// `none`: the browsers there up to then aren't on this computer (saved.rs).
-    pub fn status(&self, since: Option<&str>, desk: &str, up: bool, got: &[String], none: u64) -> Result<Value, String> {
+    /// `none`: the browsers there up to then aren't on this computer (saved.rs). `hand`: there is a robot to raise its hand, and
+    /// `there`: somebody touched this computer a moment ago.
+    pub fn status(&self, since: Option<&str>, desk: &str, up: bool, got: &[String], none: u64, hand: bool, there: bool) -> Result<Value, String> {
         let since = since.filter(|t| t.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b)));
         let on = if cfg!(target_os = "macos") { "mac" } else { std::env::consts::OS };
-        self.page(&format!("api/status?look=1&desk={desk}&on={on}&none={none}&up={}&got={}{}", u8::from(up), got.join(","), since.map(|t| format!("&since={t}")).unwrap_or_default()))
+        self.page(&format!("api/status?look=1&desk={desk}&on={on}&none={none}&up={}&hand={}&there={}&got={}{}", u8::from(up), u8::from(hand), u8::from(there), got.join(","), since.map(|t| format!("&since={t}")).unwrap_or_default()))
     }
 
     pub fn fleet(&self) -> Result<Value, String> {
@@ -474,6 +475,7 @@ fn said(todo: &str, notice: &Value) -> Option<crate::speak::Say> {
         line: words(&notice["body"], 200).unwrap_or_default(),
         opens: words(&notice["labels"][opens], 30).unwrap_or_else(|| "Open".into()),
         quick: quick(notice),
+        hand: notice["hand"] == true,
         ..Default::default()
     })
 }
@@ -647,7 +649,7 @@ mod tests {
 
     #[test]
     fn asked_of_an_address() {
-        let says = |m: &Machine| (m.status(None, "d", false, &[], 0).unwrap_err(), m.check().unwrap_err());
+        let says = |m: &Machine| (m.status(None, "d", false, &[], 0, true, false).unwrap_err(), m.check().unwrap_err());
         let paused = answers(&[("/api/", SENT, ""), ("/manifest.webmanifest", "404 Not Found", "")]);
         assert_eq!(says(&paused), (OFF.into(), OFF.into()));
         let starting = answers(&[("/api/", SENT, ""), ("/manifest.webmanifest", "502 Bad Gateway", "")]);
@@ -678,9 +680,9 @@ mod tests {
         // deploy/Caddyfile's answer once the service stayed closed for 15 s
         const CADDY: &str = r#"{"error":"The Machine is restarting. Trying again in a moment.","restarting":true}"#;
         let restarting = answers(&[("/api/", "503 Service Unavailable\r\nContent-Type: application/json", CADDY)]);
-        assert_eq!(restarting.status(None, "d", false, &[], 0).unwrap_err(), RESTARTING);
+        assert_eq!(restarting.status(None, "d", false, &[], 0, true, false).unwrap_err(), RESTARTING);
         let other = answers(&[("/api/", "503 Service Unavailable", r#"{"error":"x"}"#)]);
-        assert_eq!(other.status(None, "d", false, &[], 0).unwrap_err(), OFF, "any other 503 is a Machine that is off");
+        assert_eq!(other.status(None, "d", false, &[], 0, true, false).unwrap_err(), OFF, "any other 503 is a Machine that is off");
     }
 
     #[test]

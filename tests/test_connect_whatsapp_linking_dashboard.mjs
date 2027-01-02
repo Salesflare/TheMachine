@@ -54,18 +54,14 @@ try{
   // a control plane that sends no phase says the same as account
   answer={state:'connecting'};
   await box(page).getByText(ACCOUNT).waitFor({timeout:8000});
-  // done: connected, and once its card is there, a button to it
+  // done: connected, and once its card is there, that
   answer={state:'done',account:'personal-whatsapp'};
   await box(page).getByText('Connected.').waitFor({timeout:8000});
   await box(page).getByText('Restarting to start reading it…').waitFor();
   connectors=[{id:'personal-whatsapp',service:'whatsapp',display_name:'WhatsApp',last_success:new Date().toISOString(),total:412,signals_24h:37,pending:412,history:14717}];
-  await box(page).getByRole('button',{name:'Open its card'}).waitFor({timeout:20000});
-  await box(page).getByText('Its card shows your chat history coming in.').waitFor();
-  await shot(page,`whatsapp-done-${tag}`);
-  // its card, while the history comes in: the count so far; gone once it stops growing (assistant.whatsapp_history)
-  await box(page).getByRole('button',{name:'Open its card'}).click();
+  // its card opens by itself, while the history comes in: the count so far; gone once it stops growing (assistant.whatsapp_history)
   const card=page.locator('article').filter({hasText:'Bringing in your chat history'});
-  await card.getByText('Bringing in your chat history: 14,717 messages so far.').waitFor({timeout:8000});
+  await card.getByText('Bringing in your chat history: 14,717 messages so far.').waitFor({timeout:25000});
   await card.scrollIntoViewIfNeeded();
   await shot(page,`whatsapp-card-first-sync-${tag}`);
   connectors=[{...connectors[0],history:null}];

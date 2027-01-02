@@ -4,9 +4,10 @@
 // The page's title says how the to-do stands, never translated: "<state>: <title>", with state one of open, done, snoozed,
 // gone, offline or signed-out (GET api/session has "compact": 1). Escape closes what is open here; with nothing open it is
 // left to the app. A page opened without ?compact=1 runs none of this.
-let oneId='',oneKnown='',oneOut=false,oneSeen='',oneLeft=['',0];
-const oneOwn=h=>h==='#card='+oneId||h==='#chat='+oneId;
-const oneBack=()=>history.replaceState(history.state,'',location.pathname+location.search+(chatId===oneId?'#chat=':'#card=')+oneId);
+// With &hand on the to-do's address he raised his hand for it: Chat, on that to-do (main-chat.js, mcHand), in place of the to-do.
+let oneId='',oneKnown='',oneOut=false,oneSeen='',oneLeft=['',0],oneHand=false;
+const oneOwn=h=>oneHand?h==='#chat':h==='#card='+oneId||h==='#chat='+oneId;
+const oneBack=()=>history.replaceState(history.state,'',location.pathname+location.search+(oneHand?'#chat':(chatId===oneId?'#chat=':'#card=')+oneId));
 // The whole dashboard at this address, in a new window (one per tap: a link can come by here more than once)
 function oneLeave(h){const now=Date.now();if(h===oneLeft[0]&&now-oneLeft[1]<800)return;oneLeft=[h,now];open(new URL(h,document.baseURI).href,'_blank','noopener')}
 function oneTitle(){const s=cardOf(oneId),down=netOut||!state.suggestions;if(!s&&!oneOut&&!down&&oneKnown!==oneId)return;
@@ -14,12 +15,14 @@ function oneTitle(){const s=cardOf(oneId),down=netOut||!state.suggestions;if(!s&
 const oneLine=text=>setHTML($('#suggestions'),html`<p class="one-line" role="status">${text}</p>`);
 // In place of render: the one to-do, or its chat. No list, sidebar, badge, tip, notice, presence or stored shape.
 function oneDraw(){if(!state.suggestions)return;
+ if(!oneHand&&state.main_chat&&(/&hand$/.test(location.hash)||state.hand===oneId)){oneHand=true;oneBack();document.body.classList.add('chat-open','one-hand');lazyRun('mainchat',()=>mcHand(oneId))}
  state.whats_new=state.notify=null;oneOut=false;scopeSync(state.locale);applyLocale(state.locale);
  const box=$('#suggestions'),s=cardOf(oneId),chat=chatOpen(),keptBack=redrawKeep();
  // Not in the list the page has: the Machine's own list first (a kept one is on screen), then an older done one
  if(!s){if(shownCached)return;if(oneId&&oneKnown!==oneId){if(doneFetch(oneId,()=>{oneKnown=oneId;render()}))return;oneKnown=oneId}}
  // Shown whole, as a link to it shows it: its summary and its draft, never behind Show more
  else if(oneSeen!==oneId){oneSeen=oneKnown=oneId;expandedBodies.add(oneId);for(const a of s.next_actions||[])expandedBodies.add('draft-'+oneId+'-'+a.revision)}
+ if(oneHand){state.whats_new=null;oneTitle();return}
  document.body.classList.toggle('chat-open',!!chat);
  if(chat)chatMount(oneId,chatView(chat,[]));
  else{listBack();if(s)drawKept(box,looksDone(s)?lookDoneCard(s):suggestionCard(s,''));else oneLine(t('That to-do isn’t here anymore.'))}
@@ -40,12 +43,12 @@ function oneStart(){const root=document.documentElement;oneId=/^#(?:card|chat)=(
   if(!oneOwn(h)){e.stopImmediatePropagation();return}
   if(a.closest('#suggestions'))return;e.preventDefault();e.stopImmediatePropagation();for(const d of document.querySelectorAll('dialog[open]'))backCancel(d);location.hash=h},true);
  // An address set by a script, or by the app: another to-do's #card= shows that one here, anything else opens outside
- const moved=e=>{const h=location.hash,m=/^#card=([a-f0-9]{16})$/.exec(h);if(oneOwn(h)||!h)return;
-  if(m){for(const d of document.querySelectorAll('dialog[open]'))backCancel(d);oneId=m[1];oneOut=false;scrollTo(0,0);setTimeout(()=>render('view'));return}
+ const moved=e=>{const h=location.hash,m=/^#card=([a-f0-9]{16})(&hand)?$/.exec(h);if(oneOwn(h)||!h)return;
+  if(m){if(oneHand){oneHand=false;document.body.classList.remove('one-hand');$('#main-chat').hidden=true;$('#inbox').hidden=false}for(const d of document.querySelectorAll('dialog[open]'))backCancel(d);oneId=m[1];oneOut=false;scrollTo(0,0);setTimeout(()=>render('view'));return}
   e.stopImmediatePropagation();oneBack();oneLeave(h)};
  addEventListener('popstate',moved,true);addEventListener('hashchange',moved,true);
  // A view opened by a script in place of the to-do: the same
- new MutationObserver(()=>{const inbox=$('#inbox');if(!inbox.hidden)return;const now=[...document.querySelectorAll('main>section')].find(x=>!x.hidden);
+ new MutationObserver(()=>{const inbox=$('#inbox');if(!inbox.hidden||oneHand)return;const now=[...document.querySelectorAll('main>section')].find(x=>!x.hidden);
   const h=oneOwn(location.hash)||!location.hash?'#'+(now?.id||'todos'):location.hash;for(const x of document.querySelectorAll('main>section'))x.hidden=x!==inbox;oneBack();oneLeave(h)}).observe($('#inbox'),{attributes:true,attributeFilter:['hidden']});
  new MutationObserver(oneTitle).observe($('#offline-bar'),{attributes:true,attributeFilter:['hidden']});
  new MutationObserver(()=>{if(!state.suggestions&&$('#suggestions .empty'))oneTitle()}).observe($('#suggestions'),{childList:true});

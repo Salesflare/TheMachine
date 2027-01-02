@@ -239,6 +239,15 @@ MAIN_TOOLS = [
     {**TOOL['todo_details'], 'description': ('Read the to-do that is open now: its title, the messages in it, the steps '
                                              'that are ready and what was sent already. To hear a draft, call read_draft.')},
     {**TOOL['find_todos'], 'description': TOOL['find_todos']['description'] + ' Each has an id for open_todo.'},
+    {'type': 'function', 'name': 'look_up',
+     'description': ('The first lookup for any question about something in their Machine: it looks in their to-dos, meetings, people and '
+                     'messages at the same time and gives what each says. One call for the whole question: two things asked are two in about. '
+                     'The to-do it is about is opened with it (opened). Answer as soon as what came back has the answer, without opening or '
+                     'searching again; not_looked only matters when it doesn’t.'),
+     'parameters': {'type': 'object', 'properties': {
+         'about': {'type': 'array', 'items': {'type': 'string'}, 'description': 'At most 3, each one thing they ask about in its one to three telling words, as they are '
+                   'likely written: "pump invoice", "lunch Kim". Never the question itself.'}},
+         'required': ['about'], 'additionalProperties': False}},
     # The rest of the Machine, read only and quick: what the dashboard's Graph, Events, Calendar, Promises and
     # Connections show. The to-do in focus stays the same.
     {'type': 'function', 'name': 'search',
@@ -378,9 +387,9 @@ ASK = {'type': 'function', 'name': 'ask', 'description': (
                    'required': ['question'], 'additionalProperties': False}}
 
 
-def main_tools(private=False, ask=False):
-    """MAIN_TOOLS; ask: with ASK. private: with the owner's private matters in `recall`, only for what they ask about themselves (machine/learning/private_matters.py)."""
-    tools = [*MAIN_TOOLS, ASK] if ask else MAIN_TOOLS
+def main_tools(private=False, ask=False, parts=()):
+    """MAIN_TOOLS; ask: with ASK. private: with the owner's private matters in `recall`, only for what they ask about themselves (machine/learning/private_matters.py). parts: those for rows in the chat (machine/app/answer_parts.py)."""
+    tools = [*MAIN_TOOLS, *([ASK] if ask else []), *parts] if ask or parts else MAIN_TOOLS
     if not private:
         return tools
     asks = {'type': 'array', 'items': {'type': 'string', 'enum': ['health', 'money', 'faith', 'love']}, 'description': (
@@ -389,7 +398,7 @@ def main_tools(private=False, ask=False):
     return [t if t['name'] != 'recall' else {**t, 'parameters': {**t['parameters'], 'properties': {**t['parameters']['properties'], 'private': asks}}} for t in tools]
 
 
-MACHINE_TOOLS = ('search', 'open_record', 'calendar', 'recall', 'read_around', 'filter_messages', 'routines', 'ask')
+MACHINE_TOOLS = ('look_up', 'search', 'open_record', 'calendar', 'recall', 'read_around', 'filter_messages', 'routines', 'ask')
 # What the tools answer the voice (in English, for the model; the owner never sees these)
 ASK_NOTE = ('The chat is on it. Say one short line, like "Looking that up", and go on with the conversation; don’t check '
             'on it or say you will. When the chat is done, its answer comes to you as a message. Nothing goes to anyone '
@@ -1051,7 +1060,7 @@ def instructions(title, language, now_text=None, languages=None, zone=None):
         'or reopen it, call todo_action and say what it returns in a few words. Never hand that to the chat. A correction '
         'right after ("no, not done") is undo_last_action.',
         '- When the owner wants something done in this to-do (a reply drafted or changed) or looked '
-        'up (opening hours, an address, anything on the web), call ask_chat with a clean instruction (what to do, with the details they gave). Say one short line, like '
+        'up (opening hours, an address, anything on the web), call ask_chat with a clean instruction (what to do, with the details they gave; people by the name they used, never ask for an email address yourself). Say one short line, like '
         '"Looking that up", then keep talking about anything else; never poll or say you will check. The chat’s answer '
         'comes to you as a message when it is done: tell the owner then.',
         '- When the chat’s answer comes, say what is new in it once, in a sentence or two. If you already said it, or it '
@@ -1147,6 +1156,8 @@ def main_instructions(language, now_text=None, languages=None, zone=None, before
         'there is no draft, and ask if they want to check in with them or wait.',
         '- Then follow their lead: change the draft (ask_chat), snooze it, mark it done or not needed (todo_action), send '
         'it, or skip to the next one. When one is handled, move on to the next without being asked.',
+        '- A question about something in particular (an invoice, a lunch, a person): look_up, once, with everything they ask in it. It opens '
+        'the to-do it is about.',
         '- If they ask about another to-do, find it (list_todos, or find_todos by words or by state) and open it. Never '
         'say there is nothing before you’ve checked list_todos.',
         '- Done and dismissed ones: find_todos with state done or dismissed. To bring one back, todo_action reopen.',
@@ -1174,7 +1185,7 @@ def main_instructions(language, now_text=None, languages=None, zone=None, before
         '- todo_action does what a to-do’s buttons do: mark done, dismiss, snooze, unsnooze, reopen, rename; do_it presses '
         'its Do it. Use them when they clearly ask, then say it in a few words. Nothing you do goes to anyone else.',
         '- When the owner wants something else done in this to-do (a reply drafted or changed) or looked '
-        'up (opening hours, an address, anything on the web), call ask_chat with a clean instruction (what to do, with the details they gave). Say one short line, like '
+        'up (opening hours, an address, anything on the web), call ask_chat with a clean instruction (what to do, with the details they gave; people by the name they used, never ask for an email address yourself). Say one short line, like '
         '"Looking that up", then keep talking about anything else; never poll or say you will check. The chat’s answer '
         'comes to you as a message when it is done: tell the owner then.',
         '- When the chat’s answer comes, say what is new in it once, in a sentence or two. If you already said it, or it '

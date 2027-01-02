@@ -29,7 +29,8 @@ This needs a sign-in that may write. Ask for it in a to-do, like "put this on Th
 
 - It can also add guests to an event you organize, or take them off. On an event that has guests already, nothing else changes from a to-do.
 - **Edit** can take a guest off before anything goes out. To invite someone else, use **Ask for changes**.
-- Guests are people from the to-do's messages, or someone you name or type the address of. When someone has two addresses, or two people have the same name, it asks you which one.
+- Name guests the way you talk about them: "invite Sam", "invite my daughter too". The address comes from your [Graph](graph.md), so you don't spell it out. With several addresses, it takes the one you invited them on before, else the one you two use most.
+- If several people fit a name, it takes your family or whoever you're clearly closest to. When it still isn't sure, it asks once who you mean, and has the event ready with the others meanwhile.
 - Several events at once, up to 12, are one list with one button, like **Add 9 events and invite 2**. The list names every date. If one doesn’t work, its line says why, and the button offers only that one again.
 - When the event is on your calendar already with some of those guests, it offers to add the others to it, so nobody is invited twice.
 - In [Talk](talk-live.md), the question names the guests and you answer yes. More than five guests wait on the screen.

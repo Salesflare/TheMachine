@@ -186,8 +186,8 @@ const date=v=>v?fmtDHM(v,{month:'short',day:'numeric',year:'numeric'}):t('Not ye
 const lazyLoads={},lazyDone={},lazyWait={};let lazyAllRun=null,lazySoonRun=false;
 // The message renderer needs its media helpers, reactions need their picker, and Pages needs the Graph's times and
 // sources. Load each pair in parallel.
-const lazyPeer={palette:'palacts',pages:'graph',msgview:'msgmedia',rx:'reactpick',mailtext:'quote',inboxclean:'routinetodos',ibactions:'ibviews',talk:'talkstep',compose:'mailhtml',settings:'support',help:'support'};
-function lazyPart(group){const peer=lazyPeer[group],script=lazyScript(group);return peer&&!lazyIn(peer)?Promise.all([script,lazyScript(peer)]):script}
+const lazyPeer={palette:'palacts',pages:'graph',msgview:'msgmedia',rx:'reactpick',mailtext:'quote',inboxclean:'routinetodos',ibactions:'ibviews',talk:'talkstep',compose:'mailhtml',settings:'support',help:'support',graph:'facts',learning:'facts',newtodo:'repeatpick'};
+function lazyPart(group){const peer=lazyPeer[group],script=lazyScript(group);return peer&&!lazyIn(peer)?Promise.all([script,lazyPart(peer)]):script}
 function lazyScript(group){const file=self.LAZY_FILES?.[group];if(!file||lazyDone[group])return Promise.resolve();
  // a load that fails while the Machine restarts (seconds: unreachable or a 502-504) is tried again for a while before it says Offline
  return lazyLoads[group]??=new Promise((ok,fail)=>{const until=Date.now()+45000,no=()=>{delete lazyLoads[group];fail(new Error(t('Offline.')))},
@@ -201,6 +201,8 @@ const lazyIdle=()=>new Promise(r=>self.requestIdleCallback?requestIdleCallback(r
 const LAZY_QUIET=3000;let lazyTouched=performance.now();
 for(const type of ['pointerdown','keydown','wheel','touchstart'])addEventListener(type,()=>{lazyTouched=performance.now()},{capture:true,passive:true});
 const lazyQuiet=()=>new Promise(r=>{const wait=()=>{const left=LAZY_QUIET-(performance.now()-lazyTouched);if(left>0)setTimeout(wait,left);else lazyIdle().then(()=>performance.now()-lazyTouched<LAZY_QUIET?wait():r())};wait()});
+// What opens from something already opened (dashboard_parts.LAZY 'press') comes at the first touch, not in its turn
+addEventListener('pointerdown',()=>{lazyPart('press').catch(()=>{})},{capture:true,once:true,passive:true});
 // The person popover loads only when someone opens it.
 const lazyAll=()=>lazyAllRun??=(async()=>{for(const group of Object.keys(self.LAZY_FILES))if(group!=='cpop'){await lazyQuiet();await lazyPart(group).catch(()=>{})}})();
 function lazySoon(){if(lazySoonRun||!self.LAZY_FILES)return;lazySoonRun=true;

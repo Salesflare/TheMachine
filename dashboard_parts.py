@@ -39,7 +39,12 @@ KINDS = ('js', 'css', 'html')
 # tests/test_lazy_parts_dashboard.mjs checks the page with them held back and with them refused.
 # The page fetches them in this order: what a tap on To-dos opens comes first (New to-do, Search, Send, a sign-in).
 LAZY = {
+    # a to-do's Repeat box (repeat chip, Repeat…, Skip this one) and New to-do's Repeats; before it, so each comes on its own
+    'repeatpick': ('todos-repeat-pick.js',),
     'newtodo': ('new-todo-dialog.js', 'shell-speed.js'),  # shell-speed.js: first in line, so it runs soon after the page is quiet
+    # what opens from something already opened: a to-do's project and area pickers (its ⋯), the model menu (a chat, Help).
+    # Asked for at the page's first touch (shell-core.js) and as a chat draws its picker, so it's in before the press that needs it
+    'press': ('todos-press.js',),
     'touch': ('shell-touch.css', 'shell-touch.js'),  # 44px to press on a touch screen; early, so it's in before a chat opens; and the mascot's blink and small moves
     'attach': ('shell-attach.css', 'shell-attach.js'),  # the menu of the + left of a message box on a phone or tablet, and the camera inside the app
     'stickers': ('main-chat-stickers.css', 'main-chat-stickers.js'),  # the robot's stickers behind the + in Chat (chat_sticker_pick), opened from 'attach'
@@ -157,6 +162,7 @@ LAZY = {
     'pagechange': ('pages-change.css', 'pages-change.js'),  # a page changed, by saying it or by hand
     'graph': ('graph-pages.css', 'graph-crm.css', 'graph-notes.css', 'graph-lists.js', 'graph-boards.js',
               'graph-followups-settings.js', 'graph-record.js', 'graph-tabs.js', 'graph-crm.js', 'graph-describe.js', 'graph-notes.js'),
+    'facts': ('graph-facts.js',),  # the line under a fact, the Graph's and Learning's: loaded with either (lazyPeer)
     'fudialog': ('graph-followups-dialog.js',),
     'help': ('help-panel.css', 'help-panel.js'),
     'split': ('graph-split.css', 'graph-split.js'),
@@ -217,9 +223,10 @@ LAZY = {
     'talk': ('todos-chat-talk-view.js', 'todos-chat-talk-live.js', 'todos-chat-talk-gpt.js', 'todos-chat-talk-stop.js', 'todos-chat-talk-codex.js'),
     'talkstep': ('todos-talk-step.css', 'todos-talk-step.js'),  # what it does while an answer is awaited, loaded with 'talk' (lazyPeer); not in it, which is at its budget
     'mainchat': ('main-chat.css', 'main-chat.js'),  # Chat, the one ongoing conversation (main_chat)
+    'parts': ('main-chat-rows.css', 'main-chat-rows.js'),  # rows under an answer that they can change (answer_parts)
     'during': ('todos-chat-during.css', 'todos-chat-during.js'),  # a message sent while The Machine works on the to-do (steering)
     'atwork': ('todos-at-work.css', 'todos-at-work.js'),  # the robot next to a running to-do's step and in Talk (robot_at_work)
-    'moods': ('todos-moods.css', 'todos-moods.js'),  # he listens and speaks in Talk, asks and is sorry on a to-do (robot_moods)
+    'moods': ('todos-moods.css', 'robot-eyes.js', 'todos-moods.js'),  # he listens and speaks in Talk, asks and is sorry on a to-do (robot_moods)
     'compact': ('todos-compact.css', 'todos-compact.js'),
     'whatsnew': ('shell-whats-new.css', 'shell-whats-new.js'),
     'inboxclean': ('todos-inbox-cleanup.css', 'todos-inbox-cleanup.js'),  # Inbox Cleanup's to-do and its routine's switches; its rows' look is routinetodos' (lazyPeer)
@@ -241,7 +248,6 @@ LAZY = {
     'toolsignin': ('connections-tool-signin.js',),  # Connections: The Machine's own sign-ins to the owner's tools, only without OpenClaw
     'standin': ('shell-standin.js',),  # the limit banner's Use Included AI line; not in 'aisource', which is at its budget  # Settings, Model's Included AI or your own; not in 'settings', which is at its budget
     'desk': ('settings-desk-link.js',),
-    'repeatpick': ('todos-repeat-pick.js',),  # a to-do's Repeat box (repeat chip, Repeat…, Skip this one)
     'promiseclose': ('todos-promise-close.js',),  # a promise's Done, Not needed (with Undo), Do it and Nudge  # a to-do's link opened in a browser: perhaps an offer of the desktop app
     'aioffer': ('shell-ai-offer.css', 'shell-ai-offer.js'),  # Needs you's Use Included AI on a hosted Machine with no working AI; not in 'aisource', which is at its budget
     'setupfirst': ('setup-first.css', 'setup-first.js'),  # the setup card's first step, for a Machine without mail or a calendar
@@ -261,8 +267,11 @@ LAZY_WITH = {
     # (a to-do's kind box isn't here: todos-cards.js reads it as self[box+'Box'] once lazyIn(box))
     '': ('talk', 'voice', 'followups', 'settings', 'help', 'sentwhere'),  # sentwhere: only a to-do it marked itself (went)
     'settings': ('support',), 'help': ('support',),  # both come with it (lazyPeer)
+    'graph': ('facts',), 'learning': ('facts',), 'newtodo': ('repeatpick',),  # the same
+    'press': ('help',),  # only once Help's own model box is there to press
     # drawn or opened only by that part
     'moods': ('talk', 'talkstep'), 'talk': ('talkstep',), 'talkstep': ('moods', 'talk'), 'atwork': ('talk',),  # only while a call is on
+    'parts': ('mainchat',),  # asked for only by Chat (mcPart)
     'mainchat': ('sendcancel', 'talk'),  # chatSendLine once chatSendOn says so; Talk's names while the voice is on, or once its part is in
     'calconv': ('calendar', 'replychat'),  # its lines only as the Calendar draws them; its Delete once the viewer has its menu
     'admin': ('adminadd',), 'adminadd': ('admin',),  # puAdd only once Add a purchase is open
@@ -312,7 +321,7 @@ LAZY_WITH = {
     'ibsplit': ('inbox',),  # loaded by inboxView, after the rows and controls
     'ibfresh': ('inbox',),  # the same
     'ibactions': ('inbox',),
-    'ibsave': ('inbox', 'ibactions'),  # loaded only by ibSave and ibSnooze, on a drawn Inbox row
+    'ibsave': ('inbox', 'ibactions', 'snooze'),  # loaded only by ibSave and ibSnooze, on a drawn Inbox row; snooze: only after its dialog picked a time (remindBack)
     'ibswipe': ('inbox', 'ibactions'),  # loaded by inboxView, once the rows and their buttons (ibSave, ibSnooze) are in
     'ibmove': ('inbox', 'ibactions', 'replychat'),  # loaded only by ibHeader; it draws into a ⋮ menu, which replychat made
     'iblink': ('inbox', 'ibsplit'),  # ibLinkOpen runs once the Inbox and its split are drawn

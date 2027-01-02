@@ -59,6 +59,6 @@ async function cgAnswer(address){if(cgBusy||!state.chatgpt_own?.waiting)return;c
  try{state.chatgpt_own=(await setPost('chatgpt_own',address?{do:'answer',address}:{do:'cancel'})).chatgpt_own}
  catch(err){errCaught(err);const s=self.aiSi;if(s?.p==='own'){await asSoon(refresh()).catch(()=>{});
   // ended meanwhile (own_chatgpt.WAIT): the steps again, whose button makes a new link
-  Object.assign(s,state.chatgpt_own?.waiting?{bad:err.message}:{why:'late',steps:true,paste:true})}else toast(err.message,true)}finally{cgBusy=false;chatgptOwnDraw();if(self.aiSi)asDraw()}}
+  Object.assign(s,state.chatgpt_own?.waiting?{bad:err.message}:{why:'late',steps:true,paste:true})}else toast(err.message,true)}finally{cgBusy=false;chatgptOwnDraw();if(self.aiSi?.p==='own')asOwnPoll(aiSi)}}
 addEventListener('machinesignin',e=>{if(typeof e.detail==='string')cgAnswer(e.detail);
  else if(self.aiSi?.p==='own'&&state.chatgpt_own?.away){aiSi.paste=true;asDraw()}});  // the app stopped listening, before the link ran out: they paste

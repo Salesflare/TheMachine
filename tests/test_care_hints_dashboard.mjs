@@ -41,9 +41,9 @@ try{
   assert.equal((await card.locator('.care-hint').textContent()).trim(),'This has several steps. Take care of this · Not now');
   assert.deepEqual((await waitForAction(calls,'try_answer')).args,{id:'care:'+todo.id,answer:'seen'});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await shot('hint');
-  // The menu item says what it does
+  // The menu item is one short line, as every other; the form it opens says what it does
   await card.locator('.more-actions>summary').click();
-  assert.equal(await card.locator('.more-menu [data-take-care] small').textContent(),SAYS);await shot('menu');
+  assert.equal((await card.locator('.more-menu [data-take-care]').textContent()).trim(),'Take care of this');await shot('menu');
   await page.keyboard.press('Escape');await page.evaluate(()=>document.querySelectorAll('.more-actions[open]').forEach(d=>d.open=false));
   // Pressed: the form says it too, success is theirs to write, with an example, and the rest is under More
   await line.locator('[data-take-care]').click();await form.waitFor();

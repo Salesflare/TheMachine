@@ -6,7 +6,7 @@ never shown). `via`: where it was said (app, telegram, slack; voice: aloud in th
 `suggestion_id`: the to-do the line is about. `state` of an owner's line: 'waits' until it is answered, 'working' while the to-do it
 started runs, else empty; of a changed to-do's event: 'gone' once the chat was cleared, as the to-do's own chat still says what changed there.
 `data` (JSON): the reaction on it and whether that was an answer (react, counted, reacted, there: machine/app/chat_reactions.py), the files that came with it and what they say (read), what an answer rests on (rests), the to-dos whose card it shows
-(cards), and of an event the write its Undo takes back (write, undone; back: of the voice) and what changed, in a few words (note)."""
+(cards), the rows under it that they can change (part: machine/app/answer_parts.py), and whether it asks to write the person of a picked time (offer; offer_of: on the answer to that), and of an event the write its Undo takes back (write, undone; back: of the voice; rows: of those rows) and what changed, in a few words (note)."""
 import datetime as dt
 import json
 
@@ -153,6 +153,12 @@ def focus(db, number):
     """(the to-do the chat was last about, whether that is long ago), or (None, False)."""
     row = db.execute("SELECT suggestion_id,at FROM main_chat WHERE id<? AND id>? AND suggestion_id IS NOT NULL AND state IS NOT 'gone' ORDER BY id DESC LIMIT 1", (number, _fresh(db))).fetchone()
     return (row['suggestion_id'], hours(row['at']) >= SILENCE_HOURS) if row else (None, False)
+
+
+def last_about(db, suggestion_id):
+    """The newest thing The Machine said about this to-do, when the chat hasn't been about another one since."""
+    row = db.execute("SELECT * FROM main_chat WHERE id>? AND suggestion_id IS NOT NULL AND who='machine' AND state IS NOT 'gone' ORDER BY id DESC LIMIT 1", (_fresh(db),)).fetchone()
+    return _line(row) if row and row['suggestion_id'] == suggestion_id and focus(db, row['id'] + 10 ** 9)[0] == suggestion_id else None
 
 
 def moved_on(db, number, since, suggestion_id):

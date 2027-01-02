@@ -13,10 +13,6 @@ function graphSubSync(){pageHead();const on=!$('#people').hidden,graph=$('nav [d
  // The search says what the list on screen holds
  const q=$('#people-query'),pane=graphNow(),say=graphDescribes&&!graphTeam,find=t(pane==='orgs'?say?'Find or describe organizations':'Find an organization':pane==='projects'?say?'Find or describe projects':'Find a project':say?'Find or describe people':'Find a person');
  if(q&&q.placeholder!==find){q.placeholder=find;q.setAttribute('aria-label',find)}}
-// A link to another pane that is drawn (#graph=projects just followed, its hashchange still to come) is left for
-// openTabLink: a redraw that started before it never puts the old pane back in the address. A pane the owner
-// switches to (switched) always goes in, so a reload opens it
-function graphHashSync(switched){if($('#people').hidden||graphNode||!graphShown)return;const h=location.hash;if(h&&!/^#(graph|people)(=[a-z]+)?$/.test(h))return;const to=/^#graph=([a-z]+)$/.exec(h)?.[1];if(!switched&&to&&to!==graphShown&&graphPaneOk(to)&&$('#people-view').querySelector(`[data-graph-panel="${to}"]`))return;const want='#graph='+graphShown;if(h!==want)history.replaceState(null,'',location.pathname+location.search+want)}
 $('#graph-sub').addEventListener('click',e=>{const a=e.target.closest('a[data-graph-sub]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();const url=location.pathname+location.search+'#graph='+a.dataset.graphSub;
  if(history.state?.drawer)history.replaceState(null,'',url);else if(location.hash!=='#graph='+a.dataset.graphSub)history.pushState(null,'',url);openTabLink();graphSubSync();if(!DESK.matches)scrollTo(0,0)});
 // The fold sits just after the label, its box never under the text. The ResizeObserver's first report places it, before

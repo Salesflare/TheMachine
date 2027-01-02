@@ -602,6 +602,8 @@ def unseen_draft(db, suggestion_id, revision, job_id=None):
     line = db.execute('SELECT data FROM main_chat WHERE ident=?', (in_chat[1],)).fetchone() if in_chat else None
     if line and json.loads(line['data'] or '{}').get('reacted'):  # machine/app/chat_reactions.py
         return 'the owner only reacted with an emoji, which approves nothing that goes out'
+    if line and json.loads(line['data'] or '{}').get('offer_of') == suggestion_id:  # machine/app/answer_parts.py
+        return 'their message answers whether to write the other person. For this step they press its button, or say so once more'
     joined = turn['id'].startswith('telegram-chat-telegram-')  # said in the Telegram bot, as a line of Chat (owner_turn.said_in_chat)
     if joined or turn['surface'] == 'main_chat':  # its message waits for its turn there: what counts is what was on screen when they wrote it
         said = db.execute("SELECT m.at FROM main_chat m JOIN decisions d ON d.id IN ('main-chat-'||m.ident,'telegram-chat-'||m.ident) WHERE d.suggestion_id=? AND d.id=?",

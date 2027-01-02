@@ -28,6 +28,15 @@ impl Watch {
         #[cfg(not(target_os = "linux"))]
         idle().is_none_or(|idle| touched(idle, self.since.elapsed()))
     }
+
+    /// As touched, and no where the system doesn't tell.
+    pub fn there(&mut self) -> bool {
+        #[cfg(target_os = "linux")]
+        let told = !matches!(self.asks, linux::Asks::Nobody);
+        #[cfg(not(target_os = "linux"))]
+        let told = idle().is_some();
+        told && self.touched()
+    }
 }
 
 /// Nothing was touched for this long, of the time that is looked at.

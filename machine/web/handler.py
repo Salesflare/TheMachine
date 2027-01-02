@@ -684,7 +684,7 @@ def make_handler(app):
             if key:
                 return self.output(200, {})
             version = 2 if (query.get('v') or [''])[0] == '2' else 1  # an app with the quick buttons (QUICK)
-            self.output(200, app_notice(app.store, app.config, tag, kind if kind in notify.KINDS else None, version,
+            self.output(200, app_notice(app.store, app.config, tag, kind if kind in (*notify.KINDS, 'hand') else None, version,
                                         shared_labels='CFNetwork' in (self.headers.get('User-Agent') or '')))  # the iPhone app's own requests
 
         def get_api_status(self, path):
@@ -694,7 +694,7 @@ def make_handler(app):
             recent = self.headers.get('X-Status-Kept') == '1'
             # the desktop robot (desk=): what waits for it to say, next to the status, never part of its changes
             first = lambda name: (args.get(name) or [''])[0]
-            said = app.desk_look(first('desk'), args.get('up') == ['1'], first('got').split(','), first('on'), first('none')) if args.get('look') == ['1'] and 'desk' in args else {}
+            said = app.desk_look(first('desk'), args.get('up') == ['1'], first('got').split(','), first('on'), first('none'), first('hand'), args.get('there') == ['1']) if args.get('look') == ['1'] and 'desk' in args else {}
             full = app.action('status', {'full': True, 'done': DONE_FIRST, 'recent': recent, 'agent': self.headers.get('User-Agent')})
             cards = [dict(c) for c in full.get('suggestions') or []]  # don't add owner-only words to the shared status cache
             with phase('status_explained'):
@@ -706,7 +706,7 @@ def make_handler(app):
             with phase('status_view'):
                 app.goals_helps(shown.get('suggestions') or [])  # "Helps: <goal>", on the owner's dashboard only (goals.helps)
                 priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (machine/todos/priority.py)
-                view = {**shown, 'talk_ready': app.talk_ready(), **({'main_chat': True} if feature_flags.on(app.config, 'main_chat') else {}), 'ui_version': dashboard_version(), 'source_url': source_url(),
+                view = {**shown, 'talk_ready': app.talk_ready(), **({'main_chat': True} if feature_flags.on(app.config, 'main_chat') else {}), **app.hand_linked(), 'ui_version': dashboard_version(), 'source_url': source_url(),
                         'meaning': {'on': bool(embeddings.settings(app.config))},
                         'fixed': list(getattr(getattr(app, 'fleet', None), 'fixed_now', None) or ()), 'browser_link': browser_link(app.config),
                         'browser_embed': browser_embed(app.config, self.headers.get('Host', '')),

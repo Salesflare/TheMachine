@@ -460,6 +460,7 @@ OTHER_WRITERS = {
     'graph_links': {'machine/graph/publish.py', 'machine/graph/show.py', 'machine/projects/split.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up members and projects; graph_show: an edit on its page before the next build (machine/graph/core.py is at its line budget); project_split: a person taken off a project it splits up
     'graph_names': {'machine/people/crm.py', 'machine/people/crm_import.py'},
     'graph_nodes': {'evals/job-moves/run.py',  # its made-up people
+                    'evals/calendar-guests/run.py',  # the people its owner knows
                     'machine/people/crm.py', 'machine/people/crm_fields.py', 'machine/graph/publish.py', 'machine/graph/show.py',
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
                     'evals/learning-older/run.py',  # the eval's made-up Machine: the people its owner knows
@@ -499,7 +500,8 @@ OTHER_WRITERS = {
     'person_profiles': {'machine/people/bounces.py', 'machine/sources/enrichment.py'},
     'photo_asks': {'telegram_mirror.py'},
     'preparation_calls': {'retention.py'},
-    'preparation_runs': {'assistant.py', 'machine/app/action_runs.py', 'machine/app/preparation.py'},
+    'preparation_runs': {'evals/calendar-guests/run.py',  # its made-up Machine: a run that is over
+                         'assistant.py', 'machine/app/action_runs.py', 'machine/app/preparation.py'},
     'preparations': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                      'machine/runs/preparation_state.py'},
     'profile_runs': {'machine/fleet/learnings.py', 'machine/learning/loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
@@ -524,6 +526,7 @@ OTHER_WRITERS = {
                     'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'machine/app/skills.py',
                     'machine/work_removal.py', 'evals/dismissals/run.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
     'sync_activity': {'retention.py', 'sandbox/load.py'},
+    'talk_lines': {'evals/calendar-guests/run.py'},  # what its owner said aloud
     'team_learning_prefs': {'machine/security_levels.py'},
     'thread_snoozes': {'machine/app/action_runs.py', 'machine/app/workers.py'},
     'voices': {'machine/learning/loop.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: how its owner writes
@@ -1170,6 +1173,9 @@ EVENT_CONTENT = re.compile(r'\b(kind|source_id|occurred_at|title|body|metadata|d
 EVENT_VERSIONS_NAMED = {'machine/store/event_versions.py', 'machine/store/events.py', 'machine/store/core.py', 'machine/message_seal.py',
                         'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/graph/core.py',
                         'machine/store/review.py',  # changed_lines: which lines of a long note's current reading are new, never what it said before
+                        # Chat's "what changed": the owner's own app alone shows what it said before; prompts and other apps get the new text only,
+                        # only for what the chat may read, and a reading that was cleared is gone here too (tests/test_answer_shown.py)
+                        'machine/app/answer_shown.py',
                         'machine/export/knowledge.py'}  # the portable copy: version numbers and times of non-private sources, never their words
 
 

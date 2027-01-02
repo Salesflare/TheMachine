@@ -125,7 +125,7 @@ session on time, whatever the page does; the sound still goes directly between t
   still works.
 - With 10 minutes of the month left a line says so once, during the talk or as it starts. **Settings**, **General**,
   **Voice input** shows what is left (`talk_left`, asked in the background when Settings opens).
-- The voice begins in the language of the chat it goes on from, else the one set for voice input or the app's. One clear sentence in any other language changes it, or asking for one; fewer than five words never do.
+- The voice begins in the language of the chat it goes on from, else the one set for voice input or the app's. One clear sentence in any other language changes it, or asking for one, and so does one back in the first language, also a goodbye; fewer than five words never do, unless they are a clear goodbye.
   Left to choose from the browser's languages, it once went on in another one by itself.
 
 **A ChatGPT sign-in can't do this**: OpenAI's Live API takes an API key ([Through Codex](#through-codex) is the way on a plan). Without a readable key file, or when a session
@@ -214,7 +214,7 @@ In Chat everything stands by that time (`mcByTime`), by the Machine's clock: a t
 
 **What was said before the call.** Each of these voices knows the last five turns of Chat itself (`main_chat_voice.just_said`: of the last day, quoted, cut short, without ids), on the page and on the watch, so "the what?" as first words is no
 riddle and nobody is welcomed in the middle of a chat. What needs looking up still goes to the model behind it. Their language is the one the call begins in. On the page, fewer than four words in a language or script that isn't theirs are
-left out as misheard; a sentence is kept. `evals/main-chat/subjects.py --starts` plays first words after a chat, as text: not yet measured with sound.
+left out as misheard; a sentence is kept. When the voice answers such words all the same, they stand in the chat after all, as what was written down, or as "…" when that is nothing (`gptUnsaid`), and never count as a yes. `evals/main-chat/subjects.py --starts` plays first words after a chat, as text: not yet measured with sound.
 
 **What a question is.** Chat gets only what they said after the voice's last own sentence (`main_chat_voice.said_since`); what was said before, by both, goes along as what was before. The voice hands over every question about a to-do, a
 person or a subject, also one it could answer, so the card on the screen and the next change stay with what they talk about.
@@ -256,6 +256,11 @@ phone, a real room, a real voice.
 From the page it takes longer: 2.3 s from the first word until the voice is silent (twice, 2026-12-31). After about 0.7 to 1.3 s the
 service stops making new words, but what it had made already, about a second of speech, still sounds. The page's own part, the browser's
 buffer, is about 0.14 s (two peers in one browser, no service).
+
+**While a lookup runs**, and only with `talk_still_looking` on (off by default, taken from `config.json` without a restart, at the next talk), a silence of 2.3 seconds is broken once for each question (`gptSign`, 2.7 when a tool gave its answer just before): the page asks the
+voice for a few words of its own, that it is still looking, with the title of the to-do that was found by then. Three
+ways to say it (`gpt_live.SIGNS`) take turns, so the same one never comes twice in a row. Not once the answer is being written, while
+somebody speaks, or around a question for a yes. Any other silence stays the model's. Measured before it, on 2027-01-01: up to 8.7 seconds without a sound. Not yet heard with it, and so off: the service can break off what it is saying when it gets such a line.
 
 Until 2026-12-23 the page did this itself: it turned the voice down on speech and muted it on words, silenced sound that came
 without words, and gave the model a line to say after 2 seconds of silence. That hid the model's own turn taking, and it is gone.
@@ -388,14 +393,17 @@ nothing. `read_draft` and `ask_to_send` have to name the to-do and whom the owne
 **When it can't talk**, the bar says why in one sentence and typing goes on: the plan is used up, OpenAI refuses, the sign-in ended, or the program
 or its calls changed (`LOST`). It never goes on with another voice by itself.
 
-It has Cedar (the default) and Marin, the two that speak every language here. An answer takes longer than on GPT-Live with a key: Chat's own model works on
+**Its voice** is the one picked in the owner's ChatGPT account (ChatGPT, Settings, Voice), Cove among them. Since 0.180.0 the program takes no voice of ours: it ignores one that is sent. It could save another (`account/voiceSettings/write`),
+but that changes the voice in ChatGPT too, so there is no choice here. When Settings opens, the program is asked for the name (`Program.voice`, `talk_codex_view`) and the row says it; without an answer it names none.
+
+An answer takes longer than on GPT-Live with a key: Chat's own model works on
 it first, usually 5 to 9 seconds from the end of the question to the first words of the answer, with a word or two before that.
 
 ## How it sounds
 
 - **Voice.** `talk_voice` in Settings picks the Realtime voice (`voice_input.TALK_VOICES`), passed to
   `talk.client.create`. The default is `cedar`, which OpenAI recommends with `marin` for quality. ChatGPT's Cove isn't
-  offered on `gpt-realtime` models. Settings plays a short sample of each (`brand/voices/<voice>.mp3`).
+  offered on `gpt-realtime` models, nor on GPT-Live with a key; only [through Codex](#through-codex). Settings plays a short sample of each (`brand/voices/<voice>.mp3`).
 - **Speed.** `audio.output.speed` is `talk_live.SPEED` (1.1), set in the page's `session.update` since
   `talk.client.create` takes no speed.
 - **Style.** `talk_live.instructions` follows OpenAI's Realtime prompting guide: labeled sections (personality and tone,
@@ -529,6 +537,12 @@ ends as **End** does.
 In the main conversation Talk reaches what the dashboard shows. Read tools answer from the stores and views the pages
 already read (`App.talk_machine_tool`, `talk_live.MACHINE_TOOLS`), short and with ids:
 
+- `look_up` (`about`: at most three things, `machine/app/talk_lookup.py`): the first lookup for any question about something in particular. It
+  looks in the to-dos first (title and text), then in meetings, people and messages at the same time, for everything asked in one call, and the first rows come with what they say. It answers
+  0.4 seconds later once a to-do has all the words, else after 1.5 seconds with what is there, or at most 5 while nothing is; `not_looked` names the places that hadn't answered.
+  `open` is the to-do the question is about: the only open one with all its words, and never for just the name of someone. The page opens it and adds what it says
+  (`opened`), but not while a question waits for their yes. `open_record` does the same for a message that is part of one open to-do.
+  The separate lookups below are for what it didn't find. Before it, one question took up to nine lookups after each other (2027-01-01).
 - `search` (`words`, `kind`: anything, person, organization, project, message, meeting, promise): the Graph's search
   (a name, address, handle or phone number however it is written), message search (meetings by `calendar.event`, messages by
   meaning) or open promises (with someone, when the words name them).

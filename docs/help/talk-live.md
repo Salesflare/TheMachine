@@ -35,6 +35,8 @@ A step it can't do by voice, like Keep or Cancel on subscriptions, a sign-in, or
 
 Ask about a person, organization, project, meeting or promise, and it looks it up and shows it. It can read what came just before and after a message, or list messages by who sent them and when. It can also dismiss, rename or reopen to-dos, also ones in **Done / dismissed**. For anything else, it hands the question to a new to-do's chat and tells you the answer.
 
+When the answer is about one of your to-dos, that to-do opens. You can switch language at any time with a full sentence.
+
 It remembers your earlier talks with it. Ask "what did I decide about the offsite?" and it tells you, and when you said it. Only Talk in Chat does this.
 
 Other pages are fine meanwhile: the bar stays at the bottom, and **Chat** brings you back. This conversation lasts up to 30 minutes. It keeps going in the background on computers and Android. On iPhone, it stops when the app leaves the screen.
@@ -79,7 +81,7 @@ Say "do it" to start The Machine on the to-do, like **Do it**. Say "report a bug
 
 ## Pick a voice
 
-In **Settings**, **General**, under **Voice input**, pick a **Voice** and tap play to hear it. **Cedar** is the default. ChatGPT's Cove voice isn't available.
+In **Settings**, **General**, under **Voice input**, pick a **Voice** and tap play to hear it. **Cedar** is the default. ChatGPT's own voices, such as Cove, are only there when you [talk on your ChatGPT plan](talk-live.md#talk-on-your-chatgpt-plan).
 
 ## A record in the chat
 
@@ -108,7 +110,7 @@ On your own computer, the voice in [Chat](main-chat.md#talk-with-it) can run on 
 1. Tap the wave. The first time, press **Download** (about 100 MB).
 2. Press **Start talking**, or **Open ChatGPT** if Codex isn't signed in there yet.
 
-It speaks as **Cedar** or Marin, and takes a few seconds longer to answer than with an OpenAI key. When the plan has nothing left for talking, it says so, and typing keeps working.
+It speaks with the voice you picked in ChatGPT, such as Cove. To change it, open ChatGPT and go to its settings, under Voice; the next talk uses it. An answer takes a few seconds longer than with an OpenAI key. When the plan has nothing left for talking, it says so, and typing keeps working.
 
 ## Talk in the Claude app
 

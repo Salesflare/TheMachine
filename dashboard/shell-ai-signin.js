@@ -31,7 +31,7 @@ const AS_GOING=['starting','code','link','checking','connecting'];
 const asAway=()=>{const f=make('form',{method:'post',action:'/_machine/account-hop'},make('input',{type:'hidden',name:'to',value:'ai'}));f.hidden=true;document.body.append(f);f.submit()};
 // Which sheet was open, for a page that loads again (an app the phone had put away): 20 minutes, never what it showed
 const asKept=v=>{try{if(v===undefined){const k=JSON.parse(localStorage.getItem(AS_KEY)||'null');return k&&Date.now()-k.at<12e5&&AS_NAME[k.p]?k:null}v?localStorage.setItem(AS_KEY,JSON.stringify(v)):localStorage.removeItem(AS_KEY)}catch{return null}};
-const asKeep=()=>asKept({p:aiSi.p,at:aiSi.since,opened:aiSi.opened,setup:aiSi.setup,choice:aiSi.choice,paste:aiSi.paste});
+const asKeep=()=>asKept({p:aiSi.p,held:aiSi.held,lapsed:aiSi.lapsed,at:aiSi.since,opened:aiSi.opened,setup:aiSi.setup,choice:aiSi.choice,paste:aiSi.paste});
 // A request the network dropped may never end: after 15 seconds it counts as no answer, and the usual way back goes on
 const asSoon=(p,left=15e3)=>{let n;return Promise.race([p,new Promise((_,no)=>{n=setTimeout(()=>no(new TypeError('no answer')),left)})]).finally(()=>clearTimeout(n))};
 // #signin-ai=<which> (emails, Telegram, a tapped notification), or the sheet this page had before it loaded again. A tapped
@@ -53,14 +53,25 @@ async function asLinked(){while(aiSi&&!$('#ai-sheet')?.open)await new Promise(r=
  aiSheet(p)}
 function asDialog(){let d=$('#ai-sheet');if(!d){d=make('dialog',{id:'ai-sheet','aria-labelledby':'as-title'});document.body.append(d);d.addEventListener('click',asClick);d.addEventListener('submit',asSubmit);d.addEventListener('close',asClosed);d.addEventListener('cancel',e=>{if(aiSi?.setup){e.preventDefault();asuLeave(aiSi)}});
   for(const on of ['input','change'])d.addEventListener(on,e=>{const f=e.target.closest('[data-as-address]'),x=f?.value.trim();if(x&&(on==='change'||x.includes('state=')))asAnswer(f)})}return d}
+// What waits for a sign-in: the to-dos held for it, and whether the AI that does the work is signed out
+const asHeld=()=>(state.suggestions||[]).filter(s=>s.preparation_hold?.why==='signin').length,asLapsed=()=>!!state.chatgpt_own?.dead||(state.needs_you||[]).some(i=>/-signed-out$/.test(i.id));
+// It worked: the window goes, they are back where they were, and one line says what is different now, and that what waited goes on.
+// Still on the provider's page then: the line waits for them. A window stays only with something to do or to decide, in its title
+const asSay=(text,held)=>{const say=()=>{toast(text+(held?' '+(held>1?t(['The {} to-do that waited goes on now.','The {} to-dos that waited go on now.'],held):t('The to-do that waited goes on now.')):''));toastFor(8e3)};
+ document.hidden?document.addEventListener('visibilitychange',say,{once:true}):say()};
+const asWorks=(name,again)=>again?t('{} does the work again.',name):t('{} does the work from now on.',name);
+function asEnd(s,text,held){if(aiSi!==s)return;s.gone=1;asKept(null);clearTimeout(s.timer);const d=$('#ai-sheet');aiSi=null;if(d?.open){d.close();if(s.from?.isConnected)s.from.focus()}if(text)asSay(text,held&&s.held);needsYouPlace()}
+// A window that opens: an earlier line goes, as it would cover the title (one with a button, an Undo, stays)
+const asCalm=()=>toastEl.querySelector('button')||toastFor(0);
+const asCodex=()=>asSay(t('Codex is signed in. Hand a coding to-do to Codex to use it.'));
 // choice: from the window that chooses the AI (shell-ai-pick.js), which goes on once they are signed in
-async function aiSheet(p,{have,from,steps,setup,choice}={}){if(p==='chatgpt'&&(state.chatgpt_own?.dead||state.chatgpt_own?.start))p='own';if(!state.manage_url&&/^(chatgpt|claude)$/.test(p))return showSettings('model');
- const kept=asKept(),back=kept?.p===p,s=aiSi={p,from,back,steps,setup,choice:choice||back&&kept.choice,v:{state:have?'done':'starting'},off:!navigator.onLine,opened:back&&kept.opened,paste:back&&kept.paste,since:back?kept.at:Date.now()};
+async function aiSheet(p,{have,from,steps,setup,choice}={}){if(p==='chatgpt'&&(state.chatgpt_own?.dead||state.chatgpt_own?.start))p='own';if(!state.manage_url&&/^(chatgpt|claude)$/.test(p))return showSettings('model');if(have)return asCodex();
+ const kept=asKept(),back=kept?.p===p,s=aiSi={p,from,back,steps,setup,choice:choice||back&&kept.choice,v:{state:'starting'},held:back&&kept.held||asHeld(),lapsed:back&&kept.lapsed||asLapsed(),off:!navigator.onLine,opened:back&&kept.opened,paste:back&&kept.paste,since:back?kept.at:Date.now()};
  const d=asDialog();
  if(p==='own')await lazyPart('settings').then(()=>lazyPart('chatgptask')).then(()=>lazyPart('chatgptown')).then(()=>lazyPart('aiown')).then(()=>setup&&lazyPart('aisetup'));
- if(aiSi!==s)return;if(!have)asKeep();
- delete d.dataset.shown;d.classList.toggle('as-setup',!!setup);if(setup)asuAsk(s);asDraw();if(!d.open)d.showModal();
- if(have)return;if(p==='own')return asOwnPoll(s);
+ if(aiSi!==s||p==='own'&&!setup&&asOwnEnd(s))return;asKeep();
+ delete d.dataset.shown;d.classList.toggle('as-setup',!!setup);if(setup)asuAsk(s);asDraw();asCalm();if(!d.open)d.showModal();
+ if(p==='own')return asOwnPoll(s);
  await asFirst(s)}
 // Codex by a link asks for one press first: once it is finished, their coding to-dos run on that Machine.
 // One that is going, or that got done since the sheet was opened, is followed; anything else starts anew. One that ran out
@@ -106,7 +117,7 @@ const asBack=()=>{const s=aiSi;if(!s||s.gone||s.busy||document.hidden||!navigato
 addEventListener('online',asBack);document.addEventListener('visibilitychange',asBack);
 addEventListener('offline',()=>{const s=aiSi;if(s&&s.p!=='own'&&!s.say){s.off=true;asDraw()}});
 // Signed in: the one real question (machine/app/ai_test.py) says whether it works
-function asDone(s){if(s.p==='codex'){asKept(null);if(lazyIn('connections')){connectList=null;if($('#connect-add')?.offsetParent)connectAdd(true)}return}
+function asDone(s){if(s.p==='codex'){asKept(null);if(lazyIn('connections')){connectList=null;if($('#connect-add')?.offsetParent)connectAdd(true)}asEnd(s);asCodex();return}
  if(s.choice){s.gone=1;return void lazyPart('aipick').then(()=>aiSi===s&&aiPick({from:s.from,watch:1}),errCaught)}
  if(s.test!==s.v.at){s.test=s.v.at;asTest(s)}}
 async function asTest(s,again){s.say=null;s.asked=Date.now();asDraw();
@@ -114,10 +125,11 @@ async function asTest(s,again){s.say=null;s.asked=Date.now();asDraw();
   if(!state.ai_test)return await lazyPart('aiswitch').then(()=>asIncluded(s))}catch(e){errCaught(e)}  // Included AI does the work: nothing to ask theirs. An error: the Machine starts again after a sign-in, asked again below
  asTestPoll(s)}
 function asTestPoll(s){clearTimeout(s.timer);if(aiSi!==s)return;const r=state.ai_test?.at===s.test?state.ai_test:null;
- if(!s.say&&r&&!['starting','testing'].includes(r.state))s.say=r.state==='failed'?r.why||'timeout':r.state;asDraw();
- if(s.say){asKept(null);needsYouPlace();return}
+ if(!s.say&&r&&!['starting','testing'].includes(r.state))s.say=r.state==='failed'?r.why||'timeout':r.state;
+ if(s.say==='works')return asEnd(s,asWorks(AS_NAME[s.p],s.lapsed),1);if(s.say==='limit')return asEnd(s,t('Your sign-in works. Only its limit is reached.'));
+ asDraw();if(s.say){asKept(null);needsYouPlace();return}
  s.timer=setTimeout(()=>asSoon(refresh()).catch(()=>{}).then(()=>{if(aiSi!==s)return;state.ai_test?.at===s.test||Date.now()-s.asked<8000?asTestPoll(s):asTest(s)}),3000)}
-function asOwnPoll(s){clearTimeout(s.timer);if(aiSi!==s||s.gone)return;asDraw();if(s.setup&&asuWorks(state.chatgpt_own||{}))return void asuOn(s);if(state.chatgpt_own?.waiting||state.chatgpt_own?.taking||s.sent&&!state.chatgpt_own?.signed_in)s.timer=setTimeout(()=>asSoon(refresh()).catch(()=>{}).then(()=>asOwnPoll(s)),3000)}
+function asOwnPoll(s){clearTimeout(s.timer);if(aiSi!==s||s.gone||!s.setup&&asOwnEnd(s))return;asDraw();if(s.setup&&asuWorks(state.chatgpt_own||{}))return void asuOn(s);if(state.chatgpt_own?.waiting||asOwnBusy(s)||s.sent&&!state.chatgpt_own?.signed_in)s.timer=setTimeout(()=>asSoon(refresh()).catch(()=>{}).then(()=>asOwnPoll(s)),3000)}
 function asClosed(){const s=aiSi,d=$('#ai-sheet');aiSi=null;asKept(null);clearTimeout(s?.timer);d.replaceChildren();delete d.dataset.shown;  // no code stays in the page
  if(s?.from?.isConnected)s.from.focus()}
 const asWait=text=>html`<p class="as-wait" role="status"><i class="spin" aria-hidden="true"></i><span>${text}</span></p>`;
@@ -134,8 +146,6 @@ function asBody(s){const v=s.v,n=AS_NAME[s.p],later=html`<div class="as-more">${
  if(s.down&&!/code|link/.test(v.state))return html`${asDown(asGo)}${later}`;
  if(s.pick)return s.pick();
  if(s.test||v.state==='done'){
-  if(s.p==='codex')return html`<p role="status">${t('Codex is signed in. Hand a coding to-do to Codex to use it.')}</p>${asGo('close',t('Done'))}`;
-  if(/works|limit/.test(s.say))return html`<p role="status">${s.say==='works'?t('It works. Your {} is doing the work.',n):t('Your sign-in works. Only its limit is reached.')}</p>${asGo('close',t('Done'))}`;
   if(s.say)return html`<p role="status">${s.say==='auth'?t('Your sign-in didn’t work.'):s.say==='billing'?t('Your AI is at its usage limit.'):t('Signed in, but {} didn’t answer.',n)}</p>${s.say==='auth'?asGo('start',t('Sign in again')):asGo('test',t('Try again'))}`;
   return asWait(t('Signed in. Asking {} a short question. This can take a minute.',n))}
  if(v.state==='code'&&AS_PAGE.code.test(v.url||''))return html`<p>${t('Enter this code at OpenAI. The button copies it.')}</p><div class="as-code" translate="no">${v.code}</div><p class="muted">${t('OpenAI’s page mentions Codex and a terminal. That’s expected for this code.')}</p><a class="primary" href="${v.url}" target="_blank" rel="noopener" data-as="open">${t('Copy code and open OpenAI')}</a>${s.opened&&!s.off?asWait(t('Waiting for OpenAI. This goes on by itself.')):''}${asRefused()}${later}`;
@@ -151,11 +161,12 @@ function asBody(s){const v=s.v,n=AS_NAME[s.p],later=html`<div class="as-more">${
  if(['failed','stopped'].includes(v.state))return html`<p role="status">${v.state==='failed'&&v.error?t(v.error):t('The sign-in didn’t finish. Try again.')}</p>${asGo('start',t('Try again'))}${s.p==='claude'?'':asRefused()}<div class="as-more">${asAccount(asLink)}${asLink('stop',t('Not now'))}</div>`;
  return s.off?later:html`${asWait(s.p==='claude'?t('Getting your sign-in from Claude…'):t('Getting a sign-in code from OpenAI…'))}${later}`}
 function asDraw(){const s=aiSi,d=$('#ai-sheet');if(!s||!d)return;
- const n=AS_NAME[s.p],again=!s.choice&&(s.p==='chatgpt'||s.p==='claude'),c=state.chatgpt_own,done=/works|limit|included/.test(s.say);
- const title=s.title?s.title():/works|limit/.test(s.say)||s.p==='own'&&c?.signed_in&&!c.waiting?t('Signed in to {}',n):again||s.p==='own'&&(c?.ended||c?.dead)?t('Sign in to {} again',n):s.setup?t('Sign in with {}',n):t('Sign in to {}',n),body=html`${s.off&&!done?html`<p class="as-off" role="status">${t('You’re offline. This goes on by itself once you’re back.')}</p>`:s.down&&/code|link/.test(s.v.state)?asDown(asLink):''}${asBody(s)}`;
+ const n=AS_NAME[s.p],again=!s.choice&&(s.p==='chatgpt'||s.p==='claude'),c=state.chatgpt_own,done=s.say==='included';
+ const title=s.title?s.title():s.p==='own'&&c?.signed_in&&!c.waiting&&(c.plan||!s.steps)?asOwnTitle(s):s.test&&!s.say?t('Signed in to {}',n):s.say&&s.say!=='auth'?asNotYet(n):again||s.p==='own'&&(c?.ended||c?.dead)?t('Sign in to {} again',n):s.setup?t('Sign in with {}',n):t('Sign in to {}',n),body=html`${s.off&&!done?html`<p class="as-off" role="status">${t('You’re offline. This goes on by itself once you’re back.')}</p>`:s.down&&/code|link/.test(s.v.state)?asDown(asLink):''}${asBody(s)}`;
  const h=s.setup?asuPage(s,title,body):html`<form method="dialog"><div class="snooze-heading"><h2 id="as-title">${title}</h2><button aria-label="${t('Close')}">×</button></div></form><div class="as-body">${body}</div>`;
  if(d.dataset.shown===h.s)return;const typed=d.querySelector('input')?.value,held=d.contains(document.activeElement)&&document.activeElement.tagName==='INPUT',open=d.querySelector('details')?.open;
  d.dataset.shown=h.s;setHTML(d,h);const f=d.querySelector('input');if(f&&typed)f.value=typed;if(f&&held)f.focus();if(open&&d.querySelector('details'))d.querySelector('details').open=true}
+const asNotYet=n=>t('{} isn’t doing the work yet',n),asStays=()=>t('Your AI stays as it was');  // titles
 const asCopy=text=>{try{navigator.clipboard?.writeText(text).catch(()=>{})}catch{}};
 async function asClick(e){const s=aiSi,b=e.target.closest('[data-as]');if(!s||!b)return;const act=b.dataset.as;
  if(s.setup&&/^(close|stop|account)$/.test(act))return asuLeave(s);  // every way out is back to setup
@@ -170,6 +181,6 @@ async function asClick(e){const s=aiSi,b=e.target.closest('[data-as]');if(!s||!b
  if(act==='app')return asApp(s);
  if(act==='paste'){s.paste=true;s.sent=false;s.steps=!state.chatgpt_own?.waiting;asKeep();asDraw();$('#ai-sheet input')?.focus();return}
  if(b.disabled)return;b.disabled=true;
- try{if(act==='cancel'){cgTried=true;await cgPost({do:'cancel'});s.setup?asuLeave(s):$('#ai-sheet').close()}else if(act==='plan')await cgPost({do:'use'});else{cgTried=true;s.steps=s.bad=s.why=null;s.sent=false;s.paste=cgPastes();asKeep();await cgStart(act==='another')}}catch(err){errCaught(err);toast(err.message,true)}finally{b.disabled=false;asDraw();chatgptOwnDraw();chatgptAsk();if(aiSi)asOwnPoll(aiSi)}}
+ try{if(act==='cancel'){cgTried=true;await cgPost({do:'cancel'});s.setup?asuLeave(s):$('#ai-sheet').close()}else if(act==='plan'||act==='ask'){s.went=1;await cgPost({do:act==='ask'?'test':'use'})}else{cgTried=true;s.steps=s.bad=s.why=null;s.sent=false;s.paste=cgPastes();asKeep();await cgStart(act==='another')}}catch(err){errCaught(err);toast(err.message,true)}finally{b.disabled=false;chatgptOwnDraw();chatgptAsk();if(aiSi)asOwnPoll(aiSi)}}
 async function asSubmit(e){const f=e.target.closest('[data-as-code]'),s=aiSi;if(!f)asKept(null);if(!f||!s)return;e.preventDefault();const code=f.elements.code.value.trim();if(!code)return f.elements.code.focus();
  f.elements.code.value='';const link=s.v;s.v={...s.v,state:'checking'};asDraw();if(!await asAsk(s,{do:'code',code,mark:link.mark})&&aiSi===s){s.v=link;asDraw();toast(s.off?t('Offline. Paste the code again once you’re back.'):t('Can’t reach your account right now. Try again.'),true)}asPoll(s)}

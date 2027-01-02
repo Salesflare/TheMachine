@@ -63,7 +63,7 @@ try{
   await page.locator('#connectors>article[data-conn="g"] .conn-body:not([hidden])').waitFor();
   // Codex: its row opens its sign-in sheet
   await open('code');await page.locator('#connectors>article.conn-extra [data-codex-signin]').click();
-  await page.locator('#ai-sheet').getByText('Codex is signed in.').waitFor();
+  await page.locator('#toast.show').getByText('Codex is signed in.').waitFor();
   await context.close();
  }
  assert.deepEqual(errors,[]);

@@ -25,4 +25,3 @@ $('#search').onclick=searchMessages;$('#account').onchange=searchMessages;
 $('#query').onkeydown=e=>{if(e.key==='Enter')searchMessages()};
 function msgSearch(q){$('#query').value=q||'';$('#results').innerHTML='<p class="muted">Loading…</p>';showTab('events');searchMessages();scrollTo(0,0)}
 // Who it's from by name only (a bare address stays), then when.
-const msgSub=m=>[String(m.metadata?.from||m.metadata?.sender_display||m.metadata?.channel_name||m.metadata?.chat_name||'').replace(/^\s*"?([^"<]*?)"?\s*<[^>]*>\s*$/,(all,n)=>n.trim()||all),when(m)].filter(Boolean).join(' · ');

@@ -224,3 +224,5 @@ await sendConfirmed(sendTask,sendRevision,s.kind,extra);
 await sendDone(later,s.kind==='merge'?'Testing and merging the fix…':s.kind==='finish'?'On it. I’ll report back.':s.kind==='calendar'?'Changing the calendar…':s.kind==='doc_write'?docBusy(s):LIN_BUSY[s.kind]||'Sending your approved draft…',active());
 }catch(e){errCaught(e);if(active())$('#send-error').textContent=e.offline&&!e.slow?t('Offline. Send again when you’re back online.'):e.message;else if(s.go)toast(t('Reply not sent.'),true)}
 finally{release()}}
+// A recipient whose address bounced: the sheet says so above the email; Send stays, the owner decides.
+const sendBounced=(to,draft)=>{const el=$('#send-bounce'),hit=(to||[]).map(a=>draft?.bounced?.[String(a).toLowerCase()]).find(Boolean),moved=!hit&&movedLine(draft,to),left=leftNote(draft,to);el.hidden=!hit&&!moved&&!left&&!draft?.earlier_reply;el.classList.toggle('quiet',!hit&&!moved&&!draft?.earlier_reply);const note=hit?t(to.length>1?'An address here bounced on {}':'This address bounced on {}',bounceDay(hit)):moved||'',parts=[note,left,earlierReply(draft)].filter(Boolean);setHTML(el,html`${parts.map((x,i)=>html`${i?html`<br>`:''}${x}`)}`)};

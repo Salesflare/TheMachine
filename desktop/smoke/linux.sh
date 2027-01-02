@@ -13,7 +13,8 @@ shift 2
 mkdir -p "$shots"
 shots="$(realpath "$shots")"
 own="$(mktemp -d "${TMPDIR:-/tmp}/made-up-home-XXXXXX")"
-trap 'kill $(jobs -p) 2> /dev/null || true; wait || true; rm -rf "$own"' EXIT
+# The portal for documents and an AppImage mount a folder in there, and may leave it behind as they end
+trap 'kill $(jobs -p) 2> /dev/null || true; wait || true; for m in "$own/run/doc" "$own"/.mount_*; do fusermount3 -uz "$m" 2> /dev/null || true; done; rm -rf "$own"' EXIT
 mkdir -p "$own"/{home/Downloads,bin,run} "$own/home/.config/dunst" "$own/home/.config/openbox"
 chmod 700 "$own/run"
 touch "$own/home/.made-up-home"

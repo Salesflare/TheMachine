@@ -88,6 +88,8 @@ While your Machine works on a **Do it**, it's at work now and then: typing, thin
 
 The two rings on the sides are yours to choose: they start with weather (or steps when there is no weather) and heart rate. Touch and hold the face and press **Customize** to change them. Tap a ring to open its app; the heart rate ring opens your watch's heart rate app.
 
+Just after your watch starts, the right ring shows your heart rate, or -- until there is one, while your watch gets what you chose. If you chose **Empty** there, heart rate comes back when your watch restarts.
+
 On an always-on screen the face turns gray and dim: no glow, no color and no movement. The little Machine keeps the pose and mood it's in: calm with its count, cheering or asleep. The time, battery, rings and your to-do count keep updating.
 
 ## Record meeting notes

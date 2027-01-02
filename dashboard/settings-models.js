@@ -8,8 +8,6 @@ const modelName=id=>{const parts=String(id||'').split('/').pop().replace(/[-_](\
 const THINKING={off:'No thinking',minimal:'Minimal thinking',low:'Low thinking',medium:'Medium thinking',high:'High thinking',xhigh:'Extra high thinking',adaptive:'Adaptive thinking',max:'Max thinking',ultra:'Ultra thinking'};
 // The same levels under a "Thinking" label (Settings, the menu): keys of their own ("Low thinking (a level)"), since a language may need only the level there
 const thinkLevel=l=>THINKING[l]?t(THINKING[l]+' (a level)'):l||'';
-// In the menu only, as a second line: Ultra runs helpers alongside, so it says what it costs
-const THINK_HINT={ultra:'Slower, uses more of your plan'};
 const LEVEL_ORDER=Object.keys(THINKING),CHEV=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>`;
 const cmEntry=ref=>(state.chat_model?.models||[]).find(m=>m.ref===ref);
 // The supported level nearest the one asked for (OpenClaw maps the same way)
@@ -21,19 +19,10 @@ function cmResolve(own){const cm=state.chat_model;if(!cm)return null;const p={..
  return {model,thinking:cmNearest(p.thinking||cm.main?.thinking||e?.default,e?.levels)}}
 function cmCurrent(kind){const cm=state.chat_model;if(kind==='default')return cm?.default;if(kind==='help')return helpModel?cmResolve(helpModel):cm?.help||cm?.default;return cmResolve(chat?.model)}
 // A picker is a button that opens the app's menu (cmMenu) with what it can pick: [{value,label,hint,group}]
-function cmChoices(which,cur){if(which==='think')return (cmEntry(cur.model)?.levels||[]).map(l=>({value:l,label:thinkLevel(l),hint:THINK_HINT[l]}));
- const ms=state.chat_model?.models||[],many=new Set(ms.map(m=>m.ref.split('/')[0])).size>1,one=ref=>({value:ref,label:modelName(ref),group:many?ref.split('/')[0]:'',name:true});
- // Each provider once, its models under it, in the order the Gateway first lists each provider
- const order=[...new Set(ms.map(m=>m.ref.split('/')[0]))],sorted=[...ms].sort((a,b)=>order.indexOf(a.ref.split('/')[0])-order.indexOf(b.ref.split('/')[0]));
- return [...(cur.model&&!cmEntry(cur.model)?[{...one(cur.model),group:''}]:[]),...sorted.map(m=>one(m.ref))]}
 const cmTrigger=(kind,which,label,cls,extra='',after='')=>html`<button type="button" class="${cls}" data-cm-pick="${which}" data-cm-kind="${kind}" aria-haspopup="menu" aria-expanded="false"${extra}><span>${label}</span>${after}${CHEV}</button>`;
 // Fast (chat_model.py): the person's own choice for to-do chats only, off by default, at the end of a chat's model menu.
 // Only a model the Gateway says has a fast option takes it; for any other the item stays, disabled, with why.
 const cmFastOk=ref=>!!cmEntry(ref)?.fast,cmFastShown=(kind,cur)=>kind==='chat'&&!!state.chat_model?.fast&&cmFastOk(cur?.model);
-const cmFastItem=cur=>{const ok=cmFastOk(cur.model),on=!!state.chat_model?.fast&&ok;
- return html`<div class="cm-speed" role="group" aria-label="${t('Speed')}"><button type="button" role="menuitemcheckbox" aria-checked="${on}" data-cm-fast${ok?'':html` aria-disabled="true"`}>${raw(CM_CHECK)}<span>${t('Fast')}</span><small>${t(ok?'Quicker replies, at a higher cost':'Not offered for this model')}</small></button></div>`};
-async function cmFastSave(on){try{state.chat_model=await sharePost('chat_fast_set',{fast:on});cmPaint('chat')}
- catch(err){errCaught(err);toast(err.message,true);cmPaint('chat')}}
 // On Included AI without a pick of their own, The Machine chooses the model per run (preparation.own_model): no one name is true
 const cmName=(kind,cur)=>kind!=='help'&&cur.model?.startsWith('included/')&&!state.chat_model.saved?.model&&(kind==='default'||!chat?.model?.model)?t('Included AI'):modelName(cur.model);
 // The pill: "Model  Thinking", each part a quiet button over the menu; a to-do chat's model says Fast when it runs fast
@@ -42,60 +31,18 @@ function cmPill(kind){const cm=state.chat_model,cur=cmCurrent(kind);if(!cm?.know
 // Repainted with the state and the chat, never while its menu is open; a focused picker keeps the focus
 function cmSwap(box,h){if(cmOpen?.box===box||box.dataset.html===String(h))return;const f=document.activeElement?.closest?.('[data-cm-pick]'),had=f&&box.contains(f)?f.dataset.cmPick:null;
  box.dataset.html=h;setHTML(box,h);if(had)box.querySelector(`[data-cm-pick="${had}"]`)?.focus({preventScroll:true})}
-function cmPaint(kind){const box=$(kind==='help'?'#help-model':'#chat-model');if(box)cmSwap(box,cmPill(kind))}
+function cmPaint(kind){const box=$(kind==='help'?'#help-model':'#chat-model');if(box){lazyPart('press').catch(()=>{});cmSwap(box,cmPill(kind))}}  // its menu, before it can be pressed
 function renderChatModel(){const cm=state.chat_model,box=$('#model-chats');if(!box||cmOpen?.box===box)return;box.hidden=!cm?.known||!cm.models.length;if(box.hidden)return;
  const cur=cm.default||{},levels=cmEntry(cur.model)?.levels||[];
  cmSwap(box,html`${html`<div class="section-head"><h2>Chats</h2><p>What to-do chats and Help use. Each chat can pick its own under its message box.</p></div><div class="list settings-list"><div><span class="grow"><strong>Model</strong><small>Only models your sign-in offers.</small></span>${cmTrigger('default','model',cmName('default',cur),'select-like',html` translate="no"`)}</div>`}${levels.length>1?html`<div><span class="grow"><strong>${t('Thinking (a level)')}</strong><small>More thinking is slower and uses more of your plan.</small></span>${cmTrigger('default','think',thinkLevel(cur.thinking),'select-like')}</div>`:''}</div>`)}
-// Saves a pick: Settings' default, Help's own (for this Help chat only) or the open to-do chat's own
-async function cmSave(kind,which,value){const cur=cmCurrent(kind)||{};
- const next=which==='model'?{model:value,thinking:cmNearest(cur.thinking,cmEntry(value)?.levels)}:{model:cur.model,thinking:value};
- const post=sharePost;
- try{if(kind==='help'){helpModel=next;cmPaint('help');return}
-  if(kind==='default'){state.chat_model=await post('chat_model_default',next);renderChatModel();cmPaint('chat');notice(t('Saved.'));return}
-  const s=chatOpen();if(!s)return;const r=await post('chat_model_set',{suggestion_id:s.id,...next});if(chat&&chatOpen()?.id===s.id)chat.model=r.model;cmPaint('chat')}
- catch(err){errCaught(err);toast(err.message,true);renderChatModel();cmPaint(kind==='help'?'help':'chat')}}
 // The menu: one at a time, a popover above the page and Help's dialog, below the trigger or above it when that has more room;
 // arrows, Home and End move, Enter or a tap picks, Escape or Tab closes, and the focus goes back to the trigger.
 let cmOpen=null;
 // Other pickers open the same menu: cmLists[kind]={label,choices()->[{value,label,name}],value(),pick(value)}, the trigger is
 // cmTrigger(kind,...) and the menu's box is the trigger's parent
 const cmLists={};
-// Below when it fits there or there's fair room (it scrolls); else above, in a dialog under the dialog's title when that
-// leaves fair room; else wherever there's more room
-function cmPlace(m,b){m.style.cssText='';const r=b.getBoundingClientRect(),gap=6,h=m.offsetHeight,fair=Math.min(h,160),below=innerHeight-r.bottom-gap-8,above=r.top-gap-8,
-  head=b.closest('dialog[open]')?.querySelector('h2,h3')?.parentElement,under=r.top-gap-Math.max(8,head?head.getBoundingClientRect().bottom+4:8),
-  up=below<fair&&(under>=fair||above>below),room=!up?below:under>=fair?under:above;
- m.style.minWidth=Math.max(200,Math.round(r.width))+'px';m.style.maxHeight=Math.max(120,Math.floor(room))+'px';
- if(up)m.style.bottom=Math.round(innerHeight-r.top+gap)+'px';else m.style.top=Math.round(r.bottom+gap)+'px';
- // a picker at the right (Settings rows): the menu's right edge on the picker's, so it grows to the left and stays on screen
- m.style.left='0px';if(r.left+m.offsetWidth>innerWidth-8){m.style.left='auto';m.style.right=Math.round(Math.max(8,innerWidth-r.right))+'px'}
- else m.style.left=Math.round(Math.max(8,r.left))+'px'}
-const CM_CHECK=html`<svg class="cm-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
-function cmMenuClose(focus){const m=$('#cm-menu');if(!m||m.hidden)return;if(m.hidePopover&&m.matches(':popover-open'))m.hidePopover();m.hidden=true;const o=cmOpen;cmOpen=null;if(!o)return;
- const b=o.box.querySelector(`[data-cm-pick="${o.which}"]`);b?.setAttribute('aria-expanded','false');if(focus)b?.focus({preventScroll:true})}
-function cmMenuOpen(b,last){const kind=b.dataset.cmKind,which=b.dataset.cmPick,L=cmLists[kind],cur=L?{}:cmCurrent(kind)||{},sel=L?L.value():which==='model'?cur.model:cur.thinking,box=L?b.parentElement:b.closest('#chat-model,#help-model,#model-chats');
- let m=$('#cm-menu');if(!m){m=document.createElement('div');m.id='cm-menu';m.className='fact-menu-list cm-menu';m.setAttribute('role','menu');m.hidden=true;if(m.showPopover)m.popover='manual'}
- // In the trigger's dialog (outside a modal dialog nothing takes the focus), as a popover so the dialog never clips it
- const host=b.closest('dialog[open]')||document.body;if(m.parentNode!==host)host.append(m);m.setAttribute('aria-label',L?L.label:which==='model'?'Model':t('Thinking (a level)'));
- // A provider's models sit in a group under its heading, so a heading never reads as the line under the model above it
- const item=c=>html`<button type="button" role="menuitemradio" aria-checked="${c.value===sel}" data-cm-value="${c.value}"${c.name?html` translate="no"`:''}>${raw(CM_CHECK)}<span>${c.label}</span>${c.hint?html`<small>${c.hint}</small>`:''}</button>`;
- const groups=[];for(const c of L?L.choices():cmChoices(which,cur)){const g=groups.at(-1);if(g&&g.name===c.group)g.items.push(c);else groups.push({name:c.group,items:[c]})}
- setHTML(m,html`${groups.map((g,i)=>g.name?html`<div class="cm-section" role="group" aria-labelledby="cm-g-${i}"><p class="cm-group" id="cm-g-${i}" translate="no">${g.name}</p>${g.items.map(item)}</div>`:g.items.map(item))}${kind==='chat'&&which==='model'?cmFastItem(cur):''}`);
- cmOpen={box,kind,which};b.setAttribute('aria-expanded','true');m.hidden=false;if(m.showPopover&&!m.matches(':popover-open'))m.showPopover();cmPlace(m,b);
- const items=[...m.querySelectorAll('[role=menuitemradio],[role=menuitemcheckbox]')];(last?items.at(-1):items.find(i=>i.getAttribute('aria-checked')==='true')||items[0])?.focus({preventScroll:true})}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-cm-pick]');
- if(b){e.preventDefault();const same=cmOpen&&cmOpen.box.contains(b)&&cmOpen.which===b.dataset.cmPick;cmMenuClose(false);if(!same)cmMenuOpen(b);return}
- const f=e.target.closest('#cm-menu [data-cm-fast]');if(f){e.preventDefault();if(f.getAttribute('aria-disabled')==='true')return;const on=f.getAttribute('aria-checked')!=='true';cmMenuClose(true);cmFastSave(on);return}
- const it=e.target.closest('#cm-menu [data-cm-value]');if(it){e.preventDefault();const o=cmOpen,v=it.dataset.cmValue,was=it.getAttribute('aria-checked')==='true';cmMenuClose(true);if(o&&!was)(cmLists[o.kind]?cmLists[o.kind].pick(v):cmSave(o.kind,o.which,v));return}
- if(cmOpen&&!e.target.closest('#cm-menu'))cmMenuClose(false)});
-document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-cm-pick]');
- if(b&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();cmMenuClose(false);cmMenuOpen(b,e.key==='ArrowUp');return}
- const m=$('#cm-menu');if(!cmOpen||!m||m.hidden||!m.contains(e.target))return;const items=[...m.querySelectorAll('[role=menuitemradio],[role=menuitemcheckbox]')],i=items.indexOf(document.activeElement);
- if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cmMenuClose(true);return}
- if(e.key==='Tab'){cmMenuClose(true);return}
- const to={ArrowDown:(i+1)%items.length,ArrowUp:(i-1+items.length)%items.length,Home:0,End:items.length-1}[e.key];if(to!==undefined){e.preventDefault();items[to].focus()}},true);
-addEventListener('resize',()=>cmMenuClose(false));// A thread that scrolls under the box (a reply streaming in) moves the menu along with its trigger
-document.addEventListener('scroll',e=>{const m=$('#cm-menu');if(!cmOpen||!m||m.contains(e.target))return;const b=cmOpen.box.querySelector(`[data-cm-pick="${cmOpen.which}"]`);if(b?.isConnected)cmPlace(m,b);else cmMenuClose(false)},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cm-pick]');if(b){e.preventDefault();lazyRun('press',()=>cmPress(b))}});  // todos-press.js
+document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-cm-pick]');if(b&&/^Arrow(Down|Up)$/.test(e.key)){e.preventDefault();lazyRun('press',()=>cmPress(b,e.key))}},true);
 // Use a reset (Settings, the limit banner, a to-do) and Done on the line about training: settings-model-actions.js
 document.addEventListener('click',e=>{const b=e.target.closest('[data-model-reset],[data-ai-train-done],[data-model-trial]');if(b)lazyRun('modelacts',()=>modelAct(b))});
 function renderModelUsage(){const now=Date.now()/1000,label=l=>['Week','168h','7d'].includes(l)?t('Weekly'):['Day','24h'].includes(l)?t('Daily'):monthly(l)?t('Monthly'):/^\d+h$/.test(l)?t('{}-hour limit',parseInt(l)):l;

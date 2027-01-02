@@ -17,6 +17,7 @@ from timeutil import clock, local_tz
 KEYS = {'messages': learn_older.STATE, 'ai-chats': learn_ai_chats.KEY}  # `--source`
 LOG = logging.getLogger('personal-assistant')
 SPACED_WAIT_SECONDS = 1800  # after this long waiting for room between other background turns, it goes anyway (within the budget): by day a review starts every ten minutes
+CHATS_WAIT_SECONDS = 300  # the owner asked for their AI chats and waits for what it finds
 REFUSED = ('plan_limit', 'signed_out', 'refused')  # help_chat.Unavailable's reasons that end it: asking again changes nothing
 
 
@@ -69,7 +70,7 @@ class LearnOlderApp:
         if self.limit_fallback() or self.background_pause(job='learn-older'):
             return False
         waiting = self.__dict__.setdefault('learn_older_waiting', time.monotonic())
-        if not self.background_spaced() and time.monotonic() - waiting < SPACED_WAIT_SECONDS:
+        if not self.background_spaced() and time.monotonic() - waiting < (CHATS_WAIT_SECONDS if key == learn_ai_chats.KEY else SPACED_WAIT_SECONDS):
             return False
         self.__dict__.pop('learn_older_waiting', None)
         self.background_started()

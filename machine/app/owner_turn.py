@@ -41,7 +41,7 @@ def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), file
         found = owner_tools.ask(app, surface, text, turn, before=before, files=files, alone=True, **{**more, 'sure': sticker_back.no_yes, 'here': [*more.get('here', ()), sticker_back.NOD], 'own': {}})
         return {'problem': found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.')} if found.get('error') else found
     sure = which_todo.Sure(app, text, card, before) if app.chat_model_small() else None
-    common = {'before': before, 'given': given, 'files': files, 'hand': True, 'alone': True, 'sure': sure, **more}
+    common = {'before': before, 'given': given, 'files': files, 'hand': True, 'alone': True, 'sure': sure, 'enough': sticker_back.wanted, **more}
     found = owner_tools.ask(app, surface, text or NO_WORDS, turn, first=(asked + keys, told), **common)
     if found.get('error'):
         return {'problem': found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.')}
@@ -51,7 +51,7 @@ def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), file
         return {**first, 'work': about_todo.of(app, first, card) or about_todo.same(app, title, ask), 'title': title, 'ask': ask}
     if found.get('work_on'):
         return {**first, 'go': found['work_on']}
-    if not found.get('answer') and not (first.get('react') and first.get('enough')):  # the first reply said neither what it is nor an answer (small models): asked once more, without that question
+    if not found.get('answer') and not (first.get('react') and first.get('enough')) and not sticker_back.wanted(first):  # the first reply said neither what it is nor an answer (small models): asked once more, without that question
         found = owner_tools.ask(app, surface, text or NO_WORDS, turn, **common)
         if found.get('work_on'):
             return {**first, 'go': found['work_on']}

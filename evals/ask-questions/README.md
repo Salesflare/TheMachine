@@ -116,3 +116,6 @@ The set was in view while this was made: the first version had 25 of 30. `--besi
 questions of cases.json, cases-2 and cases-3 that way, three times each in turns: right 82 of 90 before, 83 after; the first turn's prompt the same byte for byte
 in all 90, the answer's in 71. Seconds 5.9 before and 6.3 after, and 5.9 and 6.2 in the 71 where nothing at all differed, so that is the model; the app's own part went from 0.50 to 0.43.
 An earlier version told every first turn of the AI chats. It then left out more often which mailbox was meant, so only a question that names an AI gets them now.
+
+`cases-13.json` (15 questions in six languages, a world of its own) asks who they wait for, who waits for them, what they promised and what they still have to do. `names` has to be in the answer, `never` not. On gpt-6.2-sol at
+low effort, before and after `machine/app/ask_open.py`: 3 and 15 of 15 right, 23 and 51 of 51 names. The set was in view while this was made.

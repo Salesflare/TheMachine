@@ -12,17 +12,18 @@ from machine import jokes, locale_prefs
 LAYER = 0
 NAME_CHARS = 40
 _HERE = threading.local()
-# What each tool of a turn (machine/owner_tools.py) does, and the robot's pose with it (dashboard/todos-at-work.js)
+# What each tool of a turn (machine/owner_tools.py) does, and the robot's look with it: read, type, think, or search (goes through many things for
+# one) and compare (has several results in front of him), which only the robot who looks at things shows as such (dashboard/robot-eyes.js)
 TOOLS = {
     'list_todos': ('Checking your to-dos', 'read'), 'get_todo': ('Checking the to-do', 'read'), 'why_not': ('Checking why no to-do came', 'read'),
     'list_events': ('Reading your calendar', 'read'), 'list_promises': ('Checking your promises', 'read'),
-    'search_graph': ('Looking up people and projects', 'read'), 'get_graph_record': ('Looking up people and projects', 'read'),
-    'search_messages': ('Searching your messages', 'read'), 'read_thread': ('Reading the messages', 'read'),
+    'search_graph': ('Looking up people and projects', 'search'), 'get_graph_record': ('Looking up people and projects', 'read'),
+    'search_messages': ('Searching your messages', 'search'), 'read_thread': ('Reading the messages', 'read'),
     'list_purchases': ('Looking through your purchases', 'read'), 'get_purchase': ('Looking through your purchases', 'read'),
-    'search_notes': ('Searching your notes', 'read'), 'get_note': ('Reading a note', 'read'),
+    'search_notes': ('Searching your notes', 'search'), 'get_note': ('Reading a note', 'read'),
     'list_routines': ('Checking your routines', 'read'), 'get_spoken_brief': ('Reading your brief', 'read'), 'get_team_brief': ('Reading the team brief', 'read'),
-    'look_in_file': ('Looking through the files', 'read'), 'look_in_chat': ('Looking back in this chat', 'read'),
-    'list_connections': ('Checking your connections', 'read'),
+    'look_in_file': ('Looking through the files', 'search'), 'look_in_chat': ('Looking back in this chat', 'read'),
+    'list_connections': ('Checking your connections', 'read'), 'free_times': ('Looking for free time', 'read'), 'change_rows': ('Changing the list', 'type'),
     'create_todo': ('Adding a to-do', 'type'), 'create_draft': ('Writing the draft', 'type'), 'ask_for_changes': ('Changing the draft', 'type'),
     **dict.fromkeys(('mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo', 'add_todo_context', 'answer_todo_question'), ('Changing the to-do', 'type'))}
 OTHER = ('Working on it', 'think')
@@ -30,9 +31,9 @@ OTHER = ('Working on it', 'think')
 TALK = {
     'look': ('Thinking…', 'think'), 'after': ('Going through the results', 'think'), 'other': OTHER,
     'find_todos': TOOLS['list_todos'], 'list_todos': TOOLS['list_todos'], 'todo_details': TOOLS['get_todo'], 'open_todo': TOOLS['get_todo'],
-    'search': TOOLS['search_graph'], 'open_record': TOOLS['search_graph'], 'filter_messages': TOOLS['search_messages'], 'read_around': TOOLS['read_thread'],
+    'look_up': TOOLS['search_graph'], 'search': TOOLS['search_graph'], 'open_record': TOOLS['search_graph'], 'filter_messages': TOOLS['search_messages'], 'read_around': TOOLS['read_thread'],
     'calendar': TOOLS['list_events'], 'promises': TOOLS['list_promises'], 'recall': ('Looking back at what you said before', 'read'), 'routines': TOOLS['list_routines'],
-    'machine_status': TOOLS['list_connections'], 'create_todo': TOOLS['create_todo'], 'todo_action': TOOLS['mark_done'], 'undo_last_action': TOOLS['mark_done']}
+    'free_times': TOOLS['free_times'], 'show_rows': TOOLS['change_rows'], 'change_rows': TOOLS['change_rows'], 'machine_status': TOOLS['list_connections'], 'create_todo': TOOLS['create_todo'], 'todo_action': TOOLS['mark_done'], 'undo_last_action': TOOLS['mark_done']}
 # How many of what a round of tools came back with, by the list it is in
 FOUND = {'todos': '{} to-dos', 'events': '{} events', 'promises': '{} promises', 'messages': '{} messages', 'notes': '{} notes'}
 
@@ -60,13 +61,14 @@ class Mood:
 
 
 @contextlib.contextmanager
-def showing(show, mood=None):
-    """On this thread each step goes to show(words, look), within the with. None: to nobody."""
-    before, _HERE.show, _HERE.mood = (shown(), mood_here()), show, mood or Mood()
+def showing(show, mood=None, tell=None):
+    """On this thread each step goes to show(words, look), within the with. None: to nobody. tell: who takes the first words of the answer
+    while the rest is still made (telling)."""
+    before, _HERE.show, _HERE.mood, _HERE.tell = (shown(), mood_here(), telling()), show, mood or (Mood() if show else None), tell
     try:
         yield
     finally:
-        _HERE.show, _HERE.mood = before
+        _HERE.show, _HERE.mood, _HERE.tell = before
 
 
 def shown():
@@ -76,6 +78,12 @@ def shown():
 def mood_here():
     """The Mood of what is shown on this thread, None when nobody looks."""
     return getattr(_HERE, 'mood', None)
+
+
+def telling():
+    """tell(text, further=False) of whoever shows or says an answer before it is whole, or None. text: all of it so far, whole sentences that
+    hold; it stands, and the whole answer starts with it. further: it fell short, and more is looked for now (text is '' when none of it is sure)."""
+    return getattr(_HERE, 'tell', None)
 
 
 def step(words, look='read'):
@@ -111,9 +119,10 @@ def talk():
 
 def going_through(results):
     """The turn that reads what the tools gave: how much of what, as far as that is countable."""
-    counts = [i18n.t(words, len(r[key])) for r in results if isinstance(r, dict) for key, words in FOUND.items() if isinstance(r.get(key), list) and r[key]]
-    if counts:
-        step(i18n.t('Going through what I found: {}', ' · '.join(dict.fromkeys(counts))), 'think')
+    found = [(len(r[key]), words) for r in results if isinstance(r, dict) for key, words in FOUND.items() if isinstance(r.get(key), list) and r[key]]
+    if found:
+        counts = dict.fromkeys(i18n.t(words, n) for n, words in found)
+        step(i18n.t('Going through what I found: {}', ' · '.join(counts)), 'compare' if sum(n for n, _ in found) > 1 else 'think')
     else:
         step(empty('Going through the results'), 'think')
 
@@ -123,14 +132,16 @@ class Beside:
 
     def __init__(self, count):
         self.show, self.mood, self.lines, self.lock = shown(), mood_here(), [None] * count, threading.Lock()
+        self.tell = telling() if count == 1 else None  # what one of several finds isn't the answer yet
 
     @contextlib.contextmanager
     def one(self, n):
         if not self.show:
-            yield
+            with showing(None, self.mood, self.tell):
+                yield
             return
         try:
-            with showing(lambda *line: self.put(n, line), self.mood):
+            with showing(lambda *line: self.put(n, line), self.mood, self.tell):
                 yield
         finally:
             self.put(n, None)

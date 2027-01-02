@@ -1,7 +1,7 @@
 //! Settings, a small window of the app's own: the robot, starting at login, what closing the dashboard's window does,
 //! notifications when there is no robot, and whether the Machine's browser may go out through this computer. What the
 //! Machine itself does is set in the dashboard.
-use crate::{away, later, login, notify, speak, updates, windows, Shared};
+use crate::{away, later, login, notify, shortcut, speak, updates, windows, Shared};
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -20,6 +20,8 @@ pub struct Settings {
     robot: bool,
     login: login::State,
     quits: bool,
+    /// The keys for a screenshot (shortcut.rs); None where none can be taken.
+    shot: Option<bool>,
     notify: bool,
     /// They are on, and the system doesn't let the app.
     blocked: bool,
@@ -135,11 +137,13 @@ pub async fn settings_state(app: AppHandle) -> Result<Settings, String> {
     away(move || {
         let (login, notices) = (login::state(), notify::look());
         let shared = app.state::<Shared>();
+        let shot = shared.snip.load(Ordering::Relaxed).then(|| shortcut::on(&app));
         let saved = shared.saved.lock().unwrap();
         Ok(Settings {
             robot: !saved.no_robot,
             login,
             quits: saved.quits,
+            shot,
             notify: saved.notify == Some(true) && notices != notify::Lets::No,
             blocked: saved.notify == Some(true) && notices == notify::Lets::No,
             browser: shared.browser.load(Ordering::Relaxed) > 0 && (!saved.no_robot || saved.notify == Some(true) && notices == notify::Lets::Yes),
@@ -177,6 +181,11 @@ pub async fn settings_set(app: AppHandle, id: String, on: bool) -> Result<(), St
             if !away(move || Ok(login::set(on))).await? {
                 return Err("login".into());
             }
+        }
+        "shot" => {
+            let here = app.clone();
+            away(move || shortcut::set(&here, on)).await?;
+            shared.saved.lock().unwrap().shot_keys = Some(on);
         }
         "quits" => shared.saved.lock().unwrap().quits = on,
         // Off tells the Machine at once, so it doesn't ask for this computer

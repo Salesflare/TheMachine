@@ -13,7 +13,7 @@ const card={id:ID,title:'Reply to Dana about the offsite',body:'She asks for a d
 const QUESTION='Send this reply to Dana by email?',READOUT=['Read its text exactly: <say>Hi Dana, Thursday works.</say>',`Ask this: <say>${QUESTION}</say>`],UP='Your ChatGPT plan has nothing left for talking right now. Try again later. Typing keeps working.';
 let calls,setup,turns,answers,refuse,ended,talks;
 const did={main_chat_view:()=>({lines:[],older:false,todos:{},thinking:false,working:null,mark:'m'}),talk_status:()=>({ready:true,plan:true,in_chat:true}),
- talk_start:()=>({id:'feedfeedfeed000'+(++talks),gpt:true,codex:true,voice:'cedar',per_use:false,limit:1800,warn:1740,main:true,languages:['en'],notes:{say:'Tell them: {}',nothing:'NOTHING WENT OUT',failed:'Say it went wrong.',done:'About "{title}": {answer}'}}),
+ talk_start:()=>({id:'feedfeedfeed000'+(++talks),gpt:true,codex:true,voice:'cedar',per_use:false,limit:1800,warn:1740,main:true,languages:['en'],notes:{say:'Tell them: {}',nothing:'NOTHING WENT OUT',failed:'Say it went wrong.',signs:['Still looking{got}.','A little longer{got}.'],got:' and has it',done:'About "{title}": {answer}'}}),
  talk_offer:()=>refuse?{fallback:true,why:UP}:{sdp:'v=0\r\nanswer\r\n'},
  talk_codex:a=>{if(a.do==='get')setup=[{step:'getting',percent:40},{step:'sign_in',url:'https://auth.example/device',code:'ABCD-EFGH'},{step:'ready'}];return setup.length>1?setup.shift():setup[0]},
  talk_turn:()=>turns.shift()||{},talk_send:()=>answers.shift()||{status:'not_asked'},talk_heard:()=>({ok:true}),talk_say:()=>({ok:true}),talk_focus:()=>({ok:true}),talk_alive:()=>({}),
@@ -61,6 +61,15 @@ try{for(const [width,scheme] of [[1440,'light'],[390,'dark'],...(SHOTS?[[1440,'d
  turns=[{say:'She asks for a day.',sid:ID}];await speak('user','What does Dana want?');await hand('What does Dana want?');
  await until(()=>told().length===1);assert.match(told()[0],/She asks for a day\./);assert.deepEqual(of('talk_focus').map(a=>a.suggestion_id),[ID]);
  await hand('What does Dana want?');await page.waitForFunction(()=>!talk.turnsLeft);assert.equal(of('talk_turn').length,1,'the same words twice are one question');
+ // An answer in parts: its first words at once, then the rest, in order
+ {const n=told().length,asked=of('talk_turn').length;turns=[{say:'Kim said March.',more:true},{say:'Lee was against it.'}];await speak('assistant','She asks for a day.');await speak('user','Who was against it?');await hand('Who was against it?');
+  await until(()=>told().length===n+2);assert.match(told()[n],/Kim said March\./);assert.match(told()[n+1],/Lee was against it\./);assert.deepEqual(of('talk_turn').slice(asked).map(a=>a.more),[false,true])}
+ // Chat takes long: the voice says once that it is still looking, before the answer. That line is no answer of Chat's (v.gaveAt: a send the voice claims is still caught)
+ {const n=told().length;let free;turns=[new Promise(ok=>{free=ok})];await speak('user','And what did Mila say about it?');await hand('And what did Mila say about it?');await until(()=>told().length===n+1);assert.equal(told()[n],'Still looking.');
+  assert.ok(await page.evaluate(()=>(talk.gaveAt||0)<talk.heardAt));free({say:'She agreed.'});await until(()=>told().length===n+2);assert.match(told()[n+1],/She agreed\./);await speak('assistant','She agreed.')}
+ // Misheard, and handed over all the same: Chat gets the words, marked so they are never a yes
+ {const n=told().length;turns=[{say:'She asks for a day.'}];clock+=1500;await speak('user','Quoi?');await hand('What?');await until(()=>told().length===n+1);const kept=of('talk_line').find(a=>a.text==='Quoi?');assert.equal(kept.sound,true);
+  assert.ok(calls.findIndex(c=>c[0]==='talk_line'&&c[1].text==='Quoi?')<calls.findLastIndex(c=>c[0]==='talk_turn'),'kept before Chat is asked')}
  await speak('assistant','She asks for a day.');
 
  // A draft: read, asked, and one yes counts once
@@ -71,7 +80,7 @@ try{for(const [width,scheme] of [[1440,'light'],[390,'dark'],...(SHOTS?[[1440,'d
  answers=[{status:'not_read',say:'Not read.'}];await speak('user','Yes, send it.');await hand('Yes, send it.');await until(()=>of('talk_ask_send').length===1);assert.equal(of('talk_ask_send')[0].read,true);
  await until(()=>told().filter(x=>x===READOUT[0]).length===2);await hand('Yes, send it.');await speak('assistant','Hi Dana, Thursday works.');await until(()=>told().filter(x=>x===READOUT[1]).length===2);await speak('assistant',QUESTION);
  answers=[{status:'queued',approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'}];await speak('user','Yes.');await hand('Yes.');await until(()=>told().includes('Say it goes out.'));
- await hand('Yes.');await page.waitForFunction(()=>!talk.turnsLeft);assert.equal(of('talk_send').length,2);assert.equal(of('talk_turn').length,2,'a yes is no message to Chat');
+ await hand('Yes.');await page.waitForFunction(()=>!talk.turnsLeft);assert.equal(of('talk_send').length,2);assert.equal(of('talk_turn').length,6,'a yes is no message to Chat');
  // Stop in time: from the words, before the voice hands anything over
  const asked=of('talk_turn').length;await speak('user','Oh no, please don’t send it.');await until(()=>of('talk_undo').length===1);assert.equal(of('talk_turn').length,asked);assert.equal(of('talk_undo')[0].approval_id,'voice:1');
  await until(()=>told().some(x=>x.startsWith('Canceled.')));await hand('Oh no, please don’t send it.');await until(()=>of('talk_turn').length===asked+1);assert.equal(of('talk_turn').at(-1).stopped,true);

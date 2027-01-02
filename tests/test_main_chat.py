@@ -9,7 +9,7 @@ from unittest import mock
 
 import test_ux as ux
 import timeutil
-from machine import chat, main as machine_main, message_seal
+from machine import chat, main as machine_main, message_seal, turn_steps
 from machine.app import main_chat, start_status, which_todo
 from machine.owner_error import OwnerError
 from machine.store import main_chat as lines
@@ -78,6 +78,14 @@ class MainChat(unittest.TestCase):
         self.say('And the second?')
         self.assertIn('What is open with Sam? (you answered: ', self.prompts[-1])
         self.assertIn('the offer and a call', self.prompts[-1])
+
+    def test_the_to_do_of_the_longest_change_is_still_read_and_a_long_text_is_quick(self):
+        row = {'id': 7, 'who': 'event', 'text': 'x' * 2000, 'suggestion_id': 'a' * 16, 'data': {'write': 123456789, 'undone': True}}
+        said = main_chat.told({'asked': {'who': 'owner', 'text': 'Shorter', 'data': {}}, 'answers': [row, {**row, 'suggestion_id': 'b' * 16}]})
+        self.assertEqual(which_todo.CHANGED.findall(said), ['a' * 16, 'b' * 16])
+        began = time.monotonic()
+        self.assertEqual(which_todo.CHANGED.findall('changed: ' * 20_000), [])
+        self.assertLess(time.monotonic() - began, 3)
 
     def test_a_machine_whose_ai_cant_answer_says_why_and_the_next_message_goes(self):
         # no stand-in for the model here: the way there is what is asked about
@@ -396,6 +404,27 @@ class MainChat(unittest.TestCase):
         self.assertEqual((shown[0]['title'], shown[1]['title'], shown[1]['look']), ('', 'Going through the results', 'think'))
         self.assertEqual(shown[0]['at'], shown[1]['at'])  # the seconds are of the whole answer
         self.assertFalse(view['thinking'])
+
+    def test_the_first_words_show_while_the_rest_is_made(self):
+        seen = []
+
+        def ask(question, **more):
+            tell = turn_steps.telling()
+            tell('Larkspur did it.')
+            for _ in range(200):
+                if (self.view()['thinking'] or {}).get('words'):
+                    break
+                time.sleep(.01)
+            seen.append(self.view()['thinking'])
+            return {'answer': 'Larkspur did it. They were late.', 'sources': [{'type': 'message', 'id': 1}]}
+        self.app.ask_tool = ask
+        call = {'tool': 'ask', 'args': {'question': 'Who was the caterer?'}}
+        view = self.say('Who was the caterer?', {'is': 'question', 'calls': [call]})
+        self.assertEqual((seen[0]['words'], view['lines'][-1]['text'], view['thinking']), ('Larkspur did it.', 'Larkspur did it. They were late.', False))
+        seen.clear()  # beside another tool, what Ask finds is not the answer yet
+        with mock.patch.object(time, 'sleep'):
+            self.say('And my to-dos?', {'is': 'question', 'calls': [call, {'tool': 'look_in_chat', 'args': {'words': ['x']}}]}, {'answer': 'Two.'})
+        self.assertFalse(any((s or {}).get('words') for s in seen))
 
     def test_after_a_day_only_the_last_turns_go_along_and_older_ones_are_looked_up(self):
         with self.store.connect() as db:

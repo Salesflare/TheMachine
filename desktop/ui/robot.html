@@ -8,11 +8,12 @@
 <script src="icons.js" defer></script>
 <script src="list.js" defer></script>
 <script src="for-you.js" defer></script>
+<script src="robot-eyes.js" defer></script>
 <script src="robot.js" defer></script>
 </head>
 <body class="robot">
 <button id="robot" type="button" aria-expanded="false" aria-haspopup="dialog">
-  <img id="face" src="img/machine.png" alt="" draggable="false">
+  <canvas id="face" width="240" height="228" aria-hidden="true"></canvas>
   <span id="dot" hidden></span>
   <span id="rec" hidden><i></i><span id="rec-time"></span></span>
 </button>

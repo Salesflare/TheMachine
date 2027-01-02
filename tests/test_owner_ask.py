@@ -4,6 +4,7 @@ whole and counts as the app does; Do it starts only what do_todo may start. All 
 import concurrent.futures
 import json
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -80,6 +81,16 @@ class OwnerAsk(unittest.TestCase):
         with mock.patch.object(owner_tools, 'NOTHING_SECONDS', .1):
             found = owner_tools.ask(self.app, 'slack', 'What about the parking spots?', lambda t: slow(None, t))
         self.assertEqual(found['answer'], 'I found nothing about the parking spots.')
+
+    def test_rows_of_an_answer_that_was_found_are_waited_for(self):
+        """That short wait is for a look that found nothing: the rows made of what Ask did find come, however long the turn took."""
+        parts, replies = mock.Mock(words=(), listed=('', ''), asked=''), iter([{'calls': [{'tool': 'ask', 'args': {'question': 'What did it cost each month?', 'rows': True}}]}, {'answer': 'It went up.', 'part': {'kind': 'chart'}}])
+        parts.check.return_value = {'kind': 'chart', 'rows': []}, None
+        self.app.ask_tool = lambda *_a, **_k: {'answer': '310 in June, 328 in July.', 'sources': [{'type': 'message', 'id': 1}]}
+        turn = lambda _text: (time.sleep(.3), json.dumps(next(replies)))[1]  # noqa: E731
+        with mock.patch.object(owner_tools, 'NOTHING_SECONDS', .1), mock.patch.object(owner_tools, 'prompt', return_value=''), mock.patch.object(owner_tools, 'within', side_effect=lambda do, _s: None):
+            found = owner_tools.ask(self.app, 'slack', 'What did it cost each month?', turn, parts=parts)
+        self.assertEqual((found['answer'], found.get('part')), ('It went up.', {'kind': 'chart', 'rows': []}))
 
     def test_each_step_is_told_to_who_waits_and_the_line_says_where_the_time_went(self):
         self.by_name, seen = 'Ruben Smit', []

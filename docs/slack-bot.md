@@ -30,10 +30,12 @@ do this yet, the button opens its page for it (`/slack/bot` on the Account page'
 row says where, for everyone in that Fleet.
 
 Where it can't read files yet, the row says so to an owner or admin, with **Allow files**: the same way, for that
-workspace. Once it can, the row says nothing about it.
+workspace. Where it can't see reactions yet (a workspace that added it before Slack was asked for them, or left them out), it
+says so with **Allow reactions**, only while `chat_reactions` is on here. One button, **Allow files and reactions**, asks for
+both. Neither is needed: everything else goes on without it. Once it can, the row says nothing about it.
 
 The row comes from the Fleet's directory (`slack_bot`: whether this person may add it, the workspaces where it
-answers, and those where it can't read files yet; `machine/bot/__init__.py` `connection`), and shows only while `slack_bot` is on here and the cloud says it is on
+answers, and those where it can't read files or see reactions yet; an older cloud says nothing of reactions; `machine/bot/__init__.py` `connection`), and shows only while `slack_bot` is on here and the cloud says it is on
 for this person.
 
 ## What a message becomes

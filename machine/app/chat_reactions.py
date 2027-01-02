@@ -187,7 +187,7 @@ def not_in_slack(db, ident, react, words):
             lines.add(db, 'answer-' + ident, 'machine', words, via='slack')
 
 
-def there(app, db, key, ids):
+def there(app, db, key, ids, part='answer-'):
     """Which messages in Telegram an answer of this chat became, so that a reaction on one finds it."""
-    if on(app.config) and (line := lines.by_ident(db, 'answer-telegram-' + key)):
+    if on(app.config) and (line := lines.by_ident(db, part + 'telegram-' + key)):
         lines.change(db, line['id'], data={'there': [f"{key.rpartition('-')[0]}-{number}" for number in ids]})

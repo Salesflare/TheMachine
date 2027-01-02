@@ -41,6 +41,13 @@ Where an answer's time went is in the service's log, in seconds and without a wo
 looked up both as it was typed and as the first turn completed it, the first of the two with an answer is used. The page shows an answer as soon as it
 is there, while the to-do list is still read again.
 
+With `chat_first_words` on, an answer from Ask starts before it is whole (`turn_steps.telling`), but only where Ask is the one tool the turn called, so its answer is
+the turn's. What comes early is whole sentences from its start that name their message and hold against it (`search/ask.py`, `Written`); the first one that
+doesn't, or says something isn't there, waits for the whole answer. Drafts, "it's done" and what the turn itself writes never come early. The page gets the
+words so far in `thinking`. The voice says the first part at once and the rest in one go: its page asks `talk_turn` for each part (`main_chat_voice.Saying`).
+When the answer falls short and more is looked for (`ask_further`, or older mail in the mailboxes), what is sure of it stands at once, with "I’m looking a bit further" in the voice,
+Telegram and Slack. What the look adds comes under it: in Telegram as a second message, in Slack in place of the first with both in it.
+
 ## The same chat in Telegram and Slack
 
 With The Machine's Telegram bot on, what the owner writes there is a line of the same conversation (`via`: `telegram`), so either place goes on from the
@@ -58,7 +65,7 @@ A message from Slack keeps its workspace (`team` in its data), so that workspace
 
 ## Stickers
 
-`machine/stickers.py` has the robot's eleven stickers and which emoji gets which back. A message that is only such an emoji, in Chat or in Telegram, and a sticker from the owner in Telegram, gets one
+`machine/stickers.py` has the robot's sixteen stickers and which emoji gets which back. A message that is only such an emoji, in Chat or in Telegram, and a sticker from the owner in Telegram, gets one
 back without words and without a model turn (`machine/app/sticker_back.py`). Not while something waits for the owner: a question in the last answer, a to-do the chat is about that asks
 something or has a draft ready, **Ask for changes**, and for a thumbs up in Telegram also a new to-do or request there. Not with the voice on, in a to-do's chat or in Slack either. Then, and for an
 emoji without a match, it goes to the model. An emoji they typed is their answer there, under the rules of any typed word; a sticker gets only the tools that look something up (`owner_turn.answer`, `nod`) and is never a yes. When Telegram doesn't take the sticker, the answer comes in words.
@@ -66,7 +73,13 @@ emoji without a match, it goes to the model. An emoji they typed is their answer
 With `chat_sticker_pick` on, the + of Chat's message box has **Stickers** too (`dashboard/main-chat-stickers.js`): one tap sends one (`main_chat_say` with its name), never in a to-do's chat or during a talk. Without a
 connection it waits on the page and goes once there is one. It has the rules of a sticker from Telegram: one back, or to the model with only the tools that look something up. Sent together with words, it isn't in the message the model gets.
 
-Which comes back is a fixed table (`BACK`): a heart for a sad one, an idea for a thinking one, a thumbs up for an idea or a working one, else the same.
+Asked for one in words ("send me a sticker", "another one", "a party one"), the turn that writes the answer also says `sticker`: its name, by what they mean, in any language (`sticker_back.KEY`). In Chat and in
+Telegram it goes before the words, as a line of its own, or alone when the model has nothing to add. Not with the voice on. Slack gets none from us: the answer says so. When Telegram doesn't take it, the words go and say that the sticker didn't. Nobody gets one beside an answer without asking.
+
+Which comes back for an emoji or a sticker is picked at random from the two to four that fit it (`BACK`): never the same picture, nor the one he sent last in this chat (`lately`). Asked for just a sticker, the model says
+`any` and the same rule picks. He looks at it for 1.5 to 2.5 seconds first (`LOOKS`): typing in Telegram, thinking in Chat. Another sticker in that time joins it, for one answer; words end it, so they never wait. A restart in
+that time loses nothing: it goes after the start, once. After three in a row within half an hour a short line comes instead, then a reaction (`chat_reactions`; off: a line), until they write words. A sad one never gets the line. **Done**, with its check
+mark, could read as "it is done": he sends it only for an emoji like ✅ that they type, never for a picked sticker, when asked for one, after a question or with something that waits for a yes.
 
 A line keeps the sticker's name (`sticker` in its data) and its emoji as text, never a picture. The owner's own sticker from another pack shows as its emoji, large. A bot of the
 owner's own gets each picture once per start of the app and then its `file_id`, which only that bot can use; the bot that is everybody's has them in our cloud and gets the name.
@@ -85,10 +98,30 @@ With `chat_reactions` on (off by default; `machine/app/chat_reactions.py`), the 
   was the whole answer, and else nothing is said about it.
 - **Telegram.** The Machine asks Telegram for `message_reaction` only with the switch on. A line keeps the numbers of its messages there (`there`). A bot may use only some emojis, so 😂 goes as 🤣.
 - **Slack.** The Machine's go with its last reply (`react`), when the cloud's job says it takes them (`reacts`). The owner's come as a job of kind `reaction`, if the workspace allowed `reactions:read`.
-- A click or a tap on a line opens one box: the emojis, where it can be reacted to, and below them its time, Copy and Delete. Without `chat_reactions` it has only that row. Copy takes the words without their markup; a sticker or a line with only files has no Copy. Delete this chat is at the top of the thread.
+- A click or a tap on a line opens one box: the emojis, where it can be reacted to, with the one picked in a filled circle and **Remove reaction** under them, and below a line what is about the message: Copy, Delete and its time. A tap on the badge opens it too. Without `chat_reactions` it has only the part about the message. Copy takes the words without their markup; a sticker or a line with only files doesn't have it. The message viewer has the same circle and Remove reaction, except for email, where a reaction can't be taken back. Delete this chat is at the top of the thread.
 - A reaction added in the app doesn't show in Telegram or Slack: a bot can't react in someone's name.
 
-`evals/main-chat/reactions.py` checks when it reacts, on twenty made-up messages.
+`evals/main-chat/reactions.py` checks when it reacts, on twenty made-up messages; with `--stickers` when it sends a sticker, on twelve.
+
+## Answers they can change
+
+With `answer_parts` on (off by default; `machine/app/answer_parts.py`), an answer can carry one part: two or more rows they can remove, keep, put in order or pick from, by voice, in words or by tapping.
+It is kept on the line it stands under (`part` in its data), so it is sealed, exported and deleted with it.
+
+- **What it holds.** Meeting times (`slots`), to-dos (`todos`) or a small table (`table`, up to five columns). A row is a reference: a start and end, a to-do, or the message or purchase it comes from. Names, states and
+  whether a time is still free are read each time it shows, so a to-do that was done since says so. Only a table's cells are kept as written, and each number in them must be in what the turn's own tools gave for that row.
+- **What is looked at** (`machine/app/answer_shown.py`). A `chart` has 3 to 24 amounts in one unit, checked as a table's numbers, and a period they can change, also back to what was taken off. An amount that its own message doesn't say and another bar's does is refused. Dates come as YYYY-MM or a day, so code puts them in order, names them in the owner's language, says the year and offers the periods. Where not every amount fits, those the answer names show. `messages` show who wrote it and when,
+  with the words that count marked: the model quotes them, and code finds them in the message, now and each time it shows. `differences` show what changed in a document, note or message since an earlier reading, or between two of them.
+  Code compares them (`what_changed`), and the model gets only the lines as they are now. What a text said before shows in the owner's own app alone: not in Telegram or Slack, and to no model.
+- **Who writes it.** The model that answers adds `part` to its reply, and plain code checks it (`check`). A wrong one goes back once with the reason; wrong again, the answer goes without it. A question one sentence answers gets none.
+- **Free times.** `free_times` is plain code over the calendar The Machine already has: working days, 9:00 to 18:00 unless the owner says otherwise. Other people's calendars are not looked at, and the answer doesn't say they are free.
+- **Changes.** `change_rows` in a turn, or `main_chat_part` from a tap: remove, keep, order, pick, period or undo, always on the row numbers on the screen. Numbers stay with their row. The last twenty changes can be undone in turn. A tap
+  on rows that changed meanwhile is refused.
+- **A pick** starts a to-do, prepared for their OK. It never books, sends, orders or pays. A time becomes a calendar step where the calendar can be written to, with a guest only when it is certain who is meant and which address is theirs.
+  Without one it asks whether to write them. A yes to that makes a to-do with the draft, and never counts as the OK for the calendar (`chat.unseen_draft`).
+  Undo closes that to-do, unless something happened to it since.
+- **Where.** The dashboard draws it from a part of its own, loaded the first time one shows (`dashboard/main-chat-rows.js`): whole where it came up last, earlier only its name. Telegram, Slack and the watch get the rows as text. The
+  voice says at most the first three, and both voices can show and change them.
 
 ## Talking in it
 
@@ -124,6 +157,10 @@ only for a draft that showed whole in the app.
 Its card stands under the answer that is about it, in full only where it came up last, with the same button as on the list. Its own chat gets one short line
 of what changed ("Made shorter, as you asked in Chat"), and never the conversation.
 
+## When the robot raised its hand
+
+**Show me** on the desktop robot (`robot_invites`, `machine/delivery/hand.py`) opens `#card=<to-do>&hand`. `main_chat_show` answers with the line to show: the one that says what the to-do came back with, while the chat is still about it, or one more line with its card. Nothing is asked of a model.
+
 ## What is kept
 
 `main_chat` (`machine/store/main_chat.py`) holds the lines until the owner deletes one or all of them. The words are sealed like messages
@@ -137,6 +174,7 @@ mascot does elsewhere (`shell-touch.js`); in an empty chat the one that waves do
 and size, his step, and its time after five seconds. He holds still with reduced motion and in a hidden tab.
 While the voice is on he stands large above the message box instead, with Talk's moods (`robot_moods`), always as high, so nothing moves when someone starts or stops talking. Three poses come from what really happened and never from words (`moodPose`): thumbs up once the owner's yes
 was taken and its step still waits, a wrench while a to-do they asked for there runs and the pill says something it does (`does`, `machine/browser.py` `AT_IT`; never a look-up or "Thinking"), and a check once it is finished, a confirmed step went through or something they asked for was changed.
+With `robot_alive` he also looks at things (`dashboard/robot-eyes.js`, drawn from `brand/robot-eyes.webp`): `moodSight` says at what, and only at what is there. His poses, looks and their times are in `brand/robot-looks.json`. Where he is small (`smallPut` in `dashboard/todos-moods.js`) all of him share one sheet, `brand/robot-small.webp`, and one clock of five turns a second, which runs only while one that works is on the screen.
 The pill and the robot show a to-do's run while the talk is about it and no longer (`moodRun`); after that it stays on its own card. A run
 counts as finished only when it says `done` and leaves no draft, question or step; Chat's own turn says it with `did` (`talk_turn`). What he does stands on a small
 pill under him, and mute and **×** beside the box ([Talk live](talk-live.md#what-it-is-doing-on-the-screen)). With a phone's keyboard open he is small.

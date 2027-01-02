@@ -1,0 +1,60 @@
+/*@lazy*/
+/* The rows under an answer in Chat (main-chat-rows.js): a card as a to-do's (.chat-result), with a hairline between its rows and one quiet line at its foot */
+/* --rw-in: where the words at the right end: as far from the edge as the title is from its own, or in line with the word Pick */
+.rw{--rw-in:18px;flex:none;align-self:stretch;border:1px solid var(--c-line);border-radius:16px;position:relative;background:var(--surface);color:var(--text);overflow:hidden}.rw-picks{--rw-in:31px}
+:root[data-theme="dark"] .rw{background:var(--c-raised)}
+.rw-title{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:9px calc(var(--rw-in) - 8px) 9px 18px;box-sizing:border-box;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.rw-title small{display:block;margin-top:2px;color:var(--chat-quiet);font-size:.875rem;font-weight:400}
+.rw-when{white-space:nowrap}.rw-go{margin-right:calc(var(--rw-in) - 18px);color:var(--chat-quiet)}
+.rw-row{display:grid;grid-template-columns:1.25rem minmax(0,1fr) auto;column-gap:14px;align-items:center;box-sizing:border-box;min-height:60px;padding:9px 12px 9px 18px}
+.rw-row{border-top:1px solid var(--c-line)}
+.rw-n{color:var(--chat-quiet);font-size:.9rem;font-variant-numeric:tabular-nums}
+.rw-name{min-width:0;line-height:1.35;overflow-wrap:anywhere}.rw-name small{display:block;margin-top:2px;color:var(--chat-quiet);font-size:.875rem;line-height:1.4;font-variant-numeric:tabular-nums}
+.rw-name a,.rw-src{color:inherit;text-decoration:none}.rw-src{min-height:0;padding:0;border:0;background:none;box-shadow:none;font:inherit;text-align:start;overflow-wrap:anywhere;cursor:pointer}
+/* The whole row opens the to-do or the message; its buttons lie over that */
+.rw-row:has(a,.rw-src){position:relative}:is(.rw-name a,.rw-src)::after{content:"";position:absolute;inset:0}.rw-row:has(a,.rw-src):hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+:is(.rw-name a,.rw-src):focus-visible{outline:0}:is(.rw-name a,.rw-src):focus-visible::after{outline:2px solid var(--c-accent);outline-offset:-3px;border-radius:10px}
+.rw-act{position:relative;display:flex;justify-content:flex-end;align-items:center;min-height:36px;margin:0;pointer-events:none}.rw-act button{pointer-events:auto;margin:0}
+.rw-pick{min-height:36px;padding:0 18px}
+.rw-on,.rw-state{padding-right:calc(var(--rw-in) - 12px);font-size:.875rem;color:var(--chat-quiet)}.rw-on{color:var(--c-accent);font-weight:500}
+/* Picked, and Undo under it: as high as the row already is, and the check in the gap, so nothing moves */
+.rw-on{display:grid;justify-items:end;line-height:18px}.rw-on>span{position:relative}.rw-on svg{position:absolute;right:100%;top:1px;width:16px;height:16px;margin-right:2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rw-on button{min-height:36px;min-width:44px;margin:-10px calc(12px - var(--rw-in)) -10px 0;padding:0 calc(var(--rw-in) - 12px) 0 8px;border:0;background:none;box-shadow:none;color:var(--text);font-size:var(--chat-meta);font-weight:500;line-height:16px;text-align:end}.rw-on button:hover{text-decoration:underline;text-underline-offset:3px}
+.rw-row.off .rw-name,.rw-row.off .rw-c{color:var(--chat-quiet)}
+.rw-ico{display:grid;place-items:center;width:36px;min-height:36px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--chat-quiet)}.rw-ico:hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}.rw-ico[disabled]{visibility:hidden}
+.rw-act:has(.rw-ico){margin-right:calc(var(--rw-in) - 26px)}:is(.rw-ico svg,.rw-go){width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.rw-none{margin:0;padding:16px 18px;color:var(--chat-quiet)}
+.rw-foot{display:flex;align-items:center;gap:4px 8px;min-height:44px;padding:0 calc(var(--rw-in) - 8px) 0 18px;border-top:1px solid var(--c-line);color:var(--chat-quiet);font-size:var(--chat-meta)}
+.rw-foot>[role=status]{min-width:0;line-height:1.35;overflow-wrap:anywhere}.rw-more{display:flex;flex:1;justify-content:space-between}
+:is(.rw-title,.rw-foot) button{flex:none;min-height:36px;margin:0;padding:0 8px;border:0;background:none;box-shadow:none;color:var(--text);font-size:var(--chat-meta);font-weight:500}:is(.rw-title,.rw-foot) button:hover{text-decoration:underline;text-underline-offset:3px}
+.rw-foot:not(:has(button)){min-height:0;border:0}.rw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.rw-picks :is(.rw-src,a){text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--text) 30%,transparent);text-underline-offset:4px}
+/* A table: its columns line up; on a phone each row has its cells under its name, with what they are */
+.rw-c i{display:none;font-style:normal;color:var(--chat-quiet)}
+.rw-t{display:grid;grid-template-columns:calc(1.25rem + 18px) minmax(7rem,1.6fr) minmax(0,1fr) auto;column-gap:14px}.rw-t[data-cols="3"]{grid-template-columns:calc(1.25rem + 18px) minmax(7rem,1.6fr) repeat(2,minmax(0,1fr)) auto}.rw-t[data-cols="4"]{grid-template-columns:calc(1.25rem + 18px) minmax(7rem,1.6fr) repeat(3,minmax(0,1fr)) auto}.rw-t[data-cols="5"]{grid-template-columns:calc(1.25rem + 18px) minmax(6rem,1.4fr) repeat(4,minmax(0,1fr)) auto}
+.rw-t>div{grid-column:1/-1;grid-template-columns:subgrid}.rw-t .rw-row{min-height:52px}
+.rw-head{display:grid;padding:2px 12px 6px 18px;color:var(--chat-quiet);font-size:.8rem}
+.rw-c{min-width:0;line-height:1.35;overflow-wrap:anywhere}.rw :is(.rw-c,.rw-head>*).num{padding-inline-end:14px;text-align:end;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.rw-row{padding-left:16px}.rw-title,.rw-foot{padding-left:16px}.rw{--rw-in:16px}.rw-picks{--rw-in:31px}
+ .rw-t{display:block}.rw-head{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}.rw-t .rw-row{grid-template-columns:1.25rem minmax(0,1fr) auto;row-gap:2px}
+ .rw-t :is(.rw-n,.rw-act){grid-row:1/span 5;align-self:center}.rw-t .rw-n{grid-column:1}.rw-t .rw-act{grid-column:3}.rw-t .rw-name{grid-column:2}
+ .rw-t .rw-c{grid-column:2;padding:0!important;text-align:start!important;font-size:.875rem;color:var(--chat-quiet)}.rw-t .rw-c i{display:inline;margin-inline-end:4px}.rw-t .rw-c i::after{content:":"}}
+@media(min-width:561px){.rw-n{position:relative;top:-.5px}}
+@media(pointer:coarse){.rw-pick,:is(.rw-title,.rw-foot) button,.rw-act{min-height:44px}.rw-ico{width:44px;min-height:44px}.rw-act:has(.rw-ico){margin-right:max(-12px,var(--rw-in) - 30px)}:is(.rw-title,.rw-foot) button{min-width:44px;text-align:end}.rw-on button{min-height:44px;margin-block:-14px}.rw-row{padding-block:8px}.rw-foot:has(button){min-height:48px}}
+.rw-rows:first-child>.rw-row:first-child{border-top:0}
+/* A chart, messages with marked words, and what changed (main-chat-rows.js), in the same card */
+.rw-chart{display:flex;padding:8px 18px 12px}.rw-chart>div{flex:1;min-width:0}
+.rw-chart button{display:block;width:100%;min-height:0;margin:0;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;color:inherit;font-size:.8rem;font-weight:400;cursor:pointer}.rw-chart button[disabled]{opacity:1;cursor:default}
+.rw-plot{position:relative;display:block;height:132px;margin-top:22px}
+.rw-plot i{position:absolute;inset-inline:14%;max-width:56px;margin-inline:auto;border-radius:5px;background:color-mix(in srgb,var(--c-accent) 52%,var(--surface))}
+.rw-plot b{position:absolute;left:50%;padding-bottom:4px;transform:translateX(-50%);font-weight:500;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:0}
+.rw-chart .end b{left:auto;right:14%;transform:none}.rw-chart .end:last-child b{right:-8px}
+.rw-year{display:block;height:1.3em;margin-inline:-20px;color:var(--chat-quiet);line-height:1.3;text-align:center}
+.rw-chart .says b,.rw-chart button:is(:hover,:focus-visible) b{opacity:1}.rw-chart:has(button:is(:hover,:focus-visible)) div:not(:has(button:is(:hover,:focus-visible))) b{opacity:0}
+.rw-chart button:is(:hover,:focus-visible) i{background:var(--c-accent)}
+.rw-chart .rw-when{display:block;margin-inline:calc((1 - var(--rw-step))*50%);padding-top:6px;text-align:center;color:var(--chat-quiet);overflow:hidden;text-overflow:ellipsis}.rw-chart .rw-when.off{visibility:hidden}
+.rw-title .rw-span{flex:none;width:auto;min-height:36px;margin:0;padding:0 26px 0 8px;border:0;background-color:transparent;background-position:right 8px center;box-shadow:none;color:var(--chat-quiet);font-size:var(--chat-meta);font-weight:400;text-align-last:end}
+.rw-name q{display:block;margin-top:4px;quotes:none;line-height:1.5}.rw-name mark{padding:1px 2px;border-radius:4px;background:color-mix(in srgb,#f5c542 42%,transparent);color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.rw-marks{display:block;white-space:pre-wrap;line-height:1.5}.rw-marks :is(ins,del){border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-decoration:none}.rw-marks ins{background:color-mix(in srgb,var(--c-accent) 20%,transparent)}.rw-marks del{color:var(--chat-quiet);text-decoration:line-through}.rw-marks del+ins{margin-inline-start:4px}
+@media(max-width:560px){.rw-chart{padding-inline:16px}}
+@media(pointer:coarse){.rw-title .rw-span{min-height:44px;font-size:1rem}}
+/*@eager*/

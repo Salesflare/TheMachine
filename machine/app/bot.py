@@ -284,10 +284,11 @@ class BotApp:
         if found.get('problem'):
             main_chat.came_to(self, line, found['problem'])
             return run.say(self, entry, found['problem'], kind='error')
-        words = found['words'] or owner_turn.under_way(False)
+        tell, words = found.pop('tell', None), found['words']
+        words = words if words or tell else owner_turn.under_way(False)
         main_chat.finish(self, [line], **{**found, 'words': words})
         if found.get('state') != 'working':
-            return run.say(self, entry, words, react=chat_reactions.for_slack(entry, found['react']) if found.get('react') else None)
+            return run.say(self, entry, tell or words, react=chat_reactions.for_slack(entry, found['react']) if found.get('react') else None)
         if card and card['id'] == found['sid']:
             body['alone'] = bool(card['alone'])  # work asked for privately in a channel stays so: what is written there next is told them alone too
         with self.store.connect() as db:

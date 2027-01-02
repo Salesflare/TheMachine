@@ -5,7 +5,7 @@ import time
 import unittest
 from unittest import mock
 
-from machine import chat
+from machine import chat, turn_steps
 from machine.app import telegram_chat
 from machine.delivery import deliver
 from machine.store import main_chat as lines
@@ -54,6 +54,15 @@ class InTelegram(test_telegram_chat.Chat):
         self.assertEqual(self.said(), [('owner', 'app', 'When is the offsite?'), ('machine', 'app', 'On the made-up Thursday.'), ('owner', 'telegram', 'what time?'),
                                        ('machine', 'telegram', 'At ten.'), ('owner', 'app', 'And where?'), ('machine', 'app', 'In the hall.')])
         self.assertEqual(len(self.sent('sendMessage')) - before, 1)  # what was asked in the app is answered there
+
+    def test_what_a_further_look_adds_is_a_second_message(self):
+        def ask(question, **more):
+            turn_steps.telling()('Kim said March.', True)
+            return {'answer': 'Kim said March.\n\nI looked further: Lee was against it.', 'sources': [{'type': 'message', 'id': 1}]}
+        self.app.ask_tool = ask
+        self.replies = [{'is': 'question', 'calls': [{'tool': 'ask', 'args': {'question': 'Who was against it?'}}]}]
+        self.assertEqual([m['text'] for m in self.write({'text': 'Who was against it?'}, answers=2)], ['Kim said March.\n\nI’m looking a bit further.', 'I looked further: Lee was against it.'])
+        self.assertEqual(self.said()[-1], ('machine', 'telegram', 'Kim said March.\n\nI looked further: Lee was against it.'))  # one line in the app
 
     def test_the_words_are_kept_in_one_place(self):
         self.write({'text': 'what is on today'})

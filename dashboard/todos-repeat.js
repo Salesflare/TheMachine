@@ -8,12 +8,9 @@ const RP_NTH={1:'first',2:'second',3:'third',4:'fourth','-1':'last'},RP_DAY=['Su
 const rpNthLine=(p,nth,d)=>t(`${p} on the ${RP_NTH[nth]} ${RP_DAY[d.getDay()]}`);
 // The Nth or last workday of the month (Monday to Friday, without the owner's public holidays; machine/todos/recurring.py)
 const REPEAT_WORKDAY={1:'Repeats on the 1st workday of the month',2:'Repeats on the 2nd workday of the month',3:'Repeats on the 3rd workday of the month',4:'Repeats on the 4th workday of the month',5:'Repeats on the 5th workday of the month','-1':'Repeats on the last workday of the month'};
-const REPEAT_WORKDAY_OPTION={1:'Monthly on the 1st workday',2:'Monthly on the 2nd workday',3:'Monthly on the 3rd workday',4:'Monthly on the 4th workday',5:'Monthly on the 5th workday','-1':'Monthly on the last workday'};
 const rpDate=iso=>new Date(String(iso).slice(0,10)+'T12:00');
 const rpWeekday=d=>localeDate(d,DL,{weekday:'long'});
 const rpMonthDay=d=>localeDate(d,DL,{day:'numeric',month:'long'});
-// Which weekday of its month a day is: 1 to 4, or -1 for a fifth one (always the last)
-const rpNth=d=>d.getDate()>28?-1:Math.floor((d.getDate()-1)/7)+1;
 function repeatText(rule,anchor){if(!rule)return '';const d=rpDate(anchor),n=rule.n||1,wd=rpWeekday(d);
  if(rule.unit==='weekday')return t('Repeats on weekdays');
  if(rule.unit==='day')return n===1?t('Repeats daily'):t('Repeats every {} days',n);
@@ -22,11 +19,6 @@ function repeatText(rule,anchor){if(!rule)return '';const d=rpDate(anchor),n=rul
  if(n>1)return t('Repeats every {} months',n);
  if(rule.workday!=null)return REPEAT_WORKDAY[rule.workday]?t(REPEAT_WORKDAY[rule.workday]):t('Repeats on workday {} of the month',rule.workday);
  return rule.nth!=null?rpNthLine('Repeats monthly',rule.nth,d):t('Repeats monthly on day {}',rule.day||d.getDate())}
-// The choices, from the date the to-do is for (its due date, else today): the weekday, day and date come from it
-function repeatOptions(base){const d=rpDate(base),wd=rpWeekday(d),nth=rpNth(d);
- return [[{unit:'day',n:1},t('Daily')],[{unit:'weekday',n:1},t('Weekdays')],[{unit:'week',n:1},t('Weekly on {}',wd)],
-  [{unit:'month',n:1},t('Monthly on day {}',d.getDate())],[{unit:'month',n:1,nth},rpNthLine('Monthly',nth,d)],[{unit:'year',n:1},t('Yearly on {}',rpMonthDay(d))]]}
-const rpSame=(a,b)=>!!a&&!!b&&a.unit===b.unit&&(a.n||1)===(b.n||1)&&(a.nth??null)===(b.nth??null)&&(a.workday??null)===(b.workday??null)&&(a.day??null)===(b.day??null);
 // The rhythm alone ("Weekly"), for the to-do's line when its due chip already says the day
 function repeatShort({unit:u,n=1}){return u==='weekday'?t('Weekdays'):n>1&&u!=='year'?t(u==='day'?'Every {} days':u==='week'?'Every {} weeks':'Every {} months',n):t(u==='day'?'Daily':u==='week'?'Weekly':u==='year'?'Yearly':'Monthly')}
 // The to-do's one line: a quiet chip that opens Repeat. Beside a due chip only the rhythm ("Due Monday · ↻ Weekly"); the
@@ -34,18 +26,6 @@ function repeatShort({unit:u,n=1}){return u==='weekday'?t('Weekdays'):n>1&&u!=='
 const repeatChip=s=>{const r=s.repeats;if(!r||closed(s))return '';const text=(dueChip(s)?repeatShort:repeatText)(r.rule,r.anchor)+(r.missed?' · '+t('missed {}',r.missed):'');
  return html`<button type="button" class="chip scope repeat${r.missed?html` missed`:''}" data-repeat="${s.id}" title="${t('Change how it repeats')}">${raw(REPEAT_ICON)}<span>${text}</span></button>`};
 async function repeatPost(action,args){return sharePost(action,args)}
-// Custom…: a rhythm in words ("every 2 weeks", "every last Friday"), read by the Machine from the to-do's date (from); Enter or
-// the line sets it: its rule, and a date on the day when the words named one
-function repeatCustom(box,set,from){const wrap=box.querySelector('.rp-custom'),input=wrap.querySelector('input'),read=wrap.querySelector('.nc-read');let timer,got=null;
- wrap.hidden=false;input.focus();
- const look=async()=>{const q=input.value.trim();got=null;if(q.length<3){read.textContent='';return}
-  try{const r=await repeatPost('repeat_read',{text:q,from});if(input.value.trim()!==q)return;
-   if(r.rule){got=r;const b=document.createElement('button'),k=document.createElement('small');b.type='button';b.className='link';b.dataset.rpSet='';b.textContent=repeatText(r.rule,r.anchor);k.textContent=t('Enter sets it');read.replaceChildren(b,' ',k)}
-   else read.textContent=t('I can’t read that yet. Try every 2 weeks or every last Friday.')}catch(e){errCaught(e)}};
- input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(look,250)});
- input.addEventListener('keydown',async e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();clearTimeout(timer);if(!got)await look();if(got)set(got.rule,got.day&&got.anchor)});
- read.addEventListener('click',e=>{if(e.target.closest('[data-rp-set]')&&got)set(got.rule,got.day&&got.anchor)})}
-const rpListHTML=(base,cur)=>html`<div class="rp-list" role="group" aria-label="${t('How often')}">${repeatOptions(base).map(([r,label],i)=>html`<button type="button" data-rp="${i}" aria-pressed="${rpSame(r,cur)}">${label}</button>`)}<button type="button" data-rp="custom">${t('Custom…')}</button></div><div class="rp-custom" hidden><input type="text" autocomplete="off" aria-label="${t('How often?')}" placeholder="${t('Every 2 weeks, every last Friday')}"><p class="nc-read" aria-live="polite"></p></div>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-repeat]');if(b){e.preventDefault();lazyOpen('repeatpick',()=>repeatPick(b.dataset.repeat,b));return}
  const k=e.target.closest('[data-repeat-skip]');if(k){e.preventDefault();lazyRun('repeatpick',()=>repeatSkip(k.dataset.repeatSkip,k))}});  // todos-repeat-pick.js
 // The chat of a to-do that repeats: "make it repeat monthly", "stop repeating" change it at once. On any other to-do the chat

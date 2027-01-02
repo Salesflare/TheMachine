@@ -6,8 +6,8 @@ import threading
 import time
 
 import i18n
-from machine import ai_access, gpt_live, owner_tools, talk_live, turn_steps
-from machine.app import main_chat, main_chat_voice, owner_turn
+from machine import ai_access, feature_flags, gpt_live, owner_tools, talk_live, turn_steps
+from machine.app import ai_ask, answer_parts, main_chat, main_chat_voice, owner_turn
 from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.store import main_chat as lines
@@ -74,6 +74,28 @@ class TalkCodex:
             self.codex_setup.sign_in(args.get('here') is True)
         return self.codex_setup.view()
 
+    def talk_codex_view(self, check=False):
+        """For Settings: what talking uses, and `voice`, the name of the voice they picked in ChatGPT: None until the program answered, left out when it can't
+        say. Asked in the background, once per look at Settings (`check`), kept a minute."""
+        kept = getattr(self, '_codex_speaks', None)
+        if check and (not kept or kept[0] < time.monotonic()) and codex_voice.program(self.config).exists():
+            self._codex_speaks = (time.monotonic() + 60, kept[1] if kept else None)
+
+            def ask():
+                name, found = '', None
+                try:
+                    if found := codex_voice.signed_in(self.config):
+                        name = found.voice()
+                except (codex_voice.Gone, OSError):
+                    pass
+                finally:
+                    if found:
+                        found.close()
+                    self._codex_speaks = (time.monotonic() + 60, name)
+            threading.Thread(target=ask, name='codex-voice-name', daemon=True).start()
+        name = self._codex_speaks[1] if getattr(self, '_codex_speaks', None) else ''
+        return {'plan': PLAN, **({} if name == '' else {'voice': name})}
+
     def talk_codex_held(self, session):
         """The program, running and signed in, for one call; else what is missing, which the page shows with its one button."""
         held = codex_voice.Call(self.config, {**session, 'instructions': codex_voice.instructions(session['instructions'])}) if codex_voice.program(self.config).exists() else None
@@ -105,6 +127,16 @@ class TalkCodex:
         return {'ok': True}
 
     def talk_turn(self, args):
+        """talk_answer, for a page that takes it in parts (it says `more`): 'more' with one means another follows, which it asks for with more: true."""
+        if args.get('more') is True:
+            saying = self.codex_call(args.get('id')).get('saying')
+            return saying.next() if saying else {}
+        if args.get('more') is not False or not feature_flags.on(self.config, ai_ask.FIRST_WORDS):
+            return self.talk_answer(args)
+        saying = self.codex_call(args.get('id'))['saying'] = main_chat_voice.Saying(lambda tell: self.talk_answer(args, tell))
+        return saying.next()
+
+    def talk_answer(self, args, tell=None):
         """Chat's answer to what the owner said since the last one: {'say'}, {'readout', 'question'} (a draft to read, a yes to ask), {'call': 'undo_send'}, {'end'},
         with 'sid' (the to-do it is about now), 'follow' (to-dos whose own chat comes back with an answer) and 'did' (it changed something for them: finished). judged: they answered a question, and it was no yes."""
         talk_id = args.get('id')
@@ -118,8 +150,14 @@ class TalkCodex:
             if stopped and len(talk_live.answer_words(text)) <= STOP_WORDS:
                 return {}
             began, turn = time.monotonic(), main_chat_voice.begun(self, talk_id, found, row)
+
+            def first(text, further=False):
+                if 'since' not in turn:
+                    with self.store.connect() as db:
+                        turn['since'] = main_chat_voice.last(db, talk_id)
+                tell(text, further)
             try:
-                out = self.talk_chat(found, talk_id, row, text, [HEARD_IN.format(gpt_live.names(found['languages'][:1])), *([SINCE + ai_access.untrusted(earlier, 'chat')] if earlier else []), *([JUDGED] if args.get('judged') is True else []), *([STOPPED] if stopped else [])])
+                out = self.talk_chat(found, talk_id, row, text, [HEARD_IN.format(gpt_live.names(found['languages'][:1])), *([SINCE + ai_access.untrusted(earlier, 'chat')] if earlier else []), *([JUDGED] if args.get('judged') is True else []), *([STOPPED] if stopped else [])], tell and first)
             except OwnerError as error:
                 out = {'say': str(error)}
             except (Exception, SystemExit) as error:  # noqa: BLE001 - they are on the line: never silence
@@ -155,7 +193,7 @@ class TalkCodex:
         found = owner_tools.call(self, 'voice', 'list_todos', {}, {'list_todos'})
         return 'Their open to-dos now, as list_todos gives them, so don’t call it for these: ' + owner_tools.fit(found, LIST_CHARS)
 
-    def talk_chat(self, found, talk_id, row, text, now):
+    def talk_chat(self, found, talk_id, row, text, now, tell=None):
         def about(name):
             def run(given):
                 sid = str(given.get('id') or '')   # never the one they were on by itself: "send it to Mila" may be about another
@@ -193,8 +231,8 @@ class TalkCodex:
         own = {**{name: (tool(name), about(name)) for name in ABOUT_IT}, 'end_talk': plain('end_talk', bye), UNDO: plain(UNDO, undo)}
         did = []
         try:
-            with turn_steps.showing(lambda words, look: found.update(step={'title': clamp(words, 120), 'look': look})):   # the page asks for it (talk_alive)
-                came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *now, self.talk_list()], did=did)
+            with turn_steps.showing(lambda words, look: found.update(step={'title': clamp(words, 120), 'look': look}), tell=tell):   # the page asks for it (talk_alive)
+                came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *([answer_parts.ALOUD] if answer_parts.on(self.config) else []), *now, self.talk_list()], did=did)
         except owner_tools.HandedOver as handed:
             return handed.out
         finally:
@@ -203,8 +241,9 @@ class TalkCodex:
             return {'say': came['problem']}
         sid = came.get('sid')
         on = self.talk_on(talk_id, sid) if sid and came.get('state') != 'working' else True
-        main_chat_voice.came(self, talk_id, found['turn'], came['words'], {k: v for k, v in (came.get('data') or {}).items() if k != 'cards' or not on} or None)
+        main_chat_voice.came(self, talk_id, found['turn'], came['words'], {k: v for k, v in (came.get('data') or {}).items() if k != 'part' and (k != 'cards' or not on)} or None)
         with self.store.connect() as db:
+            main_chat_voice.rows(db, found, talk_id, (came.get('data') or {}).get('part'))
             if came.get('state') == 'working':   # the page follows its own chat, and the voice says what came of it (main_chat.outcome)
                 lines.add(db, main_chat_voice.ident(talk_id, 'work-' + sid), 'machine', '', via='voice', suggestion_id=sid, state='working', data={'decision': owner_turn.decision_of('voice', row['ident']), 'talk': talk_id})
                 return {'say': came['words'] or i18n.t('On it'), 'sid': sid, 'follow': [sid]}
@@ -212,15 +251,3 @@ class TalkCodex:
                 main_chat_voice.card(db, found, talk_id, sid)
             finished = any(d['tool'] not in DRAFTS and main_chat.said(db, d['tool'], d['result'])[0] for d in did)
         return {'say': came['words'], **({'sid': sid} if sid else {}), **({'did': True} if finished else {})}
-
-
-def view(config):
-    """For Settings: what talking uses."""
-    return {'plan': PLAN, 'voices': list(codex_voice.VOICES)} if codex_voice.first(config) else {}
-
-
-def voice(db, language):
-    """The voice they picked, while this one has it: else Cedar, as on every other way."""
-    from machine.voice import voice_input
-    kept = dict(db.execute("SELECT key,value FROM voice_prefs WHERE key IN ('talk_voice','talk_voice_live')").fetchall())
-    return next((v for v in (kept.get('talk_voice_live'), kept.get('talk_voice'), voice_input.live_voice(db, language)) if v in codex_voice.VOICES), codex_voice.VOICES[0])
