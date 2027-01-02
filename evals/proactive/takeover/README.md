@@ -1,0 +1,46 @@
+# Recurring work to take over
+
+Does [machine/routines/takeover.py](../../../machine/routines/takeover.py) see that single things are the same work, whoever they were for?
+`cases.py` makes thirteen made-up Machines in six languages. Everything in them is made up.
+
+- Work that comes back: following up on quotes (English), passing invoices on (Dutch), giving a tax number (German), arranging
+  visits (Spanish), a weekly report (French), chasing documents (Portuguese), the month's hours (English), and two kinds side by side.
+- Nothing to get ready: the same work in one busy week, a report another program sends at 6:00 sharp, three months in a row, and one long
+  talk with one person.
+
+These are the builder's own cases, used while building. The held-out ones are written by somebody else.
+
+    python3 ~/.local/share/agent-rules/kit/with-evals-key.py run python3 evals/proactive/takeover/run.py kinds --spend 0.15
+
+## Kinds (2027-01-01, gpt-6-luna, low effort)
+
+`found` is the share of a work's times that landed in one kind, `pure` the share of that kind that is really that work.
+
+| | brought up, of the 12 that should be | brought up wrongly, of the 6 that shouldn't | of those 12, a work's times in one kind | cost of a run |
+|---|---|---|---|---|
+| per exact person or subject (what runs today) | 2 | 1 (the program's report) | 5% to 11% of work for many people, 100% for one | $0 |
+| sorted into kinds | 12 | 0 | 100% | $0.009 |
+
+Two runs, the same result. The model names the kinds, so names differ from run to run. In the long talk nothing was taken for work.
+
+## Ready the next time
+
+`run.py ready` plays each world of `ready.py` at the next time its work is due, with the app's own steps ([play.py](play.py)): what came in comes in, the routine run
+prepares, and an ordinary Do it works on the to-do that came. Nothing can be sent. It says whether the line was there, whether the facts of this time are in the piece, and
+what stayed silent. `--set FILE` plays somebody else's worlds instead, a JSON list of:
+
+- `case`: `{"name", "language", "messages": [...], "work": []}`. A message: `{"id", "thread", "day" (days before Monday 2026-12-21), "hour", "minute", "out" (true: the owner
+  wrote it), "who": ["Name", "address"], "subject", "text", "work" (a key for the kind of work, null for other messages), "left": null, "account": "w", "files": []}`. A chat message has
+  `"kind": "slack.message"`, `"account": "sl"` and the person's name as `subject`. The owner is Sam Harbor, sam@harbor.example.
+- `due`: whether a piece should be there. `comes`: what comes in afterwards, `{"who": "Name <address>", "subject", "text", "after": hours after Monday 18:00 UTC, "out", "thread", "kind", "files": [names]}`.
+- `has`: words that must be in the piece. `never`: words that may not.
+- `label`: leave it out, then the app sorts by itself.
+
+What each limit keeps silent, over 128 works that came back in the builder's 48 earlier made-up Machines (plain code, no model). Of the 64 that should be seen all were; of the 64 that
+shouldn't, 21 were silent before any message was read and 43 went on to the run, which looks at what came in and can still find nothing to do.
+
+| fewer than four times, or not spread over three weeks | a program's own mail, at the same minute | stopped | one talk that goes on |
+|---|---|---|---|
+| 6 | 4 | 4 | 7 |
+
+Three times on a fixed weekday counts too: none of these works needed it, one of the worlds in `ready.py` does.

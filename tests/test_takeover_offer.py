@@ -1,0 +1,316 @@
+"""Work that keeps coming back, prepared once at its next occasion (machine/routines/takeover_offer.py, machine/app/takeover.py): on its day or when
+something starts it, one at a time, silent when there is nothing to do, a no for good, and a yes that turns the same routine on. All made up, no model."""
+import datetime as dt
+import json
+import threading
+import unittest
+from unittest import mock
+
+import test_takeover as kinds
+import timeutil
+import machine.main as machine_main
+from machine import todo_kinds
+from machine.owner_error import OwnerError
+from machine.routines import asked, core as routines, takeover, takeover_offer as offer
+from machine.store import findings
+
+NOW = kinds.base.NOW  # Monday 21 December 2026, 9:00
+ACCOUNTS = [{**a, 'boundary': 'work:harbor' if a['scope'] == 'work' else 'personal'} for a in kinds.ACCOUNTS]
+LABEL = 'Sending the weekly hours'
+NONE = '{"found": []}'
+SESSION_PREFIX = 'agent:main:assistant-review-routine-'
+
+
+class App(machine_main.App):
+    def __init__(self, store, model):
+        self.store, self.fleet, self.takeover_model, self.pressed = store, None, model, []
+        self.config = {**kinds.CONFIG, 'accounts': ACCOUNTS, 'findings': True, 'owner_name': 'Sam Hill'}
+        self._wake = threading.Event()
+
+    def background_pause(self, job=None):
+        return None
+
+    def routines_owner_ids(self):
+        return set()
+
+    def routines_wake(self):
+        return self._wake
+
+
+class Base(kinds.Base):
+    def setUp(self):
+        super().setUp()
+        self.store.accounts = ACCOUNTS
+        for name, value in (('left', lambda *_: 1.0), ('spend', lambda *_, **__: 0.0), ('reserve', lambda *_, **__: 0.0)):
+            patch = mock.patch.object(findings, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        with self.store.connect() as db:
+            routines.ensure(db)
+        self.reply, self.asked = NONE, []
+        self.app = App(self.store, self.model)
+
+    def model(self, prompt, used=None):
+        self.asked.append(prompt)
+        return self.reply
+
+    def work(self, *days, label=LABEL, title='Hours', to='Kim <kim@acme.example>', answers=False, account='w'):
+        """Work done so many days ago, counted and sorted under this label. Its kind's id."""
+        ids = []
+        for n, d in enumerate(days):
+            thread = f'{title}{d}'
+            if answers:
+                self.got(d, title, thread)
+            ids.append(self.sent(d, ('Re: ' if answers else '') + title, to=to, thread=thread, account=account, hour=11 - n % 3))
+        self.step(config=kinds.CONFIG)
+        with self.store.connect() as db:
+            row = lambda i: db.execute('SELECT ref FROM time_drain_times WHERE event_id=?', (i,)).fetchone()  # noqa: E731
+            area = 'work' if account == 'w' else 'personal'
+            for i in ids:
+                if not row(i):
+                    db.execute("INSERT INTO time_drain_times(ref,key,kind,account_id,at,event_id) SELECT 'e:'||id,'k','reply',account_id,occurred_at,id FROM events WHERE id=?", (i,))
+            takeover.keep(db, area, {row(i)[0]: ('new', label) for i in ids})
+            return db.execute('SELECT id FROM work_kinds ORDER BY rowid DESC LIMIT 1').fetchone()[0]
+
+    def at(self, days=0, hour=10, minute=30):
+        now = (NOW + dt.timedelta(days=days)).replace(hour=hour, minute=minute)
+        timeutil.pin(now)
+        return now
+
+    def one(self, sql, *args):
+        with self.store.connect() as db:
+            row = db.execute(sql, args).fetchone()
+            return dict(row) if row else None
+
+    def state(self, kind):
+        return self.one('SELECT state FROM work_kinds WHERE id=?', kind)['state']
+
+    def turn(self):
+        """What the step does in one turn, without its thread."""
+        self.app.takeover_look_after(timeutil.clock())
+        with self.store.connect() as db:
+            findings.set_state(db, 'takeover', 'offer', None)
+            due = self.app.takeover_due(db, timeutil.clock())
+        return self.app.takeover_next() if due else None
+
+    def report(self, run, **args):
+        """The run hands in its result, as its turn does."""
+        return self.app.action('routine_result', {'_routine_session': SESSION_PREFIX + run, **args}, owner_dashboard=False)
+
+    def drafts(self, run, text='Hi Kim, this week it was 38 hours. Sam', title='Send Kim the hours'):
+        self.report(run, text='The hours are ready.', draft={'title': title, 'text': text, 'act': 'send', 'to': 'Kim <kim@acme.example>'})
+        self.app.takeover_look_after(timeutil.clock())
+        row = self.one("SELECT id FROM suggestions WHERE dedupe_key=?", 'routine-draft:' + run)
+        return row and row['id']
+
+    def line(self, todo):
+        with self.store.connect() as db:
+            return todo_kinds.views(db, todo, []).get('takeover')
+
+    def answer(self, todo, yes):
+        return self.app.takeover_answer('takeover_answer', {'id': todo, 'yes': yes}, True)
+
+
+class OnItsDay(Base):
+    def setUp(self):
+        super().setUp()
+        self.kind = self.work(7, 14, 21)  # three Mondays, at 11, 10 and 9
+
+    def test_an_hour_before_they_usually_do_it_the_piece_is_made_and_asks(self):
+        self.at(hour=8)
+        self.assertIsNone(self.turn())
+        self.at(hour=9, minute=0)
+        made = self.turn()
+        run = self.one('SELECT * FROM routine_runs WHERE id=?', made['run'])
+        self.assertEqual((run['state'], self.state(self.kind)), ('running', 'first'))
+        self.assertIsNone(self.turn())  # one at a time
+        todo = self.drafts(made['run'])
+        card = self.one('SELECT title,status,early FROM suggestions WHERE id=?', todo)
+        self.assertEqual((card['title'], card['early']), ('Send Kim the hours', 1))  # its Do it gets the real message ready
+        self.assertEqual(self.line(todo), {'ask': 'You do this every week. Shall I get it ready each time?'})
+        self.assertEqual(self.one("SELECT maker,state FROM findings WHERE suggestion_id=?", todo), {'maker': 'takeover', 'state': 'shown'})
+
+    def test_its_routine_is_on_no_page_before_the_yes(self):
+        self.at()
+        run = self.turn()['run']
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM routines WHERE state IN ('on','paused','suggested')").fetchone()[0], 0)
+        prompt = self.app.routine_prompt(dict(next(r for r in self.running() if r['id'] == run)))
+        self.assertIn('How the owner did it the last times', prompt)
+        self.assertIn('Kim <kim@acme.example>', prompt.replace('\\u003c', '<'))
+        self.assertIn('Never send it yourself', prompt)
+        self.assertIn('graph and status are closed', prompt)
+        self.assertNotIn('home (', prompt)  # Work stays with Work
+        self.assertEqual(self.app.routine_read_scope({'_routine_session': SESSION_PREFIX + run}), {'w', 'sl'})
+
+    def running(self):
+        with self.store.connect() as db:
+            return routines.running(db)
+
+    def test_done_by_hand_this_time_it_is_not_due(self):
+        self.sent(0, 'Hours', to='Kim <kim@acme.example>', hour=8)
+        with self.store.connect() as db:
+            event = db.execute('SELECT max(id) FROM events').fetchone()[0]
+            db.execute("INSERT INTO time_drain_times(ref,key,kind,account_id,at,event_id) SELECT 'e:'||id,'k','sent',account_id,occurred_at,id FROM events WHERE id=?", (event,))
+            takeover.keep(db, 'work', {f'e:{event}': self.kind})
+        self.at()
+        self.assertIsNone(self.turn())
+
+    def test_nothing_to_do_makes_no_to_do_and_twice_is_enough(self):
+        self.at()
+        self.report(self.turn()['run'], nothing=True, why='Sent already')
+        self.at(7)
+        self.assertEqual(self.turn() and self.state(self.kind), 'first')
+        with self.store.connect() as db:
+            run = db.execute("SELECT id FROM routine_runs WHERE state='running'").fetchone()[0]
+        self.report(run, nothing=True, why='Sent already')
+        self.app.takeover_look_after(timeutil.clock())
+        self.assertEqual(self.state(self.kind), 'declined')
+        self.assertEqual(self.one('SELECT count(*) n FROM suggestions')['n'], 0)
+        self.assertEqual(self.one('SELECT count(*) n FROM routines')['n'], 0)
+
+    def test_one_that_is_mostly_open_is_not_shown(self):
+        self.at()
+        self.assertIsNone(self.drafts(self.turn()['run'], 'Hi Kim, it was [hours] for [project]. Rate [rate]. Sam'))
+        self.assertEqual(self.state(self.kind), 'new')
+        self.assertFalse(offer.thin({'text': 'Hi Kim, this week I worked 38 hours on the kitchen and the stairs. The rest follows on Friday. The price is [price]. Sam'}))
+
+    def test_the_yes_turns_that_routine_on_and_a_second_answer_is_refused(self):
+        self.at()
+        todo = self.drafts(self.turn()['run'])
+        with self.assertRaises(OwnerError):
+            self.app.takeover_answer('takeover_answer', {'id': todo, 'yes': True}, False)
+        made = self.answer(todo, True)
+        row = self.one('SELECT state,rule,next_due,instructions FROM routines WHERE id=?', made['routine'])
+        self.assertEqual((row['state'], json.loads(row['rule'])['unit'], row['next_due'][:10]), ('on', 'week', '2026-12-28'))
+        self.assertIn('Never send it yourself.', row['instructions'])
+        self.assertEqual((self.state(self.kind), self.line(todo)), ('on', None))
+        with self.assertRaises(OwnerError):
+            self.answer(todo, False)
+        self.assertEqual(self.one('SELECT status FROM suggestions WHERE id=?', todo)['status'] in ('completed', 'rejected'), False)  # the piece is still theirs to send
+
+    def test_not_interested_is_for_good(self):
+        self.at()
+        todo = self.drafts(self.turn()['run'])
+        self.answer(todo, False)
+        self.assertEqual((self.state(self.kind), self.line(todo), self.one('SELECT count(*) n FROM routines')['n']), ('declined', None, 0))
+        self.at(14)
+        self.assertIsNone(self.turn())
+
+    def test_without_an_answer_once_more_and_then_never(self):
+        self.at()
+        todo = self.drafts(self.turn()['run'])
+        self.at(7)
+        self.assertIsNone(self.turn())  # it is still open
+        self.store.decide(todo, 'complete', '', 'd1', 'dashboard')
+        self.assertIsNone(self.line(todo))
+        self.at(8)
+        again = self.turn()
+        self.assertTrue(again)
+        second = self.drafts(again['run'], title='Send Kim this week’s hours')
+        self.assertTrue(self.line(second))
+        self.store.decide(second, 'complete', '', 'd2', 'dashboard')
+        with self.store.connect() as db:
+            self.assertEqual(offer.candidates(db, self.at(14).isoformat()), [])
+
+    def test_one_a_week(self):
+        other = self.work(7, 14, 21, label='Sending the plan', title='Plan', to='Lee <lee@acme.example>')
+        self.at()
+        todo = self.drafts(self.turn()['run'])
+        self.answer(todo, False)
+        self.assertIsNone(self.turn())
+        self.assertIn('new', (self.state(other), self.state(self.kind)))
+
+    def test_what_was_prepared_goes_with_the_message_its_name_came_from(self):
+        self.at()
+        run = self.turn()['run']
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET deleted=1 WHERE id IN (SELECT event_id FROM time_drain_times)')
+        self.app.takeover_look_after(timeutil.clock())
+        self.assertEqual((self.one('SELECT count(*) n FROM routines')['n'], self.one('SELECT count(*) n FROM routine_runs WHERE id=?', run)['n']), (0, 0))
+
+
+class WhenItComes(Base):
+    def setUp(self):
+        super().setUp()
+        self.kind = self.work(3, 8, 20, 29, answers=True, title='How many hours')
+        self.at(hour=12)
+
+    def comes(self, title='How many hours?', **more):
+        with mock.patch.object(kinds.base, 'NOW', NOW):
+            event = self.got(0, title, 'new', **more)
+        self.reply = '{"found": [{"work": 1, "item": 1, "when": "Kim asks for the hours"}]}'
+        return event
+
+    def test_what_comes_in_starts_it_and_the_line_says_when(self):
+        event = self.comes()
+        made = self.turn()
+        self.assertEqual(json.loads(self.one('SELECT events FROM routine_runs WHERE id=?', made['run'])['events']), [event])
+        todo = self.drafts(made['run'])
+        self.assertEqual(self.line(todo), {'ask': 'You do this each time Kim asks for the hours. Shall I get it ready each time?'})
+        self.assertIn(event, json.loads(self.one('SELECT event_ids FROM suggestions WHERE id=?', todo)['event_ids']))
+        row = self.one('SELECT state,"trigger" FROM routines WHERE id=?', self.answer(todo, True)['routine'])
+        trigger = json.loads(row['trigger'])
+        self.assertEqual((row['state'], trigger['when'], trigger['areas'] and 'personal' not in trigger['areas']), ('on', 'Kim asks for the hours', True))
+
+    def test_the_to_do_there_is_gets_the_line_and_no_second_one_comes(self):
+        event = self.comes()
+        todo = self.store.suggest('review:1', 'Answer Kim about the hours', 'She asks.', [event])['id']
+        self.assertEqual(self.turn(), {'todo': todo})
+        self.assertTrue(self.line(todo))
+        self.assertEqual(self.one('SELECT early FROM suggestions WHERE id=?', todo)['early'], 1)
+        self.assertEqual(self.one('SELECT count(*) n FROM routine_runs')['n'], 0)
+        with self.store.connect() as db:
+            self.assertIn('How the owner did it the last times', offer.piece_lines(db, todo))
+
+    def test_after_the_yes_a_to_do_that_came_meanwhile_gets_the_piece(self):
+        event = self.comes()
+        rid = self.answer(self.drafts(self.turn()['run']), True)['routine']
+        later = self.got(0, 'The hours again?', 'later')
+        with self.store.connect() as db:
+            run = routines.begin(db, rid, 'event:x:1', timeutil.stamp())
+            db.execute('UPDATE routine_runs SET events=? WHERE id=?', (json.dumps([later]), run))
+        todo = self.store.suggest('review:2', 'Answer Kim about the hours again', 'She asks.', [later])['id']
+        self.assertIsNone(self.drafts(run))
+        self.assertEqual(self.one('SELECT early FROM suggestions WHERE id=?', todo)['early'], 1)
+        self.assertIsNone(self.line(todo))  # answered already
+        self.assertNotEqual(event, later)
+
+    def test_nothing_is_asked_twice_and_what_was_answered_is_left_out(self):
+        self.comes()
+        self.sent(0, 'Re: How many hours?', thread='new', hour=11)
+        self.reply = NONE
+        self.assertIsNone(self.turn())
+        self.assertEqual(self.asked, [])
+        self.at(hour=13)
+        self.got(0, 'How many hours?', 'other')
+        self.assertIsNone(self.turn())
+        self.assertEqual(len(self.asked), 0)  # at most once in two hours
+        self.at(hour=15)
+        self.turn()
+        self.assertEqual(len(self.asked), 1)
+        self.at(hour=18)
+        self.turn()
+        self.assertEqual(len(self.asked), 1)  # nothing new came in
+
+    def test_personal_messages_never_meet_work(self):
+        self.event(0, title='How many hours?', account='home', **{'from': 'Kim <kim@acme.example>', 'to': 'sam@home.example', 'labels': ['INBOX'], 'thread_id': 'p'})
+        self.turn()
+        self.assertEqual(self.asked, [])
+
+    def test_an_answer_it_cannot_be_is_none(self):
+        k, i = [{'id': 'a'}], [{'event_id': 1}]
+        for reply in ('{"found": [{"work": 2, "item": 1, "when": "it comes in"}]}', '{"found": [{"work": 1, "item": 0, "when": "it comes in"}]}', '{"found": [{"work": 1, "item": 1, "when": ""}]}', NONE):
+            self.assertEqual(offer.parse(reply, k, i), ())
+
+
+class Protected(OnItsDay):
+    protect = True
+
+
+class ProtectedComes(WhenItComes):
+    protect = True
+
+
+if __name__ == '__main__':
+    unittest.main()

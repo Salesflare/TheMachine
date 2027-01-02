@@ -26,6 +26,7 @@ import hashlib
 import json
 import re
 
+import i18n
 from machine import todo_areas
 from machine import kinds as event_kinds, model_reply, reactions, services as machine_services
 from machine.owner_error import OwnerError
@@ -169,6 +170,14 @@ def _compile(trigger, accounts):
     return {'kinds': sorted(kinds), 'senders': senders, 'from': 'owner' if OWNER_SENDS.search(text) else 'others',
             'areas': areas_named(trigger['when'] + ' ' + (trigger['if'] or ''), accounts),
             'judge': bool(left or trigger['if'])}
+
+
+def made(when, cond, accounts, area):
+    """A trigger from words that are apart already, for one area ('work' or 'personal') only: what work that comes back runs on (takeover_offer.py)."""
+    when, cond = (' '.join(str(x or '').split()).rstrip(' .,')[:WHEN_MAX] for x in (when, cond))
+    trigger = {'words': i18n.t('Whenever {}', when)[:WHEN_MAX], 'when': when, 'if': cond or None}
+    mine = [a['id'] for a in todo_areas.areas(accounts or ()) if (a['id'] == todo_areas.PERSONAL) == (area == 'personal')]
+    return {**trigger, **_compile(trigger, accounts), 'from': 'others', 'areas': mine, 'judge': True}
 
 
 def areas_named(text, accounts):
@@ -411,7 +420,14 @@ def prompt(trigger, rows):
     who sent it, then its title and the start of its text as data)."""
     from machine.store import first_pass
     cond = f"\nOnly when: {trigger['if']}" if trigger.get('if') else ''
-    return PROMPT.format(when=trigger['when'], cond=cond) + '\n'.join(first_pass.line(_latest(r)) for r in rows)
+    return PROMPT.format(when=trigger['when'], cond=cond) + '\n'.join(first_pass.line(_latest(r)) + _with_it(r) for r in rows)
+
+
+def _with_it(row):
+    """The files of a message, by name and kind: "here it is" says nothing without them."""
+    from machine.routines import came_files
+    files = came_files.told(_meta(row))
+    return f'files with it: {files}\n' if files else ''
 
 
 def _latest(row):
