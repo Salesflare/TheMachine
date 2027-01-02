@@ -160,6 +160,8 @@ def reply(db, entry, kind, text, final=False, stop=False, state=DONE, asks=False
     asks: the work waits for what they write back. shown: the drafts it shows whole, [[revision, digest]], kept as
     shown once it went out (App.bot_send); never sent to the cloud. react: a reaction on their message (chat_reactions.for_slack).
     light: a channel may show a joke of the cloud's while they wait."""
+    if not db.in_transaction:
+        db.execute('BEGIN IMMEDIATE')  # looked at and ended as one: of two threads, one has the last word
     row = db.execute('SELECT seq,state,suggestion_id FROM bot_jobs WHERE id=?', (entry['id'],)).fetchone()
     if not row or row['state'] not in (NEW, RUNNING, WATCHING, NEEDS):
         return False

@@ -133,6 +133,9 @@ With `ask_connect` on (off by default; `machine/app/ask_connect.py`), a question
 - **The buttons.** Connect, Sign in again or Turn it on: the same ones as in Connections, with the same sign-in. Of Google's and Microsoft's calendar or mail, the one they use already goes first. Nothing more is asked for than that source always asks.
 - **Going on.** The question waits on its own line (state `needs`). The page's look and the worker's round both see when its source is there, and one write puts the line back to `waits`, so it is answered once whatever tab, device or restart that
   comes from. It goes on for 24 hours and at most three times. While a first read runs the page says so. After three minutes it answers with what is in by then, says that more is coming, and answers again when it is all in.
+  An answer that goes back to Telegram or Slack is sent by whichever thread takes it first, in one write.
+  Two questions that wait for the same source go on one after the other, each answered where it was asked. A sign-in or a reading that is off is waited for on that one account: once it is disconnected,
+  the question ends and a short line says so, whatever else of its kind works.
 - **Nothing twice.** What the first answer changed already is told to the next turn, which then only has tools that read. Connecting is an OK for nothing else.
 - **Not again.** After Not now, or buttons that were left alone, the same source gets one quiet link for 30 days. It is kept with every other offer (`offers`).
 - **To-dos.** A run that can't go on without a source stops with `connect`, now also for one that is signed out or switched off. The to-do has the one button, and its run starts again once the source can be read.

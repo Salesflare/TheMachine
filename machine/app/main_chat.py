@@ -215,6 +215,13 @@ class MainChatApp:
         if on(self.config) and ask_connect.wake(self):
             self.main_chat_wake()
 
+    def main_chat_ended(self, line, words):
+        """A question that goes on no more, said where it was asked too."""
+        if line['via'] == 'telegram':
+            telegram_chat.went_on(self, ask_connect.asked_as(line), words, {})
+        elif line['via'] == 'slack':
+            self.bot_went_on(ask_connect.asked_as(line), words, {})
+
     def main_chat_answers(self):
         try:
             self.main_chat_each()
@@ -227,7 +234,7 @@ class MainChatApp:
         while True:
             with LOCK:
                 with self.store.connect() as db:
-                    rows = [ask_connect.answered(r) for r in lines.waiting(db)]
+                    rows = [ask_connect.answered(r) for r in ask_connect.one_question(lines.waiting(db))]
                 if not rows or self.stop.is_set():
                     self._main_chat_on = False
                     return
@@ -253,16 +260,30 @@ class MainChatApp:
                 self._main_chat_on = False
                 return  # the stop cut it off: answered when it is back
             if problem:
-                finish(self, rows, problem)
+                end(self, rows, {'words': problem}, problem)
 
 
 def since(start, end):
     return (dt.datetime.fromisoformat(end) - dt.datetime.fromisoformat(start)).total_seconds()
 
 
-def finish(app, rows, words, *, sid=None, state=None, data=None, react=None, sticker=None, connect=None):
+def end(app, rows, found, tell):
+    """finish, and the same answer where a question that waited for a source was asked (Telegram, Slack). Kept in one write with it, or before it
+    where a second one is not taken: a restart in between neither loses it nor says it twice."""
+    place, ident = ask_connect.place_of(rows), ask_connect.asked_as(rows[-1])
+    if place == 'slack' and not found.get('connect'):
+        app.bot_went_on(ident, tell, found)  # once its job is over it takes no more
+    owed = finish(app, rows, **found, away=(lambda db: telegram_chat.owe(db, ident, tell, found)) if place == 'telegram' else None)
+    if place == 'slack' and found.get('connect'):
+        app.bot_went_on(ident, tell, found)
+    if owed:
+        telegram_chat.tell(app, ident.removeprefix(telegram_chat.line_of('')))
+
+
+def finish(app, rows, words, *, sid=None, state=None, data=None, react=None, sticker=None, connect=None, away=None):
     """The answer to these messages, once: a line deleted meanwhile takes its answer along. react: The Machine's reaction on the last one, which may be all of it (chat_reactions.given).
-    sticker: one they asked for, as a line of its own before the words, if any. connect: what would help, for which the question then waits (ask_connect)."""
+    sticker: one they asked for, as a line of its own before the words, if any. connect: what would help, for which the question then waits (ask_connect).
+    away: keeps the answer for another place too, in the same write. Returns what it says."""
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         there = [r for r in rows if lines.line(db, r['id'])]
@@ -276,6 +297,7 @@ def finish(app, rows, words, *, sid=None, state=None, data=None, react=None, sti
             lines.add(db, 'sticker-' + rows[-1]['ident'], 'machine', stickers.emoji(sticker), via=rows[-1]['via'], data={'sticker': sticker})
         if there and words and not (react and react['only']):
             lines.add(db, 'answer-' + rows[-1]['ident'], 'machine', words, via=rows[-1]['via'], suggestion_id=sid, data=data)
+        return away(db) if there and away else None
 
 
 def turn(app, rows):
@@ -297,13 +319,9 @@ def turn(app, rows):
                 lines.change(db, r['id'], data={'read': said})
     place = ask_connect.place_of(rows)
     found = respond(app, rows, text, files, read, nod=stuck, **({'surface': place} if place else {}))
-    tell = found.pop('tell', None) or found.get('problem') or found.get('words')
+    tell = found.pop('tell', None) or found.get('words')
     if not found.get('problem'):
-        finish(app, rows, **found)
-    if place == 'telegram':
-        telegram_chat.went_on(app, ask_connect.asked_as(rows[-1]), tell, found)
-    elif place:
-        app.bot_went_on(ask_connect.asked_as(rows[-1]), tell, found)
+        end(app, rows, found, tell)
     return found.get('problem')
 
 

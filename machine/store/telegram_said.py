@@ -63,10 +63,9 @@ def mark(db, ident, state):
     db.execute('UPDATE telegram_said SET state=? WHERE id=?', (state, ident))
 
 
-def again(db, ident):
-    """Whether a further answer can go to this message: it is still known, and nothing is on its way to it."""
-    row = db.execute('SELECT state FROM telegram_said WHERE id=?', (ident,)).fetchone()
-    return bool(row) and row[0] is None
+def owe(db, ident, words, suggestion_id=None):
+    """A further answer to this message, still to go. In place of one that waits to go or may not have arrived. False when one is on its way right now, or the message isn't known."""
+    return db.execute("UPDATE telegram_said SET machine_wrote=?,suggestion_id=?,state='owed' WHERE id=? AND state IS NOT 'sending'", (words, suggestion_id, ident)).rowcount == 1
 
 
 def told(db, ident):
@@ -82,6 +81,18 @@ def owed(db):
 def to_tell(db, ident):
     """(the answer, the to-do it became, what they asked, its state), or None when it isn't owed any more."""
     return db.execute("SELECT machine_wrote,suggestion_id,owner_wrote,state FROM telegram_said WHERE id=? AND state IN ('owed','cut')", (ident,)).fetchone()
+
+
+def on_its_way(db, ident):
+    """Whether its first answer is being made or sent right now: a further one waits for that."""
+    return db.execute("SELECT 1 FROM telegram_said WHERE id=? AND (machine_wrote IS NULL OR state='sending')", (ident,)).fetchone() is not None
+
+
+def take(db, ident, was):
+    """Whoever gets True sends it, and nobody else: one write, and only while the row is still what to_tell gave them (was)."""
+    db.execute('BEGIN IMMEDIATE')
+    row = db.execute('SELECT machine_wrote,suggestion_id,owner_wrote,state FROM telegram_said WHERE id=?', (ident,)).fetchone()
+    return bool(row) and tuple(row) == tuple(was) and db.execute('UPDATE telegram_said SET state=? WHERE id=? AND state=?', ('unsure' if was[3] == 'cut' else 'sending', ident, was[3])).rowcount == 1
 
 
 def before(db, ident, hours=None):

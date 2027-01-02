@@ -356,18 +356,22 @@ def finish(app, key, words, suggestion_id=None):
         telegram_said.answered(db, key, words, suggestion_id, 'owed')
 
 
+def owe(db, ident, words, found):
+    """went_on's first half, in the transaction that ends the question in Chat: a restart after it still sends the answer (tell_owed)."""
+    return telegram_said.owe(db, ident.removeprefix(line_of('')), words or owner_turn.under_way(False), found.get('sid'))
+
+
 def went_on(app, ident, words, found):
     """The answer to a question that waited for a source (ask_connect), once that is there."""
     key = ident.removeprefix(line_of(''))
     with app.store.connect() as db:
-        if not telegram_said.again(db, key):
-            return
-    finish(app, key, words or owner_turn.under_way(False), found.get('sid'))
-    tell(app, key)
+        owed = owe(db, ident, words, found)
+    if owed:
+        tell(app, key)
 
 
 def tell(app, key):
-    """The answer to one message, once. One that couldn't go stays owed (tell_owed). Of one that Telegram may have, the owner hears that instead."""
+    """The answer to one message, once, whichever thread comes first. One that couldn't go stays owed (tell_owed). Of one that Telegram may have, the owner hears that instead."""
     with app.store.connect() as db:
         owed = telegram_said.to_tell(db, key)
     if not owed:
@@ -378,7 +382,9 @@ def tell(app, key):
 
     def mark(state):
         with app.store.connect() as db:
-            telegram_said.mark(db, key, {'sending': 'unsure', 'owed': 'cut'}.get(state, state) if cut else state)
+            if state == 'sending':
+                return telegram_said.take(db, key, owed)
+            telegram_said.mark(db, key, 'cut' if cut else state)
     link = dashboard_link(app.config, '#card=' + sid) if sid else ''
     offer = None if link or cut else ask_connect.button(app, line_of(key))
     went = say(app, words, [[{'text': i18n.t('Open the to-do'), 'url': link}]] if link else [[{'text': offer[0], 'url': offer[1]}]] if offer else None, mark)
@@ -388,7 +394,7 @@ def tell(app, key):
         return
     with app.store.connect() as db:
         if not cut:
-            telegram_said.mark(db, key, None) if asked else telegram_said.drop(db, key)
+            telegram_said.mark(db, key, None) if asked or main_chat.on(app.config) else telegram_said.drop(db, key)  # with Chat on no words are kept here, and a further answer may come
         if main_chat.on(app.config):
             telegram_said.told(db, key)
             chat_reactions.there(app, db, key, went)
@@ -405,9 +411,10 @@ def may_be_lost(asked, sid):
 
 
 def say(app, words, rows=None, mark=lambda state: None):
-    """To the owner's chat, over several messages when it is long. What Telegram may have got is never sent again: None. False: it didn't go. Else the numbers of its messages."""
+    """mark('sending') is False when another thread has it: then it is theirs. To the owner's chat, over several messages when it is long. What Telegram may have got is never sent again: None. False: it didn't go. Else the numbers of its messages."""
     for wait in (*TRIES, None):
-        mark('sending')
+        if mark('sending') is False:
+            return False
         try:
             sent = bot.deliver(app.config, {'action': 'send', 'message': words, 'reply_markup': {'inline_keyboard': rows} if rows else None})
             return sent.get('messageIds') or [sent['messageId']]

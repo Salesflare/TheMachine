@@ -214,6 +214,14 @@ class Ahead:
             raise NotWanted
 
 
+LOOKS = ('look_in_file', 'ask', 'look_in_chat', 'free_times', 'what_changed')  # of the tools that are a place's own, not a connected AI's
+
+
+def only_looks(name):
+    """Whether this tool changes nothing. A new one counts as changing something until it is named here."""
+    return name in LOOKS or ai_access.TOOLS.get(name, ('',))[0] == 'read' and name not in ai_access.ASKS
+
+
 def own_only(own):
     return {'own': True} if own else {}
 
@@ -250,6 +258,8 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
     alone = alone or surface in ONLY_THEIRS
     if name not in names:
         return {'error': f'No tool {str(name)[:60]} here'}
+    if why := sure and sure(name, args if isinstance(args, dict) else {}):  # before any of them runs, also a place's own
+        return {'error': why}
     if name == ASK['name']:
         turn_steps.step(i18n.t('Searching your messages'))  # until it says more itself (App.search_ask)
     else:
@@ -284,7 +294,6 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
             LOG.warning('owner ask failed error=%s', type(error).__name__)
             return {'error': 'This tool failed just now'}
     args, wrong = ai_access.check_args(name, args, own=True)
-    wrong = wrong or sure and sure(name, args)
     if wrong:
         return {'error': wrong}
     try:
