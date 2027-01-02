@@ -36,6 +36,10 @@ differs each time for a reason in no message), in a mailbox with about twenty on
 | before: nine times at least, and two left alone | 0 | 0 |
 | six times, the newest three all right, two runs | 11, 10 | 0, 0 |
 
+The invoices in Portuguese failed both times: the draft used the informal form of address where the owner doesn't. The learner now has to note it, and after that only days differed
+(they remind after 5 to 7 days). Since that change only the German and Portuguese Machines were run, twice: 3 and 2 of 4, none wrong. The eight works under Replay: five of the
+six right ones offered, the tax number refused once for a serious mistake and 8 of 8 when run again; the cause wasn't kept.
+
 An earlier state the same day offered 8 once, when a kind had got a poor name from its first message and collected others. So each kind is now read as one before it
 is tested. Single runs differ by a kind or two; what is not offered this week can be the next.
 
