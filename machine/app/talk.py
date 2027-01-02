@@ -21,7 +21,7 @@ from machine.knowledge import core as knowledge
 from machine import locale_prefs
 from machine.learning import memory_use, private_matters
 from machine.actions import TALK_ACTIONS
-from machine.app import answer_parts, ask_connect, ask_owner, main_chat, main_chat_voice
+from machine.app import answer_parts, ask_connect, ask_owner, main_chat, main_chat_voice, show_there
 from machine.app.recall import recall
 from machine.app import talk_codex
 from machine.app.talk_lookup import TalkLookup
@@ -884,6 +884,8 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
             return answer_parts.in_talk(self, name, args, talk_id)
         if ids and name == ask_connect.OFFER['name'] and ask_connect.on(self.config):
             return ask_connect.in_talk(self, args, main_chat_voice.ident(talk_id, ''), main_chat_voice.ident(talk_id, uuid.uuid4().hex))
+        if ids and name == show_there.LIVE['name'] and show_there.on(self.config):
+            return show_there.in_talk(self, args, main_chat_voice.ident(talk_id, uuid.uuid4().hex))
         if name in talk_live.MACHINE_TOOLS and ids:  # the main conversation's own: the rest of the Machine, read only
             return answer_parts.heard(self, talk_id, name, self.talk_machine_tool(name, args, talk_id))
         raise ValueError('Unknown tool')
@@ -999,7 +1001,7 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
     def talk_main_tools(self):
         with self.store.connect() as db:
             return talk_live.main_tools(private_matters.has(db), feature_flags.on(self.config, feature_flags.ALL_DATA),
-                                        [*(answer_parts.live_tools() if answer_parts.on(self.config) else ()), *([ask_connect.OFFER] if ask_connect.on(self.config) else ())] if main_chat.on(self.config) else ())
+                                        [*(answer_parts.live_tools() if answer_parts.on(self.config) else ()), *([ask_connect.OFFER] if ask_connect.on(self.config) else ()), *([show_there.LIVE] if show_there.on(self.config) else ())] if main_chat.on(self.config) else ())
 
     def talk_private(self, wanted, words, talk_id):
         """What they said of a private matter they ask about in this talk, which then is kept out of every other run's memory search."""

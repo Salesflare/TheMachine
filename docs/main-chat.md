@@ -179,6 +179,23 @@ of what changed ("Made shorter, as you asked in Chat"), and never the conversati
 
 **Show me** on the desktop robot (`robot_invites`, `machine/delivery/hand.py`) opens `#card=<to-do>&hand`. `main_chat_show` answers with the line to show: the one that says what the to-do came back with, while the chat is still about it, or one more line with its card. Nothing is asked of a model.
 
+## Show it on another device
+
+With `hand_over` on (off by default; `machine/app/show_there.py`), "show that on my computer" or "put it on my phone", in Chat or in Talk, opens one thing on another device: a
+to-do, a page, or an answer in Chat. A page's ⋯ menu has the same for the other kind of device. One tool does it (`show_there`), and the line in Chat says all of it: Ready on your
+computer (with Undo), Shown on your computer, or Not opened on your computer.
+
+- **Which device.** Each browser has a random id for this Machine (`tm-device`) and says whether it is a phone or a computer, while the owner touches it. The one used last gets it.
+  Two computers on different systems used within a minute of each other: he asks which. None used in the last day: he says so.
+- **How it gets there.** `dashboard/shell-there.js` asks `show_there` every 4 seconds on a computer and every 15 on a phone, only while the page is in front and was touched in the last two
+  minutes, and a moment after it was opened. The answer has only a key. Taking it gives the reference, once, so of two tabs one opens it.
+- **When it opens by itself.** On a page in use or just opened. It is one line with **Show** instead when something typed wasn't sent, a talk is on, a window is open, a link or a
+  notification brought them there, or they only just came back. A page nobody touches shows nothing.
+- **What is kept.** What waits is in memory, for ten minutes, so a restart forgets it and the line says it wasn't opened. On disk is one row of `notify_prefs`: the ids, their kind and
+  when they were last used. Nothing is pushed, so nothing shows on a locked screen.
+- **Who can't get it.** A device whose sign-in ended can't ask. Another person's Machine in the same browser has an id and a list of its own. A dashboard from before this never
+  asks, so it isn't a device he can pick.
+
 ## What is kept
 
 `main_chat` (`machine/store/main_chat.py`) holds the lines until the owner deletes one or all of them. The words are sealed like messages

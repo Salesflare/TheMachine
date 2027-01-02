@@ -116,7 +116,7 @@ PAGE_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 's
 # What the dashboard says when an action fails on something other than a ValueError (which says what to do itself)
 # What an open page posts by itself: no decision of the owner's, so the next status needn't wait for a build begun after it
 # (StatusApp.status_written). Its error and speed reports aren't in the status at all (views.STATUS_QUIET).
-PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'client_error', 'load_speed', 'talk_alive')
+PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'client_error', 'load_speed', 'talk_alive', 'show_there')
 # What only looks something up, with the answer on the page itself: the to-do list is no other after it than before
 LOOKS_UP = ('ai_connections', 'browser_logins', 'bug_offer_open', 'bug_preview', 'bug_queued', 'chat_file_remove', 'chat_upload', 'compose_from',
             'fleet_contact_options', 'fleet_contact_preview', 'gbrain_status', 'graph_import_ai_status', 'help_article', 'help_ask',
@@ -706,7 +706,7 @@ def make_handler(app):
             with phase('status_view'):
                 app.goals_helps(shown.get('suggestions') or [])  # "Helps: <goal>", on the owner's dashboard only (goals.helps)
                 priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (machine/todos/priority.py)
-                view = {**shown, 'talk_ready': app.talk_ready(), **({'main_chat': True} if feature_flags.on(app.config, 'main_chat') else {}), **app.hand_linked(), 'ui_version': dashboard_version(), 'source_url': source_url(),
+                view = {**shown, 'talk_ready': app.talk_ready(), **({'main_chat': True} if feature_flags.on(app.config, 'main_chat') else {}), **app.hand_linked(), **app.show_there_on(), 'ui_version': dashboard_version(), 'source_url': source_url(),
                         'meaning': {'on': bool(embeddings.settings(app.config))},
                         'fixed': list(getattr(getattr(app, 'fleet', None), 'fixed_now', None) or ()), 'browser_link': browser_link(app.config),
                         'browser_embed': browser_embed(app.config, self.headers.get('Host', '')),
@@ -1638,8 +1638,10 @@ def make_handler(app):
                     return
                 if dashboard:
                     request.setdefault('args', {})['source'] = 'dashboard'
-                    if request['action'] in ('notify_active', 'draft_on_open'):  # a headless browser is never the owner in use
+                    if request['action'] in ('notify_active', 'draft_on_open', 'show_there'):  # a headless browser is never the owner in use
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
+                    if request['action'] == 'show_there':  # two computers in use are told apart by it
+                        request['args']['system'] = desk.computer(self.headers.get('User-Agent'))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
                 marks_status = dashboard and request['action'] not in PAGES_OWN + LOOKS_UP
