@@ -19,4 +19,4 @@ window.chooseTheme=t=>{try{localStorage.setItem('theme',t)}catch{}const h=locati
 sec=location.protocol==='https:'?'; Secure':'',b=`theme=${t}; Path=/; Max-Age=31536000; SameSite=Lax${sec}`,gone='theme=; Path=/; Max-Age=0; SameSite=Lax'+sec;
 document.cookie=gone;if(!ip)for(let i=0;i<l.length-1;i++)document.cookie=gone+'; Domain='+l.slice(i).join('.');
 if(p.includes('.')&&!ip)document.cookie=b+'; Domain='+p;if(!document.cookie.includes('theme='+t))document.cookie=b;pick()};
-try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}catch{}window.applyTheme=pick;pick();sys.addEventListener('change',pick);document.addEventListener('visibilitychange',()=>{if(!document.hidden){pick();window.showTheme?.()}})})();</script>
+try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}catch{}window.applyTheme=pick;pick();sys.addEventListener('change',pick);document.addEventListener('visibilitychange',()=>{if(!document.hidden){pick();window.showTheme?.()}})})();
