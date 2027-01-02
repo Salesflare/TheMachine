@@ -48,6 +48,9 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'telegram-one-press', 'date': '2027-01-03', 'weight': 3, 'flag': 'telegram_shared', 'open': 'telegram', 'title': 'The Machine in Telegram, in one press',
+     'text': 'Press Connect in Settings, Notifications, then Start in Telegram. Your to-dos come there, and you can ask anything. No bot to make.',
+     'action': {'label': 'Open Notifications', 'run': 'go-settings-notify'}, 'art': 'slackreply'},
     {'id': 'todo-event-invite', 'date': '2027-01-01', 'weight': 2, 'service': 'calendar', 'title': 'Bring someone along from a to-do',
      'text': 'An event on a to-do has an Invite field now. On a personal one, whoever you usually take along is one tap. Google mails them once you add it.',
      'action': {'label': 'Open Calendar', 'run': 'go-calendar'}, 'art': 'calsteps'},
@@ -85,9 +88,6 @@ ENTRIES = [
      'text': 'Thought of something while I’m on a to-do? Write it in its chat. I read it before my next step and carry on with what I have.', 'art': 'addwhile'},
     {'id': 'ask-time-and-chats', 'date': '2026-12-31', 'weight': 2, 'service': 'messages', 'title': 'Ask about a time, or a chat',
      'text': 'Ask “what did Sam want for Christmas?” or “what time did they say?” in Search. I look in the right weeks, and read the lines around it in the chat.', 'art': 'chats'},
-    {'id': 'telegram-one-press', 'date': '2026-12-31', 'weight': 3, 'flag': 'telegram_shared', 'title': 'The Machine in Telegram, in one press',
-     'text': 'Press Connect in Settings, Notifications, then Start in Telegram. Your to-dos come there, and you can ask anything. No bot to make.',
-     'action': {'label': 'Open Notifications', 'run': 'go-settings-notify'}, 'art': 'slackreply'},
     {'id': 'how-do-you-know', 'date': '2026-12-31', 'weight': 2, 'flag': 'detail_sources', 'title': 'How do you know this?',
      'text': 'Press a detail on someone’s page, like their title or birthday, and I say where I got it. Press Not right, and it won’t come back.',
      'action': {'label': 'Try it', 'run': 'go-people'}, 'art': 'profile', 'shot': 'A job title on someone’s page, and under it the email signature and other sources it came from'},
@@ -756,7 +756,7 @@ MARK = 'whats_new'  # milestones: at = when a notice was last closed, detail = {
 
 PICK = 'whats_new_pick'  # milestones: at = when the morning's pick was made, detail = {"day": local day, "ids": [ids]}
 
-KEYS = {'id', 'date', 'weight', 'title', 'text', 'who', 'model', 'flag', 'service', 'action', 'art', 'shot', 'feature', 'app'}
+KEYS = {'id', 'date', 'weight', 'title', 'text', 'who', 'model', 'flag', 'service', 'action', 'art', 'shot', 'feature', 'app', 'open'}
 
 
 def _models(entry):
@@ -798,6 +798,8 @@ def problems(entry):
         found.append("flag: a config key, like 'linkedin_sequences'")
     if 'feature' in entry and not re.fullmatch(r'[a-z][a-z0-9-]*', str(entry['feature'])):
         found.append("feature: a Try next catalog id, like 'watch-app'")
+    if entry.get('open') not in (None, 'telegram'):
+        found.append("open: 'telegram', or left out")
     if 'service' in entry and not re.fullmatch(r'[a-z][a-z0-9_]*', str(entry['service'])):
         found.append("service: a source name, like 'linkedin'")
     action = entry.get('action')
@@ -856,7 +858,7 @@ def candidates(db, current, entries=None, team=False, model=None, config=None):
     """The candidates this person could be told about today, best first (weight, then the newest): dated after the day
     they finished getting started and at most KEEP_DAYS old, not seen yet, for the team only on a Machine in a Work
     Fleet, for own AI only without Included AI, for hosted only on a Machine we host, for one model only where the main `model` is it, and behind a flag
-    only where `config` has it on. None while they are getting started (and SETTLE_HOURS after)."""
+    only where `config` has it on, for what our cloud opens only where it did (_opened). None while they are getting started (and SETTLE_HOURS after)."""
     start = onboarded(db)
     if not start or dt.datetime.fromisoformat(start) + dt.timedelta(hours=SETTLE_HOURS) > current:
         return []
@@ -864,8 +866,20 @@ def candidates(db, current, entries=None, team=False, model=None, config=None):
     today = local_day(current)
     first, oldest = local_day(start).isoformat(), (today - dt.timedelta(days=KEEP_DAYS)).isoformat()
     pool = [e for e in applies(ENTRIES if entries is None else entries, team, model, config)
-            if first < e['date'] <= today.isoformat() and e['date'] >= oldest and e['id'] not in known]
+            if first < e['date'] <= today.isoformat() and e['date'] >= oldest and e['id'] not in known and _opened(db, e)]
     return sorted(pool, key=lambda e: (e.get('weight') or 1, e['date']), reverse=True)
+
+
+def _opened(db, entry):
+    """`open`: what goes through our cloud, like its Telegram bot, is news only where the Network's directory says it is open
+    for this account and it isn't connected yet. Never on a Machine without an account."""
+    if not entry.get('open'):
+        return True
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fleet_meta'").fetchone():
+        return False
+    row = db.execute("SELECT value FROM fleet_meta WHERE key='directory'").fetchone()
+    said = (json.loads(row[0]) or {}).get(entry['open']) if row else None
+    return isinstance(said, dict) and said.get('open') is True and not said.get('linked')
 
 
 def _services(entry):

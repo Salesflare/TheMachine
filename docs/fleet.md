@@ -709,7 +709,8 @@ the Fleet tab under **Network**.
 
 Two switches in the Fleet tab under **Network**. Both are on by default at the Standard security level, and off at
 Careful (your own level, or a Careful Work Fleet you're in). Your choice stays until you pick a security level again. A
-Machine that had them off by default before turns them on once.
+Machine that had them off by default before turns them on once. If they start off, a to-do asks once whether to check
+your contacts, a day after your Machine first read your messages.
 
 - **Check which of my contacts have a Machine** looks daily for your contacts on the Network, and every 15 minutes for
   someone new. Addresses are blinded with a secret only your Machine holds before anything leaves it (a private set

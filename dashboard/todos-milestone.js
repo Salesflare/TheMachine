@@ -84,12 +84,11 @@ async function msShare(btn){const n=+state?.done_milestone?.count,dark=msDark();
    return msSheet(new File([blob],msName(n,false),{type:'image/png'}),n)};
   if(msDesk()||!await sheet()){await lazyPart('msshare');await msDialog(n)}}
  catch(e){errCaught(e);toast(e.message,true)}finally{btn.disabled=false}}
-// × : seen on the Machine, for every device; the card goes once it says so
+// × : seen on the Machine, for every device
 $('#suggestions').addEventListener('click',async e=>{
  const s=e.target.closest('[data-ms-share]');if(s){msShare(s);return}
- const x=e.target.closest('[data-ms-close]');if(!x)return;const n=+state?.done_milestone?.count;x.disabled=true;
- try{const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'done_milestone_seen',args:{count:n}})});
-  state.done_milestone=r.done_milestone??null;render()}catch(err){errCaught(err);x.disabled=false;toast(err.message,true)}});
+ const x=e.target.closest('[data-ms-close]');if(!x)return;const n=+state?.done_milestone?.count;
+ const r=await goneNow(s=>goneFrom(s,'done_milestone'),()=>sharePost('done_milestone_seen',{count:n}));if(r?.done_milestone){state.done_milestone=r.done_milestone;render()}});
 // The square image is drawn ahead, once the card is in, so Share opens the sheet at once (a share must follow the tap);
 // a computer's dialog draws its own
 (self.requestIdleCallback||setTimeout)(()=>{const n=+state?.done_milestone?.count,dark=msDark();if(n&&!msDesk())msReady={n,dark,blob:msImage(n,false,dark).then(msBlob).catch(()=>null)}},{timeout:3000});

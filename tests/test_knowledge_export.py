@@ -269,6 +269,15 @@ def build(folder):
         db.execute("INSERT INTO crm_tags(node_id,tag,at) VALUES(?,'vip',?)", (AVERY, ago(9)))
         db.execute("INSERT OR REPLACE INTO fleet_meta(key,value) VALUES('directory',?)",
                    (json.dumps({'fleets': [{'id': 'f1', 'kind': 'work', 'name': 'Owner Co'}, {'id': 'f2', 'kind': 'work', 'name': 'Strict Co', 'security': {'level': 'careful'}}]}),))
+        for name, state, todo, seen in (('shown', 'shown', todos['pricing'], 'pricing'), ('waits', 'waiting', None, 'intro'), ('unchecked', 'found', None, 'stage'), ('merger', 'waiting', None, 'merger')):
+            db.execute("INSERT INTO findings(id,maker,vein,area,matter,state,text,found_at,shown_at,suggestion_id) VALUES(?,'look_further','asked','work',?,?,?,?,?,?)",
+                       (name, name, state, json.dumps({'title': f'Finding {name}', 'why': 'Avery asked.', 'step': 'Answer.', 'quotes': [{'event_id': events[seen], 'quote': SECRET_BODY[:20]}]}), ago(2), todo and ago(1), todo))
+            db.execute('INSERT INTO finding_events(finding_id,event_id) VALUES(?,?)', (name, events[seen]))
+        db.execute("INSERT INTO finding_parts(id,finding_id,n,text,sure,event_id,at) VALUES('p','waits',1,?,'certain',?,?)", (json.dumps({'who': 'Hotel Alba'}), events['stage'], ago(2)))
+        for name, seen, todo in (('quote', 'intro', todos['done']), ('quiet', 'merger', None)):
+            db.execute("INSERT INTO work_kinds(id,area,label,procedure,state,first_at,last_at) VALUES(?,'work',?,?,'seen',?,?)", (name, f'Work {name}', json.dumps({'learned': {'what': [{'says': f'Open the {name} sheet', 'events': [events['intro']]}], 'not': []}, 'examples': [{'draft': 'TRIED-DRAFT'}]}), ago(20), ago(2)))
+            db.execute("INSERT INTO time_drain_times(ref,key,kind,account_id,at,event_id,suggestion_id) VALUES(?,?,'sent','work',?,?,?)", (name, name, ago(20), events[seen], todo))
+            db.execute('INSERT INTO work_kind_items(ref,kind_id) VALUES(?,?)', (name, name))
         experience(db, events, todos, open_project, quiet, ago, lines)
     (folder / 'signatures.json').write_text(json.dumps({'work': {'html': '<div>Sam Owner<br>Owner Co</div>', 'source': 'owner', 'updated_at': ago(5)}}))
     space = folder / 'workspace'
@@ -320,7 +329,7 @@ class KnowledgeExport(unittest.TestCase):
         self.assertEqual({e['kind'] for e in self.bundle['entities']}, set(brain.KINDS))
         self.assertEqual({r['kind'] for r in self.bundle['relationships']}, set(knowledge.LINKS))
         for key in ('entities', 'relationships', 'facts', 'rules', 'fact_history', 'writing_style', 'signatures', 'skills', 'summaries', 'promises',
-                    'todos', 'team_briefs', 'notes', 'sources', *knowledge.experience_records.FILES, 'runs', 'prompt_parts'):
+                    'todos', 'team_briefs', 'notes', 'sources', *knowledge.experience_records.FILES, 'runs', 'prompt_parts', 'findings', 'work_kinds'):
             self.assertTrue(self.bundle[key], key)
             self.assertIn(f'records/{key}.jsonl', self.files) if key != 'notes' else None
 
@@ -491,6 +500,18 @@ class KnowledgeExport(unittest.TestCase):
         for text in (self.text, '\n'.join(d.decode() for d in with_text.values())):
             self.assertNotIn('EARLIER-SENTINEL', text)  # an earlier reading's words never go in, with message text on or not
         self.assertEqual({p['from'] for p in self.bundle['prompt_parts']}, {'release'})
+
+    def test_what_was_found_and_the_work_that_comes_back(self):
+        self.assertEqual([(f['id'], f['status'], f['title'], f['todo'], [p['text'] for p in f['parts']]) for f in self.bundle['findings']],
+                         [('finding-shown', 'shown', 'Finding shown', 'todo-s-pricing', []), ('finding-waits', 'waiting', 'Finding waits', None, [{'who': 'Hotel Alba'}])])
+        kind, = self.bundle['work_kinds']
+        self.assertEqual((kind['name'], kind['how'], kind['todos'], len(kind['sources'])), ('Work quote', {'learned': {'what': ['Open the quote sheet']}}, ['todo-s-done'], 1))
+        self.assertEqual((self.bundle['left_out']['private_findings'], self.bundle['left_out']['private_work_kinds']), (1, 1))
+        for word in ('unchecked', 'TRIED-DRAFT', 'Finding merger', 'Work quiet', 'quiet sheet'):
+            self.assertNotIn(word, self.text)
+        self.assertNotIn('quotes', json.dumps(self.bundle['findings']))
+        whole = knowledge.collect(self.reader, knowledge.Options(private=True))
+        self.assertEqual((len(whole['findings']), len(whole['work_kinds'])), (3, 2))
 
     def test_every_id_field_is_in_the_manifest(self):
         """Apart from the references the code lists: every exported field whose name says it holds an id, or whose value
@@ -832,7 +853,8 @@ class KnowledgeExport(unittest.TestCase):
                      'CAREFUL-SENTINEL', PRIVATE_BODY, *experience):
             self.assertNotIn(left, self.text)
         self.assertEqual(self.bundle['left_out'], {'private_projects': 1, 'private_facts': 1, 'private_fact_history': 1, 'private_summary_lines': 1,
-                                                   'private_promises': 1, 'private_todos': 1, 'careful_team_briefs': 1, 'private_proposals': 1,
+                                                   'private_promises': 1, 'private_todos': 1, 'private_findings': 1, 'private_work_kinds': 1,
+                                                   'careful_team_briefs': 1, 'private_proposals': 1,
                                                    'careful_decision_words': 1, 'private_outcomes': 1, 'private_changes': 1, 'changes_elsewhere': 1})
         self.assertNotIn('todo-s-merger', self.text)  # a private to-do keeps its experience out
         self.assertIn('Private threads, Only-you projects and Careful team content are left out', self.files['README.md'].decode())

@@ -66,7 +66,7 @@ DEALS_KEEP = 3000
 CONTACT_SYNC_HOURS = 6  # Update contact details looks at most this often
 DESCRIBE_HOURS = 24
 BODY = 20000
-_tokens = {}
+_tokens = {}  # the last of each: which sign-in kept here it is from (mail_grants.mark), so one from before a new sign-in no longer counts
 _lock = threading.Lock()
 
 
@@ -84,8 +84,8 @@ def broker_token(config, account, helpers, fresh=False):
     if not email:
         raise helpers.SourceError('salesforce_no_email')
     with _lock:
-        hit = _tokens.get(email)
-        if hit and not fresh and hit[2] > time.monotonic():
+        hit, sign = _tokens.get(email), mail_grants.mark(config, 'salesforce', email)
+        if hit and not fresh and sign in (None, hit[-1]) and hit[2] > time.monotonic():
             return hit[0], hit[1]
         url = (config.get('salesforce_broker') or {}).get('url')
         if not url or not str(url).startswith('https://'):
@@ -122,7 +122,7 @@ def broker_token(config, account, helpers, fresh=False):
         if isinstance(rotated, str) and rotated and rotated != kept:
             mail_grants.rotate(config, 'salesforce', email, kept, rotated)
         # Salesforce doesn't say how long an access token lasts (the org's session timeout, 2 hours by default)
-        _tokens[email] = (access, instance, time.monotonic() + min(max(int(answer.get('expires_in') or 1800) - 120, 60), 1800))
+        _tokens[email] = (access, instance, time.monotonic() + min(max(int(answer.get('expires_in') or 1800) - 120, 60), 1800), sign)
         return access, instance
 
 

@@ -13,7 +13,7 @@ from machine import mail_senders
 import next_actions
 from machine.sending import signal_send
 from machine.sources import slack_api
-from machine import feature_flags, reactions, reply_target
+from machine import emoji_names, feature_flags, reactions, reply_target
 from machine.kinds import KINDS
 from machine.owner_error import OwnerError
 from machine.sources import browser_history
@@ -223,7 +223,7 @@ def send(app, args, owner_dashboard):
         raise OwnerError(i18n.t('Only the owner can react from the dashboard.'))
     event, emoji, previous = args.get('event'), args.get('emoji'), args.get('previous', '')
     if (type(event) is not int or emoji not in ('', *reactions.CHOICES) or not isinstance(previous, str)
-            or (previous and previous not in reactions.CHOICES and not reactions.REMOVABLE.fullmatch(previous)) or not (emoji or previous)):
+            or (previous and previous not in reactions.CHOICES and not reactions.REMOVABLE.fullmatch(previous) and not emoji_names.code(previous)) or not (emoji or previous)):
         raise denied()
     lock = _sending[event % len(_sending)]
     if not lock.acquire(blocking=False):

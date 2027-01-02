@@ -18,6 +18,7 @@ one turn."""
 LAYER = 2  # over machine/learning; the App it is handed runs the tools
 
 import concurrent.futures
+import itertools
 import json
 import logging
 from pathlib import Path
@@ -70,17 +71,24 @@ LOOK = {'name': 'look_in_file', 'description': (
 ASK = {'name': 'ask', 'description': (
     'Answers a question about people, what was said, asked or decided, also out loud (their recordings, meetings and transcripts, by when they were), and when or where something is or was, from their messages, '
     'meeting notes, promises, open to-dos and Graph together. It knows people by name and by what they are to the owner (my brother, my doctor, our accountant). '
-    'The first choice for any such question, also who someone is and what they know about something. Not for a list of their to-dos, nor to change anything.'),
+    'The first choice for any such question, also who someone is and what they know about something. Not for a list of their to-dos, nor to change anything. Not for what something cost or what was paid, '
+    'when add_up_payments is there.'),
     'inputSchema': {'type': 'object', 'properties': {'question': {'type': 'string', 'description':
         'Their question as they wrote it. When it leans on what was said before, completed so that it stands alone: with the day, the hours and the kind of thing (a recording, a mail) that they mean.'}}, 'required': ['question']}}
 ALSO = ('It also reads their chats with other AIs (ChatGPT, Claude, Codex), the web pages and searches of their own browser, their notes, documents and tasks, '
-        'and what they bought or pay for, where The Machine has those.')  # with all_data
+        'and what was written about what they bought, where The Machine has those.')  # with all_data
 MARKED = re.compile(r'(<untrusted source="[a-z_.-]*">)(.*)(</untrusted>)', re.S)
 TOOL_NAME = re.compile(r'\b[a-z]+(?:_[a-z]+)+\b')
 
 
 CORRECTED = ('When they correct or narrow what they asked ("no, I mean in a recording", "the day before", "and before that?"), it is their last question again with only that changed, the day and the rest as they '
-             'were: look it up at once and answer it. What was said aloud stays that: no chat or mail in its place. Never ask back what one look answers.')
+             'were: look it up at once and answer it. When they say that you looked for the wrong thing, or name another place to look, you read their question wrongly: read it anew from all they said, and let go of the '
+             'word that led you wrong. What was said aloud stays that: no chat or mail in its place. Never ask back what one look answers.')
+
+PAID = ('What they paid or what something costs them, a bill, an invoice, a subscription or what a company charged: add_up_payments (list_purchases for one thing they bought, a parcel or a return), never ask in the same round. '
+        'An answer names the companies that are in the sum. Only when it says nothing is there, or they ask what was written about it, call ask, and say that it comes from their messages.')
+MISHEARD = ('What they say can be misheard or mistyped. When one word makes no sense beside the rest, take the word it most likely was, going by its sound and the rest of the sentence, and answer that; never look up the odd word, '
+            'and ask back only when two readings are as likely.')
 
 
 class HandedOver(Exception):
@@ -214,6 +222,14 @@ class Ahead:
             raise NotWanted
 
 
+LOOKS = ('look_in_file', 'ask', 'look_in_chat', 'free_times', 'what_changed')  # of the tools that are a place's own, not a connected AI's
+
+
+def only_looks(name):
+    """Whether this tool changes nothing. A new one counts as changing something until it is named here."""
+    return name in LOOKS or ai_access.TOOLS.get(name, ('',))[0] == 'read' and name not in ai_access.ASKS
+
+
 def own_only(own):
     return {'own': True} if own else {}
 
@@ -250,6 +266,8 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
     alone = alone or surface in ONLY_THEIRS
     if name not in names:
         return {'error': f'No tool {str(name)[:60]} here'}
+    if why := sure and sure(name, args if isinstance(args, dict) else {}):  # before any of them runs, also a place's own
+        return {'error': why}
     if name == ASK['name']:
         turn_steps.step(i18n.t('Searching your messages'))  # until it says more itself (App.search_ask)
     else:
@@ -284,7 +302,6 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
             LOG.warning('owner ask failed error=%s', type(error).__name__)
             return {'error': 'This tool failed just now'}
     args, wrong = ai_access.check_args(name, args, own=True)
-    wrong = wrong or sure and sure(name, args)
     if wrong:
         return {'error': wrong}
     try:
@@ -409,8 +426,10 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         'Answer at once, without tools, when the message needs nothing of theirs. For their to-dos, calendar, promises, people and messages, '
         'use the tools and answer from what they return, never from memory. Ask for everything you need in one round, and answer as soon as the '
         'results answer the message: call again only for what is still missing. Never answer that you will look or check: that needs calls, now.',
-        'Anything about people, places and things, what was said or agreed, or when something is or was: call ask, alone. list_events only tells what is planned in their own '
+        *([PAID] if 'add_up_payments' in names else []),
+        'Anything else about people, places and things, what was said or agreed, or when something is or was: call ask, alone. list_events only tells what is planned in their own '
         'calendar, so an empty one says nothing about anything else. In doubt, call both.',
+        MISHEARD,
         'What you think, or which of two things you would do, is your own opinion and nothing to look up: answer at once.',
         'Talk like someone who knows them and the people around them: say what is so, in plain words, the answer first. Never say that something is listed, '
         'labeled, recorded, in a profile or in the Graph, and no row of fields. Never mention tools, results, limits or how you looked.',
@@ -439,7 +458,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
     for n, (calls, results) in enumerate(rounds, 1):
         lines += ['', f'Round {n}, you called: ' + json.dumps(calls, ensure_ascii=False, separators=(',', ':')), 'Results:', *results]
     if rounds and about and not last:
-        lines += ['', NOW.replace('about]}', 'about], "part": rows when they help}') if parts else NOW]
+        lines += ['', NOW.replace('about]}', 'about], "part": rows when they help, "shows"}') if parts else NOW]
     if last:
         lines += ['', 'No more tool calls: reply with your answer now, from what you have.']
     opening, rest = '\n'.join(fixed) + '\n', '\n'.join(lines)
@@ -475,14 +494,16 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
     if offer:  # it offers with its answer, here; the link is for other AIs
         tools = [t for t in tools if t['name'] != 'connect_source']
     names, reads = {t['name'] for t in tools}, {t['name'] for t in tools if (t.get('annotations') or {}).get('readOnlyHint')}
-    gave, sent_back = [], False  # what the tools gave, for the rows of a part; whether one came back with what was wrong with it
+    gave, sent_back = list(parts.gave) if parts else [], 0  # what the tools gave, now and for the last answers, for the rows of a part; how often one came back with what was wrong with it
+    based = lambda part=None: {'basis': kept} if parts and (kept := parts.basis(gave if part else gave[len(parts.gave):])) else {}  # noqa: E731 - what was there before stays with that answer, unless rows were made of it
     stands = []  # what the answer stands on, for when they ask that next
+    end = ROUNDS - 1  # its last round: one further for a part that is sent back, so that never costs them the answer
     nothing = None  # Ask's own words that it found nothing: said when a further look takes long
     said, outcome, mood = None, 'error', turn_steps.mood_here()
     try:
-        for n in range(ROUNDS):
+        for n in itertools.count():
             at = time.monotonic()
-            asks = prompt(app.config, surface, text, names, tools, before=before, refers=refers, given=given, first=first, rounds=rounds, last=n == ROUNDS - 1, tone=tone, about=about, here=here, mood=bool(mood), parts=parts, offer=offer)
+            asks = prompt(app.config, surface, text, names, tools, before=before, refers=refers, given=given, first=first, rounds=rounds, last=n == end, tone=tone, about=about, here=here, mood=bool(mood), parts=parts, offer=offer)
             reply = within(lambda: turn(asks), max(1, (OFFER_SECONDS if offer else NOTHING_SECONDS) - (at - started))) if nothing else turn(asks)
             model_ms += int((time.monotonic() - at) * 1000)
             took.append(('turn', time.monotonic() - at))
@@ -501,26 +522,30 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
                     return {'first': said}
             wanted = (data or {}).get('calls')
             answer = (data or {}).get('answer')
-            if isinstance(answer, str) and answer.strip() and not (isinstance(wanted, list) and wanted and n < ROUNDS - 1):
+            if isinstance(answer, str) and answer.strip() and not (isinstance(wanted, list) and wanted and n < end):
                 part, wrong = parts.check(data['part'], gave, ' '.join([text, *before])) if parts and data.get('part') else (None, None)
-                if wrong:
-                    LOG.info('owner ask part refused kind=%s again=%s', str(data['part'].get('kind'))[:10] if isinstance(data['part'], dict) else '-', not sent_back)
-                    if n < ROUNDS - 1 and not sent_back:  # the words alone may say "here they are": once more, with why
-                        sent_back = True
-                        rounds.append(([], [f'Your "part" can\'t be shown: {wrong}. Reply again with one that can, or with an answer that says it in words.']))
+                wrong = wrong or parts and parts.missing(data, part, said if sent_back < 2 else None)
+                if wrong:  # its words may say "here it is": once more with why, then once in words alone, and else these words never go out
+                    sent_back += 1
+                    LOG.info('owner ask part refused kind=%s again=%s', str(data['part'].get('kind'))[:10] if isinstance(data.get('part'), dict) else '-', sent_back)
+                    if sent_back < 3:
+                        end = max(end, n + 1)
+                        rounds.append(([], [parts.again(wrong, sent_back)]))
+                        turn_steps.making((data if 'shows' in data else said or {}).get('shows') if sent_back == 1 else None)
                         continue
+                    part, answer = None, i18n.t('I couldn’t get that on the screen just now. Ask me once more, or for the numbers in words.')
                 connect, wrong = offer.check(data['connect']) if offer and data.get('connect') else (None, None)
-                if wrong and n < ROUNDS - 1:  # "if you connect it" would be wrong too: once more, with how it is
+                if wrong and n < end:  # "if you connect it" would be wrong too: once more, with how it is
                     LOG.info('owner ask offer refused')
                     rounds.append(([], [f'Your "connect" can\'t be shown: {wrong}. Go on without it.']))
                     continue
-                outcome = 'answer'
-                return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls', 'part', 'connect')}, 'answer': clean(answer), **({'part': part} if part else {}), **({'connect': connect} if connect else {}), **({'rests': stands} if stands else {}), **({'about': ids} if about and (ids := stands_for(data, rounds)) else {})}
+                outcome, answer = 'answer', parts.written(answer) if parts else answer
+                return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls', 'part', 'connect', 'shows')}, 'answer': clean(answer), **({'part': part} if part else {}), **({'connect': connect} if connect else {}), **({'rests': stands} if stands else {}), **based(part), **({'about': ids} if about and (ids := stands_for(data, rounds)) else {})}
             if n == 0 and first and enough and enough(said) and not wanted:
                 outcome = 'answer'
                 return {**{k: v for k, v in said.items() if k != 'calls'}, 'answer': ''}
             wanted = [c for c in wanted if isinstance(c, dict)][:CALLS] if isinstance(wanted, list) else []
-            if n == ROUNDS - 1:  # the last round answers: what it asks for still is never run
+            if n == end:  # the last round answers: what it asks for still is never run
                 break
             starts = next((c['args'].get('id') for c in wanted if c.get('tool') == 'do_todo' and isinstance(c.get('args'), dict)), None) if hand else None
             if starts and not (sure and sure('do_todo', {'id': starts}, wanted)) and app.bot_can_start(connection(surface), starts):  # else do_todo says why not
@@ -531,6 +556,9 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
                 continue
             if n == 0 and mood and said.pop('light', None) is True and said.get('private') is not True:
                 mood.lighten()
+            shows = (data.get('shows') or (said or {}).get('shows')) if parts else None
+            if shows in ('chart', 'table', 'messages'):  # they will see it, so what Ask finds goes back to the turn
+                wanted = [{**c, 'args': {**c['args'], 'rows': True}} if c.get('tool') == ASK['name'] and isinstance(c.get('args'), dict) else c for c in wanted]
             at = time.monotonic()
             beside = turn_steps.Beside(len(wanted))
 
@@ -562,13 +590,14 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': ' '.join(r['said'] for r in got)}
             if [c.get('tool') for c in wanted] == [ASK['name']] and answered(got[0]) and not goes_on:  # answered: nothing to add to it
                 outcome = 'asked'
-                return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(got[0]['answer']), **({'rests': stands} if stands else {})}
+                return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(got[0]['answer']), **({'rests': stands} if stands else {}), **based()}
             nothing = got[0].get('answer') if len(wanted) == 1 and wanted[0].get('tool') == ASK['name'] and not answered(got[0]) and not got[0].get('closest') else None  # answered: rows are being made of it; the closest: it may open them
             room = ROUND_CHARS // len(wanted)
             fits = [fit(r, min(CALL_CHARS, room)) for r in got]
             rounds.append(([{'tool': c.get('tool'), 'args': c.get('args')} for c in wanted],
                            [f"{i}. {c.get('tool')}: {r}" for i, (c, r) in enumerate(zip(wanted, fits), 1)]))
             turn_steps.going_through([json.loads(r) for r in fits])
+            turn_steps.making(shows)
         outcome = 'no_answer'
         return {'error': True, 'message': None}
     except HandedOver:

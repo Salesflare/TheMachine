@@ -87,24 +87,24 @@ those very want week what when where which while will with would year your yours
 WORD = re.compile(r"[^\W_]{3,}", re.U)
 MONTHS = {}
 for _n, _names in enumerate((
-        'january jan januari janvier enero januar', 'february feb februari février fevrier febrero februar',
-        'march mar maart mars marzo märz maerz', 'april apr avril abril', 'may mei mai mayo',
-        'june jun juni juin junio', 'july jul juli juillet julio', 'august aug augustus août aout agosto',
-        'september sep sept septembre septiembre', 'october oct oktober octobre octubre',
-        'november nov novembre noviembre', 'december dec dezember décembre decembre diciembre'), 1):
+        'january jan januari janvier enero januar janeiro gennaio январь января', 'february feb februari février fevrier febrero februar fevereiro febbraio февраль февраля',
+        'march mar maart mars marzo märz maerz março marco март марта', 'april apr avril abril aprile апрель апреля', 'may mei mai mayo maio maggio май мая',
+        'june jun juni juin junio junho giugno июнь июня', 'july jul juli juillet julio julho luglio июль июля', 'august aug augustus août aout agosto август августа',
+        'september sep sept septembre septiembre setembro settembre сентябрь сентября', 'october oct oktober octobre octubre outubro ottobre октябрь октября',
+        'november nov novembre noviembre novembro ноябрь ноября', 'december dec dezember décembre decembre diciembre dezembro dicembre декабрь декабря'), 1):
     for _name in _names.split():
         MONTHS[_name] = _n
-WEEKDAYS = {w: n for n, names in enumerate(('monday maandag lundi lunes montag', 'tuesday dinsdag mardi martes dienstag',
-                                              'wednesday woensdag mercredi miércoles miercoles mittwoch', 'thursday donderdag jeudi jueves donnerstag',
-                                              'friday vrijdag vendredi viernes freitag', 'saturday zaterdag samedi sábado sabado samstag',
+WEEKDAYS = {w: n for n, names in enumerate(('monday maandag lundi lunes montag segunda-feira', 'tuesday dinsdag mardi martes dienstag terça-feira',
+                                              'wednesday woensdag mercredi miércoles miercoles mittwoch quarta-feira', 'thursday donderdag jeudi jueves donnerstag quinta-feira',
+                                              'friday vrijdag vendredi viernes freitag sexta-feira', 'saturday zaterdag samedi sábado sabado samstag',
                                               'sunday zondag dimanche domingo sonntag')) for w in names.split()}
 _MONTH = '|'.join(sorted(MONTHS, key=len, reverse=True))
-DATE = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th|e|er)?\.?\s+(?:of\s+|de\s+)?({_MONTH})\b\.?|\b({_MONTH})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?\b"
+DATE = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th|e|er|º)?\.?\s+(?:of\s+|de\s+)?({_MONTH})\b\.?|\b({_MONTH})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?\b"
                   r"|\b(\d{4})-(\d{2})-(\d{2})\b|\b(\d{1,2})/(\d{1,2})(?:/\d{2,4})?\b", re.I)
 WEEKDAY = re.compile(r'\b(' + '|'.join(sorted(WEEKDAYS, key=len, reverse=True)) + r')\b', re.I)
 _WEEKDAY = '|'.join(sorted(WEEKDAYS, key=len, reverse=True))
-RANGE = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th|e|er)?\.?\s*(?:[-–]|to|until|till|through|tot|t/m|au|bis|al)\s*(?:(?:{_WEEKDAY}),?\s+)?"
-                   rf"(\d{{1,2}})(?:st|nd|rd|th|e|er)?\.?\s+(?:of\s+|de\s+)?({_MONTH})\b", re.I)  # 9 to Friday 11 December: each day
+RANGE = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th|e|er|º)?\.?\s*(?:[-–]|to|until|till|through|tot|t/m|au|bis|al)\s*(?:(?:{_WEEKDAY}),?\s+)?"
+                   rf"(\d{{1,2}})(?:st|nd|rd|th|e|er|º)?\.?\s+(?:of\s+|de\s+)?({_MONTH})\b", re.I)  # 9 to Friday 11 December: each day
 
 
 def now():
@@ -496,6 +496,10 @@ def _words(text):
     return {w.casefold() for w in WORD.findall(str(text or '')) if w.casefold() not in STOP}
 
 
+NUMBERS = re.compile(r'\b(\d{1,2})\.(\d{1,2})\.(?:\d{4}|\d{2}|(?!\d))|\b(\d{1,2})-(\d{1,2})-\d{4}\b')  # 20.12. and 20-12-2026: the day first
+EAST = re.compile(r'(\d{1,2})\s*[月월]\s*(\d{1,2})\s*[日일号號]')  # 12月20日, 12월 20일
+
+
 def dates_in(text):
     """{('md', month, day)} and {('wd', weekday)} the text gives."""
     out = set()
@@ -509,6 +513,8 @@ def dates_in(text):
         else:  # 4/12: either way round
             a, b = int(m.group(8)), int(m.group(9))
             out |= {('md', b, a), ('md', a, b)}
+    pairs = [(m[1] or m[3], m[2] or m[4]) for m in NUMBERS.finditer(str(text or ''))] + [(m[2], m[1]) for m in EAST.finditer(str(text or ''))]
+    out |= {('md', int(month), int(day)) for day, month in pairs if 1 <= int(month) <= 12 and 1 <= int(day) <= 31}
     for m in RANGE.finditer(str(text or '')):
         first, last = int(m.group(1)), int(m.group(2))
         if first < last <= 31:
@@ -518,7 +524,7 @@ def dates_in(text):
 
 
 _ON = r"(?:by|before|on|for|until|till|in|during|around|starting|this|next)"
-TARGET_DATE = re.compile(rf"\b{_ON}\s+(?:(?:{_WEEKDAY}),?\s+)?(?:the\s+)?(?:\d{{1,2}}(?:st|nd|rd|th|e|er)?\.?\s+(?:of\s+)?(?:{_MONTH})\b|(?:{_MONTH})\.?\s+\d{{1,2}}\b)", re.I)
+TARGET_DATE = re.compile(rf"\b{_ON}\s+(?:(?:{_WEEKDAY}),?\s+)?(?:the\s+)?(?:\d{{1,2}}(?:st|nd|rd|th|e|er|º)?\.?\s+(?:of\s+)?(?:{_MONTH})\b|(?:{_MONTH})\.?\s+\d{{1,2}}\b)", re.I)
 PERIOD = re.compile(rf"\b(?:(first|1st|second|2nd|third|3rd|fourth|4th|last)\s+week\s+of|(early|mid|late|end\s+of|beginning\s+of|start\s+of)|"
                     rf"(?:in|during|for|by|before)(?:\s+the)?(?:\s+month\s+of)?)\s+({_MONTH})\b(?!\.?\s*\d)", re.I)
 

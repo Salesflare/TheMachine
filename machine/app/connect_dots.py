@@ -15,10 +15,12 @@ import datetime as dt
 import logging
 
 import i18n
+from machine import feature_flags
 from machine.routines import defaults, discoveries, opportunities
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine.owner_error import OwnerError
+from machine.store import findings
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -54,7 +56,7 @@ class ConnectDots(routine_templates.Template):
             db.execute('BEGIN IMMEDIATE')
             opportunities.ensure(db)
             discoveries.ensure(db)
-            left = None if test else defaults.week_left(db, timeutil.clock())
+            left = None if test else defaults.week_left(db, timeutil.clock(), feature_flags.on(self.config, findings.FLAG))
             if left == 0:
                 routines.report(db, run['id'], nothing=True, why=i18n.t('Enough new to-dos for this week'), stamp=self.routines_stamp())
                 return

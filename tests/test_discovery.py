@@ -190,10 +190,22 @@ class Discovery(unittest.TestCase):
         self.assertEqual(self.fleet.discovery_round(force=True), 0)
         self.assertEqual(self.relay.sent('/discover'), [])
         view = self.fleet.view()['network']
-        self.assertEqual(view, {'find': None, 'discoverable': None, 'asked': False, 'default_at': None, 'last': None, 'people': [],
+        self.assertEqual(view, {'find': None, 'discoverable': None, 'asked': False, 'ask': True, 'default_at': None, 'last': None, 'people': [],
                                 'addresses': view['addresses']})
         self.assertFalse(any(a['findable'] for a in view['addresses']))
         self.assertEqual(self.defaults_log(), [])
+
+    def test_the_question_is_only_asked_where_the_default_leaves_it_off(self):
+        ask = lambda: self.fleet.network_view()['ask']
+        self.assertFalse(ask())  # Standard, before its first round: that round turns it on, so nothing is asked
+        self.fleet.discovery_round()
+        self.assertFalse(ask())
+        self.fleet.set_meta('network', {})
+        self.level('careful')
+        self.fleet.discovery_round()
+        self.assertTrue(ask())  # Careful: it stays through the rounds, until answered
+        self.fleet.network_action('asked')
+        self.assertFalse(ask())
 
     def test_standard_turns_both_on_and_says_so_once(self):
         self.fleet.discovery_round()

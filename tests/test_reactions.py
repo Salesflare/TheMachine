@@ -157,9 +157,10 @@ class Send(unittest.TestCase):
         with patch.object(sender, 'call', return_value={'ok': True, **account, 'bot_id': 'B0123456'}) as call:
             self.assertIn('rejected', sender.react(action, '👍', ''))
             call.assert_called_once()
-        with patch.object(sender, 'call', side_effect=[{'ok': True, **account}, {'ok': True}]) as call:
-            sender.react(action, '', ':fixture_wave:')
-            self.assertEqual(call.call_args.args[2]['name'], 'fixture_wave')
+        for own, name in ((':fixture_wave:', 'fixture_wave'), ('👋🏼', 'wave::skin-tone-3'), ('⭐', 'star')):
+            with patch.object(sender, 'call', side_effect=[{'ok': True, **account}, {'ok': True}]) as call:
+                sender.react(action, '', own)
+                self.assertEqual(call.call_args.args[2]['name'], name)
 
     def test_an_older_slack_sign_in_has_no_react_button_and_its_card_asks_to_reconnect(self):
         account = {'id': 'slack', 'service': 'slack', 'transport': 'broker', 'user_id': 'U0123456', 'team_id': 'T0123456'}

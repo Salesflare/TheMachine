@@ -6,6 +6,7 @@ import json
 
 from machine.runs import preparation_state
 from machine.knowledge import page_making, page_work
+from machine.routines import finding_run
 from machine.sources import connector_builds
 
 # What a save answers when it went through as asked. A field, status or note that isn't here (a title that stayed, a change
@@ -58,6 +59,8 @@ def left_open(kind, db, job):
         return kind.must_end.format(ids='hand_in') if page_making.waits(job) else ''
     if kind.name == 'connector':
         return '' if connector_builds.result(job) else kind.must_end.format(ids=', '.join(connector_builds.written(job)) or 'nothing is written')
+    if kind.name == 'finding':
+        return kind.must_end.format(ids='finding_result') if finding_run.waits(job) else ''
     row = db.execute("SELECT id,items FROM analyses WHERE owner_run=? AND status IN ('running','retryable') LIMIT 1", (job,)).fetchone()
     return row and kind.must_end.format(id=row[0], ids=', '.join(str(i['id']) for i in json.loads(row[1] or '[]') if not i.get('excluded'))) or ''
 
@@ -82,6 +85,8 @@ def ends(kind, arguments, output):
         return answer == {'made': True}
     if kind.name == 'connector':
         return answer in ({'placed': True}, {'asked': True})
+    if kind.name == 'finding':
+        return answer == {'kept': True}
     if action(arguments) not in kind.ends_with:
         return None
     if kind.name == 'review':

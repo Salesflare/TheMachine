@@ -139,6 +139,8 @@ DERIVED = {'main_chat': ('text', 'data'),  # Chat (machine/app/main_chat.py)
            'action_effects': ('url',),  # a link a provider gave back for what it made, which can carry its title (machine/store/action_effects.py)
            'proposal_revisions': ('title', 'body', 'reason'),  # a to-do as it read in an earlier version, and why one was not made (machine/store/proposals.py)
            'opportunity_facts': ('facts',),  # what the weekly pass across threads read in a thread, with quotes (machine/routines/opportunities.py)
+           'findings': ('text',), 'finding_parts': ('text',),  # what the proactive work found, with quotes, and what a change affects (machine/store/findings.py)
+           'work_kinds': ('label', 'procedure'),  # a kind of recurring work and how the owner does it (machine/routines/takeover.py)
            'goals': ('care', 'experiments'),  # delegated plan, limits and evidence references; what experiments found on it
            'experiments': ('design', 'result'),  # an experiment on a goal: its texts and evidence, and what came of it
            'experiment_steps': ('receipt',),  # what GitHub said of a step of its change: the repository and its pull request

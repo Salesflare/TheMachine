@@ -3,6 +3,7 @@ truth for todo_details, read_draft and ask_to_send. Every step goes the way its 
 with its exact revision; what the voice can't do is said before it is offered. A mixin of assistant.App through TalkApp."""
 import functools
 import json
+import queue
 import re
 import threading
 import time
@@ -16,7 +17,7 @@ from machine import todo_states
 from machine.cards import todo_state
 from machine.chat import chat_name, chat_person
 from machine.config import LOG
-from machine.prompts.own_question import question_answer, question_prompt
+from machine.prompts.spoken_yes import agreed, yes_means, yes_prompt
 from machine.sending import calendar_writes, linear_writes
 from machine.text import _address, clamp
 from models import small_model
@@ -29,13 +30,14 @@ VOICE_KINDS = (*talk_live.SEND_KINDS, 'calendar', 'linear')
 SCREEN_ONLY = {'merge': 'it changes The Machine’s own code, and they look through that change on the screen first',
                'handoff': 'they pick on the screen what the teammate gets to see',
                'finish': talk_live.LAST_STEP, 'email_demo': 'it is only an example, and it goes nowhere'}
-# An event or an issue is asked about word for word (talk_question). Where that can't be, its button is on the screen
+# Where a step's question can't be asked, its button is on the screen
 OLD_VOICE = 'the voice in use now can’t be checked word for word, so this one is approved on the screen'
-CALIBRATED = ('gpt-6-luna', 'haiku')  # evals/own-question/check.py, without thinking: that was slower and no better
-ASKED_SECONDS = 4  # the owner's yes waits this long at most for what the voice's last words meant; it was asked when the voice said them
+CALIBRATED = ('gpt-6-luna', 'haiku')  # evals/spoken-yes/check.py, without thinking
+ASKED_AGAIN_SECONDS = 3  # mostly a reading takes one to two: after this one more is asked for
+ASKED_SECONDS = 8  # the owner's answer waits this long at most for what it meant
 WENT, GOING = ('sent', 'done'), ('queued', 'sending', 'local_preparation', 'uncertain', 'finish_uncertain')
 TOLD = {'title', 'start', 'end', 'all_day', 'location', 'notes', 'guests', 'removed'}   # what an event's question says; a change of anything else is for the screen
-NOTE_CHARS = 200   # an event's note is part of its question up to here
+NOTE_CHARS = 200   # an event's note is part of its question up to here; a longer one has to be seen on the screen
 GUESTS = 5   # people invited or taken off by voice in one step; more are checked on the screen
 NAMED = 6   # guests and events said by name; more are counted
 
@@ -54,32 +56,36 @@ def bare(person):
 
 
 class TalkSteps:
-    def talk_asked_it(self, question, said, names, draft, wait=True):
-        """Whether what the voice said last asks for this very yes, as the small model reads it. False without a clear answer in time, or
-        without a small model whose judgment was measured. names: who it goes to, draft: what was read out. wait False: only start asking."""
-        given, kept = self.__dict__.get('own_question'), self.__dict__.setdefault('questions_asked', {})   # given: a test's own
+    def talk_means(self, action, details, said):
+        """What the owner's last words meant for this action, as the small model reads the end of the call (prompts/spoken_yes). It is read twice at once, and a yes takes
+        two readings that agree: one alone now and then takes "yes Tom, the red mug" for one. None without a clear answer in time, or without a small model whose judgment was measured."""
+        given = self.__dict__.get('spoken_yes')   # a test's own
         model = None if given else small_model(self.config)
         if not given and (not model or model[0].rpartition('/')[2] not in CALIBRATED):
-            return False
-        prompt = question_prompt(question, said)
-        thread, got, at = kept.get((question, said)) or (None, [], 0)
-        if not thread or time.monotonic() - at > 60:
-            def ask():
+            return None
+        prompt, got = yes_prompt(action, dict(enumerate(details, 1)), said, clock(local_tz()).strftime('%A, %B %-d, %Y')), queue.SimpleQueue()
+
+        def ask():
+            try:
+                got.put(given(prompt) if given else model_service.run(self.config, prompt, model[0], 'off', timeout=20, purpose='spoken_yes', asked=True))
+            except Exception as error:  # noqa: BLE001 - no answer is no yes
+                LOG.info('spoken yes error=%s', type(error).__name__)
+                got.put('')
+        waited, readings, asked = time.monotonic(), [], 0
+        while (means := agreed(readings)) is None and (left := ASKED_SECONDS - (time.monotonic() - waited)) > 0:
+            if asked < 2 or asked < 3 and (len(readings) == 2 or left <= ASKED_SECONDS - ASKED_AGAIN_SECONDS):
+                threading.Thread(target=ask, name='spoken-yes', daemon=True).start()
+                asked += 1
+            elif len(readings) == asked:
+                break
+            else:
                 try:
-                    got.append(given(prompt) if given else model_service.run(self.config, prompt, model[0], 'off', timeout=20, purpose='own_question', asked=True))
-                except Exception as error:  # noqa: BLE001 - no answer is no yes
-                    LOG.info('own question error=%s', type(error).__name__)
-            thread, got, at = threading.Thread(target=ask, name='own-question', daemon=True), [], time.monotonic()
-            while len(kept) >= 8:
-                kept.pop(next(iter(kept)), None)
-            kept[(question, said)] = thread, got, at
-            thread.start()
-        if not wait:
-            return False
-        waited = time.monotonic()
-        thread.join(ASKED_SECONDS)
-        LOG.info('own question %s waited_ms=%d', question_answer(got[0], names, draft) if got else 'no answer', (time.monotonic() - waited) * 1000)
-        return bool(got) and question_answer(got[0], names, draft)
+                    readings.append(yes_means(got.get(timeout=left if asked == 3 else max(.01, left - ASKED_SECONDS + ASKED_AGAIN_SECONDS))))
+                except queue.Empty:
+                    continue
+        means = means or next((x for x in readings if x and not x['yes']), None)
+        LOG.info('spoken yes %s waited_ms=%d', ','.join(str(means[k]) for k in ('asked', 'owner', 'differs')) if means else 'no answer', (time.monotonic() - waited) * 1000)
+        return means
 
     def talk_steps(self, sid):
         """This to-do's steps as its buttons show them, numbered: {'step', 'action', 'state': ready, going or sent, 'why':
@@ -188,8 +194,6 @@ class TalkSteps:
             note = str(action.get('notes') or '')
             if not calendar_writes.moments(action):
                 return 'its date can’t be checked by ear'
-            if len(note) > NOTE_CHARS:
-                return 'its note is too long to read out'
             if calendar_writes.away(action):
                 return 'it is somewhere with a time zone of its own, so its times are checked on the screen'
             if action.get('busy') or 'busy' in (action.get('changed') or ()) or set(action.get('changed') or ()) - TOLD:
@@ -296,59 +300,138 @@ class TalkSteps:
 
     def talk_step_people(self, lang, people):
         """Everyone by name, or past NAMED how many they are."""
-        return ask.listed(lang, [ask.own(lang, x) for x in people]) if len(people) <= NAMED else ask.sentence(lang, '{0} people', len(people))
+        return ask.listed(lang, [x if isinstance(x, ask.Phrase) else ask.own(lang, x) for x in people]) if len(people) <= NAMED else ask.sentence(lang, '{0} people', len(people))
 
     def talk_step_moment(self, lang, action):
         return ask.moment(lang, *calendar_writes.moments(action), clock(local_tz()).date())
 
-    def talk_step_phrase(self, lang, action, together=False):
-        """What one step does, in full, as its question says it. together: one of several new events, whose calendar and guests are said once."""
-        say = functools.partial(ask.sentence, lang)
-        if action['kind'] == 'calendar':
-            title, was, calendar, when = action['title'], str((action.get('was') or {}).get('title') or action['title']), action.get('calendar_name') or '', self.talk_step_moment(lang, action)
-            if action['op'] == 'delete':
-                return say('Delete “{0}” from the “{1}” calendar, {2}', title, calendar, when)
-            parts = [say('Add “{0}” to the “{1}” calendar, {2}', title, calendar, when) if action['op'] == 'create' else
-                     say('Change “{0}” on the “{1}” calendar, {2}', title, calendar, when) if was == title else
-                     say('Change “{0}” to “{1}” on the “{2}” calendar, {3}', was, title, calendar, when)]
-            if together:
-                parts = [say('“{0}”, {1}', title, when)]
-            for key, full, none in (('location', 'at {0}', 'without a place'), ('notes', 'with the note: “{0}”', 'without a note')):
-                if action.get(key):
-                    parts.append(say(full, action[key]))
-                elif key in (action.get('changed') or ()):
-                    parts.append(say(none))
-            for key, phrase in (('guests', 'and send {0} an invitation by email'), ('removed', 'and take {0} off the guest list, with a cancellation by email')):
-                if action.get(key) and not together:
-                    parts.append(say(phrase, self.talk_step_people(lang, [bare(x) for x in self.talk_people(action[key])])))
-            return ask.together(lang, parts)
-        where, who = linear_writes.where(action), action.get('assignee') or ''
-        return (say('Post this comment on {0}', where) if action['op'] == 'comment' else say('Move {0} to “{1}”', where, action['state']) if action['op'] == 'state' else
-                say('Assign {0} to {1}', where, who) if action['op'] == 'assign' else say('Create the issue “{0}” in {1}, for {2}', action['title'], action['team'], who) if who else
-                say('Create the issue “{0}” in {1}', action['title'], action['team']))
+    def talk_calendar(self, action):
+        """The calendar's name when it has to be said: they have several, and it isn't the first of their own."""
+        mine = calendar_writes.calendars(self.config)
+        usual = next((c for c in mine if c['own']), None)
+        name = action.get('calendar_name') or ''
+        return name if name and len(mine) > 1 and usual and action.get('account_id') != usual['id'] else ''
 
-    def talk_step_question(self, lang, steps, short=False):
-        """One question for these steps, word for word (talk_question). Many events at once are summed up: how many, the first,
-        the last, and everyone invited. short: asked again about the same new events, which were just asked about in full."""
-        asked = lambda phrase: {**ask.asked(lang, phrase), 'adds': all(a['kind'] == 'calendar' and a['op'] == 'create' for a in steps)}  # noqa: E731
-        if short:
-            return ask.again(asked(ask.sentence(lang, 'Add both now') if len(steps) == 2 else ask.sentence(lang, 'Add all {0} now', len(steps))))
-        first, alike = steps[0], lambda key: all((a.get(key) or '') == (steps[0].get(key) or '') for a in steps)  # noqa: E731
-        if 1 < len(steps) <= NAMED and all(a['kind'] == 'calendar' and a['op'] == 'create' for a in steps) and alike('calendar_name') and alike('guests'):
-            rows = ask.steps(lang, [self.talk_step_phrase(lang, a, together=True) for a in steps])
-            who = [bare(x) for x in self.talk_people(first.get('guests') or ())]
-            return asked(ask.sentence(lang, 'Add these {0} to the “{1}” calendar and send {2} an invitation to each by email: {3}', len(steps), first['calendar_name'], self.talk_step_people(lang, who), rows) if who else
-                             ask.sentence(lang, 'Add these {0} to the “{1}” calendar: {2}', len(steps), first['calendar_name'], rows))
+    def talk_step_phrase(self, lang, action, told, together=False, looked=()):
+        """(what one step does, in a few words, the facts a yes needs, what is only said once it changes). told: what was said aloud in this talk
+        already, which isn't said again. together: one of several new events, whose guests are said once. looked: the steps that were on their screen in this talk, whose notes aren't read out."""
+        say, sid = functools.partial(ask.sentence, lang), action.get('_sid', '')
+        if action['kind'] == 'calendar':
+            op, title, was = action['op'], action['title'], str((action.get('was') or {}).get('title') or action['title'])
+            key = lambda *x: (sid, *([title] if together else []), *x)  # noqa: E731
+            when = self.talk_step_moment(lang, action)
+            parts = ask.parts(lang, *calendar_writes.moments(action), clock(local_tz()).date())   # the day and the hours, each known on its own
+            facts, shown = [ask.fact(key('what'), ask.own(lang, title)), *(ask.fact(key('when', n), x) for n, x in enumerate(parts))], []
+            people = {k: [(x, ask.own(lang, bare(n))) for x, n in zip(action.get(k) or (), self.talk_people(action.get(k) or ()))] for k in ('guests', 'removed')}
+            if not together:
+                facts += [ask.fact(key(k, x), named, True) for k, who in people.items() for x, named in who]
+            extra = []
+            for field, full, none in (('location', 'at {0}', 'without a place'), ('notes', 'with the note: “{0}”', 'without a note')):
+                text = ' '.join(str(action.get(field) or '').split())
+                before = told.get(key(field))
+                shown.append({'key': key(field), 'text': text})
+                if field in (action.get('changed') or ()) or before is not None and before != text:
+                    words = say(full, text) if text else say(none)
+                elif field == 'notes' and text and op == 'create' and action.get('guests'):   # it goes out with the invitation
+                    words = say(full, text)
+                else:
+                    if field == 'notes' and text and op == 'create' and before is None:
+                        extra.append((say('with a note'), None))
+                    continue
+                long = field == 'notes' and len(text) > NOTE_CHARS
+                facts.append(ask.for_screen(ask.fact(key(field, 'changed'), words)) if long else ask.fact(key(field, 'changed'), words))
+                extra.append((say('with a note') if long or field == 'notes' and text and action.get('revision') in looked else words, facts[-1]))
+            if together:
+                return ask.together(lang, [say('“{0}”, {1}', title, when), *(x for x, _ in extra)]), facts, shown
+            shown.append({'key': key('guests'), 'text': ' '.join(x for x, _ in people['guests'])})
+            new = [f for f in facts if told.get(f['key']) != f['text']]
+            fresh = lambda *x: any(f['key'] == key(*x) for f in new)  # noqa: E731
+            listed = lambda k: self.talk_step_people(lang, [named for _, named in people[k]])  # noqa: E731
+            off = [say('and take {0} off the guest list', listed('removed'))] if people['removed'] else []
+            if fresh('what'):
+                calendar = self.talk_calendar(action)
+                head = (say('Delete “{0}”, {1}', title, when) if op == 'delete' else say('Add “{0}”, {1}', title, when) if op == 'create' else
+                        say('Change “{0}”, {1}', title, when) if was == title else say('Change “{0}” to “{1}”, {2}', was, title, when))
+                return ask.together(lang, [head, *([say('on the “{0}” calendar', calendar)] if calendar else []), *(x for x, _ in extra), *([say('and invite {0}', listed('guests'))] if people['guests'] else []), *off]), facts, shown
+            # Asked about before: only what is new, then the rest in a word
+            lead = [*(x for n, x in enumerate(parts) if fresh('when', n)), *(x for x, f in extra if f in new)]
+            guests = people['guests']
+            unsaid, same = [named for x, named in guests if fresh('guests', x)], told.get(key('guests')) in (None, ' '.join(x for x, _ in guests))
+            anew = bool(unsaid) or len(guests) == 1 or not same
+            short = (say('Delete it now') if op == 'delete' else say('Change it now') if op != 'create' else say('Add it') if not guests else
+                     say('Add it and invite {0} too', self.talk_step_people(lang, unsaid)) if same and 0 < len(unsaid) < len(guests) else   # the others were named already
+                     say('Add it and invite {0}', listed('guests')) if anew else say('Add it and invite them both' if len(guests) == 2 else 'Add it and invite them all'))
+            tail = [say('and invite {0}', listed('guests'))] if guests and op != 'create' else []
+            return (ask.together(lang, [short, *tail, *off]), ask.together(lang, lead) if lead else None), facts, shown
+        where, who = linear_writes.where(action), action.get('assignee') or ''
+        fact = lambda n, text: ask.fact((sid, n), ask.own(lang, text))  # noqa: E731
+        if action['op'] == 'comment':
+            return say('Post this comment on {0}', where), [fact('where', where)], []
+        if action['op'] == 'state':
+            return say('Move {0} to “{1}”', where, action['state']), [fact('where', where), fact('state', action['state'])], []
+        if action['op'] == 'assign':
+            return say('Assign {0} to {1}', where, who), [fact('where', where), fact('assignee', who)], []
+        facts = [fact('what', action['title']), fact('team', action['team'])]
+        return (say('Create the issue “{0}” in {1}, for {2}', action['title'], action['team'], who), [*facts, fact('assignee', who)], []) if who else (say('Create the issue “{0}” in {1}', action['title'], action['team']), facts, [])
+
+    def talk_looked(self, found, sid, steps):
+        """The revisions of these steps that were on their screen, in full, in this talk."""
+        with self.store.connect() as db:
+            return [a['revision'] for a in steps if talk_live.seen_since(db, sid, a['revision'], talk_live.digest(a), found.get('since') or 0)]
+
+    def talk_look(self, found, sid, question, steps):
+        """For a question with something only the screen tells that they haven't seen in this talk: its step is brought in view (look), or why it can't be asked here."""
+        if not any(f.get('screen') for f in (question or {}).get('facts', ())) or len(self.talk_looked(found, sid, steps)) == len(steps):
+            return {}
+        if found.get('surface') == 'wear':
+            return talk_live.MORE_THAN_SAID
+        return {'look': sid}
+
+    def talk_step_question(self, lang, sid, steps, told=None, looked=()):
+        """One short question for these steps, and the facts a yes to it needs (talk_question). Many events at once are summed up: how many, the
+        first, the last, and everyone invited; each of them has to have been on their screen. told: what was said aloud in this talk. looked: see talk_step_phrase."""
+        told, steps = told or {}, [{**a, '_sid': sid} for a in steps]
+        what = '; '.join(self.talk_phrase(a) for a in steps[:NAMED])
+
+        def asked(phrase, facts, shown=(), lead=None):
+            if any(f.get('screen') for f in facts) and not {a['revision'] for a in steps} <= set(looked):
+                there = ask.sentence(lang, 'It’s on your screen')
+                lead = ask.together(lang, [there, lead]) if lead else there
+            made = ask.asked(lang, phrase, lead)
+            return {**made, 'facts': facts, 'shown': list(shown), 'what': what, 'verbs': [re.sub(r'\{\d\}', ' ', ask.sentence(lang, x, *['{0}'] * x.count('{')).text)
+                                                                                     for x in (('Add it and invite {0}', 'Add it and invite them both') if steps[0]['kind'] == 'calendar' and steps[0]['op'] == 'create' else ('Change it now',) if steps[0].get('op') == 'update' else ())]}
+        events = all(a['kind'] == 'calendar' and a['op'] == 'create' for a in steps)
+        guests = lambda rows: list(dict.fromkeys((x, bare(n)) for a in rows for x, n in zip(a.get('guests') or (), self.talk_people(a.get('guests') or ()))))  # noqa: E731
+        who = guests(steps)
+        named = [ask.fact((sid, 'guests', x), ask.own(lang, n), True) for x, n in who]
+        if len(steps) == 1:
+            phrase, facts, shown = self.talk_step_phrase(lang, steps[0], told, looked=looked)
+            phrase, lead = phrase if isinstance(phrase, tuple) and not isinstance(phrase, ask.Phrase) else (phrase, None)
+            return asked(phrase, facts, shown, lead)
+        alike = all((a.get('guests') or []) == (steps[0].get('guests') or []) for a in steps)
+        if events and alike and len(steps) <= NAMED:
+            rows = [self.talk_step_phrase(lang, a if who else {**a, 'guests': []}, told, together=True, looked=looked) for a in steps]
+            facts = [*(f for _, x, _ in rows for f in x), *named]
+            left = [p for p, x, _ in rows if any(told.get(f['key']) != f['text'] for f in x)]
+            if len(left) < len(rows):   # asked about before: only what they didn't hear yet
+                unsaid = [n for f, (_, n) in zip(named, who) if told.get(f['key']) != f['text']]
+                now = ask.sentence(lang, 'Add both now') if len(steps) == 2 else ask.sentence(lang, 'Add all {0} now', len(steps))
+                return asked(ask.together(lang, [now, ask.sentence(lang, 'and invite {0}', self.talk_step_people(lang, unsaid))]) if unsaid else now, facts, [x for _, _, more in rows for x in more],
+                             ask.steps(lang, left) if len(left) > 1 else left[0] if left else None)
+            listed = ask.steps(lang, [p for p, _, _ in rows])
+            return asked(ask.sentence(lang, 'Add these {0} and invite {1} to each: {2}', len(steps), self.talk_step_people(lang, [n for _, n in who]), listed) if who else
+                         ask.sentence(lang, 'Add these {0}: {1}', len(steps), listed), facts, [x for _, _, more in rows for x in more])
         if len(steps) <= NAMED:
-            phrases = [self.talk_step_phrase(lang, a) for a in steps]
-            return asked(phrases[0] if len(steps) == 1 else ask.sentence(lang, 'Do these {0} together: {1}', len(steps), ask.steps(lang, phrases)))
+            rows = [self.talk_step_phrase(lang, {**a, '_sid': (sid, n)}, {}, looked=looked) for n, a in enumerate(steps)]
+            return asked(ask.sentence(lang, 'Do these {0} together: {1}', len(steps), ask.steps(lang, [p for p, _, _ in rows])), [{**f, 'key': (sid, *f['key'])} for _, x, _ in rows for f in x])
         rows = sorted(steps, key=lambda a: calendar_writes.moments(a)[0].isoformat())
-        guests = list(dict.fromkeys(bare(x) for a in rows for x in self.talk_people(a.get('guests') or ())))
+        ends = [x for a in (rows[0], rows[-1]) for x in (ask.own(lang, a['title']), self.talk_step_moment(lang, a))]
         whole = ask.sentence(lang, {'create': 'Add these {0} events to the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}',
                                     'update': 'Change these {0} events on the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}',
                                     'delete': 'Delete these {0} events from the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}'}[rows[0]['op']],
-                             len(rows), rows[0].get('calendar_name') or '', rows[0]['title'], self.talk_step_moment(lang, rows[0]), rows[-1]['title'], self.talk_step_moment(lang, rows[-1]))
-        return asked(ask.together(lang, [whole, ask.sentence(lang, 'and send {0} an invitation by email', self.talk_step_people(lang, guests))]) if guests else whole)
+                             len(rows), rows[0].get('calendar_name') or '', *ends)
+        facts = [ask.fact((sid, 'many'), ask.own(lang, str(len(rows)))), *(ask.fact((sid, 'end', n), x) for n, x in enumerate(ends)), *named, ask.for_screen(ask.fact((sid, 'all'), whole))]   # the days in between are only on the screen
+        return asked(ask.together(lang, [whole, ask.sentence(lang, 'and invite {0}', self.talk_step_people(lang, [n for _, n in who]))]) if who else whole, facts)
 
     @staticmethod
     def talk_too_many(steps):

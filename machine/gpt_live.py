@@ -11,7 +11,7 @@ nothing else: the instructions and tools are set here, when the session is made.
 The voice only talks. What it can't answer by itself it hands to a backend model that OpenAI runs next to it (Responses
 delegation), which calls Talk's tools (talk_live.TOOLS); the page runs those as it always did, so every rule stays with the
 Machine. A draft and its confirm question never pass the backend: `readout` has them for the page to give to the voice
-word for word, and talk_live.live_answer judges the owner's words after it."""
+and talk_live.Talk.judge judges the owner's words to it."""
 import json
 import re
 import sqlite3
@@ -36,7 +36,6 @@ MODEL = 'gpt-live-1.2'
 BACKEND = 'gpt-6.1-terra'   # the quickest of three with the right tools every time (docs/talk-live.md, On GPT-Live)
 TIMEOUT = 15
 MAX_SDP = 262144
-STILL_LOOKING = 'talk_still_looking'   # config.json: the line of the voice's own while a lookup takes long (SIGNS), off until it has been heard
 HOSTED = 'talk_live_hosted'   # config.json, written by the hosting agent
 AGAIN = 600         # seconds until a way that started no session is tried again: the next one goes meanwhile
 _spent = {}         # {the control plane's address: until when its month counts as used up, time.monotonic()}
@@ -156,7 +155,7 @@ def instructions(title, language, now, zone, languages, heard=''):
         '- You didn’t catch what they said, or a name, day or number is unclear: ask about that part, briefly.',
         '',
         'Delegate to the backend before giving an answer that depends on backend work. Do not guess the result while waiting, and never say something is '
-        'sent, saved, done or added before the backend says so. Nor that you are sending, doing or moving it now, and never repeat a day '
+        'sent, saved, done, added or confirmed, or that you have their yes, before the backend says so. Nor that you are sending, doing or moving it now, and never repeat a day '
         'for a snooze: the backend says when it comes back.',
         'While you wait, a few words that fit what they asked are fine, or nothing at all. Never the same words twice, and no "one moment", '
         '"let me check" or "I’ll look".',
@@ -282,7 +281,7 @@ def handed(asked):
         return {'readout': readout(asked), 'note': READ_NOTE}
     if not asked.get('question'):
         return asked
-    keep = {k: asked[k] for k in ('question', 'revision', 'seen', 'skipped', 'does') if k in asked}
+    keep = {k: asked[k] for k in ('question', 'revision', 'seen', 'skipped', 'does', 'look') if k in asked}
     return {**keep, 'readout': readout(asked), 'note': HANDED_NOTE}
 
 
@@ -291,30 +290,27 @@ def handed(asked):
 TELL = {'queued': 'Say only this, in the language you are speaking with them, in plain words: "It will be sent in {n} seconds. Say undo to stop it."',
         'does': 'Say only this, in the language you are speaking with them, in plain words: "I’ll do it in {n} seconds. Say undo to stop it."',
         'approve_on_screen': 'Say only this, in the language you are speaking with them: "Please approve this one on the screen." It is not started, and a yes to you can’t start it.',
+        'press': 'Say only this, in the language you are speaking with them, with the button’s name as it is written: "Press “{button}” on your screen." It is not started, and a yes to you can’t start it.',
         'saved': 'Say only, in a word or two, that it is saved.'}
 TOLD_NOTE = 'The owner has been told. End your turn with an empty message: no words at all.'
 
 
 def answered(out):
     """talk_send's answer, with what the voice is told right away after a clear yes."""
-    if out.get('status') == 'asked_wrong':
-        return {**out, 'readout': readout(out), 'told': HANDED_NOTE}
-    tell = TELL.get('does' if out.get('does') else out.get('status'))
+    if out.get('status') == 'ask_rest':
+        return {**{k: v for k, v in out.items() if k != 'draft'}, 'readout': readout(out), 'told': HANDED_NOTE}
+    tell = TELL.get('press' if out.get('button') else 'does' if out.get('does') else out.get('status'))
     if not tell:
         return out
     left = ' Then say that this did not happen, and why, and that its button is on the screen: ' + json.dumps(out['failed'], ensure_ascii=False) if out.get('failed') else ''
-    return {**out, 'tell': tell.format(n=out.get('undo_seconds', '')) + left, 'told': TOLD_NOTE}
+    return {**out, 'tell': tell.format(n=out.get('undo_seconds', ''), button=out.get('button', '')) + left, 'told': TOLD_NOTE}
 
 
 # What the page tells the voice between turns: plain words to pass on, since they are said, not followed. Each goes once, at a
 # pause (talkTellNext), so the voice's own instructions say nothing about news: told to mention what came in, it once made some up.
-SENT_KINDS = ('new', 'ready', 'done', 'stopped', 'again', 'sent', 'not_sent', 'tell', 'text', 'question', 'close', 'failed', 'typed', 'back', 'sign')
+SENT_KINDS = ('new', 'ready', 'done', 'stopped', 'again', 'sent', 'not_sent', 'tell', 'text', 'question', 'close', 'failed', 'typed', 'back')
 BACK = 'The call dropped for a moment and is on again.'
-# A lookup that takes long: one short line of the voice's own, once for each question (gptSign). {got}: what was found by then. Another one each time
-STILL = 'Say only %s, in a few natural words of your own, in the language you are speaking with them. Give no answer yet. If you are telling them the answer already, say nothing.'
-SIGNS = [STILL % x for x in ('that you are still looking{got}', 'that this one takes a little longer{got}', 'that you are looking in one more place{got}')]
-GOT = ', and that you have "{title}" already'
-NOTES = {'signs': SIGNS, 'got': GOT, 'next': ' Then go on with the next one: it is open already.', 'queued': talk_live.QUEUED_NOTE, 'failed': 'That didn’t work just now. Please ask again in a minute.', 'again': 'Ask them to say that again, in a few words.', 'done': 'About "{title}": {answer}',
+NOTES = {'next': ' Then go on with the next one: it is open already.', 'queued': talk_live.QUEUED_NOTE, 'failed': 'That didn’t work just now. Please ask again in a minute.', 'again': 'Ask them to say that again, in a few words.', 'done': 'About "{title}": {answer}',
          'stopped': 'The work on "{title}" stopped before there was an answer to: {request}. It can be asked again.',
          'new': 'A new to-do just came in: "{title}", from {from}. They can hear it if they want.',
          'ready': 'The to-do "{title}", from {from}, is ready now. They can hear it if they want.',
@@ -325,13 +321,6 @@ NOTES = {'signs': SIGNS, 'got': GOT, 'next': ' Then go on with the next one: it 
          'back_todo': BACK + ' What waits for their OK is in the to-do "{title}", with its button. Say so in one short sentence of your own, and ask them to press it there. Don’t read or sum up what it says.',
          'back_unknown': BACK + ' They had approved something in "{title}", and it isn’t known yet whether it went out: the to-do shows it. Say that in one short sentence, and never offer to send it again.',
          'over': 'The owner spoke meanwhile, so nothing was read or asked. Go by what they said last.'}
-
-
-def notes(config):
-    """What the page may tell the voice: without the lines for a long lookup unless their flag is on, and then the page stays silent there."""
-    return NOTES if feature_flags.on(config, STILL_LOOKING) else {k: v for k, v in NOTES.items() if k != 'signs'}
-
-
 ASK_NOTE = 'It is being worked on. Say so in a few words. The answer reaches the owner by itself; nothing goes to anyone without their yes.'
 
 

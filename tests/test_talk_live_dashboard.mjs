@@ -222,7 +222,7 @@ try{
   assert.equal(sends.length,0);
 
   // An unclear answer, or a no: the Machine says so, nothing goes
-  for(const [n,v,text] of [[8,'unclear','Hmm, what did it say again?'],[9,'no','No, wait.']]){
+  for(const [n,v,text] of [[8,'ask_again','Hmm, what did it say again?'],[9,'no','No, wait.']]){
    await call('call'+n+'a','ask_to_send');assert.equal(actions.filter(a=>a.action==='talk_ask_send').at(-1).args.revision,'r2');
    await said('i'+n+'a','Send this reply to Lotte by email?','assistant');
    verdict=v;await said('i'+n,text);

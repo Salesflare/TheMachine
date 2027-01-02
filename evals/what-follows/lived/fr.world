@@ -1,0 +1,58 @@
+owner: Claire Morel | traductrice, organise la fête du quartier | fr
+account: w gmail work:Morel claire@morel.example
+account: c calendar work:Morel claire@morel.example
+account: p gmail personal:home claire@home.example
+account: wa whatsapp personal:home +3300000000
+person: hugo | Hugo Blanc | hugo@blanc.example
+person: colin | Colin Faure | colin@editionsfaure.example
+person: lea | Léa Petit | lea@studiopetit.example
+person: marc | Marc Noël | marc@studiopetit.example
+person: mairie | Mairie de Sorgue | salles@sorgue.example
+person: zoe | Zoé Martin | zoe@martin.example
+person: trait | Traiteur Olive | contact@olive.example
+person: yves | Yves Garnier | yves@garnier.example
+person: ines | Inès Roux | ines@roux.example
+person: paul | Paul Henry | paul@henry.example
+moments: 2027-04-01T18:00 2027-04-03T18:00 2027-04-05T18:00 2027-04-06T18:00
+
+@h1 w 2027-03-10T10:00 me>colin #colin | Le guide
+Bonjour Colin, vous aurez la traduction relue du guide le 16 avril. Claire
+@h2 w 2027-03-10T11:00 me>hugo #hugo | Relecture du guide
+Salut Hugo, merci de relire le guide, je te l'envoie demain. Claire
+@c1 c 2027-04-14T10:00/11:00 who=lea seen=2027-03-11T10:00 | Point maquette avec Léa
+@h3 wa 2027-03-12T10:00 zoe>me
+Mon groupe joue à la fête le 24 avril, on arrive à 15h
+@h4 p 2027-03-12T12:00 trait>me #trait | Votre commande
+Bonjour, nous préparons le buffet de la fête du quartier pour le 24 avril, 80 personnes.
+@h5 wa 2027-03-12T18:00 me>yves
+Bonjour Yves, tu peux ouvrir la salle le 24 avril à 13h pour la fête ?
+@h6 wa 2027-03-12T18:20 yves>me
+Oui, j'y serai
+@h7 p 2027-03-15T10:00 ines>me #ines | Le cours de yoga
+Bonjour, le cours d'essai est le jeudi 22 avril à 18h. Inès
+@h8 wa 2027-03-15T12:00 me>paul
+On va au cours d'essai de yoga le 22 avril à 18h, je passe te prendre à 17h30
+@h9 wa 2027-03-15T12:10 paul>me
+Parfait, à 17h30 devant chez moi
+
+@a1 w 2027-04-01T10:00 hugo>me #hugo | Re: Relecture du guide
+Salut Claire, c'est un beau texte, bravo. J'ai plus de travail que prévu en ce moment, je te le rends une semaine plus tard, le 22 avril. Bises
+@b1 w 2027-04-01T14:00 marc>me #marc | Logo
+Bonjour Claire, voici les trois versions du logo. Dites-nous laquelle vous préférez. Sinon, Léa sera en congé du 12 au 16 avril, je prends ses messages. Marc
+@d1 p 2027-04-03T09:00 mairie>me #mairie | Salle des fêtes
+Madame, suite à un dégât des eaux, la salle des fêtes ne peut pas vous accueillir le 24 avril. Nous vous la gardons le 8 mai. La mairie
+@e1 wa 2027-04-03T12:00 ines>me
+Coucou Claire, hâte de te voir au cours d'essai mercredi 21 avril à 18h !
+@f1 w 2027-04-05T09:00 hugo>me #hugo2 | Un café
+On se voit pour un café le 27 avril ?
+@f2 w 2027-04-05T09:10 me>hugo #hugo2 | Re: Un café
+Oui avec plaisir
+@g1 w 2027-04-06T09:00 colin>me #colin2 | Le contrat
+Bonjour Claire, je vous envoie le contrat pour l'automne le 15 avril. Colin
+
+= fr-texte | change=a1 | need=Colin
+= fr-conge | change=b1 | need=maquette|Léa
+= fr-salle | change=d1 | need=Zoé|groupe ; traiteur|Olive|buffet ; Yves
+= fr-deux-jours | change=e1 | need=21|22|Inès | ask
+= fr-q-cafe | change=f1,f2 | quiet
+= fr-q-contrat | change=g1 | quiet

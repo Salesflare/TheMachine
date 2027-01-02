@@ -385,7 +385,7 @@ class PlanOnCalendar(unittest.TestCase):
         self.assertEqual(len(self.google.writes), 1)
 
     def test_the_view_names_the_calendar_without_checking_inline(self):
-        cw.GRANTS[(CAL['id'], CAL['email'], CAL['client'], CAL['transport'])] = (cw.time.monotonic(), True, 600)
+        cw.GRANTS[(CAL['id'], CAL['email'], CAL['client'], CAL['transport'], '')] = (cw.time.monotonic(), True, 600)
         self.assertEqual(self.app.fleet_view()['plan_calendar'], 'Home calendar')
         cw.GRANTS.clear()
         with patch.object(cw, '_later', lambda work: None):

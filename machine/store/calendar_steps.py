@@ -15,7 +15,7 @@ def confirm(store, suggestion_id, revisions, approval_id, source):
         db.execute('BEGIN IMMEDIATE')
         row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         steps = [next_actions.selected(row['next_action'], r) if row and row['next_action'] else None for r in revisions]
-        if any(not s or s['kind'] != 'calendar' for s in steps):
+        if any(not s or s['kind'] != 'calendar' or s.get('part') for s in steps):  # a line's step has its own approval
             raise OwnerError('This result changed or is no longer ready. Use its current buttons.', field='todo_changed')
         results = [store.confirm_action(suggestion_id, r, f'{approval_id}:{at}', source, within=db) for at, r in enumerate(revisions, 1)]
     return {'status': 'queued', 'steps': results}

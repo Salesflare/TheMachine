@@ -25,6 +25,7 @@ from machine.engine.kinds import rules
 from machine.engine.route import WINDOW, after, more_there, next_way, on_claude, reads_pictures, route, signs_in_there
 from machine.sources.connectors import google_changes_prompt
 from machine.knowledge import page_making, page_work
+from machine.routines import finding_run
 from machine.engine.tools import commands, documents, hand_over, owner_settings, policy, skill_list
 from machine.store import model_use, runtime_items, steering
 
@@ -42,7 +43,7 @@ BLIND = ("(You can't be shown the pictures that came with this: {}. The model in
 PICTURES_AGAIN = '\n(The pictures that came with the start are with this message again.)'
 # Why a run failed, in the words OpenClaw's receipts use too (preparation_state.REVIEW_REASONS)
 WHY = {'auth_failed': 'auth_failed', 'provider_error': 'provider_error', 'no_model': 'model_unavailable', 'not_eligible': 'not_eligible', 'context_overflow': 'context_overflow'}
-WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other', 'page': 'other', 'pagemaker': 'other', 'connector': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
+WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other', 'page': 'other', 'pagemaker': 'other', 'connector': 'other', 'finding': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
 HANDED_ON = '{"error": "Not done: this to-do was handed over, so this run is over."}'
 HANDED = {'type': 'done', 'status': 'error', 'error': sessions.HANDED_OVER}  # its to-do goes on in OpenClaw
 CUT_OFF = {'type': 'done', 'status': 'lost', 'error': 'cut_off'}  # nobody can say what became of its last step (sessions.unsure)
@@ -698,6 +699,10 @@ class Runner:
             page_work.go(self.app)
         if run.kind.name == 'pagemaker':
             page_making.over(self.app, run.job)
+        if run.kind.name == 'finding':
+            used = [a['usage'] for a in run.asked if a.get('usage')]
+            finding_run.ended(run.job, said['status'], said.get('error'), [sum(u.get(k) or 0 for u in used) for k in ('input', 'output')],
+                              f'{run.way.provider}/{run.way.model}' if run.way else '')
 
     def keep_end(self, run, said):
         if not run.over.is_set():

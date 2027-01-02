@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from seams import patch_everywhere
 import test_graph as tg
@@ -133,6 +134,28 @@ class GraphFleet(unittest.TestCase):
         self.assertEqual([(p['id'], p['name']) for p in found], [('email:kim@acme.com', 'Kim Lee-Park')])
         view = self.app.fleet_view()
         self.assertEqual({p['member_id']: p.get('graph_node') for p in view['fleets'][0]['people']}, {'fm_me': None, 'fm_kim': 'email:kim@acme.com'})
+
+    def test_the_question_about_contacts_waits_for_the_first_look_and_a_day(self):
+        import datetime as dt
+        import timeutil
+        self.app.fleet = FakeFleet({})
+        ask = lambda: self.app.fleet_view()['network']['ask']
+        with patch.object(FakeFleet, 'view', lambda self: {'fleets': [], 'network': {'ask': True}}):
+            at = lambda **ago: (timeutil.clock() - dt.timedelta(**ago)).astimezone(dt.timezone.utc).isoformat()
+            with self.store.connect() as db:
+                db.execute('DELETE FROM sync_activity')
+                db.execute("DELETE FROM milestones WHERE name IN ('first_dig','first_dig_done')")
+                db.execute("INSERT INTO sync_activity(id,account_id,at,status,signals) VALUES('s1','work',?,'success',3)", (at(hours=2),))
+            self.assertFalse(ask())  # the first look runs
+            with self.store.connect() as db:
+                db.execute("INSERT INTO milestones(name,at) VALUES('first_dig_done',?)", (at(hours=1),))
+            self.assertFalse(ask())  # it is done, still the first day
+            with self.store.connect() as db:
+                db.execute("INSERT INTO sync_activity(id,account_id,at,status,signals) VALUES('s2','work',?,'success',3)", (at(hours=25),))
+            self.assertTrue(ask())
+            with self.store.connect() as db:
+                db.execute("DELETE FROM milestones WHERE name='first_dig_done'")
+            self.assertFalse(ask())  # the AI connected a day late: not while the first look runs
 
 
 class NetworkMachines(GraphFleet):

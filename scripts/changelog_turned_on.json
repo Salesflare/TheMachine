@@ -1,6 +1,22 @@
 {
  "turned_on": [
   {
+   "date": "2027-01-03",
+   "flag": "telegram_shared",
+   "who": "everyone",
+   "line": "Connect Telegram in one press with The Machine’s own bot: get your to-dos there and ask anything. No bot to make",
+   "refs": [],
+   "help": "telegram"
+  },
+  {
+   "date": "2027-01-03",
+   "flag": "departures",
+   "who": "everyone",
+   "line": "See on someone’s page, and on a draft to them, that they left their company, and who to write to instead, from their automatic reply",
+   "refs": [],
+   "help": "people"
+  },
+  {
    "date": "2027-01-02",
    "flag": "chat_reactions",
    "who": "everyone",

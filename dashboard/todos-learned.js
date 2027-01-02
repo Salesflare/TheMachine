@@ -167,10 +167,10 @@ const digestEntry=()=>{const f=scopeFilter,day=new Date().toDateString(),hide=t(
   if(!done&&!open)return '';if(f==='all'&&state?.done_tally?.week)done=0}  // the counters over the list show today's done already
  else for(const a of f==='all'?['work','personal']:[f]){done+=Number(row.counts?.[a]?.done)||0;open+=Number(row.counts?.[a]?.open)||0}
  return html`<p class="ad-entry"><button type="button" data-area-digest="${row.kind}"><span class="ad-name"><b>${digestName(row.kind,row.at)}</b><span class="ad-count">${digestCounted(done,open)}</span></span>›</button><button type="button" class="ad-x" data-digest-hide aria-label="${hide}" title="${hide}">×</button></p>`};
-async function digestSetAside(said){const drawn=()=>'digest_row' in state;digestHiding=true;if(drawn())render();let ok=false;
+async function digestSetAside(said){const drawn=()=>'digest_row' in state;digestHiding=true;localEdits++;if(drawn())render();let ok=false;
  try{await sharePost('digest_row_hide',{});ok=true;if(said)toast(t('Hidden until the next digest.'))}
  catch(err){errCaught(err);if(said)toast(err.message,true)}
- digestHiding=false;if(ok)state.digest_row=null;else if(drawn())render()}
+ digestHiding=false;localEdits++;if(ok)state.digest_row=null;else if(drawn())render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-area-digest]');
  if(b){const kind=b.dataset.areaDigest;lazyRun('areadigest',()=>areaDigestOpen(kind==='today'?undefined:kind));digestSetAside(false);return}
  if(e.target.closest('[data-digest-hide]'))digestSetAside(true)});

@@ -9,11 +9,12 @@ import datetime as dt
 
 import i18n
 import timeutil
-from machine import abilities, ai_access, connection_state as cs, feature_flags, services
+from machine import abilities, connection_state as cs, feature_flags, owner_tools, services
 from machine.app import ai_connect, ai_connections, answer_parts, offers, source_stopped
 from machine.dashboard_link import dashboard_link
+from machine.bot import jobs
 from machine.owner_error import OwnerError
-from machine.store import main_chat as lines
+from machine.store import main_chat as lines, telegram_said
 
 FLAG = 'ask_connect'
 VIA = 'chat'
@@ -269,12 +270,31 @@ def asked_as(row):
 
 
 # ---------------------------------------------------------------- going on
+def still_told(db, line):
+    """Whether the sentence with the offer is still on its way to Telegram or Slack: the answer goes there after it, never past it."""
+    if line['via'] == 'telegram':
+        return telegram_said.on_its_way(db, asked_as(line).removeprefix('telegram-'))
+    job = jobs.job(db, asked_as(line)) if line['via'] == 'slack' else None
+    return bool(job) and job['state'] in (jobs.NEW, jobs.RUNNING)
+
+
+def gone(app, needs):
+    """The name of the account it waited for, once that was disconnected and nothing else was offered. Another one of its kind is not what they meant."""
+    there = {a.get('id') for a in app.config.get('accounts') or []}
+    return needs['offers'][0]['label'] if all(o.get('account') and o['account'] not in there for o in needs['offers']) else None
+
+
+def one_question(waiting):
+    """The lines answered next. What goes on once its source is there is a turn of its own: its answer goes to where that one was asked."""
+    of = [(r['data'].get('went') or {}).get('of') for r in waiting]
+    return [r for r, question in zip(waiting, of) if question == of[0]]
+
+
 def came(app, have, needs, current):
     """(the offer that is there by now, whether its first read still runs, when it was first seen), or None while none is."""
-    there = {x['id'] for x in have}
     for o in needs['offers']:
         for entry in have:
-            if entry['id'] != o['account'] if o.get('account') in there else not ai_connect.is_for(app, entry, {'service': o['source']}) and o['source'] not in (ai_connect.plain(entry['service']), ai_connect.plain(entry['name'])):
+            if entry['id'] != o['account'] if o.get('account') else not ai_connect.is_for(app, entry, {'service': o['source']}) and o['source'] not in (ai_connect.plain(entry['service']), ai_connect.plain(entry['name'])):
                 continue
             state = state_of(app, entry)
             if state == 'there':
@@ -295,19 +315,28 @@ def wake(app, fresh=True):
     if not waiting:
         return False
     have, went = answer_parts.kept(app, 'connect look', lambda: connections(app), fresh, LOOK_SECONDS), False
+    ended, told = [], set()
     for line in waiting:
         current = timeutil.clock()
-        found = None if lines.hours(line['at']) >= HOURS else came(app, have, line['data']['needs'], current)
-        if found is None and lines.hours(line['at']) < HOURS or found and found[2] and line['data']['needs'].get('seen'):
+        late = lines.hours(line['at']) >= HOURS
+        left = None if late else gone(app, line['data']['needs'])
+        found = None if late or left else came(app, have, line['data']['needs'], current)
+        if found is None and not left and not late or found and found[2] and line['data']['needs'].get('seen'):
             continue
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             now = lines.line(db, line['id'])
             if not now or now['state'] != 'needs':
                 continue  # another look was first
+            if still_told(db, now):
+                continue  # the next look has it
             needs = now['data']['needs']
             if found is None:
                 lines.change(db, now['id'], state=None)
+                if left:
+                    words = i18n.t('{} was disconnected. Ask again if you still want to know.', left)
+                    lines.add(db, f"gone-{answered(now)['ident']}", 'machine', words, via=now['via'])
+                    ended.append((now, words))
                 continue
             offer, reading, seen = found
             if seen:
@@ -320,12 +349,16 @@ def wake(app, fresh=True):
                 continue
             if said:
                 offers.forget_shown(db, key_of(offer), VIA)
-                lines.add(db, f"conn-{times}-{now['ident']}", 'event', said, via=now['via'])
+                if said not in told:  # two questions that waited for the same one: said once
+                    lines.add(db, f"conn-{times}-{now['ident']}", 'event', said, via=now['via'])
+                told.add(said)
             did = [*((now['data'].get('went') or {}).get('did') or ()), *lines.did(db, answered(now)['ident'])]
             for number in [*needs.get('with', ()), now['id']]:
                 if row := lines.line(db, number):
-                    lines.change(db, number, state='waits', data={'went': {'times': times, 'asked': row['at'], 'now': f"{offer['label']} is connected", **({'reading': True} if reading else {}), **({'did': did} if did else {})}})
+                    lines.change(db, number, state='waits', data={'went': {'of': now['id'], 'times': times, 'asked': row['at'], 'now': f"{offer['label']} is connected", **({'reading': True} if reading else {}), **({'did': did} if did else {})}})
             went = True
+    for line, words in ended:
+        app.main_chat_ended(line, words)
     return went
 
 
@@ -339,7 +372,7 @@ def done_already(rows):
     """owner_tools.ask's `sure` for a question that goes on and changed something before: now it only looks. None for any other."""
     if not rows[-1]['data'].get('went', {}).get('did'):
         return None
-    return lambda name, args, calls=(): None if ai_access.TOOLS[name][0] == 'read' and name not in ai_access.ASKS else 'Nothing changed: you did this for the same message before.'
+    return lambda name, args, calls=(): None if owner_tools.only_looks(name) else 'Nothing changed: you did this for the same message before.'
 
 
 # ---------------------------------------------------------------- the page

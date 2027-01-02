@@ -93,6 +93,15 @@ def reached(db, accounts, current):
     return all(found.get(a) for a in accounts)
 
 
+def whole(db, account_id, begin):
+    """Whether the look back read all of this mailbox since `begin`: the month it reads ahead of the ordinary history is here, though that has not come so far."""
+    mark = db.execute('SELECT at,detail FROM milestones WHERE name=?', (MARK,)).fetchone()
+    page = mark and db.execute('SELECT at FROM milestones WHERE name=?', ('first_page:' + account_id,)).fetchone()
+    if not page or page[0] > mark[0] or json.loads(mark[1] or '{}').get('again'):
+        return False
+    return begin >= (dt.datetime.fromisoformat(mark[0]) - dt.timedelta(days=DAYS)).isoformat()
+
+
 def due(db, accounts, current, looking):
     """'now': the first look is at it (looking(): App.first_dig read the week), or ended within NEW_DAYS with fewer than FEW
     to-dos and never looked back. 'again': its read was cut short, there is no to-do yet and the history is there. Else None."""

@@ -468,7 +468,7 @@ SERVER_TEXT = {
     'machine/browser.py': ['PREPARING_OTHER', 'PREPARING_TOOLS', 'PREPARING_CONNECTED', 'PREPARING_BROWSER', 'PREPARING_ACTIONS',
                            'PREPARING_MAIL', 'PREPARING_CALENDAR', 'PREPARING_DRAFT', 'PREPARING_PDF', 'PREPARING_PROGRAMS',
                            'PREPARING_GOG', 'PREPARING_ROUTE', 'PREPARING_START', 'PREPARING_THINKING'],
-    'machine/turn_steps.py': ['TOOLS', 'OTHER', 'TALK', 'FOUND'],  # what it does for an answer in Chat and in Talk
+    'machine/turn_steps.py': ['TOOLS', 'OTHER', 'TALK', 'FOUND', 'MAKING'],  # what it does for an answer in Chat and in Talk
     'machine/store/send_later.py': ['REPLIED', 'LATE_LINE', 'UNREAD_LINE', 'ON_ITS_WAY', 'NOT_WAITING'],  # why a scheduled message didn't go
     'machine/store/message_view.py': ['LINKEDIN_MEDIA_NOTES'],  # Inbox preview when a LinkedIn message has no caption
     'machine/store/whats_new.py': ['ENTRIES'],  # What's new: each entry's title, text and button
@@ -477,6 +477,7 @@ SERVER_TEXT = {
     'machine/routines/templates.py': ['TEMPLATES'],  # the Routines page's Templates: each one's name and what it does
     'machine/app/secondhand.py': ['WALL_TEXT'],  # a Second-hand finds to-do: why a site stopped its search
     'machine/sending/doc_writes.py': ['FORMATS'],  # a doc edit's formatting change: what it does (todos-docwrite.js)
+    'machine/routines/consequence_look.py': ['OWN', 'PICKS'],  # a booking without a name, and what the owner can choose once a ride is off
     'machine/gpt_live.py': ['CONSENT', 'WHY', 'ENDED', 'ON_KEY'],  # Talk on a hosted Machine: before the first one, and why none starts
     'machine/app/talk_codex.py': ['PLAN'],  # what talking uses, in Settings
     'machine/voice/codex_voice.py': ['USED_UP', 'REFUSED', 'BROKEN', 'SIGNED_OUT', 'UNFINISHED', 'NO_CODES'],  # why talking through Codex can't start or go on

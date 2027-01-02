@@ -48,7 +48,7 @@ from machine.graph import fill as graph_fill
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, ai_asks, archive_on_done, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
-from machine.store import action_outcomes, browsing_refs, event_counts, kinds_held, list_refs, mail_met, mail_spacing, proposals, row_sides, said_days, schema_version
+from machine.store import action_outcomes, browsing_refs, event_counts, findings, kinds_held, list_refs, mail_met, mail_spacing, proposals, row_sides, said_days, schema_version
 from machine.search import recall_index
 from machine.store import runtime_items, todo_context, tool_server_use
 from machine.store.views import CARD_TABLES
@@ -797,6 +797,9 @@ class StoreCore:
             doc_meaning.ensure(db)
             from machine.routines import drains  # noqa: PLC0415 - it reads this store
             drains.ensure(db)  # what the owner does again and again, counted: new tables, empty
+            from machine.routines import takeover  # noqa: PLC0415 - as drains
+            findings.ensure(db)  # what the proactive work found before it is a to-do (machine/store/findings.py): new tables, empty
+            takeover.ensure(db)  # and which kind of work each counted time is: new tables, empty
             passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
             attachment_passages.ensure(db)  # email files' parts (machine/search/attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)
@@ -1029,10 +1032,13 @@ class StoreCore:
                 migration = re.sub(r'^CREATE TABLE\s+"?events"?', 'CREATE TABLE events_monotonic', schema, count=1)
                 db.execute(migration.replace('id INTEGER PRIMARY KEY,', 'id INTEGER PRIMARY KEY AUTOINCREMENT,', 1))
                 db.execute('INSERT INTO events_monotonic SELECT * FROM events')
+                from machine.routines import takeover  # noqa: PLC0415 - as drains
                 browsing_refs.drop(db)  # they read events: a rename with them in place fails
+                takeover.drop_triggers(db)
                 db.execute('DROP TABLE events')
                 db.execute('ALTER TABLE events_monotonic RENAME TO events')
                 browsing_refs.ensure(db)
+                takeover.ensure(db)
                 db.execute('CREATE INDEX events_pending ON events(analyzed_version,version)')
                 db.execute('CREATE INDEX events_account_time ON events(account_id,occurred_at)')
                 db.execute('''CREATE TRIGGER search_insert AFTER INSERT ON events BEGIN

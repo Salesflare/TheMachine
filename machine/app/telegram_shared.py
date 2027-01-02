@@ -1,5 +1,5 @@
-"""Settings, Notifications: The Machine's own bot in Telegram, the same one for everybody (`telegram_shared` in config.json, off by
-default; the cloud's side: cloud/telegram_bot.py). Connect gives a link that works once, for ten minutes; whoever presses Start with it is
+"""Settings, Notifications: The Machine's own bot in Telegram, the same one for everybody (`telegram_shared` in config.json, on by
+default, and shown only where the cloud says it is open; its side: cloud/telegram_bot.py). Connect gives a link that works once, for ten minutes; whoever presses Start with it is
 connected, and this screen says who that is, with Undo.
 
 Everything the bot does here is what a bot of the owner's own does (telegram_taps.py, telegram_chat.py, telegram_said.py), and the same
@@ -71,6 +71,9 @@ class TelegramSharedApp:
         except (network.NetworkUnavailable, network.NetworkNotPaired, network.Off, network.Limited, OSError) as error:
             LOG.info('telegram shared %s error=%s', do, type(error).__name__)
             raise OwnerError(i18n.t('The Machine Network can’t be reached right now. Try again in a minute.')) from None
+        except ValueError as error:  # it said no: closed since the directory was last read, most of all
+            LOG.info('telegram shared %s refused code=%s', do, getattr(error, 'code', None))
+            raise OwnerError(i18n.t('This isn’t available on this Machine.')) from None
         if do == 'connect':
             with self.__dict__.setdefault('_telegram_lock', threading.Lock()):
                 self.telegram_own_stop()  # one way at a time

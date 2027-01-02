@@ -27,6 +27,7 @@ import i18n
 from machine import locale_prefs
 from machine import kept_answer
 from machine.owner_error import OwnerError
+from machine.sources import mail_grants
 from timeutil import local_tz
 
 WRITE_SCOPES = {'https://www.googleapis.com/auth/calendar', 'https://www.googleapis.com/auth/calendar.events'}
@@ -41,6 +42,7 @@ MAX_GUESTS = 50
 USUAL = dt.timedelta(hours=1)  # an event nobody gave an end
 EDITS = {'calendar', 'title', 'start', 'end', 'all_day', 'location', 'notes', 'guests'}  # what the owner can change in one on a to-do
 MAX_STEPS = 12  # calendar changes of one to-do, approved together
+MAX_LINES = 8  # steps of a to-do with a line for each thing a change touches, one per line (machine/store/matters.py)
 SHOWN = re.compile(r'(?P<day>[A-Z][a-z]{2}) (?P<at>\d{4}-\d\d-\d\d \d\d:\d\d)(?: (?P<offset>[+-]\d\d:\d\d))?')
 EMAIL = re.compile(r'[^@\s<>(),;:"\[\]]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+')
 
@@ -90,7 +92,9 @@ def may_write(config, credential, account, scopes, ttl=600, clock=time.monotonic
     told: for what a run is told as it starts: a yes of the last day (TOLD) is given at once and asked again beside
     it, as github_route.access does. An old no is asked first: it may be one failed check, or access given since.
     A check that runs already answers this ask too: a to-do opened just before its press."""
-    key = (account.get('id'), account.get('email'), account.get('client'), account.get('transport'))
+    sign = mail_grants.mark(config, 'microsoft' if 'outlook' in str(account.get('service')) else 'google', account.get('signin') or account.get('email')) \
+        if account.get('transport') == 'broker' else ''  # signed in again: asked again, its permissions may be others
+    key = (account.get('id'), account.get('email'), account.get('client'), account.get('transport'), sign)
     hit, now = GRANTS.get(key), clock()
     if hit and now - hit[0] < hit[2]:
         return hit[1]
@@ -447,7 +451,12 @@ def label(action):
 
 
 def room(steps):
-    """A to-do has at most three next steps. Several calendar changes come on top of those: one press approves them all."""
+    """A to-do has at most three next steps. Several calendar changes come on top of those: one press approves them all. A step
+    for a line of its own (part) is approved on that line, so those are counted apart."""
+    lines = [step['part'] for step in steps if step.get('part')]
+    if len(set(map(str, lines))) != len(lines) or len(lines) > MAX_LINES:
+        raise OwnerError(f'At most one step for each line of the to-do, and {MAX_LINES} in all')
+    steps = [step for step in steps if not step.get('part')]
     events = sum(step.get('kind') == 'calendar' for step in steps)
     if events > MAX_STEPS:
         raise OwnerError(f'At most {MAX_STEPS} calendar changes at once. Offer the first {MAX_STEPS} and say which are left')

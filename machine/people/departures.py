@@ -1,5 +1,5 @@
 """Someone who left their organization, by the automatic reply their address sends (docs/intelligence.md, "Automatic replies"; config
-`departures`, off by default, and only with `detail_sources` on).
+`departures`, on by default, and only with `detail_sources` on).
 
 - **Whose:** an automatic answer (mail_senders.automatic_answer: headers, no words) from the address of a person in the Graph, of the last
   YEAR. Never a mailing, a shared inbox, a mail system or the owner.

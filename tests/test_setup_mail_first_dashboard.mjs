@@ -20,7 +20,7 @@ const CAL={id:'cal',service:'calendar',email:'owner@example.org',display_name:'C
 const ICS={id:'ics',service:'ics',display_name:'Calendar feed',status:'ok'};
 const CHAT={id:'wa',service:'whatsapp',display_name:'WhatsApp',status:'ok'};
 const TODO={id:'ab'.repeat(8),title:'Reply to Robin about the garden plan',body:'Robin asked for the dates.',status:'pending',scope:'personal',created_at:now,event_ids:[1]};
-let connectors=[],suggestions=[],manage=null,paired=false,reviewsOn=true,live={runs:[]},setup={},lang='en';
+let kept=null,connectors=[],suggestions=[],manage=null,paired=false,reviewsOn=true,live={runs:[]},setup={},lang='en';
 const CALS=['calendar','outlook_calendar','ics'];
 const fresh=o=>({closed:false,dismissed:[],phones:0,whatsapp:false,calendar:connectors.some(c=>CALS.includes(c.service)),
  mail_accounts:connectors.filter(c=>['gmail','outlook'].includes(c.service)).length,add:o?.add||'google',more:false,memory:true,since:now});
@@ -28,10 +28,11 @@ const status=()=>({suggestions,promises:[],connectors,suggestion_counts:{pending
  review_live:live,reviews_on:reviewsOn,setup_card:setup,locale:{language:lang,language_set:true,languages:{en:'English',de:'Deutsch',ru:'Русский'}},...(manage?{manage_url:manage,reviews_auto:true}:{})});
 const SOURCES=[['gmail','Gmail','gmail','google'],['calendar','Google Calendar','calendar','google'],['outlook','Outlook','outlook','microsoft'],['outlook_calendar','Outlook Calendar','outlook_calendar','microsoft']]
  .map(([name,label,service,signin])=>({name,label,service,what:'Yours.',connected:0,form:{fields:[]},signin}));
-const actions=[];
+const actions=[];let late=false;
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'||url.pathname==='/frame'){res.setHeader('Content-Type','text/html');res.end(url.pathname==='/'?dashboard:'<!doctype html><iframe src="/" style="width:1200px;height:800px"></iframe>');return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
+ if(url.pathname==='/api/status'){if(kept){const was=kept;kept=null;res.end(JSON.stringify({...status(),...was,_kept:60}));return}
+  if(late){late=false;await new Promise(r=>setTimeout(r,1500))}res.end(JSON.stringify(status()));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='todo_ready')actions.push(r);
   if(r.action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,paired,pair_url:'https://app.example.test/pair',sources:SOURCES}));return}
   // the Machine keeps a step put away (setup_card.setup_dismiss): every device gets it with its next state
@@ -190,6 +191,19 @@ try{
   assert.deepEqual(s,{head:text,main:[[action,at&&'https://app.example.test/setup'+at]],tall:width<600?44:40,x:false,needs:false,empty:false,wait:false,wide:false},name+width);
   await shot(page,`hosted-${name}-${width}-${scheme}`);
   await page.evaluate(()=>showTab('health'));assert.ok((await page.locator('#needs-you').innerText()).includes(text),'on Connections the line stays');await context.close()}
+
+ // Mail connected in the sign-up, and the page opens on the status the Machine made just before that (_kept): nothing about
+ // connecting mail is said, neither on To-dos nor on Connections, until the current status is in. With no mail in that one either, it is said then.
+ for(const [width,height] of sizes)for(const [name,cs] of [['in',[MAIL,CAL]],['none',[]]]){
+  reset({manage:'https://app.example.test/setup',reviewsOn:false,connectors:cs,live:{runs:[],first_look:{state:'waiting',why:cs.length?'mail':'sources'}}});
+  kept={connectors:[],setup_card:{...setup,calendar:false},review_live:{runs:[],first_look:{state:'waiting',why:'sources'}}};late=true;
+  const {context,page}=await open({width,height});
+  assert.equal(await page.evaluate(()=>shownCached),true,'still the copy');
+  const said=()=>page.evaluate(()=>/Connect (your )?mail/.test(document.querySelector('#setup-card').textContent+document.querySelector('#needs-you').textContent+document.querySelector('#suggestions').textContent));
+  assert.ok(!await page.locator('#first-look').isVisible(),'no line about reading the mail either');
+  assert.equal(await said(),false,name+' said from a copy');await shot(page,`copy-${name}-${width}`);
+  await page.waitForFunction(()=>!shownCached);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  assert.equal(await said(),!cs.length);assert.equal((await card(page)).head,cs.length?'':MAIL_ONLY);await shot(page,`after-copy-${name}-${width}`);await context.close()}
 
  // In a frame: nothing.
  {reset();const {context,page}=await open({url:base+'frame'});const frame=page.frames().find(f=>f!==page.mainFrame());

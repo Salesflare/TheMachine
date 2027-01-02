@@ -185,7 +185,7 @@ Even if People doesn't link those addresses, [a resend can show which address to
 
 ## Left an organization
 
-This is being tried out, so you may not see it yet. When someone's automatic reply says they no longer work there, their page says so under their name: **Left Oak Ltd, last day 12 Dec**. Press it to see where it comes from and to read the reply, or to say **Not right**. When the reply names who to write to instead, that person is a link next to it.
+When someone's automatic reply says they no longer work there, their page says so under their name: **Left Oak Ltd, last day 12 Dec**. Press it to see where it comes from and to read the reply, or to say **Not right**. When the reply names who to write to instead, that person is a link next to it.
 
 An email you're about to send to that address shows the same line: on the to-do, above the email in the send sheet, and in a reply when they left since that message. You can still send it. A new draft goes to their newer address once they've written from it, and a conversation you already have keeps its address.
 

@@ -23,6 +23,7 @@ import datetime as dt
 import json
 import os
 from pathlib import Path
+import secrets
 import time
 
 from machine import message_seal
@@ -97,6 +98,7 @@ def _write(config, data):
         handle.flush()
         os.fsync(handle.fileno())
     os.replace(fresh, target)
+    _marks.pop(target, None)  # two writes may share one file time
     if os.name != 'nt':
         fd = os.open(target.parent, os.O_RDONLY)
         try:
@@ -143,6 +145,41 @@ def get(config, provider, email):
     return (_record(config, provider, email) or {}).get('token') or None
 
 
+_marks = {}  # the file -> (which version of it, {a sign-in's name: its mark})
+
+
+def mark(config, provider, email):
+    """Which sign-in is kept here, for whoever keeps an access token made with it: another one after every sign-in (put),
+    also when the provider gave the same refresh token back with more permissions, and the same one through a rotation.
+    '' with none kept, None when that can't be read now. Kept per version of the file, so asking costs one stat."""
+    if not config.get('database'):
+        return ''
+    name, file = _name(provider, email), path(config)
+    try:
+        stat = file.stat()
+    except FileNotFoundError:
+        return ''
+    except OSError:
+        return None
+    version = (stat.st_ino, stat.st_mtime_ns, stat.st_size)
+    known = _marks.get(file)
+    if not known or known[0] != version:
+        known = _marks[file] = (version, {})
+    if name not in known[1]:
+        try:
+            kept = _record(config, provider, email)
+        except GrantError:
+            return None
+        known[1][name] = str(kept.get('sign') or kept.get('at') or 'before') if kept else ''
+    return known[1][name]
+
+
+def current(config, provider, email, made_with):
+    """Whether what was made with that sign-in (its mark) still counts: not once the owner signed in again."""
+    now = mark(config, provider, email)
+    return now is None or now == made_with
+
+
 def handed(config, provider, email, handoff):
     """Whether this exact handoff was durably saved, including after a token rotation."""
     return bool(handoff and (_record(config, provider, email) or {}).get('handoff') == handoff)
@@ -152,7 +189,7 @@ def put(config, provider, email, token, handoff=None):
     name = _name(provider, email)
     if not isinstance(token, str) or not token or len(token) > 4096:
         raise ValueError('not a refresh token')
-    sealed = base64.b64encode(_sealer(config).seal(json.dumps({'for': name, 'token': token, 'at': int(time.time()),
+    sealed = base64.b64encode(_sealer(config).seal(json.dumps({'for': name, 'token': token, 'at': int(time.time()), 'sign': secrets.token_hex(8),
                                                                 **({'handoff': handoff} if handoff else {})}))).decode()
     with _Locked(config):
         data = _read(config)

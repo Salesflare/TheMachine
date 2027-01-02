@@ -11,6 +11,7 @@ from seams import flag_off, patch_everywhere  # noqa: E402
 spec = importlib.util.spec_from_file_location('assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 assistant = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(assistant)
+from machine.routines import takeover
 from machine.store import browsing_refs  # noqa: E402
 WORK = {'id': 'work-gmail', 'email': 'owner@example.com', 'excluded_terms': ['zq7wx']}
 
@@ -100,6 +101,7 @@ class GmailExclusions(unittest.TestCase):
             for trigger in ['search_insert', 'search_update', 'search_delete']:
                 db.execute('DROP TRIGGER ' + trigger)
             browsing_refs.drop(db)  # newer than this schema
+            takeover.drop_triggers(db)
             schema = db.execute("SELECT sql FROM sqlite_master WHERE name='events'").fetchone()[0]
             db.execute(schema.replace('"events"', 'events_legacy').replace('CREATE TABLE events(', 'CREATE TABLE events_legacy(').replace(' AUTOINCREMENT', ''))
             db.execute('DROP TABLE events')
@@ -115,6 +117,8 @@ class GmailExclusions(unittest.TestCase):
         self.assertEqual(len(legacy.events([WORK['id']], query='zq7wx')), 1)
         legacy.purge_gmail_exclusions(WORK)
         reopened = assistant.Store(self.path)
+        with reopened.connect() as db:  # the rules that read events are back after the rebuild
+            self.assertEqual(db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'work_kind_%'").fetchone()[0], 2)
         reopened.commit_page(WORK['id'], {}, [assistant.message_event(WORK, raw(source='real', plain='realcontext'))])
         self.assertGreater(reopened.events([WORK['id']])[0]['id'], old_id)
         self.assertEqual(len(reopened.events([WORK['id']], query='realcontext')), 1)

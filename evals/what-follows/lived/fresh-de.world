@@ -1,0 +1,49 @@
+owner: Tobias Brandl | Veranstaltungstechniker und Vater | de
+account: w gmail work:Brandl tobias@brandltechnik.example
+account: c calendar work:Brandl tobias@brandltechnik.example
+account: wa whatsapp personal:home +4900000004
+person: museum | Museum am See | technik@museumamsee.example
+person: lea | Lea Hofer | lea@brandltechnik.example
+person: miete | LED Verleih Kranz | dispo@kranz-led.example
+person: kita | Kita Sonnenblume | buero@kitasonnenblume.example
+person: oma | Renate Brandl | renate@brandl.example
+person: max | Max Engel | max@engel.example
+person: bank | Sparbank | info@sparbank.example
+person: schule | Musikschule | buero@musikschule.example
+moments: 2027-04-12T18:00 2027-04-13T18:00 2027-04-14T18:00 2027-04-15T18:00
+
+@h1 w 2027-03-22T09:00 me>museum #museum | Ausstellung
+Guten Tag, am 22. April bauen wir die Leinwand bei Ihnen auf. Tobias Brandl
+@h2 w 2027-03-22T10:00 museum>me #museum | Re: Ausstellung
+Gut, unser Hausmeister Herr Lutz schließt am 22. April um 8 Uhr auf.
+@h3 w 2027-03-22T12:00 miete>me #miete | Ihre Anfrage
+Die LED-Wand ist für Sie vorgemerkt. Details folgen.
+@h4 w 2027-03-23T09:00 lea>me #lea | Dienst
+Ich bin vom 19. bis 23. April dabei und fahre den Lkw zum Museum.
+@c1 c 2027-04-30T09:00/12:00 who=lea seen=2027-03-24T10:00 | Lager aufräumen mit Lea
+@h5 wa 2027-03-25T18:00 me>oma
+Mama, kannst du die Kleine am 29. April um 12 von der Kita holen? Ich arbeite da
+@h6 wa 2027-03-25T18:10 oma>me
+Ja natürlich, am 29. um 12
+@h7 wa 2027-03-26T18:00 max>me
+Wir grillen am 1. Mai ab 15 Uhr bei mir
+
+@a1 w 2027-04-12T09:00 miete>me #miete | Re: Ihre Anfrage
+Hallo Herr Brandl, die Wand kommt diese Woche erst aus Mailand zurück und muss geprüft werden. Sie können sie ab dem 26. April abholen. Viele Grüße
+@d1 wa 2027-04-13T09:00 kita>me
+Liebe Eltern, bitte an Gummistiefel denken. Am 29. April schließen wir wegen einer Fortbildung schon um 11 Uhr.
+@e1 w 2027-04-13T10:00 bank>me #bank | Neue Geschäftszeiten
+Ab Mai haben unsere Filialen samstags geschlossen.
+@f1 w 2027-04-14T09:00 lea>me #lea2 | Mal was anderes
+Tobias, ich habe ja gesagt: ich fange am 26. April bei der Oper an, mein letzter Tag bei dir ist der 25. Danke für alles, ich erzähle dir mehr beim Kaffee.
+@g1 wa 2027-04-15T09:00 max>me
+Wir grillen doch wie geplant am 1. Mai, bring nur Hunger mit
+@k1 wa 2027-04-15T10:00 schule>me
+Die Anmeldung für den Herbst beginnt am 3. Mai.
+
+= fd-wand | change=a1 | need=Museum|Lutz ; Lea|Lkw
+= fd-kita | change=d1 | need=Renate|Mama|Oma
+= fd-bank | change=e1 | quiet
+= fd-lea | change=f1 | need=Lager
+= fd-grillen | change=g1 | quiet
+= fd-anmeldung | change=k1 | quiet

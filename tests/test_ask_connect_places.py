@@ -1,11 +1,14 @@
 """A question that waits for a source (machine/app/ask_connect.py), asked in Telegram, in Slack or in a call: one link or a button in the chat, and the
 answer goes back to where it was asked, once. Made-up data; Telegram, the cloud, the model and the sign-in are stand-ins."""
+import threading
 import time
 import unittest
 from unittest import mock
 
-from machine.app import ask_connect as ac, main_chat
+from machine.app import ask_connect as ac, main_chat, telegram_chat
 from machine.bot import jobs
+from machine.delivery import telegram_bot
+from machine.store import telegram_said
 import test_codex_voice
 import test_main_chat_slack
 import test_main_chat_telegram
@@ -73,6 +76,123 @@ class InTelegram(Connects, test_main_chat_telegram.InTelegram):
         self.goes_on()
         self.assertEqual([m['text'] for m in self.sent('sendMessage')[before:]], ['Robin is on Tuesday at 10.'])
         self.assertEqual(self.states(), [None])
+        self.assertEqual(self.state(), None)  # the message stays known: a further answer can still go to it
+
+    # ---- two threads at the same answer
+    def key(self, words=None, state=None):
+        """The one message's key, with these words owed to it. The bot's own reader keeps off it from here on: each test says who is there."""
+        if words and not isinstance(telegram_chat.tell_owed, mock.Mock):
+            self.enterContext(mock.patch.object(telegram_chat, 'tell_owed'))
+        with self.store.connect() as db:
+            key = db.execute('SELECT id FROM telegram_said').fetchone()[0]
+            if words:
+                telegram_said.answered(db, key, words, None, state)
+        return key
+
+    def state(self):
+        with self.store.connect() as db:
+            return db.execute('SELECT state FROM telegram_said').fetchone()[0]
+
+    def both_read_first(self, key):
+        """Two threads tell it, and neither goes on before both have read the row."""
+        real, both, failed = telegram_said.to_tell, threading.Barrier(2, timeout=20), []
+
+        def read(db, ident):
+            row = real(db, ident)
+            both.wait()
+            return row
+
+        def tell():
+            try:
+                telegram_chat.tell(self.app, key)
+            except BaseException as error:  # noqa: BLE001 - told below
+                failed.append(repr(error))
+        with mock.patch.object(telegram_said, 'to_tell', read):
+            threads = [threading.Thread(target=tell) for _ in range(2)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(30)
+        self.assertEqual(failed, [])
+
+    def test_two_threads_that_both_read_it_as_owed_send_it_once(self):
+        self.write({'text': ASK})
+        for state, after in (('owed', None), ('cut', 'unsure')):
+            key, before = self.key('Robin is on Tuesday at 10.', state), len(self.sent('sendMessage'))
+            self.both_read_first(key)
+            self.assertEqual((len(self.sent('sendMessage')) - before, self.state()), (1, after), state)
+
+    def failing(self, error, then=lambda: None):
+        """Telegram fails the first try like this; `then` happens while the next one is waited for."""
+        real, tries, me, wait = telegram_bot.deliver, [], threading.current_thread(), self.app.stop.wait
+
+        def deliver(config, args):
+            tries.append(args['message'])
+            if len(tries) == 1:
+                raise error
+            return real(config, args)
+        stop = mock.Mock(wraps=self.app.stop)
+        stop.wait.side_effect = lambda seconds: bool(then()) and False if threading.current_thread() is me else wait(seconds)
+        return tries, mock.patch.object(telegram_bot, 'deliver', deliver), mock.patch.object(self.app, 'stop', stop)
+
+    def test_another_thread_takes_it_while_the_next_try_waits(self):
+        self.write({'text': ASK})
+        key, before = self.key('Robin is on Tuesday at 10.', 'owed'), len(self.sent('sendMessage'))
+        tries, deliver, stop = self.failing(ConnectionRefusedError(), lambda: telegram_chat.tell(self.app, key))
+        with mock.patch.object(telegram_bot, 'not_sent', return_value=True), deliver, stop:
+            telegram_chat.tell(self.app, key)
+        self.assertEqual((len(tries), len(self.sent('sendMessage')) - before, self.state()), (2, 1, None))
+
+    def test_a_stop_between_two_tries_still_owes_it_and_one_in_the_middle_of_a_send_says_so(self):
+        self.write({'text': ASK})
+        key, states = self.key('Robin is on Tuesday at 10.', 'owed'), []
+        _, deliver, stop = self.failing(ConnectionRefusedError(), lambda: states.append(self.state()))
+        with mock.patch.object(telegram_bot, 'not_sent', return_value=True), deliver, stop:
+            telegram_chat.tell(self.app, key)
+        self.assertEqual(states, ['owed'])  # a restart here sends it
+        self.key('Robin is on Tuesday at 10.', 'sending')
+        with self.store.connect() as db:
+            telegram_said.sends_cut_off(db)
+        before = len(self.sent('sendMessage'))
+        telegram_chat.tell(self.app, key)
+        telegram_chat.tell(self.app, key)
+        said = [m['text'] for m in self.sent('sendMessage')[before:]]
+        self.assertEqual(len(said), 1)
+        self.assertIn('may not have reached you', said[0])
+
+    def test_an_answer_waits_for_the_offer_that_is_on_its_way_and_replaces_one_that_never_went(self):
+        self.replies = [NEEDS]
+        self.write({'text': ASK})
+        self.connected()
+        self.key('I can check that if you connect your calendar.', 'sending')
+        before = len(self.sent('sendMessage'))
+        self.goes_on()
+        self.assertEqual((self.states(), len(self.sent('sendMessage'))), (['needs'], before))
+        self.key('I can check that if you connect your calendar.', 'owed')
+        self.replies = [FOUND]
+        self.goes_on()
+        self.assertEqual([m['text'] for m in self.sent('sendMessage')[before:]], ['Robin is on Tuesday at 10.'])
+
+    def test_a_restart_right_after_the_answer_was_kept_still_sends_it(self):
+        self.replies = [NEEDS]
+        self.write({'text': ASK})
+        self.connected()
+        self.replies, before = [FOUND], len(self.sent('sendMessage'))
+        with mock.patch.object(telegram_chat, 'tell'):  # it stops before the send
+            self.goes_on()
+        self.assertEqual((self.states(), self.state()), ([None], 'owed'))
+        telegram_chat.tell(self.app, self.key())
+        self.goes_on()
+        self.assertEqual([m['text'] for m in self.sent('sendMessage')[before:]], ['Robin is on Tuesday at 10.'])
+
+    def test_an_answer_that_breaks_is_said_there_once(self):
+        self.replies = [NEEDS]
+        self.write({'text': ASK})
+        self.connected()
+        before = len(self.sent('sendMessage'))
+        with mock.patch.object(main_chat, 'respond', side_effect=RuntimeError('made up')):
+            self.goes_on()
+        self.assertEqual([m['text'] for m in self.sent('sendMessage')[before:]], ['Something went wrong on your Machine. Try again.'])
 
     def test_an_answer_that_fails_is_said_there_too(self):
         self.replies = [NEEDS]
@@ -114,6 +234,57 @@ class InSlack(Connects, test_main_chat_slack.InSlack):
         self.goes_on()
         self.tick(2)
         self.assertEqual(self.cloud.said('j1')[1:], [('answer', 'here', 'Robin is on Tuesday at 10.', True)])
+        self.assertEqual(self.row('j1')['state'], jobs.DONE)
+
+    def test_two_threads_that_both_read_the_job_as_waiting_answer_once(self):
+        self.replies = [NEEDS]
+        self.send('j1', text=ASK)
+        real, both, failed = jobs.job, threading.Barrier(2, timeout=20), []
+
+        def read(db, ident):
+            row = real(db, ident)
+            both.wait()
+            return row
+
+        def answer():
+            try:
+                self.app.bot_went_on('j1', 'Robin is on Tuesday at 10.', {})
+            except BaseException as error:  # noqa: BLE001 - told below
+                failed.append(repr(error))
+        with mock.patch.object(jobs, 'job', read):
+            threads = [threading.Thread(target=answer) for _ in range(2)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(30)
+        self.assertEqual(failed, [])
+        self.tick(2)
+        self.assertEqual(self.cloud.said('j1')[1:], [('answer', 'here', 'Robin is on Tuesday at 10.', True)])
+
+    def test_one_asked_in_the_app_and_one_here_each_get_their_own_answer(self):
+        self.replies = [NEEDS]
+        self.app.main_chat_say({'text': 'When is the dentist?', 'id': 'message-app-1'})
+        self.goes_on()
+        self.replies = [{**NEEDS, 'connect': {'sources': ['Google Calendar'], 'asked': True}}]
+        self.send('j1', text=ASK)
+        self.assertEqual(self.states(), ['needs', 'needs'])
+        self.connected()
+        self.replies = [{'is': 'question', 'answer': 'The dentist is on Friday.'}, FOUND]
+        self.goes_on()
+        self.tick(2)
+        self.assertEqual(self.cloud.said('j1')[1:], [('answer', 'here', 'Robin is on Tuesday at 10.', True)])
+        self.assertEqual([s for s in self.said() if s[0] == 'machine'][-2:], [('machine', 'app', 'The dentist is on Friday.'), ('machine', 'slack', 'Robin is on Tuesday at 10.')])
+
+    def test_the_account_it_waited_for_is_removed(self):
+        self.connected(error=SIGNED_OUT)
+        self.replies = [NEEDS]
+        self.send('j1', text=ASK)
+        self.assertEqual(self.states(), ['needs'])
+        self.connected({**CAL, 'id': 'another'})
+        self.goes_on()
+        self.goes_on()
+        self.tick(2)
+        self.assertEqual(self.cloud.said('j1')[1:], [('answer', 'here', 'Google Calendar was disconnected. Ask again if you still want to know.', True)])
         self.assertEqual(self.row('j1')['state'], jobs.DONE)
 
     def test_past_its_time_the_answer_is_in_the_chat_only(self):

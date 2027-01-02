@@ -31,7 +31,7 @@ import hashlib
 
 import json
 from machine import own_addresses
-from machine.routines import offers as routine_offers
+from machine.routines import lookups_again, offers as routine_offers
 from machine.routines import core as routines
 from machine import services
 from machine.app import setup_nudge
@@ -176,6 +176,8 @@ def routine_candidates(db, accounts, current, visible):
         cleanup = {**cleanup, 'n': n} if n else None
     out = [offer('routine:' + cleanup['key'], 'cleanup', cleanup['n'], routine=cleanup['key'])] if cleanup else []
     for row in db.execute("SELECT id,origin FROM routines WHERE state='suggested' ORDER BY updated_at").fetchall():
+        if lookups_again.is_ours(row[1]):
+            continue  # from the owner's searches: in their own app only
         out.append(offer('routine:' + row[0], 'routine', origin=str(row[1] or '')))
     return [o for o in out if o.get('routine') not in NEVER and o.get('origin', '').removeprefix('template:') not in NEVER]
 

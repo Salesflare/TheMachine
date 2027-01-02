@@ -320,13 +320,6 @@ class InACall(Stand, test_main_chat_voice.InChat):
         self.assertNotIn('plan', self.act('talk_status', {}))
         self.assertTrue(self.act('talk_start', {'main': True, 'replace': True})['gpt'])
 
-    def test_it_says_it_is_still_looking_only_with_the_flag_on(self):
-        notes = self.act('talk_start', {'main': True})['notes']
-        self.assertNotIn('signs', notes)
-        self.assertIn('say', notes)
-        self.app.config['talk_still_looking'] = True
-        self.assertEqual(len(self.act('talk_start', {'main': True, 'replace': True})['notes']['signs']), 3)
-
     def test_settings_names_the_voice_picked_in_chatgpt_or_none(self):
         voices = [{'voice': 'cove', 'name': 'Cove'}, {'voice': 'sol', 'name': 'Sol'}]
         for speaks, name in (({'selected': 'cove', 'voices': voices}, 'Cove'), ({'selected': 'sol', 'voices': voices}, 'Sol'), ({'selected': 'new-one', 'voices': voices}, None), ({}, None)):
@@ -463,9 +456,10 @@ class InACall(Stand, test_main_chat_voice.InChat):
 
     def test_no_yes_goes_on_to_chat(self):
         self.read_and_asked()
-        self.assertEqual(self.yes('No, make it Friday.')['status'], 'no')
+        self.app.spoken_yes = lambda prompt: 'asked: this\nroom: none\nwants: Make it Friday.\nowner: differently\ndiffers: none\ntold: none'
+        self.assertEqual(self.yes('No, make it Friday.')['status'], 'change')
         self.turn({'is': 'none', 'answer': 'Friday it is.'}, judged=True)
-        self.assertIn('no clear yes', self.prompts[-1])
+        self.assertIn('no plain yes', self.prompts[-1])
         self.assertIn('No, make it Friday.', self.prompts[-1])
         self.assertEqual(self.jobs(), [])
 

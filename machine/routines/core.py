@@ -720,6 +720,12 @@ def _drop(db, routine_id):
     db.execute("DELETE FROM routines WHERE id=? AND state='trying'", (routine_id,))
 
 
+def drop_offer(db, routine_id):
+    """A suggestion the owner never added leaves with its words."""
+    db.execute("DELETE FROM routine_runs WHERE routine_id IN (SELECT id FROM routines WHERE id=? AND accepted_at IS NULL AND state IN ('suggested','stopped'))", (routine_id,))
+    db.execute("DELETE FROM routines WHERE id=? AND accepted_at IS NULL AND state IN ('suggested','stopped')", (routine_id,))
+
+
 def try_new(db, instructions, rule, anchor, at, now_local, stamp, steps=None, trigger=None, skill=None):
     """Add on the page: a new routine's test run first (a trigger's: a test against history). It waits as 'trying' (one
     at a time) until Add or Cancel. skill ({id, name}): the skill it follows, which names it too."""

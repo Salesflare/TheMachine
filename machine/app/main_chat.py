@@ -82,7 +82,7 @@ class MainChatApp:
             undone = {r['id'] for r in rows if r['data'].get('undone')}
         # the workspace of each message from Slack, also for its answers ('answer-' and 'came-' before its ident); one from before says none
         teams, lone = {r['ident']: r['data']['team'] for r in rows if r['data'].get('team')}, slack_emoji.only_team(self.config)
-        emoji = {r['id']: slack_emoji.used(self.config, teams.get(re.sub('^(?:answer|came)-', '', r['ident'])) or lone, r['text'])
+        emoji = {r['id']: slack_emoji.used(self.config, teams.get(re.sub('^(?:answer|came)-', '', r['ident'])) or lone, r['text'], chat_reactions.shown(r))
                  for r in rows if r['via'] == 'slack' and r['who'] != 'event'}
         parts = answer_parts.in_view(self, rows) if answer_parts.on(self.config) else {}
         connects = {}
@@ -215,6 +215,13 @@ class MainChatApp:
         if on(self.config) and ask_connect.wake(self):
             self.main_chat_wake()
 
+    def main_chat_ended(self, line, words):
+        """A question that goes on no more, said where it was asked too."""
+        if line['via'] == 'telegram':
+            telegram_chat.went_on(self, ask_connect.asked_as(line), words, {})
+        elif line['via'] == 'slack':
+            self.bot_went_on(ask_connect.asked_as(line), words, {})
+
     def main_chat_answers(self):
         try:
             self.main_chat_each()
@@ -227,7 +234,7 @@ class MainChatApp:
         while True:
             with LOCK:
                 with self.store.connect() as db:
-                    rows = [ask_connect.answered(r) for r in lines.waiting(db)]
+                    rows = [ask_connect.answered(r) for r in ask_connect.one_question(lines.waiting(db))]
                 if not rows or self.stop.is_set():
                     self._main_chat_on = False
                     return
@@ -253,16 +260,30 @@ class MainChatApp:
                 self._main_chat_on = False
                 return  # the stop cut it off: answered when it is back
             if problem:
-                finish(self, rows, problem)
+                end(self, rows, {'words': problem}, problem)
 
 
 def since(start, end):
     return (dt.datetime.fromisoformat(end) - dt.datetime.fromisoformat(start)).total_seconds()
 
 
-def finish(app, rows, words, *, sid=None, state=None, data=None, react=None, sticker=None, connect=None):
+def end(app, rows, found, tell):
+    """finish, and the same answer where a question that waited for a source was asked (Telegram, Slack). Kept in one write with it, or before it
+    where a second one is not taken: a restart in between neither loses it nor says it twice."""
+    place, ident = ask_connect.place_of(rows), ask_connect.asked_as(rows[-1])
+    if place == 'slack' and not found.get('connect'):
+        app.bot_went_on(ident, tell, found)  # once its job is over it takes no more
+    owed = finish(app, rows, **found, away=(lambda db: telegram_chat.owe(db, ident, tell, found)) if place == 'telegram' else None)
+    if place == 'slack' and found.get('connect'):
+        app.bot_went_on(ident, tell, found)
+    if owed:
+        telegram_chat.tell(app, ident.removeprefix(telegram_chat.line_of('')))
+
+
+def finish(app, rows, words, *, sid=None, state=None, data=None, react=None, sticker=None, connect=None, away=None):
     """The answer to these messages, once: a line deleted meanwhile takes its answer along. react: The Machine's reaction on the last one, which may be all of it (chat_reactions.given).
-    sticker: one they asked for, as a line of its own before the words, if any. connect: what would help, for which the question then waits (ask_connect)."""
+    sticker: one they asked for, as a line of its own before the words, if any. connect: what would help, for which the question then waits (ask_connect).
+    away: keeps the answer for another place too, in the same write. Returns what it says."""
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         there = [r for r in rows if lines.line(db, r['id'])]
@@ -276,6 +297,7 @@ def finish(app, rows, words, *, sid=None, state=None, data=None, react=None, sti
             lines.add(db, 'sticker-' + rows[-1]['ident'], 'machine', stickers.emoji(sticker), via=rows[-1]['via'], data={'sticker': sticker})
         if there and words and not (react and react['only']):
             lines.add(db, 'answer-' + rows[-1]['ident'], 'machine', words, via=rows[-1]['via'], suggestion_id=sid, data=data)
+        return away(db) if there and away else None
 
 
 def turn(app, rows):
@@ -297,13 +319,9 @@ def turn(app, rows):
                 lines.change(db, r['id'], data={'read': said})
     place = ask_connect.place_of(rows)
     found = respond(app, rows, text, files, read, nod=stuck, **({'surface': place} if place else {}))
-    tell = found.pop('tell', None) or found.get('problem') or found.get('words')
+    tell = found.pop('tell', None) or found.get('words')
     if not found.get('problem'):
-        finish(app, rows, **found)
-    if place == 'telegram':
-        telegram_chat.went_on(app, ask_connect.asked_as(rows[-1]), tell, found)
-    elif place:
-        app.bot_went_on(ask_connect.asked_as(rows[-1]), tell, found)
+        end(app, rows, found, tell)
     return found.get('problem')
 
 
@@ -327,6 +345,7 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     may = reacts and not nod and chat_reactions.may(app, rows, surface)
     parts = answer_parts.Turn(app, rows, surface) if answer_parts.on(app.config) and not nod else None
     under = answer_parts.told(app, before) if parts else {}
+    here += parts.before(before) if parts else []
     if parts and (offer := answer_parts.offered(before)):
         here.append(answer_parts.offer_line(offer))
         with app.store.connect() as db:
@@ -382,10 +401,10 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None, own=Non
     part = found.get('part')
     on = about_todo.subject(app, found, text) if surface == 'voice' else None  # a call goes on about the to-do they just asked about
     cards = shown(app, [*([on] if on else ()), *(sid for _, tool, sid in changed if tool in ('ask_for_changes', 'create_todo', 'create_draft')), *(found.get('about') or ())])
-    data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'cards': cards} if cards and not part else {}), **({'part': part} if part else {})}
+    data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'basis': found['basis']} if found.get('basis') else {}), **({'cards': cards} if cards and not part else {}), **({'part': part} if part else {})}
     sticker = sticker_back.wanted(found, sticker_back.lately(app)[0]) if sticks else None
     react = chat_reactions.given(found, data or changed or sticker) if may else None
-    return {'words': found.get('answer') or (react['emoji'] if react else '' if sticker else help_text()), 'sid': cards[0] if len(cards) == 1 or cards and cards[0] == on else None, 'data': data or None, **({'react': react} if react else {}), **({'sticker': sticker} if sticker else {}), **({'connect': found['connect']} if found.get('connect') else {}),
+    return {'words': found.get('answer') or (react['emoji'] if react else '' if sticker else run.no_answer()), 'sid': cards[0] if len(cards) == 1 or cards and cards[0] == on else None, 'data': data or None, **({'react': react} if react else {}), **({'sticker': sticker} if sticker else {}), **({'connect': found['connect']} if found.get('connect') else {}),
             **({'tell': found['answer'] + '\n\n' + answer_parts.as_text(app, part)} if part and surface in answer_parts.IN_TEXT else {})}
 
 

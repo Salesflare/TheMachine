@@ -365,6 +365,22 @@ class MailCheck(unittest.TestCase):
         self.assertFalse(notice('no-reply@themachine.computer', labels=['SENT'], machine_notice=True))
         self.assertFalse(gmail.machine_notice('slack.message', {'from': 'no-reply@themachine.computer', 'machine_notice': True}))
 
+    def test_the_header_counts_the_same_in_outlook_and_other_mail(self):
+        """Outlook's and an IMAP mailbox's messages come in as raw mail (ms_graph.payload, for both), a large Outlook one
+        from Graph's fields: the header is read from each like from Gmail's."""
+        from unittest import mock
+        from machine.sources import gmail, ms_graph
+        raw = (b'From: The Machine <no-reply@themachine.computer>\r\nTo: sam@acme.example\r\nSubject: Your free trial has started\r\n'
+               b'X-The-Machine: notice\r\nContent-Type: text/plain\r\n\r\nYour free trial runs until Friday.\r\n')
+        large = {'subject': 'Your free trial has started', 'body': {'contentType': 'text', 'content': 'Hi.'},
+                 'internetMessageHeaders': [{'name': 'From', 'value': 'The Machine <no-reply@themachine.computer>'}, {'name': 'X-The-Machine', 'value': 'notice'}]}
+        with mock.patch.object(ms_graph, 'call', lambda *args, **kw: large), mock.patch.object(ms_graph, 'attachments', lambda *args: []):
+            fields = ms_graph._large_payload({}, None, {}, 'm1')
+        for payload in (ms_graph.payload(raw), fields):
+            event = gmail.message_event({'id': 'work', 'email': 'sam@acme.example'}, {'id': 'm1', 'threadId': 't1', 'labelIds': ['INBOX'],
+                                                                                      'internalDate': '1790000000000', 'snippet': '', 'payload': payload})
+            self.assertTrue(gmail.machine_notice(event['kind'], event['metadata']))
+
     def test_the_review_is_asked_for_a_reason_per_thread_and_the_dashboard_shows_the_line(self):
         prompt = a.review_prompt('run', ['work'])
         self.assertIn('no_todo ([{"event_id", "why"}])', prompt)
