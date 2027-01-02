@@ -99,15 +99,25 @@ def _same_number(db, area, events, quotes, now, owner_ids):
             for r in rows if named & amounts(all_of(r)) or codes & {' '.join(re.findall(r'\w+', c)) for c in CODE.findall(all_of(r))}]
 
 
+def _since(read, after, until, most):
+    """read(after, until, how many), oldest first, a month at a time: every mail in it is looked at, and a year of a large mailbox in one go holds the database too long."""
+    out = []
+    while after < until and len(out) < most:
+        to = min(until, (dt.datetime.fromisoformat(after) + dt.timedelta(days=30)).isoformat())
+        out += read(after, to, most - len(out))
+        after = to
+    return out
+
+
 def _same_address(db, area, events, now, owner_ids):
     """Mail since with an office@ or an info@, also in another conversation: the Graph has no person there, so nothing else would find it."""
     last, out = events[-1], []
     meta = json.loads(last['metadata'] or '{}')
     theirs = {a for _, a in addresses(meta.get('to' if owner_sent(meta) else 'from'))} if last['kind'] == 'gmail.message' else set()
     for address in sorted(theirs)[:2]:
-        out += db.execute("SELECT id,kind,occurred_at,metadata FROM events WHERE account_id=? AND kind='gmail.message' AND deleted=0 AND occurred_at>? AND occurred_at<=? "
+        out += _since(lambda after, until, most: db.execute("SELECT id,kind,occurred_at,metadata FROM events WHERE account_id=? AND kind='gmail.message' AND deleted=0 AND occurred_at>? AND occurred_at<=? "
                           "AND (side IS NULL OR side=?) AND instr(lower(coalesce(json_extract(metadata,'$.from'),'')||' '||coalesce(json_extract(metadata,'$.to'),'')),?)>0 ORDER BY occurred_at LIMIT ?",
-                          (last['account_id'], last['occurred_at'], now.isoformat(), area, address, AFTER)).fetchall()
+                          (last['account_id'], after, until, area, address, most)).fetchall(), last['occurred_at'], now.isoformat(), AFTER)
     return [{'id': r['id'], 'at': r['occurred_at'], 'channel': 'gmail', 'who': activity_who(r, json.loads(r['metadata'] or '{}'), owner_ids), 'where': 'elsewhere'} for r in out]
 
 
