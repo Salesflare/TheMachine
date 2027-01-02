@@ -21,14 +21,16 @@ If the sign-in may write calendars, you can add, change or delete an event witho
 
 On your own computer, a to-do can also offer a change on another calendar in that Google account, one that isn't in **Connections**. It names the calendar and the account, and changes nothing until you tap. When you ask for the change yourself, your Machine can also make it directly.
 
-With a sign-in that may write, you can also invite people from the [Calendar](calendar.md) form. The button says how many get an invite, and Google sends the invitations on that tap.
+With a sign-in that may write, you can also invite people from the [Calendar](calendar.md) form. The button says who gets an invite, or how many, and Google sends the invitations on that tap.
 
 ### Invite people from a to-do
 
-This needs a sign-in that may write. Ask for it in a to-do, like "put this on Thursday at 3 and invite Sam". The to-do shows every guest with their name and address, and the button says how many: **Add and invite 2**. Google emails them the invitation once you approve, not before. If the event's guests, time or title changed since, nothing goes out: the to-do says so, and you ask for it again.
+This needs a sign-in that may write. Ask for it in a to-do, like "put this on Thursday at 3 and invite Sam". The to-do shows every guest with their name and address, and the button says who or how many: **Add and invite Sam**, or **Add and invite 2**.
+
+Google emails them the invitation once you approve, not before. If the event's guests, time or title changed since, nothing goes out: the to-do says so, and you ask for it again.
 
 - It can also add guests to an event you organize, or take them off. On an event that has guests already, nothing else changes from a to-do.
-- **Edit** can take a guest off before anything goes out. To invite someone else, use **Ask for changes**.
+- **Edit** can [add guests or take them off](calendar.md) before anything goes out. You can also say it in the to-do's chat, like "invite Kim too".
 - Name guests the way you talk about them: "invite Sam", "invite my daughter too". The address comes from your [Graph](graph.md), so you don't spell it out. With several addresses, it takes the one you invited them on before, else the one you two use most.
 - If several people fit a name, it takes your family or whoever you're clearly closest to. When it still isn't sure, it asks once who you mean, and has the event ready with the others meanwhile.
 - Several events at once, up to 12, are one list with one button, like **Add 9 events and invite 2**. The list names every date. If one doesn’t work, its line says why, and the button offers only that one again.

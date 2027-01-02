@@ -802,7 +802,7 @@ def calendar_prompt(config):
             "event:<the meeting's events id>, and for update only what changes}. Several events: one step each, up to 12; one tap does them all."
             + (f" Guests: only on {', '.join(c['id'] for c in found if c['invite'])}, only when the owner or the to-do asks to invite them: guests:[<name>] on a create, or on an update of "
                "an event the owner organizes (remove_guests:[<name>] takes them off); the card names them and Google mails them once approved. Give each guest as the owner named them (\"Kim\", \"my daughter\"), or the person's id in the Graph; an email address only if the owner gave or chose it. The app finds who that is and which address, "
-               "so never ask the owner for an address before you saved it with the name; who isn't clear comes back as the one question to ask, with the event ready meanwhile. On another calendar, offer the event without guests and say so."
+               "so never ask the owner for an address before you saved it with the name; who isn't clear comes back as the one question to ask, with the event ready meanwhile. \"Invite <name> too\" on an event that is a step of this to-do already: save that step again with all its guests and the new one, the rest as it is. On another calendar, offer the event without guests and say so."
                if any(c['invite'] for c in found) else ' No guests: people can only be invited from the owner’s own calendar; say so when that was asked.'))
 
 

@@ -3,7 +3,7 @@
 // time; what is the same for all (calendar, guests, place, notes) is said once under them, what differs on its own line.
 const calRest=a=>[['Calendar',a.calendar_name],...calRows(a).slice(2)],calSame=list=>{const all=list.map(calRest);return all[0].filter(r=>all.every(x=>x.some(y=>y[0]===r[0]&&y[1]===r[1])))};
 const calOne=list=>list.every(a=>a.op===list[0].op)?list[0].op:'',calInvited=list=>new Set(list.flatMap(a=>a.guests||[])).size;
-const calAll=list=>{const op=calOne(list),n=list.length,g=calInvited(list);
+const calAll=list=>{const op=calOne(list),n=list.length,names=Object.assign({},...list.map(a=>a.guest_names)),g=calInvited(list)&&inviteWho([...new Set(list.flatMap(a=>a.guests||[]))].map(g=>names[g]));
  return g?op==='create'?t(['Add {} event and invite {}','Add {} events and invite {}'],n,g):op==='update'?t(['Save {} event and invite {}','Save {} events and invite {}'],n,g):t(['Save {} change and invite {}','Save {} changes and invite {}'],n,g)
   :op==='create'?t(['Add {} event','Add {} events'],n):op==='update'?t(['Save {} event','Save {} events'],n):op==='delete'?t(['Delete {} event','Delete {} events'],n):t(['Save {} change','Save {} changes'],n)};
 const calMailsAll=list=>[calInvited(list)&&t('Everyone invited gets an email for each event.'),list.some(a=>a.removed?.length)&&t('Everyone it takes off gets a cancellation by email.'),list.some(a=>calStay(a).length)&&t('The other guests may get an update.')].filter(Boolean).join(' ');

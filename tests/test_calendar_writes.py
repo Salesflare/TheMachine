@@ -343,7 +343,9 @@ class Revise(unittest.TestCase):
         names = {('guests',): {'sam@example.org': 'Sam', 'kim@example.org': ''}}
         action = cw.validate({**NEW, 'calendar': 'cal', 'guests': ['sam@example.org', 'kim@example.org']}, CONFIG, names)
         one = cw.revise(action, {'guests': ['sam@example.org']}, CONFIG)
-        self.assertEqual((one['guests'], cw.label(one)), (['sam@example.org'], 'Add and invite 1'))
+        self.assertEqual((one['guests'], cw.label(one)), (['sam@example.org'], 'Add and invite Sam'))
+        for name, who in (('Maximiliana-Josephine Vale', 'Maximiliana-Jos…'), ('', '1')):  # cut off when long; nobody's name known: how many
+            self.assertEqual(cw.label({**one, 'guest_names': {'sam@example.org': name}}), 'Add and invite ' + who)
         self.assertNotIn('guests', cw.revise(action, {'guests': []}, CONFIG))
         self.assertEqual(cw.revise(action, {'title': 'Tea'}, CONFIG)['guests'], action['guests'])
         with self.assertRaises(ValueError):

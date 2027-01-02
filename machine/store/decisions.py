@@ -14,7 +14,7 @@ from machine import abilities
 from machine.agents import jobs as agent_jobs
 from machine.todos import bug_gate
 from machine import chat_files
-from machine.sending import calendar_writes, doc_writes, unclear_send
+from machine.sending import calendar_guests, calendar_writes, doc_writes, unclear_send
 from machine.fleet import core as fleet
 from machine.people import follow_ups
 from machine import grant_history
@@ -2103,7 +2103,7 @@ class DecisionsStore:
                 subject, body, source = other.get('subject'), other['body'], 'alternative'
             if description and row['body'] != description[0]:
                 raise OwnerError(i18n.t('This to-do changed. Use its current buttons.'), field='todo_changed')
-            revised=next_actions.revise(action,subject,body,exact_body=exact_body,event=event,config=self.config)
+            revised=next_actions.revise(action,subject,body,exact_body=exact_body,event=event,config=self.config,asked=calendar_guests.picked(db,action,event) if event is not None and source=='dashboard' else None)
             if revised['revision']==revision:
                 return {'status':'unchanged','revision':revision}
             current=json.loads(row['next_action'])

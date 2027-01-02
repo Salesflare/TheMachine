@@ -53,7 +53,7 @@ ALLOWED = [
     ('evals/finish-left/cases.json', 'pour le programme'), ('evals/finish-left/make_cases.py', 'pour le programme'),
     ('evals/one-turn/cases-words-reasons.json', 'licence'), ('evals/one-turn/make_words.py', 'licence'),  # as British senders write it; frozen (evals/one-turn/FROZEN-words)
     ('evals/regeneration/words_only_cases.py', 'programme'),  # the French word
-    ('evals/chat-plans/blind/cases.json', 'cancelled'), ('evals/chat-plans/blind-2/cases.json', 'centre'),  # their writers' own words, frozen before its first run (evals/chat-plans/FROZEN)
+    ('evals/chat-plans/blind/cases.json', 'cancelled'), ('evals/chat-plans/blind-2/cases.json', 'centre'), ('evals/chat-plans/undecided/cases.json', 'Neighbours'),  # their writers' own words, frozen before its first run (evals/chat-plans/FROZEN)
     ('evals/learning-own/blind.json', 'neighbour'), ('evals/learning-own/blind3.json', 'neighbour'), ('evals/learning-own/cases.json', 'colours'), ('evals/learning-own/make_cases.py', 'colours'), ('evals/learning-own/make_swaps.py', 'favours'),  # their writers' own words, frozen before their first run (evals/learning-own/FROZEN)
     ('evals/pages/requests-final.json', 'mes organisations par secteur'),  # French
     ('evals/pages/requests-final-2.json', 'favourite'),  # its writer's own words, measured as they are

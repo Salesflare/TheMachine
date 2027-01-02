@@ -48,6 +48,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   const now=JSON.stringify({meetings:(writable?meetings:meetings.map(({edit,...m})=>m)).filter(m=>m.id!==deleted&&new Date(m.start)<to&&new Date(m.end)>from),calendars:writable?calendars:[]});
   if(held){holding++;await held}res.end(now);return}  // held: the answer as it was when asked, sent late
  if(url.pathname==='/api/places'){lookups.push(['places',url.searchParams.get('q')]);const q=url.searchParams.get('q').toLowerCase();res.end(JSON.stringify({places:placesFound.filter(p=>q.split(/\s+/).every(w=>p.value.toLowerCase().includes(w)))}));return}
+ if(url.pathname==='/api/invitees'&&url.searchParams.get('todo')){res.end(JSON.stringify({can:true,people:[]}));return}
  if(url.pathname==='/api/invitees'){lookups.push(['people',url.searchParams.get('q')]);const q=url.searchParams.get('q').toLowerCase();res.end(JSON.stringify({people:people.filter(p=>(p.name+' '+p.email).toLowerCase().includes(q))}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}');if(r.action!=='todo_ready')calls.push(r);res.end(JSON.stringify(r.action==='calendar_write'?answer:r.action==='card_chat'?{session:true,status:'ok',active:false,items:[]}:{status:'queued'}));return}
  res.statusCode=url.pathname.startsWith('/api/')?200:404;res.end('{}')});
@@ -201,12 +202,12 @@ try{
   await page.locator('#cal-f-invite').fill('kim@example.org');await page.keyboard.press('Enter');
   await page.locator('#cal-f-invite').pressSequentially('samira',{delay:30});await page.locator('#cal-f-invite-sug button').first().waitFor();
   await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
-  assert.deepEqual(await page.locator('#cal-f-guests .cal-guest > span').allTextContents(),['Sam Lee','kim@example.org','Samira Long-Surname-For-Wrapping']);
+  assert.deepEqual(await page.locator('#cal-f-invite-wrap .cal-guest > span').allTextContents(),['Sam Lee','kim@example.org','Samira Long-Surname-For-Wrapping']);
   assert.equal(await page.locator('#cal-f-save').textContent(),'Add and invite 3');
   assert.equal(await page.locator('#cal-f-fine').textContent(),'Invites go to sam@acme.example, kim@example.org, samira.long@example.net.');
   await fits(page);
   if(shots)await page.locator('#cal-dialog').screenshot({path:`${shots}/calinvite-new-3-${width}-${scheme}.png`});
-  await page.locator('#cal-f-guests [data-guest="samira.long@example.net"]').click();
+  await page.locator('#cal-f-invite-wrap [data-guest="samira.long@example.net"]').click();
   assert.equal(await page.locator('#cal-f-save').textContent(),'Add and invite 2');
   // A typed address that isn't added yet: nothing goes until it's in the list
   await page.locator('#cal-f-invite').fill('lee@example.org');await page.locator('#cal-dialog [type="submit"]').click();
@@ -217,7 +218,7 @@ try{
   await page.locator('#cal-dialog [type="submit"]').click();await wait(page,()=>writes().length);await page.locator('#cal-dialog').waitFor({state:'hidden'});
   const invited=writes()[0].args;assert.deepEqual([invited.calendar,invited.location,invited.guests,invited.invite],['cal','At the office',['sam@acme.example','kim@example.org'],2]);
   // A fresh form starts with nobody invited
-  await newEvent(page);assert.equal(await page.locator('#cal-f-guests .cal-guest').count(),0);assert.equal(await page.locator('#cal-f-save').textContent(),'Add');
+  await newEvent(page);assert.equal(await page.locator('#cal-f-invite-wrap .cal-guest').count(),0);assert.equal(await page.locator('#cal-f-save').textContent(),'Add');
   await page.locator('#cal-dialog [data-cal-close]').first().click();
   // Editing an event on the owner's calendar can invite people; one on a shared calendar can't
   calls=[];await page.locator('#calendar-view [data-cal-edit="205"]').first().click();await page.locator('#cal-dialog').waitFor({state:'visible'});

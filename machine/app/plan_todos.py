@@ -20,7 +20,7 @@ import time
 import i18n
 import models
 import next_actions
-from machine import feature_flags, todo_states
+from machine import feature_flags, reactions, todo_states
 from machine.app import plan_days
 from machine.config import LOG
 from machine.graph import core as graph
@@ -61,9 +61,10 @@ def chat_key(row):
 
 
 def chat(db, row, owner_ids, tz):
-    """The chat up to a message as chat_plans.checked takes it, oldest first; names: what its people are called."""
-    before = [r['id'] for r in conversation_ids(db, row, 'before')[:BACK]]
-    out = []
+    """The chat up to a message as chat_plans.checked takes it, oldest first; names: what its people are called. A reaction is no message of
+    its own: it is on the one it reacts to (reacted, the last of each person), so its text is never quoted and never says who agreed."""
+    before = [r['id'] for r in conversation_ids(db, row, 'before')[:BACK * 2]]
+    out, put = [], {}
     for r in db.execute('SELECT id,kind,occurred_at,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at,id',
                         (json.dumps([*before, row['id']]),)):
         at, meta = calendar_busy.moment(r['occurred_at']), _meta(r)
@@ -71,9 +72,13 @@ def chat(db, row, owner_ids, tz):
             continue
         owner = bool(own_message(r, owner_ids))
         name = str(meta.get('sender_display') or meta.get('from') or '')
-        out.append({'id': r['id'], 'at': at.astimezone(tz), 'who': 'owner' if owner else str(meta.get('sender_id') or meta.get('user_id') or name or meta.get('chat_name') or ''),
-                    'owner': owner, 'text': r['body'] or '', 'name': '' if owner else name or str(meta.get('chat_name') or '')})
-    return out
+        who = 'owner' if owner else str(meta.get('sender_id') or meta.get('user_id') or name or meta.get('chat_name') or '')
+        if found := reactions.of(r['kind'], meta, r['body']):
+            put.setdefault(found['to'], {})[who] = {'who': who, 'owner': owner, 'name': '' if owner else name, 'emoji': found['emoji']}
+            continue
+        out.append({'id': r['id'], 'at': at.astimezone(tz), 'who': who, 'owner': owner, 'text': r['body'] or '', 'name': '' if owner else name or str(meta.get('chat_name') or ''),
+                    'key': reactions.key_of(meta)})
+    return [{**m, 'reacted': [x for x in put.get(m['key'], {}).values() if x['emoji']] if m['key'] else []} for m in out[-BACK - 1:]]
 
 
 def key(chat_id, plan):
@@ -168,17 +173,21 @@ def said_in(plan, messages):
         return (quoted or messages)[max(said)[1]]
     if quoted:
         return quoted[0]
-    last = max(n for n, m in enumerate(messages) if m['owner'])
-    return next((m for m in reversed(messages[:last]) if not m['owner']), messages[last])
+    last = max((n for n, m in enumerate(messages) if m['owner']), default=len(messages))  # none: they only put an emoji on one
+    return next((m for m in reversed(messages[:last]) if not m['owner']), messages[min(last, len(messages) - 1)])
 
 
 def told(plan, messages):
-    """What was said, the sentence that names the day: short enough to stand beside that day without Show more, on a phone too. Who said
-    it is in the to-do's source line."""
-    m, on = said_in(plan, messages), dt.date.fromisoformat(plan['day'])
-    parts = [' '.join(x.split()) for x in plan_days.SENTENCES.split(m['text']) if x.strip()] or [m['text']]
-    words = max(parts, key=lambda x: (plan_days.names(x, m['at'].date(), on), any(c.isdigit() for c in x)))
-    return '“' + (words if len(words) <= QUOTE_MAX else words[:QUOTE_MAX].rsplit(' ', 1)[0] + '…') + '”'
+    """What was said, the sentence that names the day, and the one that settled the time when that is another message: short enough to stand
+    beside that day without Show more, on a phone too. Who said it is in the to-do's source line."""
+    first, on = said_in(plan, messages), dt.date.fromisoformat(plan['day'])
+    found = [first, *(m for m in messages if m['id'] == plan.get('time_id') and m['id'] != first['id'])]
+    most, out = QUOTE_MAX // len(found), []
+    for m in found:
+        parts = [' '.join(x.split()) for x in plan_days.SENTENCES.split(m['text']) if x.strip()] or [m['text']]
+        words = max(parts, key=lambda x: (plan_days.names(x, m['at'].date(), on), any(c.isdigit() for c in x), len(x)))
+        out.append('“' + (words if len(words) <= most else words[:most].rsplit(' ', 1)[0] + '…') + '”')
+    return ' '.join(out)
 
 
 def dated(day, words):
@@ -224,7 +233,7 @@ def offer(app, plan, row, messages, tz, beside=False):
         that_day = [k for k in kept(db) if k[2] in days]
         if any(in_calendar(db, app.config, {**plan, 'day': day}, [m['name'] for m in messages], tz, ahead[day]) for day in days):
             return None
-    if any(clock == plan['time'] or c == chat_id and not plan['time'] for _, c, _, clock, _ in that_day):
+    if any(clock == plan['time'] if plan['time'] else c == chat_id for _, c, _, clock, _ in that_day):
         return None
     vague = [] if beside else [sid for sid, c, _, clock, status in that_day if c == chat_id and not clock]
     if any(k[0] in vague and k[4] not in todo_states.OPEN_NOT_SNOOZED for k in that_day):
@@ -244,6 +253,8 @@ def offer(app, plan, row, messages, tz, beside=False):
         which = i18n.t('Which day did you agree on?')
         app.store.code_ask(saved['id'], which, [{'question': which, 'options': [long_day_text(dt.date.fromisoformat(day)) for day in days]}])
     else:
+        if plan.get('open'):  # on the step, as what the chat says later is: that takes its place, and so does their own edit
+            action = {**action, 'later': {'event_id': plan['event_id'], 'suggested': False, 'line': i18n.t('Still open: “{}”', plan['open'])}}
         app.store.code_draft(saved['id'], action)
     if vague:
         gone(app, vague, 'moved')
@@ -301,8 +312,8 @@ def keep(app, entries, batch, current=None, settled=lambda *a: False):
                 continue
             found = chats.setdefault(chat_key(row), {'row': row, 'plans': []})
             messages = chat(db, row, app.store.owner_user_ids, tz)
-            messages += [m for later in batch_after(db, row, batch) for m in chat(db, later, app.store.owner_user_ids, tz) if m['id'] not in {x['id'] for x in messages}]
-            messages.sort(key=lambda m: (m['at'], m['id']))
+            later = [m for last in batch_after(db, row, batch) for m in chat(db, last, app.store.owner_user_ids, tz)]
+            messages = sorted({m['id']: m for m in [*messages, *later]}.values(), key=lambda m: (m['at'], m['id']))  # as later has it: with the reactions since
             plan, why = chat_plans.checked(entry, messages, current)
             if plan and not plan.get('off') and not (plan := plan_days.fits(plan, messages)):
                 why = 'day'
