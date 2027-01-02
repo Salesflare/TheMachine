@@ -3,6 +3,7 @@ truth for todo_details, read_draft and ask_to_send. Every step goes the way its 
 with its exact revision; what the voice can't do is said before it is offered. A mixin of assistant.App through TalkApp."""
 import functools
 import json
+import queue
 import re
 import threading
 import time
@@ -32,6 +33,7 @@ SCREEN_ONLY = {'merge': 'it changes The Machine’s own code, and they look thro
 # Where a step's question can't be asked, its button is on the screen
 OLD_VOICE = 'the voice in use now can’t be checked word for word, so this one is approved on the screen'
 CALIBRATED = ('gpt-6-luna', 'haiku')  # evals/spoken-yes/check.py, without thinking
+ASKED_AGAIN_SECONDS = 3  # mostly it takes one to two: after this the same is asked once more beside it, and the first answer counts
 ASKED_SECONDS = 8  # the owner's answer waits this long at most for what it meant
 WENT, GOING = ('sent', 'done'), ('queued', 'sending', 'local_preparation', 'uncertain', 'finish_uncertain')
 TOLD = {'title', 'start', 'end', 'all_day', 'location', 'notes', 'guests', 'removed'}   # what an event's question says; a change of anything else is for the screen
@@ -61,18 +63,22 @@ class TalkSteps:
         model = None if given else small_model(self.config)
         if not given and (not model or model[0].rpartition('/')[2] not in CALIBRATED):
             return None
-        prompt, got = yes_prompt(action, dict(enumerate(details, 1)), said, clock(local_tz()).strftime('%A, %B %-d, %Y')), []
+        prompt, got = yes_prompt(action, dict(enumerate(details, 1)), said, clock(local_tz()).strftime('%A, %B %-d, %Y')), queue.SimpleQueue()
 
         def ask():
             try:
-                got.append(given(prompt) if given else model_service.run(self.config, prompt, model[0], 'off', timeout=20, purpose='spoken_yes', asked=True))
+                got.put(given(prompt) if given else model_service.run(self.config, prompt, model[0], 'off', timeout=20, purpose='spoken_yes', asked=True))
             except Exception as error:  # noqa: BLE001 - no answer is no yes
                 LOG.info('spoken yes error=%s', type(error).__name__)
-        waited = time.monotonic()
-        thread = threading.Thread(target=ask, name='spoken-yes', daemon=True)
-        thread.start()
-        thread.join(ASKED_SECONDS)
-        means = yes_means(got[0]) if got else None
+                got.put('')
+        waited, means = time.monotonic(), None
+        for seconds in (ASKED_AGAIN_SECONDS, ASKED_SECONDS - ASKED_AGAIN_SECONDS):
+            threading.Thread(target=ask, name='spoken-yes', daemon=True).start()
+            try:
+                means = yes_means(got.get(timeout=seconds))
+                break
+            except queue.Empty:
+                continue
         LOG.info('spoken yes %s waited_ms=%d', ','.join(str(means[k]) for k in ('asked', 'owner', 'differs')) if means else 'no answer', (time.monotonic() - waited) * 1000)
         return means
 

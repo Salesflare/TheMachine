@@ -598,7 +598,7 @@ class Tools(unittest.TestCase):
 
 def means(owner='yes', asked='this', differs='none', told='none', room='none'):
     """The small model's reading of the end of a call, as it writes it down (prompts/spoken_yes)."""
-    return 'asked: %s\nroom: %s\nowner: %s\ndiffers: %s\ntold: %s' % (asked, room, owner, differs, told)
+    return 'asked: %s\nroom: %s\nwants: %s\nowner: %s\ndiffers: %s\ntold: %s' % (asked, room, 'Yes, add it.', 'differently' if owner == 'change' else owner, differs, told)
 
 
 TOKEN = 'test-token'

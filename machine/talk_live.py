@@ -1822,7 +1822,7 @@ class Talk:
         if unfinished(words.rstrip(' ,') if quick == 'yes' else words):   # "Yes, go ahead and…": what comes next can turn it around
             return 'no_answer', None
         some = [bool(said & set(answer_words(x))) for x in who]
-        hold = holds(words)
+        hold = holds(words) or bool(re.fullmatch(r'[^.!?？。]+[?？]\s*', words)) and not said & set().union(*(YES[x][0] for x in YES))   # "Did you add it already?"
         sure = (quick == 'yes' and not hold and not got['more'] and (not any(some) or all(some)) and not any(COUNTS.get(w, len(c['items'])) != len(c['items']) for w in said)
                 and self.ours(c, got['voice'], langs, True) and not self.untold(db, found, c))
         other = {x for d in c.get('drafts') or () for x in TO_WHOM.findall(got['voice'])} - {w for x in goes_to(c.get('drafts') or ()) for w in re.findall(r'[^\W\d_]+', x)}   # "to Dan" of a reply to Dana
@@ -1845,7 +1845,8 @@ class Talk:
                 return self.picks_again(found, c) if 'picks' in c else self.again(found, c)
             # a name is known by its letters, never by the model: Tim isn't Kim. But for one that is said in another script
             voice = ' '.join(text for role, text in got['call'] if role == 'assistant')
-            found.setdefault('told', {}).update({f['key']: f['text'] for n, f in enumerate(left, 1) if n in came['told'] and (not f['who'] or f['text'].isascii() and not re.search('[a-z]', voice, re.I))})
+            named = {f['key'] for f in talk_question.heard(words, own)} if own else ()   # what they say themselves with their yes, they know
+            found.setdefault('told', {}).update({f['key']: f['text'] for n, f in enumerate(left, 1) if f['key'] in named or n in came['told'] and (not f['who'] or f['text'].isascii() and not re.search('[a-z]', voice, re.I))})
         left = self.untold(db, found, c)
         if not sure and any('when' in f['key'] for f in own.get('facts', ())):   # asked about this very event, with its day, hours and guests said: they know which, whatever it was called
             left = [] if all('what' in f['key'] for f in left) else left

@@ -1,6 +1,7 @@
 """Talk's steps by voice: what the voice is told about a to-do is what is true, and what it may offer a clear yes does."""
 import datetime as dt
 import json
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -228,6 +229,21 @@ class Yes(Steps):
                 got = self.answer(talk_id, said, 'Okay, go for it then.')
                 self.assertEqual((got['status'], bool(self.jobs())), (status, status == 'queued'))
                 self.clear(talk_id)
+
+    def test_a_slow_reading_is_asked_once_more_and_the_first_answer_counts(self):
+        asked, slow = [], threading.Event()
+        self.addCleanup(slow.set)
+
+        def reads(prompt):
+            asked.append(prompt)
+            if len(asked) == 1:
+                slow.wait(20)
+                return means('no')
+            return means()
+        self.app.spoken_yes = reads
+        with patch.object(talk_steps, 'ASKED_AGAIN_SECONDS', .05):
+            self.assertEqual(self.app.talk_means('Add it', [], [('user', 'Yes.')])['owner'], 'yes')
+        self.assertEqual((len(asked), asked[0]), (2, asked[1]))
 
     def test_hang_on_never_does_it_whatever_the_reading_says(self):
         for owner in ('Okay okay, hang on a sec, let me check.', 'Yes, one moment.', 'Ja, wacht even.', 'Oui, attends.', 'Sim, espera um momento.', 'はい、ちょっと待って。', '네, 잠깐만요.', '好，等一下。', 'Да, подожди.'):
