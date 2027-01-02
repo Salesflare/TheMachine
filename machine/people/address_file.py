@@ -51,6 +51,10 @@ def street_keys(name, country=''):
     return list(dict.fromkeys([own, ' '.join(w for w in own.split() if w not in WAYS) or own]))
 
 
+def says_street(name):
+    return any(w in TYPES and w not in SMALL for w in words(name))
+
+
 def other_kind(a, b):
     """Whether two names say they are another kind of street ("Merrion Square", "Merrion Road"). A shortened one starts with the same letter."""
     a, b = ({w[0] for w in words(re.sub(r"['’]", ' ', x)) if w in TYPES and w not in SMALL} for x in (a, b))

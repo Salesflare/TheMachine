@@ -192,15 +192,16 @@ class Map:
     def place(self, text, near=()):
         """{'at': [latitude, longitude]} of an address as it was written, with 'near' where only its street or town was found, or None.
         near: the countries it may be in when it doesn't say, the likeliest first."""
-        book, town = self.open('addresses'), None
+        book, best = self.open('addresses'), None
         for given in readings(text, near):
             if found := address_file.find(book, **given):
-                if found.get('near') != 'town':
+                if 'near' not in found:
                     return found
-                town = town or found
-        return town
+                best = min(best or found, found, key=lambda f: NEAR.index(f['near']))  # the first of the nearest
+        return best
 
 
+NEAR = ('door', 'street', 'town')
 CODE = re.compile(r'\b(?:[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}|[A-Z]\d[\dW] ?[A-Z\d]{4}|[A-Z]\d[A-Z] ?\d[A-Z]\d|(?:[A-Z]{1,2}-)?(?:\d{4} ?[A-Z]{2}|\d{4}-\d{3}|\d{5}(?:-\d{4})?|\d{3}[ -]\d{2,4}|\d{4}))\b')
 PARTS = {'republic of ireland': 'IE', 'northern ireland': 'GB', 'england': 'GB', 'scotland': 'GB', 'wales': 'GB'}
 HOUSE = r'(?P<street>\D.*?) (?P<number>\d+ ?\w?(?:[-/]\w+)?)|(?P<number2>\d+ ?\w?(?:[-/]\w+)?) (?P<street2>\D.*)'
@@ -228,6 +229,7 @@ def readings(text, near=()):
             whole.append(piece)
     for country in ([named] if named else list(near)[:3]):
         ways = [(whole[i], street) for i in range(len(whole) - 1, -1, -1) for street in whole[max(0, i - 3):i][::-1]]  # a town, with a street before it: "Rua Nova 5, Lisboa"
+        ways.sort(key=lambda w: not (re.search(r'\d', w[1]) or address_file.says_street(w[1])))
         for city, street in [*ways, *([('', s) for s in whole[:2]] if code else []), *((town, '') for town in whole[::-1]), *([('', '')] if code else [])]:
             m = re.fullmatch(HOUSE, street)
             yield {'country': country, 'postal': code, 'city': city, 'street': (m['street'] or m['street2']) if m else street, 'number': (m['number'] or m['number2']) if m else ''}
