@@ -61,7 +61,7 @@ class InTelegram(test_telegram_chat.Chat):
             return {'answer': 'Kim said March.\n\nI looked further: Lee was against it.', 'sources': [{'type': 'message', 'id': 1}]}
         self.app.ask_tool = ask
         self.replies = [{'is': 'question', 'calls': [{'tool': 'ask', 'args': {'question': 'Who was against it?'}}]}]
-        self.assertEqual([m['text'] for m in self.write({'text': 'Who was against it?'})], ['Kim said March.\n\nI’m looking a bit further.', 'I looked further: Lee was against it.'])
+        self.assertEqual([m['text'] for m in self.write({'text': 'Who was against it?'}, answers=2)], ['Kim said March.\n\nI’m looking a bit further.', 'I looked further: Lee was against it.'])
         self.assertEqual(self.said()[-1], ('machine', 'telegram', 'Kim said March.\n\nI looked further: Lee was against it.'))  # one line in the app
 
     def test_the_words_are_kept_in_one_place(self):
