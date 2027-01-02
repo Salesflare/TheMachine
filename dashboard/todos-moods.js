@@ -62,11 +62,13 @@ function moodTick(){mood.timer=0;if(!mood.box?.isConnected||!mood.seen||document
  if(mood.deep===4)ms=MOODS[want][5];
  moodDraw();mood.timer=setTimeout(moodTick,ms)}
 const moodIO=new IntersectionObserver(l=>{mood.seen=l.at(-1).isIntersecting;moodGo()});
-const moodEyes=c=>{mood.eyes?.stop();mood.eyes=c&&state.robot_alive?robotEyes(c):null;Object.assign(mood,{key:null,until:0,cut:0,nod:0})};
+// With robot_model he is the robot from one model (robot-model.js, a part of its own)
+const moodNew=()=>!!state.robot_alive&&!!state.robot_model,moodNewIn=()=>!moodNew()||lazyIn('robotmodel')||(lazyPart('robotmodel').then(moodLook,()=>{}),false);
+const moodEyes=c=>{mood.eyes?.stop();mood.eyes=c&&state.robot_alive?moodNew()?robotModel(c):robotEyes(c):null;Object.assign(mood,{key:null,until:0,cut:0,nod:0})};
 const moodGo=()=>{if(!mood.timer)moodTick()};
 function moodTalk(){const chat=state.main_chat,sec=$(chat?'#main-chat':'#talk-view');if(!sec?.firstElementChild)return;const v=talk,box=sec.querySelector('.mood-talk');
  if(!state.robot_moods||sec.hidden||!v?.main||!chat&&v.state!=='live'){box?.remove();moodEyes(null);mood.box=null;return}
- if(!lazyIn('talk')|!moodPic('mood-ways')|!moodPic(state.robot_alive?'robot-listen':'mood-listen')|!moodPic('mood-speak'))return;for(const n in MOODS)if(/work|did/.test(MOODS[n][2]))moodPic(MOODS[n][2]);moodEnds(v);
+ if(moodNew()?!lazyIn('talk')|!moodNewIn():!lazyIn('talk')|!moodPic('mood-ways')|!moodPic(state.robot_alive?'robot-listen':'mood-listen')|!moodPic('mood-speak'))return;if(!moodNew())for(const n in MOODS)if(/work|did/.test(MOODS[n][2]))moodPic(MOODS[n][2]);moodEnds(v);
  if(!box||box!==mood.box){const log=sec.querySelector('.chat-log'),end=talkAtEnd(log);box?.remove();const b=mood.box=document.createElement('div');b.className='mood-talk';
   setHTML(b,html`<canvas class="mood-robot ${state.robot_alive?'alive':''}" width="${state.robot_alive?320:240}" height="${state.robot_alive?268:228}" aria-hidden="true"></canvas>`);log.after(b);talkStepPaint();if(end)log.scrollTop=log.scrollHeight;
   Object.assign(mood,{at:'calm',deep:0,calm:0,seen:false});const c=b.firstElementChild;moodEyes(c);b.onclick=mood.eyes&&(e=>{const r=c.getBoundingClientRect();if(e.target===b&&e.clientX>r.left&&e.clientX<r.right)mood.eyes?.tap()});if(!mood.eyes)moodDraw();moodIO.disconnect();moodIO.observe(b.firstElementChild)}
@@ -78,14 +80,15 @@ const MOOD_S={think:1,read:4,search:4,type:7,needs:10,sorry:14},moodIn=(l,n=MOOD
 // have a turn, and with none there is no clock. The page's own elements stay as they are (a changed one would be drawn again at every refresh): what moves is an animation of their ::before
 const small={all:new Map,on:new Set,play:new WeakMap,timer:0,shut:0,next:0},smallIO=new IntersectionObserver(l=>{for(const e of l)small.on[e.isIntersecting?'add':'delete'](e.target);smallTick()});
 const smallNone=()=>{if(!small.all.size)return;clearTimeout(small.timer);smallIO.disconnect();small.on.clear();for(const s of small.all.values())for(const a of Object.values(small.play.get(s.el)||{}))a.cancel?.();small.play=new WeakMap;small.all.clear()};
-function smallAll(){const S=ROBOT_LOOKS.small;if(!moodPic(S.picture))return;const now=moodAll(),step=document.querySelector('.talk-step .prep-main');if(step)now.set('talk-step',step);
+const smallPic=()=>moodNew()?'him-small':ROBOT_LOOKS.small.picture,smallStill=()=>moodStill.matches||moodNew()&&typeof robotLow!=='undefined'&&robotLow.on;
+function smallAll(){const S=ROBOT_LOOKS.small;if(!moodPic(smallPic()))return;const now=moodAll(),step=document.querySelector('.talk-step .prep-main');if(step)now.set('talk-step',step);
  for(const [id,s] of small.all)if(now.get(id)!==s.el){smallIO.unobserve(s.el);small.on.delete(s.el);if(!now.has(id))small.all.delete(id)}
  for(const [id,el] of now){const look=el.dataset.mood||el.querySelector('[data-look]:not(img)')?.dataset.look,want=S.poses[look]?look:'think',s=small.all.get(id);
   if(!s)small.all.set(id,{el,want,is:want,deep:4,at:0});else{s.want=want;if(s.el===el)continue;if(s.seen)small.on.add(el);s.el=el}
   smallPut(small.all.get(id),performance.now());smallIO.observe(el)}
  smallTick()}
 // Which of his pictures, and how far he leans, at this moment. Returns how long that stays
-function smallPut(s,t){const L=ROBOT_LOOKS,S=L.small,p=S.poses[s.is],live=small.on.has(s.el)&&!moodStill.matches&&!document.hidden;s.seen=small.on.has(s.el);let wait=Infinity,lean=0,dip=false;
+function smallPut(s,t){const L=ROBOT_LOOKS,S=L.small,p=S.poses[s.is],live=small.on.has(s.el)&&!smallStill()&&!document.hidden;s.seen=small.on.has(s.el);let wait=Infinity,lean=0,dip=false;
   if(!live){s.is=s.want;s.deep=4}
   else if(s.is!==s.want||s.deep<4){if(t-s.at>=L.step_ms-4){s.at=t;
     if(s.is!==s.want){const q=S.poses[s.want];if(s.deep===4)dip=true;if(s.deep===4&&q.way===p.way)s.is=s.want;else if(!s.deep){s.is=s.want;s.deep=1}else s.deep--}else s.deep++}
@@ -113,7 +116,7 @@ function moodCards(){if(state?.robot_alive&&state.robot_moods)return smallAll();
 function moodWalk(){const all=moodAll();for(const [id,way] of moodWays){way.shift();const el=all.get(id);if(el)moodPut(el,way[0]);if(!way.length)moodWays.delete(id)}
  if(!moodWays.size){clearInterval(moodTimer);moodTimer=0}}
 const moodMoves=()=>document.documentElement.matches('.mood-alive');
-function moodLook(){const on=!!state?.robot_moods,root=document.documentElement,was=moodMoves(),alive=on&&!!state.robot_alive&&!!moodPic('robot-small');root.classList.toggle('mood-alive',alive);root.classList.toggle('mood-on',on&&!state.robot_alive&&!!moodPics['mood-s']?.in);if(alive&&!was&&typeof atWorkLook!=='undefined')atWorkLook();if(!alive)smallNone();
+function moodLook(){const on=!!state?.robot_moods,root=document.documentElement,was=moodMoves(),alive=on&&!!state.robot_alive&&!!moodPic(smallPic())&&moodNewIn();root.classList.toggle('mood-model',moodNew());root.classList.toggle('mood-alive',alive);root.classList.toggle('mood-on',on&&!state.robot_alive&&!!moodPics['mood-s']?.in);if(alive&&!was&&typeof atWorkLook!=='undefined')atWorkLook();if(!alive)smallNone();
  if(!on){mood.box?.remove();moodEyes(null);mood.box=null;return}if(!state.robot_alive&&document.querySelector('#suggestions [data-mood]'))moodPic('mood-s');moodWatch($('#chat-log'));moodCards();if(typeof talk!=='undefined'&&!document.hidden)moodTalk()}
 const moodSee=new MutationObserver(moodCards),moodSeen=new WeakSet,moodWatch=n=>{if(n&&!moodSeen.has(n)){moodSeen.add(n);moodSee.observe(n,{childList:true,subtree:true})}};moodWatch($('#suggestions'));
 document.addEventListener('visibilitychange',()=>{moodGo();if(state?.robot_alive)smallTick()});

@@ -4,7 +4,7 @@ import cv2, numpy as np
 from PIL import Image
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'originals', '')
 # picture, pictures a unit, and where its corner lies on the 320 by 268 canvas
-ORI = dict(yes=(SRC + 'thumbs-up.webp', .54, 34.5, 24.2), done=(SRC + 'done.webp', .57, 42, 3.2))
+ORI = dict(yes=(SRC + 'thumbs-up.webp', .54, 34.5, 24.2), done=(SRC + 'done.webp', 0.5990, 35.99, -4.54))
 def lay(a, k, x, y, S):
     a = a.astype(np.float32); a[..., :3] *= a[..., 3:] / 255; n = 1
     while k * S * n < .5: n *= 2

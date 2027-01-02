@@ -94,6 +94,26 @@ BRAND_ASSETS = {
     '/brand/robot-ways.webp': ROOT / 'brand/robot-ways.webp',
     '/brand/robot-did.webp': ROOT / 'brand/robot-did.webp',  # the wrench, the check and the thumb up, and the jump into them
     '/brand/robot-hand.webp': ROOT / 'brand/robot-hand.webp',  # his hand up
+    # The robot from one model (robot_model, robot-model.js, brand/model): a sheet for each pose and for the steps between those that often follow each other
+    '/brand/him-calm.webp': ROOT / 'brand/him-calm.webp',
+    '/brand/him-listen.webp': ROOT / 'brand/him-listen.webp',
+    '/brand/him-think.webp': ROOT / 'brand/him-think.webp',
+    '/brand/him-speak.webp': ROOT / 'brand/him-speak.webp',
+    '/brand/him-read.webp': ROOT / 'brand/him-read.webp',
+    '/brand/him-type.webp': ROOT / 'brand/him-type.webp',
+    '/brand/him-on.webp': ROOT / 'brand/him-on.webp',
+    '/brand/him-done.webp': ROOT / 'brand/him-done.webp',
+    '/brand/him-yes.webp': ROOT / 'brand/him-yes.webp',
+    '/brand/him-needs.webp': ROOT / 'brand/him-needs.webp',
+    '/brand/him-hand.webp': ROOT / 'brand/him-hand.webp',
+    '/brand/him-sorry.webp': ROOT / 'brand/him-sorry.webp',
+    '/brand/him-listen-think.webp': ROOT / 'brand/him-listen-think.webp',
+    '/brand/him-think-speak.webp': ROOT / 'brand/him-think-speak.webp',
+    '/brand/him-listen-speak.webp': ROOT / 'brand/him-listen-speak.webp',
+    '/brand/him-think-type.webp': ROOT / 'brand/him-think-type.webp',
+    '/brand/him-type-read.webp': ROOT / 'brand/him-type-read.webp',
+    '/brand/him-on-done.webp': ROOT / 'brand/him-on-done.webp',
+    '/brand/him-small.webp': ROOT / 'brand/him-small.webp',
     '/brand/party.webp': ROOT / 'brand/party.webp',
     # His stickers (machine/stickers.py), with sad, sleepy, thinking, wave, laugh and party above: in Chat, and sent in Telegram.
     '/brand/sticker-idea.webp': ROOT / 'brand/sticker-idea.webp',
