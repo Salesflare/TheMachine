@@ -98,7 +98,7 @@ def shown_cell(cell, whole=False):
     if found := money(cell):
         return money_text(*found, whole=whole)
     found = amount(cell)
-    if not found or found[1] or not re.fullmatch(r"\s*[-−–(]?\s*[\d.,'’\u00a0\u202f ]+\)?\s*", cell):
+    if not found or found[1] or re.search(r"[^\d\s.,'’()\-−–]", cell):
         return cell
     value = number(re.search(r"\d[\d.,'’\u00a0\u202f ]*", cell)[0].strip())
     if value is None or abs(value) < 1000:

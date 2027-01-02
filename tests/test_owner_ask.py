@@ -107,7 +107,7 @@ class OwnerAsk(unittest.TestCase):
 
     def test_rows_of_an_answer_that_was_found_are_waited_for(self):
         """That short wait is for a look that found nothing: the rows made of what Ask did find come, however long the turn took."""
-        parts, replies = mock.Mock(words=(), listed=('', ''), asked=''), iter([{'calls': [{'tool': 'ask', 'args': {'question': 'What did it cost each month?', 'rows': True}}]}, {'answer': 'It went up.', 'part': {'kind': 'chart'}}])
+        parts, replies = mock.Mock(words=(), listed=('', ''), asked='', gave=(), basis=lambda gave: [], missing=lambda *a: None), iter([{'calls': [{'tool': 'ask', 'args': {'question': 'What did it cost each month?', 'rows': True}}]}, {'answer': 'It went up.', 'part': {'kind': 'chart'}}])
         parts.check.return_value = {'kind': 'chart', 'rows': []}, None
         parts.looked.side_effect = lambda found, rows: (found, rows)
         self.app.ask_tool = lambda *_a, **_k: {'answer': '310 in June, 328 in July.', 'sources': [{'type': 'message', 'id': 1}]}
@@ -119,7 +119,7 @@ class OwnerAsk(unittest.TestCase):
     def test_an_answer_that_leaves_a_part_open_goes_on_only_where_there_is_more(self):
         """Ask says what it is now and that it finds no change: the turn goes on when an earlier reading is there, else that is the answer."""
         for more, want in ((True, 'It starts an hour later.'), (False, 'It starts at 11.')):
-            parts, replies = mock.Mock(words=(), listed=('', ''), asked=''), iter([{'calls': [{'tool': 'ask', 'args': {'question': 'Did the agenda change?'}}]}, {'answer': 'It starts an hour later.'}])
+            parts, replies = mock.Mock(words=(), listed=('', ''), asked='', gave=(), basis=lambda gave: [], missing=lambda *a: None), iter([{'calls': [{'tool': 'ask', 'args': {'question': 'Did the agenda change?'}}]}, {'answer': 'It starts an hour later.'}])
             parts.looked.side_effect = lambda found, rows, more=more: (found, more)
             self.app.ask_tool = lambda *_a, **_k: {'answer': 'It starts at 11.', 'partly': True, 'sources': [{'type': 'message', 'id': 1}]}
             with mock.patch.object(owner_tools, 'prompt', return_value=''):

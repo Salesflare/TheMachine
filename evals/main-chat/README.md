@@ -59,6 +59,11 @@ The last round is the 20 under `--only last`, on texts made for them: 8 texts th
 find 2 of 2. The misses: the old and new insurance came as a correct table and not as what changed; "is the schedule still the same as before?" was answered with "I can't tell", although it was told of an earlier reading (the one with the wrong
 content); and one message was quoted rightly in words and not as a part. A turn read 19,900 tokens, against 21,400 in the round before, on other questions: one about a changed text 20,500 instead of 28,100, a chart about the same.
 
+## Whole conversations about amounts
+
+`charts.py`: asked what something cost, then "put them on a chart", "make it a table", "and in euros", "add November", "I don't see it": 15 conversations in four languages, typed and in a talk, with made-up payments. It counts how often the
+chart is there on the first ask with the right amounts (22 of 23 is the aim), how long that takes, and whether an answer ever speaks of a chart that isn't on the screen. `--dry` asks no model. Not run on a model yet.
+
 ## Offering to connect a source
 
 `connect.py`: when does it offer to connect a source (`ask_connect`), and when not? Thirty made-up questions in English, Dutch, German and Japanese. In ten a source is missing, in four it is signed out or switched off,
