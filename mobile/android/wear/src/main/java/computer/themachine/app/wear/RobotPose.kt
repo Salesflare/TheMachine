@@ -13,6 +13,7 @@ internal object RobotPose {
     private const val YES_MS = 1_500L
     private const val DONE_MS = 2_000L
     const val CUT_MS = 1_100L
+    const val LATE_MS = 8_000L
 
     /** What the voice is busy with, by the word the phone has for it. "make": a to-do it starts to work on, the one time he has his wrench. */
     fun doing(word: String): String = when (word) {
@@ -64,15 +65,20 @@ private val UP = 0f to -1f
 @Composable
 internal fun talkRobotNow(live: LiveTalkUiState.Live?, talking: Boolean, words: TalkWords, doing: String): TalkRobotNow {
     val did = words.lines.lastOrNull { it is TalkLine.Did } as? TalkLine.Did
-    var moment by remember { mutableStateOf("") }
+    var moment by remember { mutableStateOf<Pair<String, Long>?>(null) }
     var seen by remember { mutableStateOf(did?.key) } // what was there already didn't happen just now
-    LaunchedEffect(live?.undo?.kind, did?.key) {
+    val undo = live?.undo?.kind
+    LaunchedEffect(undo, did?.key) {
         val fresh = did?.takeIf { it.key != seen }
         seen = did?.key
-        val now = RobotPose.moment(live?.undo?.kind, fresh?.did)
-        if (now != null) { moment = now.first; delay(now.second) }
-        moment = ""
+        val now = RobotPose.moment(undo, fresh?.did)
+        if (now != null || undo != null || moment?.first == RobotActor.YES) moment = now // a yes that is over, or a send that stopped
     }
+    val pose = RobotPose.talk(live, talking, doing, moment?.first.orEmpty())
+    // The voice mostly says it at the same time: its time counts from when he can show it, and after a while it is old
+    val shows = moment != null && pose == moment?.first
+    LaunchedEffect(moment, shows) { if (shows) { delay(moment?.second ?: 0L); moment = null } }
+    LaunchedEffect(moment) { if (moment != null) { delay(RobotPose.LATE_MS); moment = null } }
     // They talk over him: he looks up at them for a moment before he puts his hand behind his ear
     val heard = live?.heard == true && !live.muted
     var spoke by remember { mutableStateOf(false) }
@@ -82,7 +88,6 @@ internal fun talkRobotNow(live: LiveTalkUiState.Live?, talking: Boolean, words: 
         spoke = talking
         if (cut) { delay(RobotPose.CUT_MS); cut = false }
     }
-    val pose = RobotPose.talk(live, talking, doing, moment)
     return when {
         cut && pose == RobotActor.LISTEN -> TalkRobotNow(RobotActor.CALM, UP)
         pose == RobotActor.NEEDS -> TalkRobotNow(pose, UP)
