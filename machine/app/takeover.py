@@ -170,7 +170,7 @@ class TakeoverApp:
                 return True
             stamp = timeutil.stamp()
             if row['status'] == 'running':  # the worker stops it in its session (ActionRunsApp.stop_stale_runs)
-                db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE job_id=?", (stamp, job['job_id']))
+                preparation_state.cancel(db, job['job_id'], stamp)
             else:
                 preparation_state.forget(db, job['job_id'], stamp)
             if row['todo'] == todo_states.ACCEPTED:
@@ -266,7 +266,7 @@ class TakeoverApp:
                     model = kept['model'] if 'unknown' in (t['provider'], t['model']) else f"{t['provider']}/{t['model']}"
                     findings.spend(db, self.config, t['tokens_in'] or 0, t['tokens_out'] or 0, model, held=held)
                     held = 0.0
-                db.execute("DELETE FROM finding_state WHERE maker='takeover' AND name=?", (name,))
+                findings.drop_state(db, 'takeover', name)
 
     def takeover_ahead(self, todo):
         """A to-do there was already gets its piece ready too, when nobody worked on it yet."""

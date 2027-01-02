@@ -258,6 +258,11 @@ def forget(db, job_id, stamp, status='aborted'):
         db.execute('DELETE FROM preparations WHERE job_id=?', (job_id,))
 
 
+def cancel(db, job_id, stamp):
+    """A run under way is given up: the worker stops it in its session (ActionRunsApp.stop_stale_runs)."""
+    db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE job_id=?", (stamp, job_id))
+
+
 def no_session(db, job_id):
     """The preparation ended with no session of its own (machine/app/one_turn.py): the next run starts one. '' says so:
     NULL is filled in as the service starts. An earlier session the to-do has stays: its chat goes on in that."""

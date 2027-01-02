@@ -14,7 +14,6 @@ SAID = "SELECT feedback FROM decisions WHERE suggestion_id=? AND choice='other' 
 BEFORE = 60  # of the times the owner did it, the newest
 SOURCE, SENT = ('reply-to', 'from', 'to', 'cc'), ('to', 'cc')
 GOES_TO = ('user_id', 'to_email', 'chat_id', 'conversation_id', 'profile')  # what names a step's person or chat (next_actions.py)
-TIED = ('intercom', 'doc_reply', 'x')  # only ever in a conversation of the to-do's own messages
 NOBODY = ('This to-do prepares work that comes back, so it goes only to someone on its messages or to someone who got this work before. Leave that step out, '
           'and ask the owner who gets it (outcome needs_you).')
 
@@ -34,8 +33,8 @@ def known(db, event_ids, kind_id):
             for name, address in [x for f in fields for x in mail_senders.addresses(meta.get(f))]:
                 addresses.setdefault(address)
                 names.add(name.casefold())
-        elif kind in drains.CHATS:
-            ids.update(str(meta.get(k)) for k in (drains.CHATS[kind], *(('user_id',) if fields is SOURCE else ())) if meta.get(k))
+        else:
+            ids.update(str(meta.get(k)) for k in (drains.CHATS.get(kind), *(GOES_TO if fields is SOURCE else ())) if k and meta.get(k))
             names.add(mail_senders.chat_named(meta).casefold())
 
     past = [t['event_id'] for t in takeover.times_of(db, work, kind_id, BEFORE) if t['event_id'] is not None]
@@ -74,8 +73,6 @@ def of_steps(value, people, own, said):
     may = lambda a: str(a).casefold() in people.addresses or str(a).casefold() in own or str(a).casefold() in patterns._addresses(said)  # noqa: E731
     if value.get('kind') == 'email':
         return {**value, **{f: [a for a in value[f] if may(a)] for f in ('to', 'cc', 'bcc') if isinstance(value.get(f), list)}}
-    if value.get('kind') in TIED:
-        return value
     to = [str(value[f]) for f in GOES_TO if value.get(f)]
     guests = value['guests'] if isinstance(value.get('guests'), list) else []
     name = ' '.join(str(value.get('to_name') or '').split()).casefold()

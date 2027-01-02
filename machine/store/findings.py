@@ -272,6 +272,10 @@ def set_state(db, maker, name, value, account_id=''):
                'value=excluded.value,at=excluded.at', (maker, account_id, name, None if value is None else str(value), _now()))
 
 
+def drop_state(db, maker, name, account_id=''):
+    db.execute('DELETE FROM finding_state WHERE maker=? AND account_id=? AND name=?', (maker, account_id, name))
+
+
 def _count(db, maker, vein, step):
     """Noes in a row of a vein: 1 more, 1 back (an Undo, which also ends a rest it began), 0 after a yes."""
     noes = 0 if not step else max(0, int(state(db, maker, 'noes:' + vein) or 0) + step)

@@ -445,7 +445,7 @@ def forget_runs(db):
     """What starts noted, for to-dos that are closed or gone."""
     for (name,) in db.execute("SELECT name FROM finding_state WHERE maker='takeover' AND name>='piece:' AND name<'piece;'").fetchall():
         if not db.execute('SELECT 1 FROM suggestions WHERE id=? AND status IN (SELECT value FROM json_each(?))', (name[len(PIECE):], json.dumps(todo_states.OPEN))).fetchone():
-            db.execute("DELETE FROM finding_state WHERE maker='takeover' AND name=?", (name,))
+            findings.drop_state(db, 'takeover', name)
 
 
 def answer(db, suggestion_id, yes, now_local, stamp):
