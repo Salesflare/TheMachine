@@ -228,7 +228,7 @@ class AskedOnce(Running):
         self.act(do='shown', event=self.ids[1])
         self.act(do='shown', event=self.ids[0])
         self.assertEqual(self.asks(), [self.ids[1]])
-        self.act(do='no')
+        self.act(do='no', event=self.ids[1])
         self.assertEqual(self.asks(), [])
         self.assertTrue(slack_emoji.ask(self.account))  # the line on Slack's card stays
 
@@ -241,24 +241,114 @@ class AskedOnce(Running):
         with self.assertRaises(OwnerError):
             self.act(do='allow', event=self.ids[0])  # not paired
         self.assertEqual(self.asks(), self.ids[:2])  # nothing started: still offered
-        self.app.fleet = type('Fleet', (), {'connect_start': lambda self, source: 'https://cloud.example/connect/start/' + source})()
-        self.assertEqual(self.act(do='allow', event=self.ids[0]), {'url': 'https://cloud.example/connect/start/slack'})
+        self.app.fleet = type('Fleet', (), {'connect_start': lambda self, source, team=None: f'https://cloud.example/connect/start/{source}-{team}'})()
+        self.assertEqual(self.act(do='allow', event=self.ids[0]), {'url': 'https://cloud.example/connect/start/slack-T0ACME0001'})
         self.assertEqual(self.asks(), [])  # also when it is refused at Slack
         self.assertEqual([self.act(do='back')['event'] for _ in range(2)], [self.ids[0], None])
-        self.assertEqual(self.act(do='state', names=[':sus:']), {'emoji': {}})
+        self.assertEqual(self.act(do='state', event=self.ids[0], names=[':sus:']), {'emoji': {}})
         self.scopes.append(slack_emoji.SCOPE)
         self.deliver('refresh-slack-1')
-        self.assertEqual(list(self.act(do='state', names=[':sus:', ':nobody:', 7])['emoji']), ['sus'])
-        self.act(do='allow')  # on Slack's card: no message to go back to
-        self.assertIsNone(self.act(do='back')['event'])
+        self.assertEqual(list(self.act(do='state', event=self.ids[0], names=[':sus:', ':nobody:', 7])['emoji']), ['sus'])
+        self.act(do='allow', account='slack')  # on Slack's card: no message to go back to
+        self.assertEqual(self.act(do='back'), {'event': None, 'account': 'slack'})
 
     def test_a_hosted_machine_uses_its_own_way_and_only_the_owner_asks(self):
         self.app.config['manage_url'] = 'https://cloud.example/manage'
-        self.assertEqual(self.act(do='allow', event=self.ids[0]), {'hosted': True})
+        self.assertEqual(self.act(do='allow', event=self.ids[0]), {'hosted': True, 'team': 'T0ACME0001'})
         with self.assertRaises(OwnerError):
             self.act(do='else')
         with self.assertRaises(OwnerError):
             self.app.connect_owner_action('connect_emoji', {'do': 'no'})
+
+
+class TwoWorkspaces(Running):
+    """Each workspace has its own question, press, sign-in and answer: with two connected, a press at a message of one
+    never allows, keeps or answers for the other (found in version 59's review)."""
+
+    def setUp(self):
+        super().setUp()
+        self.other = {**ACCOUNT, 'id': 'slack-2', 'team_id': 'T0BETA0002', 'user_id': 'U0OWNER002', 'display_name': 'Beta Slack', 'slack_host': 'beta.slack.com'}
+        self.beta = slack_api.key(self.other)
+        config = json.loads(self.path.read_text())
+        self.path.write_text(json.dumps({**config, 'accounts': [*config['accounts'], self.other]}))
+        self.app.config['accounts'].append(self.other)
+        mail_grants.put(self.app.config, 'slack', self.beta, 'refresh-beta-1')
+        self.ids = {}
+        for account in ('slack', 'slack-2'):
+            self.app.store.commit_page(account, {}, [{'account_id': account, 'source_id': f'{account}:{n}', 'kind': 'slack.message', 'occurred_at': '2027-01-01T08:00:00+00:00',
+                                                      'title': '#studio', 'body': f'Looks :sus: to me {n}', 'metadata': {}, 'deleted': False} for n in (1, 2)], None)
+            with self.app.store.connect() as db:
+                self.ids[account] = [r[0] for r in db.execute('SELECT id FROM events WHERE account_id=? ORDER BY id', (account,))]
+        for account in (self.account, self.other):
+            slack_api.broker_token(self.app.config, account)
+        self.started = []
+        self.app.fleet = type('Fleet', (), {'connect_start': lambda _, source, another=False, team=None: self.started.append(team) or 'https://cloud.example/start'})()
+
+    def asks(self):
+        found = emoji_ask.mark(self.app, {'originals': [{'event_id': i, 'body': 'Looks :sus: to me'} for ids in self.ids.values() for i in ids]})
+        return {o['event_id']: o['emoji_ask'] for o in found['originals'] if o.get('emoji_ask')}
+
+    def act(self, **args):
+        return self.app.connect_owner_action('connect_emoji', args, owner_dashboard=True)
+
+    def signs_in(self, key, refresh):
+        args = {'source': 'slack', 'grant': {'provider': 'slack', 'email': key, 'refresh_token': refresh, 'scopes': self.scopes}}
+        with patch('onboarding.slack_signed_in', lambda config, key, boundary='': next(dict(a) for a in config['accounts'] if slack_api.key(a) == key)):
+            result = self.app.fleet_connect_delivered({'command': 'connect', 'args': args})
+        for thread in threading.enumerate():
+            if thread.name == 'slack-emoji':
+                thread.join(10)
+        return result
+
+    def test_a_no_is_its_own_workspaces(self):
+        (a, a2), (b, b2) = self.ids.values()
+        self.assertEqual(self.asks(), {a: 'slack', a2: 'slack', b: 'slack-2', b2: 'slack-2'})
+        self.act(do='shown', event=a)
+        self.act(do='shown', event=b2)
+        self.assertEqual(self.asks(), {a: 'slack', b2: 'slack-2'})
+        self.act(do='no', event=a)
+        self.assertEqual(self.asks(), {b2: 'slack-2'})
+
+    def test_the_other_workspace_is_not_taken_and_the_missing_one_is_named(self):
+        a, b = self.ids['slack'][0], self.ids['slack-2'][0]
+        kept = [mail_grants.mark(self.app.config, 'slack', k) for k in (KEY, self.beta)]
+        self.act(do='allow', event=a)
+        self.assertEqual(self.started, ['T0ACME0001'])
+        self.assertEqual(self.act(do='state', event=a, names=[':sus:']), {'emoji': {}})
+        self.scopes.append(slack_emoji.SCOPE)
+        said = 'That was another workspace. Acme Slack isn’t allowed yet.'
+        self.assertEqual(self.signs_in(self.beta, 'refresh-beta-2'), {'ok': False, 'error': said})
+        self.assertEqual([mail_grants.mark(self.app.config, 'slack', k) for k in (KEY, self.beta)], kept)  # nothing changed for either
+        self.assertFalse(slack_emoji.allowed(self.account) or slack_emoji.allowed(self.other))
+        self.assertEqual(self.act(do='back'), {'event': a, 'account': 'slack'})
+        self.assertEqual(self.act(do='state', event=a, names=[':sus:']), {'emoji': {}, 'missing': 'Acme Slack'})
+        self.assertIn(b, self.asks())  # its own question is still open
+        self.act(do='allow', event=a)  # again, now with the right one
+        self.assertTrue(self.signs_in(KEY, 'refresh-slack-2')['ok'])
+        self.assertEqual(list(self.act(do='state', event=a, names=[':sus:'])['emoji']), ['sus'])
+        self.assertEqual(self.act(do='state', event=b, names=[':sus:']), {'emoji': {}})
+        self.assertFalse(slack_emoji.allowed(self.other))
+
+    def test_a_hosted_machine_says_it_too(self):  # its agent keeps the sign-in, in another process
+        self.app.config['manage_url'] = 'https://cloud.example/manage'
+        a = self.ids['slack'][0]
+        self.assertEqual(self.act(do='allow', event=a)['team'], 'T0ACME0001')
+        mail_grants.put(self.app.config, 'slack', self.beta, 'refresh-beta-2')  # an older control plane let the other one through
+        self.assertEqual(self.act(do='state', event=a)['missing'], 'Acme Slack')
+        self.act(do='allow', event=a)
+        self.assertEqual(self.act(do='back', other=True)['event'], a)  # a newer one refused it
+        self.assertEqual(self.act(do='state', event=a)['missing'], 'Acme Slack')
+
+    def test_sign_in_from_connections_may_be_any_workspace(self):
+        self.act(do='allow', event=self.ids['slack'][0])
+        self.app.connect_owner_action('connect_signin', {'name': 'slack'}, owner_dashboard=True)
+        self.assertEqual(self.started, ['T0ACME0001', None])
+        self.assertTrue(self.signs_in(self.beta, 'refresh-beta-2')['ok'])
+
+    def test_the_one_answer_kept_before_stays_its_messages_own(self):
+        with self.app.store.connect() as db:
+            emoji_ask.keep_detail(db, emoji_ask.NAME, {'state': 'no', 'event': self.ids['slack'][0]})
+        self.assertEqual(set(self.asks().values()), {'slack-2'})
 
 
 if __name__ == '__main__':

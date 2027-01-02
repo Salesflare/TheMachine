@@ -82,12 +82,12 @@ class DashboardParts(unittest.TestCase):
         included = dashboard_parts.includes((ROOT / dashboard_parts.PAGE).read_text(encoding='utf-8'))
         self.assertEqual(sorted(set(included)), sorted(included), 'a part is included twice')
         folder = ROOT / 'dashboard'
-        # a folder (dashboard/logos: files the page loads when shown) isn't a part, nor is budgets.json (its size
+        # a folder (dashboard/logos and dashboard/map: files the page loads when shown) isn't a part, nor is budgets.json (its size
         # budgets, tests/test_architecture.py)
         parts = sorted(p.name for p in folder.iterdir()
                        if p.is_file() and p.name != 'budgets.json') if folder.is_dir() else []
         self.assertEqual(parts, sorted(included), 'every file in dashboard/ is a part dashboard.html includes, and back')
-        self.assertEqual(sorted(p.name for p in folder.iterdir() if p.is_dir()), ['logos'])
+        self.assertEqual(sorted(p.name for p in folder.iterdir() if p.is_dir()), ['logos', 'map'])
         self.assertEqual(dashboard_parts.files(ROOT)[1:], [folder / name for name in included])
 
     def test_the_service_serves_the_assembled_page(self):

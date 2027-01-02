@@ -337,6 +337,11 @@ def let_go():
     close_kept(getattr(_ROUND, 'value', None))
 
 
+def request_let_go():
+    """As let_go, in the middle of a request that is going to wait on purpose."""
+    close_kept(getattr(_REQUEST_TIMING, 'value', None))
+
+
 def rounds(stop, seconds):
     """A background worker's rounds: one every `seconds` until `stop` is set, each on its own round_connections."""
     while not stop.wait(seconds):

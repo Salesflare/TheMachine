@@ -98,6 +98,13 @@ try{
  await page.evaluate(()=>{DL='en-GB'});await page.evaluate(()=>people(graphNode,true));await page.locator('#people-view .bday-row .bday',{hasText:'9 December 1990'}).waitFor();
  await page.locator('#people-view [data-bday-edit]').click();
  assert.deepEqual(await page.locator('.bday-edit').locator('input,select').evaluateAll(els=>els.map(e=>e.name)),['day','month','year']);
+ // About you (graph.ME) has the same row: Add birthday while there is none, for the robot's hat
+ person={id:'me',kind:'me',name:'About you',owner_name:'Alex Morgan',emails:[{value:'alex@mail.example',by:'Gmail'}],phones:[],links:[]};calls.length=0;
+ await page.goto('http://127.0.0.1:'+server.address().port+'/#graph/me');const me=page.locator('#people-view .about-you');
+ await me.locator('[data-bday-add]').waitFor();if(shots)await page.screenshot({path:`${shots}/about-you.png`});await me.locator('[data-bday-add]').click();
+ await me.locator('.person-contact .bday-row [name=month]').selectOption('3');await me.locator('[name=day]').fill('1');await me.locator('[data-bday-save]').click();
+ await me.locator('.bday-row .bday',{hasText:'1 March'}).waitFor();assert.deepEqual(calls[0].args,{node_id:'me',month:3,day:1,year:''});
+ assert.equal(await me.locator('[data-bday-add]').count(),0);if(shots)await page.screenshot({path:`${shots}/about-you-set.png`});
  await context.close();
  console.log('person birthday dashboard ok');
 }finally{await browser?.close();server.close()}

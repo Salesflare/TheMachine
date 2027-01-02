@@ -161,6 +161,8 @@ def _filled(source, token, owner, base):
 
 SCRIPT_NAME = re.compile(r'/(app|lazy-[a-z]+)-[0-9a-f]{16}\.js')  # the main script, a LAZY group's file
 SCRIPT_CACHE = 'private, max-age=31536000, immutable'  # its name changes with every change to it
+MAP_TILE = re.compile(r'/api/map/(\d{1,2})/(\d{1,7})/(\d{1,7})')  # a piece of the map under an answer (machine/app/answer_places.py)
+MAP_LIBRARY = ROOT / 'dashboard' / 'map'
 BRAND_CACHE = 'private, max-age=86400'  # brand images and typefaces: same names across releases, so a day, then a 304
 
 
@@ -252,7 +254,7 @@ def served_file(files, name):
 # compressed size (BREACH). The CSRF token is only in api/session, which is never compressed, nor is anything else not
 # listed here (file downloads, the browser view, streams). Brotli when the module is there, else zstd (Python 3.14),
 # else gzip; the client's Accept-Encoding decides, q=0 refuses one.
-COMPRESSIBLE = frozenset({'/', '/sw.js', '/manifest.webmanifest', *(f'/i18n/{code}.json' for code in locale_prefs.LANGUAGES), '/api/status', '/api/learned', '/api/events', '/api/calendar', '/api/meeting-notes', '/api/graph',
+COMPRESSIBLE = frozenset({'/', '/map.js', '/sw.js', '/manifest.webmanifest', *(f'/i18n/{code}.json' for code in locale_prefs.LANGUAGES), '/api/status', '/api/learned', '/api/events', '/api/calendar', '/api/meeting-notes', '/api/graph',
                           '/api/graph/list', '/api/graph/timeline', '/api/cards/done', '/api/promise', '/api/deliveries', '/api/inbox'})
 
 

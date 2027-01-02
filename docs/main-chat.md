@@ -113,6 +113,9 @@ It is kept on the line it stands under (`part` in its data), so it is sealed, ex
 - **What is looked at** (`machine/app/answer_shown.py`). A `chart` has amounts in one unit, at most 62 and no least, as who asks for one gets one; the model adds one by itself from three amounts on. They are checked as a table's numbers, and a period they can change, also back to what was taken off. An amount that its own message doesn't say and another bar's does is refused. Dates come as YYYY-MM or a day, so code puts them in order, names them in the owner's language, says the year and offers the periods. Amounts read as the owner writes them, whole on the bars and exact on a tap; in another currency by the day's European Central Bank rates. Where not every amount fits, those the answer names show. `messages` show who wrote it and when,
   with the words that count marked: the model quotes them, and code finds them in the message, now and each time it shows. `differences` show what changed in a document, note or message since an earlier reading, or between two of them.
   Code finds the text by its words and compares (`what_changed`), each changed line or sentence in a row of its own, and the model gets only the lines as they are now. What a text said before shows in the owner's own app alone: not in Telegram or Slack, and to no model.
+- **Places** (`answer_map`, off by default; `machine/app/answer_places.py`). Names and addresses that the turn's own results have, how far each is in a straight line from one place (their hotel), and a map with the same numbers. Code finds each
+  address in a file of our own (`machine/people/address_file.py`), to the door, the street or the town, and says which; one it can't find is in the list only. The Machine reads pieces of both files and gives them to the page, so an address goes to no map
+  company, and is in no log and no error (`machine/people/map_store.py`). `scripts/map_build.py` and `scripts/map_addresses.py` make the files. On a phone two fingers move the map and one scrolls the chat. The files are ours, in a private storage, and a Machine gets links to them that last a day; who keeps them on their own computer names them in `answer_map_files`. Without the files, or when they can't be reached, it is a list.
 - **Who writes it.** The model that answers adds `part` to its reply, and plain code checks it (`check`). Each reply also says what they ask to see or what its words say is there (`shows`), and that has to be the part that comes with it. A wrong one goes back with the reason; wrong again, the model says in words what didn't work, so nobody is told of a chart that isn't on the screen.
 - **What was just said.** What an answer rested on (the results of its tools, at most 6,000 characters) is kept on its line for three turns (`basis`), so "put them on a chart" takes one turn, without a new look and with the same numbers. An earlier chart or table comes back as the other, in another currency or with rows added by its number (`of`), by plain code.
 - **Free times.** `free_times` is plain code over the calendar The Machine already has: working days, 9:00 to 18:00 unless the owner says otherwise. Other people's calendars are not looked at, and the answer doesn't say they are free.
@@ -183,6 +186,27 @@ of what changed ("Made shorter, as you asked in Chat"), and never the conversati
 
 **Show me** on the desktop robot (`robot_invites`, `machine/delivery/hand.py`) opens `#card=<to-do>&hand`. `main_chat_show` answers with the line to show: the one that says what the to-do came back with, while the chat is still about it, or one more line with its card. Nothing is asked of a model.
 
+## Show it on another device
+
+With `hand_over` on (off by default; `machine/app/show_there.py`), "show that on my computer" or "put it on my phone", in Chat or in Talk, opens one thing on another device: a
+to-do, a page, or an answer in Chat. A page's ⋯ menu has the same for the other kind of device. One tool does it (`show_there`), and the line in Chat says all of it: Ready on your
+computer (with Undo), Shown on your computer, or Not opened on your computer.
+
+- **Which device.** Each browser has a random id for this Machine (`tm-device`) and says whether it is a phone or a computer, while the owner touches it. The one used last gets it.
+  Two computers on different systems used within a minute of each other: he asks which. None used in the last day: he says so.
+- **How it gets there.** `dashboard/shell-there.js` asks `show_there`, and the Machine holds that request until there is something, 25 seconds at most. Only while the page is in front and
+  was touched in the last two minutes, and only with another device used in the last day (else once an hour). The answer has only a key. Taking it gives the reference, once, so of two tabs
+  one opens it. A Machine holds 8 at once, and its stop or restart ends them all. Your own proxy with a shorter limit: after two that were cut off, the page asks for shorter ones, and when
+  5 seconds is still too long it asks every 15 seconds and nothing is held.
+- **The desktop app.** Its robot is a device too (`desktop/src/there.rs`), while somebody is at the computer and it may speak. Where no dashboard shows it within 3 seconds, its bubble says
+  Ready to show here, and **Show** opens it.
+- **When it opens by itself.** On a page in use or just opened. It is one line with **Show** instead when something typed wasn't sent, a talk is on, a window is open, a link or a
+  notification brought them there, or they only just came back. A page nobody touches shows nothing.
+- **What is kept.** What waits is in memory, for ten minutes, so a restart forgets it and the line says it wasn't opened. On disk is one row of `notify_prefs`: the ids, their kind and
+  when they were last used. Nothing is pushed, so nothing shows on a locked screen.
+- **Who can't get it.** A device whose sign-in ended can't ask. Another person's Machine in the same browser has an id and a list of its own. A dashboard from before this never
+  asks, so it isn't a device he can pick.
+
 ## What is kept
 
 `main_chat` (`machine/store/main_chat.py`) holds the lines until the owner deletes one or all of them. The words are sealed like messages
@@ -197,6 +221,9 @@ and size, his step, and its time after five seconds. He holds still with reduced
 While the voice is on he stands large above the message box instead, with Talk's moods (`robot_moods`), always as high, so nothing moves when someone starts or stops talking. Three poses come from what really happened and never from words (`moodPose`): thumbs up once the owner's yes
 was taken and its step still waits, a wrench while a to-do they asked for there runs and the pill says something it does (`does`, `machine/browser.py` `AT_IT`; never a look-up or "Thinking"), and a check once it is finished, a confirmed step went through or something they asked for was changed.
 With `robot_alive` he also looks at things (`dashboard/robot-eyes.js`, drawn from `brand/robot-eyes.webp`): `moodSight` says at what, and only at what is there. His poses, looks and their times are in `brand/robot-looks.json`. Where he is small (`smallPut` in `dashboard/todos-moods.js`) all of him share one sheet, `brand/robot-small.webp`, and one clock of five turns a second, which runs only while one that works is on the screen.
+With `robot_model` on top of that he is one robot in every pose, from one 3D model (`brand/model`), and moves (`dashboard/robot-model.js`, a part that loads only then). A pose has one sheet, `brand/him-<pose>.webp`: its four steps in from calm, itself, its small movements, and the little things beside him. Poses that
+often follow each other have a sheet with the steps between them (`direct`). A change that is cut off halfway turns round where he is. The page draws his face on his screen, so he blinks and looks at things in every pose. Breathing is the browser's own transform, so at rest nothing is drawn. His poses, faces and times are in
+`brand/robot-model.json`, which `brand/model/pack.py` makes together with the sheets. A sheet loads when its pose is first needed. Small he has `brand/him-small.webp`, with every picture where `robot-small.webp` has it. The desktop app and the watch don't have this robot yet.
 The pill and the robot show a to-do's run while the talk is about it and no longer (`moodRun`); after that it stays on its own card. A run
 counts as finished only when it says `done` and leaves no draft, question or step; Chat's own turn says it with `did` (`talk_turn`). What he does stands on a small
 pill under him, and mute and **×** beside the box ([Talk live](talk-live.md#what-it-is-doing-on-the-screen)). With a phone's keyboard open he is small.

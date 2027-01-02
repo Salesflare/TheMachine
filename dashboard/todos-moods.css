@@ -4,6 +4,7 @@
 /*@lazy*/
 .mood-alive .card [data-mood]::before{content:'';position:absolute;left:-2px;top:calc(.5lh - 9px);width:18px;height:17px}
 :root.mood-alive :is(.card [data-mood],.prep-main.prep-main)::before{background:url(brand/robot-small.webp) 0 0/2500% 200% no-repeat;animation:none;transform-origin:45% 92%}
+:root.mood-alive.mood-model :is(.card [data-mood],.prep-main.prep-main)::before{background-image:url(brand/him-small.webp)}  /* robot_model: the same places, drawn from the model */
 .mood-on .card [data-mood]::before,.mood-on :is(.card,.chat-prep) .prep-main.mood-way.mood-way::before{content:'';position:absolute;left:-2px;top:calc(.5lh - 9px);width:18px;height:17px;background:url(brand/mood-s.webp) calc(var(--m,13)*-18px) 0/324px 17px no-repeat!important;animation:none!important}
 .mood-on :is(.card,.chat-prep) .prep-main.mood-way.mood-way::before{top:calc(50% - 8.5px)}
 .mood-on .chat-prep .prep-main.mood-way.mood-way::before{left:0;top:calc(50% - 12.5px);width:26px;height:25px;background-position:calc(var(--m,13)*-26px) 0!important;background-size:468px 25px!important}

@@ -65,4 +65,12 @@ public class AppLinkTest {
         assertNull(AppLink.chat(ID + "&x=1", true));
         assertNull(AppLink.chat("settings", false));
     }
+
+    @Test
+    public void theWidgetOpensOnlyChatAndToDos() {
+        assertEquals("chat", AppLink.tab("chat"));
+        assertEquals("todos", AppLink.tab("todos"));
+        assertNull(AppLink.tab("settings/hours"));
+        assertNull(AppLink.tab(null));
+    }
 }

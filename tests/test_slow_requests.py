@@ -377,7 +377,7 @@ class SlowRequests(unittest.TestCase):
             self.app.__dict__.pop('_status_kept', None)
             self.app.status_kept(20)
         line = next(x for x in logged.output if 'to-do list built slowly' in x)
-        self.assertRegex(line, r'seconds=\d+\.\ds cpu=\d+\.\ds read=\d+MB faults=\d+ no_core=\d+\.\ds swapped=\d+MB parts=promises:0\.[3-9]/0\.\d/\d+/\d+,')
+        self.assertRegex(line, r'seconds=\d+\.\ds cpu=\d+\.\ds read=\d+MB faults=\d+ no_core=\d+\.\ds swapped=\d+MB parts=(?:\w+:[\d./]+,)*promises:0\.[3-9]/0\.\d/\d+/\d+(?:,|$)')  # not always the slowest on a busy computer
 
     def test_a_part_that_comes_twice_is_added_up_and_nothing_is_timed_outside(self):
         busy_threads.part('nobody times this')

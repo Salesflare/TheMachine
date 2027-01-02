@@ -358,6 +358,7 @@ MAIN_CHAT_ACTIONS = {
     'main_chat_stop',
     'main_chat_undo',
     'main_chat_view',
+    'show_there',
 }
 OWNER_ACTIONS |= MAIN_CHAT_ACTIONS
 # Siri on the iPhone app (machine/app/siri.py): the owner's own sign-in from their phone, after it unlocks. Reads go

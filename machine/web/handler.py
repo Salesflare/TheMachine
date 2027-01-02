@@ -71,6 +71,8 @@ from machine.web.serving import (
     dashboard_bytes,
     dashboard_status, facts_mark,
     dashboard_version,
+    MAP_LIBRARY,
+    MAP_TILE,
     etag_matches,
     BRAND_CACHE,
     SCRIPT_CACHE,
@@ -116,7 +118,7 @@ PAGE_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 's
 # What the dashboard says when an action fails on something other than a ValueError (which says what to do itself)
 # What an open page posts by itself: no decision of the owner's, so the next status needn't wait for a build begun after it
 # (StatusApp.status_written). Its error and speed reports aren't in the status at all (views.STATUS_QUIET).
-PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'client_error', 'load_speed', 'talk_alive')
+PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'client_error', 'load_speed', 'talk_alive', 'show_there')
 # What only looks something up, with the answer on the page itself: the to-do list is no other after it than before
 LOOKS_UP = ('ai_connections', 'browser_logins', 'bug_offer_open', 'bug_preview', 'bug_queued', 'chat_file_remove', 'chat_upload', 'compose_from',
             'fleet_contact_options', 'fleet_contact_preview', 'gbrain_status', 'graph_import_ai_status', 'help_article', 'help_ask',
@@ -464,6 +466,7 @@ def make_handler(app):
             '/': 'get_page',
             ai_access.AUTHORIZE: 'get_ai_authorize',
             '/manifest.webmanifest': 'get_manifest_webmanifest',
+            '/map.js': 'get_map_library',
             '/sw.js': 'get_sw_js',
             '/api/push-key': 'get_api_push_key',
             '/api/omarchy-theme': 'get_api_omarchy_theme',
@@ -543,6 +546,8 @@ def make_handler(app):
                 getattr(self, self.GET_ROUTES[path.path])(path)
             elif SCRIPT_NAME.fullmatch(path.path):
                 self.get_script(path)
+            elif tile := MAP_TILE.fullmatch(path.path):
+                self.get_map_tile(*map(int, tile.groups()))
             elif re.fullmatch(r'/i18n/[a-z]{2}(?:-[A-Z]{2})?\.json', path.path) and path.path[6:-5] in locale_prefs.LANGUAGES:
                 self.get_i18n(path)
             else:
@@ -580,6 +585,34 @@ def make_handler(app):
                 self.end_headers()
             else:
                 self.output(status, page, 'text/html', referrer='same-origin')
+
+        def get_map_library(self, path):
+            """What draws the map under an answer (dashboard/map), one file, asked for when the first one shows."""
+            data = b'\n'.join((MAP_LIBRARY / name).read_bytes() for name in ('leaflet.js', 'protomaps-leaflet.js'))
+            etag = '"' + hashlib.sha256(data).hexdigest()[:16] + '"'
+            if etag_matches(self.headers.get('If-None-Match'), etag):
+                self.send_response(304)
+                self.send_header('ETag', etag)
+                self.send_header('Cache-Control', BRAND_CACHE)
+                self.end_headers()
+                return
+            self.etag = etag
+            self.output(200, data, 'text/javascript', cache=BRAND_CACHE)
+
+        def get_map_tile(self, z, x, y):
+            """A piece of the map, from files of our own, never from another company (machine/people/map_store.py)."""
+            try:
+                data = app.map_piece(z, x, y)
+            except OSError as error:
+                LOG.warning('answer map: no piece error=%s', error)
+                self.output(503, {'error': 'Not available'})
+                return
+            if data is None:
+                self.output(404, {'error': 'Not available'})
+            elif data:
+                self.output(200, data, 'application/octet-stream', packed=('gzip', data), cache='private, max-age=2592000')
+            else:
+                self.output(200, b'', 'application/octet-stream', cache='private, max-age=2592000')
 
         def get_script(self, path):
             # The page's main script, or a group of parts that loads when first needed (dashboard_bytes): kept by
@@ -695,6 +728,7 @@ def make_handler(app):
             # the desktop robot (desk=): what waits for it to say, next to the status, never part of its changes
             first = lambda name: (args.get(name) or [''])[0]
             said = app.desk_look(first('desk'), args.get('up') == ['1'], first('got').split(','), first('on'), first('none'), first('hand'), args.get('there') == ['1']) if args.get('look') == ['1'] and 'desk' in args else {}
+            said = {**said, **(app.show_there_on() if 'desk' in args else {})}
             full = app.action('status', {'full': True, 'done': DONE_FIRST, 'recent': recent, 'agent': self.headers.get('User-Agent')})
             cards = [dict(c) for c in full.get('suggestions') or []]  # don't add owner-only words to the shared status cache
             with phase('status_explained'):
@@ -706,7 +740,7 @@ def make_handler(app):
             with phase('status_view'):
                 app.goals_helps(shown.get('suggestions') or [])  # "Helps: <goal>", on the owner's dashboard only (goals.helps)
                 priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (machine/todos/priority.py)
-                view = {**shown, 'talk_ready': app.talk_ready(), **({'main_chat': True} if feature_flags.on(app.config, 'main_chat') else {}), **app.hand_linked(), 'ui_version': dashboard_version(), 'source_url': source_url(),
+                view = {**shown, 'talk_ready': app.talk_ready(), **({'main_chat': True} if feature_flags.on(app.config, 'main_chat') else {}), **app.hand_linked(), **app.show_there_on(), 'ui_version': dashboard_version(), 'source_url': source_url(),
                         'meaning': {'on': bool(embeddings.settings(app.config))},
                         'fixed': list(getattr(getattr(app, 'fleet', None), 'fixed_now', None) or ()), 'browser_link': browser_link(app.config),
                         'browser_embed': browser_embed(app.config, self.headers.get('Host', '')),
@@ -977,7 +1011,7 @@ def make_handler(app):
                 elif node.startswith('note:'):  # a trip's or an event's page, from its band in Calendar (machine/app/note_pages.py)
                     self.output(200, app.note_page(node))
                 elif node and app.about_you_node(node):  # the owner's own record, also by one of their addresses
-                    self.output(200, {**app.about_you(), 'can_share': app.contact_shareable()})  # Share my contact
+                    self.output(200, {**app.about_you(), 'birthday': app.own_birthday(), 'can_share': app.contact_shareable()})  # Share my contact
                 elif node and params.get('part', [''])[0] == 'head':  # the record's head first; its timeline comes with the whole page
                     view_is(record_word(node) + '_head')
                     found = app.graph_action({'node_id': node, 'limit': 10, 'events': 1})
@@ -1638,8 +1672,10 @@ def make_handler(app):
                     return
                 if dashboard:
                     request.setdefault('args', {})['source'] = 'dashboard'
-                    if request['action'] in ('notify_active', 'draft_on_open'):  # a headless browser is never the owner in use
+                    if request['action'] in ('notify_active', 'draft_on_open', 'show_there'):  # a headless browser is never the owner in use
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
+                    if request['action'] == 'show_there':  # two computers in use are told apart by it
+                        request['args']['system'] = desk.computer(self.headers.get('User-Agent'))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
                 marks_status = dashboard and request['action'] not in PAGES_OWN + LOOKS_UP

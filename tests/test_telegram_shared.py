@@ -206,7 +206,8 @@ class SharedTest(Shared):
             before.start()
             self.connect()
             self.until(lambda: not before.is_alive())
-        self.assertEqual(len([t for t in threading.enumerate() if t.name == 'telegram']), 1)
+        # an earlier test's reader may still be on its way out: it sees at its next look that it isn't the one any more
+        self.until(lambda: len([t for t in threading.enumerate() if t.name == 'telegram']) == 1)
 
     def test_a_to_do_goes_there_and_a_tap_decides(self):
         self.connect()

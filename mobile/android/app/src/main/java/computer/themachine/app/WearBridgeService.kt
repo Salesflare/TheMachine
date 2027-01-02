@@ -102,7 +102,7 @@ class WearBridgeService : WearableListenerService() {
         val app = applicationContext
         executor.execute {
             if (capabilityInfo.nodes.isEmpty()) {
-                WearSync.cancelPeriodic(app)
+                if (!RobotWidget.placed(app)) WearSync.cancelPeriodic(app)
             } else { // the watch app just installed or came back: its to-dos now, not after the phone app opens
                 WearSync.ensurePeriodic(app)
                 WearSync.logic(app).refreshTodos(force = true)

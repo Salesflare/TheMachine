@@ -12,6 +12,7 @@ import time
 import types
 import uuid
 
+from machine.app import emoji_ask
 from machine.fleet import family
 from machine.fleet import core as fleet
 from machine.fleet import brief_todos as fleet_brief_todos
@@ -715,6 +716,9 @@ class FleetApp:
                 return self.fleet.share_read_delivered(body['args'].get('ref'), body['args'].get('token'))
             except OwnerError as error:
                 return {'ok': False, 'error': str(error)}
+        grant = body['args'].get('grant') if isinstance(body['args'].get('grant'), dict) else {}
+        if body['args'].get('source') == 'slack' and (other := emoji_ask.refused(self, str(grant.get('email') or '').strip().lower())):
+            return {'ok': False, 'error': other}
         lock = self.__dict__.setdefault('connect_lock', threading.Lock())
         with lock:
             if any(v['state'] == 'running' for v in self.__dict__.setdefault('connect_sessions', {}).values()):
@@ -728,7 +732,6 @@ class FleetApp:
                 return {'ok': False, 'error': error.message, **({'code': error.code} if error.code else {})}
         LOG.info('connect delivered source=%s replies=%s', body['args'].get('source'), result.get('replies'))
         # the running app reads it now (follow_config), a connection signed in again too, whose config.json may be as it was; else a restart
-        grant = body['args'].get('grant') if isinstance(body['args'].get('grant'), dict) else {}
         sign = (grant.get('provider'), str(grant.get('email') or '').strip().lower())
         again = [a['id'] for a in self.config.get('accounts') or [] if not a.get('shared') and signin_key(self.config, a) == sign]
         result['restarting'] = self.take_accounts(account_ids=again)[1]

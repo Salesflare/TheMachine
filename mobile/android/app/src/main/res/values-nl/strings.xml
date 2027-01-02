@@ -56,4 +56,10 @@
     <string name="signin_channel">Inloggen</string>
     <string name="signin_waiting">Wacht tot je bent ingelogd</string>
     <string name="signin_back">Terug naar The Machine</string>
+    <string name="widget_about">Je Machine, met het aantal open to-do\'s</string>
+    <string name="widget_chat">Chatten</string>
+    <string name="widget_working">Bezig met %1$d</string>
+    <string name="widget_all_done">Alles gedaan</string>
+    <string name="widget_sign_in">Inloggen</string>
+    <string name="widget_no_connection">Geen verbinding</string>
 </resources>

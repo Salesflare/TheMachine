@@ -3303,8 +3303,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         self.signins_kept = (kept[0] if kept else time.monotonic(),
                              frozenset((kept[1] if kept and kept[1] is not None else SIGNIN_SOURCES) - {source}))
 
-    def connect_start(self, source, another=False, nonce=None, **more):
-        """Ask for a signed one-time link from the control plane. The owner opens it; the dashboard polls signin_state. more: machine/bot/adding.py's."""
+    def connect_start(self, source, another=False, nonce=None, team=None, **more):
+        """Ask for a signed one-time link from the control plane. The owner opens it; the dashboard polls signin_state. more: machine/bot/adding.py's. team: see emoji_ask.py refused."""
         if source not in SIGNIN_SOURCES:
             raise OwnerError('That source signs in another way')
         private = getattr(self.relay, 'private', None)
@@ -3315,7 +3315,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         if not intercom_read and not more and kept and kept[1] is not None and source not in kept[1]:
             raise SigninUnavailable(SIGNIN_REFUSED)  # known already: no request that is refused anyway
         try:
-            found = self.relay.call('POST', '/connect-start', connect_start_request(private, source, another, nonce=nonce, more=more), timeout=30)
+            found = self.relay.call('POST', '/connect-start', {**connect_start_request(private, source, another, nonce=nonce, more=more), **({'team': team} if team else {})}, timeout=30)
         except (Unavailable, OSError):
             raise OwnerError('The Network did not answer. Try again in a minute.') from None
         except (Off, ValueError) as error:

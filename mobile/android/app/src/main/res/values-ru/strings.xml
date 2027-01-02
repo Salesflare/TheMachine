@@ -56,4 +56,10 @@
     <string name="signin_channel">Вход</string>
     <string name="signin_waiting">Ожидание входа</string>
     <string name="signin_back">Вернуться в The Machine</string>
+    <string name="widget_about">Ваша Machine и число открытых задач</string>
+    <string name="widget_chat">Чат</string>
+    <string name="widget_working">В работе: %1$d</string>
+    <string name="widget_all_done">Всё сделано</string>
+    <string name="widget_sign_in">Войти</string>
+    <string name="widget_no_connection">Нет связи</string>
 </resources>
