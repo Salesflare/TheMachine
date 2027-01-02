@@ -80,6 +80,12 @@ one from nowhere. Before that, two to four of the six passed.
 
 ## After a yes
 
+`run.py skill` says yes to an offer and then does a Do it on another such message, once with the skill that yes made and once without, through the app's own start, prompt and tool.
+2027-01-02, the VAT number, learned by gpt-6.1-terra and done by gpt-6-luna: the skill was found, read and followed and the draft was right. Without it the draft was right too, as the number is
+in earlier replies, so this shows that the skill works, not that it helps.
+
+Every made-up Machine's messages are sealed, as on a real one. The same 28 Machines without sealing gave the same counts, questions, tests, offers, routines and skills, line by line.
+
 `run.py live` lets an offer be made, says yes and runs the routine for the first time with the same model: the app's own prompt and its own tool, no
 browser and no web. New messages came in that it should draft for, and ones it should leave. Two days, so that a second run can go wrong too.
 2027-01-01, gpt-6.1-terra, $0.02 to $0.18 a work:

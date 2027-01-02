@@ -920,6 +920,7 @@ offers to prepare the ones it can do as you do. `assistant drains` lists the kin
   to-do: Do it prepares the change. Not needed, or the work still comes back eight weeks later: it may be offered to be prepared instead.
 - `assistant drains` says what became of it: sent as prepared, sent after changes, not needed, and how often you still did it by hand,
   before and since.
+- The same change made in two systems is only counted (`machine/routines/twice.py`), for `assistant drains`: numbers, nothing kept, nothing offered.
 - Not interested is for good. A kind whose test went badly rests for 90 days. What a routine of yours does already is not offered.
 - It waits for the same pauses as other background work and stops when the month's purse is empty.
 

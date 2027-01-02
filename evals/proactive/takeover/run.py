@@ -9,6 +9,7 @@ replay: learns each work of cases.replays() and tests it on its newest moments (
 whether that is good enough to offer, and whether it should be. --main picks the model that learns, replays and compares.
 live: after a yes. The routine runs for the first time with that model, with the app's own prompt and its assistant_signals tool (no browser and no web here),
 on new messages it should draft for and ones it should leave; a second run must not draft the same again. change: the examples again, with a wish.
+skill: after a yes, a Do it on another such message with the skill that was made, and without it.
 The app runs behind evals/fence.py: it can reach the test key's address and nothing else. Nothing is sent, and everything is made up."""
 import argparse
 import collections
@@ -88,7 +89,7 @@ class Machine:
         from machine.routines import drains
         apart.readable = lambda store: None  # the reading stays in this process: the fence lets no program start
         self.case, self.asked, self.ids = case, asked, {}
-        self.store = main.Store(Path(folder) / f"{case['name']}.sqlite")
+        self.store = main.Store(Path(folder) / f"{case['name']}.sqlite", protect=True)  # its messages sealed, as on every real Machine
         self.store.accounts = ACCOUNTS
         self.app = object.__new__(main.App)
         self.app.store, self.app.fleet = self.store, None
@@ -304,17 +305,14 @@ def ends(asked, show):
 TOOL_LOOPS = 14
 
 
-def turn(asked, app, run_id, message):
-    """One run with the main model: the app's prompt, and its tool as the engine gives it (machine/engine/tools/signals.py)."""
-    from machine.engine.tools import signals
-    session, price = f'agent:main:assistant-review-routine-{run_id}', PRICE[asked.main]
-    tools = [{'type': 'function', 'strict': False, **t} for t in signals.tools('routine')]
-    said, calls = [{'role': 'user', 'content': message}], []
+def loop(asked, tools, rules, message, act):
+    """One run with the main model until it stops calling tools; act: what a call gives. The names of its calls."""
+    price, said, calls = PRICE[asked.main], [{'role': 'user', 'content': message}], []
     for _ in range(TOOL_LOOPS):
-        if asked.cost + (len(json.dumps(said)) / 3.5 * price[0] + 3000 * price[1]) / 1e6 > asked.most:
+        if asked.cost + ((len(json.dumps(said)) + len(rules)) / 3.5 * price[0] + 3000 * price[1]) / 1e6 > asked.most:
             raise SystemExit(f'stopped: the next call could pass ${asked.most}')
         request = urllib.request.Request(os.environ['OPENAI_BASE_URL'] + '/responses', json.dumps({
-            'model': asked.main, 'input': said, 'tools': tools, 'reasoning': {'effort': 'low'}, 'max_output_tokens': 8000}).encode(),
+            'model': asked.main, 'input': said, 'tools': tools, 'reasoning': {'effort': 'low'}, 'max_output_tokens': 8000, **({'instructions': rules} if rules else {})}).encode(),
             {'Authorization': os.environ['OPENAI_API_KEY'], 'Content-Type': 'application/json'})
         with urllib.request.urlopen(request, timeout=240) as r:
             reply = json.load(r)
@@ -324,23 +322,39 @@ def turn(asked, app, run_id, message):
         said += reply['output']
         asks = [o for o in reply['output'] if o['type'] == 'function_call']
         if not asks:
-            return calls
+            break
         for o in asks:
             try:
                 given = json.loads(o['arguments'])
-                action, args = given['action'], signals.host_args('routine', given['action'], given.get('args') or {}, run_id, session)
-                answer = app.action(action, args)
+                calls.append(given.get('action') or o['name'])
+                answer = act(o['name'], given)
             except (ValueError, KeyError) as error:
-                action, args, answer = o['arguments'][:80], {}, {'error': str(error)}
-            calls.append((action, args, answer))
+                answer = {'error': str(error)}
             said.append({'type': 'function_call_output', 'call_id': o['call_id'], 'output': json.dumps(answer, default=str, ensure_ascii=False)[:60000]})
     return calls
 
 
-def live(case, key, folder, asked, wish=''):
-    """An offer, a yes, and the routine's first runs: how many of the new messages came out wrong."""
-    from machine.app import takeover as takeover_app
-    from machine.routines import core, takeover, takeover_offer
+def turn(asked, app, run_id, message):
+    """One run of a routine: the app's prompt, and its tool as the engine gives it (machine/engine/tools/signals.py). [(action, args, answer)]."""
+    from machine.engine.tools import signals
+    session, calls = f'agent:main:assistant-review-routine-{run_id}', []
+
+    def act(name, given):
+        action, args = given['action'], {}
+        try:
+            args = signals.host_args('routine', action, given.get('args') or {}, run_id, session)
+            answer = app.action(action, args)
+        except (ValueError, KeyError) as error:
+            answer = {'error': str(error)}
+        calls.append((action, args, answer))
+        return answer
+    loop(asked, [{'type': 'function', 'strict': False, **t} for t in signals.tools('routine')], '', message, act)
+    return calls
+
+
+def offered(case, key, folder, asked):
+    """One work of a made-up Machine, tested and offered: (Machine, its kind, the to-do that offers it)."""
+    from machine.routines import takeover
     from machine.store import findings
     findings.left, findings.spend = (lambda db, config: 1.0), (lambda *a, **k: 0.0)
     machine = Machine(case, folder, asked)
@@ -353,7 +367,15 @@ def live(case, key, folder, asked, wish=''):
         kind_id = next(r['id'] for r in db.execute('SELECT id,label FROM work_kinds') if r['label'] == LABELS[key])
         for (other,) in db.execute('SELECT id FROM work_kinds WHERE id<>?', (kind_id,)).fetchall():
             takeover.put(db, other, state='declined')
-    todo = app.takeover_next()
+    return machine, kind_id, app.takeover_next()
+
+
+def live(case, key, folder, asked, wish=''):
+    """An offer, a yes, and the routine's first runs: how many of the new messages came out wrong."""
+    from machine.app import takeover as takeover_app
+    from machine.routines import core, takeover_offer
+    machine, kind_id, todo = offered(case, key, folder, asked)
+    app, store = machine.app, machine.store
     if not todo:
         print('BAD', case['name'], 'not offered')
         return 1
@@ -435,6 +457,74 @@ def live(case, key, folder, asked, wish=''):
     return wrong
 
 
+SKILLED = {  # a Do it on one new message, and what the owner's way has in it
+    'vat-de': ('Bodil Strand antworten', 'Angaben für die Buchhaltung', 'Guten Tag, für unsere Unterlagen brauchen wir noch Ihre USt-IdNr. Danke, Bodil Strand', ('DE 000 111 222',)),
+    'meet-es': ('Responder a Bodil Strand', 'Visita', 'Hola Sam, me gustaría enseñarte la sauna. ¿Cuándo podrías pasar? Bodil', ('martes', '10', 'jueves', '16'))}
+
+
+def skilled(case, key, folder, asked):
+    """After a yes to preparing it, a Do it on another such message, once with the skill that was made and once without: the app's own start, its prompt and tool,
+    and `read` for a skill's file. How many things of the owner's way are missing with the skill."""
+    import importlib.util
+    from machine.engine.tools import signals
+    from machine.routines import takeover_offer
+    from machine.skills import core as skills
+    spec = importlib.util.spec_from_file_location('skill_reads_run', ROOT / 'evals/skill-reads/run.py')
+    sr = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sr)
+    machine, kind_id, todo = offered(case, key, folder, asked)
+    app, store = machine.app, machine.store
+    if not todo:
+        with store.connect() as db:
+            kept = json.loads(db.execute('SELECT procedure FROM work_kinds WHERE id=?', (kind_id,)).fetchone()[0] or '{}')
+        print('BAD', case['name'], 'not offered', kept.get('result'), kept.get('why'))
+        return 1
+    home = Path(folder) / case['name']
+    app.config.update(prepare_ahead=False, database=str(store.path), openclaw_workspace=str(home), openclaw_state=str(home / 'none.sqlite'))
+    store.config, app.skills = app.config, skills.Skills(store.connect, home)
+    app.config['accounts'] = store.accounts = [{**a, 'transport': 'gog'} for a in ACCOUNTS]  # a mailbox that can hold a draft
+    app.mailbox_lookup = lambda account_ids, query, limit=5: ([], {})  # and holds nothing beyond what is collected
+    app.routine_claims_run = lambda *a, **k: None  # a check after the run with a model of its own
+    with store.connect() as db:
+        view = takeover_offer.todo_view(db, todo)
+    app.takeover_answer('takeover_start', {'id': todo, 'version': view['version']}, True)
+    app.takeover_skills()
+    with store.connect() as db:
+        skill = dict(db.execute('SELECT id,name,slug,description,body,status FROM skills').fetchone())
+    print(f"   skill: {skill['status']} {skill['name']} | {skill['description']}\n     " + skill['body'].replace('\n', '\n     '))
+    title, subject, text, way = SKILLED[key]
+    tools = [{'type': 'function', 'strict': False, **t} for t in signals.tools('preparation')] + [
+        {'type': 'function', 'strict': False, 'name': 'read', 'description': 'Read a file', 'parameters': {'type': 'object', 'properties': {'path': {'type': 'string'}}, 'required': ['path']}}]
+    wrong = 0
+    for arm in ('with', 'without'):
+        if arm == 'without':
+            app.skills.toggle(skill['id'], False)
+        store.commit_page('w', {}, [{'account_id': 'w', 'source_id': f'new-{arm}', 'kind': 'gmail.message', 'deleted': False, 'occurred_at': (NOW - dt.timedelta(hours=1)).isoformat(), 'title': subject,
+                                     'body': text, 'metadata': {'from': 'Bodil Strand <bodil@strand.example>', 'to': cases.OWNER[1], 'thread_id': 'new-' + arm, 'labels': ['INBOX'], 'message-id': f'<{arm}@x>'}}])
+        with store.connect() as db:
+            event = db.execute('SELECT id FROM events WHERE source_id=?', (f'new-{arm}',)).fetchone()[0]
+        todo = store.suggest('eval:' + arm, title, text, [event], 'digest', '08:30', work=True)['id']
+        store.decide(todo, 'accept', '', 'eval-doit-' + arm, 'dashboard')
+        request = sr.start(app)
+        read, saved = [], {}
+
+        def act(name, given, job=request['job_id']):
+            if name == 'read':
+                read.append(given['path'])
+                return (home / 'skills' / skills.FOLDER / skill['slug'] / 'SKILL.md').read_text() if skill['slug'] in given['path'] else 'No such file'
+            answer = sr.pi.tool(app, job, given['action'], given.get('args'))
+            if given['action'] == 'prepare':
+                saved.update(given.get('args') or {})
+            return answer
+        calls = loop(asked, tools, sr.pi.instructions({'owner': {'name': cases.OWNER[0], 'company': 'Harbor', 'language': 'English'}}), request['message'], act)
+        draft = json.dumps(saved.get('next_actions') or '', ensure_ascii=False)
+        missing = [w for w in way if w not in draft]
+        wrong += len(missing) if arm == 'with' else 0
+        print(f"   {arm}: in the prompt={skill['name'] in request['message']} in full={skill['body'][:60] in request['message']} read={len(read)} calls={calls} missing={missing}\n     {draft}")
+    print(f"{'BAD' if wrong else 'ok '} {case['name']} skill, wrong={wrong} cost=${asked.cost:.4f}", flush=True)
+    return wrong
+
+
 def show(store, todo, kind_id, when):
     with store.connect() as db:
         body = db.execute('SELECT title,body FROM suggestions WHERE id=?', (todo,)).fetchone()
@@ -451,8 +541,7 @@ LABELS = {'quote-en': 'Following up on a quote nobody answered', 'quote-en-first
 
 def main():
     args = argparse.ArgumentParser()
-    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live', 'small', 'missed', 'ends'))
-    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live', 'ends'))
+    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live', 'skill', 'small', 'missed', 'ends'))
     args.add_argument('--only', nargs='*')
     args.add_argument('--spend', type=float, default=0.30)
     args.add_argument('--free', action='store_true')
@@ -481,10 +570,10 @@ def main():
             got = [small(case, folder, asked) for case in worlds.machines() if not args.only or case['name'] in args.only]
             right, shown, bad, found, there = map(sum, zip(*got))
             print(f'right kinds {right}, offered {shown}; wrong ones shown {bad}; sorting found {found} of {there} times')
-        for case, key, should in cases.replays() if args.what == 'live' else ():
-            if should and (not args.only or case['name'] in args.only):
-                wrong += live(case, key, folder, asked, args.wish)
-        for case in cases.machines() if args.what not in ('replay', 'compare', 'live', 'small', 'missed', 'ends') else ():
+        for case, key, should in cases.replays() if args.what in ('live', 'skill') else ():
+            if should and (args.what == 'live' or key in SKILLED) and (not args.only or case['name'] in args.only):
+                wrong += live(case, key, folder, asked, args.wish) if args.what == 'live' else skilled(case, key, folder, asked)
+        for case in cases.machines() if args.what not in ('replay', 'compare', 'live', 'skill', 'small', 'missed', 'ends') else ():
             if args.only and case['name'] not in args.only:
                 continue
             machine = Machine(case, folder, asked)
