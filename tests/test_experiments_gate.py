@@ -348,8 +348,11 @@ class EveryPath(Case):
         self.assertTrue(self.store.auto_merge(self.sid, self.app.config))
         self.untouched('approval')
 
-    def test_the_kind_is_the_only_one_kept_apart(self):
-        self.assertEqual([k.key for k in todo_kinds.KINDS if k.hands_off], ['experiment'])
+    def test_the_kinds_kept_apart_follow_their_to_dos(self):
+        apart = [k for k in todo_kinds.KINDS if k.hands_off]
+        self.assertEqual([k.key for k in apart], ['experiment', 'takeover_ask'])  # the second: recurring work asking to go on or stop
+        for kind in apart:  # what todo_kinds calls on each
+            self.assertTrue(kind.code().TODO_KEY and callable(kind.code().moved) and callable(kind.code().restored), kind.key)
 
     def test_an_ordinary_to_do_still_runs(self):
         with self.store.connect() as db:
