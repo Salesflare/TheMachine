@@ -1,0 +1,10 @@
+{
+  "name": "the-machine-map",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "What draws the map under an answer. leaflet.js and protomaps-leaflet.js here are these versions as npm has them, without their source map line; nothing is installed from this file. It is here so security feeds know them.",
+  "dependencies": {
+    "leaflet": "1.9.4",
+    "protomaps-leaflet": "5.1.0"
+  }
+}

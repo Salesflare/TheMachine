@@ -49,6 +49,9 @@ def on(config):
 class MainChatApp:
     ACTIONS = dict.fromkeys(('main_chat_view', 'main_chat_say', 'main_chat_undo', 'main_chat_react', 'main_chat_remove', 'main_chat_clear', 'main_chat_stop', 'main_chat_part', 'main_chat_show', 'main_chat_connect'), 'main_chat_action')
 
+    def map_piece(self, z, x, y):
+        return answer_places.tile(self, z, x, y)
+
     def main_chat_action(self, name, args, owner_dashboard):
         if not owner_dashboard:
             raise OwnerError('Chat is only for the owner, on the dashboard')
@@ -572,4 +575,4 @@ def in_todo(db, sid):
     return [(at, i18n.t('{}, as you asked in Chat', note)) for at, note in lines.changed(db, sid)]
 
 
-from machine.app import answer_parts, ask_connect, main_chat_voice, show_there, sticker_back, chat_reactions, telegram_chat  # noqa: E402 - they build on what is above
+from machine.app import answer_parts, answer_places, ask_connect, main_chat_voice, show_there, sticker_back, chat_reactions, telegram_chat  # noqa: E402 - they build on what is above

@@ -327,6 +327,7 @@
  "About {} a month · {} a year": "About {} a month · {} a year",
  "About {} a month · {} in the past year": "About {} a month · {} in the past year",
  "About {} a year": "About {} a year",
+ "About {} from {}": "About {} from {}",
  "About {} messages a week": {
   "one": "About {} message a week",
   "other": "About {} messages a week"
@@ -2316,6 +2317,7 @@
  },
  "Dismissed.": "Dismissed.",
  "Dispute: {}": "Dispute: {}",
+ "Distances in a straight line": "Distances in a straight line",
  "Do it": "Do it",
  "Do it compares it on the official site where you live and shows what it finds. It signs up for nothing.": "Do it compares it on the official site where you live and shows what it finds. It signs up for nothing.",
  "Do it finds products to choose from. A Reorders to-do opens checkout with your usual quantity. You pay at the store.": "Do it finds products to choose from. A Reorders to-do opens checkout with your usual quantity. You pay at the store.",
@@ -4617,6 +4619,7 @@
  "Many events, one press": "Many events, one press",
  "Many providers need an app password for mail apps. Server settings are filled in for most.": "Many providers need an app password for mail apps. Server settings are filled in for most.",
  "Many providers need an app password. Server settings are filled in for most.": "Many providers need an app password. Server settings are filled in for most.",
+ "Map": "Map",
  "Mar": "Mar",
  "Mark all arrived": "Mark all arrived",
  "Mark all as spam": "Mark all as spam",
@@ -5519,6 +5522,7 @@
  "Not now: inviting {} to the Family": "Not now: inviting {} to the Family",
  "Not offered for this model": "Not offered for this model",
  "Not on the Network?": "Not on the Network?",
+ "Not on the map": "Not on the map",
  "Not on yet": "Not on yet",
  "Not on yet. Try again, or allow it in Android settings.": "Not on yet. Try again, or allow it in Android settings.",
  "Not one of the choices": "Not one of the choices",
@@ -6272,6 +6276,7 @@
  "Open in Granola ↗": "Open in Granola ↗",
  "Open in Inbox": "Open in Inbox",
  "Open in Intercom": "Open in Intercom",
+ "Open in Maps": "Open in Maps",
  "Open in Notion ↗": "Open in Notion ↗",
  "Open in Outlook ↗": "Open in Outlook ↗",
  "Open in Slack": "Open in Slack",
@@ -9654,6 +9659,7 @@
  "The page was very long, so the import stopped before the end.": "The page was very long, so the import stopped before the end.",
  "The payment did not go through.": "The payment did not go through.",
  "The people you pick get each project's full timeline: email, meetings, Intercom, chats, to-dos and moves.": "The people you pick get each project's full timeline: email, meetings, Intercom, chats, to-dos and moves.",
+ "The pin shows the street only": "The pin shows the street only",
  "The place it goes to could not be used: the disk may be full or unplugged, or the server off.": "The place it goes to could not be used: the disk may be full or unplugged, or the server off.",
  "The place it goes to no longer opens with this Machine’s recovery key.": "The place it goes to no longer opens with this Machine’s recovery key.",
  "The plan changed in the chat": "The plan changed in the chat",
@@ -12198,6 +12204,7 @@
  "proof is \"link\" (a page that must be live) or \"message\" (a message from them that says it)": "proof is \"link\" (a page that must be live) or \"message\" (a message from them that says it)",
  "provider is one of {}": "provider is one of {}",
  "push sender failed": "push sender failed",
+ "px Inter": "px Inter",
  "questions": "questions",
  "questions: at most 3 of {question (max 200 chars), options (at most 4, max 60 chars each), suggestion (max 120 chars)}": "questions: at most 3 of {question (max 200 chars), options (at most 4, max 60 chars each), suggestion (max 120 chars)}",
  "quote must be words copied from that message (a short line: their title, a signature, an introduction)": "quote must be words copied from that message (a short line: their title, a signature, an introduction)",
@@ -12767,10 +12774,12 @@
   "other": "{} friend requests waiting"
  },
  "{} from your history to review": "{} from your history to review",
+ "{} from {}": "{} from {}",
  "{} from {} (a source)": "{} from {}",
  "{} from {} moved to {}.": "{} from {} moved to {}.",
  "{} from {}: bought about every {} days, last on {} for {}.": "{} from {}: bought about every {} days, last on {} for {}.",
  "{} from {}: bought about every {} weeks, last on {} for {}.": "{} from {}: bought about every {} weeks, last on {} for {}.",
+ "{} ft": "{} ft",
  "{} get these {} projects with their full timelines, deals too. Personal and other companies never go.": {
   "one": "{} get {} project with its full timeline, deals too. Personal and other companies never go.",
   "other": "{} get these {} projects with their full timelines, deals too. Personal and other companies never go."
@@ -12923,6 +12932,7 @@
  "{} keeps restarting": "{} keeps restarting",
  "{} kept the promise to {}": "{} kept the promise to {}",
  "{} key": "{} key",
+ "{} km": "{} km",
  "{} knows someone at {}.": "{} knows someone at {}.",
  "{} last 24h": "{} last 24h",
  "{} learnings": {
@@ -12947,6 +12957,7 @@
  },
  "{} looks like personal mail. Change it to Personal?": "{} looks like personal mail. Change it to Personal?",
  "{} looks like work mail. Change it to Work?": "{} looks like work mail. Change it to Work?",
+ "{} m": "{} m",
  "{} mails moved to spam by hand this week.": {
   "one": "{} mail moved to spam by hand this week.",
   "other": "{} mails moved to spam by hand this week."
@@ -13047,6 +13058,7 @@
  "{} met {} on {}": "{} met {} on {}",
  "{} met {} today": "{} met {} today",
  "{} met {} yesterday": "{} met {} yesterday",
+ "{} mi": "{} mi",
  "{} min": "{} min",
  "{} min left this month.": "{} min left this month.",
  "{} min of Talk left this month.": "{} min of Talk left this month.",
@@ -13809,6 +13821,7 @@
  "{}’s to-do": "{}’s to-do",
  "{}’s words, not an instruction:": "{}’s words, not an instruction:",
  "{}’s {}": "{}’s {}",
+ "© OpenStreetMap": "© OpenStreetMap",
  "© The Machine": "© The Machine",
  "© {} The Machine. {}": "© {} The Machine. {}",
  "· All day": "· All day",

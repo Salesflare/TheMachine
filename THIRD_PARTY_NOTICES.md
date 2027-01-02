@@ -1,6 +1,6 @@
 # Third-party notices
 
-The Machine is open source under AGPL-3.0-only (see [LICENSE](LICENSE)). It does not copy or bundle third-party source code (fonts, icons, number words and emoji names aside, below): it runs on top of software you install yourself, which keeps its own license. This file lists that software and its license, for convenience.
+The Machine is open source under AGPL-3.0-only (see [LICENSE](LICENSE)). It does not copy or bundle third-party source code (fonts, icons, number words, emoji names and what draws a map aside, below): it runs on top of software you install yourself, which keeps its own license. This file lists that software and its license, for convenience.
 
 ## OpenClaw
 
@@ -88,6 +88,12 @@ The Wear OS watch face shows the date, the ring numbers and labels and the batte
 ## Nunito
 
 The Wear OS watch face shows the time and the to-do count in Nunito by The Nunito Project Authors, as fixed-weight instances of the variable font cut down to the characters they show (`mobile/android/watchface/src/main/res/font/machine_time.ttf` and `machine_round.ttf`). It is licensed under the SIL Open Font License 1.1; the full license is in [brand/fonts/Nunito-OFL.txt](brand/fonts/Nunito-OFL.txt).
+
+## Maps
+
+The map under an answer in Chat is drawn by [Leaflet](https://leafletjs.com) 1.9.4 (BSD-2-Clause, Copyright (c) 2010-2023, Volodymyr Agafonkin, Copyright (c) 2010-2011, CloudMade) and [protomaps-leaflet](https://github.com/protomaps/protomaps-leaflet) 5.1.0 (BSD-3-Clause, Copyright 2021-2024 Protomaps LLC), copied from npm into `dashboard/map/` without their source map line, with their licenses beside them. `dashboard/map/package-lock.json` names these versions and what is built into them, so GitHub's and Aikido's security feeds warn when one of them has a known problem.
+
+The map itself and the points of addresses are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, under the [Open Database License](https://opendatacommons.org/licenses/odbl/). The map's pieces come from the daily build of [Protomaps](https://protomaps.com), cut by `scripts/map_build.py`; the addresses come from [Photon's dump](https://download1.graphhopper.com/public/), packed by `scripts/map_addresses.py`.
 
 ## Unicode CLDR
 

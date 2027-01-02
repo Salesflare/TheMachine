@@ -21,7 +21,7 @@ import i18n
 import next_actions
 import timeutil
 from machine import ai_access, feature_flags, locale_prefs, owner_name, owner_tools, todo_states
-from machine.app import answer_shown, owner_turn
+from machine.app import answer_places, answer_shown, owner_turn
 from machine.config import LOG
 from machine.fleet import friends, meet
 from machine.graph import core as graph
@@ -35,6 +35,7 @@ from machine.text import clamp
 
 FLAG = 'answer_parts'
 KINDS = ('slots', 'todos', 'table', 'chart', 'messages', 'differences')
+PLACES = 'places'    # one more, with `answer_map` (answer_places.py)
 ROWS = 100           # of one part: never cut without a word, the model is told (check)
 COLS = 5             # of a table, its name's column included
 CELL = 120
@@ -106,11 +107,12 @@ def on(config):
 class Turn:
     """What a turn may do with parts: the words in its prompt, its tools, and the check of a part it wants to show. rows: the owner's lines it answers;
     aloud: the answer is spoken."""
-    words, listed = WORDS, LISTED
+    listed = LISTED
     gave = ()  # what the tools gave for the last answers (before)
 
     def __init__(self, app, rows, surface):
         self.app, self.rows, self.surface, self.changed = app, rows, surface, None
+        self.words = (*WORDS[:-1], answer_places.WORDS, WORDS[-1]) if answer_places.on(app.config) else WORDS
 
     def tools(self):
         return {FREE['name']: (FREE, lambda args: free(self.app, args)), CHANGE['name']: (CHANGE, self.change),
@@ -158,7 +160,7 @@ class Turn:
         """Why an answer's words and what shows with it don't go together, or None. The kind they asked for (said: the first reply) or that the words say is there has to
         be there: nobody is told of a chart that isn't on the screen, or gets a table for it without a word."""
         wanted = str((data if 'shows' in data else said or {}).get('shows') or '').strip().lower()
-        if wanted not in KINDS or part and part['kind'] == wanted:
+        if wanted not in (*KINDS, PLACES) or part and part['kind'] == wanted:
             return None
         return f'"shows" is "{wanted}", and ' + (f'your "part" is a {part["kind"]}' if part else 'there is no "part"') + f': give the {wanted}, or say in the answer why it can\'t be one, with "shows" null'
 
@@ -237,8 +239,9 @@ def grouped(results):
 
 
 def check(app, value, results, said=''):
-    if not isinstance(value, dict) or value.get('kind') not in KINDS:
-        return None, 'kind is one of ' + ', '.join(KINDS)
+    kinds = (*KINDS, PLACES) if answer_places.on(app.config) else KINDS
+    if not isinstance(value, dict) or value.get('kind') not in kinds:
+        return None, 'kind is one of ' + ', '.join(kinds)
     rows = [r for r in value.get('rows') or () if isinstance(r, dict)] if isinstance(value.get('rows'), list) else []
     if len(rows) > ROWS:
         return None, f'at most {ROWS} rows show: give the first {ROWS}, and say how many there are'
@@ -248,7 +251,7 @@ def check(app, value, results, said=''):
     elif not rows:
         made, why = None, 'it has no rows'
     else:
-        made, why = {'slots': _slots, 'todos': _todos, 'table': _table, 'chart': _chart, 'messages': _messages, 'differences': _differences}[value['kind']](app, value, rows, results, said)
+        made, why = {'slots': _slots, 'todos': _todos, 'table': _table, 'chart': _chart, 'messages': _messages, 'differences': _differences, PLACES: _places}[value['kind']](app, value, rows, results, said)
     if why:
         return None, why
     if value.get('currency') and made.get('rows') and made['rows'][0].get('cells'):
@@ -378,6 +381,11 @@ def _messages(app, value, rows, results, said):
 
 def _differences(app, value, rows, results, said):
     return answer_shown.differences(app, rows)
+
+
+def _places(app, value, rows, results, said):
+    made, hub, why = answer_places.places(app, value, rows, results, said, ids_in(results))
+    return (None, why) if why else ({'rows': made, **({'hub': hub} if hub else {}), **({'picks': True} if value.get('pick') is True else {})}, None)
 
 
 # ---------------------------------------------------------------- the calendar
@@ -532,7 +540,7 @@ def row_of(part, n):
 
 def texts(app, part, own=True):
     """{n: {'name', 'line', ...}} of its rows as they are now. own: in the owner's own app, where a meeting beside a time may be named."""
-    return {'slots': _slot_texts, 'todos': _todo_texts, 'table': _table_texts, 'chart': lambda *a: answer_shown.chart_names(part, _table_texts(*a)), 'messages': answer_shown.message_texts, 'differences': answer_shown.difference_texts}[part['kind']](app, part, own)
+    return {'slots': _slot_texts, 'todos': _todo_texts, 'table': _table_texts, 'chart': lambda *a: answer_shown.chart_names(part, _table_texts(*a)), 'messages': answer_shown.message_texts, 'differences': answer_shown.difference_texts, PLACES: _place_texts}[part['kind']](app, part, own)
 
 
 def _slot_texts(app, part, own):
@@ -590,6 +598,11 @@ def _table_texts(app, part, own):
     return answer_shown.chart_names(part, out) if part['kind'] == 'table' else out
 
 
+def _place_texts(app, part, own):
+    said, there = answer_places.texts(app, part), _table_texts(app, part, own)
+    return {n: {'name': i18n.t('No longer there'), 'line': '', 'gone': True} if there[n].get('gone') else said[n] for n in said}
+
+
 def bought(app, number):
     try:
         app.ai_tool(owner_tools.connection('chat'), 'get_purchase', {'id': number})
@@ -605,9 +618,9 @@ def view(app, line):
     rows = [{'n': n, **said[n]} for n in part['show']]
     was = part.get('was') or []
     who, times = part.get('with'), part['kind'] == 'slots'
-    name = (answer_shown.header(part['title'])[0] if part['kind'] in ('chart', 'table') and part.get('title') else part.get('title')) or (i18n.t('Meeting with {}', who) if who else {'slots': i18n.t('Meeting times'), 'messages': i18n.t('Messages'), 'differences': i18n.t('What changed'), 'todos': i18n.t('To-dos')}.get(part['kind'], ''))
-    about = i18n.t('Free in your calendar, your time') if times else answer_shown.of_text(app, part) if part['kind'] == 'differences' else answer_shown.about(part)
-    chart = answer_shown.chart_view(part, rows, {way for _, ways in numbers(line['text'] or '') for way in ways}) if part['kind'] == 'chart' else {}
+    name = (answer_shown.header(part['title'])[0] if part['kind'] in ('chart', 'table') and part.get('title') else part.get('title')) or (i18n.t('Meeting with {}', who) if who else {'slots': i18n.t('Meeting times'), 'messages': i18n.t('Messages'), 'differences': i18n.t('What changed'), 'todos': i18n.t('To-dos'), PLACES: i18n.t('Places')}.get(part['kind'], ''))
+    about = i18n.t('Free in your calendar, your time') if times else answer_shown.of_text(app, part) if part['kind'] == 'differences' else answer_places.about(part) if part['kind'] == PLACES else answer_shown.about(part)
+    chart = answer_shown.chart_view(part, rows, {way for _, ways in numbers(line['text'] or '') for way in ways}) if part['kind'] == 'chart' else answer_places.view(app, part, rows) if part['kind'] == PLACES else {}
     return {'id': line['id'], 'kind': part['kind'], 'name': name, **({'about': about} if about else {}), 'rows': rows, **chart, **({'cols': part['cols']} if part.get('cols') else {}),
             **({'pick': part['pick']} if part.get('pick') else {}), **({'picks': True} if part.get('picks') and part['kind'] != 'todos' else {}),
             **({'undo': was[-1]['said'], **({'undoes': 'pick'} if part.get('pick') not in (None, was[-1]['pick']) else {})} if was and not was[-1].get('line') else {}), 'say': '\n'.join(row_text(part, r) for r in rows[:3])}
@@ -897,7 +910,7 @@ def guest_of(app, who):
 
 
 def row_todo(app, part, row):
-    what = ', '.join(f'{col}: {cell}' for col, cell in zip(part['cols'][1:], row['cells']) if cell)
+    what = row['address'] if part['kind'] == PLACES else ', '.join(f'{col}: {cell}' for col, cell in zip(part['cols'][1:], row['cells']) if cell)
     return started(app, f"{part.get('title') or i18n.t('My choice')}: {row['name']}", what, i18n.t('Prepare it for my OK, and send, order or pay nothing yet.'))
 
 
