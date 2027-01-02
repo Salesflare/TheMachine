@@ -5,7 +5,7 @@ import time
 import uuid
 
 import models
-from machine import kinds
+from machine import abilities, kinds
 from machine.app.promise_checks import activity_since
 from machine.routines import finding_run
 from machine.sources.calendar import company_domains
@@ -18,6 +18,17 @@ class FindingsApp:
 
     def look_further_step(self):
         """Its turn, about every ten minutes while `look_further` is on (machine/routines/finding_steps.py)."""
+
+    def finding_sides(self):
+        """{'work' or 'personal': its mailboxes and chats}: the two never meet in one turn, one group or one finding."""
+        out = {}
+        for a in self.config.get('accounts') or []:  # one whose history never comes too: what came in live goes back months by itself
+            if a.get('shared') or not abilities.signals_on(a):
+                continue
+            side = account_side(a)
+            if side and a['id'] not in {x['id'] for x in out.get(side, ())}:
+                out.setdefault(side, []).append(a)
+        return out
 
     def finding_since(self, db, event_ids, **more):
         """What came after a finding's messages, in their conversations and any other with the same people, older mail included."""

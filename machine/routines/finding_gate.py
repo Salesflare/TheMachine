@@ -48,8 +48,13 @@ def _words(event):
     return f"{event['title'] or ''}\n{event['body'] or ''}"
 
 
-def gather(db, since_of, finding_id, people=()):
-    """(what the judge reads, or why not as a code). Reads only. since_of: App.finding_since."""
+def _of(event, area, accounts):
+    """Whether a message is of this area. One whose area isn't written yet is when its connection is; accounts None: whatever isn't of the other."""
+    return event['side'] == area or event['side'] is None and (accounts is None or event['account_id'] in accounts.get(area, ()))
+
+
+def gather(db, since_of, finding_id, people=(), *, accounts=None):
+    """(what the judge reads, or why not as a code). Reads only. since_of: App.finding_since. accounts: {area: the ids of its own connections}."""
     row = db.execute("SELECT * FROM findings WHERE id=? AND state IN ('found','waiting')", (finding_id,)).fetchone()
     if not row or not row['text']:
         return None, 'gone'
@@ -61,7 +66,7 @@ def gather(db, since_of, finding_id, people=()):
     quotes = [q for q in text.get('quotes') or () if isinstance(q, dict)]
     if not quotes or any(q.get('event_id') not in events or not quoted_in(q.get('quote'), _words(events[q['event_id']])) for q in quotes):
         return None, 'not_quoted'
-    if any(e['side'] not in (None, row['area']) for e in events.values()):
+    if not all(_of(e, row['area'], accounts) for e in events.values()):
         return None, 'two_areas'
     now = timeutil.clock()
     if row['due'] and row['due'] < now.date().isoformat():
@@ -75,7 +80,7 @@ def gather(db, since_of, finding_id, people=()):
     todos = [db.execute('SELECT title,status FROM suggestions WHERE id=?', (k['id'],)).fetchone()
              for k in findings.known(db, row['area'], ids, people) if k['what'] == 'todo'][:8]
     return {'row': dict(row), 'text': text, 'quotes': quotes, 'events': list(events.values()),
-            'since': [{**x, **texts[x['id']]} for x in sorted(since.values(), key=lambda x: x['at']) if x['id'] in texts and texts[x['id']]['side'] in (None, row['area'])],
+            'since': [{**x, **texts[x['id']]} for x in sorted(since.values(), key=lambda x: x['at']) if x['id'] in texts and _of(texts[x['id']], row['area'], accounts)],
             'todos': [dict(t) for t in todos if t], 'refused': refused['no_at'] if refused else None, 'now': now}, None
 
 
@@ -168,9 +173,9 @@ def passes(app, finding, second=True, people=(), words=None):
 
     What it says is kept with the finding (findings.looked), except `purse`, `waits` and `model`: then nobody looked, and it is asked again later.
     A model is never asked inside a transaction. A message that goes or comes in meanwhile makes the answer worthless: `moved`, asked again."""
-    store, model = app.store, _model(app.config)
+    store, model, accounts = app.store, _model(app.config), {side: {a['id'] for a in of} for side, of in app.finding_sides().items()}
     with store.connect() as db:
-        found, why = gather(db, app.finding_since, finding, people)
+        found, why = gather(db, app.finding_since, finding, people, accounts=accounts)
     if not found:
         return _kept(store, finding, _no(why)) if why != 'gone' else _no(why)
     if words:
@@ -199,7 +204,7 @@ def passes(app, finding, second=True, people=(), words=None):
                 continue
         values.append(value)
     with store.connect() as db:
-        again, _ = gather(db, app.finding_since, finding, people)
+        again, _ = gather(db, app.finding_since, finding, people, accounts=accounts)
     if not again or [e['id'] for e in (*again['events'], *again['since'])] != [e['id'] for e in (*found['events'], *found['since'])]:
         return _no('moved')
     out = {'ok': True, 'value': min(values), 'sure': True, 'step': words['step'], 'line': words['line'], 'reason': None}
