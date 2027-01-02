@@ -284,15 +284,21 @@ def _a_year(row, a_year):
     return (Decimal(row['yearly']['total']), row['yearly']['currency']) if counted(row, a_year) else (None, '')
 
 
+def cost(row, a_year, to, known):
+    """What one line adds to total(), None when it isn't known, False when its currency has no rate."""
+    if row.get('trial') or row.get('canceled'):
+        return None
+    amount, code = _a_year(row, a_year)
+    return None if amount is None else False if (here := rates.turn(amount, code, to, known)) is None else here
+
+
 def total(rows, a_year, to, known):
     """What these lines come to a year in one currency, or None. One whose currency has no rate, or whose price or period isn't
     known, is left out."""
     found = []
     for row in (r['row'] for r in rows):
-        if not row.get('trial') and not row.get('canceled'):
-            amount, code = _a_year(row, a_year)
-            if amount is not None and (here := rates.turn(amount, code, to, known)) is not None:
-                found.append(here)
+        if (here := cost(row, a_year, to, known)) not in (None, False):
+            found.append(here)
     return format(sum(found), '.2f') if found else None
 
 

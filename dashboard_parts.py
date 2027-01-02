@@ -214,6 +214,7 @@ LAZY = {
     'digest': ('todos-digest.css', 'todos-digest.js'),
     'secondhand': ('todos-secondhand.css', 'todos-secondhand.js'),
     'subs': ('todos-subs.css', 'todos-subs.js'),
+    'adminreveal': ('admin-reveal.js',),  # Admin's Subscriptions tab opens as that receipt the first time; only asked for when it does
     'reveal': ('todos-reveal.css', 'todos-reveal.js'),  # its to-do opens as a receipt (reveals), asked for only by it
     'matter': ('todos-matter.css', 'todos-matter.js'),  # a to-do with everything one change touches (machine/store/matters.py)
     'reorder': ('todos-reorder.css', 'todos-reorder.js'),
@@ -279,6 +280,7 @@ LAZY_WITH = {
     # drawn or opened only by that part
     'moods': ('talk', 'talkstep'), 'talk': ('talkstep',), 'talkstep': ('moods', 'talk'), 'atwork': ('talk',),  # only while a call is on
     'map': ('parts',),  # only drawn by it
+    'adminreveal': ('admin',),  # only drawn by puListDraw
     'reveal': ('subs', 'robotmodel', 'moods'),  # only drawn by subsBox; it waits for the robot's part itself
     'parts': ('mainchat',),  # asked for only by Chat (mcPart)
     'there': ('pages',),  # pagesShown only from the menu that part drew

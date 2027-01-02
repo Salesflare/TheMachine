@@ -97,6 +97,11 @@ class SubscriptionsTemplate(routine_templates.Template):
         """Its reveal starts on this page (machine/store/reveals.py): once per to-do, on whichever device."""
         if not owner_dashboard:
             raise OwnerError('Only the owner opens a to-do, on the dashboard')
+        if args.get('admin') is True:
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                found = admin_subs.section(db, self.routines_stamp()[:10], 1, self.config.get('accounts') or [], graph.person_name(owner_name.full_name(self.config)))
+                return reveals.admin_seen(db, found['groups'])
         return self.store.reveal_seen(str(args.get('suggestion_id') or ''))
 
     @staticmethod

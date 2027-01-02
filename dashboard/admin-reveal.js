@@ -1,0 +1,9 @@
+// A lazy part (dashboard_parts.LAZY 'adminreveal'), with the flag `reveals`: Admin's Subscriptions tab opens as a receipt the first time (machine/store/reveals.py, admin). todos-reveal.js plays it;
+// this says what is on it and where it lands. Its amounts come from the server as the tab's own, and look as the tab has them.
+// Called each time Admin is drawn while there is one (puListDraw): id is its tab, and on another one only he gets ready
+async function revealAdmin(id){const p=puData.reveal,all=puData.subs,g=all.groups.find(g=>g.id===p?.payer);if(!g)return;await lazyPart('reveal');if(puData.reveal!==p)return;if(id!=='subs')return rvWarm();puData.reveal=null;
+ const rows=p.rows.map(id=>all.rows.find(r=>r.id===id)),li=r=>puView.querySelector(`[data-pu="subs:${CSS.escape(r.id)}"]`),box=()=>[...puView.querySelectorAll('.pu-sum')].find(x=>x.textContent===puYear(g)),say=v=>[puRound(v,g.currency)],steps=p.steps.map(say);
+ rvStart({title:t('Subscriptions')+' · '+puPayer(g),rows:rows.map(r=>{const price=puMoney(r.price,r.currency);return [puName(r),!price?puPer('year',puMoney(r.yearly?.total,r.yearly?.currency)):r.varies?price+' '+t(r.period==='month'?'last month':'last bill'):puPer(r.period,price)]}),more:p.more,rest:p.rest,label:p.past?t('In the past year'):t('In a year'),zero:say(0),steps,seen:{admin:true},root:'#pu-list',side:'right',own(){},
+  here:()=>!puView.hidden&&puNow()==='subs'&&!puFound,list:box,top:()=>Math.max(0,rvAt($('#pu-list')).top),till:()=>innerHeight,up(){const d=rvAt(box()).top-innerHeight*.4;if(d>0)scrollBy(0,d)},
+  at:i=>{const x=li(rows[i]);return x?[x.querySelector('.pu-t'),x.querySelector('.pu-r')]:[]},area:()=>{const l=box().closest('section').querySelector('.pu-list');return [l,l]},
+  end:()=>{const el=box(),n=el.firstChild,w=steps.at(-1)[0],at=n.data.lastIndexOf(w),in_=document.createRange();in_.setStart(n,at);in_.setEnd(n,at+w.length);return [el,rvAt(in_)]}})}

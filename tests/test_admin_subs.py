@@ -60,6 +60,23 @@ class Subs(unittest.TestCase):
         """Receipts the routine finds by itself; the reader makes nothing of them."""
         return [self.mail(f'Your {name} receipt', f'{name} Team plan\nTotal: {total}\nPaid by card', sender=f'{name} Billing <billing@{name.lower()}.example>', on=on(-d)) for d in days or (75, 45, 15)]
 
+    def test_the_tab_opens_as_a_receipt_once(self):
+        """Flag `reveals` (machine/store/reveals.py, admin): with the page, until it was seen."""
+        for n, name in enumerate(('Nimbus', 'Streamly', 'Tunely', 'Papyra', 'Gridly')):
+            for days in (70, 40, 10):
+                self.paid(days, supplier=name, total=f'{n + 5}.00', period='month')
+        self.read()
+        self.assertNotIn('reveal', self.ask())
+        self.app.config['reveals'] = True
+        page = self.ask()
+        found, (group,) = page['reveal'], [g for g in page['subs']['groups'] if g['n']]
+        self.assertEqual((found['payer'], len(found['rows']), found['more'], found['rest']), (group['id'], 5, 0, 0))
+        self.assertEqual(found['steps'][-1], group['past'] if group.get('past') else group['yearly'])
+        self.assertEqual([next(r['price'] for r in page['subs']['rows'] if r['id'] == i) for i in found['rows']], ['9.00', '8.00', '7.00', '6.00', '5.00'])
+        seen = self.app.template(machine_main.App.TEMPLATE_ACTIONS['reveal_seen'].KEYS[0]).reveal_seen_action
+        self.assertEqual(seen('reveal_seen', {'admin': True}, True), {'seen': True})
+        self.assertNotIn('reveal', self.ask())
+
     # --- one list
 
     def test_a_contract_shows_its_price_next_charge_and_what_it_costs_a_year(self):

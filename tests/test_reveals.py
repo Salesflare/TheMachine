@@ -4,12 +4,15 @@ import datetime as dt
 import json
 import tempfile
 import unittest
+from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
 import machine.main as machine_main
 import timeutil
 from machine import actions, feature_flags
+from machine.admin import payers
+from machine.admin.rows import A_YEAR
 from machine.owner_error import OwnerError
 from machine.routines import subscriptions, unused
 from machine.store import reveals
@@ -157,6 +160,130 @@ class Reveals(unittest.TestCase):
 
 def subscriptions_metas(db, sid):
     return [r[0] for r in db.execute('SELECT e.metadata FROM suggestions s JOIN json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE s.id=?', (sid,))]
+
+
+class Admin(unittest.TestCase):
+    """The same on Admin's Subscriptions tab: reveals.admin over the page as Admin gives it, and its own total."""
+    protect = False
+
+    def setUp(self):
+        Reveals.setUp(self)
+        self.held = {}
+
+    at = Reveals.at
+
+    def line(self, n, amount='10.00', payer='personal', currency='EUR', period='month', **more):
+        """A line as it is kept, and as the page has it."""
+        row = {'price': amount, 'currency': currency, 'period': period, 'yearly': {'total': str(Decimal(amount) * {'month': 12, 'year': 1}[period]), 'currency': currency, 'how': 'worked out'}, **more}
+        self.held[f'c:{payer}{n}'] = (payer, row)
+
+    def page(self, rates={'EUR': '1', 'USD': '1.25'}, months=(), **more):  # noqa: B006
+        costs, groups = {i: payers.cost(row, A_YEAR, 'EUR', rates) for i, (_, row) in self.held.items()}, []
+        for of in dict.fromkeys(payer for payer, _ in self.held.values()):
+            groups.append({'id': of, 'name': '', 'currency': 'EUR', 'months': list(months), 'yearly': payers.total([{'row': row} for payer, row in self.held.values() if payer == of], A_YEAR, 'EUR', rates), **payers.spent(months)})
+        rows = [{'id': i, 'payer': payer, **{k: row[k] for k in ('price', 'canceled', 'trial', 'waits') if k in row}} for i, (payer, row) in self.held.items()]
+        return {'reading': None, 'subs': {'rows': rows, 'groups': groups}, **more}, costs
+
+    def admin(self, **more):
+        page, costs = self.page(**more)
+        with self.store.connect() as db:
+            return reveals.admin(db, page, costs)
+
+    def seen(self):
+        with self.store.connect() as db:
+            reveals.admin_seen(db, self.page()[0]['subs']['groups'])
+
+    def test_the_dearest_first_up_to_the_tabs_own_total(self):
+        for n in range(4):
+            self.line(n, f'{n + 1}.00')
+        self.assertIsNone(self.admin())
+        self.line(4, '12.50', currency='USD')  # 10.00 in euros: the tab's conversion
+        found = self.admin()
+        self.assertEqual(found, {'payer': 'personal', 'rows': [f'c:personal{n}' for n in (4, 3, 2, 1, 0)], 'more': 0, 'rest': 0, 'past': False, 'steps': ['120.00', '168.00', '204.00', '228.00', '240.00']})
+        self.assertEqual(found['steps'][-1], self.page()[0]['subs']['groups'][0]['yearly'])
+
+    def test_four_hundred(self):
+        for n in range(400):
+            self.line(n, f'{n + 1}.33')
+        found = self.admin()
+        self.assertEqual((found['rows'][0], len(found['rows']), found['more'], len(found['steps'])), ('c:personal399', 12, 388, 13))
+        self.assertEqual(found['steps'][-1], self.page()[0]['subs']['groups'][0]['yearly'])
+
+    def test_what_was_paid_where_the_tab_has_that(self):
+        for n in range(6):
+            self.line(n)
+        months = [[f'2030-{m:02d}', f'{50 + m}.10'] for m in range(1, 13)]
+        found = self.admin(months=months)
+        self.assertEqual((found['past'], len(found['steps']), found['steps'][0], found['steps'][-1]), (True, 12, '51.10', payers.spent(months)['past']))
+
+    def test_one_payer_only(self):
+        for n in range(6):
+            self.line(n)
+            self.line(n, '99.00', payer='work:acme.example')
+        found = self.admin()
+        self.assertEqual((found['payer'], found['steps'][-1]), ('work:acme.example', '7128.00'))
+        self.assertTrue(all('work' in i for i in found['rows']))
+
+    def test_not_while_the_total_isnt_sure(self):
+        for n in range(8):
+            self.line(n)
+        for more in ({'reading': {'to': '2031-01-01'}}, {'reading': {}}, {'reading': {'sorts': True}}, {'offer': {}}):
+            self.assertIsNone(self.admin(**more), more)
+        self.line(8, yearly=None, price=None)
+        self.assertEqual(self.admin()['rest'], 1)
+        self.line(9, trial=True)
+        self.line(10, canceled=True)
+        self.assertEqual((len(self.admin()['rows']), self.admin()['rest']), (8, 1))  # neither runs on
+        self.line(11, waits=True)
+        self.assertIsNone(self.admin())  # its file is still to be read
+        del self.held['c:personal11']
+        self.line(12, currency='XAF')
+        self.assertIsNone(self.admin())  # no rate: it would miss from the total
+        del self.held['c:personal12']
+        for n in range(20, 22):
+            self.line(n, yearly=None, price=None)
+        self.assertIsNone(self.admin())  # three of eleven unknown
+
+    def test_once_then_only_for_news_and_after_ninety_days(self):
+        for n in range(6):
+            self.line(n)  # 720 a year
+        self.assertTrue(self.admin())
+        self.seen()
+        self.assertIsNone(self.admin())
+        self.line(7, '20.00')  # 960: a third more
+        self.at(NOW + dt.timedelta(days=89))
+        self.assertIsNone(self.admin())
+        self.at(NOW + dt.timedelta(days=91))
+        self.assertTrue(self.admin())
+        del self.held['c:personal7']
+        self.line(7, '10.00')  # 840: no news
+        self.assertIsNone(self.admin())
+
+    def test_it_counts_with_the_to_dos(self):
+        for n in range(6):
+            self.line(n)
+        with self.store.connect() as db:
+            self.assertTrue(reveals._room(db, NOW))
+        self.seen()
+        with self.store.connect() as db:
+            self.assertFalse(reveals._room(db, NOW))
+            self.assertTrue(reveals._room(db, NOW + dt.timedelta(days=1)))
+
+    def test_nothing_at_all(self):
+        self.assertIsNone(self.admin())
+        with self.store.connect() as db:
+            self.assertIsNone(reveals.admin(db, {'reading': None, 'subs': {'rows': [], 'groups': [{'id': 'personal', 'n': 0, 'yearly': None}]}}, {}))
+
+    def test_the_company_is_kept_as_a_hash(self):
+        for n in range(6):
+            self.line(n, payer='work:acme.example')
+        self.seen()
+        with self.store.connect() as db:
+            self.assertNotIn('acme', json.dumps(reveals._held(db, reveals.ADMIN)))
+
+
+class SealedAdmin(Admin):
+    protect = True
 
 
 class Sealed(Reveals):

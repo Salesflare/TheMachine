@@ -232,7 +232,7 @@ addEventListener('resize',puFit);document.fonts?.addEventListener('loadingdone',
 // What is typed in an opened line stays through a redraw, as when its files come in
 const puFormOf=f=>f.closest('[data-pu]').dataset.pu+Object.keys(f.dataset);
 function puListDraw(){puSigns();const form=$('#pu-list form'),was=form&&puFormOf(form),typed=form&&[...new FormData(form)],now=puFound?'':puNow();setHTML($('#pu-tabs'),html`<div class="sub-tabs" role="tablist" aria-label="${t('Admin')}">${puOn().map(id=>html`<button type="button" role="tab" data-pu-tab="${id}" aria-selected="${id===now}">${PU_TABS()[id]}${puCount(id)}</button>`)}</div>`);setHTML($('#pu-list'),html`${puPane()}`);
- const same=$('#pu-list form');if(typed&&same&&puFormOf(same)===was)for(const[k,v]of typed)if(typeof v==='string'&&same.elements[k])same.elements[k].value=v;puFit()}
+ const same=$('#pu-list form');if(typed&&same&&puFormOf(same)===was)for(const[k,v]of typed)if(typeof v==='string'&&same.elements[k])same.elements[k].value=v;puFit();if(puData.reveal)lazyPart('adminreveal').then(()=>revealAdmin(now)).catch(()=>{})}
 // A page kept from an older version may lack a section: it has nothing then. A refresh keeps what "Show all" and "Show more" brought: the new rows go on top of the purchases already there
 async function puKeepOpen(got){const old=puData.all.rows,last=got.all.rows.at(-1),fresh=new Set(got.all.rows.map(r=>r.id)),at=r=>r.bought_on+' '+r.id;
  if(last&&got.all.next&&old.length&&at(old.at(-1))<at(last))got.all={rows:[...got.all.rows,...old.filter(r=>!fresh.has(r.id)&&at(r)<at(last))],next:puData.all.next};

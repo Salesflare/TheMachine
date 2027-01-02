@@ -208,7 +208,8 @@
     "whatsnew": 8100,
     "trynext": 2150,
     "archive": 1700,
-    "inboxclean": 4000
+    "inboxclean": 4000,
+    "adminreveal": 900
   },
   "apps": {
     "todos": 40960
