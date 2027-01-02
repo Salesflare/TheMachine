@@ -20,6 +20,8 @@ LONGEST = 24_000_000  # bytes of one range: no file of ours has a longer one
 AT_ONCE = threading.BoundedSemaphore(2)
 SECONDS = 8
 AGENT = 'the-machine-map/1'
+# What went wrong, for the log: nobody reads it on a page, so it isn't translated
+NO_PIECE, NO_RANGES, HALFWAY, NO_MAP, NO_FILE, NO_ANSWER, SAID = 'no such piece', 'no ranges', 'stopped halfway', 'no map here', 'file can\'t be read', 'no answer', 'status'
 
 
 class Away(OSError):
@@ -44,7 +46,7 @@ class Kept:
     def part(self, offset, length, at, size):
         """size bytes from at, which lie in the range (offset, length): that is what is fetched and kept."""
         if not 0 < length <= LONGEST or not offset <= at <= at + size <= offset + length:
-            raise Away('the map has no such piece')
+            raise Away(NO_PIECE)
         try:
             with open(self.source if self.local else self.have(offset, length), 'rb') as file:
                 file.seek(at if self.local else at - offset)
@@ -52,7 +54,7 @@ class Kept:
         except Away:
             raise
         except OSError as error:
-            raise Away(f'the map could not be read: {type(error).__name__}') from None
+            raise Away(NO_FILE, type(error).__name__) from None
 
     def read(self, offset, length):
         return self.part(offset, length, offset, length)
@@ -81,20 +83,20 @@ class Kept:
             request = urllib.request.Request(self.source, headers={'Range': f'bytes={offset}-{offset + length - 1}', 'User-Agent': AGENT})
             with os.fdopen(handle, 'wb') as file, urllib.request.urlopen(request, timeout=SECONDS) as response:  # noqa: S310 - https, checked above
                 if response.status != 206:
-                    raise Away('the map storage gives no ranges')
+                    raise Away(NO_RANGES)
                 left = length
                 while left and (piece := response.read(min(PIECE, left))):
                     file.write(piece)
                     left -= len(piece)
             if left:
-                raise Away('the map storage stopped halfway')
+                raise Away(HALFWAY)
             os.replace(loose, path)
         except urllib.error.HTTPError as error:
-            raise Away(f'the map storage said {error.code}') from None
+            raise Away(SAID, error.code) from None
         except Away:
             raise
         except Exception as error:  # noqa: BLE001 - its words have the link
-            raise Away(f'the map storage can\'t be reached: {type(error).__name__}') from None
+            raise Away(NO_ANSWER, type(error).__name__) from None
         finally:
             if os.path.exists(loose):
                 os.unlink(loose)
@@ -134,12 +136,12 @@ class Map:
     def open(self, what):
         with self.lock:
             if what not in self.files:
-                raise Away('there is no map here')
+                raise Away(NO_MAP)
             if what not in self.opened:
                 try:
                     self.opened[what] = (map_file.MapFile if what == 'tiles' else address_file.AddressFile)(self.files[what].read)
                 except ValueError:
-                    raise Away('the map file can\'t be read') from None
+                    raise Away(NO_FILE) from None
             return self.opened[what]
 
     @property
@@ -155,7 +157,7 @@ class Map:
         try:
             at, spans = world.spans(z, x, y)
         except ValueError:
-            raise Away('the map has no such piece') from None
+            raise Away(NO_PIECE) from None
         if (x, y) not in at:
             return None
         start, size = at[x, y]

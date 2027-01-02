@@ -18,6 +18,7 @@ from machine.folding import fold, words
 LAYER = 0  # text and bytes in, points out
 MAGIC = b'TMADDR1\n'
 HEAD = len(MAGIC) + 16
+NOT_ONE = 'not an address file'
 SEP = '\x1f'
 UNIT = 1e5         # a point is kept in these parts of a degree: about a meter
 # What a street is, in its languages: left out of the words that tell it apart, as it is often shortened or left out
@@ -60,7 +61,7 @@ class AddressFile:
         self.read, self.pages, self.lock = read, {}, threading.Lock()
         head = read(0, HEAD)
         if head[:len(MAGIC)] != MAGIC:
-            raise ValueError('not an address file')
+            raise ValueError(NOT_ONE)
         self.top = self._index(*struct.unpack('<QQ', head[len(MAGIC):HEAD]))
 
     def _lines(self, offset, length):

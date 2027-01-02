@@ -1,13 +1,14 @@
 /*@lazy*/
 /* The rows under an answer in Chat (main-chat-rows.js): a card as a to-do's (.chat-result), with a hairline between its rows and one quiet line at its foot */
-/* --rw-in: where the words at the right end: as far from the edge as the title is from its own, or in line with the word Pick */
-.rw{--rw-in:18px;flex:none;align-self:stretch;border:1px solid var(--c-line);border-radius:16px;position:relative;background:var(--surface);color:var(--text);overflow:hidden}.rw-picks{--rw-in:31px}
+/* --rw-in: where the words at the right end: as far from the edge as the title is from its own, or in line with the buttons Pick */
+.rw{--rw-in:18px;flex:none;align-self:stretch;border:1px solid var(--c-line);border-radius:16px;position:relative;background:var(--surface);color:var(--text);overflow:hidden}.rw-picks{--rw-in:12px}
 :root[data-theme="dark"] .rw{background:var(--c-raised)}
 .rw-title{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:9px calc(var(--rw-in) - 8px) 9px 18px;box-sizing:border-box;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.rw-title small{display:block;margin-top:2px;color:var(--chat-quiet);font-size:.875rem;font-weight:400}
 .rw-when{white-space:nowrap}.rw-go{margin-right:calc(var(--rw-in) - 18px);color:var(--chat-quiet)}
 .rw-row{display:grid;grid-template-columns:1.25rem minmax(0,1fr) auto;column-gap:14px;align-items:center;box-sizing:border-box;min-height:60px;padding:9px 12px 9px 18px}
 .rw-row{border-top:1px solid var(--c-line)}
-.rw-n{color:var(--chat-quiet);font-size:.9rem;font-variant-numeric:tabular-nums}
+/* The number stands on the first line of the name, however many there are; its own column keeps the room, and is what a screen reader reads */
+.rw-row .rw-n{overflow:hidden;height:1px;clip-path:inset(50%)}.rw-row .rw-name::before{content:attr(data-n);content:attr(data-n)/"";display:inline-block;box-sizing:border-box;width:calc(1.25rem + 14px);margin-left:calc(-1.25rem - 14px);color:var(--chat-quiet);font-size:.9rem;line-height:1.35rem;font-variant-numeric:tabular-nums;vertical-align:top}.rw-src,.rw-name a{vertical-align:top}
 .rw-name{min-width:0;line-height:1.35;overflow-wrap:anywhere}.rw-name small{display:block;margin-top:2px;color:var(--chat-quiet);font-size:.875rem;line-height:1.4;font-variant-numeric:tabular-nums}
 .rw-name a,.rw-src{color:inherit;text-decoration:none}.rw-src{min-height:0;padding:0;border:0;background:none;box-shadow:none;font:inherit;text-align:start;overflow-wrap:anywhere;cursor:pointer}
 /* The whole row opens the to-do or the message; its buttons lie over that */
@@ -34,11 +35,10 @@
 .rw-t>div{grid-column:1/-1;grid-template-columns:subgrid}.rw-t .rw-row{min-height:52px}
 .rw-head{display:grid;padding:2px 12px 6px 18px;color:var(--chat-quiet);font-size:.8rem}
 .rw-c{min-width:0;line-height:1.35;overflow-wrap:anywhere}.rw :is(.rw-c,.rw-head>*).num{padding-inline-end:14px;text-align:end;font-variant-numeric:tabular-nums}
-@media(max-width:560px){.rw-row{padding-left:16px}.rw-title,.rw-foot{padding-left:16px}.rw{--rw-in:16px}.rw-picks{--rw-in:31px}
+@media(max-width:560px){.rw-row{padding-left:16px}.rw-title,.rw-foot{padding-left:16px}.rw{--rw-in:16px}.rw-picks{--rw-in:12px}
  .rw-t{display:block}.rw-head{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}.rw-t .rw-row{grid-template-columns:1.25rem minmax(0,1fr) auto;row-gap:2px}
  .rw-t :is(.rw-n,.rw-act){grid-row:1/span 5;align-self:center}.rw-t .rw-n{grid-column:1}.rw-t .rw-act{grid-column:3}.rw-t .rw-name{grid-column:2}
  .rw-t .rw-c{grid-column:2;padding:0!important;text-align:start!important;font-size:.875rem;color:var(--chat-quiet)}.rw-t .rw-c i{display:inline;margin-inline-end:4px}.rw-t .rw-c i::after{content:":"}}
-@media(min-width:561px){.rw-n{position:relative;top:-.5px}}
 @media(pointer:coarse){.rw-pick,:is(.rw-title,.rw-foot) button,.rw-act{min-height:44px}.rw-ico{width:44px;min-height:44px}.rw-act:has(.rw-ico){margin-right:max(-12px,var(--rw-in) - 30px)}:is(.rw-title,.rw-foot) button{min-width:44px;text-align:end}.rw-on button{min-height:44px;margin-block:-14px}.rw-row{padding-block:8px}.rw-foot:has(button){min-height:48px}}
 .rw-rows:first-child>.rw-row:first-child{border-top:0}
 /* A chart, messages with marked words, and what changed (main-chat-rows.js), in the same card */
@@ -54,13 +54,16 @@
 .rw-chart .rw-when{display:block;margin-inline:calc((1 - var(--rw-step))*50%);padding-top:6px;text-align:center;color:var(--chat-quiet);overflow:hidden;text-overflow:ellipsis}.rw-chart .rw-when.off{visibility:hidden}
 .rw-title .rw-span{flex:none;width:auto;min-height:36px;margin:0;padding:0 26px 0 8px;border:0;background-color:transparent;background-position:right 8px center;box-shadow:none;color:var(--chat-quiet);font-size:var(--chat-meta);font-weight:400;text-align-last:end}
 .rw-name q{display:block;margin-top:4px;quotes:none;line-height:1.5}.rw-name mark{padding:1px 2px;border-radius:4px;background:color-mix(in srgb,#f5c542 42%,transparent);color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.rw-marks{display:block;white-space:pre-wrap;line-height:1.5}.rw-marks :is(ins,del){border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-decoration:none}.rw-marks ins{background:color-mix(in srgb,var(--c-accent) 20%,transparent)}.rw-marks del{color:var(--chat-quiet);text-decoration:line-through}.rw-marks del+ins{margin-inline-start:4px}
+.rw-marks{white-space:pre-wrap;line-height:1.5}.rw-marks :is(ins,del){border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-decoration:none}.rw-marks ins{background:color-mix(in srgb,var(--c-accent) 20%,transparent)}.rw-marks del{color:var(--chat-quiet);text-decoration:line-through}.rw-marks del+ins{margin-inline-start:4px}
 @media(max-width:560px){.rw-chart{padding-inline:16px}}
 @media(pointer:coarse){.rw-title .rw-span{min-height:44px;font-size:1rem}}
 /* Places: the map's room, and what one place has under its name once it is looked at */
 .rw-map{position:relative;height:226px;overflow:hidden;background:var(--sunken)}
-.rw-do{position:relative;z-index:1;display:flex;gap:0 20px;margin-top:2px;pointer-events:none}.rw-do>*{pointer-events:auto}.rw-do :is(a,button){display:inline-flex;align-items:center;min-height:36px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--text);font-size:.875rem;font-weight:500;text-decoration:none!important}.rw-do{margin-bottom:-7px}.rw-row.see .rw-n{color:var(--c-accent);font-weight:600}.rw-do :is(a,button):hover{text-decoration:underline!important;text-underline-offset:3px}.rw-do a::after{content:none}
+.rw-do{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:0 20px;margin-top:2px;white-space:nowrap;pointer-events:none}.rw-do>*{pointer-events:auto}.rw-do :is(a,button){display:inline-flex;align-items:center;min-height:36px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--text);font-size:.875rem;font-weight:500;text-decoration:none!important}.rw-do{margin-bottom:-7px}.rw-row.see .rw-name::before{color:var(--c-accent);font-weight:600}.rw-do :is(a,button):hover{text-decoration:underline!important;text-underline-offset:3px}.rw-do a::after{content:none}
 @media(pointer:coarse){.rw-do :is(a,button){min-height:44px}}
+/* Large text on a narrow card: what can be done goes under the words, which then have the whole width */
+.rw{container-type:inline-size}
+@container(max-width:16rem){.rw-title{flex-wrap:wrap;gap:0 12px}.rw-title button{padding-inline:0}.rw .rw-row{grid-template-columns:1.25rem minmax(0,1fr)}.rw .rw-row .rw-act{grid-column:2;grid-row:auto;justify-content:flex-start}.rw .rw-row .rw-act:not(:has(*)){display:none}.rw .rw-row .rw-pick{margin-block:8px 4px}.rw-row .rw-go{display:none}}
 /* What to connect, under an answer in Chat */
 .ac-ask{display:flex;flex-wrap:wrap;gap:8px;flex:none;align-items:center;margin-top:12px}.ac-ask button{margin:0;min-height:40px}
 .ac-ask .ac-link{padding:0;border:0;background:none;box-shadow:none;color:var(--chat-quiet);font-size:var(--chat-meta);font-weight:500}.ac-ask .ac-link:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
