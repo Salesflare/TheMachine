@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: c8d0f6429fdfa7ae
+translated: ad5e6e4d283846f0
 ---
 ## Was im Posteingang angezeigt wird
 
@@ -107,7 +107,7 @@ Bei deinen WhatsApp-Nachrichten bedeutet ein graues Häkchen, dass die Nachricht
 
 Bewege den Zeiger über eine Nachricht, halte sie auf dem Handy gedrückt oder wechsle per Tabulatortaste zu „**Auf Nachricht reagieren**“ und drücke die Eingabetaste. Wähle ein Emoji aus oder öffne „**Mehr Reaktionen**“. Drücke Escape, um die Auswahl mit der Tastatur zu schließen.
 
-Wähle eine deiner eigenen Reaktionen erneut aus, um sie zurückzunehmen, sofern die App das zulässt. Gmail sendet die Reaktion als E-Mail. Nach der Zustellung lässt sie sich nicht mehr zurücknehmen. Wenn keine Auswahl angezeigt wird, unterstützt die Nachricht oder Verbindung das Senden von Reaktionen hier nicht.
+Um deine Reaktion zurückzunehmen, öffne dieselbe Reaktionsauswahl und wähle **Reaktion entfernen**, sofern das in der App möglich ist. Gmail sendet die Reaktion als E-Mail. Nach der Zustellung lässt sie sich nicht mehr zurücknehmen. Wenn keine Emoji-Auswahl angezeigt wird, unterstützen die Nachricht oder die Verbindung das Senden von Reaktionen hier nicht.
 
 Eine Reaktion erscheint als kleines Emoji in der Ecke der Nachricht, auf die sie sich bezieht. Das gilt auch für ältere WhatsApp-Reaktionen. Wenn die Nachricht noch nicht angezeigt wird, erscheint die Reaktion, sobald du ältere Nachrichten lädst.
 

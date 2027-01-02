@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 8b95462482d2cfd3
+translated: 9fb51eeff573057b
 ---
 ## 其他AI能做什么
 
@@ -66,9 +66,9 @@ AI还可以将承诺标记为已完成或不需要、调整承诺日期、暂停
 
 你可以说“把这个链接和我的笔记添加到规划待办中”。开启**读取和编辑**后，AI可以为每项未完成的待办保存最多5条私密笔记，每条最多1,500个字符，包括链接。笔记会显示在待办的聊天中，并注明AI名称。The Machine下次准备该待办时会读取这条笔记，但不会打开链接、开始处理或修改草稿。你可以在**动态**中点击**撤销**来撤回笔记。
 
-你也可以让AI将截图或文件与笔记一起保存。如果AI无法传送文件，请打开它提供的链接，在待办的聊天中选择**更多操作**→**添加私人文件**。可以选择一张不超过5MB的图片，或一个不超过10MB的PDF、文本文件或Office文件。每次上传会占用一条笔记。
+让AI把截图或文件连同笔记一起保存。如果AI无法转交，请点击它提供的链接，然后在待办聊天的输入框旁点击**+**添加文件（电脑上是回形针）：请参阅[添加文件](card-chat.md#add-files)。AI通过这种方式保存的文件会占用一条笔记。
 
-点击图片可预览，点击文件名可下载。点击**删除文件**不会删除笔记文字。The Machine会在处理这项待办时阅读文件。私人文件不会出现在发出的邮件中。
+点击图片可预览，点击文件名可下载。**删除文件**不会删除笔记文字。The Machine会在处理这项待办时读取文件。通过这种方式保存的文件不会添加到待发送的邮件中。
 
 只要AI连接仍能查看待办，就可以读取自己保存的笔记。要读取其他连接保存的笔记，AI必须同时拥有工作和个人访问权限，并开启**消息**。否则，它只能看到其他笔记的数量和待办链接。
 

@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: c8d0f6429fdfa7ae
+translated: ad5e6e4d283846f0
 ---
 ## 收件箱显示的内容
 
@@ -107,7 +107,7 @@ Outlook需要允许The Machine从该账号发送邮件，Gmail则需要连接已
 
 将鼠标悬停在消息上，在手机上长按消息，或按Tab键移至**用表情回应消息**后按Enter键。选择表情符号，或打开**更多回应**。使用键盘时，按Escape键关闭选择器。
 
-如果应用支持，再次选择自己发送的回应即可撤回。Gmail会将回应作为邮件发送，送达后无法撤回。如果没有表情选择器，说明该消息或连接不支持在此发送回应。
+如果应用支持撤回应，可打开同一个选择器并点击**移除回应**。Gmail会将回应作为邮件发送，送达后无法撤回。如果没有回应选择器，说明这条消息或此连接不支持在这里发送回应。
 
 回应会以小表情符号的形式显示在所回应消息的角落，较早的WhatsApp回应也一样。如果该消息尚未显示，加载更早的消息后，回应就会显示在它上面。
 

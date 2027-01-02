@@ -5,7 +5,7 @@ summary: Je Signal-chats en -groepen, gelezen als gekoppeld apparaat van je tele
 covers: connector:signal
 code: onboarding.py, machine/setup/signal_setup.py, signal_mirror.py, machine/chat_stores/signal_store.py, machine/sending/signal_send.py
 keywords: Signal, linked device, QR code
-translated: 79a5eb335203c5b4
+translated: 3c3e5e29b3450924
 ---
 ## Wat The Machine leest
 
@@ -27,7 +27,7 @@ Verstuur een tekstbericht in een bestaande chat. Als je in het gesprek typt, wor
 
 Als een to-do via e-mail is binnengekomen, maar je met die persoon chat via Signal, zeg dat dan in de chat van de to-do. The Machine zoekt je bestaande chat met die persoon en schakelt het concept over naar Signal, zodat je het kunt bekijken en versturen. Er wordt nooit een nieuwe chat gestart.
 
-Reacties worden bij het bericht weergegeven. Beweeg de aanwijzer over het bericht of houd het ingedrukt om met je gekoppelde Signal-account te reageren. Kies dezelfde emoji opnieuw om die te verwijderen, of kies een andere om de reactie te vervangen.
+Reacties worden bij het bericht weergegeven. Beweeg de muisaanwijzer erover of houd het bericht ingedrukt om vanuit je gekoppelde Signal-account te reageren. Kies daar **Reactie verwijderen** om je reactie ongedaan te maken, of kies een andere reactie om deze te vervangen.
 
 ## Koppelen
 

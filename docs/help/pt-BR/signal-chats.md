@@ -5,7 +5,7 @@ summary: Suas conversas e grupos do Signal, lidos como em um dispositivo conecta
 covers: connector:signal
 code: onboarding.py, machine/setup/signal_setup.py, signal_mirror.py, machine/chat_stores/signal_store.py, machine/sending/signal_send.py
 keywords: Signal, linked device, QR code
-translated: 79a5eb335203c5b4
+translated: 3c3e5e29b3450924
 ---
 ## O que ela lê
 
@@ -27,7 +27,7 @@ Envie uma mensagem de texto para uma conversa existente. Quando você digita na 
 
 Se uma tarefa chegou por e-mail, mas você conversa com essa pessoa pelo Signal, diga isso no chat da tarefa. A The Machine encontra a conversa existente com essa pessoa e muda o rascunho para o Signal, para você revisar e enviar. Ela nunca inicia uma conversa nova.
 
-As reações aparecem na mensagem. Passe o cursor sobre ela ou toque e segure para reagir pela sua conta vinculada do Signal. Escolha o mesmo emoji novamente para removê-lo ou escolha outro para substituí-lo.
+As reações aparecem na mensagem. Passe o cursor sobre ela ou toque e segure para reagir pela sua conta do Signal vinculada. Selecione **Remover reação** para desfazer a reação ou escolha outra para substituí-la.
 
 ## Conectar
 

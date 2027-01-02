@@ -5,7 +5,7 @@ summary: 在你的Machine已登录的浏览器中读取LinkedIn消息。只有�
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 766064361250b4c1
+translated: 0bc5fd26d15bee23
 ---
 ## 读取内容
 
@@ -51,7 +51,7 @@ translated: 766064361250b4c1
 
 LinkedIn没有提供官方方式来完成这些操作。读取消息和偶尔发送一条经你批准的消息，极不可能引发问题；批量或自动发送可能导致账号被封锁。
 
-回应会显示在对应的消息上。将鼠标悬停在消息上，或长按消息，即可通过已连接的LinkedIn账号发送回应。再次选择同一个表情即可移除回应。
+回应会显示在对应的消息上。将鼠标悬停在消息上或长按消息，即可通过已连接的LinkedIn账号添加回应。点击**移除回应**即可撤销该回应。
 
 ## LinkedIn欢迎消息
 

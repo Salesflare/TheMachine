@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 12cdf27617cb2ed0
+translated: f07255d7a30493de
 ---
 Vuoi ricevere meno notifiche o notifiche diverse? In **Impostazioni**, **Notifiche**, scegli dove ricevere ogni tipo:
 
@@ -57,6 +57,18 @@ Se le notifiche di un telefono si interrompono da sole, **Impostazioni**, **Noti
 - Una nuova attività di lavoro in un giorno di riposo aspetta l’ora del riepilogo del prossimo giorno lavorativo. L’attività indica quando ti verrà inviata, per esempio: Notifica lun 2 nov · 08:30.
 
 Gli aggiornamenti sullo stato di avanzamento e le modifiche non generano notifiche. Se arriva un nuovo risultato per un’attività che non hai ancora visto, la notifica esistente si aggiorna senza crearne una nuova. Una serie di notifiche ravvicinate genera un solo avviso. L’icona dell’app mostra quante attività richiedono la tua attenzione.
+
+## La Machine alza la mano
+
+È in fase di prova e non è ancora disponibile per tutti. Quando il lavoro che hai richiesto è pronto o in attesa di una risposta, il robot sul computer alza la mano al posto della notifica, senza suonare. Accanto compare il risultato o la domanda. Lo fa anche per qualcosa che non hai richiesto, se non può aspettare.
+
+Anche un’attività che hai richiesto e che può aspettare può far alzare la mano, ma solo durante il tuo orario di lavoro. Il lavoro che non ha portato a nulla resta una riga senza avvisi nel tuo elenco. Quello che apri in questo modo non ricompare nel riepilogo del mattino successivo, a meno che non sia in scadenza quel giorno.
+
+**Mostrami** apre [Chat](main-chat.md), dove trovi la risposta e il passaggio successivo. **Più tardi** posticipa l’attività di due ore. Se non fai nulla, la mano si abbassa e l’attività resta nel tuo elenco.
+
+Succede solo sul computer che stai usando, durante il tuo orario di lavoro, e mai mentre sei in una conversazione vocale o usi la dashboard. Se lo schermo è bloccato o a tutto schermo, mentre stai presentando o con l’app chiusa, si applica la modalità abituale. Lo stesso vale per un’attività il cui testo potrebbe non comparire nelle notifiche.
+
+Al massimo tre al giorno; poi arrivano le notifiche abituali. Se ignori tre notifiche di fila, la Machine smette di alzare la mano per una settimana.
 
 ## Pulsanti delle notifiche
 

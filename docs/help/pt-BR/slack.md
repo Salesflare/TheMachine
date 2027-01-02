@@ -5,7 +5,7 @@ summary: Leia as conversas do Slack das quais você participa e envie mensagens 
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: edcc831b29d29c8a
+translated: b2fc9a3056cbf6bb
 ---
 ## O que ela lê
 
@@ -39,7 +39,9 @@ Os emojis próprios do seu espaço de trabalho, como `:party-blob:`, aparecem co
 
 ## The Machine no Slack
 
-Onde ela estiver disponível para sua equipe, mencione The Machine ou mande uma mensagem para ela no Slack, e sua Machine responde. Em **Conexões** > **Chat** > **The Machine no Slack**, você vê os espaços de trabalho em que ela está. O dono ou um admin de um Fleet de Trabalho pode selecionar **Adicionar ao Slack** ali e, depois, **Permitir** na página do Slack. Se aparecer uma mensagem dizendo que ela ainda não pode ler arquivos, selecione **Permitir acesso a arquivos**. Ela está disponível para algumas equipes durante o período de testes.
+Onde estiver disponível para sua equipe, mencione The Machine ou envie uma mensagem para ela no Slack. Sua Machine responde. Em **Conexões**, **Chat**, **The Machine no Slack**, você vê os espaços de trabalho em que ela está. O dono ou um admin de um Fleet de Trabalho pode selecionar **Adicionar ao Slack** e depois **Permitir** na página do Slack. O recurso está disponível para algumas equipes durante o período de testes.
+
+Se a linha informar que ela ainda não pode ler arquivos, selecione **Permitir acesso a arquivos**. Se informar que ela ainda não pode ver reações, selecione **Permitir acesso a reações**. Todo o resto funciona sem essas permissões.
 
 Pergunte o que você perguntaria ao Claude ou ao ChatGPT com a The Machine conectada: o que está na sua lista de tarefas, o que tem para hoje, o que alguém escreveu ou peça para adiar, renomear ou concluir uma tarefa. Ela usa as mesmas ferramentas que eles, na sua Machine. Qualquer trabalho que escreva ou envie algo vira uma tarefa, e nada é enviado sem sua aprovação. Uma saudação, um agradecimento ou **help** recebe resposta na hora.
 

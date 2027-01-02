@@ -5,7 +5,7 @@ summary: Recevez vos tâches dans Telegram avec les mêmes boutons que dans le t
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 5f343c5c201423bc
+translated: b7fc3bfd9feb5e96
 ---
 ## Fonctionnement
 
@@ -65,7 +65,7 @@ Dans le bot de The Machine ou dans le vôtre, écrivez ou dites ce que vous voul
 
 - Une demande de travail devient une tâche et est lancée immédiatement : « Écris à Sam que vendredi me convient. » Le résultat vous est envoyé dans Telegram. Rien n’est envoyé sans votre accord.
 - Photos et fichiers : envoyez-en un avec votre question, ou transférez un message en précisant quoi en faire.
-- Autocollants : envoyez un cœur sous forme d’autocollant ou simplement d’emoji, et elle vous renvoie un autocollant de son propre pack de robots. Si elle n’a pas d’autocollant correspondant, ou si vous en envoyez un pendant qu’elle attend une réponse, il est envoyé dans le chat. Un 👍 que vous saisissez peut servir de réponse affirmative, mais pas un autocollant.
+- Autocollants : envoyez un cœur, en autocollant ou avec l’emoji seul, et The Machine vous renvoie un autocollant de son propre pack. Vous pouvez aussi en demander un : « Envoie-moi un autocollant de fête. » Si The Machine n’en trouve pas qui corresponde, ou si vous en envoyez un pendant qu’elle attend une réponse, il est envoyé dans le chat. Un 👍 que vous saisissez peut servir de oui dans le chat, mais jamais un autocollant.
 - Réactions, disponibles pour certaines personnes pendant la phase de test : réagissez à une réponse pour l’afficher aussi dans l’application. Pour une question, votre réaction compte comme réponse. Les réactions que vous ajoutez dans l’application ne s’affichent pas dans Telegram. Consultez [Réagir avec un emoji](main-chat.md#react-with-an-emoji).
 - Si votre Machine redémarre ou si Telegram est en panne, vous recevrez la réponse quand tout sera de nouveau disponible. Si elle a été tronquée pendant l’envoi, votre Machine vous indique qu’elle ne vous est peut-être pas parvenue.
 - Pour continuer, écrivez simplement. C’est la même conversation que dans [Chat](main-chat.md), dans l’application, conservée jusqu’à ce que vous la supprimiez. Envoyez /new pour recommencer.

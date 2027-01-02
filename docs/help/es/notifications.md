@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 12cdf27617cb2ed0
+translated: f07255d7a30493de
 ---
 ¿Quieres recibir menos notificaciones o cambiar cuáles recibes? En **Ajustes**, **Notificaciones**, elige dónde recibes cada tipo:
 
@@ -57,6 +57,18 @@ Si las notificaciones de un móvil dejan de funcionar solas, **Ajustes**, **Noti
 - Una tarea nueva de Trabajo en un día libre esperará hasta la hora del resumen del siguiente día laborable. La tarea indica cuándo te llegará, por ejemplo: Notificación lun, 2 nov · 08:30.
 
 Los avances y las modificaciones no generan notificaciones. Si aparece un resultado más reciente en una tarea que aún no has visto, se actualizará sin enviarte otra notificación. Si llegan varias notificaciones de golpe, recibirás un solo aviso. El icono de la app muestra cuántas tareas necesitan tu atención.
+
+## El robot levanta la mano
+
+Estamos probando esta función y todavía no está disponible para todo el mundo. Cuando está listo un trabajo que has pedido, o se queda bloqueado por una pregunta, el robot del ordenador levanta la mano en lugar de enviar una notificación, sin hacer ruido. Al lado aparece lo que ha encontrado o la pregunta. Hace lo mismo si se trata de algo que no has pedido y no puede esperar.
+
+El trabajo que has pedido y puede esperar también puede hacer que el robot levante la mano, pero solo durante tu horario laboral. Si no se consigue nada, queda como una línea discreta en tu lista. Lo que abras de esta forma no vuelve a aparecer en el siguiente resumen matutino, a menos que venza ese día.
+
+**Ver** abre [Chat](main-chat.md) con la respuesta y el siguiente paso. **Más tarde** pospone la tarea dos horas. Si no haces nada, el robot baja la mano y la tarea se queda en tu lista.
+
+Solo ocurre en el ordenador que estás usando, durante tu horario laboral, y nunca mientras estás en una conversación por voz o usando el panel. Si la pantalla está bloqueada o llena, estás compartiendo la pantalla o la app está cerrada, se aplica el método habitual. Lo mismo ocurre con una tarea cuyo texto no puede mostrarse en las notificaciones.
+
+Como máximo, tres al día. Después, recibirás las notificaciones habituales. Si dejas pasar tres seguidas, el robot dejará de levantar la mano durante una semana.
 
 ## Botones de las notificaciones
 

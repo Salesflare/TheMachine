@@ -5,7 +5,7 @@ summary: Quale modello di IA ti risponde, quanto ragiona e quanto ha consumato d
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: b46207be5546003d
+translated: c357b2e294980c62
 ---
 In **Impostazioni**, **Modello** vedi quali modelli di IA svolgono il tuo lavoro e come hai effettuato l’accesso, per esempio con ChatGPT. La riga di ogni modello indica a cosa serve: **Lettura e attività**, **Bozze** oppure **Lettura, attività e bozze** se un modello fa tutto. Se il tuo piano ChatGPT o Claude non include il modello scelto, il lavoro viene svolto dal modello successivo più piccolo incluso nel piano. La riga indica quale.
 
@@ -137,7 +137,7 @@ Su una Machine ospitata, **Scegli la tua IA** ti permette di incollare una nuova
 
 Per altri limiti, una Machine ospitata che offre l’IA inclusa ti chiede cosa fare quando viene raggiunto un limite: «Hai raggiunto il limite di ChatGPT. Vuoi continuare con l’IA inclusa fino all’azzeramento?». **Usa l’IA inclusa** ti permette di riprendere subito il lavoro. In **IA** compare anche «Il tuo accesso funziona. Il limite si azzera alle 16:30». Non serve accedere di nuovo per superare un limite.
 
-Dopo aver effettuato di nuovo l’accesso a ChatGPT o Claude, **IA** lo verifica con una breve domanda. Ti dice «Funziona» oppure ti spiega cosa non va. Dopo l’accesso a ChatGPT, la tua Machine deve prima riavviarsi, cosa che richiede circa un minuto.
+Dopo aver effettuato di nuovo l’accesso a ChatGPT o Claude, **IA** lo verifica con una breve domanda. Se funziona, la finestra si chiude da sola e una breve riga indica quale IA svolge il lavoro. Se non funziona, la finestra resta aperta e spiega il motivo. Dopo l’accesso a ChatGPT, la tua Machine si riavvia prima di riprendere, ci vuole circa un minuto.
 
 Il tuo modello resta quello principale: l’IA inclusa lo sostituisce solo finché dura il limite e il pannello mostra «Uso l’IA inclusa fino all’azzeramento del limite di ChatGPT alle 18:30». Dopo l’azzeramento, il tuo modello riprende automaticamente il lavoro. Quando hai esaurito l’utilizzo mensile incluso, il limite torna ad applicarsi come prima.
 

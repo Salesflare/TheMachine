@@ -5,7 +5,7 @@ summary: The Machine en Windows, Mac y Linux: tu panel en una ventana propia y u
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: 8aa4c47e8c5fc8dc
+translated: f4bcddceb220a592
 ---
 La app de escritorio abre tu panel en una ventana propia. Un pequeño robot aparece en una esquina de la pantalla: haz clic en él para añadir una tarea, preguntar por tus mensajes o ver qué tienes para ti. Es un prototipo.
 
@@ -67,9 +67,13 @@ El robot desaparece mientras la ventana de la app está en primer plano y vuelve
 
 Su recuadro indica si tu Machine se está reiniciando o si no responde tras tres intentos seguidos. El aviso desaparece en cuanto responde.
 
+Cuando esté listo algo que has pedido, el robot puede levantar la mano en lugar de mostrar una notificación. Estamos probando esta función: consulta [Notificaciones](notifications.md#the-robot-raises-its-hand).
+
 ## Crear una tarea desde una captura de pantalla
 
 En el menú de la app, elige **Captura de pantalla en The Machine**. En Windows, abre el menú desde el icono junto al reloj; en Mac, desde la barra de menús. También está en el menú del robot en todos los sistemas: haz clic con el botón derecho en él. Selecciona un área o una ventana y se abrirá **Nueva tarea** con la imagen. Pulsa Escape y no se capturará nada. No se añade nada hasta que lo añadas.
+
+También puedes pulsar Ctrl+Shift+9 (Command-Shift-9 en Mac) en cualquier programa. Puedes desactivar estas teclas en Ajustes. En Linux con Wayland están desactivadas de forma predeterminada: actívalas en Ajustes y tu escritorio te preguntará antes. Si otro programa usa las mismas teclas, seguirán asignadas a ese programa.
 
 En Mac, macOS te pregunta una vez si The Machine puede grabar la pantalla. Si dijiste que no, permite la grabación en Ajustes del Sistema, Privacidad y seguridad, Grabación de pantalla y audio del sistema. Con la app de Mac App Store puedes seleccionar una ventana o una pantalla, y macOS no te pregunta nada. Windows tampoco. En Linux, puede que tu escritorio te lo pregunte primero. Algunos escritorios no permiten hacer capturas; en ese caso, la opción no aparece en el menú.
 

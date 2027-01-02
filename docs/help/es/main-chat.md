@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Un chat continuo con The Machine para preguntarle lo que quieras o delegarle trabajo en cualquiera de tus tareas.
 covers: main-chat
-code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 06af53843e1973e8
+translated: 4b880bbf31d1cebb
 ---
 ## Ábrelo
 
@@ -22,13 +22,26 @@ Escríbelo o pulsa el micrófono y dilo. Puedes añadir fotos y archivos: consul
 
 Mientras prepara una respuesta, ves qué está haciendo, por ejemplo, «Comprobando tus tareas» o «Leyendo 14 mensajes», y cuánto tiempo lleva haciéndolo.
 
-Si solo envías un emoji, como ❤️, 😂 o 🎉, la asistente te devuelve una pegatina. Si está esperando una respuesta o hay un borrador listo, tu emoji cuenta como respuesta, igual que si lo hubieras escrito con palabras.
+Envía solo un emoji, como ❤️, 😂 o 🎉, y el robot te devuelve una pegatina. Cuando espera una respuesta o hay un borrador listo, tu emoji cuenta como respuesta, como si lo hubieras escrito. También puedes pedir: «Envíame una pegatina», «otra» o «una de fiesta».
 
 Recuerda lo que has dicho antes, así que puedes seguir sin más. Si hay dos tareas posibles, pregunta a cuál te refieres.
 
+## Cambiar una respuesta
+
+Esta función está disponible para algunas personas mientras la probamos. Pregunta «¿Cuándo puedo quedar con Sam la semana que viene?», «¿Qué debería hacer primero hoy?» o «Compara esos tres presupuestos», y recibirás una respuesta con una lista breve en filas.
+
+- Di o escribe qué quieres cambiar: «quita la segunda», «solo por las mañanas», «pon la última primero», «vuelve a ponerla». También puedes pulsar **Editar** encima de las filas y usar las flechas y **×**.
+- Cada fila conserva su número, aunque se eliminen otras.
+- Pulsa **Elegir** o di «quédate con la primera». The Machine creará una tarea para esa opción. No se reserva, envía ni pide nada hasta que lo confirmes allí. Si es una reunión, te dirá si la otra persona recibirá una invitación por correo o te preguntará si quieres escribirle.
+- **Deshacer** revierte el último cambio y también una selección, siempre que no haya pasado nada con la tarea.
+
+Pregunta «¿Cómo han ido este año los costes de alojamiento?» para ver un gráfico. Cambia el periodo encima del gráfico o di «los últimos seis meses». Pregunta «¿Dónde dijo Sam eso?» para ver el mensaje con las palabras resaltadas, o «¿Qué ha cambiado en el contrato de alquiler?» para ver qué se ha eliminado y qué hay de nuevo.
+
+Los horarios disponibles se basan en tu calendario y tu zona horaria. The Machine no sabe cuándo está disponible la otra persona. En Telegram y Slack, las filas aparecen como texto y puedes modificarlas con palabras.
+
 ## Reacciona con un emoji
 
-Esta función está disponible para algunas personas mientras se prueba. Haz clic en un mensaje de The Machine o tócalo en el móvil, y elige un emoji. Vuelve a elegirlo para quitarlo. Si el mensaje te hacía una pregunta, tu reacción cuenta como respuesta una sola vez. Si luego la cambias, no se deshace nada. Nunca envía nada.
+Esta función está disponible para algunas personas mientras la probamos. Haz clic en un mensaje de The Machine o tócalo en el móvil y elige un emoji. Para quitarlo, toca el emoji que aparece debajo del mensaje y pulsa **Quitar reacción**. Si ese mensaje te hacía una pregunta, tu reacción cuenta como respuesta una sola vez: cambiarla después no revierte nada. Nunca envía nada.
 
 The Machine también reacciona a tus mensajes, a veces en vez de escribir, por ejemplo, con un corazón cuando le das las gracias. No lo hace mientras hablas.
 

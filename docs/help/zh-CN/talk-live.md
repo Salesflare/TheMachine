@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 8305496c6c675b37
+translated: d0bb5eb73c094dc1
 ---
 ## 开始对话
 
@@ -35,6 +35,8 @@ translated: 8305496c6c675b37
 如果某个步骤无法通过语音完成，例如处理订阅时需要点击“保留”或“取消”、登录，或需要复制草稿，它会告诉你这一步需要在屏幕上操作，然后继续处理其他内容。标记为已完成和稍后处理仍然可以通过语音完成。
 
 询问某个人、组织、项目、会议或承诺时，它会查找相关信息并显示出来。它可以朗读某条消息之前和之后的内容，也可以按发送者和时间列出消息。它还可以忽略、重命名或重新打开待办，包括**已完成 / 已忽略**中的待办。其他问题会交给新待办的聊天处理，然后告诉你答案。
+
+如果答案与某个待办有关，就会打开该待办。随时说完整句子即可切换语言。
 
 它会记得之前和你的对话。问“我之前对团建有什么决定？”，它会告诉你决定是什么，以及你是什么时候说的。只有在“聊天”中使用“对话”才能做到这一点。
 
@@ -80,7 +82,7 @@ translated: 8305496c6c675b37
 
 ## 选择语音
 
-在**设置**>**常规**>**语音输入**中选择一种**声音**，然后点击播放按钮试听。默认语音是**Cedar**。ChatGPT的Cove语音不可用。
+在“设置”>“常规”>“语音输入”中选择一种**声音**，点击播放即可试听。默认声音是**Cedar**。只有通过[使用ChatGPT套餐进行对话](talk-live.md#talk-on-your-chatgpt-plan)时，才能使用ChatGPT自己的声音，例如Cove。
 
 ## 在聊天中查看记录
 
@@ -109,7 +111,7 @@ translated: 8305496c6c675b37
 1. 点击波形图标。首次使用时，点击**下载**（约100MB）。
 2. 点击**开始说话**。如果还没有在Codex中登录，请点击**打开ChatGPT**。
 
-它会使用**Cedar**或Marin语音，回答速度比使用OpenAI密钥时慢几秒。套餐中的语音使用额度用完后，它会告诉你，但仍可继续输入文字。
+它会使用你在ChatGPT中选择的声音，例如Cove。要更改声音，请打开ChatGPT，在语音设置中选择其他声音，下次对话时就会使用新声音。与使用OpenAI密钥相比，回答会多花几秒钟。如果套餐中的对话时长已用完，它会告诉你；你仍然可以输入文字。
 
 ## 在Claude应用中对话
 

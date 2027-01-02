@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 12cdf27617cb2ed0
+translated: f07255d7a30493de
 ---
 Weniger Benachrichtigungen oder andere? Wähle unter **Einstellungen** und **Benachrichtigungen** aus, wo dich die einzelnen Arten erreichen:
 
@@ -57,6 +57,18 @@ Wenn die Benachrichtigungen eines Handys von selbst aussetzen, bleibt das Handy 
 - Eine neue Aufgabe für die Arbeit an einem freien Tag wartet bis zur Uhrzeit deiner Zusammenfassung am nächsten Arbeitstag. Bei der Aufgabe steht, wann sie dich erreicht, zum Beispiel „Benachrichtigung Mo., 2. Nov. · 08:30“.
 
 Fortschritte und Änderungen lösen keine Benachrichtigungen aus. Ein neueres Ergebnis für eine Aufgabe, die du noch nicht gesehen hast, wird ohne neue Benachrichtigung aktualisiert. Bei mehreren Benachrichtigungen kurz hintereinander gibt es nur ein Signal. Das App-Symbol zeigt, wie viele Aufgaben deine Aufmerksamkeit brauchen.
+
+## Der Roboter hebt die Hand
+
+Das wird gerade getestet und ist noch nicht für alle verfügbar. Wenn eine Aufgabe, die du angefordert hast, bereit ist oder auf eine Frage wartet, hebt der Desktop-Roboter lautlos die Hand statt eine Benachrichtigung zu senden. Daneben steht, was er herausgefunden hat oder welche Frage offen ist. Das gilt auch für etwas, das du nicht angefordert hast, wenn es nicht warten kann.
+
+Auch Aufgaben, die warten können, melden sich vielleicht mit erhobener Hand, aber nur während deiner Arbeitszeiten. Aufgaben, bei denen nichts herausgekommen ist, bleiben als unauffällige Zeile in deiner Liste. Was du auf diesem Weg geöffnet hast, erscheint nicht noch einmal in der nächsten morgendlichen Zusammenfassung, es sei denn, es ist an diesem Tag fällig.
+
+**Ansehen** öffnet [Chat](main-chat.md) mit der Antwort und dem nächsten Schritt. **Später** stellt die Aufgabe für zwei Stunden zurück. Wenn du nichts tust, senkt der Roboter die Hand und die Aufgabe bleibt in deiner Liste.
+
+Das passiert nur auf dem Computer, an dem du gerade bist, während deiner Arbeitszeiten und nie während eines Sprachchats oder wenn du das Dashboard verwendest. Bei gesperrtem Bildschirm oder Vollbild, während du präsentierst oder wenn die App geschlossen ist, gilt der übliche Ablauf. Das gilt auch für Aufgaben, deren Text in Benachrichtigungen nicht angezeigt werden darf.
+
+Höchstens drei pro Tag, danach kommen wieder normale Benachrichtigungen. Ignorierst du drei hintereinander, hebt der Roboter eine Woche lang nicht mehr die Hand.
 
 ## Schaltflächen für Benachrichtigungen
 

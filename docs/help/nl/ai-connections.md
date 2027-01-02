@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 8b95462482d2cfd3
+translated: 9fb51eeff573057b
 ---
 ## Wat een andere AI kan doen
 
@@ -66,9 +66,9 @@ Als een to-do een antwoord nodig heeft, vraag je AI wat er ontbreekt en antwoord
 
 Zeg: ‘voeg deze link en mijn notities toe aan de to-do over de planning’. Met **Lezen en bewerken** kan de AI maximaal vijf privénotities per openstaande to-do opslaan, elk met maximaal 1.500 tekens, inclusief links. Je notitie verschijnt in de chat van de to-do met de naam van de AI. The Machine leest de notitie de volgende keer dat hij de to-do voorbereidt. Hij opent geen links, start geen werk en past geen concept aan. Met **Ongedaan maken** in **Activiteit** draai je dit terug.
 
-Vraag de AI een schermafbeelding of bestand bij de notitie op te slaan. Als de AI het bestand niet kan doorgeven, volg je de link en kies je **Meer acties** → **Privébestand toevoegen** in de chat van de to-do. Kies één afbeelding van maximaal 5 MB, of een pdf-, tekst- of Office-bestand van maximaal 10 MB. Elke upload gebruikt één notitie.
+Vraag de AI om een screenshot of bestand bij de notitie op te slaan. Als de AI dit niet kan doorgeven, open je de link en voeg je het bestand toe aan de chat van de to-do via **+** naast het berichtveld (op een computer via een paperclip): zie [Bestanden toevoegen](card-chat.md#add-files). Een bestand dat de AI zo opslaat, gebruikt één notitie.
 
-Tik op de afbeelding om een voorbeeld te bekijken of op de bestandsnaam om het bestand te downloaden. **Bestand verwijderen** laat eventuele notitietekst staan. The Machine kan het bestand lezen als dat helpt bij deze to-do. Privébestanden worden nooit aan uitgaande e-mails toegevoegd.
+Tik op de afbeelding om een voorbeeld te bekijken of op de bestandsnaam om het bestand te downloaden. Met **Bestand verwijderen** blijft de tekst van de notitie behouden. The Machine kan het bestand lezen als dat helpt bij deze to-do. Bestanden die je zo opslaat, worden niet meegestuurd in uitgaande e-mails.
 
 Een AI-koppeling kan de notities lezen die hij zelf heeft opgeslagen zolang hij de to-do nog kan zien. Om notities van andere koppelingen te lezen, heeft de AI toegang tot zowel Werk als Persoonlijk nodig, met **Berichten** ingeschakeld. Anders ziet de AI alleen hoeveel andere notities er zijn en een link naar de to-do.
 

@@ -5,7 +5,7 @@ summary: 将Signal聊天和群组作为手机的关联设备读取。只有经�
 covers: connector:signal
 code: onboarding.py, machine/setup/signal_setup.py, signal_mirror.py, machine/chat_stores/signal_store.py, machine/sending/signal_send.py
 keywords: Signal, linked device, QR code
-translated: 79a5eb335203c5b4
+translated: 3c3e5e29b3450924
 ---
 ## 会读取哪些内容
 
@@ -27,7 +27,7 @@ translated: 79a5eb335203c5b4
 
 如果待办通过电子邮件收到，但你在Signal上与发件人聊天，请在待办的聊天中说明。The Machine会找到你与对方现有的聊天，并将草稿切换到Signal，供你检查和发送。它不会新建聊天。
 
-回应会显示在消息上。将鼠标悬停在消息上，或长按消息，即可从你关联的Signal账号发送回应。再次选择相同的表情符号即可移除回应，也可以选择其他表情符号替换它。
+回应会显示在消息上。将鼠标悬停在消息上，或长按消息，即可通过已关联的Signal账号添加回应。点击**移除回应**可撤回回应，也可以选择其他回应来替换。
 
 ## 连接
 

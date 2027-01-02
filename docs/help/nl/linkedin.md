@@ -5,7 +5,7 @@ summary: Je LinkedIn-berichten worden gelezen in de eigen browser van je Machine
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 766064361250b4c1
+translated: 0bc5fd26d15bee23
 ---
 ## Wat er wordt gelezen
 
@@ -51,7 +51,7 @@ De LinkedIn-welkomstberichten hieronder volgen hun eigen schema zodra je de teks
 
 LinkedIn biedt geen officiële manier om dit te doen. Lezen en af en toe een bericht versturen dat je hebt goedgekeurd, veroorzaken zeer waarschijnlijk geen problemen. Massaal of automatisch berichten versturen kan ertoe leiden dat een account wordt geblokkeerd.
 
-Reacties verschijnen bij het bericht waarop ze zijn geplaatst. Beweeg de aanwijzer over een bericht of houd het ingedrukt om met je gekoppelde LinkedIn-account te reageren. Kies dezelfde emoji opnieuw om de reactie te verwijderen.
+Reacties verschijnen bij het bericht waarop ze zijn geplaatst. Beweeg de muisaanwijzer over een bericht of houd het ingedrukt om met je gekoppelde LinkedIn-account een reactie toe te voegen. Druk daar op **Reactie verwijderen** om die ongedaan te maken.
 
 ## LinkedIn-welkomstberichten
 

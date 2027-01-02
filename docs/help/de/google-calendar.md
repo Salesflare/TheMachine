@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 8573ffeab3a0353c
+translated: 1d93cbc487508308
 ---
 ## Was gelesen wird
 
@@ -30,7 +30,8 @@ Dafür brauchst du eine Anmeldung mit Schreibzugriff. Bitte in einer Aufgabe dar
 
 - Du kannst auch Gäste zu einem Termin hinzufügen, den du organisierst, oder sie daraus entfernen. Hat ein Termin bereits Gäste, ändert sich über eine Aufgabe sonst nichts.
 - Mit **Bearbeiten** kannst du einen Gast entfernen, bevor etwas verschickt wird. Um jemand anderen einzuladen, nutze **Änderungen anfragen**.
-- Gäste sind Personen aus den Nachrichten zur Aufgabe oder Personen, die du nennst oder deren Adresse du eingibst. Wenn jemand zwei Adressen hat oder zwei Personen denselben Namen haben, wirst du gefragt, welche gemeint ist.
+- Nenne Gäste so, wie du von ihnen sprichst: „Lade Sam ein“, „Lade auch meine Tochter ein“. Die Adresse stammt aus deinem [Graph](graph.md), du musst sie also nicht buchstabieren. Bei mehreren Adressen nimmt sie die, mit der du die Person schon einmal eingeladen hast, sonst die, die ihr beide am häufigsten verwendet.
+- Wenn mehrere Personen zu einem Namen passen, nimmt sie jemanden aus deiner Familie oder die Person, der du offensichtlich am nächsten stehst. Wenn sie sich trotzdem nicht sicher ist, fragt sie einmal nach, wen du meinst, und bereitet den Termin in der Zwischenzeit mit den anderen vor.
 - Bis zu 12 Termine auf einmal erscheinen in einer Liste mit einer Schaltfläche, zum Beispiel **9 Termine hinzufügen und 2 einladen**. In der Liste stehen alle Termine. Wenn ein Termin nicht funktioniert, steht der Grund in der entsprechenden Zeile. Die Schaltfläche bietet dann nur diesen Termin erneut an.
 - Wenn der Termin bereits mit einigen dieser Gäste in deinem Kalender steht, kannst du die übrigen hinzufügen lassen, damit niemand doppelt eingeladen wird.
 - In [Sprechen](talk-live.md) nennt die Frage die Gäste, und du antwortest mit Ja. Bei mehr als fünf Gästen wird auf deine Antwort auf dem Bildschirm gewartet.

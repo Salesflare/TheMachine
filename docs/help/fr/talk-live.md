@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, machine/voice/codex_voice.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 8305496c6c675b37
+translated: d0bb5eb73c094dc1
 ---
 ## Lancer une conversation
 
@@ -35,6 +35,8 @@ Lors du nettoyage des spams ou des newsletters, elle décrit chaque e-mail en qu
 Pour une étape qu’elle ne peut pas effectuer à l’oral, comme Garder ou Annuler pour des abonnements, une connexion ou un brouillon à copier, elle vous indique qu’il faut passer à l’écran, puis continue. Vous pouvez toujours marquer la tâche comme faite ou la mettre en attente.
 
 Posez une question sur une personne, une organisation, un projet, une réunion ou une promesse. Elle fait une recherche et vous montre le résultat. Elle peut lire ce qui précède et suit un message, ou répertorier les messages selon leur expéditeur et leur date. Elle peut aussi écarter, renommer ou rouvrir des tâches, y compris celles qui sont dans **Fait / écarté**. Pour toute autre demande, elle transmet la question au chat d’une nouvelle tâche et vous donne la réponse.
+
+Si la réponse concerne l’une de vos tâches, celle-ci s’ouvre. Vous pouvez changer de langue à tout moment en formulant une phrase complète.
 
 Elle se souvient de vos conversations précédentes. Demandez-lui : « Qu’est-ce que j’avais décidé pour le séminaire d’équipe ? » Elle vous répond et vous indique quand vous l’avez dit. Seule la fonction **Parler** dans **Chat** le permet.
 
@@ -80,7 +82,7 @@ Dites « fais-le » pour lancer The Machine sur la tâche, comme avec **Faire**.
 
 ## Choisir une voix
 
-Dans **Paramètres**, ouvrez **Général**, puis **Saisie vocale**. Choisissez une **Voix** et touchez le bouton de lecture pour l’écouter. **Cedar** est la voix par défaut. La voix Cove de ChatGPT n’est pas disponible.
+Dans **Paramètres**, **Général**, sous **Saisie vocale**, choisissez une **Voix**, puis touchez le bouton de lecture pour l’écouter. **Cedar** est la voix par défaut. Les voix propres à ChatGPT, comme Cove, sont disponibles uniquement si vous [parlez avec votre forfait ChatGPT](talk-live.md#talk-on-your-chatgpt-plan).
 
 ## Un historique dans le chat
 
@@ -109,7 +111,7 @@ Sur votre propre ordinateur, vous pouvez utiliser la voix dans [Chat](main-chat.
 1. Touchez l’onde. La première fois, appuyez sur **Télécharger** (environ 100 Mo).
 2. Appuyez sur **Commencer à parler**, ou sur **Ouvrir ChatGPT** si vous n’y êtes pas encore connecté à Codex.
 
-La voix est **Cedar** ou Marin, et les réponses prennent quelques secondes de plus qu’avec une clé OpenAI. Quand votre forfait n’a plus de minutes pour parler, Parler vous le signale. Vous pouvez toujours écrire.
+Elle utilise la voix choisie dans ChatGPT, comme Cove. Pour la changer, ouvrez ChatGPT, puis accédez aux paramètres de voix. La prochaine conversation utilisera cette voix. La réponse prend quelques secondes de plus qu’avec une clé OpenAI. Quand votre forfait ne vous permet plus de parler, elle vous le signale. Vous pouvez toujours écrire.
 
 ## Parler dans l’application Claude
 

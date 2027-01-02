@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: c8d0f6429fdfa7ae
+translated: ad5e6e4d283846f0
 ---
 ## Ce que contient la boîte de réception
 
@@ -107,7 +107,7 @@ Pour vos messages WhatsApp, une coche grise indique que le message a été envoy
 
 Survolez un message, maintenez-le appuyé sur un téléphone, ou utilisez la touche Tab pour sélectionner **Réagir au message**, puis appuyez sur Entrée. Choisissez un emoji ou ouvrez **Plus de réactions**. Appuyez sur Échap pour fermer le sélecteur au clavier.
 
-Sélectionnez de nouveau l’une de vos réactions pour la retirer, si l’application le permet. Gmail envoie la réaction sous forme d’e-mail et ne permet pas de la retirer une fois distribuée. Si aucun sélecteur ne s’affiche, le message ou la connexion ne permet pas d’envoyer des réactions ici.
+Pour retirer votre réaction, ouvrez le même sélecteur et appuyez sur **Supprimer la réaction**, si l’application le permet. Gmail envoie la réaction par e-mail et ne permet pas de la retirer une fois distribuée. Si aucun sélecteur ne s’affiche, le message ou la connexion ne permet pas d’envoyer de réactions ici.
 
 Une réaction apparaît sous forme de petit emoji dans le coin du message concerné, y compris pour les anciennes réactions WhatsApp. Si le message n’est pas encore affiché, la réaction apparaît lorsque vous chargez les messages précédents.
 

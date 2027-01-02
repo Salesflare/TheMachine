@@ -5,7 +5,7 @@ summary: The Machine sur Windows, Mac et Linux : votre tableau de bord dans sa p
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: 8aa4c47e8c5fc8dc
+translated: f4bcddceb220a592
 ---
 L’application de bureau ouvre votre tableau de bord dans sa propre fenêtre. Un petit robot se tient dans un coin de l’écran : cliquez dessus pour ajouter une tâche, poser une question sur vos messages ou voir ce qui vous est destiné. C’est un prototype.
 
@@ -67,9 +67,13 @@ Le robot disparaît lorsque la fenêtre de l’application est au premier plan. 
 
 Son encadré vous indique quand votre Machine redémarre ou ne répond pas après trois tentatives consécutives. Le message disparaît dès qu’elle répond.
 
+Quand le travail que vous avez demandé est prêt, le robot peut lever la main au lieu d’afficher une notification. Cette fonctionnalité est en test : consultez [Notifications](notifications.md#the-robot-raises-its-hand).
+
 ## Capture d’écran pour créer une tâche
 
 Dans le menu de l’application, choisissez **Capture d’écran dans The Machine** : cliquez sur l’icône près de l’horloge sous Windows, ou dans la barre des menus sur Mac. Sur tous les systèmes, l’option se trouve aussi dans le menu du robot (clic droit sur le robot). Choisissez une zone ou une fenêtre. **Nouvelle tâche** s’ouvre avec l’image. Appuyez sur Échap pour annuler la capture. Rien n’est ajouté tant que vous ne l’ajoutez pas.
+
+Vous pouvez aussi appuyer sur Ctrl+Maj+9 (Commande-Maj-9 sur Mac) dans n’importe quelle application. Vous pouvez désactiver ces raccourcis dans les paramètres. Sous Linux avec Wayland, ils sont désactivés par défaut : activez-les dans les paramètres, puis votre environnement de bureau vous demandera l’autorisation. Si une autre application utilise les mêmes raccourcis, ils restent attribués à cette application.
 
 Sur Mac, macOS vous demande une fois l’autorisation d’enregistrer l’écran pour The Machine. Si vous avez refusé, autorisez l’enregistrement dans Réglages Système, Confidentialité et sécurité, Enregistrement de l’écran et de l’audio système. Avec l’app du Mac App Store, vous choisissez une fenêtre ou un écran, sans demande de macOS. Sous Windows, aucune demande ne s’affiche. Sous Linux, votre environnement de bureau peut vous demander une autorisation. Certains environnements ne permettent pas de faire une capture : l’option n’apparaît alors pas dans le menu.
 

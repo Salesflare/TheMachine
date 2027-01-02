@@ -5,7 +5,7 @@ summary: Le tue chat e i tuoi gruppi Signal, letti come dispositivo collegato al
 covers: connector:signal
 code: onboarding.py, machine/setup/signal_setup.py, signal_mirror.py, machine/chat_stores/signal_store.py, machine/sending/signal_send.py
 keywords: Signal, linked device, QR code
-translated: 79a5eb335203c5b4
+translated: 3c3e5e29b3450924
 ---
 ## Cosa legge
 
@@ -27,7 +27,7 @@ Un testo in una chat esistente. Se scrivi nella conversazione, il messaggio vien
 
 Se un’attività arriva via email ma parli con quella persona su Signal, dillo nella chat dell’attività. La tua Machine trova la chat esistente con quella persona e imposta Signal come app per la bozza, così puoi controllarla e inviarla. Non avvia mai una nuova chat.
 
-Le reazioni compaiono sul messaggio. Passaci sopra con il puntatore oppure tienilo premuto per reagire dal tuo account Signal collegato. Seleziona di nuovo la stessa emoji per rimuoverla oppure scegline un’altra per sostituirla.
+Le reazioni compaiono sul messaggio. Passaci sopra con il puntatore o tienilo premuto per reagire dal tuo account Signal collegato. Seleziona **Rimuovi reazione** per annullarla, oppure scegline un’altra per sostituirla.
 
 ## Collega Signal
 

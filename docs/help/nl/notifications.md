@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 12cdf27617cb2ed0
+translated: f07255d7a30493de
 ---
 Wil je minder meldingen of andere meldingen ontvangen? Kies in **Instellingen** bij **Meldingen** waar je elke soort wilt ontvangen:
 
@@ -57,6 +57,18 @@ Als meldingen op een telefoon vanzelf stoppen, blijft die onder **Instellingen**
 - Een nieuwe to-do voor Werk op een vrije dag wacht tot het tijdstip van je overzicht op de volgende werkdag. Bij de to-do staat wanneer die bij je binnenkomt, bijvoorbeeld Melding ma 2 nov. · 08:30.
 
 Je krijgt geen meldingen over voortgang of wijzigingen. Een nieuw resultaat bij een to-do die je nog niet hebt gezien, wordt bijgewerkt zonder nieuwe melding. Bij meerdere meldingen vlak na elkaar krijg je één melding. Het app-icoon toont hoeveel to-do's je aandacht nodig hebben.
+
+## De robot steekt zijn hand op
+
+Dit wordt getest en is nog niet voor iedereen beschikbaar. Als werk dat je hebt gevraagd klaarstaat of vastloopt op een vraag, steekt de robot op je computer zijn hand op in plaats van een melding. Zonder geluid. Ernaast zie je wat hij heeft gevonden of de vraag. Hij doet hetzelfde bij iets waar je niet om hebt gevraagd als dat niet kan wachten.
+
+Werk waar je om hebt gevraagd en dat kan wachten, kan ook een hand opsteken, maar alleen tijdens je werkuren. Werk dat niets heeft opgeleverd, blijft een stille regel in je lijst. Wat je op deze manier hebt geopend, komt niet terug in het volgende ochtendoverzicht, tenzij het die dag een deadline heeft.
+
+**Bekijken** opent [Chat](main-chat.md) met het antwoord en de volgende stap. **Later** snoozet het item twee uur. Doe je niets, dan laat de robot zijn hand zakken en blijft de to-do in je lijst staan.
+
+Dit gebeurt alleen op de computer die je gebruikt, tijdens je werkuren en nooit terwijl je aan het praten bent of het dashboard gebruikt. Is je scherm vergrendeld of op volledig scherm, ben je aan het presenteren of is de app gesloten, dan geldt de gebruikelijke manier. Dat geldt ook voor een to-do waarvan de tekst niet in meldingen mag worden getoond.
+
+Maximaal drie per dag. Daarna krijg je de gebruikelijke meldingen. Laat je er drie achter elkaar onbeantwoord, dan steekt de robot een week lang zijn hand niet meer op.
 
 ## Knoppen in meldingen
 

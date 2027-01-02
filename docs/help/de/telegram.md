@@ -5,7 +5,7 @@ summary: Erhalte deine Aufgaben über Telegram, mit denselben Buttons wie im Das
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 5f343c5c201423bc
+translated: b7fc3bfd9feb5e96
 ---
 ## Was die Integration macht
 
@@ -65,7 +65,7 @@ Schreib oder sag im Bot von The Machine oder in deinem eigenen Bot, was du wisse
 
 - Aufgaben werden sofort angelegt und begonnen: „Schreib Sam, dass Freitag passt.“ Das Ergebnis erhältst du in Telegram. Ohne dein Okay wird nichts gesendet.
 - Fotos und Dateien: Schick eine mit deiner Frage oder leite eine Nachricht weiter und sag, was damit geschehen soll.
-- Sticker: Schick ein Herz als Sticker oder Emoji und du bekommst einen Sticker aus dem eigenen Paket des Bots zurück. Sticker, zu denen der Bot kein passendes Gegenstück findet, sowie Sticker, die du sendest, während er auf eine Antwort wartet, landen im Chat. Ein von dir getipptes 👍 kann dort als Ja gelten, ein Sticker nie.
+- Sticker: Schick ein Herz als Sticker oder einfach als Emoji und du bekommst einen Sticker aus ihrem eigenen Roboter-Stickerpaket zurück. Oder bitte darum: „Schick mir einen Party-Sticker.“ Einen Sticker, für den sie keine passende Entsprechung findet, oder einen, den du ihr schickst, während sie auf eine Antwort wartet, leitet sie in den Chat weiter. Ein von dir eingegebenes 👍 kann dort als Ja gelten, ein Sticker dagegen nie.
 - Reaktionen werden gerade getestet und sind für einige verfügbar: Reagiere auf eine Antwort, wird die Reaktion auch in der App angezeigt. Bei einer Frage gilt deine Reaktion als Antwort. Was du in der App hinzufügst, wird nicht in Telegram angezeigt. Sieh dir [Mit einem Emoji reagieren](main-chat.md#react-with-an-emoji) an.
 - Wenn deine Machine neu startet oder Telegram nicht verfügbar ist, erhältst du die Antwort, sobald beides wieder funktioniert. Falls die Antwort auf dem Weg zu dir abgeschnitten wurde, sagt deine Machine dir, dass sie dich möglicherweise nicht erreicht hat.
 - Schreib einfach weiter, um fortzufahren. Es ist dieselbe Unterhaltung wie der [Chat](main-chat.md) in der App und bleibt dort, bis du sie löschst. Sende /new, um neu anzufangen.

@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 8573ffeab3a0353c
+translated: 1d93cbc487508308
 ---
 ## Ce qu’elle lit
 
@@ -30,7 +30,8 @@ Cette fonction nécessite une connexion qui autorise les modifications. Demandez
 
 - Elle peut aussi ajouter des invités à un événement que vous organisez, ou en retirer. Si un événement a déjà des invités, une tâche ne fait aucun autre changement.
 - **Modifier** permet de retirer un invité avant l’envoi des invitations. Pour en inviter un autre, utilisez **Demander des modifications**.
-- Les invités sont des personnes mentionnées dans les messages de la tâche, ou des personnes dont vous indiquez le nom ou l’adresse. Si une personne a deux adresses, ou si deux personnes ont le même nom, elle vous demande laquelle choisir.
+- Nommez les invités comme vous le feriez à l’oral : « invite Sam », « invite aussi ma fille ». L’adresse vient de votre [Graph](graph.md), vous n’avez donc pas besoin de l’épeler. S’il y a plusieurs adresses, elle choisit celle utilisée pour l’inviter auparavant, sinon celle que vous utilisez le plus souvent ensemble.
+- Si plusieurs personnes correspondent à un nom, elle choisit un membre de votre famille ou la personne dont vous êtes clairement le plus proche. Si elle hésite encore, elle vous demande une seule fois de qui vous parlez. En attendant, l’événement est prêt avec les autres invités.
 - Plusieurs événements à la fois, jusqu’à 12, sont regroupés dans une liste avec un seul bouton, par exemple **Ajouter 9 événements et inviter 2**. La liste indique chaque date. Si une modification échoue, la ligne correspondante en indique la raison et le bouton ne propose de réessayer que pour cet événement.
 - Si certains de ces invités figurent déjà sur l’événement dans votre agenda, elle propose d’ajouter les autres, pour éviter d’inviter quelqu’un deux fois.
 - Dans [Parler](talk-live.md), la question indique les invités et vous répondez oui. S’il y a plus de cinq invités, la demande reste affichée à l’écran.

@@ -5,7 +5,7 @@ summary: Machine専用のログイン済みブラウザーでLinkedInのメッ�
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 766064361250b4c1
+translated: 0bc5fd26d15bee23
 ---
 ## 読み取る内容
 
@@ -51,7 +51,7 @@ LinkedInに3日連続で拒否された場合、そのページの読み取り�
 
 LinkedInには、この操作を行う公式な方法はありません。メッセージの読み取りや承認済みメッセージのたまの送信で問題が起きる可能性は非常に低いですが、大量送信や自動送信を行うとアカウントがブロックされることがあります。
 
-リアクションは対象のメッセージに表示されます。メッセージにカーソルを合わせるか、長押しすると、接続済みのLinkedInアカウントからリアクションできます。同じ絵文字をもう一度選ぶと取り消せます。
+リアクションは、対象のメッセージに表示されます。メッセージにカーソルを合わせるか、長押しすると、接続済みのLinkedInアカウントからリアクションできます。取り消すには、そのメッセージで**リアクションを削除**を押します。
 
 ## LinkedInウェルカム
 

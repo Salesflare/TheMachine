@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 8573ffeab3a0353c
+translated: 1d93cbc487508308
 ---
 ## Wat er wordt gelezen
 
@@ -30,7 +30,8 @@ Hiervoor is een login nodig die agenda's mag wijzigen. Vraag ernaar in een to-do
 
 - Je Machine kan ook gasten toevoegen aan een afspraak die je organiseert, of ze verwijderen. Als er al gasten bij een afspraak staan, verandert een to-do verder niets aan die afspraak.
 - **Bewerken** kan een gast verwijderen voordat er iets wordt verstuurd. Gebruik **Wijzigingen vragen** om iemand anders uit te nodigen.
-- Gasten zijn mensen uit de berichten bij de to-do, of iemand die je noemt of van wie je het adres invoert. Als iemand twee adressen heeft, of twee mensen dezelfde naam hebben, vraagt je Machine welke je bedoelt.
+- Noem gasten zoals je over ze praat: “nodig Sam uit”, “nodig mijn dochter ook uit”. Het adres haalt hij uit je [Graph](graph.md), dus je hoeft het niet zelf op te geven. Zijn er meerdere adressen, dan kiest hij het adres waarmee je die persoon eerder hebt uitgenodigd, of anders het adres dat jullie het vaakst gebruiken.
+- Als meerdere mensen bij een naam passen, kiest hij iemand uit je familie of degene met wie je duidelijk de beste band hebt. Twijfelt hij dan nog, dan vraagt hij één keer wie je bedoelt. Ondertussen zet hij de afspraak alvast klaar met de anderen.
 - Meerdere afspraken tegelijk, maximaal 12, staan in één lijst met één knop, bijvoorbeeld **9 afspraken toevoegen en 2 uitnodigen**. In de lijst staan alle datums. Als iets niet lukt, staat de reden bij die afspraak en biedt de knop alleen die afspraak opnieuw aan.
 - Als de afspraak al in je agenda staat met een deel van die gasten, biedt je Machine aan de anderen eraan toe te voegen, zodat niemand twee keer wordt uitgenodigd.
 - In [Gesprek](talk-live.md) noemt de vraag de gasten en antwoord je met ja. Bij meer dan vijf gasten wacht de vraag op het scherm.

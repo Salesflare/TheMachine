@@ -5,7 +5,7 @@ summary: 在Windows、Mac和Linux上使用The Machine：在独立窗口中查看
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: 8aa4c47e8c5fc8dc
+translated: f4bcddceb220a592
 ---
 桌面应用会在独立窗口中打开你的仪表板。屏幕角落里还有一个小机器人：点击它即可添加待办、询问消息相关问题，或查看待你处理的内容。这还是一个原型。
 
@@ -67,9 +67,13 @@ TickTick副本正文中的**Open in The Machine**链接也有相同效果。
 
 如果你的Machine正在重启，或连续三次都没有响应，机器人框中会显示提示。Machine一旦响应，提示就会消失。
 
+你交代的工作准备好后，机器人可以举手提醒你，而不发送通知。这项功能目前正在试用，详见[通知](notifications.md#the-robot-raises-its-hand)。
+
 ## 截图创建待办
 
 在应用菜单中选择**截屏到The Machine**：Windows上点击时钟旁的应用图标，Mac上点击菜单栏中的应用图标。所有系统上也可以在机器人的菜单中找到此选项（右键点击机器人）。选择一个区域或窗口后，会打开包含截图的**新建待办**。按Esc键取消，不会截取屏幕。只有你手动添加后，待办才会创建。
+
+也可以在任何程序中按Ctrl+Shift+9（Mac上按Command-Shift-9）。可以在设置中关闭这些快捷键。Linux的Wayland上默认关闭这些快捷键：在设置中开启后，桌面环境会先询问你。如果其他程序使用了相同的快捷键，这些快捷键仍由该程序使用。
 
 Mac上，macOS会询问一次是否允许The Machine录制屏幕。如果选择不允许，可前往“系统设置”>“隐私与安全性”>“屏幕与系统音频录制”中授权。使用Mac App Store版应用时，可以选择窗口或屏幕，macOS不会询问。Windows也不会询问。Linux上，桌面环境可能会先询问；有些桌面环境不支持截图，这种情况下，菜单中不会显示此选项。
 

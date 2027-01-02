@@ -5,7 +5,7 @@ summary: The Machine für Windows, Mac und Linux: dein Dashboard in einem eigene
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: 8aa4c47e8c5fc8dc
+translated: f4bcddceb220a592
 ---
 Die Desktop-App öffnet dein Dashboard in einem eigenen Fenster. In einer Bildschirmecke sitzt ein kleiner Roboter: Klick darauf, um eine Aufgabe hinzuzufügen, Fragen zu deinen Nachrichten zu stellen oder zu sehen, was für dich ansteht. Die App ist ein Prototyp.
 
@@ -67,9 +67,13 @@ Der Roboter verschwindet, solange das Fenster der App im Vordergrund ist. Er kom
 
 In seinem Fenster wird angezeigt, wenn deine Machine neu startet oder dreimal hintereinander nicht antwortet. Die Meldung verschwindet, sobald sie antwortet.
 
+Wenn etwas, worum du gebeten hast, bereit ist, kann der Roboter statt einer Benachrichtigung die Hand heben. Das wird gerade ausprobiert. Mehr dazu unter [Benachrichtigungen](notifications.md#the-robot-raises-its-hand).
+
 ## Screenshot für eine Aufgabe
 
 Wähle im Menü der App **Screenshot an The Machine**: unter Windows über das Symbol neben der Uhr, auf dem Mac in der Menüleiste. Die Option gibt es auch im Menü des Roboters auf allen Systemen. Klicke dazu mit der rechten Maustaste auf den Roboter. Wähle einen Bereich oder ein Fenster aus. Dann öffnet sich **Neue Aufgabe** mit dem Bild. Drückst du Escape, wird kein Screenshot aufgenommen. Hinzugefügt wird erst etwas, wenn du es hinzufügst.
+
+Oder drück in einem beliebigen Programm Strg+Umschalt+9 (auf dem Mac Befehl-Umschalt-9). Unter **Einstellungen** kannst du diese Tasten deaktivieren. Unter Linux mit Wayland sind sie zunächst deaktiviert. Aktiviere sie unter **Einstellungen**, dann fragt dein Desktop zuerst nach. Wenn ein anderes Programm dieselben Tasten verwendet, bleiben sie diesem Programm zugewiesen.
 
 Auf dem Mac fragt macOS einmal, ob The Machine den Bildschirm aufnehmen darf. Wenn du das abgelehnt hast, erlaube es unter **Systemeinstellungen** > **Datenschutz & Sicherheit** > **Bildschirm- und Systemaudioaufnahme**. Mit der App aus dem Mac App Store wählst du ein Fenster oder einen Bildschirm aus. macOS fragt dann nicht nach. Unter Windows kommt keine Nachfrage. Unter Linux fragt dein Desktop möglicherweise zuerst nach. Manche Desktops können keinen Screenshot aufnehmen. Dann gibt es die Option nicht im Menü.
 

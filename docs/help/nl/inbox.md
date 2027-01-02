@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: c8d0f6429fdfa7ae
+translated: ad5e6e4d283846f0
 ---
 ## Wat je in Inbox ziet
 
@@ -107,7 +107,7 @@ Bij je WhatsApp-berichten betekent één grijs vinkje dat het bericht is verstuu
 
 Beweeg met de aanwijzer over een bericht, houd het ingedrukt op je telefoon of ga met Tab naar **Reageren op bericht** en druk op Enter. Kies een emoji of open **Meer reacties**. Druk op Escape om de kiezer met het toetsenbord te sluiten.
 
-Selecteer een van je eigen reacties opnieuw om die ongedaan te maken, als de app dat toestaat. Gmail verstuurt de reactie als e-mail en je kunt die niet meer ongedaan maken nadat die is afgeleverd. Als er geen kiezer verschijnt, ondersteunt het bericht of de koppeling hier geen reacties.
+Als je je eigen reactie wilt verwijderen, open je dezelfde kiezer en druk je op **Reactie verwijderen**, als dat kan. Gmail verstuurt de reactie als e-mail. Na bezorging kun je die niet meer ongedaan maken. Zie je geen kiezer, dan kun je hier geen reactie versturen voor dit bericht of deze koppeling.
 
 Een reactie wordt als kleine emoji in de hoek van het bericht getoond waarop die reageert, ook bij oudere WhatsApp-reacties. Als dat bericht nog niet wordt getoond, verschijnt de reactie erop zodra je eerdere berichten laadt.
 

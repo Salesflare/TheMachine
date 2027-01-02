@@ -5,7 +5,7 @@ summary: Qual modelo de IA responde por você, quanto ele raciocina e quanto dos
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: b46207be5546003d
+translated: c357b2e294980c62
 ---
 Em **Configurações**, **Modelo** mostra quais modelos de IA fazem o seu trabalho e como você entrou na conta, por exemplo, com o ChatGPT. A linha de cada modelo informa para que ele é usado: **Leitura e tarefas**, **Rascunhos** ou **Leitura, tarefas e rascunhos**, quando um só modelo faz tudo. Se o modelo escolhido não estiver incluído no seu plano do ChatGPT ou Claude, o próximo modelo mais simples disponível no seu plano faz o trabalho, e a linha informa qual é.
 
@@ -137,7 +137,7 @@ Em uma Machine hospedada, **Escolha sua IA** permite colar uma nova chave, e **U
 
 Para outros limites, uma Machine hospedada que oferece IA incluída pergunta uma vez quando o limite é atingido: "Seu limite do ChatGPT foi atingido. Quer continuar usando a IA incluída até ele ser redefinido?" **Usar a IA incluída** permite que o trabalho continue na hora. Em **IA**, você também verá: "Seu acesso está funcionando. O limite será redefinido às 16:30." Não é preciso entrar de novo por causa de um limite.
 
-Depois que você entrar de novo no ChatGPT ou Claude, **IA** testa o acesso com uma pergunta rápida. Ela informa "Está funcionando" ou explica o problema. Depois de entrar no ChatGPT, sua Machine precisa primeiro iniciar novamente, o que leva cerca de um minuto.
+Depois que você entrar de novo no ChatGPT ou Claude, **IA** faz um teste com uma pergunta rápida. Se funcionar, a janela fecha sozinha e uma mensagem curta informa qual IA está fazendo o trabalho agora. Se não funcionar, a janela continua aberta e informa o motivo. Depois que você entrar no ChatGPT, sua Machine reinicia primeiro, o que leva cerca de um minuto.
 
 Seu modelo próprio continua sendo o principal: a IA incluída só o substitui enquanto o limite estiver em vigor, e o painel informa: "Usando a IA incluída até o limite do ChatGPT ser redefinido às 18:30." Depois da redefinição, seu modelo próprio assume novamente de forma automática. Quando o uso incluído do mês acabar, o limite volta a funcionar como antes.
 

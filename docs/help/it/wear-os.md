@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 077f55a8fc4e364a
+translated: 8ba59dca74f71ed5
 ---
 L’app complementare per Wear OS è inclusa in [The Machine per Android](mobile-app.md) su Google Play (Wear OS 4 e versioni successive). Usa l’accesso già attivo sul tuo telefono Android associato, senza bisogno di un’associazione o di un accesso separati sullo smartwatch.
 
@@ -88,6 +88,8 @@ Quando qualcosa richiede la tua attenzione, la Machine assume una posa alla volt
 Quando la tua Machine lavora a un’attività **Fallo**, ogni tanto la vedi all’opera: scrive, ragiona o legge il giornale. Il conteggio rimane visibile. Smette quando il lavoro è finito o dopo 10 minuti, se l’esecuzione dura più a lungo.
 
 Puoi scegliere cosa mostrare nei due cerchi ai lati: inizialmente indicano il meteo (o i passi, se non ci sono dati meteo) e la frequenza cardiaca. Tieni premuto il quadrante e premi **Personalizza** per cambiarli. Tocca un cerchio per aprire la relativa app; quello della frequenza cardiaca apre l’app dedicata sullo smartwatch.
+
+Subito dopo l’avvio dello smartwatch, il cerchio a destra mostra la frequenza cardiaca oppure «--» finché non è disponibile, mentre lo smartwatch carica l’opzione che hai scelto. Se hai scelto **Vuoto**, la frequenza cardiaca ricompare al riavvio dello smartwatch.
 
 Sullo schermo sempre attivo, il quadrante diventa grigio e più scuro: niente luce, colori o movimento. La piccola Machine mantiene la posa e l’umore che aveva: tranquilla con il suo conteggio, felice o addormentata. Ora, batteria, cerchi e conteggio delle attività continuano ad aggiornarsi.
 

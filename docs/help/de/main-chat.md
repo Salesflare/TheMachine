@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Ein fortlaufender Chat mit The Machine, in dem du alles fragen oder Aufgaben übergeben kannst, für alle deine Aufgaben.
 covers: main-chat
-code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, dashboard/main-chat-rows.js, machine/app/answer_shown.py, machine/app/main_chat.py, machine/app/answer_parts.py, machine/app/chat_reactions.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: 06af53843e1973e8
+translated: 4b880bbf31d1cebb
 ---
 ## Öffnen
 
@@ -22,13 +22,26 @@ Tippe deine Frage ein oder tippe auf das Mikrofon und sprich. Du kannst Fotos un
 
 Während The Machine an einer Antwort arbeitet, siehst du, was sie gerade tut, zum Beispiel „Aufgaben werden geprüft“ oder „14 Nachrichten werden gelesen“, und wie lange sie schon daran arbeitet.
 
-Schick nur ein Emoji, zum Beispiel ❤️, 😂 oder 🎉, und The Machine schickt einen Sticker zurück. Wenn sie auf eine Antwort wartet oder ein Entwurf bereitliegt, gilt dein Emoji als Antwort, als hättest du sie in Worten geschrieben.
+Sende nur ein Emoji, zum Beispiel ❤️, 😂 oder 🎉, und der Roboter schickt dir einen Sticker zurück. Wenn er auf eine Antwort wartet oder ein Entwurf bereit ist, gilt dein Emoji als Antwort, als hättest du es in Worten geschrieben. Du kannst auch fragen: „Schick mir einen Sticker“, „noch einen“ oder „einen für eine Party“.
 
 The Machine erinnert sich daran, was du zuvor gesagt hast, damit du einfach weitermachen kannst. Wenn zwei Aufgaben infrage kommen, fragt The Machine, welche du meinst.
 
+## Eine Antwort ändern
+
+Während der Testphase ist das für einige Personen verfügbar. Frag „Wann kann ich mich nächste Woche mit Sam treffen?“, „Was sollte ich heute zuerst erledigen?“ oder „Vergleiche diese drei Angebote“. Die Antwort enthält dann eine kurze Liste mit Zeilen.
+
+- Sag oder schreib, was geändert werden soll: „entferne die zweite Zeile“, „nur vormittags“, „setz die letzte Zeile an den Anfang“ oder „setz sie zurück“. Oder tippe über den Zeilen auf **Bearbeiten** und nutze den Pfeil und **×**.
+- Jede Zeile behält ihre Nummer, auch wenn andere wegfallen.
+- Tippe auf **Auswählen** oder sag „nimm die erste“. The Machine legt dafür eine Aufgabe an. Nichts wird gebucht, verschickt oder bestellt, bis du dort zustimmst. Bei einem Meeting sagt sie dir, ob die andere Person eine Einladung per E-Mail erhält, oder fragt, ob sie ihr schreiben soll.
+- Mit **Rückgängig** machst du die letzte Änderung rückgängig. Auch eine Auswahl kannst du so rückgängig machen, solange mit der dazugehörigen Aufgabe noch nichts passiert ist.
+
+Frag „Wie liefen unsere Hostingkosten dieses Jahr?“, um ein Diagramm zu sehen. Ändere den Zeitraum darüber oder sag „die letzten sechs Monate“. Frag „Wo hat Sam das gesagt?“, um die Nachricht mit markierten Wörtern zu sehen, oder „Was hat sich im Mietvertrag geändert?“, um zu sehen, was gestrichen wurde und was neu ist.
+
+Freie Zeiten stammen aus deinem eigenen Kalender und richten sich nach deiner Zeitzone. Dabei sieht The Machine nicht, wann die andere Person Zeit hat. In Telegram und Slack werden dir die Zeilen als Text angezeigt, und du kannst sie mit Worten ändern.
+
 ## Mit einem Emoji reagieren
 
-Während der Testphase ist diese Funktion für einige verfügbar. Tippe oder klicke auf eine Nachricht von The Machine und wähle ein Emoji aus. Wähle es erneut aus, um es zurückzunehmen. Wenn die Nachricht dir eine Frage gestellt hat, gilt deine Reaktion einmalig als Antwort. Änderst du sie später, wird dadurch nichts rückgängig gemacht. Dabei wird nie etwas gesendet.
+Während der Testphase ist das für einige Personen verfügbar. Klicke auf eine Nachricht von The Machine oder tippe sie auf deinem Handy an und wähle ein Emoji. Um die Reaktion zurückzunehmen, tippe auf das Emoji unter der Nachricht und dann auf **Reaktion entfernen**. Wenn die Nachricht eine Frage an dich enthält, gilt deine Reaktion einmal als Antwort. Wenn du sie später änderst, wird dadurch nichts rückgängig gemacht. Es wird dadurch nie etwas gesendet.
 
 The Machine reagiert auch auf deine Nachrichten, manchmal statt zu antworten, zum Beispiel mit einem Herz, wenn du dich bedankst. Während du sprichst, reagiert sie nicht.
 

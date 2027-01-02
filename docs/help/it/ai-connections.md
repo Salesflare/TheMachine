@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 8b95462482d2cfd3
+translated: 9fb51eeff573057b
 ---
 ## Cosa può fare un’altra IA
 
@@ -66,9 +66,9 @@ Quando un’attività richiede una risposta, chiedi alla tua IA cosa manca e ris
 
 Di’ «aggiungi questo link e i miei appunti all’attività di pianificazione». Con **Lettura e modifica**, l’IA può salvare fino a cinque note private per ogni attività aperta, ciascuna di massimo 1.500 caratteri, link compresi. La nota compare nella chat dell’attività con il nome dell’IA. La Machine la legge la prossima volta che prepara l’attività. Non apre i link, non avvia il lavoro e non modifica una bozza. Puoi annullare l’azione da **Movimenti** con **Annulla**.
 
-Chiedi di salvare uno screenshot o un file insieme alla nota. Se l’IA non riesce a passarglielo, apri il link che ti fornisce e scegli **Altre azioni** → **Aggiungi file privato** nella chat dell’attività. Scegli un’immagine fino a 5 MB oppure un PDF, un file di testo o un file di Office fino a 10 MB. Ogni caricamento usa una nota.
+Chiedi di salvare uno screenshot o un file insieme alla nota. Se l’IA non riesce a passartelo, apri il link che ti invia e aggiungi il file nella chat dell’attività con **+** accanto alla casella del messaggio (su computer, con l’icona della graffetta): vedi [Aggiungi file](card-chat.md#add-files). Ogni file salvato dall’IA usa una nota.
 
-Tocca l’immagine per visualizzarne un’anteprima oppure il nome del file per scaricarlo. **Rimuovi file** mantiene il testo della nota. La Machine può leggere il file quando serve per questa attività. I file privati non vengono allegati alle email in uscita.
+Tocca l’immagine per visualizzarne l’anteprima o il nome del file per scaricarlo. **Rimuovi file** mantiene il testo della nota. The Machine può leggere il file quando serve per questa attività. I file salvati in questo modo non vengono inclusi nelle email in uscita.
 
 Una connessione IA può leggere le note che ha salvato finché riesce a vedere l’attività. Per leggere le note salvate da altre connessioni, deve avere accesso sia a Lavoro sia a Personale e **Messaggi** deve essere attivo. Altrimenti vede solo il numero di altre note e un link all’attività.
 
