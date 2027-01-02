@@ -521,7 +521,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
                     LOG.info('owner ask offer refused')
                     rounds.append(([], [f'Your "connect" can\'t be shown: {wrong}. Go on without it.']))
                     continue
-                outcome = 'answer'
+                outcome, answer = 'answer', parts.written(answer) if parts else answer
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls', 'part', 'connect', 'shows')}, 'answer': clean(answer), **({'part': part} if part else {}), **({'connect': connect} if connect else {}), **({'rests': stands} if stands else {}), **based(part), **({'about': ids} if about and (ids := stands_for(data, rounds)) else {})}
             if n == 0 and first and enough and enough(said) and not wanted:
                 outcome = 'answer'
