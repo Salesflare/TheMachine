@@ -70,7 +70,7 @@ def sheets(folder, looks):
     W = json.load(open(OUT + 'numbers.json')); L = json.load(open(looks))
     have = lambda c: c if c in W and os.path.exists(OUT + c + '.npy') else 'calm' if os.environ.get('STAND_IN') else c; L['at'] = {}; total = 0
     def sheet(name, cells, extra=None):
-        nonlocal total; a = [small(np.load(OUT + have(c) + '.npy')) for c in cells] + ([extra] if extra is not None else []); b = io.BytesIO(); Image.fromarray(np.hstack(a)).save(b, 'webp', quality=78, alpha_quality=88, method=6); open(f'{folder}/him-{name}.webp', 'wb').write(b.getvalue()); total += b.tell(); print(name, len(a), b.tell())
+        nonlocal total; a = [small(np.load(OUT + have(c) + '.npy')) for c in cells] + ([extra] if extra is not None else []); b = io.BytesIO(); Image.fromarray(np.hstack(a)).save(b, 'webp', quality=74, alpha_quality=84, method=6); open(f'{folder}/him-{name}.webp', 'wb').write(b.getvalue()); total += b.tell(); print(name, len(a), b.tell())
         L['at'][name] = [[round(v / S, k) for r in W[have(c)]['at'] for v, k in zip(r, (3, 3, 1))] + ([W[have(c)]['seen']] if W[have(c)]['seen'] else []) for c in cells]
     sheet('calm', ['calm', 'calm-'])
     for n in NAMES:
@@ -94,8 +94,8 @@ def whole(c, L, mien, lid=0, bold=0., size=CELL, look=(0, 0), little_things=None
     return cv2.resize(a, size, interpolation=cv2.INTER_AREA)
 def out(a): al = np.maximum(a[..., 3:], 1); a = a.copy(); a[..., :3] = np.where(a[..., 3:] > 0, a[..., :3] * 255 / al, 0); return a.clip(0, 255).round().astype(np.uint8)
 def small_sheet(f, looks, cell, across=25, down=2):
-    """robot-small.webp's places as the page knows them: calm, the ways in, needs, sorry, then thinking, reading, typing and their blinks; bolder in the face, cut to 240 by 228"""
-    L = json.load(open(looks)); k = cell[0] / 240; size = (round(320 * k), round(268 * k)); cut = lambda a: a[size[1] - cell[1]:, (size[0] - cell[0]) // 2:][:, :cell[0]]; W = json.load(open(OUT + 'numbers.json')); there = lambda c: c if c in W else 'calm' if os.environ.get('STAND_IN') else c; g = lambda c, m, lid=0: out(cut(whole(there(c), L, m, lid, 2.6, size))); face = lambda n: L['poses'][n].get('face', 'calm'); o = [g('calm', 'calm')]
+    """robot-small.webp's places as the page knows them: calm, the ways in, needs, sorry, then thinking, reading, typing and their blinks; bolder in the face, cut to 251 wide so that nothing touches the edge"""
+    L = json.load(open(looks)); k = cell[0] / 251; size = (round(320 * k), round(268 * k)); cut = lambda a: a[size[1] - cell[1]:, (size[0] - cell[0]) // 2:][:, :cell[0]]; W = json.load(open(OUT + 'numbers.json')); there = lambda c: c if c in W else 'calm' if os.environ.get('STAND_IN') else c; g = lambda c, m, lid=0: out(cut(whole(there(c), L, m, lid, 2.6, size))); face = lambda n: L['poses'][n].get('face', 'calm'); o = [g('calm', 'calm')]
     for n in ('think', 'read', 'type', 'needs', 'sorry'):
         o += [g(f'calm-{n}{i}', 'calm' if i < 1 else face(n)) for i in (0, 1, 2)]
         if n in ('needs', 'sorry'): o.append(g(n, face(n)))
