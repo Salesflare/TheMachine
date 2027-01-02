@@ -403,6 +403,8 @@ OTHER_WRITERS = {
                     'evals/ask-for-ais/open_with.py'},  # the eval's made-up Machine: a reply that really went out
     # one feature in two steps: papers.py reads a mail into papers, rows.py works the purchases and contracts out of them
     **{f'admin_{t}': {'machine/admin/rows.py'} for t in ('buys', 'contracts', 'said', 'state', 'uses')},
+    'admin_contracts': {'machine/admin/rows.py', 'evals/proactive/look-further/unused.py'},  # the eval's made-up services, their invoices and its browser
+    'admin_papers': {'evals/proactive/look-further/unused.py'},
     'admin_queue': {'machine/admin/sieve.py'},  # which mail waits, and the first question's yes or no
     'agent_jobs': {'machine/agents/remote.py', 'assistant.py', 'sandbox/load.py'},
     'agent_result_receipts': {'machine/agents/remote.py'},
@@ -412,7 +414,7 @@ OTHER_WRITERS = {
     'board_fit_undo': {'machine/graph/board_reviews.py'},
     'board_fits': {'machine/graph/board_reviews.py'},
     'board_offers': {'assistant.py'},
-    'browser_devices': {'evals/own-records/run.py'},  # the eval's made-up browser, whose owner said yes to preparing with it
+    'browser_devices': {'evals/own-records/run.py', 'evals/proactive/look-further/unused.py'},  # the eval's made-up browser, whose owner said yes to preparing with it
     'boards': {'machine/shared_graph/core.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: a board for its projects
     'calendar_writes': {'machine/app/meeting_writes.py'},
     'chats': {'telegram_mirror.py'},
@@ -444,6 +446,7 @@ OTHER_WRITERS = {
     'fault_versions': {'machine/store/faults.py'},
     'faults': {'machine/store/faults.py'},
     'feedback_prompts': {'machine/app/feedback.py'},
+    'findings': {'evals/proactive/look-further/drafts.py'},  # the eval's made-up Machine: a to-do that was shown
     'fleet_briefs': {'sandbox/run.py'},
     'fleet_in': {'machine/fleet/requests.py'},
     'fleet_learn_read': {'machine/shared_graph/core.py'},
@@ -480,14 +483,14 @@ OTHER_WRITERS = {
     'graph_same': {'machine/graph/publish.py'},
     'graph_touched': {'machine/graph/follow.py'},  # its triggers on a message's words and projects, made with graph_about's; fill.py imports it
     'graph_unnamed': {'machine/graph/publish.py'},
-    'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py'},  # the evals' made-up Slack members' names
+    'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py', 'evals/proactive/look-further/run.py'},  # the evals' made-up Slack members' names
     'slack_members': {'evals/learning-channels/run.py'},  # the eval's made-up Slack: who is in the owner's company and who is a guest
     'manual_nodes': {'machine/people/crm_import.py'},
     'meeting_moves': {'assistant.py'},
     'meeting_writes': {'machine/app/meeting_writes.py'},
     'merge_effects': {'machine/app/action_runs.py'},
     'messages': {'telegram_mirror.py'},
-    'milestones': {'machine/app/first_look.py', 'machine/app/preparation.py',
+    'milestones': {'machine/app/first_look.py', 'machine/app/preparation.py', 'evals/proactive/look-further/play.py',  # the eval's made-up import
                    'machine/app/setup_nudge.py'},  # setup_nudge: today's suggestion, read and kept in one transaction
     'network_people': {'machine/graph/core.py'},
     'network_request_nodes': {'machine/fleet/network.py'},
@@ -523,7 +526,7 @@ OTHER_WRITERS = {
     'skills': {'sandbox/load.py'},
     'suggestions': {'machine/fleet/core.py', 'machine/people/follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
                     'machine/app/mail.py', 'machine/app/new_cards.py', 'machine/app/promise_checks.py',
-                    'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'machine/app/skills.py',
+                    'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'sandbox/ahead.py', 'machine/app/skills.py',  # ahead: made-up drafts
                     'machine/work_removal.py', 'evals/dismissals/run.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
     'sync_activity': {'retention.py', 'sandbox/load.py'},
     'talk_lines': {'evals/calendar-guests/run.py'},  # what its owner said aloud
@@ -1445,7 +1448,7 @@ MODEL_RUN_SITES = {
     'machine/app/learned_skills.py': 1,
     'machine/app/inbox_cleanup.py': 1, 'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'machine/learning/missed_work.py': 1, 'machine/app/reading_digest.py': 1,
     'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routine_chat.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
-    'machine/experiments/turns.py': 1, 'machine/knowledge/page_making.py': 1,
+    'machine/experiments/turns.py': 1, 'machine/knowledge/page_making.py': 1, 'machine/routines/finding_gate.py': 2,
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 2, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
     'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1,
     'machine/app/private_matters.py': 1,

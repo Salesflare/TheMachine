@@ -29,7 +29,11 @@ CODE_NAME = re.compile(
 # title_groups.title is a fingerprint of a job title, never its words (machine/graph/positions.py).
 # graph_state.kept is JSON of the last build's record: digests of the settings and of our own source files, those files' names, and a
 # count of edits (machine/graph/resume.py).
+# findings.maker and vein are codes, matter a hash, mark a fingerprint of what it was last looked at with; finding_parts.ref a code and an id;
+# finding_state.name and value a code with a number, a day or a place in a mailbox; work_kind_items.ref as time_drain_times.ref.
 CODES = '''
+findings.maker findings.vein findings.area findings.matter findings.mark findings.reason finding_parts.sure finding_parts.ref finding_state.maker finding_state.name finding_state.value
+work_kinds.area work_kind_items.ref
 graph_says.what graph_about.what time_drain_times.ref model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
 doc_about_names.words doc_about_names.look doc_meaning.messages doc_meaning_state.mark doc_meaning_state.why doc_meaning_projects.last quotes_left.cleared recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
 attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest main_chat.ident main_chat.via main_chat.who

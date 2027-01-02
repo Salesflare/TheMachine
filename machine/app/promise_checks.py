@@ -132,7 +132,21 @@ _ELSEWHERE = ('SELECT DISTINCT e.id,e.account_id,e.kind,e.occurred_at,e.metadata
               f'AND e.kind IN (SELECT value FROM json_each(:kinds)) AND {action_outcomes.ONLY_UNJUDGED} ORDER BY e.occurred_at DESC LIMIT :most')
 
 
-def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), limit=8, people=(), after='', until=None, keep=None, only=None):
+NEAR = 600  # a few hundred messages: what isn't a message or a meeting of theirs is passed over among them
+# The same with what history says too (activity_since history=True): graph_events has signals alone. Sorted by the Graph's own time before any
+# message is read, and only the newest :near of them are, however much was said; the + keeps SQLite on each message's own id.
+_ELSEWHERE_TOO = ('SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM ('
+                  'SELECT event_id,at FROM graph_events WHERE direct=1 AND node_id IN (SELECT value FROM json_each(:people)) AND at>:after '
+                  'AND at<=:until UNION '
+                  'SELECT event_id,at FROM graph_history_events WHERE direct=1 AND node_id IN (SELECT value FROM json_each(:people)) AND at>:after '
+                  'AND at<=:until ORDER BY 2 DESC LIMIT :near) g '
+                  'CROSS JOIN events e ON e.id=g.event_id WHERE +e.deleted=0 AND +e.occurred_at>:after AND +e.occurred_at<=:until '
+                  f'AND +e.kind IN (SELECT value FROM json_each(:kinds)) AND {action_outcomes.ONLY_UNJUDGED} ORDER BY g.at DESC LIMIT :most')
+_PEOPLE_OF_HISTORY = ("SELECT DISTINCT n.id FROM graph_history_events g CROSS JOIN graph_nodes n ON n.id=g.node_id WHERE g.direct=1 AND n.kind='person' "
+                      'AND g.event_id IN (SELECT value FROM json_each(?)) ORDER BY n.strength DESC LIMIT 3')
+
+
+def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), limit=8, people=(), after='', until=None, keep=None, only=None, history=False):
     """What happened after a to-do's or a promise's evidence, already synced: newer messages in its own conversations
     (newer_activity: each from its own evidence on), and elsewhere, since the newest message that is evidence
     (evidence_moments.py), the messages with the same people (the owner answering an email on WhatsApp, a teammate
@@ -142,7 +156,8 @@ def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
     it is about besides its evidence's, like the one a handoff goes to (handled_check.py). after, until: only what falls
     between them (a window, done_elsewhere.py), else from the evidence up to now. keep(event, who): only what it keeps
     counts, before the limit, so many others in the window crowd nothing out. only: applied with the
-    window (newer_activity)."""
+    window (newer_activity). history: for evidence that may be history itself (machine/routines/finding_gate.py): its people, and what
+    they and the owner said since, come from the Graph's history too, as far back as that goes (graph_history.since)."""
     ids = [i for i in event_ids or [] if isinstance(i, int)]
     if not ids:
         return []
@@ -157,11 +172,14 @@ def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
         people = list(dict.fromkeys([p['id'] for p in graph.card_people(db, ids, limit=3)[0]] + list(people or ())))
     except (sqlite3.Error, ValueError, TypeError):
         people = list(people or ())  # no graph yet
+    if history:
+        people = list(dict.fromkeys(people + [r[0] for r in db.execute(_PEOPLE_OF_HISTORY, (json.dumps(ids),))]))
     if not latest or not people:
         return found
     teammates = {str(e).lower(): name for e, name in dict(teammates).items()} if teammates else {}
     seen = set(ids) | {x['id'] for x in found}
-    rows = db.execute(_ELSEWHERE, {'people': json.dumps(people), 'after': latest, 'until': until or now(), 'kinds': json.dumps(ELSEWHERE_KINDS),
+    near = {'near': NEAR} if history else {}
+    rows = db.execute(_ELSEWHERE_TOO if history else _ELSEWHERE, {**near, 'people': json.dumps(people), 'after': latest, 'until': until or now(), 'kinds': json.dumps(ELSEWHERE_KINDS),
                                    'most': limit * 3 if keep is None else WINDOW_ROWS, **action_outcomes.unjudged(only)}).fetchall()
     for e in rows:
         if e['id'] in seen:

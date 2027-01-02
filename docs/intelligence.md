@@ -858,6 +858,37 @@ review reads each message on its own, and the check above moves one project alon
 Tables: `opportunity_runs` (counts only), `opportunity_items` (which to-do joined which threads), `opportunity_facts`
 (each thread's facts, sealed), `opportunity_asked` (groups judged, as hashes).
 
+### Findings
+
+What the proactive work finds before it is a to-do is kept in `machine/store/findings.py`, off for now. To-dos remember what was
+shown and what you said to it; this keeps what was found and not shown, why, and what rests.
+
+Tables: `findings` (one matter each, its words sealed and gone once it is dropped), `finding_events` (the messages it
+rests on), `finding_state` (how far each connection was looked at, the month's purse, what rests), `finding_parts`
+(what a change affects, sealed), `work_kinds` and `work_kind_items` (which kind of recurring work each time counted by
+`time_drains` is; its name and how you do it are sealed). A message that goes takes along every finding not shown yet
+that rested on it, and the words of a shown one. What was learned about a kind of work from it goes too.
+
+Between a finding and a to-do stands one check (`machine/routines/finding_gate.py`). Code goes first: a reason that is quoted
+word for word (somebody promised, asked, the owner meant to, or something changed; never silence alone), nothing that is over,
+one area. A matter often ends in another account than it began: the bank's app has the money, the calendar the day. So for what the look back found, code
+first looks wide in the area's own connections (`machine/routines/settled.py`: the same people, names, rare words, and the amount, also a little less after
+costs), and the small model points out which of those messages are about it. Money that moved after the matter, with the same party or the very same amount,
+always goes to the check, whatever that model picks (`machine/routines/money_lines.py`: a bank's line has the party in capitals, cut short or with its legal form). They only inform the check. What a
+message came with is said with it everywhere (`machine/store/came_with.py`): at most three files, by kind and name, and how a mail's file begins when its text was read already (`machine/routines/file_words.py`).
+A name or a text of a file also ties a message to a matter that shares no other word with it. No file is opened for this. What ended a work matter in a personal account isn't seen.
+Then the model reads it with everything the same people and the owner said since, on any channel, and writes the to-do.
+A second time it gets the exact words that would be shown and decides on those. Both times it also names the messages the words rest on, and the newest one that changes what to do; code
+adds those to the finding, only ones that were in the question and, looked up again, are still there, still allowed and of the same area. The to-do then opens all of them. Unsure is a no, and words changed after that are
+judged again. What is on a to-do already gets the new messages there, never a second to-do. Work and Personal never mix: a
+finding only meets to-dos of its own area, and a new one is made in it.
+Not needed rests a matter until something newer comes in, a second one for good, and three in a row rest that kind for 90 days.
+
+At most three wait for the owner at a time: three on the first day, then one a day and four a week, and with `findings` on
+Connect the dots, What changed? and Discoveries share those four. They arrive without a notification. What follows from a
+change has its own count: two a day, and none while four wait. The model's turns come out of one purse a month, where each is
+taken from before it starts and settled after: $2 of Included AI, $1.50 on a key paid per use; on a plan they wait as other background work does.
+
 ### Goals
 
 `machine/routines/goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. On by default.
