@@ -68,12 +68,12 @@ def fill(store, rows, keep, on=None):
             if on and not r.get('event'):  # the project this case is about, as the Graph has it
                 db.execute("INSERT OR IGNORE INTO graph_nodes(id,kind,name,info,strength,signals) VALUES('project:1','project',?,'{}',1,1)", (on,))
                 db.execute("INSERT OR IGNORE INTO graph_events(node_id,event_id,at) VALUES('project:1',?,?)", (event_id, at))
-            if r.get('todo'):
-                db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,due,created_at) VALUES(?,?,?,'',?,?,'pending',?,?)",
-                           (f'todo{n}', f'todo{n}', r['todo'], json.dumps([event_id]), json.dumps([account]), r.get('due'), at))
             if p := r.get('promise'):
                 db.execute("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'open',?,?)",
                            (p['direction'], p['who'], p['what'], p['due'], p['due'], event_id, account, at, at))
+        if r.get('todo'):
+            with pinned_at(timeutil, dt.datetime.fromisoformat(at)):
+                store.suggest(f'todo{n}', r['todo'], r['todo'], [event_id], due=r.get('due'), quiet=True)
 
 
 def ask(text, model, used, schema=None):
