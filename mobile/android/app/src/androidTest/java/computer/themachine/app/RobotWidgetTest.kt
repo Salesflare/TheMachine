@@ -12,6 +12,7 @@ import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -24,9 +25,10 @@ class RobotWidgetTest {
     private val app: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val three = RobotWidgetLogic.Look("coffee", 3, RobotWidgetLogic.Words.NONE)
 
-    private fun context(dark: Boolean, text: Float): Context = app.createConfigurationContext(Configuration(app.resources.configuration).apply {
+    private fun context(dark: Boolean, text: Float, language: String = "en-US"): Context = app.createConfigurationContext(Configuration(app.resources.configuration).apply {
         uiMode = uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
         fontScale = text
+        setLocale(Locale.forLanguageTag(language))
     })
 
     private fun view(c: Context, look: RobotWidgetLogic.Look, w: Int, h: Int): View {
@@ -59,10 +61,25 @@ class RobotWidgetTest {
             if (RobotWidgetLogic.kind(w, h) != RobotWidgetLogic.Kind.SMALL) {
                 assertTrue("$name: the number is large enough to press", todos.width >= 48 * px && todos.height >= 48 * px)
             }
-            listOf(R.id.robot_widget_title, R.id.robot_widget_line).mapNotNull { view.findViewById<TextView>(it) }.filter { it.visibility == View.VISIBLE }.forEach {
-                assertTrue("$name: a word has its room", (it.parent as View).height <= view.height && it.layout.getEllipsisCount(0) == 0)
-            }
+            wordsFit(view, name)
             save(view, "${w}x$h-${if (dark) "dark" else "light"}-${if (text > 1) "large" else "normal"}")
+        }
+    }
+
+    private fun wordsFit(view: View, name: String) =
+        listOf(R.id.robot_widget_title, R.id.robot_widget_line).mapNotNull { view.findViewById<TextView>(it) }.filter { it.visibility == View.VISIBLE }.forEach {
+            assertTrue("$name: a word has its room", (it.parent as View).height <= view.height && (0 until it.layout.lineCount).all { l -> it.layout.getEllipsisCount(l) == 0 })
+        }
+
+    @Test
+    fun everyLanguageFits() {
+        for (language in listOf("en-US", "de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "ru", "zh-CN")) for (words in RobotWidgetLogic.Words.entries) for (text in listOf(1f, 2f)) {
+            for ((w, h) in listOf(200 to 73, 260 to 73, 350 to 66, 350 to 97)) {
+                val look = if (words == RobotWidgetLogic.Words.WORKING) RobotWidgetLogic.Look("paper", 12, words) else RobotWidgetLogic.Look("sleepy", 0, words)
+                val view = view(context(false, text, language), look, w, h)
+                if (text == 1f && (words == RobotWidgetLogic.Words.NO_CONNECTION || words == RobotWidgetLogic.Words.WORKING)) save(view, "say-$language-$words-${w}x$h")
+                wordsFit(view, "$language $words $w x $h, text $text")
+            }
         }
     }
 

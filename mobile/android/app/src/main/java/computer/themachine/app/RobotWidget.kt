@@ -18,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
@@ -150,13 +151,31 @@ class RobotWidget : AppWidgetProvider() {
                 v.setViewVisibility(R.id.robot_widget_number, if (look.count > 0) View.VISIBLE else View.GONE)
                 if (look.count > 0) v.setImageViewBitmap(R.id.robot_widget_number, disc(look.count, (40 * px).roundToInt()))
                 val words = words(c, look, preparing)
-                v.setTextViewText(R.id.robot_widget_title, if (look.count > 0 || words == null) todos else words)
+                val title = if (look.count > 0 || words == null) todos else words
                 val large = c.resources.configuration.fontScale
-                val second = look.count > 0 && words != null && height >= 56 * large
-                v.setViewVisibility(R.id.robot_widget_line, if (second) View.VISIBLE else View.GONE)
-                if (second) v.setTextViewText(R.id.robot_widget_line, words)
+                val room = width * px - w - (if (look.count > 0) 72 else 20) * px // the layout's own margins, and the number's
+                val size = fit(title, room, 17 * large, px)
+                val beside = look.count == 0 || size != null // no room: he and his number say enough
+                v.setViewVisibility(R.id.robot_widget_title, if (beside) View.VISIBLE else View.GONE)
+                v.setTextViewText(R.id.robot_widget_title, title)
+                v.setTextViewTextSize(R.id.robot_widget_title, TypedValue.COMPLEX_UNIT_DIP, size ?: 12f)
+                v.setInt(R.id.robot_widget_title, "setMaxLines", if (size == null) 2 else 1)
+                val under = if (beside && look.count > 0 && words != null && height >= 56 * large) fit(words, room, 13 * large, px) else null
+                v.setViewVisibility(R.id.robot_widget_line, if (under != null) View.VISIBLE else View.GONE)
+                if (under != null) {
+                    v.setTextViewText(R.id.robot_widget_line, words)
+                    v.setTextViewTextSize(R.id.robot_widget_line, TypedValue.COMPLEX_UNIT_DIP, under)
+                }
             }
             return v
+        }
+
+        private const val SMALLEST = 11f
+
+        /** The size a text fits [room] pixels with, at most [size]; null under [SMALLEST]. */
+        private fun fit(text: String, room: Float, size: Float, px: Float): Float? {
+            val wide = Paint().apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); textSize = size * px }.measureText(text)
+            return (size * minOf(1f, room / (wide * 1.03f))).takeIf { it >= SMALLEST }
         }
 
         private fun words(c: Context, look: Logic.Look, preparing: Int): String? = when (look.words) {
@@ -165,7 +184,7 @@ class RobotWidget : AppWidgetProvider() {
             Logic.Words.ALL_DONE -> c.getString(R.string.widget_all_done)
             Logic.Words.SIGN_IN -> c.getString(R.string.widget_sign_in)
             Logic.Words.NO_CONNECTION -> c.getString(R.string.widget_no_connection)
-            Logic.Words.OPEN_APP -> c.getString(R.string.push_open)
+            Logic.Words.OPEN_APP -> c.getString(R.string.push_open).trimEnd('.', '\u3002')
         }
 
         /** The app at Chat or To-dos (MachineShellPlugin.handleIntent). */
