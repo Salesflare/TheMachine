@@ -387,7 +387,7 @@ class TalkApp(TalkSteps, TalkLookup, talk_codex.TalkCodex):
 
     def talk_start_codex(self, env, language, spoken, now, zone, args, surface, heard=''):
         """Chat's voice on the person's own ChatGPT plan (machine/voice/codex_voice.py), for the page like one on GPT-Live."""
-        told = gpt_live.instructions(None, language, now, zone, spoken, heard=heard)
+        told = gpt_live.instructions(None, language, now, zone, spoken, heard=heard, delivery=feature_flags.on(self.config, gpt_live.DELIVERY))
         held = self.talk_codex_held({'instructions': told})
         try:
             started = self.talk.start(None, env, languages=spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'), held=held)

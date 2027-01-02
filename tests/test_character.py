@@ -5,7 +5,7 @@ import re
 import unittest
 
 from machine import gpt_live, owner_tools
-from machine.app import ai_ask, preparation
+from machine.app import ai_ask, preparation, workers
 from machine.bot import run
 from machine.prompts import character
 import test_owner_tools
@@ -62,6 +62,18 @@ class Where(unittest.TestCase):
 
     def test_talk_sounds_the_same(self):
         self.assertIn(character.SPOKEN, gpt_live.instructions(None, 'en', 'Monday 10:00', 'Europe/Brussels', ['en']))
+
+    def test_how_the_voice_says_it_waits_for_its_flag(self):
+        said = lambda config: gpt_live.session({'talk_gpt_live': {'key_file': 'x'}, **config}, 'en', 'cedar', None, 'Monday 10:00', 'Europe/Brussels', ['en'], [], 'before', 'heard')
+        off, on = said({}), said({gpt_live.DELIVERY: True})
+        self.assertEqual(said({gpt_live.DELIVERY: False}), off)
+        for words in (character.DELIVERY, character.LAUGH):
+            self.assertNotIn(words, off['instructions'])
+            self.assertEqual(on['instructions'].count(' ' + words), 1)
+            on['instructions'] = on['instructions'].replace(' ' + words, '')
+        self.assertEqual(on, off)  # nothing else differs, and the model behind the voice never hears of it
+        self.assertNotIn(character.DELIVERY, character.text())
+        self.assertIn(gpt_live.DELIVERY, workers.LIVE_ENGINE)
 
 
 class Plain(unittest.TestCase):

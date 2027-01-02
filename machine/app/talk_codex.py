@@ -31,6 +31,9 @@ RULES = [
     'the text and asks for their yes itself, so never write out or sum up a draft, and never say that something was sent.',
     'They say goodbye, or that they are done: end_talk. One unclear word is never a goodbye.',
 ]
+# `talk_delivery`: the voice says Chat's words as they are, so the remark and the stop before it have to be in them
+REMARK = ('When the moment is light and you have a dry remark, it is the last sentence, on its own and a few words long, after the whole answer: the voice stops a moment before it. Most answers have none, and '
+          'never the same kind twice. None with anything serious, when they are in a hurry, or with a question for their yes.')
 JUDGED = ('You had just asked for their yes to a send or another step, and what they say now was no plain yes to it: nothing was sent or added. When they want it with a change, make that change now and then '
           'call ask_to_send: it asks about the change only. If they still want it as it is, ask_to_send asks again.')
 HEARD_IN = ('Speech is written down by a machine: a few words in another language, or that make no sense, were misheard: take them as what fits what was said '
@@ -235,7 +238,7 @@ class TalkCodex:
         did, listed = [], self.talk_list()  # read before its steps show: a look at the list with every question is nothing it does for this one
         try:
             with turn_steps.showing(lambda words, look: found.update(step={'title': clamp(words, 120), 'look': look}), tell=tell):   # the page asks for it (talk_alive)
-                came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *([answer_parts.ALOUD] if answer_parts.on(self.config) else []), *([ask_connect.ALOUD.get(found.get('surface'), ask_connect.ALOUD[''])] if ask_connect.on(self.config) else []), *now, listed], did=did)
+                came = main_chat.respond(self, [row], text, [], [], surface='voice', own=own, here=[*RULES, *([REMARK] if feature_flags.on(self.config, gpt_live.DELIVERY) else []), *([answer_parts.ALOUD] if answer_parts.on(self.config) else []), *([ask_connect.ALOUD.get(found.get('surface'), ask_connect.ALOUD[''])] if ask_connect.on(self.config) else []), *now, listed], did=did)
         except owner_tools.HandedOver as handed:
             return handed.out
         finally:
