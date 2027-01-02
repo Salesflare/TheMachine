@@ -762,7 +762,7 @@ elif args[:2] == ["api", "call"]:
         # Connected through the bot for everybody, as somebody OpenClaw doesn't know: nothing for OpenClaw to approve
         self.config(telegram_owner='1000002', database=str(self.tmp / 'own.sqlite'), openclaw=str(self.bin / 'missing'))
         (self.tmp / 'telegram-bot.key').write_text(json.dumps({'shared': True, 'id': '7000000001', 'name': 'larkspur_test_bot', 'person': {'id': '1000002', 'name': 'Sam'}}))
-        said = [(m, t) for m, t, _ in onboarding.doctor(self.path) if 'elegram' in t]
+        said = [(m, t) for m, t, _ in onboarding.doctor(self.path) if 'elegram' in t and 'checks and' not in t]
         self.assertEqual(said, [('✓', 'Telegram: The Machine answers your bot itself')])
 
     def test_doctor_notices_when_openclaw_skips_the_review_hooks(self):

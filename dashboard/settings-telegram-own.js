@@ -13,7 +13,7 @@ function telegramOwnDraw(){const c=state.notify?.telegram_own,after=$('#notify-m
  if(!c||!after){if(box)box.hidden=true;return}
  if(!box){box=document.createElement('div');box.id='telegram-own';box.classList.add('list','settings-list');after.after(box)}box.hidden=false;
  const off=tgBusy?raw(' disabled'):'',why=c.problem?html`<small class="upkeep-error" role="alert">${c.problem}</small>`:'',open=tgOpen||c.problem,s=c.shared;
- const press=(what,label)=>html`<button type="button" data-tg="${what}"${off}>${label}</button>`,other=(what,label)=>html` <a href="#" class="tg-other" role="button" data-tg="${what}">${label}</a>`;
+ const press=(what,label)=>html`<button type="button" data-tg="${what}"${off}>${label}</button>`,other=(what,label)=>/* t()'s already: read again, "{} Machine" swaps the words */html` <a href="#" class="tg-other" role="button" translate="no" data-tg="${what}">${label}</a>`;
  const ours=!s||c.waiting||open&&!s.linked?null:s.linked?tgRow(html`<small role="status">${s.just?t('Connected to {} just now.',tgWho(s)):t('Connected to {}.',tgWho(s))}</small>`,press(s.just?'undo':'leave',s.just?t('Undo'):t('Disconnect')))
   :s.waiting?tgRow(html`<small role="status">${t('Press Start in Telegram. This works for 10 minutes.')}</small>`,html`<span class="tg-end">${press('stop',t('Cancel'))}<a class="primary" href="${s.waiting}" target="_blank" rel="noopener">${t('Open Telegram')} ↗</a></span>`)
   :c.name?tgRow(html`<small>${t('To-dos come from your own bot, @{}.',c.name)}${other('connect',t('Use The Machine’s bot'))}</small>`,press('disconnect',t('Disconnect')))

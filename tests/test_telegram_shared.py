@@ -199,6 +199,7 @@ class SharedTest(Shared):
     def test_one_reader_where_the_machine_read_openclaws_bot(self):
         """telegram_direct with OpenClaw off: that bot has our reader, and it stops when the shared bot takes over."""
         self.app.config.update(telegram_owner=SAM, telegram_direct=True, openclaw_off=True)
+        self.settings.write_text(json.dumps({'channels': {'telegram': {'botToken': own.OURS}}}))  # the one the stand-in knows
         self.assertTrue(bot.reads(self.app.config))
         before = threading.Thread(target=telegram_shared.telegram_taps.listen, args=(self.app,), name='telegram-before', daemon=True)
         with mock.patch.object(telegram_shared.telegram_taps.openclaw_gateway, 'running', return_value=False):

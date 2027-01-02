@@ -755,8 +755,7 @@ def set_telegram(config_path, owner=None, remove_bot=False, restart=True, runner
     the OpenClaw Telegram account is deleted too, its bot token included. Returns notes to show."""
     runner = runner or run
     config, notes = load(config_path), []
-    if importlib.import_module('machine.telegram_cache').own_bot(config).get('shared'):  # our cloud has to hear it, or it goes on taking messages for this Machine
-        raise SetupError('Telegram is connected to The Machine’s bot', 'press Disconnect in Settings, Notifications, or send /disconnect to the bot')
+    if importlib.import_module('machine.telegram_cache').own_bot(config).get('shared'): raise SetupError('Telegram is connected to The Machine’s bot', 'press Disconnect in Settings, Notifications, or send /disconnect to the bot')
     if owner is not None:
         if openclaw_off.on(config):
             raise SetupError('Telegram can’t be used on this Machine right now', 'assistant openclaw back')
@@ -2981,10 +2980,8 @@ def doctor(config_path, workspace=None):
     # Telegram (optional: without it cards reach you through the dashboard app)
     owners = telegram_owners(config)
     owner, ours = str(config.get('telegram_owner') or ''), importlib.import_module('machine.telegram_cache').own_bot(config)
-    if not owner:
-        add('✓', 'Telegram off: to-dos reach you through the dashboard app (add it to your home screen and turn on notifications)')
-    elif openclaw_off.on(config) and not openclaw_off.unused(config) or ours:  # not OpenClaw's to approve
-        add(*importlib.import_module('machine.delivery.telegram_bot').doctor(config))
+    if not owner: add('✓', 'Telegram off: to-dos reach you through the dashboard app (add it to your home screen and turn on notifications)')
+    elif openclaw_off.on(config) and not openclaw_off.unused(config) or ours: add(*importlib.import_module('machine.delivery.telegram_bot').doctor(config))
     elif not owners:
         add('!', 'could not confirm your Telegram ID in OpenClaw', 'message your bot; if it asks for pairing: openclaw pairing approve telegram <code>')
     elif owner in owners: add('✓', f'Telegram {owner} is approved in OpenClaw')
