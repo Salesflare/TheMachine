@@ -580,7 +580,7 @@ LABELS = {'quote-en': 'Following up on a quote nobody answered', 'quote-en-first
 
 def main():
     args = argparse.ArgumentParser()
-    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live', 'skill', 'small', 'real', 'far', 'missed', 'ends'))
+    args.add_argument('what', choices=('kinds', 'today', 'replay', 'compare', 'live', 'skill', 'small', 'real', 'far', 'forms', 'missed', 'ends'))
     args.add_argument('--only', nargs='*')
     args.add_argument('--spend', type=float, default=0.30)
     args.add_argument('--free', action='store_true')
@@ -605,12 +605,13 @@ def main():
                     own.mkdir()
                     got = [missed(case, own, asked, share, left_out) for case in worlds.machines()]
                     print(f'missed on purpose {share:.0%}, without {left_out}: found {sum(g[0] for g in got)} of {sum(g[1] for g in got)}, kinds ready for a test {sum(g[2] for g in got)} of 12', flush=True)
-        if args.what in ('small', 'real', 'far'):
+        if args.what in ('small', 'real', 'far', 'forms'):
             import far
+            import forms
             import real
             import small as worlds
-            worlds = {'real': real, 'far': far}.get(args.what, worlds)
-            got = [small(case, folder, asked) for case in [*worlds.machines(), *(real.fresh() if worlds is real else far.fresh() if worlds is far and args.fresh else ())] if not args.only or case['name'] in args.only]
+            worlds = {'real': real, 'far': far, 'forms': forms}.get(args.what, worlds)
+            got = [small(case, folder, asked) for case in [*worlds.machines(), *(real.fresh() if worlds is real else worlds.fresh() if worlds in (far, forms) and args.fresh else ())] if not args.only or case['name'] in args.only]
             right, shown, bad, found, there = map(sum, zip(*got))
             print(f'right kinds {right}, offered {shown}; wrong ones shown {bad}; sorting found {found} of {there} times')
         if args.what == 'live':
@@ -619,7 +620,7 @@ def main():
         for case, key, should in [*cases.replays(), *([(far.machines()[0], 'agreed', True)] if args.what == 'live' else [])] if args.what in ('live', 'skill') else ():
             if should and (args.what == 'live' or key in SKILLED) and (not args.only or case['name'] in args.only):
                 wrong += live(case, key, folder, asked, args.wish) if args.what == 'live' else skilled(case, key, folder, asked)
-        for case in cases.machines() if args.what not in ('replay', 'compare', 'live', 'skill', 'small', 'real', 'far', 'missed', 'ends') else ():
+        for case in cases.machines() if args.what not in ('replay', 'compare', 'live', 'skill', 'small', 'real', 'far', 'forms', 'missed', 'ends') else ():
             if args.only and case['name'] not in args.only:
                 continue
             machine = Machine(case, folder, asked)
