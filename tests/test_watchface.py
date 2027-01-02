@@ -3,6 +3,7 @@ layer; stacking a greeting over an idle loop once showed two robots' arms at the
 the greeting. Every robot image the face names exists."""
 from pathlib import Path
 import datetime
+import json
 import math
 import re
 import xml.etree.ElementTree as ET
@@ -254,6 +255,34 @@ class WatchFaceTest(unittest.TestCase):
         self.assertFalse([i for i in range(len(day) - 1) if day[i] == day[i + 1]])
         self.assertEqual(set(day), {'pose0', 'pose1', 'pose2'})
         self.assertEqual(self.day('ambient_calm_working', 'pose2', datetime.date(2027, 1, 6)), day)
+
+    def test_the_face_goes_by_the_list_every_robot_follows(self):
+        """brand/robot-poses.json: the same pose at the same moment here, in the phone's widget and on the page."""
+        rules = json.loads((FACE.parents[5] / 'brand/robot-poses.json').read_text(encoding='utf-8'))
+
+        def pick(rule, hour, minute):
+            odd = hour % 2
+            turn = minute // rules['minutes'] * (rule['by'] + odd * rule['odd_by']) + hour // 2 * rule['pair_by'] + odd * rule['odd_from'] + rule['from']
+            return rule['poses'][turn % len(rule['poses'])]
+
+        def everyday(when):
+            for rule in rules['everyday']:
+                day, name = f'{when:%m-%d}', ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')[when.weekday()]
+                if day in rule.get('days', [day]) and when.hour in rule.get('hours', [when.hour]) and name in rule.get('weekdays', [name]):
+                    return pick(rule, when.hour, when.minute)
+
+        face, work = self.pose_at('needs_you', 'wave'), self.pose_at('needs_you_working', 'pose2')
+        start = datetime.datetime(2026, 12, 18)
+        for when in (start + datetime.timedelta(minutes=3 * n) for n in range(24 * 480)):
+            at = when.month, when.day, when.hour, when.minute, when.isoweekday() % 7 + 1
+            self.assertEqual(face(*at), everyday(when), when)
+            self.assertEqual(['typing', 'think', 'paper'][int(work(*at)[-1])], pick(rules['working'], when.hour, when.minute), when)
+        for case in rules['cases']:
+            when = datetime.datetime.fromisoformat(case['at'])
+            self.assertEqual((everyday(when), pick(rules['working'], when.hour, when.minute)), (case['everyday'], case['working']), case['at'])
+        named = {p for r in rules['everyday'] for p in r['poses']} | set(rules['working']['poses'])
+        for pose in named | {rules['state'][s] for s in ('asleep', 'hat', 'all_done')}:
+            self.assertTrue((FACE / f"drawable-nodpi/robot_rest_{rules['still'].get(pose, pose)}.webp").is_file(), pose)
 
     def test_each_clip_is_named_once(self):
         """The runtime keeps what it has shown for each place that names a clip: with a pose under every occasion it belonged to,
