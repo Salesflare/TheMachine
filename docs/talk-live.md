@@ -729,7 +729,7 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    words from `talk_live.YES`, no negation, no question). "yes, but change the date" sends nothing. `no` drops the
    question. The question expires `ASK_SECONDS` (3 minutes) after the voice last spoke, so a long draft can be
    read out first, at most `READ_SECONDS` (15 minutes) later, and is dropped when the focus moves.
-   **Whose yes it is, by meaning** (`Talk.judge`). A plain yes right after the app's own question, or after its start, counts at once. Anything else the small model reads once
+   **Whose yes it is, by meaning** (`Talk.judge`). A plain yes right after the app's own question, or after its start, counts at once. Anything else the small model reads, twice at the same moment: a yes takes two readings that agree, a third settles it when they don’t or when one is slow. It reads
    (`talk_means`, `machine/prompts/spoken_yes.py`; `evals/spoken-yes` holds it to its calls): what the voice asked last, and what the owner meant. "You can send that out" is a yes; a yes to "Want me to read it
    again?" or "Shall I send it tomorrow?" is not; "no, just send it" says itself what it is for. "Yes, but until two" is a change: it is made, and only the change is asked. It waits at most 8 seconds, and no answer is no
    yes, as on a Machine without a small model that was measured (`CALIBRATED`). Then it is asked once more, and after that it waits on the screen.
