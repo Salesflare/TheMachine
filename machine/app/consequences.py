@@ -29,6 +29,7 @@ from machine.store import events as event_store, findings, matters
 
 LOG = logging.getLogger('personal-assistant')
 DAYS = said_changes.DAYS  # a change is looked for this long after it was said: its mail may be read later than it came in
+READ_DAYS = 7  # how long a message with nothing in it stays with the rest; longer than DAYS, or it would be read again
 KEEP_DAYS = 120
 LOOKS_A_DAY, LOOKS = 3, 12  # of one matter
 TRIES = 2            # of a look that gave no answer, then plain code says it
@@ -137,7 +138,12 @@ class ConsequencesApp:
             db.execute('BEGIN IMMEDIATE')
             kept = json.loads(findings.state(db, FLAG, 'said') or '{}')
             kept |= {str(k): {**v, 'at': now.isoformat()} for k, v in read.items()}
-            until = (now - dt.timedelta(days=KEEP_DAYS)).isoformat()
+            until, lately = ((now - dt.timedelta(days=n)).isoformat() for n in (KEEP_DAYS, READ_DAYS))
+            if old := [k for k, v in kept.items() if not v['changes'] and v['at'] < lately]:  # nothing in it: only that it was read, apart, as this is written with every reading
+                before = {k: v for k, v in json.loads(findings.state(db, FLAG, 'read') or '{}').items() if k >= until[:10]}
+                for k in old:
+                    before.setdefault(kept.pop(k)['at'][:10], []).append(int(k))
+                findings.set_state(db, FLAG, 'read', json.dumps(before))
             findings.set_state(db, FLAG, 'said', json.dumps({k: v for k, v in kept.items() if v['at'] >= until}))
         LOG.info('consequences read=%d changes=%d', len(read), sum(len(v['changes']) for v in read.values()))
         return len(read)
@@ -419,9 +425,10 @@ class ConsequencesApp:
     def _proven(self, finding):
         """The gate without its judges: its messages are there, of one area, say what is quoted, and the day is still to come."""
         with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            found, why = finding_gate.gather(db, self.finding_since, finding)
-            if not found and why != 'gone':
+            found, why = finding_gate.gather(db, self.finding_since, finding)  # reads far: never while others wait to write
+        if not found and why != 'gone':
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
                 findings.looked(db, finding, False, reason=why)
         return {'ok': bool(found), 'value': 3, 'reason': why}
 

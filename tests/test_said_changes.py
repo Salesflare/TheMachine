@@ -120,6 +120,21 @@ class Said(base.Setup):
             self.turned('2027-02-21T09:10:00+00:00')
             self.assertGreater(len({n for t in self.read for n in re.findall(r'\nM(\d+) ', t)}), first)  # the next day has its own
 
+    def test_what_was_read_without_a_change_is_kept_apart_after_a_week_and_still_counts(self):
+        self.letters(4)
+        self.turned('2027-02-20T09:10:00+00:00')
+        self.found = []
+        with self.store.connect() as db:
+            first = json.loads(findings.state(db, 'consequences', 'said'))
+        empty = {int(k) for k, v in first.items() if not v['changes']}
+        self.assertTrue(empty)
+        late = self.mail('2027-02-28T09:00:00+00:00', 'Lunch', 'See you there.', 'work', **{'from': 'Priya <priya@harbor.example>', 'to': 'sam@harbor.example'})
+        self.turned('2027-02-28T09:10:00+00:00')
+        with self.store.connect() as db:
+            self.assertEqual(json.loads(findings.state(db, 'consequences', 'read')), {'2027-02-20': sorted(empty)})
+            self.assertEqual(set(json.loads(findings.state(db, 'consequences', 'said'))), {str(late), *(k for k, v in first.items() if v['changes'])})
+            self.assertEqual(consequences.report(db, base.CONFIG, dt.datetime.fromisoformat('2027-02-28T10:00:00+00:00'), dt.timezone.utc)['messages'], {'read': len(first) + 1, 'left': 0, 'waiting': 0})
+
     def test_ten_times_the_mail_leaves_the_end_of_the_month_its_own(self):
         left = 2.0
         for day in range(1, 32):

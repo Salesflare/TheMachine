@@ -105,7 +105,7 @@ def _seal(text):
 GROUND = """SELECT DISTINCT g.node_id,p.id,p.direction,p.who,p.what,p.due,p.account_id,p.event_id FROM promises p JOIN graph_events g ON g.event_id=p.event_id AND g.probable=0
   JOIN graph_nodes n ON n.id=g.node_id AND n.kind IN ('project','person') WHERE p.status IN ('open','carded') AND p.created_at>=?"""
 NEW = """SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND occurred_at>=:since AND deleted=0
-  AND +kind IN (SELECT value FROM json_each(:kinds)) AND (side IS NULL OR side=:side) ORDER BY occurred_at,id"""
+  AND (occurred_at,id)>(:at,:id) AND +kind IN (SELECT value FROM json_each(:kinds)) AND (side IS NULL OR side=:side) ORDER BY occurred_at,id LIMIT 200"""
 NODES = """SELECT g.node_id,CASE n.kind WHEN 'person' THEN n.strength END strength FROM graph_events g LEFT JOIN graph_nodes n ON n.id=g.node_id
   WHERE g.event_id=? AND g.probable=0"""
 BOOKED = 'SELECT rows FROM trip_bookings WHERE event_id=?'
@@ -128,6 +128,14 @@ def _rank(db, event_id, nodes):
     return PROMISED if there else CLOSE if max(on.values(), default=0) >= TOUCH else ANYBODY, there
 
 
+def _pages(db, given):
+    """NEW, a few hundred at a time: no read stays open while each of them is looked at."""
+    at, last = given['since'], 0
+    while page := db.execute(NEW, {**given, 'since': at, 'at': at, 'id': last}).fetchall():
+        yield from page
+        at, last = page[-1]['occurred_at'], page[-1]['id']
+
+
 def _new(db, config, since, read, areas, message_kinds):
     """{area: the messages nobody read yet that could say something changed}, each with how important its conversation is. read: the ids that were."""
     ground = {}
@@ -139,7 +147,7 @@ def _new(db, config, since, read, areas, message_kinds):
         held = event_store.message_check(db, config, side(area))
         accounts = [a for a, of in areas.items() if of == area]
         out, first = [], {}
-        for e in db.execute(NEW, {'since': since.isoformat(), 'kinds': json.dumps(message_kinds), 'accounts': json.dumps(accounts), 'side': side(area)}):
+        for e in _pages(db, {'since': since.isoformat(), 'kinds': json.dumps(message_kinds), 'accounts': json.dumps(accounts), 'side': side(area)}):
             m = json.loads(e['metadata'] or '{}')
             talk = e['account_id'], graph.thread_key(e['kind'], m)[0] or e['id']
             if e['id'] in read:  # what was read of a conversation still says how important the rest is

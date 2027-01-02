@@ -528,7 +528,7 @@ def report(db, config, now, zone, days=30):
     from machine import kinds as sources
     from machine.store import findings
     on, since = findings.state(db, FLAG, 'on'), now.astimezone(dt.timezone.utc) - dt.timedelta(days=days)
-    messages = said_changes.counted(db, config, utc(on), since, now.astimezone(dt.timezone.utc), heard(db), it.areas, [*sources.of(family=sources.MAIL), *sources.of(family=sources.CHAT)]) if on else None
+    messages = said_changes.counted(db, config, utc(on), since, now.astimezone(dt.timezone.utc), {**{i: {'at': day} for day, ids in json.loads(findings.state(db, FLAG, 'read') or '{}').items() for i in ids}, **heard(db)}, it.areas, [*sources.of(family=sources.MAIL), *sources.of(family=sources.CHAT)]) if on else None
     return {'messages': messages, 'became': became(db, on, since) if on else None, 'days': days, 'kinds': {k: dict(+c) for k, c in kinds.items() if c}, 'touched': dict(touched.most_common()), 'said': sum(by_day.values()), 'held': held,
             'weeks': dict(sorted(weeks.items())), 'most': max(by_day.values(), default=0)}
 
